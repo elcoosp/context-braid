@@ -237,9 +237,11 @@ fn maybe_refresh_raycast_menubar(st: &mut DaemonState) {
                     "-g",
                     "raycast://extensions/elcoosp/context-braid-raycast/menu-bar?launchType=background",
                 ])
+                .stdin(std::process::Stdio::null())
                 .stdout(std::process::Stdio::null())
                 .stderr(std::process::Stdio::null())
-                .spawn();
+                .status()
+                .await;
         });
     }
 }

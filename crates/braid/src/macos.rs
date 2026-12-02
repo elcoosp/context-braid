@@ -363,10 +363,21 @@ pub fn open_in_favorite_editor(favorite: &str, repo_path: impl AsRef<Path>) -> R
     Ok(())
 }
 
+fn spawn_and_reap(mut cmd: std::process::Command) {
+    cmd.stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    if let Ok(mut child) = cmd.spawn() {
+        std::thread::spawn(move || {
+            let _ = child.wait();
+        });
+    }
+}
+
 pub fn open_in_terminal(repo_path: &str) {
-    let _ = Command::new("open")
-        .args(["-a", "Terminal", repo_path])
-        .spawn();
+    let mut cmd = Command::new("open");
+    cmd.args(["-a", "Terminal", repo_path]);
+    spawn_and_reap(cmd);
 }
 
 pub fn activate_browser_app(browser: &str) {
@@ -798,13 +809,19 @@ pub fn notify_agent_alert(payload: &NotificationPayload) {
             AlertKind::ZipReady | AlertKind::DropInboxZip => "/System/Library/Sounds/Glass.aiff",
             AlertKind::NeedsAttention | AlertKind::TurnComplete => "/System/Library/Sounds/Funk.aiff",
         };
-        if Path::new(sound_file).exists() { let _ = std::process::Command::new("afplay").arg(sound_file).spawn(); }
+        if Path::new(sound_file).exists() {
+            let mut cmd = std::process::Command::new("afplay");
+            cmd.arg(sound_file);
+            spawn_and_reap(cmd);
+        }
         let Ok(json_line) = serde_json::to_string(payload) else { return; };
         if send_to_notify_helper(&json_line) { return; }
         let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/tmp"));
         let app_bundle = home.join("Library/Application Support/ContextBraid/ContextBraid.app");
         if app_bundle.exists() {
-            let _ = std::process::Command::new("open").args(["-g", "-a", &app_bundle.to_string_lossy(), "--args", "notify-agent", &json_line]).spawn();
+            let mut cmd = std::process::Command::new("open");
+            cmd.args(["-g", "-a", &app_bundle.to_string_lossy(), "--args", "notify-agent", &json_line]);
+            spawn_and_reap(cmd);
         }
     }
 }
@@ -1124,7 +1141,9 @@ fn handle_notification_click(action_id: &str, browser: &str, window_id: i64, tab
             browser: browser.to_string(), window_id, tab_id,
         });
     } else if let Some(home) = dirs::home_dir() {
-        let _ = std::process::Command::new("/usr/bin/open").arg(home.join("Downloads")).spawn();
+        let mut cmd = std::process::Command::new("/usr/bin/open");
+        cmd.arg(home.join("Downloads"));
+        spawn_and_reap(cmd);
     }
 }
 
@@ -1283,7 +1302,9 @@ pub fn run_notification_agent_app(initial_payload_json: Option<&str>) {
         } else {
             let full = format!("ContextBraid • {title}");
             let script = format!("display notification {body:?} with title {full:?} subtitle {subtitle:?}");
-            let _ = std::process::Command::new("/usr/bin/osascript").args(["-e", &script]).spawn();
+            let mut cmd = std::process::Command::new("/usr/bin/osascript");
+            cmd.args(["-e", &script]);
+            spawn_and_reap(cmd);
         }
     };
 
