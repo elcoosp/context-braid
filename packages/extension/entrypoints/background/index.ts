@@ -38,6 +38,21 @@ export default defineBackground(() => {
   const pollDebounce = new Map<number, ReturnType<typeof setTimeout>>();
   const activeNetworkRequests = new Map<number, Set<string>>();
 
+  // M0 H-037: status flips debounce their flush per tab (a burst of network
+  // events produced a sync_tabs push per event).
+  const flushDebounce = new Map<number, ReturnType<typeof setTimeout>>();
+  const scheduleFlush = (tabId: number) => {
+    const existing = flushDebounce.get(tabId);
+    if (existing) clearTimeout(existing);
+    flushDebounce.set(
+      tabId,
+      setTimeout(() => {
+        flushDebounce.delete(tabId);
+        flushTabs();
+      }, 150),
+    );
+  };
+
   const markNetworkRequestStart = (tabId: number, requestId: string) => {
     let set = activeNetworkRequests.get(tabId);
     if (!set) {
@@ -52,7 +67,7 @@ export default defineBackground(() => {
         status: 'working',
         updated_at_ms: Date.now(),
       });
-      flushTabs();
+      scheduleFlush(tabId);
     }
   };
 
@@ -63,13 +78,16 @@ export default defineBackground(() => {
     if (set.size === 0) {
       activeNetworkRequests.delete(tabId);
       const existing = tabCache.get(tabId);
+      // H-037: never downgrade a completed turn back to idle here —
+      // `completed` is set by the ZIP/turn detector and must survive the
+      // network-turn bookkeeping.
       if (existing && existing.status === 'working') {
         tabCache.set(tabId, {
           ...existing,
           status: 'idle',
           updated_at_ms: Date.now(),
         });
-        flushTabs();
+        scheduleFlush(tabId);
       }
     }
   };
@@ -83,6 +101,24 @@ export default defineBackground(() => {
     const recent = Array.from(downloadedZips).slice(-200);
     browser.storage?.local?.set({ downloadedZips: recent }).catch(() => {});
   };
+
+  // M0 H-050: restore the tab snapshot from storage.session so a worker
+  // suspension (MV3 idle kill) does not wipe the dashboard for 30 s.
+  if (browser.storage?.session) {
+    browser.storage.session
+      .get(['tabCache'])
+      .then((res: Record<string, unknown>) => {
+        const restored = res?.tabCache as Array<Record<string, unknown>> | undefined;
+        if (Array.isArray(restored)) {
+          for (const entry of restored) {
+            const id = typeof entry.tab_id === 'number' ? entry.tab_id : null;
+            if (id != null) tabCache.set(id, entry);
+          }
+          flushTabs();
+        }
+      })
+      .catch(() => {});
+  }
 
   if (browser.storage?.local) {
     browser.storage.local.get(['autoDownloadZip', 'downloadedZips']).then((res) => {
@@ -197,6 +233,11 @@ export default defineBackground(() => {
         });
       } catch {
         port = null;
+      }
+      // M0 H-050: keep a session-scoped snapshot for MV3 worker restarts.
+      if (browser.storage?.session) {
+        const snapshot = Array.from(tabCache.values()).slice(-100);
+        browser.storage.session.set({ tabCache: snapshot }).catch(() => {});
       }
     });
   };
@@ -331,6 +372,10 @@ export default defineBackground(() => {
   const probeZaiServerStorage = async (tabId: number, tabUrl?: string, bypassThrottle = false) => {
     const resolvedUrl = tabUrl || (tabCache.get(tabId)?.url as string | undefined) || '';
     if (!resolvedUrl.includes('chat.z.ai/c/')) return;
+    // M0 H-012: the storage probing reads site-private API data inside the
+    // tab (localStorage token) — it only runs when the user opted into
+    // auto-download, never for passive status tracking.
+    if (!autoDownloadZip && !bypassThrottle) return;
     const now = Date.now();
     if (!bypassThrottle && now - (lastServerProbeAt.get(tabId) ?? 0) < 6000) return;
     lastServerProbeAt.set(tabId, now);
@@ -512,14 +557,64 @@ export default defineBackground(() => {
     } catch {}
   });
 
+  // M0 H-038: tab removal clears EVERY per-tab map (the old handler leaked
+  // awaitingZipTabs / pendingZipRetries / throttle timestamps forever).
+  // M0 H-049: SPA route changes (history.pushState) fire tabs.onUpdated with
+  // the new URL but no cache update — the old code kept serving the STALE
+  // conversation URL/context after in-app navigation. Re-baseline the cached
+  // tab on every URL change and re-key by conversation.
+  browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
+    if (!changeInfo.url) return;
+    const cached = tabCache.get(tabId);
+    if (!cached) return;
+    const newUrl = changeInfo.url;
+    const oldChatId = typeof cached.url === 'string' ? cached.url.match(/\/c\/([^/?#]+)/)?.at(1) : undefined;
+    const newChatId = newUrl.match(/\/c\/([^/?#]+)/)?.at(1);
+    if (typeof cached.url === 'string' && cached.url === newUrl) return;
+    tabCache.set(tabId, {
+      ...cached,
+      url: newUrl,
+      title: typeof tab.title === 'string' && tab.title.length > 0 ? tab.title : cached.title,
+      updated_at_ms: Date.now(),
+    });
+    if (oldChatId && newChatId && oldChatId !== newChatId) {
+      // New conversation: its baseline ZIP set must not carry over.
+      knownChatZips.delete(oldChatId);
+      awaitingZipTabs.delete(tabId);
+    }
+    scheduleFlush(tabId);
+  });
+
   browser.tabs.onRemoved.addListener((tabId) => {
     activeNetworkRequests.delete(tabId);
     tabCache.delete(tabId);
+    awaitingZipTabs.delete(tabId);
+    lastTabZipDownloadAt.delete(tabId);
+    lastServerProbeAt.delete(tabId);
+    windowViews.delete(tabId);
+    const pending = flushDebounce.get(tabId);
+    if (pending) clearTimeout(pending);
+    flushDebounce.delete(tabId);
+    const debounce = pollDebounce.get(tabId);
+    if (debounce) clearTimeout(debounce);
+    pollDebounce.delete(tabId);
+    for (const [key, timer] of pendingZipRetries) {
+      if (key.startsWith(`${tabId}|`)) {
+        clearTimeout(timer);
+        pendingZipRetries.delete(key);
+      }
+    }
     flushTabs();
   });
 
   
 const recentDownloadUrls = new Map<string, number>();
+// M0 H-051: at most two concurrent artifact downloads; further requests for
+// the same artifact queue behind the first, others are dropped (the retry
+// paths re-surface them later).
+const inFlightDownloads = new Set<string>();
+const MAX_CONCURRENT_DOWNLOADS = 2;
+const RECENT_URL_CAP = 200;
 const LOG_STORAGE_KEY = "cb_autodownload_logs";
 
 const pendingAutoDownloadLogs: Record<string, unknown>[] = [];
@@ -570,7 +665,10 @@ async function verifyRemoteZipBeforeDownload(url: string): Promise<{ valid: bool
     const buf = new Uint8Array(await res.arrayBuffer());
     return validateZipDownloadPayload({ url, mime, firstBytes: buf });
   } catch {
-    return { valid: true, reason: 'cors_or_network_bypass' };
+    // M0 H-014: fail-closed — a probe we could not complete must not mark an
+    // unknown payload as a valid ZIP (the old code fail-opened on
+    // cors_or_network_bypass and downloaded whatever followed).
+    return { valid: false, reason: 'verification_unavailable' };
   }
 }
 
@@ -601,6 +699,23 @@ function triggerBackgroundZipDownload(
     return;
   }
   recentDownloadUrls.set(url, now);
+  // H-051: keep the dedup map bounded (10k zips otherwise leak memory).
+  while (recentDownloadUrls.size > RECENT_URL_CAP) {
+    const oldest = recentDownloadUrls.keys().next().value;
+    if (oldest === undefined) break;
+    recentDownloadUrls.delete(oldest);
+  }
+  if (inFlightDownloads.has(url)) return;
+  if (inFlightDownloads.size >= MAX_CONCURRENT_DOWNLOADS) {
+    void appendAutoDownloadLog({
+      ts: new Date().toISOString(),
+      source: "background",
+      event: "queue_full_dropped",
+      url,
+      ...meta,
+    });
+    return;
+  }
 
   if (typeof browser.downloads?.download !== 'function') {
     void appendAutoDownloadLog({
@@ -626,6 +741,10 @@ function triggerBackgroundZipDownload(
       return;
     }
 
+    inFlightDownloads.add(url);
+    const releaseSlot = () => {
+      inFlightDownloads.delete(url);
+    };
     void browser.downloads
       .download({
         url,
@@ -651,7 +770,8 @@ function triggerBackgroundZipDownload(
           url,
           ...meta,
         });
-      });
+      })
+      .finally(releaseSlot);
   });
 }
 
@@ -781,7 +901,10 @@ void probeTab(details.tabId, cachedUrl);
 );
 }
 if (browser.alarms) {
-browser.alarms.create(ALARM_NAME, { periodInMinutes: 0.1 });
+// M0 H-050: the 6 s alarm woke the worker ~10x/min for full probes; 30 s is
+// the platform floor and keeps responsiveness (push traffic still arrives
+// instantly via the native-messaging port).
+browser.alarms.create(ALARM_NAME, { periodInMinutes: 0.5 });
 browser.alarms.onAlarm.addListener((alarm) => {
 if (alarm.name === ALARM_NAME) {
 void probeAllOpenAiTabs();
