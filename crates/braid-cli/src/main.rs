@@ -1,0 +1,70 @@
+//! `braid` binary entry point: daemon, native-messaging host (also via argv0
+//! `braid-host`), installer, notify and notify-agent subcommands.
+//!
+//! The former monolithic `main.rs` moved into `braid-daemon` (library),
+//! `braid-host` (shim library) and `braid-platform` (notification agent) per
+//! `docs/milestones/M1.md` T1/T2; the single shipped binary name `braid` is
+//! preserved (T4).
+
+use anyhow::Result;
+
+mod installer;
+
+fn main() -> Result<()> {
+    let args: Vec<String> = std::env::args().collect();
+    let invoked_as_host = args.first().is_some_and(|a| a.ends_with("braid-host"));
+    if invoked_as_host {
+        braid_host::run_host_entry();
+        return Ok(());
+    }
+    match args.get(1).map(String::as_str) {
+        Some("host") => {
+            braid_host::run_host_entry();
+            Ok(())
+        }
+        Some("notify-agent") => run_notify_agent(args.get(2).map(String::as_str)),
+        Some("notify") => {
+            let repo = args.get(2).map_or("ContextBraid", String::as_str);
+            let _subtitle = args.get(3).map_or("Agent Alert", String::as_str);
+            let message = args.get(4).map_or("", String::as_str);
+            braid_platform::default_handles().notifier.notify(
+                &braid_platform::NotificationPayload {
+                    repo_name: repo.to_string(),
+                    browser: String::new(),
+                    window_id: 0,
+                    tab_id: 0,
+                    url: String::new(),
+                    kind: braid_platform::AlertKind::DropInboxZip,
+                    raw_title: message.to_string(),
+                },
+            );
+            Ok(())
+        }
+        Some("install") => {
+            let extra: Vec<String> = args.iter().skip(2).cloned().collect();
+            installer::install_self(&extra)
+        }
+        Some("daemon") | None => {
+            let rt = tokio::runtime::Runtime::new()?;
+            rt.block_on(braid_daemon::run_daemon())
+        }
+        Some(_other) => {
+            eprintln!("Usage: braid [daemon|host|install <optional_ext_id>]");
+            std::process::exit(2);
+        }
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn run_notify_agent(initial_payload_json: Option<&str>) -> Result<()> {
+    braid_platform::macos::notify::run_notification_agent_app(initial_payload_json);
+    Ok(())
+}
+
+/// The `UNUserNotificationCenter` agent app only exists on macOS; other targets
+/// report the missing capability instead of failing mysteriously.
+#[cfg(not(target_os = "macos"))]
+fn run_notify_agent(_initial_payload_json: Option<&str>) -> Result<()> {
+    eprintln!("braid notify-agent requires macOS (UNUserNotificationCenter)");
+    std::process::exit(2);
+}
