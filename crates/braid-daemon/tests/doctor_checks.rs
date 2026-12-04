@@ -1,0 +1,450 @@
+//! `braid doctor` — installation checks, remedies and the support bundle
+//! (M16, `docs/milestones/M16.md`).
+//!
+//! Pins the roadmap line `ROADMAP.md` §9:
+//!
+//! > [M16](milestones/M16.md) — braid doctor and diagnostic bundle
+//! > (`OBS`, M)
+//!
+//! and the M16 acceptance criteria:
+//!
+//! > **A1.** Every failure class listed above has at least one test and one
+//! > human-readable remedy in 7 locales.
+//! > **A2.** Bundle contains no tokens, URLs with queries, prompt text, or
+//! > absolute home paths (verified by scanner test).
+//! > **A3.** `doctor --fix` is idempotent.
+
+use braid_daemon::doctor::{
+    CheckStatus, DoctorContext, DoctorOptions, find_program, remedy_is_fixable, run_doctor,
+};
+use braid_model::BraidConfig;
+use braid_platform::{FakeAxProbe, PlatformHandles};
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// Everything the doctor needs, pinned to a scratch tree — no process env.
+struct Scratch {
+    root: PathBuf,
+    ax: Arc<FakeAxProbe>,
+}
+
+impl Scratch {
+    fn new(tag: &str) -> anyhow::Result<Self> {
+        let nanos = SystemTime::now().duration_since(UNIX_EPOCH)?.as_nanos();
+        let root =
+            std::env::temp_dir().join(format!("braid-m16-{tag}-{}-{nanos}", std::process::id()));
+        fs::create_dir_all(&root)?;
+        Ok(Self {
+            root,
+            ax: Arc::new(FakeAxProbe::default()),
+        })
+    }
+
+    fn context(&self, config: &BraidConfig) -> DoctorContext {
+        DoctorContext {
+            config: config.clone(),
+            handles: PlatformHandles {
+                ax: self.ax.clone(),
+                ..braid_platform::FakePlatform::new().handles()
+            },
+            log_dir: self.root.join("logs"),
+            home_dir: self.root.join("home"),
+            search_path: self.root.join("bin").to_string_lossy().into_owned(),
+            now_ms: 1_796_371_200_000,
+            config_path: None,
+            secrets_to_scrub: Vec::new(),
+        }
+    }
+}
+
+fn config_with_socket(socket: &Path, repos_root: &Path) -> BraidConfig {
+    let mut config = BraidConfig::default();
+    config.daemon.socket_path = socket.to_string_lossy().into_owned();
+    config.repos.root_dir = repos_root.to_string_lossy().into_owned();
+    config
+}
+
+fn status_of(results: &[braid_daemon::doctor::CheckResult], id: &str) -> CheckStatus {
+    let found = results.iter().find(|r| r.id == id).map_or_else(
+        || {
+            format!(
+                "check {id} missing from: {:?}",
+                results.iter().map(|r| r.id.clone()).collect::<Vec<_>>()
+            )
+        },
+        |_| String::new(),
+    );
+    assert!(found.is_empty(), "{found}");
+    results
+        .iter()
+        .find(|r| r.id == id)
+        .map_or(CheckStatus::Pass, |r| r.status)
+}
+
+#[test]
+fn every_failure_class_has_a_check_and_a_tested_outcome() -> anyhow::Result<()> {
+    // M16 T1: one check per failure class; this test walks the whole suite
+    // against a deliberately broken installation and asserts the outcomes.
+    let scratch = Scratch::new("classes")?;
+    let socket = scratch.root.join("run/braid.sock");
+    let repos = scratch.root.join("repos"); // missing on purpose
+    let context = scratch.context(&config_with_socket(&socket, &repos));
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+
+    let ids: Vec<String> = results.iter().map(|r| r.id.clone()).collect();
+    for id in [
+        "daemon.alive",
+        "run.permissions",
+        "logs.permissions",
+        "launch.agent",
+        "binary.signature",
+        "host.manifests",
+        "tcc.accessibility",
+        "tcc.screen_capture",
+        "repos.root",
+        "tools.git",
+        "tools.gh",
+        "disk.space",
+        "clock.skew",
+    ] {
+        assert!(ids.contains(&id.to_string()), "check {id} missing: {ids:?}");
+    }
+    // Failure classes: daemon down, repos root missing, git/gh absent from PATH.
+    assert_eq!(status_of(&results, "daemon.alive"), CheckStatus::Fail);
+    assert_eq!(status_of(&results, "repos.root"), CheckStatus::Fail);
+    assert_eq!(status_of(&results, "tools.git"), CheckStatus::Warn);
+    // Honest platform answers for the non-macOS / non-configured classes.
+    assert_eq!(status_of(&results, "launch.agent"), CheckStatus::Skipped);
+    assert_eq!(
+        status_of(&results, "binary.signature"),
+        CheckStatus::Skipped
+    );
+    assert_eq!(
+        status_of(&results, "tcc.screen_capture"),
+        CheckStatus::Skipped
+    );
+    // Every non-pass result carries a remedy id (M16 T2 shape).
+    for result in &results {
+        if result.status != CheckStatus::Pass {
+            assert!(
+                result.remedy_id.is_some(),
+                "non-pass check {} must carry a remedy: {result:?}",
+                result.id
+            );
+        }
+    }
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
+}
+
+#[test]
+fn daemon_alive_check_passes_against_a_listening_socket() -> anyhow::Result<()> {
+    let scratch = Scratch::new("alive")?;
+    let socket = scratch.root.join("run/braid.sock");
+    fs::create_dir_all(
+        socket
+            .parent()
+            .ok_or_else(|| anyhow::anyhow!("no parent"))?,
+    )?;
+    let listener = std::os::unix::net::UnixListener::bind(&socket)?;
+    let accept_thread = std::thread::spawn(move || {
+        let _ = listener.accept();
+    });
+    let repos = scratch.root.join("repos");
+    fs::create_dir_all(repos.join("demo/.git"))?;
+    let context = scratch.context(&config_with_socket(&socket, &repos));
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&results, "daemon.alive"), CheckStatus::Pass);
+    accept_thread
+        .join()
+        .map_err(|_| anyhow::anyhow!("accept thread panicked"))?;
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
+}
+
+#[test]
+fn run_permissions_check_flags_world_readable_dir_and_fix_restores() -> anyhow::Result<()> {
+    let scratch = Scratch::new("perms")?;
+    let run_dir = scratch.root.join("run");
+    fs::create_dir_all(&run_dir)?;
+    fs::set_permissions(&run_dir, fs::Permissions::from_mode(0o755))?;
+    let socket = run_dir.join("braid.sock");
+    let repos = scratch.root.join("repos");
+    let context = scratch.context(&config_with_socket(&socket, &repos));
+
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&results, "run.permissions"), CheckStatus::Warn);
+    assert_eq!(
+        results
+            .iter()
+            .find(|r| r.id == "run.permissions")
+            .and_then(|r| r.remedy_id.clone()),
+        Some("remedy.perms.run_dir".to_string())
+    );
+
+    // A3: --fix restores 0700 and is idempotent — the second fix is a no-op
+    // with the same green result.
+    let options = DoctorOptions {
+        fix: true,
+        ..DoctorOptions::default()
+    };
+    let first = run_doctor(&context, &options)?;
+    assert_eq!(status_of(&first, "run.permissions"), CheckStatus::Pass);
+    let mode = fs::metadata(&run_dir)?.permissions().mode() & 0o777;
+    assert_eq!(mode, 0o700, "fix restores the private run dir mode");
+    let second = run_doctor(&context, &options)?;
+    assert_eq!(status_of(&second, "run.permissions"), CheckStatus::Pass);
+    let mode_again = fs::metadata(&run_dir)?.permissions().mode() & 0o777;
+    assert_eq!(mode_again, 0o700, "second fix leaves the mode unchanged");
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
+}
+
+#[test]
+fn tcc_accessibility_check_uses_the_platform_probe() -> anyhow::Result<()> {
+    let scratch = Scratch::new("tcc")?;
+    let socket = scratch.root.join("run/braid.sock");
+    let repos = scratch.root.join("repos");
+    scratch.ax.revoke_accessibility();
+    let context = scratch.context(&config_with_socket(&socket, &repos));
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&results, "tcc.accessibility"), CheckStatus::Fail);
+    assert_eq!(
+        results
+            .iter()
+            .find(|r| r.id == "tcc.accessibility")
+            .and_then(|r| r.remedy_id.clone()),
+        Some("remedy.tcc.accessibility".to_string())
+    );
+    scratch.ax.grant_accessibility();
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&results, "tcc.accessibility"), CheckStatus::Pass);
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
+}
+
+#[test]
+fn launch_agent_and_manifests_distinguish_missing_platform_from_missing_install()
+-> anyhow::Result<()> {
+    let scratch = Scratch::new("install")?;
+    let socket = scratch.root.join("run/braid.sock");
+    let repos = scratch.root.join("repos");
+
+    // No `~/Library` at all → Skipped (not a launchd installation).
+    let context = scratch.context(&config_with_socket(&socket, &repos));
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&results, "launch.agent"), CheckStatus::Skipped);
+
+    // LaunchAgents exists but no plist → Warn with the install remedy.
+    let launch_agents = scratch.root.join("home/Library/LaunchAgents");
+    fs::create_dir_all(&launch_agents)?;
+    let manifests_dir = scratch
+        .root
+        .join("home/Library/Application Support/Google/Chrome/NativeMessagingHosts");
+    fs::create_dir_all(&manifests_dir)?;
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&results, "launch.agent"), CheckStatus::Warn);
+    assert_eq!(
+        results
+            .iter()
+            .find(|r| r.id == "launch.agent")
+            .and_then(|r| r.remedy_id.clone()),
+        Some("remedy.launch.agent".to_string())
+    );
+
+    // A plist with the expected label → Pass; a manifest json → Pass.
+    fs::write(
+        launch_agents.join("com.contextbraid.daemon.plist"),
+        "<plist><dict><key>Label</key><string>com.contextbraid.daemon</string></dict></plist>",
+    )?;
+    fs::write(
+        manifests_dir.join("com.contextbraid.host.json"),
+        "{\"name\":\"com.contextbraid.host\",\"path\":\"/usr/local/bin/braid\"}",
+    )?;
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&results, "launch.agent"), CheckStatus::Pass);
+    assert_eq!(status_of(&results, "host.manifests"), CheckStatus::Pass);
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
+}
+
+#[test]
+fn repos_root_check_verifies_existence_and_content() -> anyhow::Result<()> {
+    let scratch = Scratch::new("repos")?;
+    let socket = scratch.root.join("run/braid.sock");
+    let repos = scratch.root.join("repos");
+    let context = scratch.context(&config_with_socket(&socket, &repos));
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&results, "repos.root"), CheckStatus::Fail);
+
+    fs::create_dir_all(&repos)?;
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(
+        status_of(&results, "repos.root"),
+        CheckStatus::Warn,
+        "empty root"
+    );
+
+    fs::create_dir_all(repos.join("demo/.git"))?;
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&results, "repos.root"), CheckStatus::Pass);
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
+}
+
+#[test]
+fn find_program_locates_executables_on_the_search_path() -> anyhow::Result<()> {
+    let scratch = Scratch::new("find")?;
+    let bin = scratch.root.join("bin");
+    fs::create_dir_all(&bin)?;
+    fs::write(bin.join("git"), "#!/bin/sh\n")?;
+    fs::set_permissions(bin.join("git"), fs::Permissions::from_mode(0o755))?;
+    let search = bin.to_string_lossy().into_owned();
+    assert!(
+        find_program("git", &search).is_some(),
+        "git found on the search path"
+    );
+    assert!(find_program("gh", &search).is_none(), "gh absent");
+    assert!(
+        find_program("git", "").is_none(),
+        "empty search path finds nothing"
+    );
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
+}
+
+#[test]
+fn every_remedy_is_human_readable_in_seven_locales() {
+    // A1: every failure class has one human-readable remedy in 7 locales.
+    const LOCALES: [&str; 7] = ["en", "fr", "de", "es", "ja", "ko", "zh-CN"];
+    const REMEDIES: [&str; 13] = [
+        "remedy.daemon.not_running",
+        "remedy.perms.run_dir",
+        "remedy.perms.logs",
+        "remedy.launch.agent",
+        "remedy.signature.invalid",
+        "remedy.manifests.missing",
+        "remedy.tcc.accessibility",
+        "remedy.tcc.screen_capture",
+        "remedy.repos.root",
+        "remedy.tools.git",
+        "remedy.tools.gh",
+        "remedy.disk.space",
+        "remedy.clock.skew",
+    ];
+    for remedy in REMEDIES {
+        for locale in LOCALES {
+            let text = braid_daemon::doctor::remedy_text(remedy, locale);
+            assert!(
+                !text.trim().is_empty(),
+                "remedy {remedy} missing in {locale}"
+            );
+            assert!(
+                !text.contains(remedy),
+                "remedy {remedy} untranslated in {locale}: {text}"
+            );
+        }
+    }
+}
+
+#[test]
+fn clock_skew_check_flags_future_log_mtimes() -> anyhow::Result<()> {
+    let scratch = Scratch::new("clock")?;
+    let logs = scratch.root.join("logs");
+    fs::create_dir_all(&logs)?;
+    // A log file stamped far in the future: evidence of clock skew.
+    let future = SystemTime::now() + std::time::Duration::from_hours(1);
+    let path = logs.join("braidd.log");
+    fs::write(&path, "line\n")?;
+    fs::File::options()
+        .write(true)
+        .open(&path)?
+        .set_times(std::fs::FileTimes::new().set_modified(future))?;
+    let socket = scratch.root.join("run/braid.sock");
+    let repos = scratch.root.join("repos");
+    let context = scratch.context(&config_with_socket(&socket, &repos));
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&results, "clock.skew"), CheckStatus::Warn);
+    assert_eq!(
+        results
+            .iter()
+            .find(|r| r.id == "clock.skew")
+            .and_then(|r| r.remedy_id.clone()),
+        Some("remedy.clock.skew".to_string())
+    );
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
+}
+
+#[test]
+fn bundle_contains_no_secrets_queries_prompts_or_home_paths() -> anyhow::Result<()> {
+    // A2: the scanner test — seed a config with a token and a log with a
+    // URL query + home path, build the bundle, then scan every entry.
+    let scratch = Scratch::new("bundle")?;
+    let run_dir = scratch.root.join("run");
+    fs::create_dir_all(&run_dir)?;
+    let config_path = scratch.root.join("config.toml");
+    fs::write(
+        &config_path,
+        "schema_version = 2\n\n[repos]\nroots = [\"~/Documents/Repos\"]\n\n[daemon]\nsocket_path = \"\"\ntoken = \"ghp_supersecret\"",
+    )?;
+    let logs = scratch.root.join("logs");
+    fs::create_dir_all(&logs)?;
+    fs::write(
+        logs.join("braidd.log"),
+        "{\"timestamp\":\"2026-12-04T09:00:00.000Z\",\"ts_ms\":1764844800000,\"level\":\"info\",\"target\":\"t\",\"fields\":{\"message\":\"fetched https://api.example.com/x?token=abc123 under /home/someone/secret-dir\",\"title\":\"payroll prompt review\"}}\n",
+    )?;
+    let socket = run_dir.join("braid.sock");
+    let repos = scratch.root.join("repos");
+    fs::create_dir_all(repos.join("demo/.git"))?;
+    let mut context = scratch.context(&config_with_socket(&socket, &repos));
+    // The log corpus carries a literal absolute home path — the doctor's
+    // view of the user's home must match it for the scrub to fire.
+    context.home_dir = PathBuf::from("/home/someone");
+    context.config_path = Some(config_path.clone());
+    context.secrets_to_scrub = vec!["ghp_supersecret".to_string()];
+
+    let bundle_path = scratch.root.join("bundle.zip");
+    let options = DoctorOptions {
+        bundle: true,
+        bundle_path: Some(bundle_path.clone()),
+        ..DoctorOptions::default()
+    };
+    let results = run_doctor(&context, &options)?;
+    assert!(bundle_path.exists(), "bundle written: {results:?}");
+
+    let file = fs::File::open(&bundle_path)?;
+    let mut archive = zip::ZipArchive::new(file)?;
+    let mut contents = String::new();
+    for index in 0..archive.len() {
+        let mut entry = archive.by_index(index)?;
+        std::io::Read::read_to_string(&mut entry, &mut contents)?;
+    }
+    assert!(!contents.contains("ghp_supersecret"), "token leaked");
+    assert!(!contents.contains("token=abc123"), "URL query leaked");
+    assert!(!contents.contains('?'), "URL query separator leaked");
+    assert!(!contents.contains("payroll"), "prompt text leaked");
+    assert!(
+        !contents.contains("/home/someone"),
+        "absolute home path leaked"
+    );
+    assert!(
+        archive.len() >= 4,
+        "bundle carries versions/config/logs/topology"
+    );
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
+}
+
+#[test]
+fn fixable_remedies_are_classified_exactly() {
+    // Only permission remedies are auto-fixable today (M16 T2: executable
+    // where safe); everything else links to a manual remedy.
+    assert!(remedy_is_fixable("remedy.perms.run_dir"));
+    assert!(remedy_is_fixable("remedy.perms.logs"));
+    assert!(!remedy_is_fixable("remedy.daemon.not_running"));
+    assert!(!remedy_is_fixable("remedy.tcc.accessibility"));
+}
