@@ -8,4 +8,6 @@
 export * from "./types";
 export * from "./validators";
 export * from "./socket";
+export * from "./subscription";
+export * from "./react";
 export { PROTOCOL_SCHEMA_HASH, PROTOCOL_SCHEMA_VERSION } from "./generated/schema-version";
