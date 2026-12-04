@@ -448,3 +448,13 @@ msgstr "ワークスペース"
 #: src/index.tsx:264
 msgid "ZIP Ready"
 msgstr "ZIP 準備完了"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:16
+msgid "oW3vRk"
+msgstr "ContextBraidのログを開きました"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:22
+msgid "pX9nQs"
+msgstr "ログを開けませんでした"
