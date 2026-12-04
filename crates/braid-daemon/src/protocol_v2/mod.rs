@@ -16,9 +16,9 @@ pub use decode::{DecodedRequest, decode_request};
 pub use shim::{is_known_v1_type, looks_like_v1, map_v1_to_v2, map_v2_reply_to_v1};
 pub(crate) use shim::{push_payload_to_event, warn_push_lag};
 
+use crate::actors::daemon::{RegistryHandle, dashboard_offlock};
 use crate::codec::MAX_LINE_BYTES;
 use crate::dispatch::dispatch_ipc_message;
-use crate::state::{DaemonState, dashboard_offlock};
 use anyhow::Result;
 use braid_proto::v2::{
     ClientRole, ConfigGetResult, DashboardPayload, DashboardSubscribeParams,
@@ -30,7 +30,7 @@ use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
-use tokio::sync::{Mutex, RwLock};
+use tokio::sync::Mutex;
 
 /// Heartbeat interval for v2 sessions (REQ-015); tests shrink it through
 /// [`SessionConfig`].
@@ -45,6 +45,8 @@ pub mod codes {
     pub const MALFORMED_JSON: u16 = 1002;
     /// Unknown envelope kind.
     pub const UNKNOWN_KIND: u16 = 1004;
+    /// Peer credential mismatch (M9 T2: foreign or unverifiable uid).
+    pub const PEER_CREDENTIAL: u16 = 2001;
     /// Handshake missing (`session.open` not first).
     pub const HANDSHAKE_MISSING: u16 = 2002;
     /// Method not allowed for the session role.
@@ -154,9 +156,11 @@ impl Default for V2Session {
     }
 }
 
-/// Everything a request handler needs besides the parsed params.
+/// Everything a request handler needs besides the parsed params. M10: the
+/// registry handle replaces the shared state lock — handlers talk to the
+/// registry actor and never hold a state lock.
 pub(crate) struct V2Conn {
-    pub state: Arc<RwLock<DaemonState>>,
+    pub registry: RegistryHandle,
     /// Outbound event channel to the connection writer (M8 subscriptions
     /// push `dashboard.updated` events through it; drop-oldest via `try_send`).
     pub out_tx: tokio::sync::mpsc::Sender<Envelope>,
@@ -304,13 +308,19 @@ pub(crate) async fn route_request(
             "handshake missing: session.open must be the first v2 request",
         ));
     }
-    // REQ-012/§4 role check: `repo.*` mutations are refused for plugins.
-    if method.starts_with("repo.") && session.role == Some(ClientRole::Plugin) {
+    // M9 T3: capability scopes per role — the matrix gates every catalogue
+    // method for every role (REQ-012 generalized; protocol-level `session.*`
+    // and unknown methods are scope-free so `E3002` keeps its meaning).
+    if !crate::scopes::role_allows(session.role, method) {
+        let role = session.role.map_or_else(
+            || "unknown".to_string(),
+            |r| format!("{r:?}").to_lowercase(),
+        );
         return RouteOutcome::Reply(error_envelope(
             v,
             id,
             codes::ROLE_FORBIDDEN,
-            "repo.* methods are not allowed for the plugin role",
+            &format!("method '{method}' is not allowed for the {role} role (E2003)"),
         ));
     }
     match route_method(v, id, method, raw_params, session, conn).await {
@@ -342,7 +352,7 @@ async fn route_method(
             route_subscription_method(v, id, method, raw_params, session, conn).await
         }
         "dashboard.get" => {
-            let projects = dashboard_offlock(&conn.state)
+            let projects = dashboard_offlock(&conn.registry)
                 .await
                 .map_err(V2Error::from)?;
             let payload = DashboardPayload { projects };
@@ -350,7 +360,7 @@ async fn route_method(
         }
         "tab.sync" => {
             let p: TabSyncParams = params(raw_params)?;
-            let result = methods::handle_tab_sync(&conn.state, &p).await?;
+            let result = methods::handle_tab_sync(&conn.registry, &p).await?;
             *session.browser.lock().await = Some(p.browser);
             result_envelope(v, id, &result)
         }
@@ -371,7 +381,7 @@ async fn route_method(
                     tab_id: p.tab_id,
                 }
             };
-            dispatch_ipc_message(legacy, &conn.state)
+            dispatch_ipc_message(legacy, &conn.registry)
                 .await
                 .map_err(V2Error::from)?;
             Ok(RouteOutcome::Reply(response_envelope(v, id, Value::Null)))
@@ -379,7 +389,7 @@ async fn route_method(
         "repo.open" => {
             let p: RepoOpenParams = params(raw_params)?;
             crate::dispatch::open_validated_target(
-                &conn.state,
+                &conn.registry,
                 &p.repo_path,
                 p.target == RepoOpenTarget::Editor,
             )
@@ -389,28 +399,30 @@ async fn route_method(
         }
         "repo.mute" => {
             let p: RepoMuteParams = params(raw_params)?;
-            let result = methods::handle_repo_mute(&conn.state, &p).await?;
+            let result = methods::handle_repo_mute(&conn.registry, &p).await?;
             result_envelope(v, id, &result)
         }
         "repo.set_root" => {
             let p: RepoSetRootParams = params(raw_params)?;
-            let mut st = conn.state.write().await;
-            crate::commands::handle_set_repos_root(&mut st, &p.root_dir).map_err(V2Error::from)?;
+            conn.registry
+                .set_repos_root(p.root_dir)
+                .await
+                .map_err(V2Error::from)?;
             Ok(RouteOutcome::Reply(response_envelope(v, id, Value::Null)))
         }
         "config.get" => {
-            let st = conn.state.read().await;
+            let view = conn.registry.config_view().await.map_err(V2Error::from)?;
             let result = ConfigGetResult {
-                auto_download_zip: st.config.auto_download_zip,
-                favorite_editor: st.config.editor.favorite.clone(),
-                notify_when_focused: st.config.notifications.notify_when_focused,
-                min_working_ms: st.config.notifications.min_working_ms,
+                auto_download_zip: view.auto_download_zip,
+                favorite_editor: view.favorite_editor,
+                notify_when_focused: view.notify_when_focused,
+                min_working_ms: view.min_working_ms,
             };
             result_envelope(v, id, &result)
         }
         "config.set" => {
             let p: ConfigSetParams = params(raw_params)?;
-            let result = methods::handle_config_set(&conn.state, &p).await?;
+            let result = methods::handle_config_set(&conn.registry, &p).await?;
             result_envelope(v, id, &result)
         }
         // Anything else is rejected instead of silently acked (REQ-010).
@@ -468,16 +480,16 @@ async fn route_subscription_method(
         let include_snapshot = p.include_snapshot.unwrap_or(false);
         let snapshot = if include_snapshot {
             Some(
-                dashboard_offlock(&conn.state)
+                dashboard_offlock(&conn.registry)
                     .await
                     .map_err(V2Error::from)?,
             )
         } else {
             None
         };
-        let changes = conn.state.read().await.dashboard_changes.subscribe();
+        let changes = conn.registry.dashboard_changes.subscribe();
         let task_conn = V2Conn {
-            state: Arc::clone(&conn.state),
+            registry: conn.registry.clone(),
             out_tx: conn.out_tx.clone(),
             event_counter: Arc::clone(&conn.event_counter),
             heartbeat_misses: Arc::clone(&conn.heartbeat_misses),
