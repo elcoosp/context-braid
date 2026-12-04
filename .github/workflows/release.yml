@@ -21,8 +21,8 @@ jobs:
       - name: Build Universal Binary macOS (arm64 + x86_64)
         run: |
           cargo test --workspace
-          cargo build --release --target aarch64-apple-darwin -p braid
-          cargo build --release --target x86_64-apple-darwin -p braid
+          cargo build --release --target aarch64-apple-darwin -p braid-cli
+          cargo build --release --target x86_64-apple-darwin -p braid-cli
           mkdir -p dist
           lipo -create \
             target/aarch64-apple-darwin/release/braid \
