@@ -1,0 +1,7 @@
+# M4 T4 — gitleaks baseline.
+#
+# Scans of the full history (50 commits, 2026-12-04) and the working tree
+# found zero leaks; the baseline therefore starts empty. Fingerprints for
+# future accepted findings (never real secrets — rotate first, then baseline)
+# go here, one `:path:name:line:hash` fingerprint per line, each with a
+# review reason and an expiry noted in the adjacent PR description.

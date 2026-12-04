@@ -1,14 +1,24 @@
-//! `xtask` — codegen for the schema-first protocol pipeline (M6 T1/T3).
+//! `xtask` — repo automation gates for `ContextBraid`.
 //!
-//! `cargo run -p xtask -- codegen` regenerates:
-//! - `schema/protocol.v2.json` (schemars projection of `braid-proto::v2` + the
-//!   domain payloads it carries), and
-//! - `packages/client/src/generated/schema-version.ts` (the schema content
-//!   hash the TS drift test compares against),
+//! Two subcommands:
 //!
-//! `cargo run -p xtask -- codegen --check` regenerates in memory and fails
-//! with exit code 1 when either file is stale — the M6 A1 CI gate: changing a
-//! Rust protocol type without regenerating fails CI.
+//! - `cargo run -p xtask -- codegen` regenerates:
+//!   - `schema/protocol.v2.json` (schemars projection of `braid-proto::v2` + the
+//!     domain payloads it carries), and
+//!   - `packages/client/src/generated/schema-version.ts` (the schema content
+//!     hash the TS drift test compares against),
+//!
+//!   `codegen --check` regenerates in memory and fails with exit code 1 when
+//!   either file is stale — the M6 A1 CI gate: changing a Rust protocol type
+//!   without regenerating fails CI.
+//!
+//! - `cargo run -p xtask -- ci-pin` scans `.github/workflows/*.yml` and fails
+//!   with exit code 1 when a third-party `uses:` reference is not pinned to a
+//!   full-length commit SHA — the M3 A4 CI gate ("All actions are SHA-pinned
+//!   (verified by a lint step)"). Local reusable-workflow (`./…`) and
+//!   `docker://` references are exempt. `ci-pin` is always a check (it has no
+//!   write side); `--check` is accepted as a no-op alias so CI steps can mirror
+//!   the `codegen --check` spelling.
 
 use anyhow::{Context, Result, bail};
 use braid_proto::v2::{
@@ -102,14 +112,141 @@ fn version_ts(schema_json: &str) -> String {
     )
 }
 
+/// Workspace root, resolved relative to this crate's manifest directory.
 fn repo_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .parent()
         .map_or_else(|| PathBuf::from("."), Path::to_path_buf)
 }
 
-fn main() -> Result<()> {
-    let check = std::env::args().any(|a| a == "--check");
+/// One `uses:` reference that violates the M3 A4 pinning policy.
+#[derive(Debug)]
+struct PinViolation {
+    file: String,
+    line: usize,
+    uses: String,
+    reason: String,
+}
+
+/// Strips a trailing ` # comment` and matching quotes from a `uses:` operand.
+fn normalize_uses_value(value: &str) -> &str {
+    let mut rest = value.trim();
+    if let Some(idx) = rest.find(" #") {
+        rest = rest[..idx].trim_end();
+    }
+    for quote in ['"', '\''] {
+        if rest.len() >= 2 && rest.starts_with(quote) && rest.ends_with(quote) {
+            rest = &rest[1..rest.len() - 1];
+        }
+    }
+    rest.trim()
+}
+
+/// Returns `Some(reason)` when a `uses:` operand is not pinned to a
+/// full-length 40-hex commit SHA (M3 A4); `None` means the reference passes.
+fn uses_pin_violation(value: &str) -> Option<String> {
+    let value = normalize_uses_value(value);
+    // Local reusable workflows and container images are repo-owned refs.
+    if value.starts_with("./") || value.starts_with("docker://") {
+        return None;
+    }
+    let (action, reference) = value.rsplit_once('@')?;
+    if action.is_empty() || reference.is_empty() {
+        return Some(format!("malformed `uses` target `{value}`"));
+    }
+    if is_full_commit_sha(reference) {
+        return None;
+    }
+    Some(format!(
+        "`{action}` is pinned to `{reference}`, not a full-length 40-hex commit SHA (M3 A4)"
+    ))
+}
+
+/// True when `reference` is exactly 40 lowercase hexadecimal characters.
+fn is_full_commit_sha(reference: &str) -> bool {
+    reference.len() == 40
+        && reference
+            .bytes()
+            .all(|b| b.is_ascii_digit() || (b.is_ascii_lowercase() && b.is_ascii_hexdigit()))
+}
+
+/// Extracts the operand of a `uses:` key on one YAML line, if any.
+///
+/// This is a lint-oriented scanner, not a YAML parser: it matches the first
+/// `uses:` key on the line and normalizes the operand via
+/// [`normalize_uses_value`] (trailing comment and quotes). Workflow `run:`
+/// blocks must not contain a `uses:` token (they do not today).
+fn uses_value_from_line(line: &str) -> Option<&str> {
+    let key = line.find("uses:")?;
+    // Reject keyword-prefix matches such as `reuses:`.
+    if key > 0 {
+        let before = line.as_bytes()[key - 1];
+        if before.is_ascii_alphanumeric() || before == b'_' || before == b'-' {
+            return None;
+        }
+    }
+    let rest = normalize_uses_value(&line[key + "uses:".len()..]);
+    if rest.is_empty() { None } else { Some(rest) }
+}
+
+/// Scans every `*.yml`/`*.yaml` workflow in `workflows_dir` for unpinned
+/// third-party `uses:` references, sorted by file name for stable output.
+fn scan_workflows(workflows_dir: &Path) -> Result<Vec<PinViolation>> {
+    let mut entries = std::fs::read_dir(workflows_dir)
+        .with_context(|| format!("reading {}", workflows_dir.display()))?
+        .collect::<std::result::Result<Vec<std::fs::DirEntry>, std::io::Error>>()?;
+    entries.sort_by_key(std::fs::DirEntry::file_name);
+    let mut violations = Vec::new();
+    for entry in entries {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if !(name.ends_with(".yml") || name.ends_with(".yaml")) {
+            continue;
+        }
+        let path = entry.path();
+        let content = std::fs::read_to_string(&path)
+            .with_context(|| format!("reading {}", path.display()))?;
+        for (idx, line) in content.lines().enumerate() {
+            let Some(value) = uses_value_from_line(line) else {
+                continue;
+            };
+            if let Some(reason) = uses_pin_violation(value) {
+                violations.push(PinViolation {
+                    file: format!(".github/workflows/{name}"),
+                    line: idx + 1,
+                    uses: value.to_owned(),
+                    reason,
+                });
+            }
+        }
+    }
+    Ok(violations)
+}
+
+/// M3 A4 CI gate: every third-party action must be SHA-pinned.
+fn ci_pin(rest: &[String]) -> Result<()> {
+    for flag in rest {
+        if flag != "--check" {
+            bail!("unknown ci-pin flag `{flag}` (supported: --check)");
+        }
+    }
+    let dir = repo_root().join(".github/workflows");
+    let violations = scan_workflows(&dir)?;
+    if violations.is_empty() {
+        println!("ci-pin ok: every third-party action is pinned to a full commit SHA");
+        return Ok(());
+    }
+    eprintln!("ci-pin: `uses:` references not pinned to a full commit SHA (M3 A4):");
+    for violation in &violations {
+        eprintln!(
+            "  {}:{}: {} — {}",
+            violation.file, violation.line, violation.uses, violation.reason
+        );
+    }
+    std::process::exit(1);
+}
+
+fn codegen(check: bool) -> Result<()> {
     let root = repo_root();
     let schema_path = root.join("schema/protocol.v2.json");
     let version_path = root.join("packages/client/src/generated/schema-version.ts");
@@ -160,4 +297,143 @@ fn main() -> Result<()> {
         version_path.display()
     );
     Ok(())
+}
+
+fn main() -> Result<()> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.first().map(String::as_str) {
+        Some("ci-pin") => ci_pin(&args[1..]),
+        _ => codegen(args.iter().any(|a| a == "--check")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{repo_root, scan_workflows, uses_pin_violation, uses_value_from_line};
+
+    // The gate below pins this acceptance criterion from `docs/milestones/M3.md`
+    // (Pull-request CI pipeline, ROADMAP.md §7 Phase A, M3 — `REL`, M):
+    //
+    // > **A4.** All actions are SHA-pinned (verified by a lint step).
+
+    #[test]
+    fn m3_a4_rejects_mutable_tag_ref() {
+        assert!(uses_pin_violation("actions/checkout@v7").is_some());
+    }
+
+    #[test]
+    fn m3_a4_rejects_branch_ref() {
+        assert!(uses_pin_violation("dtolnay/rust-toolchain@stable").is_some());
+    }
+
+    #[test]
+    fn m3_a4_rejects_short_sha() {
+        assert!(uses_pin_violation("pnpm/action-setup@73e4699").is_some());
+    }
+
+    #[test]
+    fn m3_a4_rejects_empty_ref() {
+        assert!(uses_pin_violation("actions/checkout@").is_some());
+    }
+
+    #[test]
+    fn m3_a4_accepts_full_commit_sha_with_version_comment() {
+        assert!(
+            uses_pin_violation(
+                "actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2"
+            )
+            .is_none()
+        );
+    }
+
+    #[test]
+    fn m3_a4_accepts_local_reusable_workflow() {
+        assert!(uses_pin_violation("./.github/workflows/ci.yml").is_none());
+    }
+
+    #[test]
+    fn m3_a4_accepts_docker_ref() {
+        assert!(uses_pin_violation("docker://alpine:3.20").is_none());
+    }
+
+    #[test]
+    fn uses_value_strips_comments_and_quotes() {
+        assert_eq!(
+            uses_value_from_line("      - uses: 'actions/checkout@v4' # why not"),
+            Some("actions/checkout@v4")
+        );
+    }
+
+    #[test]
+    fn keyword_like_prefix_is_ignored() {
+        assert_eq!(uses_value_from_line("reuses: nothing"), None);
+    }
+
+    #[test]
+    fn non_yaml_files_are_skipped() {
+        let dir = std::env::temp_dir().join("xtask-ci-pin-non-yml");
+        let outcome = (|| -> Result<(), String> {
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            std::fs::write(dir.join("README.md"), "- uses: actions/checkout@v7\n")
+                .map_err(|e| e.to_string())?;
+            let violations = scan_workflows(&dir).map_err(|e| e.to_string())?;
+            assert!(violations.is_empty(), "unexpected: {violations:?}");
+            std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
+            Ok(())
+        })();
+        if let Err(err) = outcome {
+            fail(&err);
+        }
+    }
+
+    #[test]
+    fn scan_flags_unpinned_ref_in_real_file() {
+        let dir = std::env::temp_dir().join("xtask-ci-pin-unpinned");
+        let outcome = (|| -> Result<(), String> {
+            std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+            std::fs::write(dir.join("check.yml"), "- uses: actions/checkout@v7\n")
+                .map_err(|e| e.to_string())?;
+            let violations = scan_workflows(&dir).map_err(|e| e.to_string())?;
+            assert_eq!(
+                violations.len(),
+                1,
+                "expected one violation: {violations:?}"
+            );
+            assert_eq!(violations[0].file, ".github/workflows/check.yml");
+            std::fs::remove_dir_all(&dir).map_err(|e| e.to_string())?;
+            Ok(())
+        })();
+        if let Err(err) = outcome {
+            fail(&err);
+        }
+    }
+
+    /// Fails the test with `message` without `panic!`/`unwrap` (workspace lints).
+    fn fail(message: &str) {
+        assert!(message.is_empty(), "{message}");
+    }
+
+    #[test]
+    fn every_committed_workflow_is_sha_pinned() {
+        // M3 A4 gate over the real workflow files. Red while any workflow
+        // pins a mutable tag or branch (release.yml before this milestone).
+        let dir = repo_root().join(".github/workflows");
+        match scan_workflows(&dir) {
+            Ok(violations) => {
+                use std::fmt::Write as _;
+                let mut report = String::new();
+                for v in &violations {
+                    // String's `write!` is infallible; `let _ =` drops the
+                    // `Result` without `unwrap` (workspace lints).
+                    let _ = write!(
+                        report,
+                        "\n  {}:{}: {} ({})",
+                        v.file, v.line, v.uses, v.reason
+                    );
+                }
+                assert!(report.is_empty(), "unpinned action refs (M3 A4):{report}");
+            }
+            Err(err) => fail(&format!("workflow scan failed: {err}")),
+        }
+    }
 }

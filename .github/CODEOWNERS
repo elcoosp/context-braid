@@ -1,0 +1,10 @@
+# M3 T3 — code ownership for review routing.
+#
+# Default owner for everything; the explicit lines below document the
+# high-churn areas that must always be reviewed by the maintainer.
+* @elcoosp
+/crates/ @elcoosp
+/packages/ @elcoosp
+/xtask/ @elcoosp
+/.github/ @elcoosp
+/docs/ @elcoosp

@@ -5,6 +5,8 @@ dist/
 .wxt/
 node_modules/
 *.tsbuildinfo
+# Generated CycloneDX SBOMs (cargo cyclonedx writes next to each manifest)
+*.cdx.json
 
 # OS & editor artifacts
 .DS_Store

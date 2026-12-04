@@ -1,0 +1,49 @@
+# M4 T1 — dependency policy: licenses, bans, advisories, sources.
+#
+# Checked in CI (ci.yml `supply-chain` job) with:
+#   cargo deny check advisories bans licenses sources
+#
+# Policy rationale lives in docs/security/dependency-policy.md (M4 A3).
+# The license allow-list mirrors the licenses actually in Cargo.lock today
+# (workspace crates are MIT); new dependency licenses must be reviewed and
+# added here deliberately — an unexpected license fails the gate.
+
+[graph]
+all-features = true
+
+[licenses]
+allow = [
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-3-Clause",
+    "CC0-1.0",
+    "MIT",
+    "MIT-0",
+    "MPL-2.0",
+    "Unicode-3.0",
+    "Unlicense",
+    "Zlib",
+]
+confidence-threshold = 0.93
+
+[bans]
+# M4 T1: duplicate dependencies are a review signal, not a hard failure.
+multiple-versions = "warn"
+deny = []
+skip = []
+
+[advisories]
+version = 2
+# Config v2 removed the per-class `vulnerability` lint level: RUSTSEC
+# vulnerabilities are always a hard failure (M4 A1). `yanked` stays deny.
+yanked = "deny"
+# Scope values (config v2): review-signal warnings across the whole graph.
+unmaintained = "all"
+unsound = "all"
+ignore = []
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

@@ -1,3 +1,13 @@
+# Release ContextBraid — universal macOS binary, extension packages, SBOMs.
+#
+# M3 A3: the quality gates live in `.github/workflows/ci.yml` and are reused
+# here via `workflow_call` instead of being duplicated; packaging waits for
+# them to pass.
+# M3 A4: every third-party action is pinned to a full commit SHA (verified by
+# `cargo run -p xtask -- ci-pin --check` in ci.yml).
+# M4 T3/A2: CycloneDX SBOMs (Rust workspace + npm) are published next to the
+# release binary.
+
 name: Release ContextBraid
 
 on:
@@ -6,21 +16,35 @@ on:
       - 'v*'
 
 permissions:
-  contents: write
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
-  build-release:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v7
+  gates:
+    name: gates (reusable ci.yml, M3 A3)
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
 
-      - uses: dtolnay/rust-toolchain@stable
+  build-release:
+    needs: [gates]
+    runs-on: macos-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11
         with:
           targets: aarch64-apple-darwin,x86_64-apple-darwin
 
+      - name: Test on the release platform (macOS subset)
+        run: cargo test --workspace
+
       - name: Build Universal Binary macOS (arm64 + x86_64)
         run: |
-          cargo test --workspace
           cargo build --release --target aarch64-apple-darwin -p braid-cli
           cargo build --release --target x86_64-apple-darwin -p braid-cli
           mkdir -p dist
@@ -31,11 +55,26 @@ jobs:
           chmod +x dist/braid-macos-universal
           shasum -a 256 dist/braid-macos-universal > dist/braid-macos-universal.sha256
 
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      - name: SBOM (Rust workspace, M4 T3)
+        run: |
+          cargo install --locked cargo-cyclonedx
+          cargo cyclonedx --all --format json
+          mkdir -p dist/sbom
+          cp crates/*/*.cdx.json xtask/*.cdx.json dist/sbom/
+          cp crates/braid-cli/braid-cli.cdx.json dist/contextbraid-rust.cdx.json
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: '24'
           cache: 'pnpm'
+
+      # M4 T3 deviation: @cyclonedx/cyclonedx-npm cannot read a pnpm workspace
+      # (it shells out to `npm ls`, which fails on the pnpm layout), so the npm
+      # SBOM is generated with pnpm's native CycloneDX emitter from the
+      # lockfile. See docs/security/dependency-policy.md.
+      - name: SBOM (npm workspace, M4 T3)
+        run: pnpm sbom --sbom-format cyclonedx --lockfile-only --out dist/contextbraid-npm.cdx.json
 
       - name: Package Browser Extensions (Chromium & Firefox)
         run: |
@@ -47,6 +86,8 @@ jobs:
           cp packages/extension/.output/*.zip dist/
 
       - name: Publish GitHub Release
-        uses: softprops/action-gh-release@v3
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
-          files: dist/*
+          files: |
+            dist/*
+            dist/sbom/*

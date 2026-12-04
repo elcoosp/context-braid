@@ -1,4 +1,7 @@
 # M0 H-067: pull-request and main CI — the gate the roadmap demanded.
+# M3 A3: this workflow is reusable (`workflow_call`) so release.yml can run the
+# same gates instead of duplicating them.
+# M3 A4: `ci-pin` verifies every third-party action is pinned to a full SHA.
 #
 # Jobs (all required):
 #   rust: fmt --check, clippy `-D warnings -W pedantic`, tests with
@@ -6,8 +9,11 @@
 #         specifics are covered by the release runner), benches compile+run.
 #   js:   pnpm install, extension typecheck + unit tests, raycast vitest,
 #         `check:sync` (locale/version parity) and both package builds.
+#   supply-chain (M4): cargo-deny, cargo-audit, pnpm audit --prod gate and
+#         gitleaks secret scanning.
 #
-# Every action is SHA-pinned (M0 H-067/H-070) to its verified release commit.
+# Every action is SHA-pinned (M0 H-067/H-070, M3 A4) to its verified release
+# commit.
 
 name: ci
 
@@ -15,6 +21,10 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:
+
+permissions:
+  contents: read
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -47,6 +57,8 @@ jobs:
           fi
       - name: schema-first codegen drift check (M6 A1)
         run: cargo run -p xtask -- codegen --check
+      - name: action SHA-pinning check (M3 A4)
+        run: cargo run -p xtask -- ci-pin --check
       - name: tests (--all-features)
         run: cargo test --workspace --all-features
       - name: benches
@@ -87,14 +99,47 @@ jobs:
       - name: Build Raycast extension
         run: pnpm --filter context-braid-raycast run build
 
+  supply-chain:
+    name: supply-chain (deny, audit, npm audit, secrets)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11
+        with:
+          toolchain: stable
+      - name: Install cargo-deny and cargo-audit (prebuilt)
+        uses: taiki-e/install-action@b581dad4aab2de49d9f6c9a8dfadeeef765c8960 # v2
+        with:
+          tool: cargo-deny,cargo-audit
+      - name: cargo-deny (M4 T1 - advisories, bans, licenses, sources)
+        run: cargo deny check advisories bans licenses sources
+      - name: cargo-audit (M4 T1 - RUSTSEC advisory DB)
+        run: cargo audit
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 9
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile=false
+      - name: pnpm audit --prod gate with expiry-dated allow-list (M4 T2)
+        run: node scripts/pnpm-audit-gate.mjs
+      - name: secret scanning (M4 T4 - gitleaks with .gitleaksignore baseline)
+        uses: gitleaks/gitleaks-action@ff98106e4c7b2bc287b24eaf42907196329070c7 # v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   coverage-artifact:
     name: test summary artifact
     runs-on: ubuntu-latest
-    needs: [rust, js]
+    needs: [rust, js, supply-chain]
     if: always()
     steps:
       - name: Summarize
-        run: echo "rust=${{ needs.rust.result }} js=${{ needs.js.result }}" > summary.txt
+        run: echo "rust=${{ needs.rust.result }} js=${{ needs.js.result }} supply-chain=${{ needs.supply-chain.result }}" > summary.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ci-summary

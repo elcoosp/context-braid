@@ -1,0 +1,4 @@
+{
+  "$comment": "M4 T2 — allow-list for `pnpm audit --prod` advisories that are reviewed and accepted for now. Every entry needs a reason and an expiry date (UTC); the gate fails on expired entries. See docs/security/dependency-policy.md (M4 A3).",
+  "entries": []
+}
