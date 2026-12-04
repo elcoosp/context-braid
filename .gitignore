@@ -1,28 +1,4 @@
-# Build outputs & caches
-target/
-dist/
-.output/
-.wxt/
+/target
 node_modules/
-*.tsbuildinfo
-# Generated CycloneDX SBOMs (cargo cyclonedx writes next to each manifest)
-*.cdx.json
-
-# OS & editor artifacts
-.DS_Store
-.idea/
-.vscode/
-*.swp
-*.log
-.vitest/
-test-results/
-
-# Compiled Lingui catalogs & SWC staging
-src/locales/**/*.ts
-.src-backup/
-.swc/
-packages/raycast/src/locales/**/*.ts
-
-# ship delivery artifacts
 ship.toml
 .github/pr-body.md
