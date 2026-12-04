@@ -12,7 +12,7 @@
 //!   not re-notify within the same turn (H-071)
 //! - peer-credential check refuses foreign uids (H-003, same-uid path).
 
-use braid_daemon::{DaemonState, dashboard_offlock, process_sync_tabs};
+use braid_daemon::{Daemon, DaemonState, RegistryHandle, process_sync_tabs};
 use braid_model::{AgentStatus, BraidConfig, TabContextPayload};
 use braid_platform::FakePlatform;
 use std::fs;
@@ -21,7 +21,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
-use tokio::sync::{RwLock, broadcast};
+use tokio::sync::broadcast;
 
 fn temp_dir(tag: &str) -> anyhow::Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!("braid-m0-server-{tag}-{}", std::process::id()));
@@ -30,19 +30,22 @@ fn temp_dir(tag: &str) -> anyhow::Result<PathBuf> {
     Ok(dir)
 }
 
-fn state_with(push_tx: broadcast::Sender<String>) -> Arc<RwLock<DaemonState>> {
-    Arc::new(RwLock::new(DaemonState::new(
+/// M10: servers are built from the daemon bundle; tests hold the registry
+/// handle instead of a shared state lock.
+async fn daemon_with(push_tx: broadcast::Sender<String>) -> anyhow::Result<Daemon> {
+    Daemon::start(
         BraidConfig::default(),
         push_tx,
         FakePlatform::new().handles(),
-    )))
+    )
+    .await
 }
 
-fn spawn_server(tag: &str, state: Arc<RwLock<DaemonState>>) -> anyhow::Result<PathBuf> {
+fn spawn_server(tag: &str, registry: RegistryHandle) -> anyhow::Result<PathBuf> {
     let sock = temp_dir(tag)?.join("braid.sock");
     let listener = UnixListener::bind(&sock)?;
     tokio::spawn(async move {
-        let _ = braid_daemon::server::serve(listener, state).await;
+        let _ = braid_daemon::server::serve(listener, registry).await;
     });
     Ok(sock)
 }
@@ -71,8 +74,8 @@ async fn read_line(reader: &mut BufReader<UnixStream>) -> anyhow::Result<String>
 /// answers with an error and does not close the connection.
 #[tokio::test]
 async fn bounded_line_and_error_replies_keep_connection_usable() -> anyhow::Result<()> {
-    let state = state_with(broadcast::channel(4).0);
-    let sock = spawn_server("bounded", state)?;
+    let daemon = daemon_with(broadcast::channel(4).0).await?;
+    let sock = spawn_server("bounded", daemon.registry.clone())?;
     let mut reader = connect(&sock).await?;
 
     // Over-long line (1 MiB + 2 bytes) → E1001 error reply, connection alive.
@@ -102,8 +105,8 @@ async fn bounded_line_and_error_replies_keep_connection_usable() -> anyhow::Resu
 /// matching browser.
 #[tokio::test]
 async fn focus_pushes_reach_only_the_matching_browser_subscriber() -> anyhow::Result<()> {
-    let state = state_with(broadcast::channel(8).0);
-    let sock = spawn_server("routing", Arc::clone(&state))?;
+    let daemon = daemon_with(broadcast::channel(8).0).await?;
+    let sock = spawn_server("routing", daemon.registry.clone())?;
 
     let mut brave = connect(&sock).await?;
     send_line(&mut brave, r#"{"type":"subscribe_host","browser":"brave"}"#).await?;
@@ -123,9 +126,10 @@ async fn focus_pushes_reach_only_the_matching_browser_subscriber() -> anyhow::Re
     tokio::time::sleep(Duration::from_millis(100)).await;
 
     // Trigger a focus command for a brave tab (push carries browser=brave).
-    {
-        let mut st = state.write().await;
-        let tab = TabContextPayload {
+    // M10: the focus effect flows registry actor → effects executor → push.
+    daemon
+        .registry
+        .focus_tab(TabContextPayload {
             browser: "brave".into(),
             window_id: 3,
             tab_id: 9,
@@ -138,9 +142,8 @@ async fn focus_pushes_reach_only_the_matching_browser_subscriber() -> anyhow::Re
             is_focused: false,
             window_bounds: None,
             updated_at_ms: 1,
-        };
-        st.focus_tab(&tab);
-    }
+        })
+        .await;
 
     // Brave receives the browser_command; chrome must not.
     let brave_line = tokio::time::timeout(Duration::from_millis(1_500), read_line(&mut brave))
@@ -165,8 +168,8 @@ async fn focus_pushes_reach_only_the_matching_browser_subscriber() -> anyhow::Re
 async fn lagged_subscriber_keeps_receiving() -> anyhow::Result<()> {
     // A tiny channel makes Lagged reachable with a burst.
     let (tx, _) = broadcast::channel::<String>(1);
-    let state = state_with(tx.clone());
-    let sock = spawn_server("lagged", state)?;
+    let daemon = daemon_with(tx.clone()).await?;
+    let sock = spawn_server("lagged", daemon.registry.clone())?;
     let mut reader = connect(&sock).await?;
     send_line(
         &mut reader,
@@ -211,8 +214,8 @@ async fn same_uid_peer_connections_are_accepted() -> anyhow::Result<()> {
         braid_platform::unix::peer_uid_is_self(braid_platform::unix::process_uid()),
         "same uid must pass the H-003 peer check"
     );
-    let state = state_with(broadcast::channel(4).0);
-    let sock = spawn_server("peer", state)?;
+    let daemon = daemon_with(broadcast::channel(4).0).await?;
+    let sock = spawn_server("peer", daemon.registry.clone())?;
     let mut reader = connect(&sock).await?;
     send_line(&mut reader, r#"{"type":"get_dashboard"}"#).await?;
     let reply = read_line(&mut reader).await?;
@@ -231,40 +234,36 @@ async fn sync_tabs_latency_stays_low_while_dashboard_scans_slowly() -> anyhow::R
     let mut cfg = BraidConfig::default();
     cfg.repos.root_dir = dir.to_string_lossy().into_owned();
     let (push_tx, _) = broadcast::channel(4);
-    let mut st = DaemonState::new(cfg, push_tx, FakePlatform::new().handles());
+    let daemon = Daemon::start(cfg, push_tx, FakePlatform::new().handles()).await?;
     // The H-026 test seam: an artificially slow scanner holding no locks.
-    st.scanner = Arc::new(|_root, _ignore| {
+    daemon.registry.set_scanner(Arc::new(|_root, _ignore| {
         std::thread::sleep(Duration::from_millis(150));
         Ok(Vec::new())
-    });
-    let state = Arc::new(RwLock::new(st));
+    }));
 
-    let dashboard = {
-        let state = Arc::clone(&state);
-        tokio::spawn(async move { dashboard_offlock(&state).await })
-    };
+    let registry = daemon.registry.clone();
+    let dashboard = tokio::spawn(async move { braid_daemon::dashboard_offlock(&registry).await });
     // Wait until the dashboard is inside its slow scan.
     tokio::time::sleep(Duration::from_millis(40)).await;
 
+    // M10: `sync_tabs` flows through the registry actor; the slow scan runs
+    // in `spawn_blocking` and must never hold the actor's state.
     let started = Instant::now();
-    {
-        let mut st = state.write().await;
-        let tab = TabContextPayload {
-            browser: "brave".into(),
-            window_id: 1,
-            tab_id: 1,
-            opener_tab_id: None,
-            incognito: false,
-            url: "https://chat.z.ai".into(),
-            title: "t".into(),
-            context_snippet: String::new(),
-            status: AgentStatus::Idle,
-            is_focused: false,
-            window_bounds: None,
-            updated_at_ms: 1,
-        };
-        process_sync_tabs(&mut st, vec![tab]);
-    }
+    let tab = TabContextPayload {
+        browser: "brave".into(),
+        window_id: 1,
+        tab_id: 1,
+        opener_tab_id: None,
+        incognito: false,
+        url: "https://chat.z.ai".into(),
+        title: "t".into(),
+        context_snippet: String::new(),
+        status: AgentStatus::Idle,
+        is_focused: false,
+        window_bounds: None,
+        updated_at_ms: 1,
+    };
+    daemon.registry.sync_tabs(vec![tab]).await?;
     let elapsed = started.elapsed();
     assert!(
         elapsed < Duration::from_millis(10),
