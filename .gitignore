@@ -2,3 +2,4 @@
 node_modules/
 ship.toml
 .github/pr-body.md
+core
