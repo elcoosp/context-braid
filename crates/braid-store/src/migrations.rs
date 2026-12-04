@@ -23,50 +23,77 @@ pub struct Migration {
 /// `settings`, `repo_bindings`, `mutes`, `sessions`, `notifications`, the
 /// `artifacts_stub` placeholder (M131 replaces it) and the events log with
 /// its time index.
-pub static MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    sql: "CREATE TABLE settings (
-            key   TEXT PRIMARY KEY,
-            value TEXT NOT NULL
-          );
-          CREATE TABLE repo_bindings (
-            browser    TEXT    NOT NULL,
-            window_id  INTEGER NOT NULL,
-            tab_id     INTEGER NOT NULL,
-            repo       TEXT    NOT NULL,
-            updated_ms INTEGER NOT NULL,
-            PRIMARY KEY (browser, window_id, tab_id)
-          );
-          CREATE TABLE mutes (
-            repo           TEXT    PRIMARY KEY,
-            muted_until_ms INTEGER NOT NULL
-          );
-          CREATE TABLE sessions (
-            session_key   TEXT PRIMARY KEY,
-            browser       TEXT NOT NULL,
-            window_id     INTEGER NOT NULL,
-            tab_id        INTEGER NOT NULL,
-            repo          TEXT,
-            first_seen_ms INTEGER NOT NULL,
-            last_seen_ms  INTEGER NOT NULL
-          );
-          CREATE TABLE notifications (
-            dedup_key TEXT    PRIMARY KEY,
-            kind      INTEGER NOT NULL,
-            at_ms     INTEGER NOT NULL
-          );
-          CREATE TABLE artifacts_stub (
-            id   INTEGER PRIMARY KEY,
-            note TEXT NOT NULL
-          );
-          CREATE TABLE events (
-            id      INTEGER PRIMARY KEY AUTOINCREMENT,
-            kind    TEXT    NOT NULL,
-            subject TEXT    NOT NULL,
-            at_ms   INTEGER NOT NULL
-          );
-          CREATE INDEX events_at ON events(at_ms);",
-}];
+///
+/// Version 2 (M13 T1, `docs/milestones/M13.md`): `repo_bindings` gains the
+/// stable `TabKey` identity — `profile` and `session_epoch` columns — so
+/// tab-id reuse after a browser restart cannot alias a stale binding (A3).
+/// v1 rows are preserved with `profile='default'` and `session_epoch=0`.
+pub static MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        sql: "CREATE TABLE settings (
+                key   TEXT PRIMARY KEY,
+                value TEXT NOT NULL
+              );
+              CREATE TABLE repo_bindings (
+                browser    TEXT    NOT NULL,
+                window_id  INTEGER NOT NULL,
+                tab_id     INTEGER NOT NULL,
+                repo       TEXT    NOT NULL,
+                updated_ms INTEGER NOT NULL,
+                PRIMARY KEY (browser, window_id, tab_id)
+              );
+              CREATE TABLE mutes (
+                repo           TEXT    PRIMARY KEY,
+                muted_until_ms INTEGER NOT NULL
+              );
+              CREATE TABLE sessions (
+                session_key   TEXT PRIMARY KEY,
+                browser       TEXT NOT NULL,
+                window_id     INTEGER NOT NULL,
+                tab_id        INTEGER NOT NULL,
+                repo          TEXT,
+                first_seen_ms INTEGER NOT NULL,
+                last_seen_ms  INTEGER NOT NULL
+              );
+              CREATE TABLE notifications (
+                dedup_key TEXT    PRIMARY KEY,
+                kind      INTEGER NOT NULL,
+                at_ms     INTEGER NOT NULL
+              );
+              CREATE TABLE artifacts_stub (
+                id   INTEGER PRIMARY KEY,
+                note TEXT NOT NULL
+              );
+              CREATE TABLE events (
+                id      INTEGER PRIMARY KEY AUTOINCREMENT,
+                kind    TEXT    NOT NULL,
+                subject TEXT    NOT NULL,
+                at_ms   INTEGER NOT NULL
+              );
+              CREATE INDEX events_at ON events(at_ms);",
+    },
+    Migration {
+        version: 2,
+        sql: "CREATE TABLE repo_bindings_v2 (
+                browser       TEXT    NOT NULL,
+                profile       TEXT    NOT NULL,
+                window_id     INTEGER NOT NULL,
+                tab_id        INTEGER NOT NULL,
+                session_epoch INTEGER NOT NULL,
+                repo          TEXT    NOT NULL,
+                updated_ms    INTEGER NOT NULL,
+                PRIMARY KEY (browser, profile, window_id, tab_id, session_epoch)
+              );
+              INSERT INTO repo_bindings_v2
+                (browser, profile, window_id, tab_id, session_epoch, repo, updated_ms)
+                SELECT browser, 'default', window_id, tab_id, 0, repo, updated_ms
+                FROM repo_bindings;
+              DROP TABLE repo_bindings;
+              ALTER TABLE repo_bindings_v2 RENAME TO repo_bindings;
+              CREATE INDEX repo_bindings_updated ON repo_bindings(updated_ms);",
+    },
+];
 
 /// The newest schema version this build understands.
 pub const LATEST_VERSION: i64 = match MIGRATIONS.last() {
