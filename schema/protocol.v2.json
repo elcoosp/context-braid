@@ -1,0 +1,1126 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "domain_types": [
+    "ProjectWorkspace",
+    "TabContextPayload",
+    "MergedPr",
+    "WindowBounds",
+    "AgentStatus"
+  ],
+  "source": "crates/braid-proto/src/v2.rs (schemars projection, M6 T1)",
+  "spec": "docs/protocol/v2.md",
+  "title": "ContextBraid IPC protocol v2",
+  "types": {
+    "ClientRole": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "Client roles (REQ-012).",
+      "enum": [
+        "extension",
+        "raycast",
+        "cli",
+        "app",
+        "plugin"
+      ],
+      "title": "ClientRole",
+      "type": "string"
+    },
+    "ConfigSetParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.set` params (REQ-049: unknown editor ids are `E3003`).",
+      "properties": {
+        "auto_download_zip": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "favorite_editor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "notify_when_focused": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "title": "ConfigSetParams",
+      "type": "object"
+    },
+    "ConfigSetResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.set` result: the keys that actually changed.",
+      "properties": {
+        "changed": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "changed"
+      ],
+      "title": "ConfigSetResult",
+      "type": "object"
+    },
+    "DashboardPayload": {
+      "$defs": {
+        "AgentStatus": {
+          "enum": [
+            "idle",
+            "working",
+            "needs_attention",
+            "completed"
+          ],
+          "type": "string"
+        },
+        "MergedPr": {
+          "properties": {
+            "number": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "number",
+            "title",
+            "url"
+          ],
+          "type": "object"
+        },
+        "ProjectWorkspace": {
+          "properties": {
+            "commit_sparkline": {
+              "default": [],
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "dirty_files": {
+              "default": 0,
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "favorite_editor": {
+              "default": "",
+              "type": "string"
+            },
+            "git_branch": {
+              "default": "",
+              "type": "string"
+            },
+            "has_alert": {
+              "type": "boolean"
+            },
+            "last_commit_msg": {
+              "default": "",
+              "type": "string"
+            },
+            "last_commit_sha": {
+              "default": "",
+              "type": "string"
+            },
+            "last_commit_ts": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            },
+            "main_ci_status": {
+              "default": "",
+              "type": "string"
+            },
+            "muted_until_ms": {
+              "default": 0,
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "recent_prs": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/MergedPr"
+              },
+              "type": "array"
+            },
+            "repo_name": {
+              "type": "string"
+            },
+            "repo_path": {
+              "type": "string"
+            },
+            "repo_url": {
+              "default": "",
+              "type": "string"
+            },
+            "sparkline_png_path": {
+              "default": "",
+              "type": "string"
+            },
+            "tabs": {
+              "items": {
+                "$ref": "#/$defs/TabContextPayload"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "repo_name",
+            "repo_path",
+            "tabs",
+            "has_alert"
+          ],
+          "type": "object"
+        },
+        "TabContextPayload": {
+          "properties": {
+            "browser": {
+              "type": "string"
+            },
+            "context_snippet": {
+              "type": "string"
+            },
+            "incognito": {
+              "default": false,
+              "type": "boolean"
+            },
+            "is_focused": {
+              "default": false,
+              "type": "boolean"
+            },
+            "opener_tab_id": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "status": {
+              "$ref": "#/$defs/AgentStatus"
+            },
+            "tab_id": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "updated_at_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "url": {
+              "type": "string"
+            },
+            "window_bounds": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/WindowBounds"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "window_id": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "browser",
+            "window_id",
+            "tab_id",
+            "url",
+            "title",
+            "context_snippet",
+            "status",
+            "updated_at_ms"
+          ],
+          "type": "object"
+        },
+        "WindowBounds": {
+          "properties": {
+            "height": {
+              "format": "double",
+              "type": "number"
+            },
+            "left": {
+              "format": "double",
+              "type": "number"
+            },
+            "top": {
+              "format": "double",
+              "type": "number"
+            },
+            "width": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "left",
+            "top",
+            "width",
+            "height"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`dashboard.get` / `dashboard.updated` payload.",
+      "properties": {
+        "projects": {
+          "items": {
+            "$ref": "#/$defs/ProjectWorkspace"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "projects"
+      ],
+      "title": "DashboardPayload",
+      "type": "object"
+    },
+    "DashboardSubscribeParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`dashboard.subscribe` params (REQ-037).",
+      "properties": {
+        "include_snapshot": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "title": "DashboardSubscribeParams",
+      "type": "object"
+    },
+    "DashboardSubscribeResult": {
+      "$defs": {
+        "AgentStatus": {
+          "enum": [
+            "idle",
+            "working",
+            "needs_attention",
+            "completed"
+          ],
+          "type": "string"
+        },
+        "DashboardPayload": {
+          "description": "`dashboard.get` / `dashboard.updated` payload.",
+          "properties": {
+            "projects": {
+              "items": {
+                "$ref": "#/$defs/ProjectWorkspace"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "projects"
+          ],
+          "type": "object"
+        },
+        "MergedPr": {
+          "properties": {
+            "number": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "number",
+            "title",
+            "url"
+          ],
+          "type": "object"
+        },
+        "ProjectWorkspace": {
+          "properties": {
+            "commit_sparkline": {
+              "default": [],
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "dirty_files": {
+              "default": 0,
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "favorite_editor": {
+              "default": "",
+              "type": "string"
+            },
+            "git_branch": {
+              "default": "",
+              "type": "string"
+            },
+            "has_alert": {
+              "type": "boolean"
+            },
+            "last_commit_msg": {
+              "default": "",
+              "type": "string"
+            },
+            "last_commit_sha": {
+              "default": "",
+              "type": "string"
+            },
+            "last_commit_ts": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            },
+            "main_ci_status": {
+              "default": "",
+              "type": "string"
+            },
+            "muted_until_ms": {
+              "default": 0,
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "recent_prs": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/MergedPr"
+              },
+              "type": "array"
+            },
+            "repo_name": {
+              "type": "string"
+            },
+            "repo_path": {
+              "type": "string"
+            },
+            "repo_url": {
+              "default": "",
+              "type": "string"
+            },
+            "sparkline_png_path": {
+              "default": "",
+              "type": "string"
+            },
+            "tabs": {
+              "items": {
+                "$ref": "#/$defs/TabContextPayload"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "repo_name",
+            "repo_path",
+            "tabs",
+            "has_alert"
+          ],
+          "type": "object"
+        },
+        "TabContextPayload": {
+          "properties": {
+            "browser": {
+              "type": "string"
+            },
+            "context_snippet": {
+              "type": "string"
+            },
+            "incognito": {
+              "default": false,
+              "type": "boolean"
+            },
+            "is_focused": {
+              "default": false,
+              "type": "boolean"
+            },
+            "opener_tab_id": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "status": {
+              "$ref": "#/$defs/AgentStatus"
+            },
+            "tab_id": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "updated_at_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "url": {
+              "type": "string"
+            },
+            "window_bounds": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/WindowBounds"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "window_id": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "browser",
+            "window_id",
+            "tab_id",
+            "url",
+            "title",
+            "context_snippet",
+            "status",
+            "updated_at_ms"
+          ],
+          "type": "object"
+        },
+        "WindowBounds": {
+          "properties": {
+            "height": {
+              "format": "double",
+              "type": "number"
+            },
+            "left": {
+              "format": "double",
+              "type": "number"
+            },
+            "top": {
+              "format": "double",
+              "type": "number"
+            },
+            "width": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "left",
+            "top",
+            "width",
+            "height"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`dashboard.subscribe` result (REQ-037).",
+      "properties": {
+        "snapshot": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DashboardPayload"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "subscription_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "subscription_id"
+      ],
+      "title": "DashboardSubscribeResult",
+      "type": "object"
+    },
+    "Envelope": {
+      "$defs": {
+        "EnvelopeKind": {
+          "enum": [
+            "request",
+            "response",
+            "event",
+            "error"
+          ],
+          "type": "string"
+        },
+        "ProtocolError": {
+          "description": "Error object per the M5 registry (`docs/protocol/v2.md` §9).",
+          "properties": {
+            "code": {
+              "description": "Registry code (`E1xxx` transport, `E2xxx` auth, `E3xxx` validation,\n`E4xxx` state, `E5xxx` platform) as its integer value (e.g. 1002).",
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "data": {
+              "description": "Optional structured context."
+            },
+            "message": {
+              "description": "Stable English technical message (REQ-047).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "code",
+            "message"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "Wire envelope for every v2 message (`docs/protocol/v2.md` §3).\n\n`params`/`result` are typed per method by the dedicated param/result\nstructs below; the envelope carries them as serde values so unknown\nfuture methods need no envelope change (REQ-008).",
+      "properties": {
+        "error": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProtocolError"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Error object for failed responses (REQ-007)."
+        },
+        "event": {
+          "description": "Event name for `kind: \"event\"`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Correlation id (REQ-002): responses reuse the request id, events get\nunique ids.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/EnvelopeKind",
+          "description": "Message kind (REQ-003)."
+        },
+        "method": {
+          "description": "Method name for `kind: \"request\"` (REQ-004).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "params": {
+          "description": "Request parameters (REQ-005)."
+        },
+        "result": {
+          "description": "Response result (REQ-006)."
+        },
+        "ts": {
+          "description": "Event timestamp, epoch ms (REQ-009).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "v": {
+          "description": "Protocol major version (REQ-001); responses echo the request's value.",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "v",
+        "id",
+        "kind"
+      ],
+      "title": "Envelope",
+      "type": "object"
+    },
+    "EnvelopeKind": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "enum": [
+        "request",
+        "response",
+        "event",
+        "error"
+      ],
+      "title": "EnvelopeKind",
+      "type": "string"
+    },
+    "FocusCommand": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "properties": {
+        "action": {
+          "type": "string"
+        },
+        "tab_id": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "window_id": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "action",
+        "window_id",
+        "tab_id"
+      ],
+      "title": "FocusCommand",
+      "type": "object"
+    },
+    "ProtocolError": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "Error object per the M5 registry (`docs/protocol/v2.md` §9).",
+      "properties": {
+        "code": {
+          "description": "Registry code (`E1xxx` transport, `E2xxx` auth, `E3xxx` validation,\n`E4xxx` state, `E5xxx` platform) as its integer value (e.g. 1002).",
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "data": {
+          "description": "Optional structured context."
+        },
+        "message": {
+          "description": "Stable English technical message (REQ-047).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "message"
+      ],
+      "title": "ProtocolError",
+      "type": "object"
+    },
+    "RepoMuteParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`repo.mute` params (M0 mute semantics).",
+      "properties": {
+        "duration_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "repo_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo_name",
+        "duration_ms"
+      ],
+      "title": "RepoMuteParams",
+      "type": "object"
+    },
+    "RepoMuteResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`repo.mute` result.",
+      "properties": {
+        "muted_until_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "muted_until_ms"
+      ],
+      "title": "RepoMuteResult",
+      "type": "object"
+    },
+    "RepoOpenParams": {
+      "$defs": {
+        "RepoOpenTarget": {
+          "enum": [
+            "editor",
+            "terminal"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`repo.open` params (REQ-048: path must be a discovered repo).",
+      "properties": {
+        "repo_path": {
+          "type": "string"
+        },
+        "target": {
+          "$ref": "#/$defs/RepoOpenTarget"
+        }
+      },
+      "required": [
+        "repo_path",
+        "target"
+      ],
+      "title": "RepoOpenParams",
+      "type": "object"
+    },
+    "RepoSetRootParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`repo.set_root` params (M0 H-054).",
+      "properties": {
+        "root_dir": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "root_dir"
+      ],
+      "title": "RepoSetRootParams",
+      "type": "object"
+    },
+    "SessionCapabilities": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`session.open` result: the negotiated capabilities (REQ-013).",
+      "properties": {
+        "events": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "features": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "heartbeat_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "max_frame": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "protocol": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "protocol",
+        "heartbeat_ms",
+        "max_frame",
+        "events",
+        "features"
+      ],
+      "title": "SessionCapabilities",
+      "type": "object"
+    },
+    "SessionOpenParams": {
+      "$defs": {
+        "ClientRole": {
+          "description": "Client roles (REQ-012).",
+          "enum": [
+            "extension",
+            "raycast",
+            "cli",
+            "app",
+            "plugin"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`session.open` params (REQ-012/REQ-014).",
+      "properties": {
+        "accept": {
+          "description": "Protocol majors the client accepts, e.g. `[\"v2\", \"v1-shim\"]`.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "client_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "role": {
+          "$ref": "#/$defs/ClientRole"
+        }
+      },
+      "required": [
+        "role"
+      ],
+      "title": "SessionOpenParams",
+      "type": "object"
+    },
+    "SessionPingResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`session.ping` result (heartbeat answer, REQ-015).",
+      "properties": {
+        "server_time_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "server_time_ms"
+      ],
+      "title": "SessionPingResult",
+      "type": "object"
+    },
+    "TabFocusEvent": {
+      "$defs": {
+        "FocusCommand": {
+          "properties": {
+            "action": {
+              "type": "string"
+            },
+            "tab_id": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "window_id": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "action",
+            "window_id",
+            "tab_id"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "Focus command pushed to matching subscribers (REQ-035, H-019 routing).",
+      "properties": {
+        "browser": {
+          "type": "string"
+        },
+        "commands": {
+          "items": {
+            "$ref": "#/$defs/FocusCommand"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "browser",
+        "commands"
+      ],
+      "title": "TabFocusEvent",
+      "type": "object"
+    },
+    "TabFocusParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`tab.focus` / `tab.notify_focused` params.",
+      "properties": {
+        "browser": {
+          "type": "string"
+        },
+        "tab_id": {
+          "format": "int64",
+          "type": "integer"
+        },
+        "window_id": {
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "browser",
+        "window_id",
+        "tab_id"
+      ],
+      "title": "TabFocusParams",
+      "type": "object"
+    },
+    "TabSyncParams": {
+      "$defs": {
+        "AgentStatus": {
+          "enum": [
+            "idle",
+            "working",
+            "needs_attention",
+            "completed"
+          ],
+          "type": "string"
+        },
+        "TabContextPayload": {
+          "properties": {
+            "browser": {
+              "type": "string"
+            },
+            "context_snippet": {
+              "type": "string"
+            },
+            "incognito": {
+              "default": false,
+              "type": "boolean"
+            },
+            "is_focused": {
+              "default": false,
+              "type": "boolean"
+            },
+            "opener_tab_id": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "status": {
+              "$ref": "#/$defs/AgentStatus"
+            },
+            "tab_id": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "updated_at_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "url": {
+              "type": "string"
+            },
+            "window_bounds": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/WindowBounds"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "window_id": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "browser",
+            "window_id",
+            "tab_id",
+            "url",
+            "title",
+            "context_snippet",
+            "status",
+            "updated_at_ms"
+          ],
+          "type": "object"
+        },
+        "WindowBounds": {
+          "properties": {
+            "height": {
+              "format": "double",
+              "type": "number"
+            },
+            "left": {
+              "format": "double",
+              "type": "number"
+            },
+            "top": {
+              "format": "double",
+              "type": "number"
+            },
+            "width": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "left",
+            "top",
+            "width",
+            "height"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`tab.sync` params (idempotent snapshot upload, REQ-023).",
+      "properties": {
+        "browser": {
+          "type": "string"
+        },
+        "tabs": {
+          "items": {
+            "$ref": "#/$defs/TabContextPayload"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "browser",
+        "tabs"
+      ],
+      "title": "TabSyncParams",
+      "type": "object"
+    },
+    "TabSyncResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`tab.sync` result.",
+      "properties": {
+        "accepted": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "deduplicated": {
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "accepted",
+        "deduplicated"
+      ],
+      "title": "TabSyncResult",
+      "type": "object"
+    }
+  },
+  "version": "0.2.0"
+}
