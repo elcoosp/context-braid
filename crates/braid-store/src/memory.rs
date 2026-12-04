@@ -1,7 +1,7 @@
 //! The in-memory [`BraidStore`] implementation (M12 T3): same semantics as
 //! the SQLite store, for tests and doctor tooling — no disk, no WAL.
 
-use crate::store::{BraidStore, StoredEvent, WriteOp};
+use crate::store::{BindingKey, BraidStore, RepoBinding, StoredEvent, StoredNotification, WriteOp};
 use anyhow::Result;
 use std::collections::HashMap;
 use std::sync::Mutex;
@@ -12,6 +12,8 @@ struct MemoryState {
     mutes: HashMap<String, u64>,
     events: Vec<StoredEvent>,
     next_event_id: i64,
+    bindings: HashMap<BindingKey, (String, u64)>,
+    notifications: HashMap<String, (i64, u64)>,
 }
 
 /// Thread-safe in-memory store.
@@ -109,6 +111,91 @@ impl BraidStore for InMemoryStore {
         Ok(before - state.events.len())
     }
 
+    fn remember_binding(&self, binding: &RepoBinding) -> Result<()> {
+        self.lock()?.bindings.insert(
+            binding.key.clone(),
+            (binding.repo.clone(), binding.updated_ms),
+        );
+        Ok(())
+    }
+
+    fn forget_binding(&self, key: &BindingKey) -> Result<()> {
+        self.lock()?.bindings.remove(key);
+        Ok(())
+    }
+
+    fn forget_browser_bindings(
+        &self,
+        browser: &str,
+        profile: &str,
+        before_epoch: u64,
+    ) -> Result<usize> {
+        let mut state = self.lock()?;
+        let before = state.bindings.len();
+        state.bindings.retain(|key, _| {
+            key.browser != browser || key.profile != profile || key.session_epoch >= before_epoch
+        });
+        Ok(before - state.bindings.len())
+    }
+
+    fn recent_bindings(&self, limit: usize) -> Result<Vec<RepoBinding>> {
+        let state = self.lock()?;
+        let mut rows: Vec<RepoBinding> = state
+            .bindings
+            .iter()
+            .map(|(key, (repo, updated_ms))| RepoBinding {
+                key: key.clone(),
+                repo: repo.clone(),
+                updated_ms: *updated_ms,
+            })
+            .collect();
+        rows.sort_by_key(|row| std::cmp::Reverse(row.updated_ms));
+        rows.truncate(limit);
+        Ok(rows)
+    }
+
+    fn prune_bindings(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        let cutoff = now_ms.saturating_sub(older_than_ms);
+        let mut state = self.lock()?;
+        let before = state.bindings.len();
+        state
+            .bindings
+            .retain(|_, (_, updated_ms)| *updated_ms >= cutoff);
+        Ok(before - state.bindings.len())
+    }
+
+    fn record_notification(&self, dedup_key: &str, kind: i64, at_ms: u64) -> Result<()> {
+        self.lock()?
+            .notifications
+            .entry(dedup_key.to_string())
+            .or_insert((kind, at_ms));
+        Ok(())
+    }
+
+    fn recent_notifications(&self, limit: usize) -> Result<Vec<StoredNotification>> {
+        let state = self.lock()?;
+        let mut rows: Vec<StoredNotification> = state
+            .notifications
+            .iter()
+            .map(|(dedup_key, (kind, at_ms))| StoredNotification {
+                dedup_key: dedup_key.clone(),
+                kind: *kind,
+                at_ms: *at_ms,
+            })
+            .collect();
+        rows.sort_by_key(|row| std::cmp::Reverse(row.at_ms));
+        rows.truncate(limit);
+        Ok(rows)
+    }
+
+    fn prune_notifications(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        let cutoff = now_ms.saturating_sub(older_than_ms);
+        let mut state = self.lock()?;
+        let before = state.notifications.len();
+        state.notifications.retain(|_, (_, at_ms)| *at_ms >= cutoff);
+        Ok(before - state.notifications.len())
+    }
+
     fn write_batch(&self, ops: &[WriteOp]) -> Result<usize> {
         let mut state = self.lock()?;
         for op in ops {
@@ -138,6 +225,36 @@ impl BraidStore for InMemoryStore {
                         subject: subject.clone(),
                         at_ms: *at_ms,
                     });
+                }
+                WriteOp::RememberBinding { binding } => {
+                    state.bindings.insert(
+                        binding.key.clone(),
+                        (binding.repo.clone(), binding.updated_ms),
+                    );
+                }
+                WriteOp::ForgetBinding { key } => {
+                    state.bindings.remove(key);
+                }
+                WriteOp::ForgetBrowserBindings {
+                    browser,
+                    profile,
+                    before_epoch,
+                } => {
+                    state.bindings.retain(|key, _| {
+                        key.browser != *browser
+                            || key.profile != *profile
+                            || key.session_epoch >= *before_epoch
+                    });
+                }
+                WriteOp::RecordNotification {
+                    dedup_key,
+                    kind,
+                    at_ms,
+                } => {
+                    state
+                        .notifications
+                        .entry(dedup_key.clone())
+                        .or_insert((*kind, *at_ms));
                 }
             }
         }
