@@ -18,6 +18,12 @@ fn main() -> Result<()> {
         return Ok(());
     }
     match args.get(1).map(String::as_str) {
+        // H-009: the bootstrap compares this against its recorded release to
+        // decide whether a newer binary must be downloaded.
+        Some("--version" | "-V" | "version") => {
+            println!("braid {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
         Some("host") => {
             braid_host::run_host_entry();
             Ok(())
@@ -44,12 +50,13 @@ fn main() -> Result<()> {
             let extra: Vec<String> = args.iter().skip(2).cloned().collect();
             installer::install_self(&extra)
         }
+        Some("uninstall") => installer::uninstall_self(),
         Some("daemon") | None => {
             let rt = tokio::runtime::Runtime::new()?;
             rt.block_on(braid_daemon::run_daemon())
         }
         Some(_other) => {
-            eprintln!("Usage: braid [daemon|host|install <optional_ext_id>]");
+            eprintln!("Usage: braid [daemon|host|install <optional_ext_id>|uninstall|version]");
             std::process::exit(2);
         }
     }
