@@ -10,8 +10,8 @@
 //! the REQ-032 recovery flag, so a lagging client receives a full resync
 //! snapshot instead of a corrupted state (A2).
 
+use crate::actors::daemon::dashboard_offlock;
 use crate::protocol_v2::{V2Conn, event_envelope};
-use crate::state::dashboard_offlock;
 use braid_model::ProjectWorkspace;
 use braid_proto::v2::{DashboardPatch, DashboardPatchOp, DashboardUpdatedEvent};
 use std::collections::VecDeque;
@@ -155,7 +155,7 @@ pub(crate) async fn run_dashboard_subscription(
         }
         // Coalescing window (T1): let the burst settle, then diff once.
         tokio::time::sleep(COALESCE_WINDOW).await;
-        let projects = match dashboard_offlock(&conn.state).await {
+        let projects = match dashboard_offlock(&conn.registry).await {
             Ok(projects) => projects,
             Err(err) => {
                 warn!("dashboard rebuild for subscription failed: {err:#}");
