@@ -451,3 +451,13 @@ msgstr "Espace de travail"
 #: src/index.tsx:264
 msgid "ZIP Ready"
 msgstr "ZIP Prêt"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:16
+msgid "oW3vRk"
+msgstr "Journaux ContextBraid ouverts"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:22
+msgid "pX9nQs"
+msgstr "Impossible d'ouvrir les journaux"
