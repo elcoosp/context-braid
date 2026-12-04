@@ -448,3 +448,13 @@ msgstr "Espacio de trabajo"
 #: src/index.tsx:264
 msgid "ZIP Ready"
 msgstr "ZIP listo"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:16
+msgid "oW3vRk"
+msgstr "Registros de ContextBraid abiertos"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:22
+msgid "pX9nQs"
+msgstr "No se pudieron abrir los registros"
