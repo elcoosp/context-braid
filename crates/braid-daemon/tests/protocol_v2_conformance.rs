@@ -11,15 +11,14 @@
 //! Each test name/doc cites the REQ ids it exercises so reviewers can verify
 //! plan-fidelity against `docs/protocol/v2.md` §10.
 
-use braid_daemon::{DaemonState, SessionConfig, server::serve_with_session_config};
+use braid_daemon::{Daemon, RegistryHandle, SessionConfig, server::serve_with_session_config};
 use braid_model::BraidConfig;
 use braid_platform::FakePlatform;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
-use tokio::sync::{RwLock, broadcast};
+use tokio::sync::broadcast;
 
 fn temp_dir(tag: &str) -> anyhow::Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!("braid-m7-v2-{tag}-{}", std::process::id()));
@@ -28,28 +27,28 @@ fn temp_dir(tag: &str) -> anyhow::Result<PathBuf> {
     Ok(dir)
 }
 
-fn state_with() -> Arc<RwLock<DaemonState>> {
+async fn state_with() -> anyhow::Result<RegistryHandle> {
     let (tx, _) = broadcast::channel(16);
-    Arc::new(RwLock::new(DaemonState::new(
-        BraidConfig::default(),
-        tx,
-        FakePlatform::new().handles(),
-    )))
+    Ok(
+        Daemon::start(BraidConfig::default(), tx, FakePlatform::new().handles())
+            .await?
+            .registry,
+    )
 }
 
-fn spawn_server(tag: &str, state: Arc<RwLock<DaemonState>>) -> anyhow::Result<PathBuf> {
-    spawn_server_with(tag, state, SessionConfig::default())
+fn spawn_server(tag: &str, registry: RegistryHandle) -> anyhow::Result<PathBuf> {
+    spawn_server_with(tag, registry, SessionConfig::default())
 }
 
 fn spawn_server_with(
     tag: &str,
-    state: Arc<RwLock<DaemonState>>,
+    registry: RegistryHandle,
     config: SessionConfig,
 ) -> anyhow::Result<PathBuf> {
     let sock = temp_dir(tag)?.join("braid.sock");
     let listener = UnixListener::bind(&sock)?;
     tokio::spawn(async move {
-        let _ = serve_with_session_config(listener, state, config).await;
+        let _ = serve_with_session_config(listener, registry, config).await;
     });
     Ok(sock)
 }
@@ -114,7 +113,7 @@ fn dashboard_get(id: &str) -> Value {
 /// features — and the response echoes the request's `v` and correlation `id`.
 #[tokio::test]
 async fn session_open_returns_capabilities_and_echoes_correlation() -> anyhow::Result<()> {
-    let sock = spawn_server("handshake", state_with())?;
+    let sock = spawn_server("handshake", state_with().await?)?;
     let mut reader = connect(&sock).await?;
     send_json(&mut reader, &session_open("a1")).await?;
     let reply = read_json(&mut reader).await?;
@@ -150,7 +149,7 @@ async fn session_open_returns_capabilities_and_echoes_correlation() -> anyhow::R
 /// exactly one response carrying the request's id and a `result`.
 #[tokio::test]
 async fn dashboard_get_answers_one_correlated_response() -> anyhow::Result<()> {
-    let sock = spawn_server("dashget", state_with())?;
+    let sock = spawn_server("dashget", state_with().await?)?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
 
@@ -176,7 +175,7 @@ async fn dashboard_get_answers_one_correlated_response() -> anyhow::Result<()> {
 /// connection stays usable — the very next request still gets a response.
 #[tokio::test]
 async fn malformed_input_yields_error_envelope_and_connection_stays_usable() -> anyhow::Result<()> {
-    let sock = spawn_server("malformed", state_with())?;
+    let sock = spawn_server("malformed", state_with().await?)?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
 
@@ -202,7 +201,7 @@ async fn malformed_input_yields_error_envelope_and_connection_stays_usable() -> 
 /// REQ-010: unknown methods are rejected with `E3002` — never silently acked.
 #[tokio::test]
 async fn unknown_method_is_rejected_with_e3002() -> anyhow::Result<()> {
-    let sock = spawn_server("unknown-method", state_with())?;
+    let sock = spawn_server("unknown-method", state_with().await?)?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
 
@@ -225,7 +224,7 @@ async fn unknown_method_is_rejected_with_e3002() -> anyhow::Result<()> {
 /// REQ-003: an unknown envelope kind is rejected with `E1004`.
 #[tokio::test]
 async fn unknown_envelope_kind_is_rejected_with_e1004() -> anyhow::Result<()> {
-    let sock = spawn_server("unknown-kind", state_with())?;
+    let sock = spawn_server("unknown-kind", state_with().await?)?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
 
@@ -243,7 +242,7 @@ async fn unknown_envelope_kind_is_rejected_with_e1004() -> anyhow::Result<()> {
 /// connection the first request must be `session.open`.
 #[tokio::test]
 async fn non_handshake_first_request_is_rejected_with_e2002() -> anyhow::Result<()> {
-    let sock = spawn_server("handshake-first", state_with())?;
+    let sock = spawn_server("handshake-first", state_with().await?)?;
     let mut reader = connect(&sock).await?;
 
     send_json(&mut reader, &dashboard_get("early")).await?;
@@ -260,7 +259,7 @@ async fn non_handshake_first_request_is_rejected_with_e2002() -> anyhow::Result<
 /// connection keeps serving requests afterwards.
 #[tokio::test]
 async fn oversized_line_gets_e1001_and_connection_stays_usable() -> anyhow::Result<()> {
-    let sock = spawn_server("oversize", state_with())?;
+    let sock = spawn_server("oversize", state_with().await?)?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
 
@@ -279,7 +278,7 @@ async fn oversized_line_gets_e1001_and_connection_stays_usable() -> anyhow::Resu
 /// message) can still fetch the dashboard through the shim.
 #[tokio::test]
 async fn legacy_v1_client_fetches_dashboard_through_shim() -> anyhow::Result<()> {
-    let sock = spawn_server("shim-dash", state_with())?;
+    let sock = spawn_server("shim-dash", state_with().await?)?;
     let mut reader = connect(&sock).await?;
 
     send_line(&mut reader, r#"{"type":"get_dashboard"}"#).await?;
@@ -296,7 +295,7 @@ async fn legacy_v1_client_fetches_dashboard_through_shim() -> anyhow::Result<()>
 /// generic malformed-JSON answer.
 #[tokio::test]
 async fn shim_unknown_legacy_type_is_explicit_e3002_error() -> anyhow::Result<()> {
-    let sock = spawn_server("shim-unknown", state_with())?;
+    let sock = spawn_server("shim-unknown", state_with().await?)?;
     let mut reader = connect(&sock).await?;
 
     send_line(&mut reader, r#"{"type":"definitely_not_a_method"}"#).await?;
@@ -326,12 +325,8 @@ async fn shim_disabled_by_config_rejects_legacy_first_line() -> anyhow::Result<(
     cfg.repos.root_dir = dir.to_string_lossy().into_owned();
     cfg.daemon.protocol_v1_shim = false;
     let (tx, _) = broadcast::channel(4);
-    let state = Arc::new(RwLock::new(DaemonState::new(
-        cfg,
-        tx,
-        FakePlatform::new().handles(),
-    )));
-    let sock = spawn_server("shim-disabled", state)?;
+    let daemon = Daemon::start(cfg, tx, FakePlatform::new().handles()).await?;
+    let sock = spawn_server("shim-disabled", daemon.registry.clone())?;
     let mut reader = connect(&sock).await?;
 
     send_line(&mut reader, r#"{"type":"get_dashboard"}"#).await?;
@@ -348,8 +343,8 @@ async fn shim_disabled_by_config_rejects_legacy_first_line() -> anyhow::Result<(
 /// connection for another browser stays silent.
 #[tokio::test]
 async fn tab_focus_events_route_by_declared_browser() -> anyhow::Result<()> {
-    let state = state_with();
-    let sock = spawn_server("focus-route", Arc::clone(&state))?;
+    let daemon = state_with().await?;
+    let sock = spawn_server("focus-route", daemon.clone())?;
 
     // Connection A declares browser=brave via tab.sync.
     let mut brave = connect(&sock).await?;
@@ -383,9 +378,9 @@ async fn tab_focus_events_route_by_declared_browser() -> anyhow::Result<()> {
 
     // A focus command for a brave tab is pushed through the daemon state.
     tokio::time::sleep(std::time::Duration::from_millis(150)).await;
-    {
-        let mut st = state.write().await;
-        st.focus_tab(&braid_model::TabContextPayload {
+    // M10: the focus effect flows registry actor → effects executor → push.
+    daemon
+        .focus_tab(braid_model::TabContextPayload {
             browser: "brave".into(),
             window_id: 3,
             tab_id: 9,
@@ -398,8 +393,8 @@ async fn tab_focus_events_route_by_declared_browser() -> anyhow::Result<()> {
             is_focused: false,
             window_bounds: None,
             updated_at_ms: 1,
-        });
-    }
+        })
+        .await;
 
     let brave_event = tokio::time::timeout(
         std::time::Duration::from_millis(1_500),
@@ -432,7 +427,7 @@ async fn tab_focus_events_route_by_declared_browser() -> anyhow::Result<()> {
 /// with `E2003`.
 #[tokio::test]
 async fn plugin_role_is_refused_repo_mutations_with_e2003() -> anyhow::Result<()> {
-    let sock = spawn_server("plugin-role", state_with())?;
+    let sock = spawn_server("plugin-role", state_with().await?)?;
     let mut reader = connect(&sock).await?;
     send_json(
         &mut reader,
@@ -463,8 +458,8 @@ async fn plugin_role_is_refused_repo_mutations_with_e2003() -> anyhow::Result<()
 #[tokio::test]
 async fn heartbeat_events_arrive_and_session_ping_answers() -> anyhow::Result<()> {
     // REQ-015 seam: a 300 ms heartbeat keeps the test deterministic and fast.
-    let state = state_with();
-    let sock = spawn_server_with("heartbeat", state, SessionConfig { heartbeat_ms: 300 })?;
+    let registry = state_with().await?;
+    let sock = spawn_server_with("heartbeat", registry, SessionConfig { heartbeat_ms: 300 })?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
 
@@ -508,7 +503,7 @@ async fn heartbeat_events_arrive_and_session_ping_answers() -> anyhow::Result<()
 /// REQ-008: unknown envelope fields are tolerated by the daemon.
 #[tokio::test]
 async fn unknown_envelope_fields_are_tolerated() -> anyhow::Result<()> {
-    let sock = spawn_server("unknown-fields", state_with())?;
+    let sock = spawn_server("unknown-fields", state_with().await?)?;
     let mut reader = connect(&sock).await?;
     let mut open = session_open("x1");
     open["future_field"] = json!({"whatever": true});
@@ -522,7 +517,7 @@ async fn unknown_envelope_fields_are_tolerated() -> anyhow::Result<()> {
 /// `repo.open` (empty path) fails with `E3001`/`E3004` and mutates nothing.
 #[tokio::test]
 async fn invalid_params_are_rejected_before_side_effects() -> anyhow::Result<()> {
-    let sock = spawn_server("bad-params", state_with())?;
+    let sock = spawn_server("bad-params", state_with().await?)?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
 
