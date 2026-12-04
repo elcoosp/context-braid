@@ -1,0 +1,15 @@
+//! Supervised actors (M10, `docs/milestones/M10.md`): the daemon core is a
+//! small set of supervised actors on Tokio — the registry actor (session/tab/
+//! policy state), the effects executor (I/O adapter) and the watchdog
+//! heartbeat — communicating by typed channels, restartable with backoff and
+//! health reporting.
+
+pub mod daemon;
+pub mod effects;
+pub mod registry;
+pub mod supervisor;
+
+pub use daemon::{ActorSet, Daemon, RegistryHandle, dashboard_offlock};
+pub use effects::Effect;
+pub use registry::{ConfigView, RegistryMsg, TabSyncOutcome};
+pub use supervisor::{ActorHealth, RestartPolicy, SupervisedActor, spawn_supervised};
