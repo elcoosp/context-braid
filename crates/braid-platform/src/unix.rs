@@ -1,10 +1,12 @@
-//! Unix singleton-file locking (`flock`) — the only `libc` call site outside
-//! the macOS modules, so the dependency-direction rule (M1 A2) holds.
+//! Unix singleton-file locking (`flock`) and peer-identity lookups — the only
+//! `libc` call sites outside the macOS modules, so the dependency-direction
+//! rule (M1 A2) holds. The peer identity helpers serve the M9 audit trail
+//! (`docs/milestones/M9.md` T2).
 
 use anyhow::Result;
 use std::fs::File;
 use std::os::unix::io::AsRawFd;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// Takes an exclusive, non-blocking `flock` on `path`.
 ///
@@ -37,6 +39,102 @@ pub fn process_uid() -> u32 {
 #[must_use]
 pub fn peer_uid_is_self(peer_uid: u32) -> bool {
     peer_uid == process_uid()
+}
+
+/// The pid of the process on the other end of a connected Unix socket
+/// (M9 T2 audit): `SO_PEERCRED` on Linux, `LOCAL_PEERPID` on macOS. The fd
+/// is borrowed; ownership is never taken. `None` when the platform cannot
+/// report the pid.
+#[must_use]
+#[cfg(target_os = "linux")]
+pub fn peer_pid(fd: std::os::fd::RawFd) -> Option<u32> {
+    let mut cred = libc::ucred {
+        pid: 0,
+        uid: 0,
+        gid: 0,
+    };
+    let mut len = libc::socklen_t::try_from(std::mem::size_of::<libc::ucred>()).ok()?;
+    let rc = unsafe {
+        libc::getsockopt(
+            fd,
+            libc::SOL_SOCKET,
+            libc::SO_PEERCRED,
+            std::ptr::addr_of_mut!(cred).cast::<libc::c_void>(),
+            &raw mut len,
+        )
+    };
+    if rc == 0 && cred.pid > 0 {
+        u32::try_from(cred.pid).ok()
+    } else {
+        None
+    }
+}
+
+/// macOS counterpart of [`peer_pid`] (`LOCAL_PEERPID`, M9 T2 audit).
+#[must_use]
+#[cfg(target_os = "macos")]
+pub fn peer_pid(fd: std::os::fd::RawFd) -> Option<u32> {
+    let mut pid: libc::pid_t = 0;
+    let mut len = libc::socklen_t::try_from(std::mem::size_of::<libc::pid_t>()).ok()?;
+    let rc = unsafe {
+        libc::getsockopt(
+            fd,
+            libc::SOL_LOCAL,
+            libc::LOCAL_PEERPID,
+            std::ptr::addr_of_mut!(pid).cast::<libc::c_void>(),
+            &raw mut len,
+        )
+    };
+    if rc == 0 && pid > 0 {
+        u32::try_from(pid).ok()
+    } else {
+        None
+    }
+}
+
+/// Other Unix flavors have no supported peer-pid lookup (M9 T2 audit stays
+/// best-effort).
+#[must_use]
+#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+pub fn peer_pid(_fd: std::os::fd::RawFd) -> Option<u32> {
+    None
+}
+
+/// Best-effort executable path of a peer process (M9 T2 audit): Linux
+/// resolves the `/proc/<pid>/exe` symlink; macOS queries `proc_pidpath`.
+/// `None` when the path cannot be resolved (exited peer, permissions,
+/// unsupported platform).
+#[must_use]
+pub fn peer_executable_path(pid: Option<u32>) -> Option<PathBuf> {
+    let pid = pid?;
+    #[cfg(target_os = "linux")]
+    {
+        std::fs::read_link(format!("/proc/{pid}/exe")).ok()
+    }
+    #[cfg(target_os = "macos")]
+    {
+        // PROC_PIDPATHINFO_MAXSIZE convention (4 KiB path buffer).
+        const PATH_BUF_LEN_C: libc::c_uint = 4_096;
+        let mut buf = vec![0 as libc::c_char; PATH_BUF_LEN_C as usize];
+        let written = unsafe {
+            libc::proc_pidpath(
+                libc::pid_t::try_from(pid).ok()?,
+                buf.as_mut_ptr(),
+                PATH_BUF_LEN_C,
+            )
+        };
+        if written <= 0 {
+            None
+        } else {
+            let len = usize::try_from(written).ok()?;
+            let bytes = unsafe { std::slice::from_raw_parts(buf.as_ptr().cast::<u8>(), len) };
+            Some(PathBuf::from(String::from_utf8_lossy(bytes).into_owned()))
+        }
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos")))]
+    {
+        None
+    }
 }
 
 #[cfg(test)]
