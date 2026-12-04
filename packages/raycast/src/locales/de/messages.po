@@ -448,3 +448,13 @@ msgstr "Arbeitsbereich"
 #: src/index.tsx:264
 msgid "ZIP Ready"
 msgstr "ZIP bereit"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:16
+msgid "oW3vRk"
+msgstr "ContextBraid-Protokolle geöffnet"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:22
+msgid "pX9nQs"
+msgstr "Protokolle konnten nicht geöffnet werden"
