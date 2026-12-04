@@ -5,11 +5,19 @@
 //! pure function over the session snapshot (H-071), alerts are keyed per
 //! `(tab, turn, kind)` so a title change never re-notifies inside one turn
 //! (H-047, INV-14), and the per-tab maps stay bounded (H-021).
+//!
+//! M13 (`docs/milestones/M13.md`): per-tab bookkeeping lives in the bounded
+//! [`crate::session`] caches keyed by the stable [`TabKey`]; the dedup ids
+//! and bindings mirror into the durable store (T2) and a detected browser
+//! restart bumps the session epoch so reused tab ids start clean (A3).
 
 use crate::drop_inbox;
+use crate::session::{TAB_TTL_MS, TabKey};
 use crate::state::DaemonState;
 use braid_model::{AgentStatus, TabContextPayload, match_tab_to_repo};
 use braid_platform::NotificationPayload;
+use braid_store::WriteOp;
+use std::collections::HashSet;
 
 /// Outcome of the pure alert decision for one synced tab.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,7 +34,7 @@ pub struct AlertDecision {
 /// Pure per-tab alert policy (H-071): given the session bookkeeping, decides
 /// whether this sync raises an alert and which stable id it carries. No I/O,
 /// no clock, no platform calls. Exactly-once delivery (INV-14) is enforced by
-/// the caller inserting the returned `(tab, turn_epoch, kind)` id before
+/// the caller inserting the returned `(tab, turn, kind)` id before
 /// notifying.
 ///
 /// * `confirmed` — the tab was previously confirmed as working ≥
@@ -62,84 +70,180 @@ pub fn decide_alerts(
     })
 }
 
-pub fn process_sync_tabs(st: &mut DaemonState, tabs: Vec<TabContextPayload>) {
+/// Detects a browser restart boundary (M13 A3): the browser had live
+/// sessions within the TTL window but the burst shares none of its tab ids —
+/// every pre-restart tab was replaced, which only a restart (or a full
+/// window close) produces. The first burst after a daemon start never sees
+/// live sessions and cannot trigger this.
+fn restart_boundary(
+    st: &DaemonState,
+    browser: &str,
+    burst: &HashSet<(i64, i64)>,
+    now: u64,
+) -> bool {
+    if !st
+        .sessions
+        .browser_has_live_sessions(browser, now, TAB_TTL_MS)
+    {
+        return false;
+    }
+    let live = st.sessions.browser_live_tab_ids(browser, now, TAB_TTL_MS);
+    live.is_disjoint(burst)
+}
+
+/// Processes one `sync_tabs` burst and returns the durable mirror ops (M13
+/// T2) for the effects executor: notification dedup ids, binding updates,
+/// browser-epoch bumps. Pure state mutation + op list; the caller performs
+/// the store I/O (INV-01).
+pub fn process_sync_tabs(st: &mut DaemonState, tabs: Vec<TabContextPayload>) -> Vec<WriteOp> {
     let now = st.platform.clock.now_millis();
+    let mut ops: Vec<WriteOp> = Vec::new();
     let mut cached_repos: Option<Vec<(String, std::path::PathBuf)>> = None;
+
+    // M13 A3: detect restart boundaries per browser before touching state.
+    let mut bursts: std::collections::HashMap<String, HashSet<(i64, i64)>> =
+        std::collections::HashMap::new();
+    for t in &tabs {
+        bursts
+            .entry(t.browser.clone())
+            .or_default()
+            .insert((t.window_id, t.tab_id));
+    }
+    for (browser, burst) in &bursts {
+        if restart_boundary(st, browser, burst, now) {
+            ops.extend(st.bump_browser_epoch(browser));
+            ops.push(st.browser_epochs_op());
+        }
+    }
     for t in tabs {
-        let key = (t.browser.clone(), t.window_id, t.tab_id);
-        let is_first_seen = st.seen_tabs.insert(key.clone());
-        if t.status == AgentStatus::Working {
-            let started_at = *st.working_since.entry(key.clone()).or_insert(now);
-            if !is_first_seen
-                && now.saturating_sub(started_at) >= st.config.notifications.min_working_ms
-            {
-                st.confirmed_working.insert(key.clone());
-            }
-        } else {
-            st.working_since.remove(&key);
-        }
-        let was_confirmed_working = st.confirmed_working.contains(&key);
-        let current_epoch = st.turn_epoch.get(&key).copied().unwrap_or(0);
-        let decision = decide_alerts(t.status, was_confirmed_working, current_epoch);
-        if let Some(decision) = &decision {
-            if decision.turn_completed {
-                st.confirmed_working.remove(&key);
-                st.turn_epoch.insert(key.clone(), decision.turn_epoch);
-                drop_inbox::spawn_sync_drop_inbox(st.platform.notifier.clone());
-            }
-            // Exactly-once (INV-14): the stable (tab, turn, kind) id is
-            // inserted before notifying, so a title change inside the same
-            // turn cannot re-notify (H-047/H-071).
-            if st
-                .notified_alerts
-                .insert((key.clone(), decision.turn_epoch, decision.kind), now)
-                .is_none()
-                && !is_first_seen
-            {
-                let repos = cached_repos.get_or_insert_with(|| {
-                    let root = st.config.resolved_repos_root();
-                    (st.scanner)(&root, &st.config.repos.ignore).unwrap_or_default()
-                });
-                let repo_label = match_tab_to_repo(&t, repos, &st.tab_repo_history)
-                    .or_else(|| {
-                        st.tab_repo_history
-                            .get(&(t.browser.clone(), t.window_id, t.tab_id))
-                            .cloned()
-                    })
-                    .unwrap_or_else(|| "Workspace".into());
-                let is_muted = st
-                    .muted_until_ms
-                    .get(&repo_label)
-                    .copied()
-                    .is_some_and(|u| u > now);
-                // The user is already looking at the tab: suppress the alert
-                // unless they opted into focused-tab notifications. The check
-                // is O(window stack) and never blocks.
-                let suppress = !st.config.notifications.notify_when_focused
-                    && t.is_focused
-                    && st
-                        .platform
-                        .windows
-                        .is_window_unobstructed_on_screen(&t.browser, t.window_bounds);
-                if !is_muted && !suppress {
-                    st.platform.notifier.notify(&NotificationPayload {
-                        repo_name: repo_label,
-                        browser: t.browser.clone(),
-                        window_id: t.window_id,
-                        tab_id: t.tab_id,
-                        url: t.url.clone(),
-                        kind: decision.alert,
-                        raw_title: t.title.clone(),
-                    });
-                }
-            }
-        }
-        st.tabs.insert(key, (t, now));
+        ops.extend(sync_one_tab(st, t, now, &mut cached_repos));
     }
     st.prune_stale();
     // M8: the tab snapshot is the dashboard's primary input; wake subscribers
     // once per sync burst (they coalesce on the watch channel).
     st.mark_dashboard_changed();
+    ops
+}
+
+/// M13 A3 + T2 per-tab half of [`process_sync_tabs`]: session bookkeeping,
+/// the alert decision, durable mirror ops and the notification. Split out to
+/// keep both functions under the M1 A3 line budget.
+fn sync_one_tab(
+    st: &mut DaemonState,
+    t: TabContextPayload,
+    now: u64,
+    cached_repos: &mut Option<Vec<(String, std::path::PathBuf)>>,
+) -> Vec<WriteOp> {
+    let mut ops: Vec<WriteOp> = Vec::new();
+    let key = TabKey::new(
+        &t.browser,
+        t.window_id,
+        t.tab_id,
+        st.browser_epoch(&t.browser),
+    );
+    let is_first_seen = st.sessions.peek(&key).is_none();
+    st.sessions.touch(&key, now);
+    let Some(session) = st.sessions.edit(&key) else {
+        return ops;
+    };
+    if t.status == AgentStatus::Working {
+        if session.working_since_ms.is_none() {
+            session.working_since_ms = Some(now);
+        }
+        let started_at = session.working_since_ms.unwrap_or(now);
+        if !is_first_seen
+            && now.saturating_sub(started_at) >= st.config.notifications.min_working_ms
+        {
+            session.confirmed_working = true;
+        }
+    } else {
+        session.working_since_ms = None;
+    }
+    let was_confirmed_working = session.confirmed_working;
+    let current_epoch = session.turn_epoch;
+    let decision = decide_alerts(t.status, was_confirmed_working, current_epoch);
+    if let Some(decision) = &decision {
+        if decision.turn_completed {
+            let session = st.sessions.edit(&key);
+            if let Some(session) = session {
+                session.confirmed_working = false;
+                session.turn_epoch = decision.turn_epoch;
+            }
+            drop_inbox::spawn_sync_drop_inbox(st.platform.notifier.clone());
+        }
+        // Exactly-once (INV-14): the stable (tab, turn, kind) id is
+        // inserted before notifying, so a title change inside the same
+        // turn cannot re-notify (H-047/H-071). M13 T2/A2: the id is
+        // mirrored into the store so a restart suppresses re-notify.
+        let dedup_id = key.alert_dedup_id(decision.turn_epoch, decision.kind);
+        if st.alert_dedup.insert(dedup_id.clone(), now) && !is_first_seen {
+            ops.push(WriteOp::RecordNotification {
+                dedup_key: dedup_id,
+                kind: i64::from(decision.kind),
+                at_ms: now,
+            });
+            let repos = cached_repos.get_or_insert_with(|| {
+                let root = st.config.resolved_repos_root();
+                (st.scanner)(&root, &st.config.repos.ignore).unwrap_or_default()
+            });
+            let repo_label = match_tab_to_repo(&t, repos, &st.bindings.flat_map())
+                .or_else(|| {
+                    let key = TabKey::new(
+                        &t.browser,
+                        t.window_id,
+                        t.tab_id,
+                        st.browser_epoch(&t.browser),
+                    );
+                    st.bindings.lookup(&key).map(str::to_string)
+                })
+                .unwrap_or_else(|| "Workspace".into());
+            let is_muted = st
+                .muted_until_ms
+                .get(&repo_label)
+                .copied()
+                .is_some_and(|u| u > now);
+            // The user is already looking at the tab: suppress the alert
+            // unless they opted into focused-tab notifications. The check
+            // is O(window stack) and never blocks.
+            let suppress = !st.config.notifications.notify_when_focused
+                && t.is_focused
+                && st
+                    .platform
+                    .windows
+                    .is_window_unobstructed_on_screen(&t.browser, t.window_bounds);
+            if !is_muted && !suppress {
+                st.platform.notifier.notify(&NotificationPayload {
+                    repo_name: repo_label,
+                    browser: t.browser.clone(),
+                    window_id: t.window_id,
+                    tab_id: t.tab_id,
+                    url: t.url.clone(),
+                    kind: decision.alert,
+                    raw_title: t.title.clone(),
+                });
+            }
+        }
+    }
+    st.tabs.insert(key, (t, now));
+    ops
+}
+
+/// Handles an explicit `tab.closed` signal (M13 T1 eviction): drops the tab's
+/// session, payload, binding and returns the durable ops. The extension
+/// gains a sender later (M39 conversation identity); the daemon honors the
+/// event as soon as any peer announces it.
+pub fn process_tab_closed(
+    st: &mut DaemonState,
+    browser: &str,
+    window_id: i64,
+    tab_id: i64,
+) -> Vec<WriteOp> {
+    let key = TabKey::new(browser, window_id, tab_id, st.browser_epoch(browser));
+    st.sessions.evict(&key);
+    st.tabs.remove(&key);
+    st.bindings.evict(&key);
+    st.mark_dashboard_changed();
+    vec![DaemonState::forget_binding_op(&key)]
 }
 
 #[cfg(test)]
@@ -154,20 +258,15 @@ mod tests {
     /// for repeats of the same turn.
     #[test]
     fn turn_scoped_ids_never_renotify_on_title_change() {
-        // First confirmed turn: Idle fires TurnComplete (kind 3 → dedup 2).
         let first = decide_alerts(AgentStatus::Idle, true, 0);
         assert!(first.is_some(), "first confirmed turn must yield an alert");
         assert_eq!(first.map(|d| d.kind), Some(2));
         assert_eq!(first.map(|d| d.turn_epoch), Some(1));
-        // Same turn, different title: the caller sees the same id again and
-        // suppresses; simulate that by asserting id equality on a repeat call
-        // with the post-bump epoch and no fresh confirmation.
         let repeat = decide_alerts(AgentStatus::Idle, false, 1);
         assert!(
             repeat.is_none(),
             "an unconfirmed repeat of the same turn must not yield a new alert id"
         );
-        // Next confirmed turn re-arms the alert with a fresh epoch.
         let next = decide_alerts(AgentStatus::Idle, true, 1);
         assert!(next.is_some(), "next confirmed turn must yield an alert");
         assert_eq!(next.map(|d| d.turn_epoch), Some(2));
@@ -181,8 +280,6 @@ mod tests {
         assert!(zip.is_some(), "zip alert must be produced");
         assert_eq!(zip.map(|d| d.kind), Some(2));
         assert_eq!(zip.map(|d| d.turn_epoch), Some(1));
-        // The confirmed flag is cleared once the turn completes, so a
-        // follow-up Idle in the same turn yields no second id.
         assert!(decide_alerts(AgentStatus::Idle, false, 1).is_none());
     }
 
