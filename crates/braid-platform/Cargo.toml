@@ -1,0 +1,41 @@
+[package]
+name = "braid-platform"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+braid-model = { path = "../braid-model" }
+anyhow.workspace = true
+serde.workspace = true
+dirs.workspace = true
+rust-i18n.workspace = true
+sys-locale.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+braid-proto = { path = "../braid-proto" }
+serde_json.workspace = true
+objc2 = "0.6"
+objc2-foundation = { version = "0.3", features = ["NSString", "NSError", "NSArray", "NSDictionary", "NSRunLoop", "NSDate", "NSObject", "NSSet"] }
+objc2-user-notifications = { version = "0.3", features = ["UNUserNotificationCenter", "UNNotificationContent", "UNNotificationRequest", "UNNotificationSound", "UNNotificationSettings", "UNNotificationResponse", "UNNotificationAction", "UNNotificationCategory", "block2"] }
+block2 = "0.6"
+objc2-app-kit = { version = "0.3", features = ["NSApplication", "NSRunningApplication"] }
+objc2-core-foundation = { version = "0.3", features = ["CFArray", "CFBase", "CFDictionary", "CFNumber", "CFString"] }
+
+[package.metadata.i18n]
+available-locales = ["en", "fr", "de", "es", "ja", "ko", "zh-CN"]
+default-locale = "en"
+load-path = "locales"
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "fake_platform_bench"
+harness = false
