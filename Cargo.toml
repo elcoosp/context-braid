@@ -8,6 +8,7 @@ members = [
     "crates/braid-daemon",
     "crates/braid-cli",
     "crates/braid-core",
+    "xtask",
 ]
 resolver = "2"
 
@@ -29,9 +30,16 @@ rust-i18n = "4"
 sys-locale = "0.3"
 gix = { version = "0.91", default-features = false, features = ["sha1", "status", "dirwalk"] }
 libc = "0.2"
+num-traits = "0.2"
+schemars = "1.0"
 tempfile = "3.27"
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
+# The M0 gate invokes clippy with the legacy `-W pedantic` spelling; on
+# rustc 1.100 that spelling itself triggers the `renamed_and_removed_lints`
+# notice, which `-D warnings` would escalate into an error. Allowed here (in
+# the lints config, with rationale) so the gate command runs as specified.
+renamed_and_removed_lints = "allow"
 
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }
