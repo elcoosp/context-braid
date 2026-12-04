@@ -3,28 +3,43 @@
 //!
 //! Split out of the former `crates/braid/src/main.rs` by the workspace
 //! restructure (`docs/milestones/M1.md`). Per `docs/milestones/M2.md` the
-//! platform capabilities are injected into [`DaemonState`] as `Arc<dyn …>`
-//! handles, so every policy path here is testable with `FakePlatform` and no
-//! `#[cfg(test)]` stubs remain.
+//! platform capabilities are injected as `Arc<dyn …>` handles, so every
+//! policy path here is testable with `FakePlatform` and no `#[cfg(test)]`
+//! stubs remain.
 //!
 //! Since M7 (`docs/milestones/M7.md`) the socket serves both wire modes on
 //! one listener: the protocol v2 envelope router (`protocol_v2`, the M5/M6
 //! contract) and the legacy v1 shim, selected per connection by the first
-//! line (`docs/protocol/v2.md` §8).
+//! line (`docs/protocol/v2.md` §8). Since M9 (`docs/milestones/M9.md`) every
+//! connection is peer-audited (`state::PeerAudit`), foreign peers are
+//! refused with the spec's `E2001` and every routed request passes the
+//! per-role capability matrix (`scopes`).
+//!
+//! Since M10 (`docs/milestones/M10.md`) the daemon core is a supervised
+//! actor system (`actors`): the registry actor owns `DaemonState`
+//! exclusively (no shared state lock), the effects executor performs focus/
+//! push/persist I/O off the actor loop, and `Daemon` owns the graceful
+//! shutdown path (drain, persist, remove socket) plus the watchdog
+//! heartbeat.
 
+pub mod actors;
 pub mod codec;
 pub mod commands;
 pub mod dispatch;
 pub mod drop_inbox;
 pub mod menubar;
 pub mod protocol_v2;
+pub mod scopes;
 pub mod server;
 pub mod state;
 pub mod subscription;
 pub mod sync;
 
+pub use actors::daemon::{Daemon, RegistryHandle, dashboard_offlock};
+pub use actors::supervisor::ActorHealth;
 pub use dispatch::dispatch_ipc_message;
 pub use protocol_v2::SessionConfig;
+pub use scopes::role_allows;
 pub use server::run_daemon;
-pub use state::{DaemonState, dashboard_offlock};
+pub use state::{DaemonState, PeerAudit};
 pub use sync::process_sync_tabs;
