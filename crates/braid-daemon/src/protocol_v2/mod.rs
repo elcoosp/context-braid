@@ -352,10 +352,14 @@ async fn route_method(
             route_subscription_method(v, id, method, raw_params, session, conn).await
         }
         "dashboard.get" => {
-            let projects = dashboard_offlock(&conn.registry)
+            // M11 T3: serve the published snapshot (O(1) Arc load, bounded
+            // catch-up wait) instead of recomposing per request.
+            let snapshot = crate::snapshot::dashboard_snapshot(&conn.registry)
                 .await
                 .map_err(V2Error::from)?;
-            let payload = DashboardPayload { projects };
+            let payload = DashboardPayload {
+                projects: snapshot.as_ref().clone(),
+            };
             result_envelope(v, id, &payload)
         }
         "tab.sync" => {
