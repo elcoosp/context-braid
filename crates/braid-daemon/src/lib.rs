@@ -17,5 +17,5 @@ pub mod sync;
 
 pub use dispatch::dispatch_ipc_message;
 pub use server::run_daemon;
-pub use state::DaemonState;
+pub use state::{DaemonState, dashboard_offlock};
 pub use sync::process_sync_tabs;
