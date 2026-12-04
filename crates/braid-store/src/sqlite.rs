@@ -5,7 +5,7 @@
 //! forward-only migrations keyed on `PRAGMA user_version` (M12 A2).
 
 use crate::migrations::run_migrations;
-use crate::store::{BraidStore, StoredEvent, WriteOp};
+use crate::store::{BindingKey, BraidStore, RepoBinding, StoredEvent, StoredNotification, WriteOp};
 use anyhow::{Context, Result, anyhow};
 use rusqlite::{Connection, OpenFlags};
 use std::path::{Path, PathBuf};
@@ -22,17 +22,6 @@ pub enum RecoveryNotice {
     CorruptQuarantined { backup: PathBuf },
 }
 
-/// Health/integrity report behind `braid db check` (M12 T4).
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CheckReport {
-    /// `PRAGMA integrity_check` first row (`ok` when healthy).
-    pub integrity: String,
-    /// The stamped schema version (`PRAGMA user_version`).
-    pub user_version: i64,
-    /// The journal mode (`wal` for file-backed stores).
-    pub journal_mode: String,
-}
-
 /// Number of pooled reader connections alongside the single writer.
 const READER_POOL_SIZE: usize = 2;
 
@@ -41,7 +30,7 @@ const READER_POOL_SIZE: usize = 2;
 /// single writer, multiple readers — WAL keeps readers lock-free against the
 /// writer).
 pub struct SqliteStore {
-    writer: Mutex<Connection>,
+    pub(crate) writer: Mutex<Connection>,
     readers: Vec<Mutex<Connection>>,
     next_reader: AtomicUsize,
 }
@@ -136,7 +125,7 @@ impl SqliteStore {
     }
 
     /// Runs one read against the round-robin reader pool.
-    fn read<T>(&self, query: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
+    pub(crate) fn read<T>(&self, query: impl FnOnce(&Connection) -> Result<T>) -> Result<T> {
         let index = self.next_reader.fetch_add(1, Ordering::Relaxed) % self.readers.len();
         let guard = self.readers[index]
             .lock()
@@ -154,89 +143,6 @@ impl SqliteStore {
         let outcome = mutate(&tx)?;
         tx.commit().context("committing write transaction")?;
         Ok(outcome)
-    }
-
-    /// Integrity + schema health report (`braid db check`, M12 T4).
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when the integrity query fails.
-    pub fn check(&self) -> Result<CheckReport> {
-        self.read(|conn| {
-            let integrity: String = conn
-                .query_row("PRAGMA integrity_check", [], |row| row.get(0))
-                .context("running PRAGMA integrity_check")?;
-            let user_version: i64 = conn
-                .query_row("PRAGMA user_version", [], |row| row.get(0))
-                .context("reading PRAGMA user_version")?;
-            let journal_mode: String = conn
-                .query_row("PRAGMA journal_mode", [], |row| row.get(0))
-                .context("reading PRAGMA journal_mode")?;
-            Ok(CheckReport {
-                integrity,
-                user_version,
-                journal_mode,
-            })
-        })
-    }
-
-    /// Compacts the database file (`braid db vacuum`, M12 T4).
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when the writer pool is poisoned or `VACUUM` fails.
-    pub fn vacuum(&self) -> Result<()> {
-        let guard = self
-            .writer
-            .lock()
-            .map_err(|_| anyhow!("writer connection poisoned"))?;
-        guard.execute_batch("VACUUM;").context("running VACUUM")
-    }
-
-    /// Dumps every durable table as JSON (`braid db export`, M12 T4) — a
-    /// diagnostic over the raw rows, beyond the [`BraidStore`] trait.
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when any table cannot be read.
-    pub fn export_tables(&self) -> Result<serde_json::Value> {
-        self.read(|conn| {
-            let dump = |sql: &str| -> Result<Vec<serde_json::Value>> {
-                let mut statement = conn.prepare(sql).with_context(|| format!("preparing {sql}"))?;
-                let columns: Vec<String> = statement.column_names().map(str::to_string).collect();
-                let rows = statement
-                    .query_map([], |row| {
-                        let mut object = serde_json::Map::new();
-                        for (index, column) in columns.iter().enumerate() {
-                            let value: serde_json::Value = match row.get_ref(index)? {
-                                rusqlite::types::ValueRef::Null => serde_json::Value::Null,
-                                rusqlite::types::ValueRef::Integer(v) => serde_json::json!(v),
-                                rusqlite::types::ValueRef::Real(v) => serde_json::json!(v),
-                                rusqlite::types::ValueRef::Text(_)
-                                | rusqlite::types::ValueRef::Blob(_) => {
-                                    let text: String = row.get(index)?;
-                                    serde_json::json!(text)
-                                }
-                            };
-                            object.insert(column.clone(), value);
-                        }
-                        Ok(serde_json::Value::Object(object))
-                    })
-                    .with_context(|| format!("querying {sql}"))?
-                    .collect::<std::result::Result<Vec<_>, _>>()
-                    .with_context(|| format!("reading {sql}"))?;
-                Ok(rows)
-            };
-            Ok(serde_json::json!({
-                "settings": dump("SELECT key, value FROM settings ORDER BY key")?,
-                "repo_bindings": dump("SELECT browser, window_id, tab_id, repo, updated_ms FROM repo_bindings ORDER BY repo")?,
-                "mutes": dump("SELECT repo, muted_until_ms FROM mutes ORDER BY repo")?,
-                "sessions": dump("SELECT session_key, browser, window_id, tab_id, repo, first_seen_ms, last_seen_ms FROM sessions ORDER BY session_key")?,
-                "notifications": dump("SELECT dedup_key, kind, at_ms FROM notifications ORDER BY at_ms")?,
-                "events": dump("SELECT id, kind, subject, at_ms FROM events ORDER BY id")?,
-                "artifacts_stub": dump("SELECT id, note FROM artifacts_stub ORDER BY id")?,
-            }))
-        })
     }
 }
 
@@ -426,6 +332,165 @@ impl BraidStore for SqliteStore {
             Ok(ops.len())
         })
     }
+
+    fn remember_binding(&self, binding: &RepoBinding) -> Result<()> {
+        self.write(|tx| {
+            apply_binding_upsert(tx, binding)?;
+            Ok(())
+        })
+    }
+
+    fn forget_binding(&self, key: &BindingKey) -> Result<()> {
+        self.write(|tx| {
+            tx.execute(
+                "DELETE FROM repo_bindings WHERE browser = ?1 AND profile = ?2
+                   AND window_id = ?3 AND tab_id = ?4 AND session_epoch = ?5",
+                rusqlite::params![
+                    key.browser,
+                    key.profile,
+                    key.window_id,
+                    key.tab_id,
+                    i64::try_from(key.session_epoch).unwrap_or(i64::MAX),
+                ],
+            )
+            .context("forgetting binding")?;
+            Ok(())
+        })
+    }
+
+    fn forget_browser_bindings(
+        &self,
+        browser: &str,
+        profile: &str,
+        before_epoch: u64,
+    ) -> Result<usize> {
+        self.write(|tx| {
+            let purged = tx
+                .execute(
+                    "DELETE FROM repo_bindings WHERE browser = ?1 AND profile = ?2
+                       AND session_epoch < ?3",
+                    rusqlite::params![
+                        browser,
+                        profile,
+                        i64::try_from(before_epoch).unwrap_or(i64::MAX)
+                    ],
+                )
+                .context("forgetting browser bindings")?;
+            Ok(purged)
+        })
+    }
+
+    fn recent_bindings(&self, limit: usize) -> Result<Vec<RepoBinding>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare(
+                    "SELECT browser, profile, window_id, tab_id, session_epoch, repo, updated_ms
+                     FROM repo_bindings ORDER BY updated_ms DESC LIMIT ?1",
+                )
+                .context("preparing recent bindings query")?;
+            let rows = statement
+                .query_map([i64::try_from(limit).unwrap_or(i64::MAX)], |row| {
+                    Ok(RepoBinding {
+                        key: BindingKey {
+                            browser: row.get(0)?,
+                            profile: row.get(1)?,
+                            window_id: row.get(2)?,
+                            tab_id: row.get(3)?,
+                            session_epoch: u64::try_from(row.get::<_, i64>(4)?).unwrap_or(0),
+                        },
+                        repo: row.get(5)?,
+                        updated_ms: u64::try_from(row.get::<_, i64>(6)?).unwrap_or(0),
+                    })
+                })
+                .context("querying recent bindings")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading recent bindings")?;
+            Ok(rows)
+        })
+    }
+
+    fn prune_bindings(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        let cutoff = now_ms.saturating_sub(older_than_ms);
+        self.write(|tx| {
+            let pruned = tx
+                .execute(
+                    "DELETE FROM repo_bindings WHERE updated_ms < ?1",
+                    [i64::try_from(cutoff).unwrap_or(i64::MAX)],
+                )
+                .context("pruning bindings")?;
+            Ok(pruned)
+        })
+    }
+
+    fn record_notification(&self, dedup_key: &str, kind: i64, at_ms: u64) -> Result<()> {
+        self.write(|tx| {
+            tx.execute(
+                "INSERT INTO notifications (dedup_key, kind, at_ms) VALUES (?1, ?2, ?3)
+                 ON CONFLICT(dedup_key) DO NOTHING",
+                rusqlite::params![dedup_key, kind, i64::try_from(at_ms).unwrap_or(i64::MAX)],
+            )
+            .context("recording notification dedup id")?;
+            Ok(())
+        })
+    }
+
+    fn recent_notifications(&self, limit: usize) -> Result<Vec<StoredNotification>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare(
+                    "SELECT dedup_key, kind, at_ms FROM notifications
+                     ORDER BY at_ms DESC LIMIT ?1",
+                )
+                .context("preparing recent notifications query")?;
+            let rows = statement
+                .query_map([i64::try_from(limit).unwrap_or(i64::MAX)], |row| {
+                    Ok(StoredNotification {
+                        dedup_key: row.get(0)?,
+                        kind: row.get(1)?,
+                        at_ms: u64::try_from(row.get::<_, i64>(2)?).unwrap_or(0),
+                    })
+                })
+                .context("querying recent notifications")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading recent notifications")?;
+            Ok(rows)
+        })
+    }
+
+    fn prune_notifications(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        let cutoff = now_ms.saturating_sub(older_than_ms);
+        self.write(|tx| {
+            let pruned = tx
+                .execute(
+                    "DELETE FROM notifications WHERE at_ms < ?1",
+                    [i64::try_from(cutoff).unwrap_or(i64::MAX)],
+                )
+                .context("pruning notifications")?;
+            Ok(pruned)
+        })
+    }
+}
+
+/// Upserts one binding row inside the caller's transaction.
+fn apply_binding_upsert(tx: &Connection, binding: &RepoBinding) -> Result<()> {
+    tx.execute(
+        "INSERT INTO repo_bindings
+           (browser, profile, window_id, tab_id, session_epoch, repo, updated_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+         ON CONFLICT(browser, profile, window_id, tab_id, session_epoch)
+         DO UPDATE SET repo = excluded.repo, updated_ms = excluded.updated_ms",
+        rusqlite::params![
+            binding.key.browser,
+            binding.key.profile,
+            binding.key.window_id,
+            binding.key.tab_id,
+            i64::try_from(binding.key.session_epoch).unwrap_or(i64::MAX),
+            binding.repo,
+            i64::try_from(binding.updated_ms).unwrap_or(i64::MAX),
+        ],
+    )
+    .context("upserting binding")?;
+    Ok(())
 }
 
 /// Applies one batch operation inside the caller's transaction.
@@ -466,24 +531,50 @@ fn apply_op(tx: &Connection, op: &WriteOp) -> Result<()> {
             )
             .context("batch recording event")?;
         }
-    }
-    Ok(())
-}
-
-/// Removes the database file and its WAL/SHM sidecars (`braid db reset`).
-///
-/// # Errors
-///
-/// Returns an error when a file cannot be removed.
-pub fn reset_database(path: &Path) -> Result<()> {
-    for candidate in [
-        PathBuf::from(path),
-        PathBuf::from(format!("{}-wal", path.to_string_lossy())),
-        PathBuf::from(format!("{}-shm", path.to_string_lossy())),
-    ] {
-        if candidate.exists() {
-            std::fs::remove_file(&candidate)
-                .with_context(|| format!("removing {}", candidate.display()))?;
+        WriteOp::RememberBinding { binding } => {
+            apply_binding_upsert(tx, binding)?;
+        }
+        WriteOp::ForgetBinding { key } => {
+            tx.execute(
+                "DELETE FROM repo_bindings WHERE browser = ?1 AND profile = ?2
+                   AND window_id = ?3 AND tab_id = ?4 AND session_epoch = ?5",
+                rusqlite::params![
+                    key.browser,
+                    key.profile,
+                    key.window_id,
+                    key.tab_id,
+                    i64::try_from(key.session_epoch).unwrap_or(i64::MAX),
+                ],
+            )
+            .context("batch forgetting binding")?;
+        }
+        WriteOp::ForgetBrowserBindings {
+            browser,
+            profile,
+            before_epoch,
+        } => {
+            tx.execute(
+                "DELETE FROM repo_bindings WHERE browser = ?1 AND profile = ?2
+                   AND session_epoch < ?3",
+                rusqlite::params![
+                    browser,
+                    profile,
+                    i64::try_from(*before_epoch).unwrap_or(i64::MAX)
+                ],
+            )
+            .context("batch forgetting browser bindings")?;
+        }
+        WriteOp::RecordNotification {
+            dedup_key,
+            kind,
+            at_ms,
+        } => {
+            tx.execute(
+                "INSERT INTO notifications (dedup_key, kind, at_ms) VALUES (?1, ?2, ?3)
+                 ON CONFLICT(dedup_key) DO NOTHING",
+                rusqlite::params![dedup_key, kind, i64::try_from(*at_ms).unwrap_or(i64::MAX)],
+            )
+            .context("batch recording notification dedup id")?;
         }
     }
     Ok(())
