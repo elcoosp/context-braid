@@ -122,7 +122,12 @@ fn user_config_path() -> PathBuf {
 
 /// Loads the layered configuration (M14 T1): system < user < env, v1 files
 /// migrate in place, errors degrade to defaults with the exact line (A1).
-async fn load_effective_config() -> Result<BraidConfig> {
+///
+/// M15: the `[logs]` section travels alongside the v1 projection so the
+/// subscriber can be built from it; load notices are returned for emission
+/// *after* the logger exists (otherwise they would be lost).
+async fn load_effective_config()
+-> Result<(BraidConfig, braid_model::config::LogsConfig, Vec<String>)> {
     let user_path = user_config_path();
     let runtime = braid_model::config_v2::RuntimeOverrides::from_env();
     let report = tokio::task::spawn_blocking(move || {
@@ -130,17 +135,20 @@ async fn load_effective_config() -> Result<BraidConfig> {
     })
     .await
     .map_err(|err| anyhow::anyhow!("config load task panicked: {err}"))??;
+    let mut notices = Vec::new();
     if report.migrated {
-        info!("config migrated to schema v2 (backup written, M14 A3/T2)");
+        notices.push("config migrated to schema v2 (backup written, M14 A3/T2)".to_string());
     }
     for error in report.errors() {
-        warn!(
+        notices.push(format!(
             "config file error — starting on defaults for that layer (M14 A1): {} (line {:?})",
             error.message, error.line
-        );
+        ));
     }
     let runtime = braid_model::config_v2::RuntimeOverrides::from_env();
-    Ok(report.effective_config(&runtime).to_v1())
+    let effective = report.effective_config(&runtime);
+    let logs = effective.logs.clone();
+    Ok((effective.to_v1(), logs, notices))
 }
 
 /// Opens the production store at the private run directory (`braid.db`,
@@ -169,6 +177,34 @@ async fn open_default_store() -> Result<std::sync::Arc<dyn braid_store::BraidSto
 /// Returns an error when the singleton lock, config load, socket bind or
 /// accept loop fails.
 pub async fn run_daemon() -> Result<()> {
+    run_daemon_with_options(false).await
+}
+
+/// [`run_daemon`] with the M15 `--debug-unsafe` redaction bypass (T2: raw
+/// titles/URLs only when explicitly requested on the command line).
+///
+/// # Errors
+///
+/// Returns an error when the singleton lock, config load, socket bind or
+/// accept loop fails.
+pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
+    // M15 T1/A1: the layered config loads first — the `[logs]` section
+    // drives the structured subscriber (rotation, JSON, per-module levels,
+    // redaction), so no line can be emitted before the logger exists.
+    let (config, logs, notices) = load_effective_config().await?;
+    let log_settings = crate::logging::LogSettings::from_config(&logs, debug_unsafe);
+    let _log_guard = crate::logging::init(&log_settings)?;
+    for notice in notices {
+        warn!("{notice}");
+    }
+    info!(
+        "structured logging active (M15): dir {} · format {:?} · redact {} (debug_unsafe {})",
+        log_settings.dir.display(),
+        log_settings.format,
+        log_settings.redact,
+        log_settings.debug_unsafe
+    );
+
     // H-005: the singleton lock moves out of world-readable /tmp.
     let lock_path: PathBuf = std::env::var("CONTEXT_BRAID_LOCK_FILE").map_or_else(
         |_| braid_model::default_run_dir().join("braid.daemon.lock"),
@@ -182,11 +218,6 @@ pub async fn run_daemon() -> Result<()> {
         return Ok(());
     };
 
-    tracing_subscriber::fmt::init();
-    // M14 T1/A1: the layered v2 loader owns configuration loading — a v1
-    // file migrates in place (with backup), a malformed file starts the
-    // daemon on defaults with the exact-line error logged for doctor/UI.
-    let config = load_effective_config().await?;
     let sock_path = PathBuf::from(&config.daemon.socket_path);
     prepare_socket_path(&sock_path)?;
     if sock_path.exists() {
