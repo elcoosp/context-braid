@@ -197,6 +197,7 @@ fn random_envelope(rng: &mut Rng, i: u64) -> Envelope {
         params: None,
         result: None,
         error: None,
+        data: None,
         ts: None,
     };
     match kind {
