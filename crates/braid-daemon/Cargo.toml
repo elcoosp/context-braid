@@ -28,3 +28,7 @@ workspace = true
 [[bench]]
 name = "protocol_bench"
 harness = false
+
+[[bench]]
+name = "actor_load_bench"
+harness = false
