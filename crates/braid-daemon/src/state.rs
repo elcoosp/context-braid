@@ -15,7 +15,7 @@ use braid_platform::{PlatformHandles, resolve_editor_spec};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use tokio::sync::broadcast;
+use tokio::sync::{broadcast, watch};
 
 /// Injectable repository scanner (H-026 test seam): production uses
 /// [`scan_repos`]; tests substitute slow or scripted scanners to prove that
@@ -62,6 +62,10 @@ pub struct DaemonState {
     pub seen_tabs: HashSet<(String, i64, i64)>,
     pub push_tx: broadcast::Sender<String>,
     pub last_menubar_sig: (usize, usize, usize, usize),
+    /// Monotonic dashboard version (M8 T1): every mutation that can change
+    /// the dashboard payload bumps it; `dashboard.subscribe` tasks coalesce
+    /// on it instead of polling (M8 A1: zero polling wakeups).
+    pub dashboard_changes: watch::Sender<u64>,
 }
 
 impl DaemonState {
@@ -101,7 +105,15 @@ impl DaemonState {
             seen_tabs: HashSet::new(),
             push_tx,
             last_menubar_sig: (0, 0, 0, 0),
+            dashboard_changes: watch::Sender::new(0),
         }
+    }
+
+    /// Bumps the dashboard version (M8): subscription tasks wake on this and
+    /// rebuild/diff off the state lock. Cheap and non-blocking.
+    pub fn mark_dashboard_changed(&self) {
+        let next = self.dashboard_changes.borrow().wrapping_add(1);
+        let _ = self.dashboard_changes.send(next);
     }
 
     /// Saves the daemon configuration to the pinned path when set, otherwise
