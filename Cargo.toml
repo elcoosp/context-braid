@@ -6,6 +6,7 @@ members = [
     "crates/braid-git",
     "crates/braid-host",
     "crates/braid-daemon",
+    "crates/braid-store",
     "crates/braid-cli",
     "crates/braid-core",
     "xtask",
@@ -21,6 +22,7 @@ license = "MIT"
 tokio = { version = "1.54", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
+arc-swap = "1.9"
 toml = "1.2"
 dirs = "7.0"
 anyhow = "1.0"
@@ -33,6 +35,7 @@ libc = "0.2"
 num-traits = "0.2"
 schemars = "1.0"
 tempfile = "3.27"
+rusqlite = { version = "0.43", features = ["bundled"] }
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 # The M0 gate invokes clippy with the legacy `-W pedantic` spelling; on
