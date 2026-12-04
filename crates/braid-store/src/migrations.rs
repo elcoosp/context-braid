@@ -1,0 +1,108 @@
+//! Versioned, forward-only schema migrations keyed on `PRAGMA user_version`
+//! (M12 T1/T2, `docs/milestones/M12.md`).
+//!
+//! Each [`MIGRATIONS`] entry owns one integer schema version and the SQL that
+//! upgrades a database from the previous version to it. `open` applies every
+//! entry whose version is newer than the stored `user_version`, each inside
+//! its own transaction (a failed migration leaves the previous schema
+//! intact), and refuses a database stamped with a version this build does
+//! not know — forward-only, never a silent downgrade.
+
+use anyhow::{Context, Result};
+use rusqlite::Connection;
+
+/// One forward-only schema migration.
+pub struct Migration {
+    /// The `PRAGMA user_version` value *after* this migration applies.
+    pub version: i64,
+    /// The upgrade SQL (runs inside one transaction).
+    pub sql: &'static str,
+}
+
+/// The schema history, in order. Version 1 is the initial M12 schema:
+/// `settings`, `repo_bindings`, `mutes`, `sessions`, `notifications`, the
+/// `artifacts_stub` placeholder (M131 replaces it) and the events log with
+/// its time index.
+pub static MIGRATIONS: &[Migration] = &[Migration {
+    version: 1,
+    sql: "CREATE TABLE settings (
+            key   TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+          );
+          CREATE TABLE repo_bindings (
+            browser    TEXT    NOT NULL,
+            window_id  INTEGER NOT NULL,
+            tab_id     INTEGER NOT NULL,
+            repo       TEXT    NOT NULL,
+            updated_ms INTEGER NOT NULL,
+            PRIMARY KEY (browser, window_id, tab_id)
+          );
+          CREATE TABLE mutes (
+            repo           TEXT    PRIMARY KEY,
+            muted_until_ms INTEGER NOT NULL
+          );
+          CREATE TABLE sessions (
+            session_key   TEXT PRIMARY KEY,
+            browser       TEXT NOT NULL,
+            window_id     INTEGER NOT NULL,
+            tab_id        INTEGER NOT NULL,
+            repo          TEXT,
+            first_seen_ms INTEGER NOT NULL,
+            last_seen_ms  INTEGER NOT NULL
+          );
+          CREATE TABLE notifications (
+            dedup_key TEXT    PRIMARY KEY,
+            kind      INTEGER NOT NULL,
+            at_ms     INTEGER NOT NULL
+          );
+          CREATE TABLE artifacts_stub (
+            id   INTEGER PRIMARY KEY,
+            note TEXT NOT NULL
+          );
+          CREATE TABLE events (
+            id      INTEGER PRIMARY KEY AUTOINCREMENT,
+            kind    TEXT    NOT NULL,
+            subject TEXT    NOT NULL,
+            at_ms   INTEGER NOT NULL
+          );
+          CREATE INDEX events_at ON events(at_ms);",
+}];
+
+/// The newest schema version this build understands.
+pub const LATEST_VERSION: i64 = match MIGRATIONS.last() {
+    Some(migration) => migration.version,
+    None => 0,
+};
+
+/// Applies every migration newer than the stored `user_version` and stamps
+/// the final version. A database stamped beyond [`LATEST_VERSION`] is
+/// refused (M12 A2: forward-only, never a downgrade).
+///
+/// # Errors
+///
+/// Returns an error when the version stamp cannot be read, the database is
+/// from a newer build, or a migration fails (leaving the previous schema).
+pub fn run_migrations(conn: &mut Connection) -> Result<i64> {
+    let current: i64 = conn
+        .query_row("PRAGMA user_version", [], |row| row.get(0))
+        .context("reading PRAGMA user_version")?;
+    if current > LATEST_VERSION {
+        anyhow::bail!(
+            "E4001: database schema v{current} is newer than this build's v{LATEST_VERSION}; refusing to downgrade"
+        );
+    }
+    for migration in MIGRATIONS {
+        if migration.version <= current {
+            continue;
+        }
+        let tx = conn
+            .transaction()
+            .context("beginning schema migration transaction")?;
+        tx.execute_batch(migration.sql)
+            .with_context(|| format!("applying schema migration v{}", migration.version))?;
+        tx.pragma_update(None, "user_version", migration.version)
+            .with_context(|| format!("stamping schema v{}", migration.version))?;
+        tx.commit().context("committing schema migration")?;
+    }
+    Ok(LATEST_VERSION)
+}
