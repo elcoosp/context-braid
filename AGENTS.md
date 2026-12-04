@@ -8,10 +8,14 @@ This file documents the architecture, build/deploy commands, performance invaria
 
 ContextBraid is a local macOS workspace cockpit linking Git repositories, code editors, and browser AI agents inside Raycast:
 
-- **`crates/braid-core/`** — Shared Rust IPC protocol (`ipc.rs`), configuration, and domain models (`ProjectWorkspace`, `TabContext`, `MergedPr`).
-- **`crates/braid/`** — Native macOS Rust binary (`braid`) acting as:
-  - **`braid daemon`**: Unix-socket server (`~/Library/Application Support/ContextBraid/braid.sock`), Git/editor/window scanner (`macos.rs`), sparkline PNG renderer (`chart_png.rs`), GitHub Release ZIP drop receiver (`drop_inbox.rs`), and native `UNUserNotificationCenter` dispatcher.
-  - **`braid host`** (also invoked via symlink/argv0 `braid-host`): Chrome/Brave/Firefox Native Messaging bridge forwarding browser tab state to the local daemon.
+- **`crates/braid-model/`** — Domain types (`ProjectWorkspace`, `TabContextPayload`, `MergedPr`), local configuration, repo discovery and tab-to-repo matching.
+- **`crates/braid-proto/`** — Line-delimited JSON IPC messages (`IpcMessage`, `BrowserCommand`).
+- **`crates/braid-platform/`** — Capability traits (`WindowSystem`, `Notifier`, `Clock`, …) with a deterministic `FakePlatform`, plus the `cfg(target_os = "macos")` AppKit/CoreGraphics/AX/UNUserNotificationCenter implementation and localized notification copy.
+- **`crates/braid-git/`** — Git status, commit-velocity sparklines, content-addressed PNG charts and the provisional `gh`-CLI forge reader.
+- **`crates/braid-daemon/`** — Daemon library: session state, dashboard, notification policy, Raycast menu-bar refresh, Unix-socket server, Drop Inbox receiver.
+- **`crates/braid-cli/`** — The shipped `braid` binary: subcommand dispatch (daemon/host/install/notify) and the installer.
+- **`crates/braid-host/`** — Native-messaging shim (length-prefixed stdio framing) run inside the `braid` binary via argv0 `braid-host`.
+- **`crates/braid-core/`** — Deprecated shim re-exporting `braid-model`/`braid-proto` for one release.
 - **`packages/raycast/`** — Raycast TypeScript/React extension (`@raycast/api`) with:
   - `src/index.tsx` — Main cockpit (`List` + `Detail` + Git/PR/Agent actions, including `⌘U` **Copy Agent ZIP Drop Prompt**).
   - `src/menu-bar.tsx` — macOS `MenuBarExtra` (grouped `Active` workspaces vs idle `Repositories`, semantic status icons, truncated tab titles).
@@ -27,7 +31,7 @@ ContextBraid is a local macOS workspace cockpit linking Git repositories, code e
 ### Rust Daemon & Native Host
 ```bash
 cargo test --workspace
-cargo build --release --package braid
+cargo build --release --package braid-cli
 ```
 
 ### Raycast Extension (`packages/raycast`)
@@ -58,7 +62,7 @@ The active daemon binary is **NOT** run from `target/release/braid` or `packages
 
 Whenever Rust code in `crates/` changes, redeploy locally with:
 ```bash
-cargo build --release --package braid
+cargo build --release --package braid-cli
 PLIST="\$HOME/Library/LaunchAgents/com.contextbraid.daemon.plist"
 APP_BIN="\$HOME/Library/Application Support/ContextBraid/ContextBraid.app/Contents/MacOS/braid"
 CLI_BIN="\$HOME/Library/Application Support/ContextBraid/bin/braid"
