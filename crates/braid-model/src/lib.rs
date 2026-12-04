@@ -1,0 +1,16 @@
+//! Domain model for `ContextBraid`: agent session payloads, workspace shapes,
+//! local configuration and the tab-to-repository matching engine.
+//!
+//! Split out of `braid-core` by the workspace restructure
+//! (`docs/milestones/M1.md`). This crate is pure domain logic: it must never
+//! depend on Apple frameworks, `libc`, or the Tokio runtime.
+
+pub mod config;
+pub mod discovery;
+pub mod domain;
+pub mod matching;
+
+pub use config::BraidConfig;
+pub use discovery::scan_repos;
+pub use domain::{AgentStatus, MergedPr, ProjectWorkspace, TabContextPayload, WindowBounds};
+pub use matching::match_tab_to_repo;
