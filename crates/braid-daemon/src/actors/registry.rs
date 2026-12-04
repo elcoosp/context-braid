@@ -125,17 +125,42 @@ pub enum RegistryMsg {
     PersistNow {
         reply: oneshot::Sender<Result<Vec<String>, String>>,
     },
+    /// M13 T1: one tab closed — evict its session, payload and binding.
+    TabClosed {
+        browser: String,
+        window_id: i64,
+        tab_id: i64,
+        reply: oneshot::Sender<()>,
+    },
+    /// M13 A3: the browser restarted — bump its session epoch.
+    BrowserRestarted {
+        browser: String,
+        reply: oneshot::Sender<()>,
+    },
+    /// M13 T2 test/operator seam: barrier that completes after every queued
+    /// store batch has been applied by the effects executor.
+    FlushStore {
+        reply: oneshot::Sender<Result<(), String>>,
+    },
+    /// M14 T3: a reloaded layered configuration; applied only when it
+    /// differs from the live config (self-write detection) and announced on
+    /// the push channel (`config.changed`).
+    ApplyReloadedConfig {
+        config: BraidConfig,
+        reply: oneshot::Sender<bool>,
+    },
 }
 
-/// Handles one message against the registry state (pure state machine +
-/// effect emission; no blocking work, INV-01).
 /// Pure registry/session message group (M10 T2): tab uploads, focus
 /// decisions and alert jumps. Each handler runs the same code the M0
 /// dispatch ran, now against the actor-owned state (behaviour parity).
-/// Pure registry/session message group (M10 T2): tab uploads and focus
-/// decisions. Each handler runs the same code the M0 dispatch ran, now
-/// against the actor-owned state (behaviour parity).
-fn process_session_msg(st: &mut DaemonState, msg: RegistryMsg) {
+/// Durable mirror ops (M13 T2) travel to the effects executor as
+/// [`Effect::StoreBatch`] (fire-and-forget; INV-01 keeps the actor I/O-free).
+async fn process_session_msg(
+    st: &mut DaemonState,
+    msg: RegistryMsg,
+    effects: &mpsc::Sender<Effect>,
+) {
     match msg {
         RegistryMsg::NotifyFocused {
             browser,
@@ -144,10 +169,13 @@ fn process_session_msg(st: &mut DaemonState, msg: RegistryMsg) {
             reply,
         } => {
             st.last_focused_tab = Some((browser.clone(), window_id, tab_id));
+            let epoch = st.browser_epoch(&browser);
             if let Some(repo) = st
-                .tab_repo_history
-                .get(&(browser, window_id, tab_id))
-                .cloned()
+                .bindings
+                .lookup(&crate::session::TabKey::new(
+                    &browser, window_id, tab_id, epoch,
+                ))
+                .map(str::to_string)
                 && st.active_repo.as_deref() != Some(&repo)
             {
                 st.active_repo = Some(repo);
@@ -161,19 +189,24 @@ fn process_session_msg(st: &mut DaemonState, msg: RegistryMsg) {
             let deduplicated = tabs
                 .iter()
                 .filter(|t| {
-                    st.tabs
-                        .get(&(t.browser.clone(), t.window_id, t.tab_id))
-                        .is_some_and(|(stored, _)| {
-                            match (serde_json::to_string(stored), serde_json::to_string(*t)) {
-                                (Ok(a), Ok(b)) => a == b,
-                                _ => false,
-                            }
-                        })
+                    let key = crate::session::TabKey::new(
+                        &t.browser,
+                        t.window_id,
+                        t.tab_id,
+                        st.browser_epoch(&t.browser),
+                    );
+                    st.tabs.get(&key).is_some_and(|(stored, _)| {
+                        match (serde_json::to_string(stored), serde_json::to_string(*t)) {
+                            (Ok(a), Ok(b)) => a == b,
+                            _ => false,
+                        }
+                    })
                 })
                 .count();
             let accepted = u32::try_from(tabs.len()).unwrap_or(u32::MAX);
-            crate::sync::process_sync_tabs(st, tabs);
+            let ops = crate::sync::process_sync_tabs(st, tabs);
             crate::menubar::maybe_refresh_raycast_menubar(st);
+            send_store_batch(st, effects, ops).await;
             let _ = reply.send(Ok(TabSyncOutcome {
                 accepted,
                 deduplicated: u32::try_from(deduplicated).unwrap_or(u32::MAX),
@@ -182,6 +215,20 @@ fn process_session_msg(st: &mut DaemonState, msg: RegistryMsg) {
         // Unreachable: `process_msg` routes exactly these variants here.
         _ => {}
     }
+}
+
+/// Emits the M13 durable mirror ops as one fire-and-forget store batch (no
+/// actor-side blocking, INV-01); a no-op when the batch or the store is
+/// absent.
+async fn send_store_batch(
+    st: &DaemonState,
+    effects: &mpsc::Sender<Effect>,
+    ops: Vec<braid_store::WriteOp>,
+) {
+    if ops.is_empty() || st.store.is_none() {
+        return;
+    }
+    let _ = effects.send(Effect::StoreBatch { ops }).await;
 }
 
 /// Focus-decision message group (M10 T2): explicit focus, dashboard-driven
@@ -218,7 +265,8 @@ async fn process_focus_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mps
             reply,
         } => {
             if !learned.is_empty() {
-                st.learn_repo_matches(&learned);
+                let ops = st.learn_repo_matches(&learned, st.platform.clock.now_millis());
+                send_store_batch(st, effects, ops).await;
             }
             if let Some(decision) = decide_focus_target(&projects, &browser, window_id, tab_id) {
                 let effect = apply_focus_decision(st, &decision);
@@ -271,7 +319,7 @@ async fn process_config_msg(
             duration_ms,
             reply,
         } => {
-            handle_toggle_repo_mute(st, &repo_name, duration_ms);
+            let ops = handle_toggle_repo_mute(st, &repo_name, duration_ms);
             let now = st.platform.clock.now_millis();
             let muted = st
                 .muted_until_ms
@@ -279,6 +327,7 @@ async fn process_config_msg(
                 .copied()
                 .filter(|&until| until > now)
                 .unwrap_or(0);
+            send_store_batch(st, effects, ops).await;
             let _ = reply.send(Ok(muted));
         }
         RegistryMsg::UpdateConfig {
@@ -357,7 +406,8 @@ async fn process_admin_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mps
             let _ = reply.send(st.dashboard_inputs());
         }
         RegistryMsg::LearnMatches { matches } => {
-            st.learn_repo_matches(&matches);
+            let ops = st.learn_repo_matches(&matches, st.platform.clock.now_millis());
+            send_store_batch(st, effects, ops).await;
         }
         RegistryMsg::ValidationDeps { reply } => {
             let _ = reply.send((st.config.clone(), Arc::clone(&st.scanner)));
@@ -400,6 +450,38 @@ async fn process_admin_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mps
                 })
                 .await;
         }
+        RegistryMsg::TabClosed {
+            browser,
+            window_id,
+            tab_id,
+            reply,
+        } => {
+            let ops = crate::sync::process_tab_closed(st, &browser, window_id, tab_id);
+            send_store_batch(st, effects, ops).await;
+            let _ = reply.send(());
+        }
+        RegistryMsg::BrowserRestarted { browser, reply } => {
+            let mut ops = st.bump_browser_epoch(&browser);
+            ops.push(st.browser_epochs_op());
+            send_store_batch(st, effects, ops).await;
+            let _ = reply.send(());
+        }
+        RegistryMsg::FlushStore { reply } => {
+            let _ = effects.send(Effect::StoreFlush { reply }).await;
+        }
+        RegistryMsg::ApplyReloadedConfig { config, reply } => {
+            // M14 T3/A2: deduplicate self-writes, apply, wake subscribers.
+            let changed = st.config != config;
+            if changed {
+                st.config = config;
+                st.mark_dashboard_changed();
+                let event = serde_json::json!({ "type": "config.changed" });
+                if let Ok(json) = serde_json::to_string(&event) {
+                    let _ = effects.send(Effect::PushJson(json)).await;
+                }
+            }
+            let _ = reply.send(changed);
+        }
         // Unreachable: `process_msg` routes exactly these variants here.
         _ => {}
     }
@@ -410,7 +492,7 @@ async fn process_admin_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mps
 async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sender<Effect>) {
     match msg {
         RegistryMsg::NotifyFocused { .. } | RegistryMsg::SyncTabs { .. } => {
-            process_session_msg(st, msg);
+            process_session_msg(st, msg, effects).await;
         }
         RegistryMsg::FocusTab { .. }
         | RegistryMsg::FocusTarget { .. }
@@ -427,7 +509,11 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::SetScanner { .. }
         | RegistryMsg::RecordPeerAudit { .. }
         | RegistryMsg::PeerAuditRing { .. }
-        | RegistryMsg::PersistNow { .. } => process_admin_msg(st, msg, effects).await,
+        | RegistryMsg::PersistNow { .. }
+        | RegistryMsg::TabClosed { .. }
+        | RegistryMsg::BrowserRestarted { .. }
+        | RegistryMsg::FlushStore { .. }
+        | RegistryMsg::ApplyReloadedConfig { .. } => process_admin_msg(st, msg, effects).await,
     }
 }
 
