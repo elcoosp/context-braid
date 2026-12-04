@@ -11,7 +11,7 @@ function fail(msg) {
 }
 
 // 1. Check Rust YAML locales directory & key parity
-const rustLocalesDir = path.join(ROOT, "crates/braid/locales");
+const rustLocalesDir = path.join(ROOT, "crates/braid-platform/locales");
 const rustFiles = fs
   .readdirSync(rustLocalesDir)
   .filter((f) => f.endsWith(".yml"))
@@ -44,15 +44,15 @@ for (const loc of CANONICAL_LOCALES) {
   if (JSON.stringify(keys) !== JSON.stringify(baseRustKeys)) {
     const missing = baseRustKeys.filter((k) => !keys.includes(k));
     const extra = keys.filter((k) => !baseRustKeys.includes(k));
-    fail(`crates/braid/locales/${loc}.yml key mismatch (missing: [${missing}], extra: [${extra}])`);
+    fail(`crates/braid-platform/locales/${loc}.yml key mismatch (missing: [${missing}], extra: [${extra}])`);
   }
 }
 
 // 2. Check Rust init_system_locale() handles every canonical locale
-const macosRs = fs.readFileSync(path.join(ROOT, "crates/braid/src/macos.rs"), "utf8");
+const macosRs = fs.readFileSync(path.join(ROOT, "crates/braid-platform/src/locale.rs"), "utf8");
 for (const loc of CANONICAL_LOCALES) {
   if (!macosRs.includes(`"${loc}"`)) {
-    fail(`crates/braid/src/macos.rs does not reference locale "${loc}"`);
+    fail(`crates/braid-platform/src/locale.rs does not reference locale "${loc}"`);
   }
 }
 
