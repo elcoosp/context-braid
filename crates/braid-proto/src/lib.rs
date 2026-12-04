@@ -6,18 +6,24 @@
 //! (`docs/milestones/M1.md`). Schema-first code generation for TypeScript and
 //! Swift arrives with M6; until then these types are the single Rust source of
 //! truth for the wire format.
+//!
+//! The v2 envelope types live in [`v2`] (schema-first, M6); the legacy
+//! `IpcMessage` enum below is the v1 surface served by the M5 shim.
+
+pub mod v2;
 
 use braid_model::domain::{ProjectWorkspace, TabContextPayload};
+use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct BrowserCommand {
     pub action: String,
     pub window_id: i64,
     pub tab_id: i64,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "type", rename_all = "snake_case")]
 pub enum IpcMessage {
     SyncTabs {
@@ -61,10 +67,24 @@ pub enum IpcMessage {
         #[serde(default)]
         notify_when_focused: Option<bool>,
     },
+    /// M0 H-054: lets the Raycast empty state point the daemon at a new
+    /// repositories root without hand-editing `config.toml`.
+    SetReposRoot {
+        root_dir: String,
+    },
     BrowserCommand {
         commands: Vec<BrowserCommand>,
     },
     Ack,
+    /// M0 H-020: the daemon answers malformed/failed requests with a typed
+    /// error reply instead of staying silent, and never closes the connection
+    /// on a handler error. Error codes follow the M5 registry
+    /// (`docs/protocol/v2.md`): `E1xxx` transport, `E3xxx` validation,
+    /// `E4xxx` state.
+    Error {
+        code: u16,
+        message: String,
+    },
 }
 
 /// Convenience re-export so protocol consumers see the domain payloads they
