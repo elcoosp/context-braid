@@ -25,10 +25,22 @@ use serde_json::Value;
 use std::os::unix::io::AsRawFd;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+
+/// M15 T2 ("span ids per request"): monotonically increasing request ids —
+/// every served IPC request gets a `request` span, so each of its log lines
+/// carries an attributable `span=request#id` (M15 formatter contract).
+static NEXT_REQUEST_ID: AtomicU64 = AtomicU64::new(1);
+
+/// One `request` span per served IPC request.
+fn next_request_span() -> tracing::Span {
+    let id = NEXT_REQUEST_ID.fetch_add(1, Ordering::Relaxed);
+    tracing::info_span!("request", request_id = id)
+}
 use tokio::io::{AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 use tokio::sync::{broadcast, mpsc};
 use tokio::task::JoinHandle;
+use tracing::Instrument as _;
 use tracing::{error, warn};
 
 /// Serves one accepted client connection until it closes (test seam).
@@ -188,47 +200,54 @@ async fn serve_v1_message(
     conn: &mut V2Conn,
     writer: &mut tokio::net::unix::OwnedWriteHalf,
 ) -> Result<()> {
-    match protocol_v2::map_v1_to_v2(msg) {
-        // §8 mapping: served by the corresponding v2 method.
-        Some((method, params)) => {
-            let mut session = V2Session {
-                open: true,
-                // M9 T3: the v1 wire mode predates roles; both legacy clients
-                // (Raycast direct, host-forwarded extension traffic) share the
-                // pre-role "local controller" surface, so shim sessions route
-                // under the `cli` role. Extension-specific scoping arrives
-                // with the extension's v2 adoption (M51); until then the
-                // host shim's own allow-list (H-011) bounds browser traffic.
-                role: Some(braid_proto::v2::ClientRole::Cli),
-                ..V2Session::default()
-            };
-            match protocol_v2::route_request(1, "v1", &method, &params, &mut session, conn).await {
-                RouteOutcome::Reply(reply) => {
-                    if let Some(legacy) = protocol_v2::map_v2_reply_to_v1(&method, &reply) {
-                        write_legacy(writer, &legacy).await;
-                    } else {
-                        error!("shim reply mapping failed for {method}");
-                        send_error_reply(writer, 1003, "response serialization failed").await;
+    // M15 T2: the span wraps exactly one request's serving work.
+    async move {
+        match protocol_v2::map_v1_to_v2(msg) {
+            // §8 mapping: served by the corresponding v2 method.
+            Some((method, params)) => {
+                let mut session = V2Session {
+                    open: true,
+                    // M9 T3: the v1 wire mode predates roles; both legacy clients
+                    // (Raycast direct, host-forwarded extension traffic) share the
+                    // pre-role "local controller" surface, so shim sessions route
+                    // under the `cli` role. Extension-specific scoping arrives
+                    // with the extension's v2 adoption (M51); until then the
+                    // host shim's own allow-list (H-011) bounds browser traffic.
+                    role: Some(braid_proto::v2::ClientRole::Cli),
+                    ..V2Session::default()
+                };
+                match protocol_v2::route_request(1, "v1", &method, &params, &mut session, conn)
+                    .await
+                {
+                    RouteOutcome::Reply(reply) => {
+                        if let Some(legacy) = protocol_v2::map_v2_reply_to_v1(&method, &reply) {
+                            write_legacy(writer, &legacy).await;
+                        } else {
+                            error!("shim reply mapping failed for {method}");
+                            send_error_reply(writer, 1003, "response serialization failed").await;
+                        }
                     }
-                }
-                // `session.close` is not reachable from the shim.
-                RouteOutcome::Close(reply) => {
-                    if let Some(legacy) = protocol_v2::map_v2_reply_to_v1(&method, &reply) {
-                        write_legacy(writer, &legacy).await;
+                    // `session.close` is not reachable from the shim.
+                    RouteOutcome::Close(reply) => {
+                        if let Some(legacy) = protocol_v2::map_v2_reply_to_v1(&method, &reply) {
+                            write_legacy(writer, &legacy).await;
+                        }
                     }
                 }
             }
+            // No v2 counterpart: the legacy handler serves it.
+            None => match dispatch_ipc_message(msg.clone(), &conn.registry).await {
+                Ok(response) => write_legacy(writer, &response).await,
+                Err(e) => {
+                    // H-020: a handler error must not close the client connection.
+                    error!("IPC handler failed: {e:#}");
+                    send_error_reply(writer, 4000, &format!("{e:#}")).await;
+                }
+            },
         }
-        // No v2 counterpart: the legacy handler serves it.
-        None => match dispatch_ipc_message(msg.clone(), &conn.registry).await {
-            Ok(response) => write_legacy(writer, &response).await,
-            Err(e) => {
-                // H-020: a handler error must not close the client connection.
-                error!("IPC handler failed: {e:#}");
-                send_error_reply(writer, 4000, &format!("{e:#}")).await;
-            }
-        },
     }
+    .instrument(next_request_span())
+    .await;
     Ok(())
 }
 
@@ -294,15 +313,27 @@ async fn serve_v2(
                 continue;
             }
         };
-        match protocol_v2::route_request(v, &id, &method, &params, &mut session, &mut conn).await {
-            RouteOutcome::Reply(reply) => {
-                let _ = out_tx.send(reply).await;
+        // M15 T2: the span wraps exactly one envelope's routing work; a
+        // `session.close` outcome (false) breaks the serve loop.
+        let keep_serving = async {
+            match protocol_v2::route_request(v, &id, &method, &params, &mut session, &mut conn)
+                .await
+            {
+                RouteOutcome::Reply(reply) => {
+                    let _ = out_tx.send(reply).await;
+                    true
+                }
+                // §5: session.close flushes pending events before the socket drops.
+                RouteOutcome::Close(reply) => {
+                    let _ = out_tx.send(reply).await;
+                    false
+                }
             }
-            // §5: session.close flushes pending events before the socket drops.
-            RouteOutcome::Close(reply) => {
-                let _ = out_tx.send(reply).await;
-                break;
-            }
+        }
+        .instrument(next_request_span())
+        .await;
+        if !keep_serving {
+            break;
         }
     }
     // REQ-036: closing the connection drops all its subscriptions.
