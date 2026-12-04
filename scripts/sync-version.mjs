@@ -28,7 +28,7 @@ const targets = [
     replacement: `version = "${targetVersion}"`,
   },
   {
-    file: "crates/braid/Cargo.toml",
+    file: "Cargo.toml",
     regex: /^version\s*=\s*"[^"]+"/m,
     replacement: `version = "${targetVersion}"`,
   },
