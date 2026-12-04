@@ -1,0 +1,154 @@
+//! Capability-sized platform traits (`docs/milestones/M2.md` T1) and the
+//! handle bundle the daemon injects into its state via `Arc<dyn …>`.
+//!
+//! The traits are deliberately small so tests can script one capability
+//! without faking the rest (deterministic fakes in [`crate::fake`]; the
+//! Apple-framework implementation in `crate::macos_impl`).
+
+use braid_model::WindowBounds;
+use std::path::{Path, PathBuf};
+use std::sync::Arc;
+
+use crate::notify::{AlertKind, NotificationPayload};
+use crate::occlusion::ScreenWindowRect;
+
+/// Monotonic wall clock in epoch milliseconds (INV-01: no sleeps in tests).
+pub trait Clock: Send + Sync {
+    /// Current epoch milliseconds.
+    fn now_millis(&self) -> u64;
+}
+
+/// Plays the alert sound associated with an agent alert.
+pub trait SoundPlayer: Send + Sync {
+    /// Plays the platform sound for `kind` (best effort, never blocks long).
+    fn play_alert_sound(&self, kind: AlertKind);
+}
+
+/// Delivers agent notifications through the platform notification centre.
+pub trait Notifier: Send + Sync {
+    /// Delivers (or records, on the fake) one agent alert.
+    fn notify(&self, payload: &NotificationPayload);
+}
+
+/// Accessibility (AX) probing of running applications.
+pub trait AxProbe: Send + Sync {
+    /// Reads the focused window title of the app owning `pid`.
+    fn focused_window_title(&self, pid: i32) -> Option<String>;
+
+    /// Reads every AX window title of the app owning `pid`.
+    fn all_window_titles(&self, pid: i32) -> Vec<String>;
+
+    /// Whether the process currently holds Accessibility permission.
+    fn accessibility_granted(&self) -> bool;
+}
+
+/// Process lookup for application bundles.
+pub trait ProcessTable: Send + Sync {
+    /// All running PIDs matching `bundle_id`.
+    fn running_pids_for_bundle(&self, bundle_id: &str) -> Vec<i32>;
+
+    /// PID of the first running app matching `bundle_id`.
+    fn find_running_app_pid(&self, bundle_id: &str) -> Option<i32>;
+}
+
+/// Window enumeration and occlusion checks.
+pub trait WindowSystem: Send + Sync {
+    /// Captures the on-screen layer-0 window stack, front to back.
+    fn capture_onscreen_window_stack(&self) -> Vec<ScreenWindowRect>;
+
+    /// Whether the browser window described by `bounds` is visible enough to
+    /// skip a notification (the daemon suppresses alerts for visible tabs).
+    fn is_window_unobstructed_on_screen(&self, browser: &str, bounds: Option<WindowBounds>)
+    -> bool;
+
+    /// `(owner app, window title)` of the topmost user window.
+    fn frontmost_app_and_window(&self) -> (String, String);
+
+    /// Repository paths currently open in the favorite editor.
+    fn list_editor_windows(&self, repos_root: &Path, favorite: &str) -> Vec<PathBuf>;
+}
+
+/// App activation and opening (browsers, editors, terminals, deep links).
+pub trait AppActivator: Send + Sync {
+    /// Activates the browser application by its well-known bundle id.
+    fn activate_browser_app(&self, browser: &str);
+
+    /// Activates the favorite editor and raises the window showing
+    /// `repo_name`.
+    fn focus_specific_editor_window(&self, favorite: &str, repo_name: &str);
+
+    /// Opens `repo_path` in the favorite editor.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the editor cannot be launched.
+    fn open_in_favorite_editor(&self, favorite: &str, repo_path: &Path) -> anyhow::Result<()>;
+
+    /// Opens `repo_path` in the platform terminal (detached).
+    fn open_in_terminal(&self, repo_path: &str);
+
+    /// Opens a URL (e.g. the `raycast://` menu-bar refresh) without stealing
+    /// focus, detached from the caller.
+    fn open_url_background(&self, url: &str);
+}
+
+/// Kind of a filesystem change reported by [`FsWatcher`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FsEventKind {
+    Created,
+    Modified,
+    Removed,
+}
+
+/// One filesystem change reported by [`FsWatcher`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FsEvent {
+    pub path: PathBuf,
+    pub kind: FsEventKind,
+}
+
+/// Handle to a subscription created by [`FsWatcher::watch`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WatcherHandle {
+    id: u64,
+}
+
+impl WatcherHandle {
+    #[must_use]
+    pub(crate) fn new(id: u64) -> Self {
+        Self { id }
+    }
+
+    #[must_use]
+    pub(crate) fn id(&self) -> u64 {
+        self.id
+    }
+}
+
+/// Filesystem event subscription (FSEvents-backed macOS implementation lands
+/// with the watching git engine, `docs/milestones/M67.md`).
+pub trait FsWatcher: Send + Sync {
+    /// Subscribes to change events for `path`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the platform cannot watch the path.
+    fn watch(&self, path: &Path) -> anyhow::Result<WatcherHandle>;
+
+    /// Drains all events recorded for `handle` since the previous call.
+    fn take_events(&self, handle: &WatcherHandle) -> Vec<FsEvent>;
+}
+
+/// The injected platform capability set held by the daemon state
+/// (`Arc<dyn …>` per `docs/milestones/M2.md` T1).
+#[derive(Clone)]
+pub struct PlatformHandles {
+    pub windows: Arc<dyn WindowSystem>,
+    pub activator: Arc<dyn AppActivator>,
+    pub ax: Arc<dyn AxProbe>,
+    pub notifier: Arc<dyn Notifier>,
+    pub sound: Arc<dyn SoundPlayer>,
+    pub processes: Arc<dyn ProcessTable>,
+    pub fs_watcher: Arc<dyn FsWatcher>,
+    pub clock: Arc<dyn Clock>,
+}
