@@ -8,7 +8,11 @@ use std::os::unix::io::AsRawFd;
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-const NOTIFY_APP_SOCK: &str = "/tmp/braid-notify-app.sock";
+// M0 H-004: the helper socket and lock move out of world-writable /tmp into
+// the private per-user run directory (0700).
+fn notify_app_sock() -> PathBuf {
+    braid_model::default_run_dir().join("braid-notify-app.sock")
+}
 
 /// Delivers an agent alert through the notify-helper socket, falling back to
 /// opening `ContextBraid.app` with the JSON payload (the alert sound is played
@@ -39,7 +43,7 @@ pub fn deliver_agent_alert(payload: &NotificationPayload) {
 fn send_to_notify_helper(json_line: &str) -> bool {
     use std::io::Write;
     use std::os::unix::net::UnixStream;
-    if let Ok(mut stream) = UnixStream::connect(NOTIFY_APP_SOCK)
+    if let Ok(mut stream) = UnixStream::connect(notify_app_sock())
         && stream.write_all(json_line.as_bytes()).is_ok()
         && stream.write_all(b"\n").is_ok()
         && stream.flush().is_ok()
@@ -54,8 +58,15 @@ fn send_ipc_to_daemon(msg: &braid_proto::IpcMessage) {
     use std::os::unix::net::UnixStream;
     static SOCK_PATH: OnceLock<String> = OnceLock::new();
     let sock_path = SOCK_PATH.get_or_init(|| {
-        braid_model::BraidConfig::load_or_default()
-            .map_or_else(|_| "/tmp/braid.sock".to_string(), |c| c.daemon.socket_path)
+        braid_model::BraidConfig::load_or_default().map_or_else(
+            |_| {
+                braid_model::default_run_dir()
+                    .join("braid.sock")
+                    .to_string_lossy()
+                    .into_owned()
+            },
+            |c| c.daemon.socket_path,
+        )
     });
     if let Ok(mut stream) = UnixStream::connect(sock_path.as_str())
         && let Ok(line) = serde_json::to_string(msg)
@@ -139,7 +150,7 @@ objc2::define_class!(
         #[unsafe(method(userNotificationCenter:didReceiveNotificationResponse:withCompletionHandler:))]
         fn did_receive_response(
             &self,
-            _center: &UNUserNotificationCenter,
+            _center: &objc2_user_notifications::UNUserNotificationCenter,
             response: &UNNotificationResponse,
             completion_handler: &block2::Block<dyn Fn()>,
         ) {
@@ -171,6 +182,7 @@ objc2::define_class!(
 
 use objc2::runtime::NSObjectProtocol;
 use objc2_foundation::NSString;
+use objc2_user_notifications::UNUserNotificationCenterDelegate;
 use objc2_user_notifications::{UNNotificationDefaultActionIdentifier, UNNotificationResponse};
 
 fn new_notification_delegate() -> objc2::rc::Retained<BraidNotificationDelegate> {
@@ -212,7 +224,7 @@ fn build_notification_content(
     title: &str,
     subtitle: &str,
     body: &str,
-) -> objc2_user_notifications::UNMutableNotificationContent {
+) -> objc2::rc::Retained<objc2_user_notifications::UNMutableNotificationContent> {
     use objc2_foundation::NSDictionary;
     use objc2_user_notifications::{UNMutableNotificationContent, UNNotificationSound};
 
@@ -257,14 +269,15 @@ fn post_notification(
     let (title, subtitle, body) = render_notification_copy(&payload);
     if authorized {
         let content = build_notification_content(&payload, &title, &subtitle, &body);
+        // M0 H-047: stable id per (repo, browser, window, tab) — the old
+        // wall-clock-millis id made every alert brand-new, so banners piled
+        // up instead of replacing their predecessor.
         let req_id = format!(
-            "cb-{}-{}-{}",
+            "cb-{}-{}-{}-{}",
+            payload.repo_name.replace(' ', "-"),
             payload.browser,
-            payload.tab_id,
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .unwrap_or_default()
-                .as_millis()
+            payload.window_id,
+            payload.tab_id
         );
         let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
             &NSString::from_str(&req_id),
@@ -316,7 +329,7 @@ pub fn run_notification_agent_app(initial_payload_json: Option<&str>) {
         .create(true)
         .write(true)
         .truncate(false)
-        .open("/tmp/braid-notify-app.lock");
+        .open(notify_app_sock().with_extension("lock"));
     let got_lock = lock_file
         .as_ref()
         .is_ok_and(|f| unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0);
@@ -343,8 +356,12 @@ pub fn run_notification_agent_app(initial_payload_json: Option<&str>) {
         pump_appkit(0.8);
         return;
     }
-    let _ = std::fs::remove_file(NOTIFY_APP_SOCK);
-    let Ok(listener) = UnixListener::bind(NOTIFY_APP_SOCK) else {
+    let sock_path = notify_app_sock();
+    let _ = std::fs::remove_file(&sock_path);
+    if let Some(parent) = sock_path.parent() {
+        let _ = std::fs::create_dir_all(parent);
+    }
+    let Ok(listener) = UnixListener::bind(&sock_path) else {
         return;
     };
     let _ = listener.set_nonblocking(true);
@@ -357,6 +374,10 @@ pub fn run_notification_agent_app(initial_payload_json: Option<&str>) {
                 }
             }
         }
-        pump_appkit(0.15);
+        // M0 H-034 interim mitigation: the accept loop is polled with a
+        // 500 ms AppKit pump instead of 150 ms (~7 → ~2 idle wakeups/s);
+        // TODO(M111): replace polling with NSFileHandle readiness
+        // notifications on the helper socket (real event source).
+        pump_appkit(0.5);
     }
 }
