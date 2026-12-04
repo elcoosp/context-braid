@@ -137,8 +137,8 @@ export class BraidClient {
     return promise;
   }
 
-  /** Subscribes the connection-wide event handler (REQ-033 per-connection). */
-  onEvent(handler: (env: Envelope) => void): void {
+  /** Subscribes (or clears, with `null`) the connection-wide event handler (REQ-033 per-connection). */
+  onEvent(handler: ((env: Envelope) => void) | null): void {
     this.lineHandler = handler;
   }
 
