@@ -139,6 +139,10 @@ pub struct ConfigV2 {
     pub drop: DropV2,
     #[serde(default)]
     pub shortcuts: ShortcutsV2,
+    /// M15 T1: structured logging (`[logs]`) — format, levels, rotation,
+    /// redaction. Not present in v1 (M15 adopts the new section).
+    #[serde(default)]
+    pub logs: crate::config::LogsConfig,
 }
 
 fn default_daemon() -> crate::config::DaemonConfig {
@@ -161,6 +165,7 @@ impl Default for ConfigV2 {
             adapters: AdaptersV2::default(),
             drop: DropV2::default(),
             shortcuts: ShortcutsV2::default(),
+            logs: crate::config::LogsConfig::default(),
         }
     }
 }
@@ -333,6 +338,7 @@ impl ConfigV2 {
             adapters: AdaptersV2::default(),
             drop: DropV2::default(),
             shortcuts: ShortcutsV2::default(),
+            logs: crate::config::LogsConfig::default(),
         }
     }
 
@@ -364,6 +370,9 @@ impl ConfigV2 {
             if accelerator.trim().is_empty() {
                 problems.push(format!("shortcuts.global.{action}: blank accelerator"));
             }
+        }
+        for problem in self.logs.validate() {
+            problems.push(problem);
         }
         problems
     }
@@ -401,6 +410,8 @@ pub struct PartialSections {
     pub drop: Option<DropV2>,
     #[serde(default)]
     pub shortcuts: Option<ShortcutsV2>,
+    #[serde(default)]
+    pub logs: Option<crate::config::LogsConfig>,
 }
 
 impl PartialSections {
@@ -417,6 +428,7 @@ impl PartialSections {
             adapters: higher.adapters.or(self.adapters.clone()),
             drop: higher.drop.or(self.drop.clone()),
             shortcuts: higher.shortcuts.or(self.shortcuts.clone()),
+            logs: higher.logs.or(self.logs.clone()),
         };
     }
 
@@ -434,6 +446,7 @@ impl PartialSections {
             adapters: self.adapters.unwrap_or_else(|| defaults.adapters.clone()),
             drop: self.drop.unwrap_or_else(|| defaults.drop.clone()),
             shortcuts: self.shortcuts.unwrap_or_else(|| defaults.shortcuts.clone()),
+            logs: self.logs.unwrap_or_else(|| defaults.logs.clone()),
         }
     }
 }
@@ -452,6 +465,8 @@ fn v1_specified(v1: &BraidConfig) -> PartialSections {
         adapters: Some(full.adapters),
         drop: Some(full.drop),
         shortcuts: Some(full.shortcuts),
+        // M15: the v1 shape has no `[logs]` section — it never overrides one.
+        logs: None,
     }
 }
 
