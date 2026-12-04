@@ -9,6 +9,7 @@ braid-model = { path = "../braid-model" }
 braid-proto = { path = "../braid-proto" }
 braid-platform = { path = "../braid-platform" }
 braid-git = { path = "../braid-git" }
+braid-store = { path = "../braid-store" }
 arc-swap.workspace = true
 tokio.workspace = true
 serde.workspace = true
@@ -22,6 +23,7 @@ tracing-subscriber.workspace = true
 [dev-dependencies]
 braid-host = { path = "../braid-host" }
 toml.workspace = true
+tempfile.workspace = true
 
 [lints]
 workspace = true
@@ -36,4 +38,8 @@ harness = false
 
 [[bench]]
 name = "snapshot_bench"
+harness = false
+
+[[bench]]
+name = "state_churn_bench"
 harness = false
