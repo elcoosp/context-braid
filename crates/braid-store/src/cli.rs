@@ -3,7 +3,8 @@
 //! store. `reset` requires an explicit `--yes` because it deletes durable
 //! state (INV-12: destructive operations are confirmable).
 
-use crate::sqlite::{SqliteStore, reset_database};
+use crate::sqlite::SqliteStore;
+use crate::sqlite_admin::reset_database;
 use anyhow::{Context, Result, anyhow};
 use braid_model::default_run_dir;
 use std::io::Write as _;
