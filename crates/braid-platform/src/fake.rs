@@ -1,0 +1,475 @@
+//! Deterministic in-memory [`FakePlatform`] (`docs/milestones/M2.md` T2):
+//! scriptable windows, apps, permission states, recorded notifications and a
+//! controllable clock, so daemon logic is testable off-macOS without sleeps.
+
+use crate::notify::{AlertKind, NotificationPayload};
+use crate::occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
+use crate::traits::{
+    AppActivator, AxProbe, Clock, FsEvent, FsWatcher, Notifier, PlatformHandles, ProcessTable,
+    SoundPlayer, WatcherHandle, WindowSystem,
+};
+use anyhow::{Result, anyhow};
+use braid_model::WindowBounds;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex};
+
+/// The full fake capability bundle; every field is an individually scriptable
+/// fake behind an `Arc`.
+pub struct FakePlatform {
+    pub windows: Arc<FakeWindowSystem>,
+    pub activator: Arc<FakeAppActivator>,
+    pub ax: Arc<FakeAxProbe>,
+    pub notifier: Arc<FakeNotifier>,
+    pub sound: Arc<FakeSoundPlayer>,
+    pub processes: Arc<FakeProcessTable>,
+    pub fs_watcher: Arc<FakeFsWatcher>,
+    pub clock: Arc<FakeClock>,
+}
+
+impl FakePlatform {
+    /// Creates a fresh, fully quiescent fake platform.
+    #[must_use]
+    pub fn new() -> Self {
+        Self {
+            windows: Arc::new(FakeWindowSystem::default()),
+            activator: Arc::new(FakeAppActivator::default()),
+            ax: Arc::new(FakeAxProbe::default()),
+            notifier: Arc::new(FakeNotifier::default()),
+            sound: Arc::new(FakeSoundPlayer::default()),
+            processes: Arc::new(FakeProcessTable::default()),
+            fs_watcher: Arc::new(FakeFsWatcher::default()),
+            clock: Arc::new(FakeClock::default()),
+        }
+    }
+
+    /// Returns the trait-object bundle for injection into daemon state.
+    #[must_use]
+    pub fn handles(&self) -> PlatformHandles {
+        PlatformHandles {
+            windows: self.windows.clone(),
+            activator: self.activator.clone(),
+            ax: self.ax.clone(),
+            notifier: self.notifier.clone(),
+            sound: self.sound.clone(),
+            processes: self.processes.clone(),
+            fs_watcher: self.fs_watcher.clone(),
+            clock: self.clock.clone(),
+        }
+    }
+}
+
+impl Default for FakePlatform {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Scriptable window stack + frontmost app + editor windows. Occlusion answers
+/// run through the same pure math as the macOS capture, so the fake exercises
+/// the real policy code.
+#[derive(Default)]
+pub struct FakeWindowSystem {
+    stack: Mutex<Vec<ScreenWindowRect>>,
+    frontmost: Mutex<(String, String)>,
+    editor_windows: Mutex<Vec<PathBuf>>,
+}
+
+impl FakeWindowSystem {
+    /// Replaces the scripted on-screen window stack (front to back).
+    pub fn set_onscreen_stack(&self, stack: Vec<ScreenWindowRect>) {
+        if let Ok(mut guard) = self.stack.lock() {
+            *guard = stack;
+        }
+    }
+
+    /// Replaces the scripted `(owner, window title)` frontmost answer.
+    pub fn set_frontmost(&self, owner: &str, window_title: &str) {
+        if let Ok(mut guard) = self.frontmost.lock() {
+            *guard = (owner.to_string(), window_title.to_string());
+        }
+    }
+
+    /// Replaces the scripted editor-open repository list.
+    pub fn set_editor_windows(&self, paths: Vec<PathBuf>) {
+        if let Ok(mut guard) = self.editor_windows.lock() {
+            *guard = paths;
+        }
+    }
+}
+
+impl WindowSystem for FakeWindowSystem {
+    fn capture_onscreen_window_stack(&self) -> Vec<ScreenWindowRect> {
+        match self.stack.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    fn is_window_unobstructed_on_screen(
+        &self,
+        browser: &str,
+        bounds: Option<WindowBounds>,
+    ) -> bool {
+        let stack = self.capture_onscreen_window_stack();
+        is_window_unobstructed_on_screen(&stack, browser, bounds)
+    }
+
+    fn frontmost_app_and_window(&self) -> (String, String) {
+        match self.frontmost.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => (String::new(), String::new()),
+        }
+    }
+
+    fn list_editor_windows(&self, _repos_root: &Path, _favorite: &str) -> Vec<PathBuf> {
+        match self.editor_windows.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        }
+    }
+}
+
+/// Records every activation/open so tests can assert the daemon asked the
+/// right app to come forward.
+#[derive(Default)]
+pub struct FakeAppActivator {
+    opened_urls: Mutex<Vec<String>>,
+    activated_browsers: Mutex<Vec<String>>,
+    focused_editor_windows: Mutex<Vec<(String, String)>>,
+    open_editor_error: Mutex<Option<String>>,
+}
+
+impl FakeAppActivator {
+    /// URLs seen by [`AppActivator::open_url_background`].
+    #[must_use]
+    pub fn opened_urls(&self) -> Vec<String> {
+        match self.opened_urls.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// Browsers activated so far.
+    #[must_use]
+    pub fn activated_browsers(&self) -> Vec<String> {
+        match self.activated_browsers.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// Makes the next [`AppActivator::open_in_favorite_editor`] fail with the
+    /// given message.
+    pub fn fail_open_editor(&self, message: &str) {
+        if let Ok(mut guard) = self.open_editor_error.lock() {
+            *guard = Some(message.to_string());
+        }
+    }
+}
+
+impl AppActivator for FakeAppActivator {
+    fn activate_browser_app(&self, browser: &str) {
+        if let Ok(mut guard) = self.activated_browsers.lock() {
+            guard.push(browser.to_string());
+        }
+    }
+
+    fn focus_specific_editor_window(&self, favorite: &str, repo_name: &str) {
+        if let Ok(mut guard) = self.focused_editor_windows.lock() {
+            guard.push((favorite.to_string(), repo_name.to_string()));
+        }
+    }
+
+    fn open_in_favorite_editor(&self, _favorite: &str, _repo_path: &Path) -> Result<()> {
+        let err = match self.open_editor_error.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => None,
+        };
+        match err {
+            Some(message) => Err(anyhow!(message)),
+            None => Ok(()),
+        }
+    }
+
+    fn open_in_terminal(&self, _repo_path: &str) {}
+
+    fn open_url_background(&self, url: &str) {
+        if let Ok(mut guard) = self.opened_urls.lock() {
+            guard.push(url.to_string());
+        }
+    }
+}
+
+/// Scriptable Accessibility state (M2 A3: "Accessibility revoked" simulation);
+/// granted unless revoked, mirroring a healthy developer machine.
+pub struct FakeAxProbe {
+    granted: AtomicBool,
+    titles_by_pid: Mutex<HashMap<i32, Vec<String>>>,
+    focused_by_pid: Mutex<HashMap<i32, String>>,
+}
+
+impl Default for FakeAxProbe {
+    fn default() -> Self {
+        Self {
+            granted: AtomicBool::new(true),
+            titles_by_pid: Mutex::new(HashMap::new()),
+            focused_by_pid: Mutex::new(HashMap::new()),
+        }
+    }
+}
+
+impl FakeAxProbe {
+    /// Revokes Accessibility: title probing degrades to empty answers.
+    pub fn revoke_accessibility(&self) {
+        self.granted.store(false, Ordering::SeqCst);
+    }
+
+    /// Grants Accessibility (the default).
+    pub fn grant_accessibility(&self) {
+        self.granted.store(true, Ordering::SeqCst);
+    }
+
+    /// Scripts the AX window titles for `pid`.
+    pub fn set_window_titles(&self, pid: i32, titles: Vec<String>) {
+        if let Ok(mut guard) = self.titles_by_pid.lock() {
+            guard.insert(pid, titles);
+        }
+    }
+
+    /// Scripts the focused window title for `pid`.
+    pub fn set_focused_window_title(&self, pid: i32, title: &str) {
+        if let Ok(mut guard) = self.focused_by_pid.lock() {
+            guard.insert(pid, title.to_string());
+        }
+    }
+}
+
+impl AxProbe for FakeAxProbe {
+    fn focused_window_title(&self, pid: i32) -> Option<String> {
+        if !self.accessibility_granted() {
+            return None;
+        }
+        self.focused_by_pid
+            .lock()
+            .ok()
+            .and_then(|g| g.get(&pid).cloned())
+    }
+
+    fn all_window_titles(&self, pid: i32) -> Vec<String> {
+        if !self.accessibility_granted() {
+            return Vec::new();
+        }
+        self.titles_by_pid
+            .lock()
+            .ok()
+            .and_then(|g| g.get(&pid).cloned())
+            .unwrap_or_default()
+    }
+
+    fn accessibility_granted(&self) -> bool {
+        self.granted.load(Ordering::SeqCst)
+    }
+}
+
+/// Records delivered payloads; `denied` simulates revoked notification
+/// authorization (M2 A3: "notification denied" simulation).
+#[derive(Default)]
+pub struct FakeNotifier {
+    delivered: Mutex<Vec<NotificationPayload>>,
+    denied: AtomicBool,
+}
+
+impl FakeNotifier {
+    /// Payloads delivered so far (denied ones are never recorded).
+    #[must_use]
+    pub fn recorded(&self) -> Vec<NotificationPayload> {
+        match self.delivered.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// Denies (or re-grants) notification authorization.
+    pub fn set_denied(&self, denied: bool) {
+        self.denied.store(denied, Ordering::SeqCst);
+    }
+
+    /// Drains every recorded payload (bench/utility helper).
+    pub fn clear(&self) {
+        if let Ok(mut guard) = self.delivered.lock() {
+            guard.clear();
+        }
+    }
+}
+
+impl Notifier for FakeNotifier {
+    fn notify(&self, payload: &NotificationPayload) {
+        if self.denied.load(Ordering::SeqCst) {
+            return;
+        }
+        if let Ok(mut guard) = self.delivered.lock() {
+            guard.push(payload.clone());
+        }
+    }
+}
+
+/// Records played alert sounds.
+#[derive(Default)]
+pub struct FakeSoundPlayer {
+    played: Mutex<Vec<AlertKind>>,
+}
+
+impl FakeSoundPlayer {
+    /// Alert kinds played so far.
+    #[must_use]
+    pub fn played(&self) -> Vec<AlertKind> {
+        match self.played.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        }
+    }
+}
+
+impl SoundPlayer for FakeSoundPlayer {
+    fn play_alert_sound(&self, kind: AlertKind) {
+        if let Ok(mut guard) = self.played.lock() {
+            guard.push(kind);
+        }
+    }
+}
+
+/// Scriptable bundle-id → PID table.
+#[derive(Default)]
+pub struct FakeProcessTable {
+    pids_by_bundle: Mutex<HashMap<String, Vec<i32>>>,
+}
+
+impl FakeProcessTable {
+    /// Replaces the scripted PID table.
+    pub fn set_pids(&self, bundle_id: &str, pids: Vec<i32>) {
+        if let Ok(mut guard) = self.pids_by_bundle.lock() {
+            guard.insert(bundle_id.to_string(), pids);
+        }
+    }
+}
+
+impl ProcessTable for FakeProcessTable {
+    fn running_pids_for_bundle(&self, bundle_id: &str) -> Vec<i32> {
+        match self.pids_by_bundle.lock() {
+            Ok(guard) => guard.get(bundle_id).cloned().unwrap_or_default(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    fn find_running_app_pid(&self, bundle_id: &str) -> Option<i32> {
+        self.running_pids_for_bundle(bundle_id).into_iter().next()
+    }
+}
+
+/// In-memory filesystem watcher: records subscriptions and lets tests push
+/// synthetic [`FsEvent`]s.
+#[derive(Default)]
+pub struct FakeFsWatcher {
+    next_id: AtomicU64,
+    subscriptions: Mutex<HashMap<u64, PathBuf>>,
+    events: Mutex<HashMap<u64, Vec<FsEvent>>>,
+}
+
+impl FakeFsWatcher {
+    /// Paths currently subscribed.
+    #[must_use]
+    pub fn subscriptions(&self) -> Vec<PathBuf> {
+        match self.subscriptions.lock() {
+            Ok(guard) => guard.values().cloned().collect(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// Pushes a synthetic event to `handle`'s queue.
+    pub fn push_event(&self, handle: &WatcherHandle, event: FsEvent) {
+        if let Ok(mut guard) = self.events.lock()
+            && let Some(queue) = guard.get_mut(&handle.id())
+        {
+            queue.push(event);
+        }
+    }
+}
+
+impl FsWatcher for FakeFsWatcher {
+    fn watch(&self, path: &Path) -> Result<WatcherHandle> {
+        let id = self.next_id.fetch_add(1, Ordering::SeqCst);
+        if let Ok(mut subs) = self.subscriptions.lock() {
+            subs.insert(id, path.to_path_buf());
+        }
+        if let Ok(mut events) = self.events.lock() {
+            events.insert(id, Vec::new());
+        }
+        Ok(WatcherHandle::new(id))
+    }
+
+    fn take_events(&self, handle: &WatcherHandle) -> Vec<FsEvent> {
+        self.events
+            .lock()
+            .ok()
+            .and_then(|mut g| g.remove(&handle.id()))
+            .unwrap_or_default()
+    }
+}
+
+/// Controllable clock; starts at epoch 0 so tests are deterministic.
+#[derive(Default)]
+pub struct FakeClock {
+    millis: AtomicU64,
+}
+
+impl FakeClock {
+    /// Sets the current epoch milliseconds.
+    pub fn set_millis(&self, millis: u64) {
+        self.millis.store(millis, Ordering::SeqCst);
+    }
+
+    /// Advances the clock by `ms` milliseconds.
+    pub fn advance(&self, ms: u64) {
+        self.millis.fetch_add(ms, Ordering::SeqCst);
+    }
+}
+
+impl Clock for FakeClock {
+    fn now_millis(&self) -> u64 {
+        self.millis.load(Ordering::SeqCst)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::traits::FsEventKind;
+
+    #[test]
+    fn fake_watcher_round_trips_subscriptions_and_events() -> anyhow::Result<()> {
+        let watcher = FakeFsWatcher::default();
+        let handle = watcher.watch(Path::new("/repos"))?;
+        assert!(
+            watcher.subscriptions().contains(&PathBuf::from("/repos")),
+            "subscription must be recorded"
+        );
+        watcher.push_event(
+            &handle,
+            FsEvent {
+                path: PathBuf::from("/repos/demo"),
+                kind: FsEventKind::Created,
+            },
+        );
+        assert_eq!(
+            watcher.take_events(&handle),
+            vec![FsEvent {
+                path: PathBuf::from("/repos/demo"),
+                kind: FsEventKind::Created,
+            }]
+        );
+        assert_eq!(watcher.take_events(&handle).len(), 0);
+        Ok(())
+    }
+}
