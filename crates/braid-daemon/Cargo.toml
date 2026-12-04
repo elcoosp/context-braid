@@ -1,0 +1,22 @@
+[package]
+name = "braid-daemon"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+braid-model = { path = "../braid-model" }
+braid-proto = { path = "../braid-proto" }
+braid-platform = { path = "../braid-platform" }
+braid-git = { path = "../braid-git" }
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+dirs.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+
+
+[lints]
+workspace = true
