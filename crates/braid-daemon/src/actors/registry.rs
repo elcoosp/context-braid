@@ -419,15 +419,15 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         RegistryMsg::ToggleMute { .. }
         | RegistryMsg::UpdateConfig { .. }
         | RegistryMsg::SetReposRoot { .. }
-        | RegistryMsg::ConfigView { .. }
-        | RegistryMsg::PersistNow { .. } => process_config_msg(st, msg, effects).await,
+        | RegistryMsg::ConfigView { .. } => process_config_msg(st, msg, effects).await,
         RegistryMsg::DashboardInputs { .. }
         | RegistryMsg::LearnMatches { .. }
         | RegistryMsg::ValidationDeps { .. }
         | RegistryMsg::OpenTarget { .. }
         | RegistryMsg::SetScanner { .. }
         | RegistryMsg::RecordPeerAudit { .. }
-        | RegistryMsg::PeerAuditRing { .. } => process_admin_msg(st, msg, effects).await,
+        | RegistryMsg::PeerAuditRing { .. }
+        | RegistryMsg::PersistNow { .. } => process_admin_msg(st, msg, effects).await,
     }
 }
 
