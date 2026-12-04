@@ -342,7 +342,8 @@ mod tests {
     #[test]
     fn focus_decision_matches_the_m0_search() -> anyhow::Result<()> {
         let projects = vec![project("alpha", vec![tab("brave", 1), tab("brave", 2)])];
-        let decision = decide_focus_target(&projects, "brave", 1, 2).expect("tab must be found");
+        let decision = decide_focus_target(&projects, "brave", 1, 2)
+            .ok_or_else(|| anyhow::anyhow!("tab must be found"))?;
         assert_eq!(decision.repo, "alpha");
         assert_eq!(decision.cursor, 2);
         assert_eq!(decision.tab.tab_id, 2);
@@ -384,7 +385,7 @@ mod tests {
             0,
             Some("alpha".into()),
         )
-        .expect("cycle must pick a tab");
+        .ok_or_else(|| anyhow::anyhow!("cycle must pick a tab"))?;
         assert_eq!(decision.repo, "alpha");
         assert_eq!(decision.cursor, 1);
         // Empty tab list never panics (H-022).
