@@ -12,38 +12,15 @@
 
 use anyhow::{Context, Result, bail};
 use braid_proto::v2::{
-    ConfigSetParams, ConfigSetResult, DashboardPayload, DashboardSubscribeParams,
-    DashboardSubscribeResult, Envelope, FocusCommand, ProtocolError, RepoMuteParams,
-    RepoMuteResult, RepoOpenParams, RepoSetRootParams, SessionCapabilities, SessionOpenParams,
-    SessionPingResult, TabFocusEvent, TabFocusParams, TabSyncParams, TabSyncResult,
+    ClientRole, ConfigGetResult, ConfigSetParams, ConfigSetResult, DashboardPatch,
+    DashboardPatchOp, DashboardPayload, DashboardSubscribeParams, DashboardSubscribeResult,
+    DashboardUnsubscribeParams, DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand,
+    ProtocolError, RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams,
+    SessionCapabilities, SessionOpenParams, SessionPingResult, TabFocusEvent, TabFocusParams,
+    TabSyncParams, TabSyncResult,
 };
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
-
-/// Every type in the emitted schema, in stable order.
-const TYPES: &[(&str, &str)] = &[
-    ("Envelope", "Envelope"),
-    ("EnvelopeKind", "EnvelopeKind"),
-    ("ProtocolError", "ProtocolError"),
-    ("ClientRole", "ClientRole"),
-    ("SessionOpenParams", "SessionOpenParams"),
-    ("SessionCapabilities", "SessionCapabilities"),
-    ("SessionPingResult", "SessionPingResult"),
-    ("TabSyncParams", "TabSyncParams"),
-    ("TabSyncResult", "TabSyncResult"),
-    ("TabFocusParams", "TabFocusParams"),
-    ("TabFocusEvent", "TabFocusEvent"),
-    ("FocusCommand", "FocusCommand"),
-    ("DashboardPayload", "DashboardPayload"),
-    ("DashboardSubscribeParams", "DashboardSubscribeParams"),
-    ("DashboardSubscribeResult", "DashboardSubscribeResult"),
-    ("RepoOpenParams", "RepoOpenParams"),
-    ("RepoMuteParams", "RepoMuteParams"),
-    ("RepoMuteResult", "RepoMuteResult"),
-    ("RepoSetRootParams", "RepoSetRootParams"),
-    ("ConfigSetParams", "ConfigSetParams"),
-    ("ConfigSetResult", "ConfigSetResult"),
-];
 
 fn fnv1a64(data: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
@@ -54,91 +31,48 @@ fn fnv1a64(data: &[u8]) -> u64 {
     hash
 }
 
+/// Emits the schemars projection for every protocol type, in stable order.
+macro_rules! schema_types {
+    ($($name:ident),* $(,)?) => {{
+        let mut types = serde_json::Map::new();
+        $(
+            types.insert(
+                stringify!($name).into(),
+                serde_json::to_value(schema_for!($name))?,
+            );
+        )*
+        types
+    }};
+}
+
 fn schema_body() -> Result<String> {
-    let mut types = serde_json::Map::new();
-    types.insert(
-        "Envelope".into(),
-        serde_json::to_value(schema_for!(Envelope))?,
-    );
-    types.insert(
-        "EnvelopeKind".into(),
-        serde_json::to_value(schema_for!(braid_proto::v2::EnvelopeKind))?,
-    );
-    types.insert(
-        "ProtocolError".into(),
-        serde_json::to_value(schema_for!(ProtocolError))?,
-    );
-    types.insert(
-        "ClientRole".into(),
-        serde_json::to_value(schema_for!(braid_proto::v2::ClientRole))?,
-    );
-    types.insert(
-        "SessionOpenParams".into(),
-        serde_json::to_value(schema_for!(SessionOpenParams))?,
-    );
-    types.insert(
-        "SessionCapabilities".into(),
-        serde_json::to_value(schema_for!(SessionCapabilities))?,
-    );
-    types.insert(
-        "SessionPingResult".into(),
-        serde_json::to_value(schema_for!(SessionPingResult))?,
-    );
-    types.insert(
-        "TabSyncParams".into(),
-        serde_json::to_value(schema_for!(TabSyncParams))?,
-    );
-    types.insert(
-        "TabSyncResult".into(),
-        serde_json::to_value(schema_for!(TabSyncResult))?,
-    );
-    types.insert(
-        "TabFocusParams".into(),
-        serde_json::to_value(schema_for!(TabFocusParams))?,
-    );
-    types.insert(
-        "TabFocusEvent".into(),
-        serde_json::to_value(schema_for!(TabFocusEvent))?,
-    );
-    types.insert(
-        "FocusCommand".into(),
-        serde_json::to_value(schema_for!(FocusCommand))?,
-    );
-    types.insert(
-        "DashboardPayload".into(),
-        serde_json::to_value(schema_for!(DashboardPayload))?,
-    );
-    types.insert(
-        "DashboardSubscribeParams".into(),
-        serde_json::to_value(schema_for!(DashboardSubscribeParams))?,
-    );
-    types.insert(
-        "DashboardSubscribeResult".into(),
-        serde_json::to_value(schema_for!(DashboardSubscribeResult))?,
-    );
-    types.insert(
-        "RepoOpenParams".into(),
-        serde_json::to_value(schema_for!(RepoOpenParams))?,
-    );
-    types.insert(
-        "RepoMuteParams".into(),
-        serde_json::to_value(schema_for!(RepoMuteParams))?,
-    );
-    types.insert(
-        "RepoMuteResult".into(),
-        serde_json::to_value(schema_for!(RepoMuteResult))?,
-    );
-    types.insert(
-        "RepoSetRootParams".into(),
-        serde_json::to_value(schema_for!(RepoSetRootParams))?,
-    );
-    types.insert(
-        "ConfigSetParams".into(),
-        serde_json::to_value(schema_for!(ConfigSetParams))?,
-    );
-    types.insert(
-        "ConfigSetResult".into(),
-        serde_json::to_value(schema_for!(ConfigSetResult))?,
+    let types = schema_types!(
+        Envelope,
+        EnvelopeKind,
+        ProtocolError,
+        ClientRole,
+        SessionOpenParams,
+        SessionCapabilities,
+        SessionPingResult,
+        TabSyncParams,
+        TabSyncResult,
+        TabFocusParams,
+        TabFocusEvent,
+        FocusCommand,
+        DashboardPayload,
+        DashboardSubscribeParams,
+        DashboardSubscribeResult,
+        DashboardUnsubscribeParams,
+        DashboardPatchOp,
+        DashboardPatch,
+        DashboardUpdatedEvent,
+        RepoOpenParams,
+        RepoMuteParams,
+        RepoMuteResult,
+        RepoSetRootParams,
+        ConfigSetParams,
+        ConfigSetResult,
+        ConfigGetResult,
     );
 
     let meta = serde_json::json!({
@@ -150,7 +84,6 @@ fn schema_body() -> Result<String> {
         "domain_types": ["ProjectWorkspace", "TabContextPayload", "MergedPr", "WindowBounds", "AgentStatus"],
         "types": types,
     });
-    let _ = TYPES;
     serde_json::to_string_pretty(&meta)
         .map(|s| format!("{s}\n"))
         .context("schema serialization")
