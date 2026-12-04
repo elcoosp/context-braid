@@ -13,6 +13,7 @@ use crate::state::{DaemonState, DashboardInputs, PeerAudit, RepoMatch, RepoScann
 use anyhow::Result;
 use braid_model::{BraidConfig, ProjectWorkspace, TabContextPayload};
 use braid_platform::PlatformHandles;
+use braid_store::BraidStore;
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::{Mutex, broadcast, mpsc, oneshot, watch};
@@ -63,7 +64,10 @@ pub struct RegistryHandle {
 }
 
 impl RegistryHandle {
-    async fn call<T>(&self, build: impl FnOnce(oneshot::Sender<T>) -> RegistryMsg) -> Result<T> {
+    pub(crate) async fn call<T>(
+        &self,
+        build: impl FnOnce(oneshot::Sender<T>) -> RegistryMsg,
+    ) -> Result<T> {
         let (reply_tx, reply_rx) = oneshot::channel();
         self.tx
             .send(build(reply_tx))
@@ -317,50 +321,6 @@ impl RegistryHandle {
     }
 }
 
-/// Spawns the supervised snapshot refresh actor (M11 T1): the factory
-/// rebuilds the actor against the same store on every restart, so a killed
-/// pipeline resumes with its published snapshots intact.
-fn spawn_snapshot_actor(
-    registry: &RegistryHandle,
-    store: &Arc<crate::snapshot::SnapshotStore>,
-    shutdown: watch::Receiver<bool>,
-) -> SupervisedActor {
-    let registry_for_factory = registry.clone();
-    let store_for_factory = Arc::clone(store);
-    spawn_supervised(
-        "snapshot",
-        shutdown.clone(),
-        move || {
-            let registry = registry_for_factory.clone();
-            let store = Arc::clone(&store_for_factory);
-            let policy = crate::snapshot::RefreshPolicy::default();
-            let shutdown = shutdown.clone();
-            async move {
-                crate::snapshot::snapshot_refresh_actor(registry, store, policy, shutdown).await
-            }
-        },
-        RestartPolicy::daemon_default(),
-    )
-}
-
-/// H-026 pipeline over the actor: cheap input snapshot under the actor's
-/// ownership, blocking assembly in `spawn_blocking` with **no** actor lock
-/// held, short match write-back. Replaces the pre-M10 `RwLock` variant.
-///
-/// # Errors
-///
-/// Returns an error when the registry actor is unavailable or the dashboard
-/// assembly fails.
-pub async fn dashboard_offlock(registry: &RegistryHandle) -> Result<Vec<ProjectWorkspace>> {
-    let inputs = registry.dashboard_inputs().await?;
-    let (projects, learned) =
-        tokio::task::spawn_blocking(move || crate::state::assemble_dashboard(inputs)).await??;
-    if !learned.is_empty() {
-        registry.learn_matches(learned);
-    }
-    Ok(projects)
-}
-
 /// The supervised daemon bundle (M10 T1/T3): registry actor, effects
 /// executor and watchdog heartbeat, plus the graceful-shutdown path.
 pub struct Daemon {
@@ -399,6 +359,22 @@ impl Daemon {
         Self::with_config_path(config, push_tx, platform, None).await
     }
 
+    /// Like [`start`](Self::start) but wires the durable store (M13 T2): the
+    /// daemon rehydrates mutes, bindings, dedup ids and browser epochs from
+    /// it, and every durable mirror batch flows through the effects executor.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor state or the rehydration fails.
+    pub async fn start_with_store(
+        config: BraidConfig,
+        push_tx: broadcast::Sender<String>,
+        platform: PlatformHandles,
+        store: Arc<dyn BraidStore>,
+    ) -> Result<Self> {
+        Self::build(config, push_tx, platform, None, Some(store)).await
+    }
+
     /// Like [`start`](Self::start) but pins the configuration file path
     /// (tests; mirrors [`DaemonState::with_config_path`]).
     ///
@@ -411,8 +387,26 @@ impl Daemon {
         platform: PlatformHandles,
         config_path: Option<PathBuf>,
     ) -> Result<Self> {
-        let state =
+        Self::build(config, push_tx, platform, config_path, None).await
+    }
+
+    /// The common constructor: builds state, rehydrates from the store when
+    /// one is wired, and spawns the supervised actor set.
+    async fn build(
+        config: BraidConfig,
+        push_tx: broadcast::Sender<String>,
+        platform: PlatformHandles,
+        config_path: Option<PathBuf>,
+        store: Option<Arc<dyn BraidStore>>,
+    ) -> Result<Self> {
+        let mut state =
             DaemonState::with_config_path(config, push_tx.clone(), platform.clone(), config_path);
+        if let Some(store) = &store {
+            state
+                .rehydrate_from_store(store.as_ref())
+                .map_err(|err| anyhow::anyhow!("rehydrating durable state: {err:#}"))?;
+        }
+        state.store = store.clone();
         let state = Arc::new(Mutex::new(state));
         let (reg_tx, reg_rx) = mpsc::unbounded_channel::<RegistryMsg>();
         let reg_mailbox = Arc::new(Mutex::new(reg_rx));
@@ -453,6 +447,7 @@ impl Daemon {
         let eff_mailbox_for_factory = Arc::clone(&eff_mailbox);
         let platform_for_factory = platform.clone();
         let push_for_factory = registry.push_tx.clone();
+        let store_for_executor = store.clone();
         let eff_shutdown = shutdown_rx.clone();
         let effects_actor_handle = spawn_supervised(
             "effects",
@@ -461,8 +456,9 @@ impl Daemon {
                 let mailbox = Arc::clone(&eff_mailbox_for_factory);
                 let platform = platform_for_factory.clone();
                 let push_tx = push_for_factory.clone();
+                let store = store_for_executor.clone();
                 let shutdown = eff_shutdown.clone();
-                async move { effects_executor(mailbox, platform, push_tx, shutdown).await }
+                async move { effects_executor(mailbox, platform, push_tx, store, shutdown).await }
             },
             RestartPolicy::daemon_default(),
         );
@@ -470,7 +466,7 @@ impl Daemon {
         // M11 T1: the snapshot refresh pipeline — supervised like the other
         // actors, restarted with state (the store) intact.
         let snapshot_actor_handle =
-            spawn_snapshot_actor(&registry, &snapshot_store, shutdown_rx.clone());
+            crate::snapshot::spawn_snapshot_actor(&registry, &snapshot_store, shutdown_rx.clone());
 
         let watchdog_actors = vec![
             (
