@@ -24,6 +24,34 @@
       "title": "ClientRole",
       "type": "string"
     },
+    "ConfigGetResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.get` result (M5 catalogue §5).",
+      "properties": {
+        "auto_download_zip": {
+          "type": "boolean"
+        },
+        "favorite_editor": {
+          "type": "string"
+        },
+        "min_working_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "notify_when_focused": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "auto_download_zip",
+        "favorite_editor",
+        "notify_when_focused",
+        "min_working_ms"
+      ],
+      "title": "ConfigGetResult",
+      "type": "object"
+    },
     "ConfigSetParams": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`config.set` params (REQ-049: unknown editor ids are `E3003`).",
@@ -66,6 +94,267 @@
       ],
       "title": "ConfigSetResult",
       "type": "object"
+    },
+    "DashboardPatch": {
+      "$defs": {
+        "AgentStatus": {
+          "enum": [
+            "idle",
+            "working",
+            "needs_attention",
+            "completed"
+          ],
+          "type": "string"
+        },
+        "DashboardPatchOp": {
+          "description": "Patch operation of a `dashboard.updated` delta (M8 T1: custom keyed\npatches per project, carried on the containing project payload). `upsert`\ncarries the full workspace on the patch; `remove` names a project that\nleft the dashboard. Variant docs are omitted so schemars projects a flat\n`enum` (the M6 drift test's enum branch).",
+          "enum": [
+            "upsert",
+            "remove"
+          ],
+          "type": "string"
+        },
+        "MergedPr": {
+          "properties": {
+            "number": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "number",
+            "title",
+            "url"
+          ],
+          "type": "object"
+        },
+        "ProjectWorkspace": {
+          "properties": {
+            "commit_sparkline": {
+              "default": [],
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "dirty_files": {
+              "default": 0,
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "favorite_editor": {
+              "default": "",
+              "type": "string"
+            },
+            "git_branch": {
+              "default": "",
+              "type": "string"
+            },
+            "has_alert": {
+              "type": "boolean"
+            },
+            "last_commit_msg": {
+              "default": "",
+              "type": "string"
+            },
+            "last_commit_sha": {
+              "default": "",
+              "type": "string"
+            },
+            "last_commit_ts": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            },
+            "main_ci_status": {
+              "default": "",
+              "type": "string"
+            },
+            "muted_until_ms": {
+              "default": 0,
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "recent_prs": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/MergedPr"
+              },
+              "type": "array"
+            },
+            "repo_name": {
+              "type": "string"
+            },
+            "repo_path": {
+              "type": "string"
+            },
+            "repo_url": {
+              "default": "",
+              "type": "string"
+            },
+            "sparkline_png_path": {
+              "default": "",
+              "type": "string"
+            },
+            "tabs": {
+              "items": {
+                "$ref": "#/$defs/TabContextPayload"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "repo_name",
+            "repo_path",
+            "tabs",
+            "has_alert"
+          ],
+          "type": "object"
+        },
+        "TabContextPayload": {
+          "properties": {
+            "browser": {
+              "type": "string"
+            },
+            "context_snippet": {
+              "type": "string"
+            },
+            "incognito": {
+              "default": false,
+              "type": "boolean"
+            },
+            "is_focused": {
+              "default": false,
+              "type": "boolean"
+            },
+            "opener_tab_id": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "status": {
+              "$ref": "#/$defs/AgentStatus"
+            },
+            "tab_id": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "updated_at_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "url": {
+              "type": "string"
+            },
+            "window_bounds": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/WindowBounds"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "window_id": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "browser",
+            "window_id",
+            "tab_id",
+            "url",
+            "title",
+            "context_snippet",
+            "status",
+            "updated_at_ms"
+          ],
+          "type": "object"
+        },
+        "WindowBounds": {
+          "properties": {
+            "height": {
+              "format": "double",
+              "type": "number"
+            },
+            "left": {
+              "format": "double",
+              "type": "number"
+            },
+            "top": {
+              "format": "double",
+              "type": "number"
+            },
+            "width": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "left",
+            "top",
+            "width",
+            "height"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One keyed patch: identified by `repo_name`, carrying the project state for\nupserts (M8 T1).",
+      "properties": {
+        "op": {
+          "$ref": "#/$defs/DashboardPatchOp"
+        },
+        "project": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ProjectWorkspace"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "repo_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "op",
+        "repo_name"
+      ],
+      "title": "DashboardPatch",
+      "type": "object"
+    },
+    "DashboardPatchOp": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "Patch operation of a `dashboard.updated` delta (M8 T1: custom keyed\npatches per project, carried on the containing project payload). `upsert`\ncarries the full workspace on the patch; `remove` names a project that\nleft the dashboard. Variant docs are omitted so schemars projects a flat\n`enum` (the M6 drift test's enum branch).",
+      "enum": [
+        "upsert",
+        "remove"
+      ],
+      "title": "DashboardPatchOp",
+      "type": "string"
     },
     "DashboardPayload": {
       "$defs": {
@@ -567,6 +856,321 @@
       "title": "DashboardSubscribeResult",
       "type": "object"
     },
+    "DashboardUnsubscribeParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`dashboard.unsubscribe` params (REQ-030: idempotent).",
+      "properties": {
+        "subscription_id": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "subscription_id"
+      ],
+      "title": "DashboardUnsubscribeParams",
+      "type": "object"
+    },
+    "DashboardUpdatedEvent": {
+      "$defs": {
+        "AgentStatus": {
+          "enum": [
+            "idle",
+            "working",
+            "needs_attention",
+            "completed"
+          ],
+          "type": "string"
+        },
+        "DashboardPatch": {
+          "description": "One keyed patch: identified by `repo_name`, carrying the project state for\nupserts (M8 T1).",
+          "properties": {
+            "op": {
+              "$ref": "#/$defs/DashboardPatchOp"
+            },
+            "project": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ProjectWorkspace"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "repo_name": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "repo_name"
+          ],
+          "type": "object"
+        },
+        "DashboardPatchOp": {
+          "description": "Patch operation of a `dashboard.updated` delta (M8 T1: custom keyed\npatches per project, carried on the containing project payload). `upsert`\ncarries the full workspace on the patch; `remove` names a project that\nleft the dashboard. Variant docs are omitted so schemars projects a flat\n`enum` (the M6 drift test's enum branch).",
+          "enum": [
+            "upsert",
+            "remove"
+          ],
+          "type": "string"
+        },
+        "DashboardPayload": {
+          "description": "`dashboard.get` / `dashboard.updated` payload.",
+          "properties": {
+            "projects": {
+              "items": {
+                "$ref": "#/$defs/ProjectWorkspace"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "projects"
+          ],
+          "type": "object"
+        },
+        "MergedPr": {
+          "properties": {
+            "number": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "number",
+            "title",
+            "url"
+          ],
+          "type": "object"
+        },
+        "ProjectWorkspace": {
+          "properties": {
+            "commit_sparkline": {
+              "default": [],
+              "items": {
+                "format": "uint32",
+                "minimum": 0,
+                "type": "integer"
+              },
+              "type": "array"
+            },
+            "dirty_files": {
+              "default": 0,
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "favorite_editor": {
+              "default": "",
+              "type": "string"
+            },
+            "git_branch": {
+              "default": "",
+              "type": "string"
+            },
+            "has_alert": {
+              "type": "boolean"
+            },
+            "last_commit_msg": {
+              "default": "",
+              "type": "string"
+            },
+            "last_commit_sha": {
+              "default": "",
+              "type": "string"
+            },
+            "last_commit_ts": {
+              "default": 0,
+              "format": "int64",
+              "type": "integer"
+            },
+            "main_ci_status": {
+              "default": "",
+              "type": "string"
+            },
+            "muted_until_ms": {
+              "default": 0,
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "recent_prs": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/MergedPr"
+              },
+              "type": "array"
+            },
+            "repo_name": {
+              "type": "string"
+            },
+            "repo_path": {
+              "type": "string"
+            },
+            "repo_url": {
+              "default": "",
+              "type": "string"
+            },
+            "sparkline_png_path": {
+              "default": "",
+              "type": "string"
+            },
+            "tabs": {
+              "items": {
+                "$ref": "#/$defs/TabContextPayload"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "repo_name",
+            "repo_path",
+            "tabs",
+            "has_alert"
+          ],
+          "type": "object"
+        },
+        "TabContextPayload": {
+          "properties": {
+            "browser": {
+              "type": "string"
+            },
+            "context_snippet": {
+              "type": "string"
+            },
+            "incognito": {
+              "default": false,
+              "type": "boolean"
+            },
+            "is_focused": {
+              "default": false,
+              "type": "boolean"
+            },
+            "opener_tab_id": {
+              "format": "int64",
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "status": {
+              "$ref": "#/$defs/AgentStatus"
+            },
+            "tab_id": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "title": {
+              "type": "string"
+            },
+            "updated_at_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "url": {
+              "type": "string"
+            },
+            "window_bounds": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/WindowBounds"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null
+            },
+            "window_id": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "browser",
+            "window_id",
+            "tab_id",
+            "url",
+            "title",
+            "context_snippet",
+            "status",
+            "updated_at_ms"
+          ],
+          "type": "object"
+        },
+        "WindowBounds": {
+          "properties": {
+            "height": {
+              "format": "double",
+              "type": "number"
+            },
+            "left": {
+              "format": "double",
+              "type": "number"
+            },
+            "top": {
+              "format": "double",
+              "type": "number"
+            },
+            "width": {
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "left",
+            "top",
+            "width",
+            "height"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`dashboard.updated` event payload (M8 T1): a monotonically increasing\nper-subscription `seq`, optional keyed patches, or a full snapshot after a\nlag (REQ-032: `recovery` resync hint — A2 \"never a corrupted state\").",
+      "properties": {
+        "full": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DashboardPayload"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Full snapshot; present instead of `patches` on resync/oversized diffs."
+        },
+        "patches": {
+          "description": "Keyed per-project patches; empty when `full` is present.",
+          "items": {
+            "$ref": "#/$defs/DashboardPatch"
+          },
+          "type": "array"
+        },
+        "recovery": {
+          "type": "boolean"
+        },
+        "seq": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "seq"
+      ],
+      "title": "DashboardUpdatedEvent",
+      "type": "object"
+    },
     "Envelope": {
       "$defs": {
         "EnvelopeKind": {
@@ -606,6 +1210,9 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "Wire envelope for every v2 message (`docs/protocol/v2.md` §3).\n\n`params`/`result` are typed per method by the dedicated param/result\nstructs below; the envelope carries them as serde values so unknown\nfuture methods need no envelope change (REQ-008).",
       "properties": {
+        "data": {
+          "description": "Event payload (`docs/protocol/v2.md` §6/§7); responses use `result`."
+        },
         "error": {
           "anyOf": [
             {
@@ -809,8 +1416,12 @@
     },
     "SessionCapabilities": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "description": "`session.open` result: the negotiated capabilities (REQ-013).",
+      "description": "`session.open` result: the negotiated capabilities (REQ-013). The M7\nhandshake additionally reports the daemon version and server time\n(`docs/milestones/M7.md` T3).",
       "properties": {
+        "daemon_version": {
+          "description": "Daemon crate version serving the session (M7 T3).",
+          "type": "string"
+        },
         "events": {
           "items": {
             "type": "string"
@@ -835,6 +1446,12 @@
         },
         "protocol": {
           "type": "string"
+        },
+        "server_time_ms": {
+          "description": "Server wall-clock epoch ms at handshake time (M7 T3).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
         }
       },
       "required": [
@@ -842,7 +1459,9 @@
         "heartbeat_ms",
         "max_frame",
         "events",
-        "features"
+        "features",
+        "daemon_version",
+        "server_time_ms"
       ],
       "title": "SessionCapabilities",
       "type": "object"
