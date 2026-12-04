@@ -1,0 +1,60 @@
+//! Platform services for `ContextBraid`: editor/workspace discovery, locale
+//! selection, notification copy, occlusion math, the capability trait family
+//! with a deterministic `FakePlatform`, and — on macOS — the `AppKit` /
+//! `CoreGraphics` / Accessibility / `UNUserNotificationCenter` implementation.
+//!
+//! Created by the workspace restructure (`docs/milestones/M1.md`) from the
+//! former 1,480-line `crates/braid/src/macos.rs`; the capability traits,
+//! `FakePlatform` and `default_handles()` injection land with
+//! `docs/milestones/M2.md`. Every Apple-framework dependency is gated behind
+//! `cfg(target_os = "macos")` so the rest of the workspace builds and tests on
+//! any OS.
+
+rust_i18n::i18n!();
+
+pub mod editor;
+pub mod fake;
+pub mod locale;
+pub mod notify;
+pub mod occlusion;
+pub mod traits;
+
+#[cfg(unix)]
+pub mod unix;
+
+#[cfg(target_os = "macos")]
+pub mod macos;
+#[cfg(target_os = "macos")]
+pub mod macos_impl;
+
+#[cfg(target_os = "macos")]
+pub use macos_impl::macos_platform;
+
+/// The platform capability bundle for the running OS: the AppKit-backed
+/// implementation on macOS, the deterministic [`FakePlatform`] elsewhere.
+#[must_use]
+pub fn default_handles() -> traits::PlatformHandles {
+    #[cfg(target_os = "macos")]
+    {
+        macos_platform()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        FakePlatform::new().handles()
+    }
+}
+
+pub use editor::{EditorSpec, resolve_editor_spec};
+pub use fake::{
+    FakeAppActivator, FakeAxProbe, FakeClock, FakeFsWatcher, FakeNotifier, FakePlatform,
+    FakeProcessTable, FakeSoundPlayer, FakeWindowSystem,
+};
+pub use locale::init_system_locale;
+pub use notify::{AlertKind, NotificationPayload, render_notification_copy};
+pub use occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
+pub use traits::{
+    AppActivator, AxProbe, Clock, FsEvent, FsEventKind, FsWatcher, Notifier, PlatformHandles,
+    ProcessTable, SoundPlayer, WatcherHandle, WindowSystem,
+};
+#[cfg(unix)]
+pub use unix::try_singleton_lock;
