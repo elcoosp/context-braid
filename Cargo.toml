@@ -1,5 +1,14 @@
 [workspace]
-members = ["crates/braid-core", "crates/braid"]
+members = [
+    "crates/braid-model",
+    "crates/braid-proto",
+    "crates/braid-platform",
+    "crates/braid-git",
+    "crates/braid-host",
+    "crates/braid-daemon",
+    "crates/braid-cli",
+    "crates/braid-core",
+]
 resolver = "2"
 
 [workspace.package]
@@ -16,6 +25,11 @@ dirs = "7.0"
 anyhow = "1.0"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+rust-i18n = "4"
+sys-locale = "0.3"
+gix = { version = "0.91", default-features = false, features = ["sha1", "status", "dirwalk"] }
+libc = "0.2"
+tempfile = "3.27"
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 
