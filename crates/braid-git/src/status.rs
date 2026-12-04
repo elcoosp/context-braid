@@ -1,0 +1,155 @@
+//! Per-repository git status snapshot: branch, dirtiness, HEAD commit and the
+//! rendered sparkline path.
+
+use crate::chart_png::render_velocity_chart_png;
+use crate::forge_stub::{cached_pr_receipts, remote_to_github_url, trigger_async_pr_fetch};
+use crate::sparkline::compute_repo_sparkline;
+use braid_model::MergedPr;
+use std::collections::HashMap;
+use std::path::Path;
+use std::sync::{Mutex, OnceLock};
+use std::time::{Instant, SystemTime, UNIX_EPOCH};
+
+/// Everything the dashboard needs to know about one repository right now.
+#[derive(Clone)]
+pub struct GitRepoMeta {
+    pub branch: String,
+    pub dirty: usize,
+    pub commit_sha: String,
+    pub commit_msg: String,
+    pub commit_ts: i64,
+    pub sparkline: Vec<u32>,
+    pub sparkline_png_path: String,
+    pub repo_url: String,
+    pub recent_prs: Vec<MergedPr>,
+    pub main_ci_status: String,
+}
+
+type GitStatsCacheEntry = (Instant, GitRepoMeta);
+
+fn git_stats_cache() -> &'static Mutex<HashMap<String, GitStatsCacheEntry>> {
+    static CACHE: OnceLock<Mutex<HashMap<String, GitStatsCacheEntry>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// Returns the (4-second TTL cached) git snapshot for `repo_path`.
+#[must_use]
+pub fn git_repo_stats(repo_path: &Path) -> GitRepoMeta {
+    let cache_lookup_key = repo_path.to_string_lossy().into_owned();
+    if let Some((_, cached)) = git_stats_cache()
+        .lock()
+        .ok()
+        .and_then(|g| g.get(&cache_lookup_key).cloned())
+        .filter(|(ts, _)| ts.elapsed() < std::time::Duration::from_secs(4))
+    {
+        return cached;
+    }
+    let meta = compute_git_repo_stats_uncached(repo_path);
+    if let Ok(mut g) = git_stats_cache().lock() {
+        g.insert(cache_lookup_key, (Instant::now(), meta.clone()));
+    }
+    meta
+}
+
+fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
+    let Ok(repo) = gix::open(repo_path) else {
+        return GitRepoMeta {
+            branch: String::new(),
+            dirty: 0,
+            commit_sha: String::new(),
+            commit_msg: String::new(),
+            commit_ts: 0,
+            sparkline: vec![0; 30],
+            sparkline_png_path: String::new(),
+            repo_url: String::new(),
+            recent_prs: Vec::new(),
+            main_ci_status: String::new(),
+        };
+    };
+
+    let branch = repo.head_name().ok().flatten().map_or_else(
+        || {
+            repo.head_id()
+                .ok()
+                .map_or_else(String::new, |id| id.to_hex_with_len(7).to_string())
+        },
+        |n| n.shorten().to_string(),
+    );
+
+    let mut commit_sha = String::new();
+    let mut commit_msg = String::new();
+    let mut commit_ts: i64 = 0;
+    let mut sparkline = vec![0u32; 30];
+    let mut recent_prs = Vec::new();
+    let mut main_ci_status = String::new();
+
+    if let Ok(head_commit) = repo.head_commit() {
+        commit_sha = head_commit.id().to_hex_with_len(7).to_string();
+        commit_msg = head_commit
+            .message()
+            .ok()
+            .map_or_else(String::new, |m| m.summary().to_string());
+        commit_ts = head_commit.time().map_or(0, |t| t.seconds);
+
+        let sys_now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .map_or(commit_ts, |d| d.as_secs().cast_signed());
+        let now_sec = sys_now.max(commit_ts);
+        let cache_key = repo_path.to_string_lossy().into_owned();
+
+        sparkline =
+            compute_repo_sparkline(&repo, head_commit.id(), &cache_key, &commit_sha, now_sec);
+
+        // Merged PRs (Merge, Squash, AND Rebase/reapply) via non-blocking gh CLI worker cached by HEAD SHA
+        let cache_key_str = cache_key.as_str();
+        if let Some((cached_sha, cached_prs, cached_ci)) = cached_pr_receipts(cache_key_str) {
+            recent_prs = cached_prs;
+            main_ci_status = cached_ci;
+            if cached_sha != commit_sha {
+                trigger_async_pr_fetch(repo_path.to_path_buf(), commit_sha.clone());
+            }
+        } else {
+            trigger_async_pr_fetch(repo_path.to_path_buf(), commit_sha.clone());
+        }
+    }
+
+    let dirty = repo
+        .status(gix::progress::Discard)
+        .ok()
+        .and_then(|platform| platform.into_index_worktree_iter(Vec::new()).ok())
+        .map_or(0, |iter| iter.filter_map(Result::ok).count());
+
+    let repo_url = std::fs::read_to_string(repo_path.join(".git/config"))
+        .ok()
+        .and_then(|cfg| {
+            cfg.lines()
+                .find(|l| l.trim_start().starts_with("url ="))
+                .and_then(|l| l.split_once('='))
+                .map(|(_, u)| remote_to_github_url(u))
+        })
+        .unwrap_or_default();
+
+    let repo_label = repo_path
+        .file_name()
+        .and_then(|s| s.to_str())
+        .unwrap_or("repo");
+    let accent = if dirty > 0 {
+        (255, 159, 10)
+    } else {
+        (10, 132, 255)
+    };
+    let sparkline_png_path =
+        render_velocity_chart_png(repo_label, &sparkline, accent).unwrap_or_default();
+    GitRepoMeta {
+        branch,
+        dirty,
+        commit_sha,
+        commit_msg,
+        commit_ts,
+        sparkline,
+        sparkline_png_path,
+        repo_url,
+        recent_prs,
+        main_ci_status,
+    }
+}
