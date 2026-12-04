@@ -119,15 +119,8 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         .and_then(|platform| platform.into_index_worktree_iter(Vec::new()).ok())
         .map_or(0, |iter| iter.filter_map(Result::ok).count());
 
-    let repo_url = std::fs::read_to_string(repo_path.join(".git/config"))
-        .ok()
-        .and_then(|cfg| {
-            cfg.lines()
-                .find(|l| l.trim_start().starts_with("url ="))
-                .and_then(|l| l.split_once('='))
-                .map(|(_, u)| remote_to_github_url(u))
-        })
-        .unwrap_or_default();
+    let repo_url =
+        read_default_remote_url(&repo).map_or_else(String::new, |u| remote_to_github_url(&u));
 
     let repo_label = repo_path
         .file_name()
@@ -139,7 +132,7 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         (10, 132, 255)
     };
     let sparkline_png_path =
-        render_velocity_chart_png(repo_label, &sparkline, accent).unwrap_or_default();
+        render_velocity_chart_png(repo_path, repo_label, &sparkline, accent).unwrap_or_default();
     GitRepoMeta {
         branch,
         dirty,
@@ -152,4 +145,23 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         recent_prs,
         main_ci_status,
     }
+}
+
+/// Reads the remote URL of the default remote — `origin` first, otherwise the
+/// first configured remote — via `gix` (M0 H-030). The old hand-rolled
+/// `.git/config` parser took the *first* `url =` line of any remote, which
+/// broke on worktrees, multiple remotes and includeIf files.
+fn read_default_remote_url(repo: &gix::Repository) -> Option<String> {
+    let remote = repo.find_remote("origin").ok().or_else(|| {
+        repo.remote_names().into_iter().find_map(|name| {
+            let name = String::from_utf8_lossy(name.as_ref()).into_owned();
+            if name.is_empty() {
+                None
+            } else {
+                repo.find_remote(&name).ok()
+            }
+        })
+    })?;
+    let url = remote.url(gix::remote::Direction::Fetch)?;
+    Some(url.to_bstring().to_string())
 }
