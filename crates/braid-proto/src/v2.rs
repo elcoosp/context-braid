@@ -1,0 +1,211 @@
+//! Protocol v2 envelope and payload types (`docs/protocol/v2.md`).
+//!
+//! Schema-first by M6 (`docs/milestones/M6.md` T1): every type carries
+//! `schemars::JsonSchema` so `xtask codegen` emits `schema/protocol.v2.json`
+//! and the generated `@context-braid/client` validators can drift-check the
+//! wire contract. The M7 server implements the dispatch over these shapes.
+
+use braid_model::domain::{ProjectWorkspace, TabContextPayload};
+use schemars::JsonSchema;
+use serde::{Deserialize, Serialize};
+
+/// Wire envelope for every v2 message (`docs/protocol/v2.md` §3).
+///
+/// `params`/`result` are typed per method by the dedicated param/result
+/// structs below; the envelope carries them as serde values so unknown
+/// future methods need no envelope change (REQ-008).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct Envelope {
+    /// Protocol major version (REQ-001); responses echo the request's value.
+    pub v: u16,
+    /// Correlation id (REQ-002): responses reuse the request id, events get
+    /// unique ids.
+    pub id: String,
+    /// Message kind (REQ-003).
+    pub kind: EnvelopeKind,
+    /// Method name for `kind: "request"` (REQ-004).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub method: Option<String>,
+    /// Event name for `kind: "event"`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub event: Option<String>,
+    /// Request parameters (REQ-005).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub params: Option<serde_json::Value>,
+    /// Response result (REQ-006).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub result: Option<serde_json::Value>,
+    /// Error object for failed responses (REQ-007).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub error: Option<ProtocolError>,
+    /// Event timestamp, epoch ms (REQ-009).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ts: Option<u64>,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum EnvelopeKind {
+    Request,
+    Response,
+    Event,
+    Error,
+}
+
+/// Error object per the M5 registry (`docs/protocol/v2.md` §9).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ProtocolError {
+    /// Registry code (`E1xxx` transport, `E2xxx` auth, `E3xxx` validation,
+    /// `E4xxx` state, `E5xxx` platform) as its integer value (e.g. 1002).
+    pub code: u16,
+    /// Stable English technical message (REQ-047).
+    pub message: String,
+    /// Optional structured context.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<serde_json::Value>,
+}
+
+/// Client roles (REQ-012).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum ClientRole {
+    Extension,
+    Raycast,
+    Cli,
+    App,
+    Plugin,
+}
+
+/// `session.open` params (REQ-012/REQ-014).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SessionOpenParams {
+    pub role: ClientRole,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub client_version: Option<String>,
+    /// Protocol majors the client accepts, e.g. `["v2", "v1-shim"]`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub accept: Vec<String>,
+}
+
+/// `session.open` result: the negotiated capabilities (REQ-013).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SessionCapabilities {
+    pub protocol: String,
+    pub heartbeat_ms: u64,
+    pub max_frame: u32,
+    pub events: Vec<String>,
+    pub features: Vec<String>,
+}
+
+/// `session.ping` result (heartbeat answer, REQ-015).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SessionPingResult {
+    pub server_time_ms: u64,
+}
+
+/// `tab.sync` params (idempotent snapshot upload, REQ-023).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct TabSyncParams {
+    pub browser: String,
+    pub tabs: Vec<TabContextPayload>,
+}
+
+/// `tab.sync` result.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct TabSyncResult {
+    pub accepted: u32,
+    pub deduplicated: u32,
+}
+
+/// `tab.focus` / `tab.notify_focused` params.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct TabFocusParams {
+    pub browser: String,
+    pub window_id: i64,
+    pub tab_id: i64,
+}
+
+/// `dashboard.get` / `dashboard.updated` payload.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct DashboardPayload {
+    pub projects: Vec<ProjectWorkspace>,
+}
+
+/// `dashboard.subscribe` params (REQ-037).
+#[derive(Debug, Clone, Serialize, Deserialize, Default, JsonSchema)]
+pub struct DashboardSubscribeParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub include_snapshot: Option<bool>,
+}
+
+/// `dashboard.subscribe` result (REQ-037).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct DashboardSubscribeResult {
+    pub subscription_id: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub snapshot: Option<DashboardPayload>,
+}
+
+/// `repo.open` params (REQ-048: path must be a discovered repo).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct RepoOpenParams {
+    pub repo_path: String,
+    pub target: RepoOpenTarget,
+}
+
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum RepoOpenTarget {
+    Editor,
+    Terminal,
+}
+
+/// `repo.mute` params (M0 mute semantics).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct RepoMuteParams {
+    pub repo_name: String,
+    pub duration_ms: u64,
+}
+
+/// `repo.mute` result.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct RepoMuteResult {
+    pub muted_until_ms: u64,
+}
+
+/// `repo.set_root` params (M0 H-054).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct RepoSetRootParams {
+    pub root_dir: String,
+}
+
+/// `config.set` params (REQ-049: unknown editor ids are `E3003`).
+#[derive(Debug, Clone, Serialize, Deserialize, Default, JsonSchema)]
+pub struct ConfigSetParams {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub auto_download_zip: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub favorite_editor: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub notify_when_focused: Option<bool>,
+}
+
+/// `config.set` result: the keys that actually changed.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ConfigSetResult {
+    pub changed: Vec<String>,
+}
+
+/// Focus command pushed to matching subscribers (REQ-035, H-019 routing).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct TabFocusEvent {
+    pub browser: String,
+    pub commands: Vec<FocusCommand>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct FocusCommand {
+    pub action: String,
+    pub window_id: i64,
+    pub tab_id: i64,
+}
