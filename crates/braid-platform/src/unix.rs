@@ -27,6 +27,22 @@ pub fn try_singleton_lock(path: &Path) -> Result<Option<File>> {
     if rc == 0 { Ok(Some(file)) } else { Ok(None) }
 }
 
+/// Free bytes available to unprivileged users on the filesystem holding
+/// `path` (`statvfs.f_bavail × f_frsize`) — the M16 doctor disk-space check.
+/// `None` when the filesystem cannot be stat'ed (caller reports `Skipped`).
+#[cfg(unix)]
+#[must_use]
+pub fn available_bytes(path: &Path) -> Option<u64> {
+    let cpath = std::ffi::CString::new(path.to_string_lossy().as_bytes()).ok()?;
+    let mut stat: libc::statvfs = unsafe { std::mem::zeroed() };
+    let rc = unsafe { libc::statvfs(cpath.as_ptr(), std::ptr::from_mut(&mut stat)) };
+
+    if rc != 0 {
+        return None;
+    }
+    Some(stat.f_bavail.saturating_mul(stat.f_frsize))
+}
+
 /// The effective user id of this process (M0 H-003 peer-credential check).
 #[must_use]
 pub fn process_uid() -> u32 {
