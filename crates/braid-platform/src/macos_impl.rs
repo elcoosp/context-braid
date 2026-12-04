@@ -27,23 +27,15 @@ impl Clock for MacClock {
     }
 }
 
-/// Plays the appKit alert sound via `afplay` (Glass for deliverables, Funk
-/// otherwise), detached.
+/// No-op sound player: the notification banner already carries its own
+/// `UNNotificationSound` (M0 H-046 — the old separate `afplay` spawn made
+/// every alert play twice). Kept as a handle so the daemon wiring is
+/// unchanged.
 pub struct MacSoundPlayer;
 
 impl SoundPlayer for MacSoundPlayer {
-    fn play_alert_sound(&self, kind: AlertKind) {
-        let sound_file = match kind {
-            AlertKind::ZipReady | AlertKind::DropInboxZip => "/System/Library/Sounds/Glass.aiff",
-            AlertKind::NeedsAttention | AlertKind::TurnComplete => {
-                "/System/Library/Sounds/Funk.aiff"
-            }
-        };
-        if Path::new(sound_file).exists() {
-            let mut cmd = std::process::Command::new("afplay");
-            cmd.arg(sound_file);
-            appkit::spawn_and_reap(cmd);
-        }
+    fn play_alert_sound(&self, _kind: AlertKind) {
+        // Intentionally silent (H-046): one sound path — the banner's own.
     }
 }
 
