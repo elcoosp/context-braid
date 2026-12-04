@@ -8,5 +8,7 @@ license.workspace = true
 braid-model = { path = "../braid-model" }
 anyhow.workspace = true
 
+serde_json.workspace = true
+
 [lints]
 workspace = true
