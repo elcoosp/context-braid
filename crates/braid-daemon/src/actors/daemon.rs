@@ -57,6 +57,9 @@ pub struct RegistryHandle {
     pub push_tx: broadcast::Sender<String>,
     /// Dashboard version (M8 subscription coalescing).
     pub dashboard_changes: Arc<watch::Sender<u64>>,
+    /// Published dashboard snapshots (M11): `dashboard.get` serves this
+    /// store lock-free instead of recomposing per request.
+    pub snapshot: Arc<crate::snapshot::SnapshotStore>,
 }
 
 impl RegistryHandle {
@@ -301,6 +304,43 @@ impl RegistryHandle {
             .map(|_keys| ())
             .map_err(|err| anyhow::anyhow!(err))
     }
+
+    /// Serves the published dashboard snapshot (M11 T3): O(1) `Arc` load,
+    /// bounded catch-up wait when a change is pending.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the snapshot wait subscriber cannot be created
+    /// (a stopped refresh pipeline); the snapshot itself is always served.
+    pub async fn dashboard_snapshot(&self) -> Result<Arc<Vec<ProjectWorkspace>>> {
+        crate::snapshot::dashboard_snapshot(self).await
+    }
+}
+
+/// Spawns the supervised snapshot refresh actor (M11 T1): the factory
+/// rebuilds the actor against the same store on every restart, so a killed
+/// pipeline resumes with its published snapshots intact.
+fn spawn_snapshot_actor(
+    registry: &RegistryHandle,
+    store: &Arc<crate::snapshot::SnapshotStore>,
+    shutdown: watch::Receiver<bool>,
+) -> SupervisedActor {
+    let registry_for_factory = registry.clone();
+    let store_for_factory = Arc::clone(store);
+    spawn_supervised(
+        "snapshot",
+        shutdown.clone(),
+        move || {
+            let registry = registry_for_factory.clone();
+            let store = Arc::clone(&store_for_factory);
+            let policy = crate::snapshot::RefreshPolicy::default();
+            let shutdown = shutdown.clone();
+            async move {
+                crate::snapshot::snapshot_refresh_actor(registry, store, policy, shutdown).await
+            }
+        },
+        RestartPolicy::daemon_default(),
+    )
 }
 
 /// H-026 pipeline over the actor: cheap input snapshot under the actor's
@@ -338,6 +378,8 @@ pub struct ActorSet {
     pub registry: SupervisedActor,
     /// Performs focus/push/persist I/O.
     pub effects: SupervisedActor,
+    /// Recomposes and publishes dashboard snapshots (M11 T1).
+    pub snapshot: SupervisedActor,
     /// Logs periodic health snapshots (T3 watchdog heartbeat).
     pub watchdog: SupervisedActor,
 }
@@ -379,12 +421,16 @@ impl Daemon {
         let (shutdown_tx, shutdown_rx) = watch::channel(false);
 
         let dashboard_changes = Arc::clone(&state.lock().await.dashboard_changes);
+        let snapshot_store = Arc::new(crate::snapshot::SnapshotStore::new(
+            platform.clock.now_millis(),
+        ));
         let registry = RegistryHandle {
             tx: reg_tx,
             clock: Arc::clone(&platform.clock),
             platform: platform.clone(),
             push_tx,
             dashboard_changes,
+            snapshot: Arc::clone(&snapshot_store),
         };
 
         let reg_state = Arc::clone(&state);
@@ -421,6 +467,11 @@ impl Daemon {
             RestartPolicy::daemon_default(),
         );
 
+        // M11 T1: the snapshot refresh pipeline — supervised like the other
+        // actors, restarted with state (the store) intact.
+        let snapshot_actor_handle =
+            spawn_snapshot_actor(&registry, &snapshot_store, shutdown_rx.clone());
+
         let watchdog_actors = vec![
             (
                 registry_actor_handle.name().to_string(),
@@ -429,6 +480,10 @@ impl Daemon {
             (
                 effects_actor_handle.name().to_string(),
                 effects_actor_handle.health(),
+            ),
+            (
+                snapshot_actor_handle.name().to_string(),
+                snapshot_actor_handle.health(),
             ),
         ];
         let watchdog_shutdown = shutdown_rx.clone();
@@ -448,6 +503,7 @@ impl Daemon {
             actors: ActorSet {
                 registry: registry_actor_handle,
                 effects: effects_actor_handle,
+                snapshot: snapshot_actor_handle,
                 watchdog: watchdog_handle,
             },
             shutdown_tx,
@@ -489,6 +545,7 @@ impl Daemon {
         self.shutdown_tx.send_replace(true);
         self.wait_for_stop(&self.actors.registry).await;
         self.wait_for_stop(&self.actors.effects).await;
+        self.wait_for_stop(&self.actors.snapshot).await;
         self.wait_for_stop(&self.actors.watchdog).await;
         if let Some(sock) = &self.socket_path {
             match std::fs::remove_file(sock) {
