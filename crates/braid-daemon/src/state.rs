@@ -5,6 +5,13 @@
 //! pruning alongside the 180 s expiry (H-021), blocking dashboard work run
 //! outside the state write lock from an input snapshot (H-026) and a
 //! window-scoped tab→repo history key (H-061).
+//!
+//! M13 (`docs/milestones/M13.md`): the per-tab maps are replaced by bounded
+//! TTL/LRU caches keyed by the stable [`session::TabKey`] (T1), durable
+//! families (mutes, bindings, notification dedup) mirror into the
+//! [`braid_store::BraidStore`] behind the effects executor (T2) and the
+//! per-browser `session_epoch` detaches reused tab ids after a restart
+//! (A3).
 
 use anyhow::Result;
 use braid_git::git_repo_stats;
@@ -12,10 +19,16 @@ use braid_model::{
     AgentStatus, BraidConfig, ProjectWorkspace, TabContextPayload, match_tab_to_repo, scan_repos,
 };
 use braid_platform::{PlatformHandles, resolve_editor_spec};
-use std::collections::{HashMap, HashSet};
+use braid_store::{BindingKey, BraidStore, RepoBinding, WriteOp};
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use tokio::sync::{broadcast, watch};
+
+use crate::session::{
+    AlertDedup, BindingCache, DEDUP_RETENTION_MS, DEFAULT_PROFILE, TAB_TTL_MS, TabKey,
+    TabSessionCache,
+};
 
 /// Injectable repository scanner (H-026 test seam): production uses
 /// [`scan_repos`]; tests substitute slow or scripted scanners to prove that
@@ -23,21 +36,15 @@ use tokio::sync::{broadcast, watch};
 pub type RepoScanner =
     Arc<dyn Fn(&Path, &[String]) -> Result<Vec<(String, PathBuf)>> + Send + Sync>;
 
-/// Stable alert id components: `(tab key, turn epoch, kind)` (H-047).
-pub type AlertKey = ((String, i64, i64), u64, u8);
-
 /// One learned tab→repo match from a dashboard assembly pass.
 pub type RepoMatch = (String, i64, i64, String);
 
-/// How long a tab entry survives without a fresh `sync_tabs` (INV-13: every
-/// map has a cap and an eviction policy).
-const TAB_TTL_MS: u64 = 180_000;
-/// Hard cap for the tab→repo history map (H-021).
-const HISTORY_CAP: usize = 1_024;
-/// Hard cap for the per-tab alert dedup map (H-021).
-const ALERTS_CAP: usize = 4_096;
 /// Hard cap for the peer audit ring (M9 T2, INV-13: bounded audit trail).
 pub const PEER_AUDIT_CAP: usize = 256;
+
+/// Settings key holding the per-browser session epochs as a JSON map
+/// (`browser|profile → epoch`), persisted on every bump (M13 A3).
+pub const BROWSER_EPOCHS_KEY: &str = "browser_epochs";
 
 /// Peer audit record (M9 T2, INV-10): every IPC connection attempt is
 /// recorded with the peer's credentials, the best-effort executable path and
@@ -65,22 +72,26 @@ pub struct DaemonState {
     pub platform: PlatformHandles,
     /// Injectable scanner used by dashboard builds (H-026 seam).
     pub scanner: RepoScanner,
-    pub tabs: HashMap<(String, i64, i64), (TabContextPayload, u64)>,
-    /// Window-scoped inheritance key (H-061): `(browser, window_id, tab_id)`.
-    pub tab_repo_history: HashMap<(String, i64, i64), String>,
+    /// Live tab payloads with their last-seen timestamps (180 s TTL).
+    pub tabs: HashMap<TabKey, (TabContextPayload, u64)>,
+    /// Bounded TTL/LRU session cache (M13 T1): first-seen, working window,
+    /// confirmation flag and turn epoch per [`TabKey`].
+    pub sessions: TabSessionCache,
+    /// Bounded notification dedup set (M13 T2/A2), mirrored into the store.
+    pub alert_dedup: AlertDedup,
+    /// Bounded binding mirror (M13 T2), persisted through the store.
+    pub bindings: BindingCache,
+    /// Per-browser session epochs (`browser|profile → epoch`); bumped on
+    /// detected browser restarts (M13 A3).
+    pub browser_epochs: HashMap<(String, String), u64>,
+    /// Repo → mute window end (epoch-ms); persisted through the store (T2).
+    pub muted_until_ms: HashMap<String, u64>,
+    /// Optional durable store (M13 T2): production wires the SQLite store,
+    /// tests run store-less or with the in-memory store.
+    pub store: Option<Arc<dyn BraidStore>>,
     pub active_repo: Option<String>,
     pub last_focused_tab: Option<(String, i64, i64)>,
     pub cycle_cursor: usize,
-    /// Alert dedup keyed by `(tab, turn epoch, kind)` — H-047/H-071: stable
-    /// ids per `(tab, turn, kind)` so a title change never re-notifies within
-    /// the same turn; the value is the insert timestamp for pruning (H-021).
-    pub notified_alerts: HashMap<AlertKey, u64>,
-    pub working_since: HashMap<(String, i64, i64), u64>,
-    pub confirmed_working: HashSet<(String, i64, i64)>,
-    /// Number of confirmed turn completions per tab (H-071 turn-scoped ids).
-    pub turn_epoch: HashMap<(String, i64, i64), u64>,
-    pub muted_until_ms: HashMap<String, u64>,
-    pub seen_tabs: HashSet<(String, i64, i64)>,
     pub push_tx: broadcast::Sender<String>,
     pub last_menubar_sig: (usize, usize, usize, usize),
     /// Bounded peer audit ring (M9 T2): the most recent `PEER_AUDIT_CAP`
@@ -119,21 +130,46 @@ impl DaemonState {
             platform,
             scanner: Arc::new(scan_repos),
             tabs: HashMap::new(),
-            tab_repo_history: HashMap::new(),
+            sessions: TabSessionCache::new(),
+            alert_dedup: AlertDedup::new(),
+            bindings: BindingCache::new(),
+            browser_epochs: HashMap::new(),
+            muted_until_ms: HashMap::new(),
+            store: None,
             active_repo: None,
             last_focused_tab: None,
             cycle_cursor: 0,
-            notified_alerts: HashMap::new(),
-            working_since: HashMap::new(),
-            confirmed_working: HashSet::new(),
-            turn_epoch: HashMap::new(),
-            muted_until_ms: HashMap::new(),
-            seen_tabs: HashSet::new(),
             push_tx,
             last_menubar_sig: (0, 0, 0, 0),
             peer_audit: std::collections::VecDeque::with_capacity(PEER_AUDIT_CAP),
             dashboard_changes: Arc::new(watch::Sender::new(0)),
         }
+    }
+
+    /// Current session epoch of one browser (0 before the first bump).
+    #[must_use]
+    pub fn browser_epoch(&self, browser: &str) -> u64 {
+        self.browser_epochs
+            .get(&(browser.to_string(), DEFAULT_PROFILE.to_string()))
+            .copied()
+            .unwrap_or(0)
+    }
+
+    /// Bumps the browser's session epoch, drops its in-memory bookkeeping and
+    /// returns the durable ops for the purge (M13 A3: tab-id reuse after a
+    /// restart cannot inherit a stale binding).
+    pub fn bump_browser_epoch(&mut self, browser: &str) -> Vec<WriteOp> {
+        let key = (browser.to_string(), DEFAULT_PROFILE.to_string());
+        let next = self.browser_epochs.entry(key).or_insert(0);
+        *next = next.saturating_add(1);
+        self.sessions.evict_browser(browser);
+        self.bindings.evict_browser(browser);
+        self.tabs.retain(|tab_key, _| tab_key.browser != browser);
+        vec![WriteOp::ForgetBrowserBindings {
+            browser: browser.to_string(),
+            profile: DEFAULT_PROFILE.to_string(),
+            before_epoch: *next,
+        }]
     }
 
     /// Records one connection attempt in the bounded audit ring (M9 T2):
@@ -171,52 +207,90 @@ impl DaemonState {
         }
     }
 
-    /// Evicts expired/bounded state (H-021): tabs older than the TTL plus the
-    /// per-tab maps pruned to match, alert dedup capped, history capped and
-    /// expired mutes dropped.
+    /// Evicts expired/bounded state (H-021, M13 T1): tabs older than the TTL
+    /// plus their session and binding entries, the dedup set expired past its
+    /// retention window and dropped mutes.
     pub fn prune_stale(&mut self) {
         let now = self.platform.clock.now_millis();
         let cutoff = now.saturating_sub(TAB_TTL_MS);
-        let mut dropped: HashSet<(String, i64, i64)> = HashSet::new();
-        self.tabs.retain(|key, (_, ts)| {
-            if *ts < cutoff {
-                dropped.insert(key.clone());
-                false
-            } else {
-                true
-            }
-        });
-        if !dropped.is_empty() {
-            for key in &dropped {
-                self.working_since.remove(key);
-                self.confirmed_working.remove(key);
-                self.seen_tabs.remove(key);
-                self.turn_epoch.remove(key);
-            }
-            self.notified_alerts
-                .retain(|(tab, _, _), _| !dropped.contains(tab));
-            self.tab_repo_history
-                .retain(|(b, w, tid), _| !dropped.contains(&(b.clone(), *w, *tid)));
-        }
+        self.tabs.retain(|_, (_, ts)| *ts >= cutoff);
+        self.sessions.expire(now, TAB_TTL_MS);
+        self.alert_dedup.expire(now, DEDUP_RETENTION_MS);
         self.muted_until_ms.retain(|_, until| *until > now);
-        // Hard caps: drop arbitrary oldest entries beyond the bound (INV-13).
-        while self.notified_alerts.len() > ALERTS_CAP {
-            let first = self.notified_alerts.keys().next().cloned();
-            match first {
-                Some(key) => {
-                    self.notified_alerts.remove(&key);
-                }
-                None => break,
+    }
+
+    /// Rehydrates the durable families from the store (M13 T2): mute
+    /// windows, tab→repo bindings, notification dedup ids and the per-browser
+    /// session epochs. Called once at daemon start before actors serve.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when a store read fails; the daemon then starts with
+    /// empty durable state (the caller decides whether that is fatal).
+    pub fn rehydrate_from_store(&mut self, store: &dyn BraidStore) -> Result<()> {
+        let now = self.platform.clock.now_millis();
+        for (repo, until_ms) in store.active_mutes(now)? {
+            self.muted_until_ms.insert(repo, until_ms);
+        }
+        for binding in store.recent_bindings(crate::session::BINDINGS_CAP)? {
+            self.bindings.learn(
+                TabKey {
+                    browser: binding.key.browser,
+                    profile: binding.key.profile,
+                    window_id: binding.key.window_id,
+                    tab_id: binding.key.tab_id,
+                    session_epoch: binding.key.session_epoch,
+                },
+                binding.repo,
+                binding.updated_ms,
+            );
+        }
+        for notification in store.recent_notifications(crate::session::ALERTS_CAP)? {
+            self.alert_dedup
+                .insert(notification.dedup_key, notification.at_ms);
+        }
+        if let Some(raw) = store.get_setting(BROWSER_EPOCHS_KEY)? {
+            let epochs: HashMap<String, u64> = serde_json::from_str(&raw)
+                .map_err(|err| anyhow::anyhow!("parsing persisted browser epochs: {err}"))?;
+            for (browser_profile, epoch) in epochs {
+                let mut parts = browser_profile.split('|');
+                let browser = parts.next().unwrap_or_default().to_string();
+                let profile = parts.next().unwrap_or(DEFAULT_PROFILE).to_string();
+                self.browser_epochs.insert((browser, profile), epoch);
             }
         }
-        while self.tab_repo_history.len() > HISTORY_CAP {
-            let first = self.tab_repo_history.keys().next().cloned();
-            match first {
-                Some(key) => {
-                    self.tab_repo_history.remove(&key);
-                }
-                None => break,
-            }
+        // Startup maintenance (INV-13): the durable tables age with the same
+        // retention the in-memory mirrors use.
+        store.prune_notifications(DEDUP_RETENTION_MS, now)?;
+        store.prune_bindings(30 * 24 * 60 * 60 * 1000, now)?;
+        Ok(())
+    }
+
+    /// The epoch-map write op for the current epochs (persisted on bump).
+    #[must_use]
+    pub fn browser_epochs_op(&self) -> WriteOp {
+        let map: HashMap<String, u64> = self
+            .browser_epochs
+            .iter()
+            .map(|((browser, profile), epoch)| (format!("{browser}|{profile}"), *epoch))
+            .collect();
+        WriteOp::SetSetting {
+            key: BROWSER_EPOCHS_KEY.to_string(),
+            value: serde_json::to_string(&map).unwrap_or_else(|_| "{}".to_string()),
+        }
+    }
+
+    /// The durable mirror ops for a mute toggle (M13 T2).
+    #[must_use]
+    pub fn mute_ops(&self, repo: &str, now: u64) -> Vec<WriteOp> {
+        match self.muted_until_ms.get(repo) {
+            Some(&until) if until > now => vec![WriteOp::SetMute {
+                repo: repo.to_string(),
+                until_ms: until,
+            }],
+            _ => vec![WriteOp::ClearMute {
+                repo: repo.to_string(),
+            }],
         }
     }
 }
@@ -230,7 +304,7 @@ impl DaemonState {
             config: self.config.clone(),
             repos_root: self.config.resolved_repos_root(),
             tabs: self.tabs.values().map(|(t, _)| t.clone()).collect(),
-            history: self.tab_repo_history.clone(),
+            history: self.bindings.flat_map(),
             editor_favorite: self.config.editor.favorite.clone(),
             muted_until_ms: self.muted_until_ms.clone(),
             now_millis: self.platform.clock.now_millis(),
@@ -240,20 +314,35 @@ impl DaemonState {
     }
 
     /// Records the tab→repo matches learned by a dashboard assembly pass
-    /// back into the shared state (short actor hold, H-026/M10).
-    pub fn learn_repo_matches(&mut self, matches: &[RepoMatch]) {
+    /// back into the shared state (short actor hold, H-026/M10) and returns
+    /// the durable mirror ops (M13 T2) for the effects executor.
+    pub fn learn_repo_matches(&mut self, matches: &[RepoMatch], now_ms: u64) -> Vec<WriteOp> {
+        let mut ops = Vec::with_capacity(matches.len());
         for (browser, window_id, tab_id, repo) in matches {
-            self.tab_repo_history
-                .insert((browser.clone(), *window_id, *tab_id), repo.clone());
+            let key = TabKey::new(browser, *window_id, *tab_id, self.browser_epoch(browser));
+            self.bindings.learn(key.clone(), repo.clone(), now_ms);
+            ops.push(WriteOp::RememberBinding {
+                binding: RepoBinding {
+                    key: key.to_binding_key(),
+                    repo: repo.clone(),
+                    updated_ms: now_ms,
+                },
+            });
         }
-        while self.tab_repo_history.len() > HISTORY_CAP {
-            let first = self.tab_repo_history.keys().next().cloned();
-            match first {
-                Some(key) => {
-                    self.tab_repo_history.remove(&key);
-                }
-                None => break,
-            }
+        ops
+    }
+
+    /// Durable op forgetting one tab's binding (`tab.closed` eviction, T1).
+    #[must_use]
+    pub fn forget_binding_op(key: &TabKey) -> WriteOp {
+        WriteOp::ForgetBinding {
+            key: BindingKey {
+                browser: key.browser.clone(),
+                profile: key.profile.clone(),
+                window_id: key.window_id,
+                tab_id: key.tab_id,
+                session_epoch: key.session_epoch,
+            },
         }
     }
 }
