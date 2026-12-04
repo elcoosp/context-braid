@@ -25,6 +25,20 @@ pub fn try_singleton_lock(path: &Path) -> Result<Option<File>> {
     if rc == 0 { Ok(Some(file)) } else { Ok(None) }
 }
 
+/// The effective user id of this process (M0 H-003 peer-credential check).
+#[must_use]
+pub fn process_uid() -> u32 {
+    unsafe { libc::geteuid() }
+}
+
+/// Whether a connected peer's uid belongs to the current user (M0 H-003 /
+/// INV-10: every IPC connection is peer-authenticated before any byte is
+/// read).
+#[must_use]
+pub fn peer_uid_is_self(peer_uid: u32) -> bool {
+    peer_uid == process_uid()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
