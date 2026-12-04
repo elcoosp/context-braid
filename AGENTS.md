@@ -80,9 +80,9 @@ launchctl bootstrap "gui/(id -u)" "PLIST"
 
 ## 4. Performance & Architecture Invariants (Do Not Regress)
 
-1. **Non-blocking Tokio runtime (`crates/braid/src/macos.rs`):**
+1. **Non-blocking Tokio runtime (`crates/braid-platform/src/macos_impl.rs`):**
    - Never call `.output()` on fire-and-forget UI commands (`open -a Terminal`, `afplay`, `osascript`). Always use `.spawn()` so Tokio worker threads never block on GUI launches.
-2. **Deterministic PNG Sparkline Cache (`crates/braid/src/chart_png.rs`):**
+2. **Deterministic PNG Sparkline Cache (`crates/braid-git/src/chart_png.rs`):**
    - Chart filenames are content-addressed. Keep the early `out_path.metadata().map(|m| m.len() > 0)` check before allocating the RGBA buffer to avoid redundant disk writes.
 3. **Single-Pass DOM Extraction & Background Auto-Download (`packages/extension/`):**
    - Keep `findZipDownloadTargets` as a single combined `querySelectorAll` sweep in `src/core/extractor.ts`.
@@ -95,7 +95,7 @@ launchctl bootstrap "gui/(id -u)" "PLIST"
    - Always truncate tab titles (`<= 38 chars`) with full text in `tooltip` so long Google AI / search queries never stretch the macOS menu bar popover across the screen.
    - Note that `@raycast/api`'s `MenuBarExtra.Submenu` does **not** accept a `subtitle` prop; encode compact status badges (`●`, `⚡`, `✓`, `~dirty`) into `title`.
 
-6. **Agent ZIP Drop Inbox (`crates/braid/src/drop_inbox.rs`):**
+6. **Agent ZIP Drop Inbox (`crates/braid-daemon/src/drop_inbox.rs`):**
    - `spawn_sync_drop_inbox()` runs asynchronously on daemon startup and whenever a tracked AI session transitions out of `Working` (`confirmed_working`), executing two non-blocking passes (`0s` and `12s` delay) configured via `~/Library/Application Support/ContextBraid/drop.json`.
    - Always stream downloads to a `.part` file before atomic rename into `~/Downloads`, delete processed GitHub release assets via `DELETE /repos/{repo}/releases/assets/{id}` so archives are never re-downloaded, and keep `-x "*.git*"` in the `⌘U` prompt template so downstream ship tools accept the archive cleanly.
 
@@ -112,7 +112,7 @@ launchctl bootstrap "gui/(id -u)" "PLIST"
 
 ## 6. Debugging & Telemetry
 
-- **Daemon logs:** `/tmp/braidd.log` and `/tmp/braidd.err.log` (or `./scripts/live-logs.sh`).
+- **Daemon logs:** `~/Library/Logs/ContextBraid/braidd.log` and `braidd.err.log` (private, 0700 dir; M0 H-005 — no longer in `/tmp`; or `./scripts/live-logs.sh`).
 - **Extension auto-download logs:** Open the ContextBraid Service Worker DevTools console in `brave://extensions` / `chrome://extensions` and run:
   ```js
   chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs));
@@ -121,7 +121,7 @@ launchctl bootstrap "gui/(id -u)" "PLIST"
 
 ## Icon Asset Single Source of Truth
 - `docs/logo.png` (1024x1024 transparent PNG) is the raw logo mark used in README/docs.
-- `docs/icons/{main,cockpit,cycle,alert}.png` (1024x1024 master artworks on `#0D1628`) are the single sources of truth for all macOS squircle icons (Raycast commands, Menu Bar, browser extension, Store listings, and `docs/icon-squircle.png` embedded in `crates/braid/src/installer.rs` for `AppIcon.icns`).
+- `docs/icons/{main,cockpit,cycle,alert}.png` (1024x1024 master artworks on `#0D1628`) are the single sources of truth for all macOS squircle icons (Raycast commands, Menu Bar, browser extension, Store listings, and `docs/icon-squircle.png` embedded in `crates/braid-cli/src/installer.rs` for `AppIcon.icns`).
 - Run `pnpm icons:sync` (or `just icons`) after any change to `docs/icons/*.png`.
 
 ---
