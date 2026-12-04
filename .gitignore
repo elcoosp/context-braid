@@ -20,10 +20,6 @@ src/locales/**/*.ts
 .src-backup/
 .swc/
 packages/raycast/src/locales/**/*.ts
-.swc/
-packages/raycast/src/locales/**/*.ts
-.swc/
-packages/raycast/src/locales/**/*.ts
 
 # ship delivery artifacts
 ship.toml
