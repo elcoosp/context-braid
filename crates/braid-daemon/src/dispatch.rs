@@ -10,7 +10,7 @@
 //! dashboard assembly and path validation run in `spawn_blocking` off the
 //! actor loop, and all platform I/O travels as effects.
 
-use crate::actors::daemon::{RegistryHandle, dashboard_offlock};
+use crate::actors::daemon::RegistryHandle;
 use crate::commands::Frontmost;
 use crate::state::{RepoScanner, assemble_dashboard};
 use anyhow::{Context, Result, anyhow};
@@ -94,9 +94,14 @@ pub async fn dispatch_ipc_message(
             registry.sync_tabs(tabs).await?;
             Ok(IpcMessage::Ack)
         }
-        IpcMessage::GetDashboard => Ok(IpcMessage::DashboardResponse {
-            projects: dashboard_offlock(registry).await?,
-        }),
+        IpcMessage::GetDashboard => {
+            // M11 T3: serve the published snapshot (O(1) Arc load, bounded
+            // catch-up wait) instead of recomposing per request.
+            let snapshot = registry.dashboard_snapshot().await?;
+            Ok(IpcMessage::DashboardResponse {
+                projects: snapshot.as_ref().clone(),
+            })
+        }
         IpcMessage::FocusTarget {
             browser,
             window_id,
