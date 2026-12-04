@@ -47,7 +47,8 @@ pub fn validate_repo_path(st: &DaemonState, repo_path: &str) -> Result<PathBuf> 
 
 /// Opens a validated repository path in the favorite editor or the terminal
 /// (H-006: the path must canonicalize to a discovered repo before launch).
-async fn open_validated_target(
+/// Shared by the v1 dispatch and the v2 `repo.open` handler (M7 §8 shim).
+pub(crate) async fn open_validated_target(
     state: &Arc<RwLock<DaemonState>>,
     repo_path: &str,
     as_editor: bool,
