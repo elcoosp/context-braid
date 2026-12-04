@@ -101,11 +101,13 @@ dependencies = [
  "anyhow",
  "braid-daemon",
  "braid-host",
+ "braid-model",
  "braid-platform",
  "braid-store",
  "dirs",
  "serde_json",
  "tokio",
+ "toml_edit 0.24.1+spec-1.1.0",
 ]
 
 [[package]]
@@ -127,9 +129,11 @@ dependencies = [
  "braid-model",
  "braid-platform",
  "braid-proto",
+ "braid-store",
  "dirs",
  "serde",
  "serde_json",
+ "tempfile",
  "tokio",
  "toml 1.2.2+spec-1.1.0",
  "tracing",
@@ -169,6 +173,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "toml 1.2.2+spec-1.1.0",
+ "toml_edit 0.24.1+spec-1.1.0",
  "tracing",
 ]
 
@@ -2453,7 +2458,7 @@ dependencies = [
  "serde",
  "serde_spanned 0.6.9",
  "toml_datetime 0.6.11",
- "toml_edit",
+ "toml_edit 0.22.27",
 ]
 
 [[package]]
@@ -2482,6 +2487,15 @@ dependencies = [
 
 [[package]]
 name = "toml_datetime"
+version = "0.7.5+spec-1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "92e1cfed4a3038bc5a127e35a2d360f145e1f4b971b551a2ba5fd7aedf7e1347"
+dependencies = [
+ "serde_core",
+]
+
+[[package]]
+name = "toml_datetime"
 version = "1.1.3+spec-1.1.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "173f25c883cd2176a2d8212155638c0a60d484a9d84546d270866f40f56b6e49"
@@ -2500,6 +2514,19 @@ dependencies = [
  "serde_spanned 0.6.9",
  "toml_datetime 0.6.11",
  "toml_write",
+ "winnow 0.7.15",
+]
+
+[[package]]
+name = "toml_edit"
+version = "0.24.1+spec-1.1.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "01f2eadbbc6b377a847be05f60791ef1058d9f696ecb51d2c07fe911d8569d8e"
+dependencies = [
+ "indexmap",
+ "toml_datetime 0.7.5+spec-1.1.0",
+ "toml_parser",
+ "toml_writer",
  "winnow 0.7.15",
 ]
 
