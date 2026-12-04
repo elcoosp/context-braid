@@ -36,6 +36,27 @@ const TAB_TTL_MS: u64 = 180_000;
 const HISTORY_CAP: usize = 1_024;
 /// Hard cap for the per-tab alert dedup map (H-021).
 const ALERTS_CAP: usize = 4_096;
+/// Hard cap for the peer audit ring (M9 T2, INV-13: bounded audit trail).
+pub const PEER_AUDIT_CAP: usize = 256;
+
+/// Peer audit record (M9 T2, INV-10): every IPC connection attempt is
+/// recorded with the peer's credentials, the best-effort executable path and
+/// the admission decision, so a compromised peer is traceable after the fact.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PeerAudit {
+    /// Peer pid when the platform exposes it (`SO_PEERCRED` on Linux,
+    /// `LOCAL_PEERPID` on macOS).
+    pub pid: Option<u32>,
+    /// Peer uid when the kernel reported peer credentials; `None` means the
+    /// check itself was unavailable (and the peer was refused, fail-closed).
+    pub uid: Option<u32>,
+    /// Best-effort executable path of the peer process (M9 T2 audit).
+    pub executable: Option<String>,
+    /// Whether the connection was admitted by the M9 admission predicate.
+    pub admitted: bool,
+    /// Epoch-ms timestamp from the daemon clock.
+    pub at_ms: u64,
+}
 
 pub struct DaemonState {
     pub config: BraidConfig,
@@ -62,10 +83,15 @@ pub struct DaemonState {
     pub seen_tabs: HashSet<(String, i64, i64)>,
     pub push_tx: broadcast::Sender<String>,
     pub last_menubar_sig: (usize, usize, usize, usize),
+    /// Bounded peer audit ring (M9 T2): the most recent `PEER_AUDIT_CAP`
+    /// connection attempts, oldest dropped first (INV-13).
+    pub peer_audit: std::collections::VecDeque<PeerAudit>,
     /// Monotonic dashboard version (M8 T1): every mutation that can change
     /// the dashboard payload bumps it; `dashboard.subscribe` tasks coalesce
-    /// on it instead of polling (M8 A1: zero polling wakeups).
-    pub dashboard_changes: watch::Sender<u64>,
+    /// on it instead of polling (M8 A1: zero polling wakeups). Shared with
+    /// the registry handle so subscribers can watch without touching the
+    /// actor (M10).
+    pub dashboard_changes: Arc<watch::Sender<u64>>,
 }
 
 impl DaemonState {
@@ -105,8 +131,24 @@ impl DaemonState {
             seen_tabs: HashSet::new(),
             push_tx,
             last_menubar_sig: (0, 0, 0, 0),
-            dashboard_changes: watch::Sender::new(0),
+            peer_audit: std::collections::VecDeque::with_capacity(PEER_AUDIT_CAP),
+            dashboard_changes: Arc::new(watch::Sender::new(0)),
         }
+    }
+
+    /// Records one connection attempt in the bounded audit ring (M9 T2):
+    /// entries beyond [`PEER_AUDIT_CAP`] are dropped oldest-first (INV-13).
+    pub fn record_peer_audit(&mut self, audit: PeerAudit) {
+        while self.peer_audit.len() >= PEER_AUDIT_CAP {
+            self.peer_audit.pop_front();
+        }
+        self.peer_audit.push_back(audit);
+    }
+
+    /// Snapshot of the audit ring, oldest first (M9 T2 test/operator seam).
+    #[must_use]
+    pub fn peer_audit_ring(&self) -> Vec<PeerAudit> {
+        self.peer_audit.iter().cloned().collect()
     }
 
     /// Bumps the dashboard version (M8): subscription tasks wake on this and
@@ -177,7 +219,9 @@ impl DaemonState {
             }
         }
     }
+}
 
+impl DaemonState {
     /// Cheap input snapshot taken under the lock (H-026): cloning tab payloads
     /// and config is O(tabs) allocations, no OS, git or network work.
     #[must_use]
@@ -195,23 +239,8 @@ impl DaemonState {
         }
     }
 
-    /// Builds the alert-sorted workspace dashboard (in-lock variant kept for
-    /// the focus/cycle/jump command paths, which run on user action rather
-    /// than per poll). The poll path uses
-    /// [`dashboard_offlock`](dashboard_offlock).
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when the repositories root cannot be scanned.
-    pub fn build_dashboard(&mut self) -> Result<Vec<ProjectWorkspace>> {
-        self.prune_stale();
-        let (projects, learned) = assemble_dashboard(self.dashboard_inputs())?;
-        self.learn_repo_matches(&learned);
-        Ok(projects)
-    }
-
-    /// Records the tab→repo matches learned by a dashboard build back into
-    /// the shared state (short write-lock hold, H-026).
+    /// Records the tab→repo matches learned by a dashboard assembly pass
+    /// back into the shared state (short actor hold, H-026/M10).
     pub fn learn_repo_matches(&mut self, matches: &[RepoMatch]) {
         for (browser, window_id, tab_id, repo) in matches {
             self.tab_repo_history
@@ -226,44 +255,6 @@ impl DaemonState {
                 None => break,
             }
         }
-    }
-
-    pub fn focus_tab(&mut self, tab: &TabContextPayload) {
-        let is_editor = braid_platform::editor::is_editor_browser(&tab.browser);
-        let receivers = self.push_tx.receiver_count();
-        tracing::debug!(
-            is_editor = is_editor,
-            browser = %tab.browser,
-            window_id = tab.window_id,
-            tab_id = tab.tab_id,
-            title = %tab.title,
-            host_receivers = receivers,
-            "focus_tab enter (H-023: was CYCLE_E2E_FOCUS_TAB_ENTER at info)"
-        );
-        if is_editor {
-            self.platform
-                .activator
-                .focus_specific_editor_window(&self.config.editor.favorite, &tab.title);
-            tracing::debug!("focus_editor done (H-023: was CYCLE_E2E_FOCUS_EDITOR_DONE)");
-        } else {
-            self.platform.activator.activate_browser_app(&tab.browser);
-            // H-019: pushed commands carry their target browser so the socket
-            // layer routes them only to matching subscribers.
-            let cmd = serde_json::json!({
-                "type": "browser_command",
-                "browser": tab.browser,
-                "commands": [{
-                    "action": "focus_tab",
-                    "window_id": tab.window_id,
-                    "tab_id": tab.tab_id,
-                }]
-            });
-            if let Ok(json) = serde_json::to_string(&cmd) {
-                let sent = self.push_tx.send(json.clone());
-                tracing::debug!(sent = ?sent, "browser command pushed");
-            }
-        }
-        self.last_focused_tab = Some((tab.browser.clone(), tab.window_id, tab.tab_id));
     }
 }
 
@@ -396,31 +387,4 @@ pub fn assemble_dashboard(
             .then_with(|| a.repo_name.cmp(&b.repo_name))
     });
     Ok((projects, learned))
-}
-
-/// Poll-path dashboard build (H-026): the expensive scan/git/window work runs
-/// in `spawn_blocking` with **no** lock held; only a cheap prune and a short
-/// history write touch the state lock.
-///
-/// # Errors
-///
-/// Returns an error when the dashboard assembly fails.
-pub async fn dashboard_offlock(
-    state: &Arc<tokio::sync::RwLock<DaemonState>>,
-) -> Result<Vec<ProjectWorkspace>> {
-    {
-        let mut st = state.write().await;
-        st.prune_stale();
-    }
-    let inputs = {
-        let st = state.read().await;
-        st.dashboard_inputs()
-    };
-    let (projects, learned) =
-        tokio::task::spawn_blocking(move || assemble_dashboard(inputs)).await??;
-    if !learned.is_empty() {
-        let mut st = state.write().await;
-        st.learn_repo_matches(&learned);
-    }
-    Ok(projects)
 }
