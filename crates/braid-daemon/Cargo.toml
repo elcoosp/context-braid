@@ -24,3 +24,7 @@ toml.workspace = true
 
 [lints]
 workspace = true
+
+[[bench]]
+name = "protocol_bench"
+harness = false
