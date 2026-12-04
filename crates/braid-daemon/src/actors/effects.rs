@@ -8,10 +8,11 @@ use crate::actors::supervisor::shutdown_signal;
 use anyhow::Result;
 use braid_model::BraidConfig;
 use braid_platform::PlatformHandles;
+use braid_store::{BraidStore, WriteOp};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::{Mutex, broadcast, mpsc, oneshot, watch};
-use tracing::debug;
+use tracing::{debug, warn};
 
 /// One I/O side effect the registry actor emits; the effects executor task
 /// performs it (M10 T2: "I/O adapters are separate tasks"). Effects that
@@ -48,16 +49,27 @@ pub enum Effect {
         path: PathBuf,
         reply: oneshot::Sender<Result<(), String>>,
     },
+    /// M13 T2: apply one batch of durable mirror ops to the store
+    /// (fire-and-forget; failures are logged, never crash the executor).
+    StoreBatch { ops: Vec<WriteOp> },
+    /// M13 T2 test/operator barrier: completes after every previously queued
+    /// [`Effect::StoreBatch`] has been applied.
+    StoreFlush {
+        reply: oneshot::Sender<Result<(), String>>,
+    },
 }
 
 /// The effects executor (M10 T2): the I/O adapter that performs focus
 /// activation, pushes and persistence. Reply-carrying effects answer their
 /// caller only after the I/O completed, so client-visible latency includes
-/// the real work (deterministic for tests).
+/// the real work (deterministic for tests). Since M13 T2 the executor also
+/// owns the optional durable store and applies every [`Effect::StoreBatch`]
+/// through `write_batch` (single writer semantics off the actor loop).
 pub(crate) async fn effects_executor(
     mailbox: Arc<Mutex<mpsc::Receiver<Effect>>>,
     platform: PlatformHandles,
     push_tx: broadcast::Sender<String>,
+    store: Option<Arc<dyn BraidStore>>,
     shutdown: watch::Receiver<bool>,
 ) -> Result<()> {
     let mut shutdown = shutdown;
@@ -106,9 +118,16 @@ pub(crate) async fn effects_executor(
                 keys,
                 reply,
             } => {
+                // M14 T2/T3: the daemon owns the canonical file and writes
+                // the v2 format — comment-preserving per-key edits when the
+                // changed keys are known, a whole v2 document otherwise.
                 let result = match &path {
-                    Some(path) => config.save_to(path),
-                    None => config.save(),
+                    Some(path) => {
+                        braid_model::config_v2::persist_v1_projection(path, &config, &keys)
+                    }
+                    None => BraidConfig::config_path().and_then(|user_path| {
+                        braid_model::config_v2::persist_v1_projection(&user_path, &config, &keys)
+                    }),
                 };
                 let _ = reply.send(result.map(|()| keys).map_err(|err| format!("{err:#}")));
             }
@@ -122,6 +141,18 @@ pub(crate) async fn effects_executor(
             }
             Effect::OpenTerminal { path, reply } => {
                 platform.activator.open_in_terminal(&path.to_string_lossy());
+                let _ = reply.send(Ok(()));
+            }
+            Effect::StoreBatch { ops } => {
+                if let Some(store) = &store
+                    && let Err(err) = store.write_batch(&ops)
+                {
+                    warn!("durable store batch failed: {err:#}");
+                }
+            }
+            Effect::StoreFlush { reply } => {
+                // Ordering barrier: the executor processes effects in order,
+                // so answering here means every prior batch was applied.
                 let _ = reply.send(Ok(()));
             }
         }
