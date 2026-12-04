@@ -4,27 +4,34 @@
 //! reject paths outside the discovered repositories (H-006, coded errors),
 //! dashboard requests run their blocking work off the state write lock
 //! (H-026) and `set_repos_root` backs the new empty-state action (H-054).
+//!
+//! M10 (`docs/milestones/M10.md`): handlers talk to the registry actor
+//! ([`RegistryHandle`]) instead of locking `DaemonState` — the blocking
+//! dashboard assembly and path validation run in `spawn_blocking` off the
+//! actor loop, and all platform I/O travels as effects.
 
-use crate::commands::{
-    handle_focus_target, handle_jump_next_alert, handle_set_repos_root, handle_toggle_repo_mute,
-    handle_update_config, process_cycle_project,
-};
-use crate::menubar::maybe_refresh_raycast_menubar;
-use crate::state::DaemonState;
-use crate::sync::process_sync_tabs;
+use crate::actors::daemon::{RegistryHandle, dashboard_offlock};
+use crate::commands::Frontmost;
+use crate::state::{RepoScanner, assemble_dashboard};
 use anyhow::{Context, Result, anyhow};
 use braid_proto::IpcMessage;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use tokio::sync::RwLock;
+
 /// Validates a client-supplied repository path (H-006): it must canonicalize
 /// to one of the discovered repositories. Returns the canonical path.
+///
+/// Pure over the injected config and scanner; the caller runs it inside
+/// `spawn_blocking` (M10: the repository scan never touches the actor loop).
 ///
 /// # Errors
 ///
 /// Returns a coded error (`E3001`) when the path escapes the discovered repo
 /// set, cannot be canonicalized, or is not a directory.
-pub fn validate_repo_path(st: &DaemonState, repo_path: &str) -> Result<PathBuf> {
+pub fn validate_repo_path(
+    config: &braid_model::BraidConfig,
+    scanner: &RepoScanner,
+    repo_path: &str,
+) -> Result<PathBuf> {
     let candidate = Path::new(repo_path);
     if candidate.as_os_str().is_empty() || repo_path.starts_with('-') {
         return Err(anyhow!("E3001: invalid repo_path argument"));
@@ -35,8 +42,8 @@ pub fn validate_repo_path(st: &DaemonState, repo_path: &str) -> Result<PathBuf> 
     if !canonical.is_dir() {
         return Err(anyhow!("E3001: repo_path {repo_path} is not a directory"));
     }
-    let root = st.config.resolved_repos_root();
-    let repos = (st.scanner)(&root, &st.config.repos.ignore)?;
+    let root = config.resolved_repos_root();
+    let repos = (scanner)(&root, &config.repos.ignore)?;
     if repos.iter().any(|(_, path)| path == &canonical) {
         return Ok(canonical);
     }
@@ -49,34 +56,20 @@ pub fn validate_repo_path(st: &DaemonState, repo_path: &str) -> Result<PathBuf> 
 /// (H-006: the path must canonicalize to a discovered repo before launch).
 /// Shared by the v1 dispatch and the v2 `repo.open` handler (M7 §8 shim).
 pub(crate) async fn open_validated_target(
-    state: &Arc<RwLock<DaemonState>>,
+    registry: &RegistryHandle,
     repo_path: &str,
     as_editor: bool,
 ) -> Result<()> {
-    let canonical = {
-        let st = state.read().await;
-        validate_repo_path(&st, repo_path)?
-    };
-    if as_editor {
-        let fav = state.read().await.config.editor.favorite.clone();
-        state
-            .read()
+    let (config, scanner) = registry.validation_deps().await?;
+    let path = repo_path.to_string();
+    let canonical =
+        tokio::task::spawn_blocking(move || validate_repo_path(&config, &scanner, &path))
             .await
-            .platform
-            .activator
-            .open_in_favorite_editor(&fav, &canonical)?;
-    } else {
-        state
-            .read()
-            .await
-            .platform
-            .activator
-            .open_in_terminal(&canonical.to_string_lossy());
-    }
-    Ok(())
+            .map_err(|err| anyhow!("validation task failed: {err}"))??;
+    registry.open_target(canonical, as_editor).await
 }
 
-/// Handles one decoded IPC message against the shared daemon state and returns
+/// Handles one decoded IPC message against the registry actor and returns
 /// the response message.
 ///
 /// # Errors
@@ -86,7 +79,7 @@ pub(crate) async fn open_validated_target(
 /// and keeps the connection open (H-020).
 pub async fn dispatch_ipc_message(
     msg: IpcMessage,
-    state: &Arc<RwLock<DaemonState>>,
+    registry: &RegistryHandle,
 ) -> Result<IpcMessage> {
     match msg {
         IpcMessage::NotifyTabFocused {
@@ -94,63 +87,66 @@ pub async fn dispatch_ipc_message(
             window_id,
             tab_id,
         } => {
-            let mut st = state.write().await;
-            st.last_focused_tab = Some((browser.clone(), window_id, tab_id));
-            if let Some(repo) = st
-                .tab_repo_history
-                .get(&(browser, window_id, tab_id))
-                .cloned()
-                && st.active_repo.as_deref() != Some(&repo)
-            {
-                st.active_repo = Some(repo);
-                st.cycle_cursor = 0;
-            }
+            registry.notify_focused(browser, window_id, tab_id).await;
             Ok(IpcMessage::Ack)
         }
         IpcMessage::SyncTabs { tabs, .. } => {
-            let mut st = state.write().await;
-            process_sync_tabs(&mut st, tabs);
-            maybe_refresh_raycast_menubar(&mut st);
+            registry.sync_tabs(tabs).await?;
             Ok(IpcMessage::Ack)
         }
         IpcMessage::GetDashboard => Ok(IpcMessage::DashboardResponse {
-            projects: crate::state::dashboard_offlock(state).await?,
+            projects: dashboard_offlock(registry).await?,
         }),
         IpcMessage::FocusTarget {
             browser,
             window_id,
             tab_id,
         } => {
-            let mut st = state.write().await;
-            handle_focus_target(&mut st, &browser, window_id, tab_id)?;
-            maybe_refresh_raycast_menubar(&mut st);
+            let (learned, projects) = assemble_offlock(registry).await?;
+            registry
+                .focus_target(browser, window_id, tab_id, learned, projects)
+                .await?;
             Ok(IpcMessage::Ack)
         }
         IpcMessage::OpenEditor { repo_path } => {
-            open_validated_target(state, &repo_path, true).await?;
+            open_validated_target(registry, &repo_path, true).await?;
             Ok(IpcMessage::Ack)
         }
         IpcMessage::OpenTerminal { repo_path } => {
-            open_validated_target(state, &repo_path, false).await?;
+            open_validated_target(registry, &repo_path, false).await?;
             Ok(IpcMessage::Ack)
         }
         IpcMessage::ToggleRepoMute {
             repo_name,
             duration_ms,
         } => {
-            let mut st = state.write().await;
-            handle_toggle_repo_mute(&mut st, &repo_name, duration_ms);
-            maybe_refresh_raycast_menubar(&mut st);
+            registry.toggle_mute(repo_name, duration_ms).await?;
             Ok(IpcMessage::Ack)
         }
         IpcMessage::JumpNextAlert => {
-            let mut st = state.write().await;
-            handle_jump_next_alert(&mut st)?;
-            maybe_refresh_raycast_menubar(&mut st);
+            let (learned, projects) = assemble_offlock(registry).await?;
+            if !learned.is_empty() {
+                registry.learn_matches(learned);
+            }
+            registry.jump_next_alert(projects).await?;
             Ok(IpcMessage::Ack)
         }
         IpcMessage::CycleProject { repo_name } => {
-            process_cycle_project(&mut *state.write().await, repo_name)?;
+            let (learned, projects) = assemble_offlock(registry).await?;
+            if !learned.is_empty() {
+                registry.learn_matches(learned);
+            }
+            let (owner, window_title) = registry.platform.windows.frontmost_app_and_window();
+            registry
+                .cycle_project(
+                    repo_name,
+                    projects,
+                    Frontmost {
+                        owner,
+                        window_title,
+                    },
+                )
+                .await?;
             Ok(IpcMessage::Ack)
         }
         IpcMessage::UpdateConfig {
@@ -158,44 +154,49 @@ pub async fn dispatch_ipc_message(
             favorite_editor,
             notify_when_focused,
         } => {
-            handle_update_config(
-                &mut *state.write().await,
-                auto_download_zip,
-                favorite_editor,
-                notify_when_focused,
-            )?;
+            registry
+                .update_config(auto_download_zip, favorite_editor, notify_when_focused)
+                .await?;
             Ok(IpcMessage::Ack)
         }
         // H-054: the Raycast empty state can point the daemon at a new
         // repositories root without hand-editing config.toml.
         IpcMessage::SetReposRoot { root_dir } => {
-            handle_set_repos_root(&mut *state.write().await, &root_dir)?;
+            registry.set_repos_root(root_dir).await?;
             Ok(IpcMessage::Ack)
         }
         _ => Ok(IpcMessage::Ack),
     }
 }
 
+/// H-026 pipeline over the registry actor: cheap input snapshot, blocking
+/// assembly in `spawn_blocking`, match write-back. Returns the learned
+/// tab→repo matches alongside the projects so focus decisions can learn.
+async fn assemble_offlock(
+    registry: &RegistryHandle,
+) -> Result<(
+    Vec<crate::state::RepoMatch>,
+    Vec<braid_model::ProjectWorkspace>,
+)> {
+    let inputs = registry.dashboard_inputs().await?;
+    let (projects, learned) =
+        tokio::task::spawn_blocking(move || assemble_dashboard(inputs)).await??;
+    Ok((learned, projects))
+}
+
 #[cfg(test)]
 mod tests {
     use super::validate_repo_path;
-    use crate::state::DaemonState;
-    use braid_model::BraidConfig;
-    use braid_platform::FakePlatform;
+    use crate::state::RepoScanner;
+    use braid_model::{BraidConfig, scan_repos};
     use std::fs;
     use std::path::{Path, PathBuf};
     use std::sync::Arc;
-    use tokio::sync::{RwLock, broadcast};
 
-    fn state_with_repo_root(root: &Path) -> Arc<RwLock<DaemonState>> {
+    fn deps_with_repo_root(root: &Path) -> (BraidConfig, RepoScanner) {
         let mut cfg = BraidConfig::default();
         cfg.repos.root_dir = root.to_string_lossy().into_owned();
-        let (tx, _) = broadcast::channel(4);
-        Arc::new(RwLock::new(DaemonState::new(
-            cfg,
-            tx,
-            FakePlatform::new().handles(),
-        )))
+        (cfg, Arc::new(scan_repos))
     }
 
     fn temp_root(tag: &str) -> anyhow::Result<PathBuf> {
@@ -207,12 +208,11 @@ mod tests {
 
     /// H-006: `open_editor`/`open_terminal` must reject `-`-prefixed values
     /// (argument injection) before any path resolution happens.
-    #[tokio::test]
-    async fn repo_path_validation_rejects_option_injection() -> anyhow::Result<()> {
+    #[test]
+    fn repo_path_validation_rejects_option_injection() -> anyhow::Result<()> {
         let dir = temp_root("opt")?;
-        let st = state_with_repo_root(&dir);
-        let guard = st.read().await;
-        let rejected = match validate_repo_path(&guard, "-evil-flag") {
+        let (cfg, scanner) = deps_with_repo_root(&dir);
+        let rejected = match validate_repo_path(&cfg, &scanner, "-evil-flag") {
             Err(err) => format!("{err:#}"),
             Ok(_) => String::new(),
         };
@@ -220,39 +220,36 @@ mod tests {
             rejected.contains("E3001"),
             "coded error expected: {rejected}"
         );
-        drop(guard);
         fs::remove_dir_all(&dir).ok();
         Ok(())
     }
 
     /// H-006: only canonicalized members of the discovered repo set pass.
-    #[tokio::test]
-    async fn repo_path_validation_requires_discovered_repo() -> anyhow::Result<()> {
+    #[test]
+    fn repo_path_validation_requires_discovered_repo() -> anyhow::Result<()> {
         let dir = temp_root("disc")?;
         fs::create_dir_all(dir.join("real/.git"))?;
         fs::create_dir_all(dir.join("outside"))?;
-        let st = state_with_repo_root(&dir);
-        let guard = st.read().await;
+        let (cfg, scanner) = deps_with_repo_root(&dir);
 
-        let ok = validate_repo_path(&guard, &dir.join("real").to_string_lossy());
+        let ok = validate_repo_path(&cfg, &scanner, &dir.join("real").to_string_lossy());
         assert!(ok.is_ok(), "discovered repo must validate");
 
-        let outside = validate_repo_path(&guard, &dir.join("outside").to_string_lossy());
+        let outside = validate_repo_path(&cfg, &scanner, &dir.join("outside").to_string_lossy());
         assert!(outside.is_err(), "non-repo path must be rejected");
 
-        let missing = validate_repo_path(&guard, "/nonexistent/repo-path-h006");
+        let missing = validate_repo_path(&cfg, &scanner, "/nonexistent/repo-path-h006");
         assert!(missing.is_err(), "missing paths must be rejected");
 
         // A symlink or `..` escape resolves against the canonical set.
         #[cfg(unix)]
         if std::os::unix::fs::symlink(dir.join("real"), dir.join("alias")).is_ok() {
-            let alias = validate_repo_path(&guard, &dir.join("alias").to_string_lossy());
+            let alias = validate_repo_path(&cfg, &scanner, &dir.join("alias").to_string_lossy());
             assert!(
                 alias.is_ok(),
                 "symlink to a discovered repo canonicalizes into the set"
             );
         }
-        drop(guard);
         fs::remove_dir_all(&dir).ok();
         Ok(())
     }
