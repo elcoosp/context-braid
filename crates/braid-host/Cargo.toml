@@ -1,0 +1,12 @@
+[package]
+name = "braid-host"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+braid-model = { path = "../braid-model" }
+anyhow.workspace = true
+
+[lints]
+workspace = true
