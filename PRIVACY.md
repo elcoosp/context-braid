@@ -1,20 +1,21 @@
 # Privacy Policy — ContextBraid
 
-**Last updated:** November 21, 2026
+**Last updated:** December 4, 2026
 
 ContextBraid is a local-first developer productivity tool for macOS.
 
 ## 1. No Remote Data Collection
 - ContextBraid **does not** operate external servers, analytics endpoints, or cloud telemetry.
-- All communication between the browser extension, the Native Messaging host (`braid-host`), the local daemon (`braid`), and Raycast occurs strictly over a **local macOS Unix domain socket** (`~/Library/Application Support/ContextBraid/braid.sock`).
+- All communication between the browser extension, the Native Messaging host (`braid-host`), the local daemon (`braid`), and Raycast occurs strictly over a **local macOS Unix domain socket** (`~/Library/Application Support/ContextBraid/run/braid.sock`).
+- Since the M0 hardening the socket and its run directory are private to your user account (directory `0700`, socket `0600`), every IPC connection is verified against your effective user id (peer-credential check), and the host shim only forwards an allow-list of message types — nothing is reachable by other local users.
 
 ## 2. Browser Permissions Explained
-- **`tabs` & `host_permissions` (`z.ai`, `qwen.ai`, `gemini.google.com`, `google.com/search`, `chat.deepseek.com`):** Used solely to detect active AI coding sessions, extract repository context titles/statuses, and focus the matching tab when triggered from Raycast.
-- **`scripting`:** Used to inject the local status detector into supported AI agent pages when the extension starts or reloads.
-- **`alarms` & `webRequest`:** Used locally to refresh agent status and detect completed responses when tabs are in the background or minimized.
-- **`downloads`:** Used solely to automatically save newly generated `.zip` code archives from AI agent tabs into your local `Downloads` folder.
-- **`storage`:** Stores local deduplication keys and a local 50-entry diagnostic ring buffer (`cb_autodownload_logs`) inside `browser.storage.local`. Nothing is transmitted externally.
-- **`nativeMessaging`:** Connects the browser extension to the local `ContextBraid.app` Native Messaging host on your Mac.
+- **`tabs` & `host_permissions` (`z.ai`, `qwen.ai`, `gemini.google.com`, `google.com/search`, `chat.deepseek.com`):** Used solely to detect active AI coding sessions, extract repository context titles/statuses (conversation snippets capped at 256 characters, M0 H-013), and focus the matching tab when triggered from Raycast.
+- **`scripting`:** Used to inject the local status detector into supported AI agent pages when the extension starts or reloads. The opt-in auto-download setting additionally enables reading the agent's own storage API inside the tab to discover generated archives (M0 H-012: never for passive status tracking).
+- **`alarms` & `webRequest`:** Used locally to refresh agent status at a ≥ 30 s cadence (M0 H-050) and detect completed responses when tabs are in the background or minimized.
+- **`downloads`:** Used solely to automatically save newly generated `.zip` code archives from AI agent tabs into your local `Downloads` folder. Since M0 H-014 the payload is verified as a real ZIP before any download starts (fail-closed).
+- **`storage`:** Stores local deduplication keys and a local 50-entry diagnostic ring buffer (`cb_autodownload_logs`) inside `browser.storage.local`, plus a session-scoped tab snapshot in `browser.storage.session` (M0 H-050). Nothing is transmitted externally.
+- **`nativeMessaging`:** Connects the browser extension to the local `ContextBraid.app` Native Messaging host on your Mac (inbound frames capped at 8 MiB, M0 H-007).
 
 ## 3. Contact
 For questions or security reports, open an issue at https://github.com/elcoosp/context-braid/issues.
