@@ -10,8 +10,8 @@
 //! the REQ-032 recovery flag, so a lagging client receives a full resync
 //! snapshot instead of a corrupted state (A2).
 
-use crate::actors::daemon::dashboard_offlock;
 use crate::protocol_v2::{V2Conn, event_envelope};
+use crate::snapshot::dashboard_offlock;
 use braid_model::ProjectWorkspace;
 use braid_proto::v2::{DashboardPatch, DashboardPatchOp, DashboardUpdatedEvent};
 use std::collections::VecDeque;
