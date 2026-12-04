@@ -1,0 +1,24 @@
+[package]
+name = "braid-cli"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "braid"
+path = "src/main.rs"
+
+[dependencies]
+braid-daemon = { path = "../braid-daemon" }
+braid-host = { path = "../braid-host" }
+braid-platform = { path = "../braid-platform" }
+anyhow.workspace = true
+dirs.workspace = true
+tokio.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true
+
+[lints]
+workspace = true
