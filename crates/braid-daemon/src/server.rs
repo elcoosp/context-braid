@@ -114,6 +114,53 @@ pub async fn serve_with_shutdown(
     }
 }
 
+/// The user configuration file path (the watcher and the loader agree on
+/// `CONTEXT_BRAID_CONFIG_FILE` overrides).
+fn user_config_path() -> PathBuf {
+    BraidConfig::config_path().unwrap_or_else(|_| PathBuf::from("config.toml"))
+}
+
+/// Loads the layered configuration (M14 T1): system < user < env, v1 files
+/// migrate in place, errors degrade to defaults with the exact line (A1).
+async fn load_effective_config() -> Result<BraidConfig> {
+    let user_path = user_config_path();
+    let runtime = braid_model::config_v2::RuntimeOverrides::from_env();
+    let report = tokio::task::spawn_blocking(move || {
+        braid_model::config_v2::load_layered_for_paths(None, &user_path, &runtime)
+    })
+    .await
+    .map_err(|err| anyhow::anyhow!("config load task panicked: {err}"))??;
+    if report.migrated {
+        info!("config migrated to schema v2 (backup written, M14 A3/T2)");
+    }
+    for error in report.errors() {
+        warn!(
+            "config file error — starting on defaults for that layer (M14 A1): {} (line {:?})",
+            error.message, error.line
+        );
+    }
+    let runtime = braid_model::config_v2::RuntimeOverrides::from_env();
+    Ok(report.effective_config(&runtime).to_v1())
+}
+
+/// Opens the production store at the private run directory (`braid.db`,
+/// M13 T2). Blocking SQLite work at startup, before any actor serves — the
+/// only place in the daemon where a blocking open is legal.
+async fn open_default_store() -> Result<std::sync::Arc<dyn braid_store::BraidStore>> {
+    let path = braid_store::default_db_path();
+    let (store, notice) =
+        tokio::task::spawn_blocking(move || braid_store::SqliteStore::open(&path))
+            .await
+            .map_err(|err| anyhow::anyhow!("store open task panicked: {err}"))??;
+    if let braid_store::RecoveryNotice::CorruptQuarantined { backup } = notice {
+        warn!(
+            "corrupt database quarantined at {}; a fresh store was created",
+            backup.display()
+        );
+    }
+    Ok(std::sync::Arc::new(store))
+}
+
 /// Runs the daemon accept loop until a shutdown signal (SIGINT/SIGTERM, M10
 /// T3) arrives or the process is killed.
 ///
@@ -136,17 +183,43 @@ pub async fn run_daemon() -> Result<()> {
     };
 
     tracing_subscriber::fmt::init();
-    let config = BraidConfig::load_or_default()?;
+    // M14 T1/A1: the layered v2 loader owns configuration loading — a v1
+    // file migrates in place (with backup), a malformed file starts the
+    // daemon on defaults with the exact-line error logged for doctor/UI.
+    let config = load_effective_config().await?;
     let sock_path = PathBuf::from(&config.daemon.socket_path);
     prepare_socket_path(&sock_path)?;
     if sock_path.exists() {
         let _ = fs::remove_file(&sock_path);
     }
+    // M13 T2: the daemon owns the durable store — the private-run-dir SQLite
+    // database `braid db` administers. A corrupt file quarantines itself
+    // (M12 A1); a failed open degrades to the store-less daemon instead of
+    // refusing to start.
     let (push_tx, _) = broadcast::channel(64);
-    let mut daemon = Daemon::start(config, push_tx, braid_platform::default_handles()).await?;
+    let mut daemon = match open_default_store().await {
+        Ok(store) => {
+            info!("durable store attached (M13)");
+            Daemon::start_with_store(config, push_tx, braid_platform::default_handles(), store)
+                .await?
+        }
+        Err(err) => {
+            warn!("durable store unavailable ({err:#}); starting without persistence");
+            Daemon::start(config, push_tx, braid_platform::default_handles()).await?
+        }
+    };
     daemon.with_socket_path(sock_path.clone());
     let registry = daemon.registry.clone();
     let shutdown = daemon.shutdown_subscriber();
+
+    // M14 T3: hot reload — the watcher applies user-file changes through the
+    // registry and broadcasts `config.changed` within the A2 budget.
+    tokio::spawn(crate::config_watch::config_watch_loop(
+        user_config_path(),
+        registry.clone(),
+        crate::config_watch::DEFAULT_POLL_INTERVAL,
+        shutdown.clone(),
+    ));
 
     // M10 T3: SIGINT/SIGTERM trigger the graceful drain (persist, stop
     // accepting, remove socket) instead of a hard kill.
