@@ -22,12 +22,16 @@
 //! shutdown path (drain, persist, remove socket) plus the watchdog
 //! heartbeat.
 
+rust_i18n::i18n!();
+
 pub mod actors;
 pub mod codec;
 pub mod commands;
 pub mod config_watch;
 pub mod dispatch;
+pub mod doctor;
 pub mod drop_inbox;
+pub mod logging;
 pub mod menubar;
 pub mod protocol_v2;
 pub mod scopes;
@@ -43,7 +47,7 @@ pub use actors::supervisor::ActorHealth;
 pub use dispatch::dispatch_ipc_message;
 pub use protocol_v2::SessionConfig;
 pub use scopes::role_allows;
-pub use server::run_daemon;
+pub use server::{run_daemon, run_daemon_with_options};
 pub use session::{AlertDedup, BindingCache, TabKey, TabSessionCache};
 pub use snapshot::{DashboardSnapshot, RefreshPolicy, SnapshotStore, dashboard_offlock};
 pub use state::{DaemonState, PeerAudit};
