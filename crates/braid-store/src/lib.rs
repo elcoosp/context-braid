@@ -6,19 +6,22 @@
 //! (M12 T3) and the `braid db {check,vacuum,export,reset}` CLI commands
 //! (M12 T4).
 //!
-//! Durable state is **not yet migrated onto this store**: moving mutes,
-//! tab↔repo history and notification dedup into it is M13's scope. The
-//! schema (`settings`, `repo_bindings`, `mutes`, `sessions`,
-//! `notifications`, `artifacts_stub`, `events`) is in place and exercised by
-//! tests.
+//! M13 (`docs/milestones/M13.md`) migrates the daemon's durable families
+//! onto this store: tab→repo bindings keyed by the stable
+//! `TabKey{browser, profile, window, tab, session_epoch}` (schema v2) and
+//! the notification dedup keys behind restart-surviving alert suppression
+//! (A2), alongside the existing settings, mutes and event log.
 
 pub mod cli;
 pub mod memory;
 pub mod migrations;
 pub mod sqlite;
+pub mod sqlite_admin;
 pub mod store;
 
+pub use cli::default_db_path;
 pub use memory::InMemoryStore;
-pub use migrations::LATEST_VERSION;
-pub use sqlite::{CheckReport, RecoveryNotice, SqliteStore};
-pub use store::{BraidStore, StoredEvent, WriteOp};
+pub use migrations::{LATEST_VERSION, MIGRATIONS};
+pub use sqlite::{RecoveryNotice, SqliteStore};
+pub use sqlite_admin::{CheckReport, reset_database};
+pub use store::{BindingKey, BraidStore, RepoBinding, StoredEvent, StoredNotification, WriteOp};
