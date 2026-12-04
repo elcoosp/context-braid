@@ -1,24 +1,110 @@
-//! Focus/cycle/jump/update commands operating on the daemon state.
+//! Focus/cycle/jump/config command logic: the pure decision state machines
+//! (M10 T2) and their application to the registry state.
+//!
+//! M10 splits the old blocking handlers in two: `decide_*` functions are pure
+//! over an assembled dashboard snapshot (no I/O, no clock, no platform calls)
+//! and `apply_*` functions mutate the registry actor's `DaemonState` and
+//! return the [`Effect`] the effects executor performs. The blocking
+//! dashboard assembly runs off the actor via the H-026 pipeline
+//! (`dashboard_offlock`).
 
+use crate::actors::effects::Effect;
 use crate::state::DaemonState;
 use anyhow::Result;
-use braid_model::AgentStatus;
+use braid_model::{AgentStatus, ProjectWorkspace};
 use braid_platform::resolve_editor_spec;
 
-/// Cycles focus to the next tab of the target project (IPC `cycle_project`).
-///
-/// # Errors
-///
-/// Returns an error when the dashboard build fails.
-pub fn process_cycle_project(st: &mut DaemonState, repo_name: Option<String>) -> Result<()> {
-    let projects = st.build_dashboard()?;
-    let (front_owner, front_win_title) = st.platform.windows.frontmost_app_and_window();
-    let editor_spec = resolve_editor_spec(&st.config.editor.favorite);
-    let owner_low = front_owner.to_lowercase();
+/// The pure focus decision produced by the `decide_*` machines and applied by
+/// [`apply_focus_decision`] (M10 T2).
+#[derive(Debug, Clone)]
+pub struct FocusDecision {
+    /// Repository the focus moves into (sets `active_repo`).
+    pub repo: String,
+    /// New cycle cursor (`cycle_cursor` semantics preserved from M0).
+    pub cursor: usize,
+    /// The tab to focus.
+    pub tab: braid_model::TabContextPayload,
+}
+
+/// The frontmost window context the I/O layer captures for the cycle
+/// decision (the pure machine never calls the platform).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Frontmost {
+    pub owner: String,
+    pub window_title: String,
+}
+
+/// Pure focus decision (M10 T2): finds the requested tab in the assembled
+/// dashboard and computes the cursor. Mirrors the M0 `handle_focus_target`
+/// search exactly.
+#[must_use]
+pub fn decide_focus_target(
+    projects: &[ProjectWorkspace],
+    browser: &str,
+    window_id: i64,
+    tab_id: i64,
+) -> Option<FocusDecision> {
+    for p in projects {
+        if let Some(position) = p
+            .tabs
+            .iter()
+            .position(|t| t.browser == browser && t.window_id == window_id && t.tab_id == tab_id)
+        {
+            return Some(FocusDecision {
+                repo: p.repo_name.clone(),
+                cursor: position + 1,
+                tab: p.tabs[position].clone(),
+            });
+        }
+    }
+    None
+}
+
+/// Pure jump decision (M10 T2): the first unmuted project whose first
+/// attention/complete tab needs the user. Mirrors the M0
+/// `handle_jump_next_alert` search exactly.
+#[must_use]
+pub fn decide_jump_alert(projects: &[ProjectWorkspace]) -> Option<FocusDecision> {
+    projects
+        .iter()
+        .filter(|p| p.muted_until_ms == 0)
+        .find_map(|p| {
+            p.tabs.iter().find_map(|t| {
+                if matches!(
+                    t.status,
+                    AgentStatus::NeedsAttention | AgentStatus::Completed
+                ) {
+                    Some(FocusDecision {
+                        repo: p.repo_name.clone(),
+                        cursor: 0,
+                        tab: t.clone(),
+                    })
+                } else {
+                    None
+                }
+            })
+        })
+}
+
+/// Pure cycle decision (M10 T2): mirrors the M0 `process_cycle_project`
+/// selection (editor-frontmost title match, browser active-tab fallback,
+/// cursor advance with the H-022 empty-tab guard).
+#[must_use]
+pub fn decide_cycle_target(
+    projects: &[ProjectWorkspace],
+    frontmost: &Frontmost,
+    editor_favorite: &str,
+    active_repo: &Option<String>,
+    last_focused: &Option<(String, i64, i64)>,
+    cycle_cursor: usize,
+    requested: Option<String>,
+) -> Option<FocusDecision> {
+    let editor_spec = resolve_editor_spec(editor_favorite);
+    let owner_low = frontmost.owner.to_lowercase();
     let is_editor_front = owner_low.contains(&editor_spec.label.to_lowercase())
         || owner_low.contains(&editor_spec.cli_app.to_lowercase());
 
-    let win_lower = front_win_title.to_lowercase();
+    let win_lower = frontmost.window_title.to_lowercase();
     let by_editor_title = if is_editor_front && !win_lower.is_empty() {
         projects
             .iter()
@@ -35,7 +121,7 @@ pub fn process_cycle_project(st: &mut DaemonState, repo_name: Option<String>) ->
     let by_browser_active_tab = if is_editor_front {
         None
     } else {
-        st.last_focused_tab.as_ref().and_then(|(b, w, tid)| {
+        last_focused.as_ref().and_then(|(b, w, tid)| {
             projects
                 .iter()
                 .find(|p| {
@@ -47,143 +133,102 @@ pub fn process_cycle_project(st: &mut DaemonState, repo_name: Option<String>) ->
         })
     };
 
-    let target_repo = repo_name
+    let target_repo = requested
         .or(by_editor_title)
         .or(by_browser_active_tab)
-        .or_else(|| st.active_repo.clone());
+        .or_else(|| active_repo.clone());
 
     let proj = target_repo
         .as_deref()
         .and_then(|r| projects.iter().find(|p| p.repo_name == r))
-        .or_else(|| projects.first());
+        .or_else(|| projects.first())?;
 
-    if let Some(p) = proj {
-        if st.active_repo.as_deref() != Some(&p.repo_name) {
-            st.active_repo = Some(p.repo_name.clone());
-            st.cycle_cursor = 0;
-        }
-        let len = p.tabs.len();
-        // H-022: guard the modulo/latently-divide-by-zero path explicitly —
-        // an empty tab list must never panic, even if upstream filters change.
-        if len == 0 {
-            return Ok(());
-        }
-        let mut idx = st.cycle_cursor % len;
-        let candidate = &p.tabs[idx];
-        let candidate_is_editor = matches!(
-            candidate.browser.as_str(),
-            "zed" | "cursor" | "vscode" | "windsurf" | "neovim" | "editor"
-        );
-        if len > 1 && is_editor_front && candidate_is_editor {
-            idx = (idx + 1) % len;
-        } else if len > 1
-            && !is_editor_front
-            && !candidate_is_editor
-            && let Some((fb, fw, ftid)) = &st.last_focused_tab
-            && candidate.browser.eq_ignore_ascii_case(fb)
-            && candidate.window_id == *fw
-            && candidate.tab_id == *ftid
-        {
-            idx = (idx + 1) % len;
-        }
-        st.cycle_cursor = (idx + 1) % len;
-        let target = p.tabs[idx].clone();
-        st.focus_tab(&target);
+    // M0 semantics: entering a different repo resets the cycle cursor.
+    let cursor = if active_repo.as_deref() == Some(proj.repo_name.as_str()) {
+        cycle_cursor
+    } else {
+        0
+    };
+    let len = proj.tabs.len();
+    // H-022: guard the modulo/latently-divide-by-zero path explicitly — an
+    // empty tab list must never panic, even if upstream filters change.
+    if len == 0 {
+        return None;
     }
-    Ok(())
-}
-
-/// Focuses the exact browser tab given by an IPC `focus_target` message.
-///
-/// # Errors
-///
-/// Returns an error when the dashboard build fails.
-pub fn handle_focus_target(
-    st: &mut DaemonState,
-    browser: &str,
-    window_id: i64,
-    tab_id: i64,
-) -> Result<()> {
-    let projects = st.build_dashboard()?;
-    for p in &projects {
-        if let Some(t) = p
-            .tabs
-            .iter()
-            .find(|t| t.browser == browser && t.window_id == window_id && t.tab_id == tab_id)
-        {
-            st.active_repo = Some(p.repo_name.clone());
-            if let Some(pos) = p.tabs.iter().position(|x| {
-                x.browser == browser && x.window_id == window_id && x.tab_id == tab_id
-            }) {
-                st.cycle_cursor = pos + 1;
-            }
-            st.focus_tab(t);
-            break;
-        }
-    }
-    Ok(())
-}
-
-/// Jumps to the first unmuted tab needing attention (IPC `jump_next_alert`).
-///
-/// # Errors
-///
-/// Returns an error when the dashboard build fails.
-pub fn handle_jump_next_alert(st: &mut DaemonState) -> Result<()> {
-    let projects = st.build_dashboard()?;
-    if let Some((proj_name, tab)) =
-        projects
-            .iter()
-            .filter(|p| p.muted_until_ms == 0)
-            .find_map(|p| {
-                p.tabs
-                    .iter()
-                    .find(|t| {
-                        matches!(
-                            t.status,
-                            AgentStatus::NeedsAttention | AgentStatus::Completed
-                        )
-                    })
-                    .map(|t| (p.repo_name.clone(), t.clone()))
-            })
+    let mut idx = cursor % len;
+    let candidate = &proj.tabs[idx];
+    let candidate_is_editor = matches!(
+        candidate.browser.as_str(),
+        "zed" | "cursor" | "vscode" | "windsurf" | "neovim" | "editor"
+    );
+    if len > 1 && is_editor_front && candidate_is_editor {
+        idx = (idx + 1) % len;
+    } else if len > 1
+        && !is_editor_front
+        && !candidate_is_editor
+        && let Some((fb, fw, ftid)) = last_focused
+        && candidate.browser.eq_ignore_ascii_case(fb)
+        && candidate.window_id == *fw
+        && candidate.tab_id == *ftid
     {
-        st.active_repo = Some(proj_name);
-        st.focus_tab(&tab);
+        idx = (idx + 1) % len;
     }
-    Ok(())
+    Some(FocusDecision {
+        repo: proj.repo_name.clone(),
+        cursor: (idx + 1) % len,
+        tab: proj.tabs[idx].clone(),
+    })
 }
 
-/// Applies an IPC `update_config` payload, persisting changed settings.
+/// Applies a pure focus decision to the registry state and returns the effect
+/// for the effects executor (M10 T2/T4: the I/O lives outside the actor).
+pub fn apply_focus_decision(st: &mut DaemonState, decision: &FocusDecision) -> Effect {
+    st.active_repo = Some(decision.repo.clone());
+    st.cycle_cursor = decision.cursor;
+    let tab = &decision.tab;
+    st.last_focused_tab = Some((tab.browser.clone(), tab.window_id, tab.tab_id));
+    if braid_platform::editor::is_editor_browser(&tab.browser) {
+        Effect::FocusEditor {
+            favorite: st.config.editor.favorite.clone(),
+            title: tab.title.clone(),
+        }
+    } else {
+        Effect::FocusBrowser {
+            browser: tab.browser.clone(),
+            window_id: tab.window_id,
+            tab_id: tab.tab_id,
+        }
+    }
+}
+
+/// Pure config mutation (M10 T2): validates and applies an IPC
+/// `update_config` payload and reports the keys that actually changed.
+/// Persisting is the effects executor's job (M0 H-025/H-016 semantics kept:
+/// every accepted field marks the config changed; the `sync_config`
+/// broadcast for `auto_download_zip` is emitted by the caller).
 ///
 /// # Errors
 ///
-/// Returns an error when the configuration cannot be saved or when
-/// `favorite_editor` is not a supported editor id (M0 H-025: coded error
-/// instead of a silent fallback to Zed).
-pub fn handle_update_config(
+/// Returns a coded error (`E3003`) when `favorite_editor` is empty or
+/// unknown.
+pub fn apply_update_config(
     st: &mut DaemonState,
     auto_download_zip: Option<bool>,
     favorite_editor: Option<String>,
     notify_when_focused: Option<bool>,
-) -> Result<()> {
-    let mut changed = false;
-    // H-016: every accepted field marks the config changed so the setting is
-    // persisted even when no other field changes in the same call.
+) -> Result<Vec<String>> {
+    let mut changed = Vec::new();
     if let Some(nf) = notify_when_focused
         && st.config.notifications.notify_when_focused != nf
     {
         st.config.notifications.notify_when_focused = nf;
-        changed = true;
+        changed.push("notify_when_focused".to_string());
     }
     if let Some(auto_dl) = auto_download_zip
         && st.config.auto_download_zip != auto_dl
     {
         st.config.auto_download_zip = auto_dl;
-        changed = true;
-        let cfg_msg = serde_json::json!({ "type": "sync_config", "auto_download_zip": auto_dl });
-        if let Ok(json) = serde_json::to_string(&cfg_msg) {
-            let _ = st.push_tx.send(json);
-        }
+        changed.push("auto_download_zip".to_string());
     }
     if let Some(editor) = favorite_editor {
         let trimmed = editor.trim().to_string();
@@ -197,22 +242,20 @@ pub fn handle_update_config(
         }
         if st.config.editor.favorite != trimmed {
             st.config.editor.favorite = trimmed;
-            changed = true;
+            changed.push("favorite_editor".to_string());
         }
     }
-    if changed {
-        st.save_config()?;
-    }
-    Ok(())
+    Ok(changed)
 }
 
-/// Applies an IPC `set_repos_root` payload (M0 H-054): points the daemon at
-/// a new repositories root and persists it.
+/// Pure repos-root mutation (M10 T2): validates and applies an IPC
+/// `set_repos_root` payload (M0 H-054). Persisting is the effects executor's
+/// job; the dashboard-version bump wakes subscribers.
 ///
 /// # Errors
 ///
-/// Returns a coded error when the root is empty or cannot be saved.
-pub fn handle_set_repos_root(st: &mut DaemonState, root_dir: &str) -> Result<()> {
+/// Returns a coded error (`E3002`) when the root is empty.
+pub fn apply_set_repos_root(st: &mut DaemonState, root_dir: &str) -> Result<()> {
     let trimmed = root_dir.trim().to_string();
     if trimmed.is_empty() {
         return Err(anyhow::anyhow!("E3002: root_dir must not be empty"));
@@ -226,14 +269,14 @@ pub fn handle_set_repos_root(st: &mut DaemonState, root_dir: &str) -> Result<()>
         },
     );
     st.config.repos.root_dir = trimmed;
-    st.save_config()?;
     // M8: a new repositories root changes the discovered set entirely.
     st.mark_dashboard_changed();
     tracing::info!(root = %expanded.display(), "repos root updated via set_repos_root");
     Ok(())
 }
 
-/// Toggles (or re-arms) the 30-minute mute window for `repo_name`.
+/// Toggles (or re-arms) the 30-minute mute window for `repo_name` (pure
+/// registry mutation; the dashboard-version bump lives here too).
 pub fn handle_toggle_repo_mute(st: &mut DaemonState, repo_name: &str, duration_ms: u64) {
     let now = st.platform.clock.now_millis();
     if st
@@ -249,4 +292,115 @@ pub fn handle_toggle_repo_mute(st: &mut DaemonState, repo_name: &str, duration_m
     }
     // M8: mute state feeds `has_alert`, so subscribers must re-diff.
     st.mark_dashboard_changed();
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Frontmost, decide_cycle_target, decide_focus_target, decide_jump_alert};
+    use braid_model::ProjectWorkspace;
+
+    fn project(name: &str, tabs: Vec<braid_model::TabContextPayload>) -> ProjectWorkspace {
+        ProjectWorkspace {
+            repo_name: name.to_string(),
+            repo_path: format!("/repos/{name}"),
+            git_branch: "main".to_string(),
+            dirty_files: 0,
+            favorite_editor: "zed".into(),
+            last_commit_sha: String::new(),
+            last_commit_msg: String::new(),
+            last_commit_ts: 0,
+            commit_sparkline: Vec::new(),
+            sparkline_png_path: String::new(),
+            repo_url: String::new(),
+            recent_prs: Vec::new(),
+            main_ci_status: String::new(),
+            tabs,
+            has_alert: false,
+            muted_until_ms: 0,
+        }
+    }
+
+    fn tab(browser: &str, tab_id: i64) -> braid_model::TabContextPayload {
+        braid_model::TabContextPayload {
+            browser: browser.into(),
+            window_id: 1,
+            tab_id,
+            opener_tab_id: None,
+            incognito: false,
+            url: "https://chat.z.ai".into(),
+            title: "t".into(),
+            context_snippet: String::new(),
+            status: braid_model::AgentStatus::Idle,
+            is_focused: false,
+            window_bounds: None,
+            updated_at_ms: 1,
+        }
+    }
+
+    /// M10 T2: the focus decision finds the tab and pins the M0 cursor
+    /// semantics (position + 1).
+    #[test]
+    fn focus_decision_matches_the_m0_search() -> anyhow::Result<()> {
+        let projects = vec![project("alpha", vec![tab("brave", 1), tab("brave", 2)])];
+        let decision = decide_focus_target(&projects, "brave", 1, 2).expect("tab must be found");
+        assert_eq!(decision.repo, "alpha");
+        assert_eq!(decision.cursor, 2);
+        assert_eq!(decision.tab.tab_id, 2);
+        assert!(decide_focus_target(&projects, "brave", 9, 9).is_none());
+        Ok(())
+    }
+
+    /// M10 T2: the jump decision mirrors the M0 alert search.
+    #[test]
+    fn jump_decision_picks_the_first_unmuted_alert() -> anyhow::Result<()> {
+        let mut attention = tab("brave", 1);
+        attention.status = braid_model::AgentStatus::NeedsAttention;
+        let mut muted = project("muted", vec![tab("chrome", 2)]);
+        muted.muted_until_ms = 9_999;
+        let projects = vec![muted, project("open", vec![attention])];
+        let decision =
+            decide_jump_alert(&projects).ok_or_else(|| anyhow::anyhow!("alert must be found"))?;
+        assert_eq!(decision.repo, "open");
+        let quiet = vec![project("quiet", vec![tab("brave", 1)])];
+        assert!(decide_jump_alert(&quiet).is_none());
+        Ok(())
+    }
+
+    /// M10 T2: the cycle decision mirrors the M0 selection and cursor
+    /// advance, including the H-022 empty-tab guard.
+    #[test]
+    fn cycle_decision_matches_the_m0_selection() -> anyhow::Result<()> {
+        let projects = vec![project("alpha", vec![tab("brave", 1), tab("chrome", 2)])];
+        let frontmost = Frontmost {
+            owner: "Brave".into(),
+            window_title: "alpha — chat".into(),
+        };
+        let decision = decide_cycle_target(
+            &projects,
+            &frontmost,
+            "zed",
+            &None,
+            &None,
+            0,
+            Some("alpha".into()),
+        )
+        .expect("cycle must pick a tab");
+        assert_eq!(decision.repo, "alpha");
+        assert_eq!(decision.cursor, 1);
+        // Empty tab list never panics (H-022).
+        let empty = vec![project("hollow", Vec::new())];
+        assert!(
+            decide_cycle_target(
+                &empty,
+                &frontmost,
+                "zed",
+                &None,
+                &None,
+                0,
+                Some("hollow".into())
+            )
+            .is_none()
+        );
+        Ok(())
+    }
 }
