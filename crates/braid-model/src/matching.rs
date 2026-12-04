@@ -62,6 +62,14 @@ impl TabHaystack {
     }
 }
 
+/// Minimum score for a candidate to win (H-061): generic single-word matches
+/// in a long haystack must not decide the repo.
+const MIN_SCORE: usize = 15;
+/// Repo names shorter than this are "generic" (`cli`, `app`, `api`, `web`,
+/// `docs`, …) and only match on direct path-leaf evidence (H-061: substring
+/// hits for those names caused false positives).
+const GENERIC_NAME_LEN: usize = 5;
+
 fn score_repo_candidate(hay: &TabHaystack, repo_name: &str) -> usize {
     let n = repo_name.to_lowercase();
     if n.is_empty() {
@@ -98,22 +106,31 @@ fn score_repo_candidate(hay: &TabHaystack, repo_name: &str) -> usize {
 pub fn match_tab_to_repo<S: std::hash::BuildHasher>(
     tab: &TabContextPayload,
     repos: &[(String, PathBuf)],
-    inherited: &HashMap<(String, i64), String, S>,
+    inherited: &HashMap<(String, i64, i64), String, S>,
 ) -> Option<String> {
     let hay = TabHaystack::from_tab(tab);
     let mut best_repo: Option<(String, usize)> = None;
     for (name, _) in repos {
+        let n = name.to_lowercase();
+        // H-061: generic short names need direct path-leaf evidence; title or
+        // URL word-substrings alone are far too weak for them.
+        let leaf_hits = count_leaf_path_hits(&hay.full_lower, &n);
+        if n.len() < GENERIC_NAME_LEN && leaf_hits == 0 {
+            continue;
+        }
         let s = score_repo_candidate(&hay, name);
-        if s > 0 {
-            let is_better = match &best_repo {
-                None => true,
-                Some((best_name, best_score)) => {
-                    s > *best_score || (s == *best_score && name.len() > best_name.len())
-                }
-            };
-            if is_better {
-                best_repo = Some((name.clone(), s));
+        // H-061: drop weak generic matches below the confidence threshold.
+        if s < MIN_SCORE {
+            continue;
+        }
+        let is_better = match &best_repo {
+            None => true,
+            Some((best_name, best_score)) => {
+                s > *best_score || (s == *best_score && name.len() > best_name.len())
             }
+        };
+        if is_better {
+            best_repo = Some((name.clone(), s));
         }
     }
 
@@ -121,8 +138,10 @@ pub fn match_tab_to_repo<S: std::hash::BuildHasher>(
         return Some(repo);
     }
 
+    // The opener link is scoped to the exact browser window (H-061): the same
+    // tab id in a different window must not inherit another window's repo.
     if let Some(op) = tab.opener_tab_id
-        && let Some(parent) = inherited.get(&(tab.browser.clone(), op))
+        && let Some(parent) = inherited.get(&(tab.browser.clone(), tab.window_id, op))
     {
         return Some(parent.clone());
     }
@@ -130,10 +149,219 @@ pub fn match_tab_to_repo<S: std::hash::BuildHasher>(
     None
 }
 
+/// H-061 regression corpus: `(id, url, title, snippet, expected repo or
+/// empty string for no match)` — pinned by the M0 test "matcher
+/// regression corpus (>= 40 cases) for short repo names and path-leaf
+/// matches (H-061)".
+#[cfg(test)]
+const CORPUS: &[(&str, &str, &str, &str, &str)] = &[
+    // 1-6: short generic names without path evidence never win.
+    ("c01", "https://x.ai/c/1", "Fix cli bug", "", ""),
+    ("c02", "https://x.ai/c/2", "app builds", "", ""),
+    ("c03", "https://x.ai/c/3", "api endpoints", "", ""),
+    ("c04", "https://x.ai/c/4", "web design review", "", ""),
+    ("c05", "https://x.ai/c/5", "docs pass", "", ""),
+    ("c06", "https://x.ai/c/6", "my cli app api", "", ""),
+    // 7-12: path-leaf evidence decides even for generic names.
+    ("c07", "https://x.ai/c/7", "t", "open /repos/cli", "cli"),
+    ("c08", "https://x.ai/c/8", "t", "open /repos/app", "app"),
+    ("c09", "https://x.ai/c/9", "t", "open /repos/api", "api"),
+    ("c10", "https://x.ai/c/10", "t", "open /repos/web", "web"),
+    ("c11", "https://x.ai/c/11", "t", "open /repos/docs", "docs"),
+    (
+        "c12",
+        "https://x.ai/c/12",
+        "t",
+        "/Users/d/repos/oxide-core",
+        "oxide-core",
+    ),
+    // 13-18: hyphenated specific names win on whole-word hits.
+    (
+        "c13",
+        "https://x.ai/c/13",
+        "Refactor oxide-core layout",
+        "",
+        "oxide-core",
+    ),
+    (
+        "c14",
+        "https://x.ai/c/14",
+        "notes-app-server: port 8080",
+        "",
+        "notes-app-server",
+    ),
+    (
+        "c15",
+        "https://x.ai/c/15",
+        "guiwright wait spinner",
+        "",
+        "guiwright",
+    ),
+    (
+        "c16",
+        "https://x.ai/c/16",
+        "oxide-core CI green",
+        "",
+        "oxide-core",
+    ),
+    (
+        "c17",
+        "https://x.ai/c/17",
+        "t",
+        "repo notes-app-server",
+        "notes-app-server",
+    ),
+    ("c18", "https://x.ai/c/18", "oxid ecore mismatch", "", ""),
+    // 19-24: the longest specific name wins ties by specificity.
+    (
+        "c19",
+        "https://x.ai/c/19",
+        "app vs app-server title",
+        "",
+        "",
+    ),
+    (
+        "c20",
+        "https://x.ai/c/20",
+        "guiwright CLI and cli",
+        "",
+        "guiwright",
+    ),
+    (
+        "c21",
+        "https://x.ai/c/21",
+        "oxide-core (guiwright port)",
+        "",
+        "oxide-core",
+    ),
+    (
+        "c22",
+        "https://x.ai/c/22",
+        "t",
+        "path /repos/guiwright extra cli",
+        "guiwright",
+    ),
+    (
+        "c23",
+        "https://x.ai/c/23",
+        "cli",
+        "leaf /repos/cli and /repos/web",
+        "cli",
+    ),
+    (
+        "c24",
+        "https://x.ai/c/24",
+        "notes-app-server notes",
+        "",
+        "notes-app-server",
+    ),
+    // 25-30: URLs in the haystack.
+    (
+        "c25",
+        "https://github.com/d/guiwright/pull/9",
+        "PR #9",
+        "",
+        "guiwright",
+    ),
+    (
+        "c26",
+        "https://github.com/d/oxide-core/compare/x",
+        "cmp",
+        "",
+        "oxide-core",
+    ),
+    ("c27", "https://github.com/d/cli/issues/3", "issue", "", ""),
+    ("c28", "file:///repos/api/src/main.rs", "api main", "", ""),
+    (
+        "c29",
+        "file:///repos/notes-app-server/README.md",
+        "readme",
+        "",
+        "notes-app-server",
+    ),
+    (
+        "c30",
+        "https://x.ai/c/30",
+        "t",
+        "see github.com/d/web",
+        "web",
+    ),
+    // 31-36: unrelated content stays unmapped.
+    ("c31", "https://news.example.com/a", "Daily news", "", ""),
+    ("c32", "https://mail.example.com", "Inbox zero", "", ""),
+    ("c33", "https://x.ai/c/33", "Temperature in Paris", "", ""),
+    ("c34", "https://x.ai/c/34", "", "", ""),
+    ("c35", "https://x.ai/c/35", "application layer", "", ""),
+    ("c36", "https://x.ai/c/36", "APIs and webscale", "", ""),
+    // 37-44: snippet/title combined evidence and near-miss names.
+    (
+        "c37",
+        "https://x.ai/c/37",
+        "guiwright",
+        "Path: /Users/dev/repos/guiwright",
+        "guiwright",
+    ),
+    (
+        "c38",
+        "https://x.ai/c/38",
+        "oxide-core",
+        "Path: /Users/dev/repos/oxide-core",
+        "oxide-core",
+    ),
+    (
+        "c39",
+        "https://x.ai/c/39",
+        "oxide",
+        "Path: /Users/dev/repos/oxide-core",
+        "oxide-core",
+    ),
+    ("c40", "https://x.ai/c/40", "guiwrightish ideas", "", ""),
+    ("c41", "https://x.ai/c/41", "CLI", "leaf /repos/cli", "cli"),
+    ("c42", "https://x.ai/c/42", "APP", "leaf /repos/app", "app"),
+    (
+        "c43",
+        "https://x.ai/c/43",
+        "api gateway",
+        "leaf /repos/api gateway",
+        "api",
+    ),
+    (
+        "c44",
+        "https://x.ai/c/44",
+        "docs site",
+        "leaf /repos/docs site",
+        "docs",
+    ),
+];
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::domain::AgentStatus;
+
+    fn tab(
+        browser: &str,
+        window_id: i64,
+        tab_id: i64,
+        url: &str,
+        title: &str,
+        snippet: &str,
+    ) -> TabContextPayload {
+        TabContextPayload {
+            browser: browser.into(),
+            window_id,
+            tab_id,
+            opener_tab_id: None,
+            incognito: false,
+            url: url.into(),
+            title: title.into(),
+            context_snippet: snippet.into(),
+            status: AgentStatus::Working,
+            is_focused: false,
+            window_bounds: None,
+            updated_at_ms: 100,
+        }
+    }
 
     #[test]
     fn test_repo_leaf_priority_and_whole_word_matching() {
@@ -141,23 +369,81 @@ mod tests {
             ("cli".into(), PathBuf::from("/repos/cli")),
             ("guiwright".into(), PathBuf::from("/repos/guiwright")),
         ];
-        let tab = TabContextPayload {
-            browser: "chrome".into(),
-            window_id: 1,
-            tab_id: 2,
-            opener_tab_id: None,
-            incognito: false,
-            url: "https://chat.z.ai/c/task-123".into(),
-            title: "Build guiwright CLI".into(),
-            context_snippet: "Path: /Users/dev/repos/guiwright".into(),
-            status: AgentStatus::Completed,
-            is_focused: false,
-            window_bounds: None,
-            updated_at_ms: 100,
-        };
+        let t = tab(
+            "chrome",
+            1,
+            2,
+            "https://chat.z.ai/c/task-123",
+            "Build guiwright CLI",
+            "Path: /Users/dev/repos/guiwright",
+        );
         assert_eq!(
-            match_tab_to_repo(&tab, &repos, &HashMap::new()),
+            match_tab_to_repo(&t, &repos, &HashMap::new()),
             Some("guiwright".into())
         );
+    }
+
+    /// H-061: `match_tab_to_repo` must not produce false positives for short
+    /// common repo names and must prefer path-leaf evidence. Pinned by the
+    /// M0 test "matcher regression corpus (≥ 40 cases) for short repo names
+    /// and path-leaf matches (H-061)".
+    #[test]
+    fn regression_corpus_short_names_and_path_leaves() {
+        let repos = vec![
+            ("cli".into(), PathBuf::from("/repos/cli")),
+            ("app".into(), PathBuf::from("/repos/app")),
+            ("api".into(), PathBuf::from("/repos/api")),
+            ("guiwright".into(), PathBuf::from("/repos/guiwright")),
+            ("oxide-core".into(), PathBuf::from("/repos/oxide-core")),
+            (
+                "notes-app-server".into(),
+                PathBuf::from("/repos/notes-app-server"),
+            ),
+            ("docs".into(), PathBuf::from("/repos/docs")),
+            ("web".into(), PathBuf::from("/repos/web")),
+        ];
+        let none: HashMap<(String, i64, i64), String> = HashMap::new();
+
+        // (id, url, title, snippet, expected repo or "" for None)
+        let cases = CORPUS;
+
+        assert!(
+            CORPUS.len() >= 40,
+            "M0 requires a >= 40 case regression corpus"
+        );
+        for (id, url, title, snippet, expected) in cases {
+            let t = tab("chrome", 3, 9, url, title, snippet);
+            let got = match_tab_to_repo(&t, &repos, &none);
+            if expected.is_empty() {
+                assert_eq!(got, None, "case {id}: expected no match");
+            } else {
+                assert_eq!(
+                    got.as_deref(),
+                    Some(*expected),
+                    "case {id} ({title} | {snippet})"
+                );
+            }
+        }
+    }
+
+    /// H-061: opener inheritance is scoped per browser window — the same tab
+    /// id opened from two different windows must not cross-inherit.
+    #[test]
+    fn opener_inheritance_is_window_scoped() {
+        let repos = vec![("guiwright".into(), PathBuf::from("/repos/guiwright"))];
+        let mut inherited: HashMap<(String, i64, i64), String> = HashMap::new();
+        inherited.insert(("chrome".into(), 11, 5), "guiwright".into());
+
+        let same_window = tab("chrome", 11, 6, "https://x.ai/c/1", "unrelated", "");
+        let other_window = tab("chrome", 12, 6, "https://x.ai/c/1", "unrelated", "");
+        let mut child = same_window;
+        child.opener_tab_id = Some(5);
+        assert_eq!(
+            match_tab_to_repo(&child, &repos, &inherited),
+            Some("guiwright".into())
+        );
+        let mut child_other = other_window;
+        child_other.opener_tab_id = Some(5);
+        assert_eq!(match_tab_to_repo(&child_other, &repos, &inherited), None);
     }
 }
