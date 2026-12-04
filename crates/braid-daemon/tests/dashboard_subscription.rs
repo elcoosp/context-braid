@@ -14,15 +14,14 @@
 //! REQ-030/REQ-036/REQ-037/REQ-038 from `docs/protocol/v2.md` §10 are the
 //! protocol-level oracle for the subscription lifecycle.
 
-use braid_daemon::{DaemonState, subscription};
+use braid_daemon::{Daemon, subscription};
 use braid_model::{AgentStatus, BraidConfig, ProjectWorkspace, TabContextPayload};
 use braid_platform::FakePlatform;
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
-use tokio::sync::{RwLock, broadcast};
+use tokio::sync::broadcast;
 
 fn temp_dir(tag: &str) -> anyhow::Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!("braid-m8-sub-{tag}-{}", std::process::id()));
@@ -34,28 +33,26 @@ fn temp_dir(tag: &str) -> anyhow::Result<PathBuf> {
 /// Repo name the fixtures match against (the scanner needs a real `.git`).
 const REPO: &str = "alpharepo";
 
-fn state_with(tag: &str) -> anyhow::Result<(Arc<RwLock<DaemonState>>, PathBuf)> {
+async fn state_with(tag: &str) -> anyhow::Result<(braid_daemon::RegistryHandle, PathBuf)> {
     let dir = temp_dir(tag)?;
     let (tx, _) = broadcast::channel(16);
     let mut cfg = BraidConfig::default();
     cfg.repos.root_dir = dir.to_string_lossy().into_owned();
     Ok((
-        Arc::new(RwLock::new(DaemonState::new(
-            cfg,
-            tx,
-            FakePlatform::new().handles(),
-        ))),
+        Daemon::start(cfg, tx, FakePlatform::new().handles())
+            .await?
+            .registry,
         dir,
     ))
 }
 
-fn spawn_server(tag: &str, state: Arc<RwLock<DaemonState>>) -> anyhow::Result<PathBuf> {
+fn spawn_server(tag: &str, registry: braid_daemon::RegistryHandle) -> anyhow::Result<PathBuf> {
     // Distinct namespace from the state fixture dir: spawning the server
     // must not wipe the repositories root the test just created.
     let sock = temp_dir(&format!("{tag}-sock"))?.join("braid.sock");
     let listener = UnixListener::bind(&sock)?;
     tokio::spawn(async move {
-        let _ = braid_daemon::server::serve(listener, state).await;
+        let _ = braid_daemon::server::serve(listener, registry).await;
     });
     Ok(sock)
 }
@@ -83,11 +80,15 @@ async fn read_json(reader: &mut BufReader<UnixStream>) -> anyhow::Result<Value> 
 }
 
 async fn handshake(reader: &mut BufReader<UnixStream>) -> anyhow::Result<()> {
+    // M9 T3: `dashboard.subscribe` needs the Subscribe capability, which the
+    // extension role no longer holds ("extension: tab.sync, tab.focus.ack");
+    // these M8 mechanics tests use the full `raycast` role.
+
     send_json(
         reader,
         &json!({
             "v": 2, "id": "h", "kind": "request", "method": "session.open",
-            "params": {"role": "extension", "accept": ["v2"]}
+            "params": {"role": "raycast", "accept": ["v2"]}
         }),
     )
     .await?;
@@ -121,7 +122,7 @@ fn tab(browser: &str, window: i64, tab_id: i64, title: &str) -> TabContextPayloa
 /// subscription id plus the inline snapshot.
 #[tokio::test]
 async fn subscribe_with_snapshot_returns_id_and_projects() -> anyhow::Result<()> {
-    let (state, _dir) = state_with("snap")?;
+    let (state, _dir) = state_with("snap").await?;
     let sock = spawn_server("snap", state)?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
@@ -153,8 +154,8 @@ async fn subscribe_with_snapshot_returns_id_and_projects() -> anyhow::Result<()>
 /// unsubscribe calls succeed (idempotent).
 #[tokio::test]
 async fn unsubscribe_is_idempotent_and_stops_events() -> anyhow::Result<()> {
-    let (state, _dir) = state_with("unsub")?;
-    let sock = spawn_server("unsub", Arc::clone(&state))?;
+    let (state, _dir) = state_with("unsub").await?;
+    let sock = spawn_server("unsub", state.clone())?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
 
@@ -219,10 +220,10 @@ async fn unsubscribe_is_idempotent_and_stops_events() -> anyhow::Result<()> {
 /// (INV-04 signature dedup).
 #[tokio::test]
 async fn deltas_carry_seq_and_project_keyed_patches() -> anyhow::Result<()> {
-    let (state, repo_root) = state_with("seq")?;
+    let (state, repo_root) = state_with("seq").await?;
     // A real discovered repository so the dashboard can change.
     std::fs::create_dir_all(repo_root.join(REPO).join(".git"))?;
-    let sock = spawn_server("seq", Arc::clone(&state))?;
+    let sock = spawn_server("seq", state.clone())?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
 
@@ -312,9 +313,9 @@ async fn deltas_carry_seq_and_project_keyed_patches() -> anyhow::Result<()> {
 /// M8 T1: bursts inside the coalescing window collapse into one event.
 #[tokio::test]
 async fn rapid_mutations_coalesce_into_few_events() -> anyhow::Result<()> {
-    let (state, repo_root) = state_with("coalesce")?;
+    let (state, repo_root) = state_with("coalesce").await?;
     std::fs::create_dir_all(repo_root.join(REPO).join(".git"))?;
-    let sock = spawn_server("coalesce", Arc::clone(&state))?;
+    let sock = spawn_server("coalesce", state.clone())?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
 
