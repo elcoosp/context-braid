@@ -14,8 +14,13 @@
     "zod": "^4.1.13"
   },
   "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/react": "^19.3.3",
+    "react": "^19.3.1",
     "typescript": "^5.9.3",
-    "vitest": "^5.1.2",
-    "@types/node": "^22.20.5"
+    "vitest": "^5.1.2"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0"
   }
 }
