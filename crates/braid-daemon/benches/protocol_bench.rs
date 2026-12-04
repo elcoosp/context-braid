@@ -4,17 +4,16 @@
 //! and `session.ping` (minimal envelope handling). Runs with
 //! `cargo test -p braid-daemon --benches`.
 
-use braid_daemon::{DaemonState, SessionConfig, server::serve_with_session_config};
+use braid_daemon::{Daemon, SessionConfig, server::serve_with_session_config};
 use braid_model::{AgentStatus, BraidConfig, TabContextPayload};
 use braid_platform::FakePlatform;
 use std::hint::black_box;
 use std::path::PathBuf;
-use std::sync::Arc;
 use std::time::Instant;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{UnixListener, UnixStream};
-use tokio::sync::{RwLock, broadcast};
+use tokio::sync::broadcast;
 
 fn temp_socket(tag: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("braid-m7-bench-{tag}-{}", std::process::id()));
@@ -72,18 +71,20 @@ async fn main() {
     let mut cfg = BraidConfig::default();
     cfg.repos.root_dir = std::env::temp_dir().to_string_lossy().into_owned();
     let (push_tx, _) = broadcast::channel(64);
-    let state = Arc::new(RwLock::new(DaemonState::new(
-        cfg,
-        push_tx,
-        FakePlatform::new().handles(),
-    )));
+    let daemon = match Daemon::start(cfg, push_tx, FakePlatform::new().handles()).await {
+        Ok(daemon) => daemon,
+        Err(err) => {
+            eprintln!("bench: could not start the daemon: {err}");
+            return;
+        }
+    };
     let Ok(listener) = UnixListener::bind(&sock) else {
         eprintln!("bench: could not bind the socket; skipping");
         return;
     };
     tokio::spawn(serve_with_session_config(
         listener,
-        state,
+        daemon.registry.clone(),
         SessionConfig::default(),
     ));
 
@@ -131,6 +132,44 @@ async fn main() {
             rounds
         );
     }
+
+    // M9 T3: the authorization gate on the hot path — a scope-denied call
+    // still round-trips handshake → matrix check → error envelope, so the
+    // denial path cost is measurable.
+    let Ok(ext_stream) = UnixStream::connect(&sock).await else {
+        eprintln!("bench: could not open the extension connection; skipping");
+        return;
+    };
+    let (ext_reader, mut ext_writer) = ext_stream.into_split();
+    let mut ext_lines = BufReader::new(ext_reader);
+    let mut ext_id = 0u64;
+    let _caps = request(
+        &mut ext_writer,
+        &mut ext_lines,
+        &mut ext_id,
+        "session.open",
+        &serde_json::json!({"role": "extension", "accept": ["v2"]}),
+    )
+    .await;
+    let started = Instant::now();
+    for _ in 0..rounds {
+        let reply = request(
+            &mut ext_writer,
+            &mut ext_lines,
+            &mut ext_id,
+            "repo.open",
+            &serde_json::json!({"repo_path": "/tmp", "target": "editor"}),
+        )
+        .await;
+        black_box(reply.len());
+    }
+    let per_call = started.elapsed() / rounds;
+    println!(
+        "{:<14} {:>8.3} ms/round-trip ({} rounds, E2003 denied)",
+        "scope.denied",
+        per_call.as_secs_f64() * 1_000.0,
+        rounds
+    );
 
     // Cleanup so repeated bench runs do not accumulate temp dirs.
     let _ = std::fs::remove_file(&sock);
