@@ -36,7 +36,7 @@ fn main() {
         })
         .collect();
     let tabs: Vec<TabContextPayload> = (0..200).map(synthetic_tab).collect();
-    let inherited: HashMap<(String, i64), String> = HashMap::new();
+    let inherited: HashMap<(String, i64, i64), String> = HashMap::new();
 
     let rounds = 40;
     let started = Instant::now();
