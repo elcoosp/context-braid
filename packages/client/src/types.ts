@@ -26,6 +26,8 @@ export interface Envelope {
   result?: unknown;
   /** Error object for failed responses (REQ-007). */
   error?: ProtocolError;
+  /** Event payload (`docs/protocol/v2.md` §6/§7); responses use `result`. */
+  data?: unknown;
   /** Event timestamp, epoch ms (REQ-009). */
   ts?: number;
 }
@@ -53,6 +55,10 @@ export interface SessionCapabilities {
   max_frame: number;
   events: string[];
   features: string[];
+  /** Daemon crate version serving the session (M7 T3). */
+  daemon_version: string;
+  /** Server wall-clock epoch ms at handshake time (M7 T3). */
+  server_time_ms: number;
 }
 
 export interface SessionPingResult {
@@ -98,6 +104,32 @@ export interface DashboardSubscribeParams {
 export interface DashboardSubscribeResult {
   subscription_id: string;
   snapshot?: DashboardPayload;
+}
+
+export interface DashboardUnsubscribeParams {
+  subscription_id: string;
+}
+
+/** Patch operation of a `dashboard.updated` delta (M8 T1). */
+export type DashboardPatchOp = "upsert" | "remove";
+
+/** One keyed patch: identified by `repo_name`, carrying the project state for upserts (M8 T1). */
+export interface DashboardPatch {
+  op: DashboardPatchOp;
+  repo_name: string;
+  project?: ProjectWorkspace;
+}
+
+/**
+ * `dashboard.updated` event payload (M8 T1): per-subscription monotonic
+ * `seq`, keyed patches — or a full snapshot flagged `recovery` after a lag
+ * (REQ-032 / M8 A2).
+ */
+export interface DashboardUpdatedEvent {
+  seq: number;
+  recovery: boolean;
+  full?: DashboardPayload;
+  patches: DashboardPatch[];
 }
 
 export interface RepoOpenParams {
