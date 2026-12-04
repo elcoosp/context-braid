@@ -30,6 +30,10 @@ fn default_ignore() -> Vec<String> {
 pub struct DaemonConfig {
     #[serde(default = "default_socket_path")]
     pub socket_path: String,
+    /// REQ-039 (`docs/protocol/v2.md` §8): the v1 compatibility shim can be
+    /// disabled for soak testing; legacy clients then get an explicit error.
+    #[serde(default = "default_true")]
+    pub protocol_v1_shim: bool,
 }
 
 fn default_socket_path() -> String {
@@ -37,6 +41,10 @@ fn default_socket_path() -> String {
         .join("braid.sock")
         .to_string_lossy()
         .into_owned()
+}
+
+fn default_true() -> bool {
+    true
 }
 
 /// Private per-user run directory (H-003 / INV-10): 0700 on creation, holding
@@ -125,6 +133,7 @@ impl Default for BraidConfig {
             },
             daemon: DaemonConfig {
                 socket_path: default_socket_path(),
+                protocol_v1_shim: true,
             },
             editor: EditorConfig::default(),
             auto_download_zip: false,
