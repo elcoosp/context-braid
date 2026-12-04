@@ -10,13 +10,12 @@
 //! `DaemonState::with_config_path`) so they never touch the user's real
 //! configuration.
 
-use braid_daemon::dispatch_ipc_message;
+use braid_daemon::{Daemon, dispatch_ipc_message};
 use braid_model::BraidConfig;
 use braid_platform::FakePlatform;
 use std::fs;
 use std::path::PathBuf;
-use std::sync::Arc;
-use tokio::sync::{RwLock, broadcast};
+use tokio::sync::broadcast;
 
 fn temp_config_dir(tag: &str) -> anyhow::Result<PathBuf> {
     let dir = std::env::temp_dir().join(format!("braid-m0-{tag}-{}", std::process::id()));
@@ -24,14 +23,17 @@ fn temp_config_dir(tag: &str) -> anyhow::Result<PathBuf> {
     Ok(dir)
 }
 
-fn state_with_config_path(path: PathBuf) -> Arc<RwLock<braid_daemon::DaemonState>> {
+/// M10: the daemon bundle pins the config path; tests hold the registry
+/// handle instead of a shared state lock.
+async fn daemon_with_config_path(path: PathBuf) -> anyhow::Result<Daemon> {
     let (push_tx, _) = broadcast::channel(8);
-    Arc::new(RwLock::new(braid_daemon::DaemonState::with_config_path(
+    Daemon::with_config_path(
         BraidConfig::default(),
         push_tx,
         FakePlatform::new().handles(),
         Some(path),
-    )))
+    )
+    .await
 }
 
 /// H-016: `notify_when_focused` must be persisted even when no other field
@@ -40,7 +42,7 @@ fn state_with_config_path(path: PathBuf) -> Arc<RwLock<braid_daemon::DaemonState
 async fn notify_when_focused_update_is_persisted_and_reloaded() -> anyhow::Result<()> {
     let dir = temp_config_dir("h016")?;
     let cfg_path = dir.join("config.toml");
-    let state = state_with_config_path(cfg_path.clone());
+    let daemon = daemon_with_config_path(cfg_path.clone()).await?;
 
     dispatch_ipc_message(
         braid_proto::IpcMessage::UpdateConfig {
@@ -48,7 +50,7 @@ async fn notify_when_focused_update_is_persisted_and_reloaded() -> anyhow::Resul
             favorite_editor: None,
             notify_when_focused: Some(true),
         },
-        &state,
+        &daemon.registry,
     )
     .await
     .map_err(|e| anyhow::anyhow!("update_config must succeed: {e:#}"))?;
@@ -65,7 +67,6 @@ async fn notify_when_focused_update_is_persisted_and_reloaded() -> anyhow::Resul
     let raw = fs::read_to_string(&cfg_path)?;
     let parsed: Result<BraidConfig, toml::de::Error> = toml::from_str(&raw);
     assert!(parsed.is_ok(), "saved config must re-parse as TOML");
-    drop(state);
     fs::remove_dir_all(&dir).ok();
     Ok(())
 }
