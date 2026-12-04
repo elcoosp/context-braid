@@ -26,6 +26,7 @@ export const envelopeSchema = z.object({
   params: z.unknown().optional(),
   result: z.unknown().optional(),
   error: protocolErrorSchema.optional(),
+  data: z.unknown().optional(),
   ts: z.number().int().min(0).optional(),
 });
 
@@ -41,6 +42,8 @@ export const sessionCapabilitiesSchema = z.object({
   max_frame: z.number().int().min(0),
   events: z.array(z.string()),
   features: z.array(z.string()),
+  daemon_version: z.string(),
+  server_time_ms: z.number().int().min(0),
 });
 
 export const sessionPingResultSchema = z.object({
@@ -164,6 +167,33 @@ export const configSetResultSchema = z.object({
   changed: z.array(z.string()),
 });
 
+export const dashboardUnsubscribeParamsSchema = z.object({
+  subscription_id: z.string(),
+});
+
+export const dashboardPatchOpSchema = z.enum(["upsert", "remove"]);
+
+export const dashboardPatchSchema = z.object({
+  op: dashboardPatchOpSchema,
+  repo_name: z.string(),
+  project: projectWorkspaceSchema.optional(),
+});
+
+export const dashboardUpdatedEventSchema = z.object({
+  seq: z.number().int().min(0),
+  // `serde(default)` fields: optional on the wire, defaulted when parsed.
+  recovery: z.boolean().default(false),
+  full: dashboardPayloadSchema.optional(),
+  patches: z.array(dashboardPatchSchema).default([]),
+});
+
+export const configGetResultSchema = z.object({
+  auto_download_zip: z.boolean(),
+  favorite_editor: z.string(),
+  notify_when_focused: z.boolean(),
+  min_working_ms: z.number().int().min(0),
+});
+
 /**
  * Registry keyed exactly like the JSON-schema `types` map, so the drift test
  * can compare property names and required-ness 1:1 with the schemars output.
@@ -190,4 +220,9 @@ export const VALIDATORS = {
   RepoSetRootParams: repoSetRootParamsSchema,
   ConfigSetParams: configSetParamsSchema,
   ConfigSetResult: configSetResultSchema,
+  ConfigGetResult: configGetResultSchema,
+  DashboardUnsubscribeParams: dashboardUnsubscribeParamsSchema,
+  DashboardPatchOp: dashboardPatchOpSchema,
+  DashboardPatch: dashboardPatchSchema,
+  DashboardUpdatedEvent: dashboardUpdatedEventSchema,
 } as const;
