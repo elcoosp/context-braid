@@ -63,6 +63,11 @@ pub fn process_cycle_project(st: &mut DaemonState, repo_name: Option<String>) ->
             st.cycle_cursor = 0;
         }
         let len = p.tabs.len();
+        // H-022: guard the modulo/latently-divide-by-zero path explicitly —
+        // an empty tab list must never panic, even if upstream filters change.
+        if len == 0 {
+            return Ok(());
+        }
         let mut idx = st.cycle_cursor % len;
         let candidate = &p.tabs[idx];
         let candidate_is_editor = matches!(
@@ -152,17 +157,24 @@ pub fn handle_jump_next_alert(st: &mut DaemonState) -> Result<()> {
 ///
 /// # Errors
 ///
-/// Returns an error when the configuration cannot be saved.
+/// Returns an error when the configuration cannot be saved or when
+/// `favorite_editor` is not a supported editor id (M0 H-025: coded error
+/// instead of a silent fallback to Zed).
 pub fn handle_update_config(
     st: &mut DaemonState,
     auto_download_zip: Option<bool>,
     favorite_editor: Option<String>,
     notify_when_focused: Option<bool>,
 ) -> Result<()> {
-    if let Some(nf) = notify_when_focused {
-        st.config.notifications.notify_when_focused = nf;
-    }
     let mut changed = false;
+    // H-016: every accepted field marks the config changed so the setting is
+    // persisted even when no other field changes in the same call.
+    if let Some(nf) = notify_when_focused
+        && st.config.notifications.notify_when_focused != nf
+    {
+        st.config.notifications.notify_when_focused = nf;
+        changed = true;
+    }
     if let Some(auto_dl) = auto_download_zip
         && st.config.auto_download_zip != auto_dl
     {
@@ -173,31 +185,64 @@ pub fn handle_update_config(
             let _ = st.push_tx.send(json);
         }
     }
-    if let Some(editor) = favorite_editor
-        && !editor.trim().is_empty()
-        && st.config.editor.favorite != editor
-    {
-        st.config.editor.favorite = editor;
-        changed = true;
+    if let Some(editor) = favorite_editor {
+        let trimmed = editor.trim().to_string();
+        if trimmed.is_empty() {
+            return Err(anyhow::anyhow!("E3003: favorite_editor must not be empty"));
+        }
+        if !braid_platform::editor::is_known_editor(&trimmed) {
+            return Err(anyhow::anyhow!(
+                "E3003: unknown favorite_editor '{trimmed}' (supported: zed, cursor, vscode, windsurf, neovim)"
+            ));
+        }
+        if st.config.editor.favorite != trimmed {
+            st.config.editor.favorite = trimmed;
+            changed = true;
+        }
     }
     if changed {
-        st.config.save()?;
+        st.save_config()?;
     }
     Ok(())
 }
 
+/// Applies an IPC `set_repos_root` payload (M0 H-054): points the daemon at
+/// a new repositories root and persists it.
+///
+/// # Errors
+///
+/// Returns a coded error when the root is empty or cannot be saved.
+pub fn handle_set_repos_root(st: &mut DaemonState, root_dir: &str) -> Result<()> {
+    let trimmed = root_dir.trim().to_string();
+    if trimmed.is_empty() {
+        return Err(anyhow::anyhow!("E3002: root_dir must not be empty"));
+    }
+    let expanded = trimmed.strip_prefix("~/").map_or_else(
+        || std::path::PathBuf::from(&trimmed),
+        |rest| {
+            dirs::home_dir()
+                .unwrap_or_else(|| std::path::PathBuf::from("."))
+                .join(rest)
+        },
+    );
+    st.config.repos.root_dir = trimmed;
+    st.save_config()?;
+    tracing::info!(root = %expanded.display(), "repos root updated via set_repos_root");
+    Ok(())
+}
+
 /// Toggles (or re-arms) the 30-minute mute window for `repo_name`.
-pub fn handle_toggle_repo_mute(st: &mut DaemonState, repo_name: String, duration_ms: u64) {
+pub fn handle_toggle_repo_mute(st: &mut DaemonState, repo_name: &str, duration_ms: u64) {
     let now = st.platform.clock.now_millis();
     if st
         .muted_until_ms
-        .get(&repo_name)
+        .get(repo_name)
         .copied()
         .is_some_and(|until| until > now)
     {
-        st.muted_until_ms.remove(&repo_name);
+        st.muted_until_ms.remove(repo_name);
     } else {
         st.muted_until_ms
-            .insert(repo_name, now.saturating_add(duration_ms));
+            .insert(repo_name.to_string(), now.saturating_add(duration_ms));
     }
 }
