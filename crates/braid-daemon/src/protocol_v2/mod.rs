@@ -16,9 +16,10 @@ pub use decode::{DecodedRequest, decode_request};
 pub use shim::{is_known_v1_type, looks_like_v1, map_v1_to_v2, map_v2_reply_to_v1};
 pub(crate) use shim::{push_payload_to_event, warn_push_lag};
 
-use crate::actors::daemon::{RegistryHandle, dashboard_offlock};
+use crate::actors::daemon::RegistryHandle;
 use crate::codec::MAX_LINE_BYTES;
 use crate::dispatch::dispatch_ipc_message;
+use crate::snapshot::dashboard_offlock;
 use anyhow::Result;
 use braid_proto::v2::{
     ClientRole, ConfigGetResult, DashboardPayload, DashboardSubscribeParams,
