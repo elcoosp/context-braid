@@ -1,0 +1,178 @@
+//! The `cfg(target_os = "macos")` implementations of the capability traits,
+//! delegating to the free functions in [`crate::macos`].
+
+use crate::macos::{appkit, ax, cg, notify, workspace};
+use crate::notify::{AlertKind, NotificationPayload};
+use crate::occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
+use crate::traits::{
+    AppActivator, AxProbe, Clock, PlatformHandles, ProcessTable, SoundPlayer, WindowSystem,
+};
+use anyhow::Result;
+use braid_model::WindowBounds;
+use std::path::Path;
+use std::time::{SystemTime, UNIX_EPOCH};
+
+/// System clock backed by `SystemTime`.
+pub struct MacClock;
+
+impl Clock for MacClock {
+    fn now_millis(&self) -> u64 {
+        u64::try_from(
+            SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .unwrap_or_default()
+                .as_millis(),
+        )
+        .unwrap_or(u64::MAX)
+    }
+}
+
+/// Plays the appKit alert sound via `afplay` (Glass for deliverables, Funk
+/// otherwise), detached.
+pub struct MacSoundPlayer;
+
+impl SoundPlayer for MacSoundPlayer {
+    fn play_alert_sound(&self, kind: AlertKind) {
+        let sound_file = match kind {
+            AlertKind::ZipReady | AlertKind::DropInboxZip => "/System/Library/Sounds/Glass.aiff",
+            AlertKind::NeedsAttention | AlertKind::TurnComplete => {
+                "/System/Library/Sounds/Funk.aiff"
+            }
+        };
+        if Path::new(sound_file).exists() {
+            let mut cmd = std::process::Command::new("afplay");
+            cmd.arg(sound_file);
+            appkit::spawn_and_reap(cmd);
+        }
+    }
+}
+
+/// UNUserNotificationCenter-backed notifier: helper socket first, then the
+/// `ContextBraid.app` fallback; the sound rides along via [`MacSoundPlayer`].
+pub struct MacNotifier {
+    sound: MacSoundPlayer,
+}
+
+impl crate::traits::Notifier for MacNotifier {
+    fn notify(&self, payload: &NotificationPayload) {
+        self.sound.play_alert_sound(payload.kind);
+        notify::deliver_agent_alert(payload);
+    }
+}
+
+/// AX probing against the ApplicationServices framework.
+pub struct MacAxProbe;
+
+impl AxProbe for MacAxProbe {
+    fn focused_window_title(&self, pid: i32) -> Option<String> {
+        ax::ax_focused_window_title(pid)
+    }
+
+    fn all_window_titles(&self, pid: i32) -> Vec<String> {
+        ax::ax_all_window_titles(pid)
+    }
+
+    fn accessibility_granted(&self) -> bool {
+        ax::accessibility_granted()
+    }
+}
+
+/// Bundle-id process lookup over NSRunningApplication.
+pub struct MacProcessTable;
+
+impl ProcessTable for MacProcessTable {
+    fn running_pids_for_bundle(&self, bundle_id: &str) -> Vec<i32> {
+        appkit::running_pids_for_bundle(bundle_id)
+    }
+
+    fn find_running_app_pid(&self, bundle_id: &str) -> Option<i32> {
+        appkit::find_running_app_pid(bundle_id)
+    }
+}
+
+/// CoreGraphics + AX window enumeration with the shared occlusion math.
+pub struct MacWindowSystem;
+
+impl WindowSystem for MacWindowSystem {
+    fn capture_onscreen_window_stack(&self) -> Vec<ScreenWindowRect> {
+        cg::capture_onscreen_window_stack()
+    }
+
+    fn is_window_unobstructed_on_screen(
+        &self,
+        browser: &str,
+        bounds: Option<WindowBounds>,
+    ) -> bool {
+        let stack = self.capture_onscreen_window_stack();
+        is_window_unobstructed_on_screen(&stack, browser, bounds)
+    }
+
+    fn frontmost_app_and_window(&self) -> (String, String) {
+        cg::frontmost_app_and_window()
+    }
+
+    fn list_editor_windows(&self, repos_root: &Path, favorite: &str) -> Vec<std::path::PathBuf> {
+        workspace::list_editor_windows(repos_root, favorite)
+    }
+}
+
+/// Activation and opening via LaunchServices (`open`) and AX raising.
+pub struct MacAppActivator;
+
+impl AppActivator for MacAppActivator {
+    fn activate_browser_app(&self, browser: &str) {
+        workspace::activate_browser_app(browser);
+    }
+
+    fn focus_specific_editor_window(&self, favorite: &str, repo_name: &str) {
+        workspace::focus_specific_editor_window(favorite, repo_name);
+    }
+
+    fn open_in_favorite_editor(&self, favorite: &str, repo_path: &Path) -> Result<()> {
+        workspace::open_in_favorite_editor(favorite, repo_path)
+    }
+
+    fn open_in_terminal(&self, repo_path: &str) {
+        workspace::open_in_terminal(repo_path);
+    }
+
+    fn open_url_background(&self, url: &str) {
+        let mut cmd = std::process::Command::new("open");
+        cmd.arg("-g").arg(url);
+        appkit::spawn_and_reap(cmd);
+    }
+}
+
+/// Assembles the macOS [`PlatformHandles`] bundle.
+#[must_use]
+pub fn macos_platform() -> PlatformHandles {
+    PlatformHandles {
+        windows: std::sync::Arc::new(MacWindowSystem),
+        activator: std::sync::Arc::new(MacAppActivator),
+        ax: std::sync::Arc::new(MacAxProbe),
+        notifier: std::sync::Arc::new(MacNotifier {
+            sound: MacSoundPlayer,
+        }),
+        sound: std::sync::Arc::new(MacSoundPlayer),
+        processes: std::sync::Arc::new(MacProcessTable),
+        clock: std::sync::Arc::new(MacClock),
+        fs_watcher: std::sync::Arc::new(MacFsWatcher),
+    }
+}
+
+/// FSEvents-backed watcher arrives with the watching git engine (M67); until
+/// then the macOS watcher reports the missing capability instead of silently
+/// doing nothing.
+pub struct MacFsWatcher;
+
+impl crate::traits::FsWatcher for MacFsWatcher {
+    fn watch(&self, _path: &Path) -> Result<crate::traits::WatcherHandle> {
+        Err(anyhow::anyhow!(
+            "filesystem watching is not wired on macOS yet (lands with docs/milestones/M67.md)"
+        ))
+    }
+
+    fn take_events(&self, _handle: &crate::traits::WatcherHandle) -> Vec<crate::traits::FsEvent> {
+        Vec::new()
+    }
+}
