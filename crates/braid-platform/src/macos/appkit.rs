@@ -1,7 +1,9 @@
 //! NSRunningApplication helpers over the raw ObjC runtime: bundle-id
 //! activation and PID enumeration/lookup.
 
+use anyhow::Result;
 use std::ffi::{CString, c_void};
+use std::path::Path;
 
 type MsgStr = unsafe extern "C" fn(*const c_void, *const c_void, *const i8) -> *const c_void;
 type MsgArr = unsafe extern "C" fn(*const c_void, *const c_void, *const c_void) -> *const c_void;
@@ -19,6 +21,51 @@ unsafe extern "C" {
 
 /// Activates the first running application matching `bundle_id` (with
 /// `NSApplicationActivateIgnoringOtherApps`).
+pub(crate) use super::spawn_and_reap;
+
+/// Opens `repo_path` in the favorite editor: probe the editor CLI on `PATH`
+/// first (M0 H-042), passing the path after `--` so option-injection is
+/// impossible (H-006); fall back to `open -a <app> -- <path>`.
+///
+/// # Errors
+///
+/// Returns an error when neither the CLI binary nor `open` could launch.
+pub fn open_in_favorite_editor(favorite: &str, repo_path: impl AsRef<Path>) -> Result<()> {
+    use crate::editor::resolve_editor_spec;
+    let spec = resolve_editor_spec(favorite);
+    let path = repo_path.as_ref();
+    let cli_probe = match spec.id {
+        "zed" => ["zed"],
+        "cursor" => ["cursor"],
+        "vscode" => ["code"],
+        "windsurf" => ["windsurf"],
+        "neovim" => ["nvim"],
+        _ => ["zed"],
+    };
+    for cli in cli_probe {
+        let mut cmd = std::process::Command::new(cli);
+        cmd.arg("--").arg(path);
+        if cmd.status().is_ok_and(|st| st.success()) {
+            return Ok(());
+        }
+    }
+    let mut cmd = std::process::Command::new("open");
+    cmd.args(["-a", spec.cli_app, "--", &path.to_string_lossy()]);
+    if cmd.status().is_ok_and(|st| st.success()) {
+        return Ok(());
+    }
+    Err(anyhow::anyhow!(
+        "could not open {path:?} in {} (no CLI or app response)",
+        spec.label
+    ))
+}
+
+/// Activates the first running application matching `bundle_id`.
+///
+/// M0 H-039: `open -b` is the primary activation path (`open` resolves the
+/// running app and raises it reliably on current macOS, where the deprecated
+/// `NSApplicationActivateIgnoringOtherApps` option is ignored); the typed
+/// objc2 activation remains as fallback.
 pub fn activate_bundle_id(bundle_id: &str) -> bool {
     let cls_ns_running = unsafe { objc_getClass(c"NSRunningApplication".as_ptr()) };
     let cls_ns_str = unsafe { objc_getClass(c"NSString".as_ptr()) };
