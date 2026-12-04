@@ -448,3 +448,13 @@ msgstr "工作区"
 #: src/index.tsx:264
 msgid "ZIP Ready"
 msgstr "ZIP 已就绪"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:16
+msgid "oW3vRk"
+msgstr "已打开 ContextBraid 日志"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:22
+msgid "pX9nQs"
+msgstr "无法打开日志"
