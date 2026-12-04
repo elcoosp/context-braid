@@ -1,0 +1,101 @@
+# M0 H-067: pull-request and main CI — the gate the roadmap demanded.
+#
+# Jobs (all required):
+#   rust: fmt --check, clippy `-D warnings -W pedantic`, tests with
+#         `--all-features` on Linux (the platform-independent subset; macOS
+#         specifics are covered by the release runner), benches compile+run.
+#   js:   pnpm install, extension typecheck + unit tests, raycast vitest,
+#         `check:sync` (locale/version parity) and both package builds.
+#
+# Every action is SHA-pinned (M0 H-067/H-070) to its verified release commit.
+
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rust:
+    name: rust (fmt, clippy, test, bench)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11
+        with:
+          toolchain: stable
+          components: clippy, rustfmt
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@f13886b937689c021905a6b90929199931d60db1 # v2.8.1
+      - name: rustfmt
+        run: cargo fmt --all -- --check
+      - name: clippy (pedantic, warnings denied)
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings -W pedantic
+      - name: lint-suppression audit
+        run: |
+          found=$(grep -rnE '#!?\[(allow|expect)\(|cfg_attr\([^)]*_allow\(' src/ crates/ tests/ benches/ examples/ build.rs 2>/dev/null || true)
+          if [ -n "$found" ]; then
+            echo "::error::lint suppression attributes found outside [lints.clippy]:"
+            echo "$found"
+            exit 1
+          fi
+      - name: schema-first codegen drift check (M6 A1)
+        run: cargo run -p xtask -- codegen --check
+      - name: tests (--all-features)
+        run: cargo test --workspace --all-features
+      - name: benches
+        run: cargo test --workspace --benches
+
+  js:
+    name: js (typecheck, unit tests, sync, builds)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 9
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile=false
+      - name: Extension typecheck + unit tests
+        run: |
+          pnpm --filter @context-braid/extension typecheck
+          pnpm --filter @context-braid/extension test:unit
+      - name: Raycast vitest (pure helpers)
+        run: pnpm --filter context-braid-raycast exec vitest run
+      - name: Raycast typecheck
+        run: pnpm --filter context-braid-raycast exec tsc --noEmit
+      - name: Locale/version sync + catalog completeness
+        run: pnpm run check:sync
+      - name: Protocol client tests (schema drift + round-trip, M6)
+        run: |
+          pnpm --filter @context-braid/client typecheck
+          pnpm --filter @context-braid/client test
+      - name: Build extension (chrome-mv3)
+        run: pnpm --filter @context-braid/extension build
+      - name: Build extension (firefox-mv2)
+        run: pnpm --filter @context-braid/extension build:firefox
+      - name: Build Raycast extension
+        run: pnpm --filter context-braid-raycast run build
+
+  coverage-artifact:
+    name: test summary artifact
+    runs-on: ubuntu-latest
+    needs: [rust, js]
+    if: always()
+    steps:
+      - name: Summarize
+        run: echo "rust=${{ needs.rust.result }} js=${{ needs.js.result }}" > summary.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ci-summary
+          path: summary.txt
