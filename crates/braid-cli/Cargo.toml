@@ -10,9 +10,11 @@ path = "src/main.rs"
 
 [dependencies]
 braid-daemon = { path = "../braid-daemon" }
+braid-model = { path = "../braid-model" }
 braid-host = { path = "../braid-host" }
 braid-platform = { path = "../braid-platform" }
 braid-store = { path = "../braid-store" }
+toml_edit.workspace = true
 anyhow.workspace = true
 dirs.workspace = true
 tokio.workspace = true
