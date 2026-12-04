@@ -2,7 +2,7 @@
 //! `crates/braid/src/main.rs` (M1) to the deterministic `FakePlatform` per
 //! `docs/milestones/M2.md` T4 — no sleeps, no macOS, no test hooks.
 
-use braid_daemon::{DaemonState, process_sync_tabs};
+use braid_daemon::{DaemonState, TabKey, process_sync_tabs};
 use braid_model::{AgentStatus, BraidConfig, TabContextPayload};
 use braid_platform::FakePlatform;
 use tokio::sync::broadcast;
@@ -33,15 +33,21 @@ async fn test_anti_glitch_and_focused_suppression() {
     process_sync_tabs(&mut st, vec![mk(AgentStatus::Idle, false)]);
     assert_eq!(fake.notifier.recorded().len(), 0);
     process_sync_tabs(&mut st, vec![mk(AgentStatus::Working, true)]);
-    if let Some(ts) = st.working_since.get_mut(&("Brave".into(), 301, 402)) {
-        *ts = ts.saturating_sub(1_500);
+    let session_key = TabKey::new("Brave", 301, 402, st.browser_epoch("Brave"));
+    if let Some(session) = st.sessions.edit(&session_key)
+        && let Some(ts) = session.working_since_ms
+    {
+        session.working_since_ms = Some(ts.saturating_sub(1_500));
     }
     process_sync_tabs(&mut st, vec![mk(AgentStatus::Working, true)]);
     process_sync_tabs(&mut st, vec![mk(AgentStatus::Idle, true)]);
     assert_eq!(fake.notifier.recorded().len(), 0);
     process_sync_tabs(&mut st, vec![mk(AgentStatus::Working, false)]);
-    if let Some(ts) = st.working_since.get_mut(&("Brave".into(), 301, 402)) {
-        *ts = ts.saturating_sub(1_500);
+    let session_key = TabKey::new("Brave", 301, 402, st.browser_epoch("Brave"));
+    if let Some(session) = st.sessions.edit(&session_key)
+        && let Some(ts) = session.working_since_ms
+    {
+        session.working_since_ms = Some(ts.saturating_sub(1_500));
     }
     process_sync_tabs(&mut st, vec![mk(AgentStatus::Working, false)]);
     process_sync_tabs(&mut st, vec![mk(AgentStatus::Idle, false)]);
