@@ -3,7 +3,15 @@
 //! activation/open helpers.
 
 use anyhow::Result;
+use percent_encoding::percent_decode_str;
 use std::path::{Path, PathBuf};
+
+/// M0 H-041: full percent-decoding for `file://` URIs (the old code only
+/// replaced `%20`, so unicode, `#`, parentheses and `+` all broke).
+fn decode_file_uri_path(raw: &str) -> String {
+    // `+` is a literal plus in file URIs; only `%XX` escapes are decoded.
+    percent_decode_str(raw).decode_utf8_lossy().into_owned()
+}
 
 fn list_vscode_family_windows(repos_root: &Path, app_folder: &str) -> Vec<PathBuf> {
     let mut out = Vec::new();
@@ -31,7 +39,12 @@ fn list_vscode_family_windows(repos_root: &Path, app_folder: &str) -> Vec<PathBu
             continue;
         };
         if let Some(raw_path) = folder_uri.strip_prefix("file://") {
-            let decoded = raw_path.replace("%20", " ");
+            // VS Code appends the scheme authority variant `vscode-remote` for
+            // remote workspaces; skip anything that is not a plain file path.
+            if raw_path.starts_with("vscode") || !raw_path.starts_with('/') {
+                continue;
+            }
+            let decoded = decode_file_uri_path(raw_path);
             let p = Path::new(&decoded);
             if p.starts_with(repos_root) && p != repos_root {
                 let pb = p.to_path_buf();
