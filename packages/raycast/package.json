@@ -47,6 +47,13 @@
       "description": "Live macOS menu bar indicator for active repositories and AI coding agents",
       "mode": "menu-bar",
       "interval": "15s"
+    },
+    {
+      "name": "show-logs",
+      "title": "Show Daemon Logs",
+      "description": "Reveal the private ContextBraid log directory in Finder (rotated, redacted M15 logs)",
+      "icon": "cockpit.png",
+      "mode": "no-view"
     }
   ],
   "dependencies": {
