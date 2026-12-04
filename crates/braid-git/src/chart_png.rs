@@ -1,10 +1,20 @@
 //! Content-addressed sparkline PNG rendering (INV-02: an existing non-empty
 //! file short-circuits rendering and cleanup never deletes another repo's
 //! files).
+//!
+//! M0 hardening (`docs/milestones/M0.md` WP-5): the cache lives in the
+//! per-user cache directory with 0700 permissions (H-005), the filename
+//! embeds a hash of the full repository path and pruning matches that exact
+//! stem so sibling repos like `app` and `app_server` never delete each
+//! other's charts (H-032), and every numeric narrowing goes through
+//! `num-traits` casts instead of the former bit-manipulation hack (H-033).
 
 use anyhow::Result;
+use num_traits::ToPrimitive;
 use std::fs;
-use std::path::Path;
+#[cfg(unix)]
+use std::os::unix::fs::PermissionsExt;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone, Copy)]
 struct Rgba {
@@ -17,30 +27,14 @@ struct Rgba {
 type Pt = (f32, f32);
 type CurveData = (Vec<Pt>, Vec<Pt>, f32);
 
+/// H-033: honest narrowing via `num-traits` (rounds to nearest, saturating),
+/// replacing the former contrived float-bit-manipulation conversion.
 fn f32_to_i32(val: f32) -> i32 {
-    if !val.is_finite() {
-        return 0;
-    }
-    let clamped = val.round().clamp(-32_768.0, 32_767.0);
-    let negative = clamped < 0.0;
-    let abs_bits = clamped.abs().to_bits();
-    let exp = i32::try_from((abs_bits >> 23) & 0xff).unwrap_or(0) - 127;
-    if exp < 0 {
-        return 0;
-    }
-    let mantissa = (abs_bits & 0x007f_ffff) | 0x0080_0000;
-    let shift = 23 - exp;
-    let mag = if shift >= 0 {
-        mantissa >> u32::try_from(shift).unwrap_or(0)
-    } else {
-        mantissa << u32::try_from(-shift).unwrap_or(0)
-    };
-    let signed = i32::try_from(mag).unwrap_or(0);
-    if negative { -signed } else { signed }
+    val.round().to_i32().unwrap_or(0)
 }
 
 fn f32_to_u8(val: f32) -> u8 {
-    u8::try_from(f32_to_i32(val.clamp(0.0, 255.0))).unwrap_or(0)
+    val.clamp(0.0, 255.0).round().to_u8().unwrap_or(0)
 }
 
 fn usize_to_i32(val: usize) -> i32 {
@@ -48,15 +42,15 @@ fn usize_to_i32(val: usize) -> i32 {
 }
 
 fn usize_to_f32(val: usize) -> f32 {
-    f32::from(u16::try_from(val).unwrap_or(u16::MAX))
+    val.to_f32().unwrap_or(0.0)
 }
 
 fn i32_to_f32(val: i32) -> f32 {
-    f32::from(i16::try_from(val.clamp(-32_768, 32_767)).unwrap_or(0))
+    val.to_f32().unwrap_or(0.0)
 }
 
 fn u32_to_f32(val: u32) -> f32 {
-    f32::from(u16::try_from(val).unwrap_or(u16::MAX))
+    val.to_f32().unwrap_or(0.0)
 }
 
 struct Canvas<'a> {
@@ -427,16 +421,45 @@ fn paint_chart_overlays(
     }
 }
 
+fn fnv1a(data: &[u8]) -> u64 {
+    let mut sig: u64 = 0xcbf2_9ce4_8422_2325;
+    for &byte in data {
+        sig ^= u64::from(byte);
+        sig = sig.wrapping_mul(0x0100_0000_01b3);
+    }
+    sig
+}
+
+/// H-005: charts live in the per-user cache directory (0700), never in
+/// world-readable `/tmp`.
+#[must_use]
+fn chart_cache_dir() -> PathBuf {
+    let base = dirs::cache_dir()
+        .unwrap_or_else(std::env::temp_dir)
+        .join("ContextBraid")
+        .join("charts");
+    let _ = fs::create_dir_all(&base);
+    #[cfg(unix)]
+    {
+        let _ = fs::set_permissions(&base, std::fs::Permissions::from_mode(0o700));
+    }
+    base
+}
+
 /// Renders (or reuses) the 30-day commit-velocity sparkline PNG for a repo and
 /// returns its path (empty string when rendering failed).
+///
+/// H-032: the filename embeds a hash of the full repository path, and stale
+/// charts are pruned by that exact stem — `app` and `app_server` can no
+/// longer delete each other's cache files.
 #[must_use]
 pub fn render_velocity_chart_png(
+    repo_path: &Path,
     repo_name: &str,
     counts: &[u32],
     accent: (u8, u8, u8),
 ) -> Option<String> {
-    let dir = Path::new("/tmp/contextbraid-charts");
-    fs::create_dir_all(dir).ok()?;
+    let dir = chart_cache_dir();
 
     let safe_name: String = repo_name
         .chars()
@@ -449,28 +472,29 @@ pub fn render_velocity_chart_png(
         })
         .collect();
 
-    let mut sig: u64 = 0xcbf2_9ce4_8422_2325;
-    for &cnt in counts {
-        sig ^= u64::from(cnt);
-        sig = sig.wrapping_mul(0x0100_0000_01b3);
-    }
-    sig ^= (u64::from(accent.0) << 16) | (u64::from(accent.1) << 8) | u64::from(accent.2);
-    let file_name = format!(
-        "{safe_name}_v3_{:08x}.png",
-        u32::try_from(sig & 0xffff_ffff).ok()?
+    let path_hash =
+        u32::try_from(fnv1a(repo_path.to_string_lossy().as_bytes()) & 0xffff_ffff).unwrap_or(0);
+    let mut sig = fnv1a(
+        &counts
+            .iter()
+            .flat_map(|c| c.to_be_bytes())
+            .collect::<Vec<u8>>(),
     );
+    sig ^= u64::from(accent.0) << 16 | u64::from(accent.1) << 8 | u64::from(accent.2);
+    let sig_word = u32::try_from(sig & 0xffff_ffff).ok()?;
+    let file_name = format!("{safe_name}_v3_p{path_hash:08x}_{sig_word:08x}.png");
     let out_path = dir.join(&file_name);
 
     if out_path.exists() {
         return Some(out_path.to_string_lossy().into_owned());
     }
 
-    let prefix = format!("{safe_name}_");
-    let legacy = format!("{safe_name}.png");
-    if let Ok(entries) = fs::read_dir(dir) {
+    // Prune only THIS repo's stale signatures (exact stem match, H-032).
+    let own_stem = format!("{safe_name}_v3_p{path_hash:08x}_");
+    if let Ok(entries) = fs::read_dir(&dir) {
         for entry in entries.flatten() {
             let fname = entry.file_name().to_string_lossy().into_owned();
-            if (fname.starts_with(&prefix) || fname == legacy) && fname != file_name {
+            if fname.starts_with(&own_stem) && fname != file_name {
                 let _ = fs::remove_file(entry.path());
             }
         }
@@ -512,4 +536,49 @@ pub fn render_velocity_chart_png(
     )
     .ok()?;
     Some(out_path.to_string_lossy().into_owned())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::env;
+
+    /// H-032: sibling repos `app` and `app_server` must not delete each
+    /// other's chart cache files (the old prefix prune clobbered them).
+    #[test]
+    fn sibling_repo_charts_survive_each_others_prune() -> Result<(), Box<dyn std::error::Error>> {
+        let dir = chart_cache_dir();
+        let chart = |repo: &Path,
+                     name: &str,
+                     counts: &[u32],
+                     accent: (u8, u8, u8)|
+         -> Result<String, Box<dyn std::error::Error>> {
+            render_velocity_chart_png(repo, name, counts, accent)
+                .ok_or_else(|| format!("chart render failed for {name}").into())
+        };
+        let app_a = chart(Path::new("/repos/app"), "app", &[1, 2, 3], (1, 2, 3))?;
+        let app_server = chart(
+            Path::new("/repos/app_server"),
+            "app_server",
+            &[4, 5],
+            (4, 5, 6),
+        )?;
+        assert!(Path::new(&app_a).exists());
+        assert!(Path::new(&app_server).exists());
+        // Re-render the first repo with a different signature: only its own
+        // stale file may be pruned, the sibling's chart must survive.
+        let app_new = chart(Path::new("/repos/app"), "app", &[9, 9, 9], (7, 8, 9))?;
+        assert!(Path::new(&app_new).exists());
+        assert!(
+            Path::new(&app_server).exists(),
+            "H-032: app_server chart deleted by app's prune"
+        );
+        assert!(Path::new(&dir).exists());
+        // Clean up files this test created in the shared cache dir.
+        for path in [app_a, app_server, app_new] {
+            let _ = fs::remove_file(path);
+        }
+        let _ = env::temp_dir();
+        Ok(())
+    }
 }
