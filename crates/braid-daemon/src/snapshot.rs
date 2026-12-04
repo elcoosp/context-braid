@@ -14,7 +14,10 @@
 //! after a bounded wait. Scheduling is adaptive (M11 T3): fast while tab
 //! activity is recent, slow once the daemon idles past the active window.
 
-use crate::actors::supervisor::shutdown_signal;
+use crate::actors::daemon::RegistryHandle;
+use crate::actors::supervisor::{
+    RestartPolicy, SupervisedActor, shutdown_signal, spawn_supervised,
+};
 use crate::state::{DashboardInputs, RepoMatch, assemble_dashboard};
 use anyhow::Result;
 use braid_model::ProjectWorkspace;
@@ -274,4 +277,48 @@ pub async fn dashboard_snapshot(
         }
     }
     Ok(Arc::clone(&registry.snapshot.load().projects))
+}
+
+/// Spawns the supervised snapshot refresh actor (M11 T1): the factory
+/// rebuilds the actor against the same store on every restart, so a killed
+/// pipeline resumes with its published snapshots intact.
+pub(crate) fn spawn_snapshot_actor(
+    registry: &RegistryHandle,
+    store: &Arc<crate::snapshot::SnapshotStore>,
+    shutdown: watch::Receiver<bool>,
+) -> SupervisedActor {
+    let registry_for_factory = registry.clone();
+    let store_for_factory = Arc::clone(store);
+    spawn_supervised(
+        "snapshot",
+        shutdown.clone(),
+        move || {
+            let registry = registry_for_factory.clone();
+            let store = Arc::clone(&store_for_factory);
+            let policy = crate::snapshot::RefreshPolicy::default();
+            let shutdown = shutdown.clone();
+            async move {
+                crate::snapshot::snapshot_refresh_actor(registry, store, policy, shutdown).await
+            }
+        },
+        RestartPolicy::daemon_default(),
+    )
+}
+
+/// H-026 pipeline over the actor: cheap input snapshot under the actor's
+/// ownership, blocking assembly in `spawn_blocking` with **no** actor lock
+/// held, short match write-back. Replaces the pre-M10 `RwLock` variant.
+///
+/// # Errors
+///
+/// Returns an error when the registry actor is unavailable or the dashboard
+/// assembly fails.
+pub async fn dashboard_offlock(registry: &RegistryHandle) -> Result<Vec<ProjectWorkspace>> {
+    let inputs = registry.dashboard_inputs().await?;
+    let (projects, learned) =
+        tokio::task::spawn_blocking(move || crate::state::assemble_dashboard(inputs)).await??;
+    if !learned.is_empty() {
+        registry.learn_matches(learned);
+    }
+    Ok(projects)
 }
