@@ -5,11 +5,12 @@
 //! health reporting.
 
 pub mod daemon;
+pub mod durable_handle;
 pub mod effects;
 pub mod registry;
 pub mod supervisor;
 
-pub use daemon::{ActorSet, Daemon, RegistryHandle, dashboard_offlock};
+pub use daemon::{ActorSet, Daemon, RegistryHandle};
 pub use effects::Effect;
 pub use registry::{ConfigView, RegistryMsg, TabSyncOutcome};
 pub use supervisor::{ActorHealth, RestartPolicy, SupervisedActor, spawn_supervised};
