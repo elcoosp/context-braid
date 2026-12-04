@@ -227,6 +227,8 @@ pub fn handle_set_repos_root(st: &mut DaemonState, root_dir: &str) -> Result<()>
     );
     st.config.repos.root_dir = trimmed;
     st.save_config()?;
+    // M8: a new repositories root changes the discovered set entirely.
+    st.mark_dashboard_changed();
     tracing::info!(root = %expanded.display(), "repos root updated via set_repos_root");
     Ok(())
 }
@@ -245,4 +247,6 @@ pub fn handle_toggle_repo_mute(st: &mut DaemonState, repo_name: &str, duration_m
         st.muted_until_ms
             .insert(repo_name.to_string(), now.saturating_add(duration_ms));
     }
+    // M8: mute state feeds `has_alert`, so subscribers must re-diff.
+    st.mark_dashboard_changed();
 }
