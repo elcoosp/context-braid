@@ -1,0 +1,244 @@
+//! Capability scopes and peer admission (M9 T2/T3, `docs/milestones/M9.md`):
+//! the transport-security authorization seam.
+//!
+//! M9 T3: "Introduce capability scopes per role (e.g. extension: `tab.sync`,
+//! `tab.focus.ack`; raycast/cli/app: full read + user actions; plugin:
+//! declared set); enforce in the router." The matrix below is the single
+//! source of truth the v2 router consults for every request; REQ-012's
+//! plugin `repo.*` rule is its special case.
+//!
+//! M9 T2: "Verify `peer_cred()` uid == euid on every accepted connection;
+//! record peer pid and executable path for audit; refuse others with
+//! `E2001`." [`decide_admission`] is the fail-closed predicate and
+//! [`peer_refusal_line`] the wire reply to a refused peer.
+
+use crate::protocol_v2::codes;
+use braid_proto::v2::ClientRole;
+
+/// One grantable capability (M9 T3). Roles hold sets of these; every v2
+/// catalogue method requires exactly one (protocol-level methods require
+/// none).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Capability {
+    /// Read-only visibility: `dashboard.get`, `config.get`.
+    Read,
+    /// Delta subscriptions: `dashboard.subscribe` / `dashboard.unsubscribe`.
+    Subscribe,
+    /// Sensing uploads: `tab.sync`, `tab.notify_focused`.
+    Sense,
+    /// User actions: `tab.focus`, `repo.open`, `repo.mute`, `repo.set_root`.
+    Act,
+    /// Configuration writes: `config.set`.
+    Configure,
+}
+
+/// The capabilities each role holds (M9 T3):
+///
+/// * `extension` — sensing only (`tab.sync`, `tab.notify_focused`); the
+///   extension's read path is the host subscription, not IPC reads.
+/// * `raycast` / `cli` / `app` — full read, subscriptions, user actions and
+///   config writes (the local controller roles).
+/// * `plugin` — the conservative declared set: read and subscribe, never
+///   user actions or config writes (generalizes M7 REQ-012). Per-plugin
+///   negotiated sets arrive with the plugin architecture (M202).
+#[must_use]
+pub fn role_capabilities(role: ClientRole) -> &'static [Capability] {
+    const FULL: &[Capability] = &[
+        Capability::Read,
+        Capability::Subscribe,
+        Capability::Sense,
+        Capability::Act,
+        Capability::Configure,
+    ];
+    match role {
+        ClientRole::Extension => &[Capability::Sense],
+        ClientRole::Raycast | ClientRole::Cli | ClientRole::App => FULL,
+        ClientRole::Plugin => &[Capability::Read, Capability::Subscribe],
+    }
+}
+
+/// The capability a v2 catalogue method requires. Protocol-level methods
+/// (`session.*`) and unknown methods return `None`: unknown methods keep the
+/// router's `E3002` answer, so the scope gate never masks method-existence
+/// errors (REQ-010).
+fn required_capability(method: &str) -> Option<Capability> {
+    match method {
+        "dashboard.get" | "config.get" => Some(Capability::Read),
+        "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
+        "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
+        "tab.focus" | "repo.open" | "repo.mute" | "repo.set_root" => Some(Capability::Act),
+        "config.set" => Some(Capability::Configure),
+        _ => None,
+    }
+}
+
+/// Whether a session with `role` may call `method` (the M9 T3 router gate).
+/// Protocol-level methods (`session.*`) and unknown methods are scope-free
+/// regardless of role state, so the handshake (`E2002`) and method-existence
+/// (`E3002`) gates keep their meaning. Capability-gated methods require a
+/// role that holds the capability — a handshake-less session is denied.
+#[must_use]
+pub fn role_allows(role: Option<ClientRole>, method: &str) -> bool {
+    match required_capability(method) {
+        None => true,
+        Some(capability) => role.is_some_and(|r| role_capabilities(r).contains(&capability)),
+    }
+}
+
+/// Peer admission decision (M9 T2): `Allow`, or `Refuse` with the M5
+/// registry code to answer (`2001` peer credential mismatch).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Admission {
+    /// Verified own-user peer.
+    Allow,
+    /// Refused with the carried registry code.
+    Refuse(u16),
+}
+
+/// Fail-closed peer admission (M9 T2): only a verified own-uid peer is
+/// admitted. Unverifiable credentials are refused exactly like foreign ones —
+/// a connection whose uid cannot be proven to equal the euid never reads a
+/// protocol byte.
+#[must_use]
+pub fn decide_admission(peer_uid: Option<u32>, euid: u32) -> Admission {
+    match peer_uid {
+        Some(uid) if uid == euid => Admission::Allow,
+        _ => Admission::Refuse(codes::PEER_CREDENTIAL),
+    }
+}
+
+/// The single-line JSON refusal sent to a refused peer before the socket
+/// closes (M9 T2: "refuse others with `E2001`"). The legacy `type`-tagged
+/// error shape is used because the wire mode is not yet known when the
+/// admission check runs (the daemon refuses before reading any byte).
+#[must_use]
+pub fn peer_refusal_line() -> String {
+    serde_json::json!({
+        "type": "error",
+        "code": codes::PEER_CREDENTIAL,
+        "message": "peer credential mismatch: only the owning user may connect (E2001)",
+    })
+    .to_string()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        Admission, Capability, decide_admission, required_capability, role_allows,
+        role_capabilities,
+    };
+    use braid_proto::v2::ClientRole;
+
+    /// M9 T3: the role table matches the plan's example grants.
+    #[test]
+    fn role_capability_table_matches_the_plan() {
+        let ext = role_capabilities(ClientRole::Extension);
+        assert!(
+            ext.contains(&Capability::Sense) && ext.len() == 1,
+            "extension senses only: {ext:?}"
+        );
+        for role in [ClientRole::Raycast, ClientRole::Cli, ClientRole::App] {
+            let caps = role_capabilities(role);
+            for expected in [
+                Capability::Read,
+                Capability::Subscribe,
+                Capability::Sense,
+                Capability::Act,
+                Capability::Configure,
+            ] {
+                assert!(
+                    caps.contains(&expected),
+                    "{role:?} holds full read + user actions: {caps:?}"
+                );
+            }
+        }
+        let plugin = role_capabilities(ClientRole::Plugin);
+        assert!(
+            plugin.contains(&Capability::Read) && plugin.contains(&Capability::Subscribe),
+            "plugin declared set reads and subscribes: {plugin:?}"
+        );
+        assert!(
+            !plugin.contains(&Capability::Act) && !plugin.contains(&Capability::Configure),
+            "plugin never acts or configures: {plugin:?}"
+        );
+    }
+
+    /// M9 T3: the method table covers the whole v2 catalogue; `session.*` and
+    /// unknown methods stay scope-free.
+    #[test]
+    fn every_catalogue_method_requires_one_capability() {
+        for method in [
+            "dashboard.get",
+            "dashboard.subscribe",
+            "dashboard.unsubscribe",
+            "config.get",
+            "tab.sync",
+            "tab.notify_focused",
+            "tab.focus",
+            "repo.open",
+            "repo.mute",
+            "repo.set_root",
+            "config.set",
+        ] {
+            assert!(
+                required_capability(method).is_some(),
+                "{method} must be in the matrix"
+            );
+        }
+        for method in ["session.open", "session.ping", "session.close"] {
+            assert!(
+                required_capability(method).is_none(),
+                "{method} is protocol-level"
+            );
+        }
+    }
+
+    /// M9 T3 (A2): the extension cannot reach user-action or read methods;
+    /// its two sensing methods stay allowed.
+    #[test]
+    fn extension_role_is_denied_actions_and_reads() {
+        for method in [
+            "repo.open",
+            "repo.mute",
+            "repo.set_root",
+            "config.set",
+            "tab.focus",
+            "dashboard.get",
+            "config.get",
+            "dashboard.subscribe",
+        ] {
+            assert!(
+                !role_allows(Some(ClientRole::Extension), method),
+                "extension must be denied {method}"
+            );
+        }
+        for method in ["tab.sync", "tab.notify_focused", "session.ping"] {
+            assert!(
+                role_allows(Some(ClientRole::Extension), method),
+                "extension keeps {method}"
+            );
+        }
+    }
+
+    /// M9 T3: the REQ-012 plugin rule is preserved by the matrix.
+    #[test]
+    fn plugin_role_rule_is_preserved() {
+        assert!(!role_allows(Some(ClientRole::Plugin), "repo.open"));
+        assert!(role_allows(Some(ClientRole::Plugin), "dashboard.get"));
+        // Handshake-less sessions are denied everything capability-gated.
+        assert!(!role_allows(None, "tab.sync"));
+        assert!(
+            role_allows(None, "session.ping"),
+            "protocol-level stays open"
+        );
+    }
+
+    /// M9 T2: fail-closed admission answers the spec's `2001`.
+    #[test]
+    fn admission_is_fail_closed_with_e2001() {
+        let euid = 4242;
+        assert_eq!(decide_admission(Some(4242), euid), Admission::Allow);
+        assert_eq!(decide_admission(Some(4243), euid), Admission::Refuse(2001));
+        assert_eq!(decide_admission(None, euid), Admission::Refuse(2001));
+    }
+}
