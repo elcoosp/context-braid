@@ -25,21 +25,146 @@ pub struct NotificationPayload {
     pub raw_title: String,
 }
 
+/// M0 H-044: exact-host matching for agent platform labels. A host matches
+/// when it equals the base domain or is a subdomain of it, so `z.ai.evil.com`
+/// and `buzz.ai` never match; Google AI Mode covers the ccTLD variants and the
+/// `udm=50` deep link instead of the old substring probe.
+const GOOGLE_AI_HOSTS: [&str; 9] = [
+    "google.com",
+    "google.ca",
+    "google.co.uk",
+    "google.com.au",
+    "google.de",
+    "google.es",
+    "google.fr",
+    "google.it",
+    "google.pt",
+];
+
+const AGENT_TABLE: &[(&str, &str)] = &[
+    ("z.ai", "Z.ai"),
+    ("qwen.ai", "Qwen"),
+    ("gemini.google.com", "Gemini"),
+    ("deepseek.com", "DeepSeek"),
+];
+
 fn detect_platform_label(url: &str) -> Option<&'static str> {
-    let u = url.to_lowercase();
-    if u.contains("z.ai") {
-        Some("Z.ai")
-    } else if u.contains("qwen.ai") {
-        Some("Qwen")
-    } else if u.contains(concat!("gemini", ".google.com")) {
-        Some("Gemini")
-    } else if u.contains("deepseek.com") {
-        Some("DeepSeek")
-    } else if u.contains("://google.com") || u.contains("google.fr/search") || u.contains("udm=50")
+    let host = url_host(url)?;
+    let path = url_path(url);
+    for (domain, label) in AGENT_TABLE {
+        if host_matches_domain(&host, domain) {
+            return Some(label);
+        }
+    }
+    // Google AI Mode: AI-Mode paths on Google hosts, or the `udm=50` search
+    // deep link (H-044: one shared table, exact-host matching).
+    if GOOGLE_AI_HOSTS
+        .iter()
+        .any(|domain| host_matches_domain(&host, domain))
+        && (path.starts_with("/ai")
+            || (path.starts_with("/search") && url.to_lowercase().contains("udm=50")))
     {
-        Some("Google AI")
-    } else {
+        return Some("Google AI");
+    }
+    None
+}
+
+/// Lowercase host of a URL-ish string, tolerating scheme-less inputs.
+fn url_host(url: &str) -> Option<String> {
+    let lower = url.trim().to_lowercase();
+    let after_scheme = lower
+        .split_once("://")
+        .map_or(lower.as_str(), |(_, rest)| rest);
+    let authority = after_scheme.split(['/', '?', '#']).next()?;
+    let host = authority.rsplit_once('@').map_or(authority, |(_, h)| h);
+    let host = host.split_once(':').map_or(host, |(h, _)| h);
+    if host.is_empty() {
         None
+    } else {
+        Some(host.to_string())
+    }
+}
+
+/// Path portion of a URL-ish string (empty when absent).
+fn url_path(url: &str) -> String {
+    let lower = url.trim().to_lowercase();
+    let after_scheme = lower
+        .split_once("://")
+        .map_or(lower.as_str(), |(_, rest)| rest);
+    let after_host = after_scheme.split_once('/').map_or("", |(_, rest)| rest);
+    let path = after_host
+        .split_once('?')
+        .map_or(after_host, |(p, _)| p)
+        .split_once('#')
+        .map_or(
+            after_host.split_once('?').map_or(after_host, |(p, _)| p),
+            |(p, _)| p,
+        );
+    format!("/{path}")
+}
+
+/// H-044: `host == domain || host.ends_with(".{domain}")` — a direct
+/// subdomain matches, an unrelated host sharing a substring never does.
+fn host_matches_domain(host: &str, domain: &str) -> bool {
+    host == domain
+        || host
+            .strip_suffix(domain)
+            .is_some_and(|rest| rest.ends_with('.'))
+}
+
+#[cfg(test)]
+mod platform_detection_tests {
+    use super::detect_platform_label;
+
+    /// M0 test list: "`detect_platform_label` rejects `buzz.ai` and
+    /// `z.ai.evil.com`, accepts `chat.z.ai` and `google.ca` AI-mode URLs
+    /// (H-044)."
+    #[test]
+    fn platform_detection_is_exact_host() {
+        assert_eq!(
+            detect_platform_label("https://chat.z.ai/c/123"),
+            Some("Z.ai")
+        );
+        assert_eq!(detect_platform_label("https://z.ai"), Some("Z.ai"));
+        assert_eq!(detect_platform_label("https://buzz.ai"), None);
+        assert_eq!(detect_platform_label("https://z.ai.evil.com/c/1"), None);
+        assert_eq!(detect_platform_label("https://notz.ai"), None);
+        assert_eq!(
+            detect_platform_label("https://www.google.com/search?q=test&udm=50"),
+            Some("Google AI")
+        );
+        assert_eq!(
+            detect_platform_label("https://www.google.ca/search?q=test&udm=50"),
+            Some("Google AI"),
+            "ccTLD variants match (H-044)"
+        );
+        assert_eq!(
+            detect_platform_label("https://www.google.fr/search?q=x&udm=50"),
+            Some("Google AI")
+        );
+        assert_eq!(
+            detect_platform_label("https://google.evil.com/search?udm=50"),
+            None
+        );
+        assert_eq!(
+            detect_platform_label("https://www.google.com/search?q=plain"),
+            None,
+            "a plain search is not AI mode"
+        );
+        assert_eq!(
+            detect_platform_label("https://chat.deepseek.com/a"),
+            Some("DeepSeek")
+        );
+        assert_eq!(
+            detect_platform_label("https://chat.qwen.ai/c"),
+            Some("Qwen")
+        );
+        assert_eq!(
+            detect_platform_label("https://gemini.google.com/app"),
+            Some("Gemini")
+        );
+        assert_eq!(detect_platform_label("not a url"), None);
+        assert_eq!(detect_platform_label(""), None);
     }
 }
 
