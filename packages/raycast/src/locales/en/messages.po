@@ -451,3 +451,13 @@ msgstr "Workspace"
 #: src/index.tsx:264
 msgid "ZIP Ready"
 msgstr "ZIP Ready"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:16
+msgid "oW3vRk"
+msgstr "Opened ContextBraid logs"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:22
+msgid "pX9nQs"
+msgstr "Could not open logs"
