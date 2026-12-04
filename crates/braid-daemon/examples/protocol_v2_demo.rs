@@ -5,15 +5,14 @@
 //!
 //! Run with: `cargo run -p braid-daemon --example protocol_v2_demo`
 
-use braid_daemon::{DaemonState, SessionConfig, server::serve_with_session_config};
+use braid_daemon::{Daemon, SessionConfig, server::serve_with_session_config};
 use braid_model::BraidConfig;
 use braid_platform::FakePlatform;
 use serde_json::{Value, json};
-use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::unix::{OwnedReadHalf, OwnedWriteHalf};
 use tokio::net::{UnixListener, UnixStream};
-use tokio::sync::{RwLock, broadcast};
+use tokio::sync::broadcast;
 
 /// Prints one wire exchange with a stable direction marker.
 fn trace(direction: &str, envelope: &Value) {
@@ -74,7 +73,7 @@ async fn main() -> anyhow::Result<()> {
     let dir = std::env::temp_dir().join(format!("braid-m7-demo-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir)?;
-    let sock = demo_daemon(&dir)?;
+    let sock = demo_daemon(&dir).await?;
     demo_client(&sock).await?;
     println!("demo complete; socket closed");
     let _ = std::fs::remove_dir_all(&dir);
@@ -82,21 +81,17 @@ async fn main() -> anyhow::Result<()> {
 }
 
 /// Boots the fake-platform daemon on a throwaway socket; returns the path.
-fn demo_daemon(dir: &std::path::Path) -> anyhow::Result<std::path::PathBuf> {
+async fn demo_daemon(dir: &std::path::Path) -> anyhow::Result<std::path::PathBuf> {
     let sock = dir.join("braid.sock");
     let mut cfg = BraidConfig::default();
     cfg.repos.root_dir = dir.to_string_lossy().into_owned();
     let (push_tx, _) = broadcast::channel(16);
-    let state = Arc::new(RwLock::new(DaemonState::new(
-        cfg,
-        push_tx,
-        FakePlatform::new().handles(),
-    )));
+    let daemon = Daemon::start(cfg, push_tx, FakePlatform::new().handles()).await?;
     let listener = UnixListener::bind(&sock)?;
     // The M7 session config seam keeps the demo heartbeat visible at 2 s.
     tokio::spawn(serve_with_session_config(
         listener,
-        state,
+        daemon.registry.clone(),
         SessionConfig {
             heartbeat_ms: 2_000,
         },
