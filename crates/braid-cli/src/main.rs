@@ -51,12 +51,16 @@ fn main() -> Result<()> {
             installer::install_self(&extra)
         }
         Some("uninstall") => installer::uninstall_self(),
+        // M12 T4: operator maintenance for the embedded SQLite store.
+        Some("db") => braid_store::cli::run_db_command(args.get(2..).unwrap_or(&[])),
         Some("daemon") | None => {
             let rt = tokio::runtime::Runtime::new()?;
             rt.block_on(braid_daemon::run_daemon())
         }
         Some(_other) => {
-            eprintln!("Usage: braid [daemon|host|install <optional_ext_id>|uninstall|version]");
+            eprintln!(
+                "Usage: braid [daemon|host|install <optional_ext_id>|uninstall|db <check|vacuum|export|reset --yes>|version]"
+            );
             std::process::exit(2);
         }
     }
