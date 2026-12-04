@@ -70,7 +70,7 @@ To let sandboxed browser AI agents push `.zip` deliverables straight to `~/Downl
 - **Background ZIP auto-download**: Monitors newly generated `.zip` artifacts via DOM observers and 6-second background alarms, saving them directly to `~/Downloads` even when tabs are hidden or windows are minimized.
 - **Agent ZIP Drop Inbox (`⌘U`)**: Copies a pre-configured `curl` release-upload prompt for sandboxed AI agents and automatically pulls finished `.zip` deliverables into `~/Downloads` on turn completion.
 - **macOS menu bar extra**: Separates active workspaces from idle repositories with native Raycast status icons, truncated tab titles, one-click tab focus, and 30-minute repo alert muting.
-- **Zero-cloud local IPC**: All communication travels exclusively over `~/Library/Application Support/ContextBraid/braid.sock` via Chrome/Firefox Native Messaging (`braid-host`).
+- **Zero-cloud local IPC**: All communication travels exclusively over `~/Library/Application Support/ContextBraid/run/braid.sock` via Chrome/Firefox Native Messaging (`braid-host`).
 - **7-language localization**: Ships complete translations for English (`en`), French (`fr`), Simplified Chinese (`zh-CN`), Japanese (`ja`), German (`de`), Spanish (`es`), and Korean (`ko`).
 
 ## How it works
