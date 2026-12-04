@@ -9,6 +9,8 @@ import {
   openExtensionPreferences,
   Action,
   ActionPanel,
+  Alert,
+  confirmAlert,
   Clipboard,
   Color,
   Icon,
@@ -21,6 +23,13 @@ import {
 import { usePromise } from "@raycast/utils";
 import { ensureBraidInstalledAndRunning } from "./bootstrap";
 import { BRAND_ICONS, browserBadge, editorMeta } from "./brandIcons";
+import { buildAgentZipDropPrompt, sanitizeDropRepo } from "./lib/dropPrompt";
+import {
+  CLIPBOARD_AUTO_CLEAR_SECONDS,
+  judgeTokenScope,
+  tokenRiskMessage,
+} from "./lib/dropSafety";
+import { isEditorTab } from "./lib/tabRole";
 import { PairBrowserForm } from "./PairBrowserForm";
 import { ProjectWorkspace, queryDaemon, TabContext } from "./socketClient";
 
@@ -33,11 +42,29 @@ interface BraidPreferences {
   muteDurationMinutes?: string;
 }
 
+/**
+ * H-055: every daemon action runs through this helper so failures surface as
+ * a toast (previously unhandled promise rejections) and successes give
+ * feedback.
+ */
+async function runDaemonAction(label: string, action: () => Promise<void>): Promise<void> {
+  try {
+    await action();
+    await showToast({ style: Toast.Style.Success, title: label });
+  } catch (err) {
+    await showToast({
+      style: Toast.Style.Failure,
+      title: i18n._({ id: "actionFailed", message: "Action failed" }),
+      message: String(err),
+    });
+  }
+}
+
 function detectRole(
   tab: TabContext,
   favoriteEditor: string,
 ): { name: string; icon: Image.ImageLike } {
-  if (tab.browser === "editor" || tab.browser === "zed") {
+  if (isEditorTab(tab.browser)) {
     const ed = editorMeta(favoriteEditor);
     return { name: ed.label, icon: ed.icon };
   }
@@ -260,8 +287,14 @@ function statusMeta(tab: TabContext): { label: string; color: Color } {
   }
 }
 
-function buildAgentZipDropPrompt(repoName: string): string {
-  const safeRepo = repoName.replace(/[^a-zA-Z0-9._-]+/g, "-") || "project";
+/**
+ * The ⌘U drop-prompt flow (M0 H-001/H-002): the prompt text itself is built
+ * by the pure `lib/dropPrompt` module; the token-bearing copy is confirmed
+ * first, copied concealed and auto-cleared after
+ * `${CLIPBOARD_AUTO_CLEAR_SECONDS}s` (H-002), and classic tokens with
+ * repo-wide scopes are refused (best-effort check via the GitHub API).
+ */
+async function confirmThenCopyDropPrompt(repoName: string): Promise<void> {
   const cfgPath = path.join(
     os.homedir(),
     "Library",
@@ -272,6 +305,7 @@ function buildAgentZipDropPrompt(repoName: string): string {
   let repo = "<OWNER/REPO>";
   let releaseId = "<RELEASE_ID>";
   let token = "<GITHUB_TOKEN>";
+  let configured = false;
   try {
     const raw = fs.readFileSync(cfgPath, "utf8");
     const parsed = JSON.parse(raw) as {
@@ -279,35 +313,99 @@ function buildAgentZipDropPrompt(repoName: string): string {
       release_id?: number | string;
       token?: string;
     };
-    if (parsed.repo) repo = parsed.repo.replace(/^\/+/, "");
-    if (parsed.release_id) releaseId = String(parsed.release_id);
-    if (parsed.token) token = parsed.token;
+    repo = sanitizeDropRepo(parsed.repo) || repo;
+    releaseId = parsed.release_id != null ? String(parsed.release_id) : releaseId;
+    token = parsed.token?.trim() || token;
+    configured = Boolean(parsed.repo && parsed.release_id && parsed.token);
   } catch {
     // Fallback placeholders when drop.json is not yet configured
   }
 
-  const curlCmd = [
-    "curl -fsSL -X POST",
-    `  -H "Authorization: Bearer ${token}"`,
-    '  -H "Accept: application/vnd.github+json"',
-    '  -H "X-GitHub-Api-Version: 2022-11-28"',
-    '  -H "Content-Type: application/zip"',
-    '  --data-binary "@/tmp/$ZIP_NAME"',
-    `  ["https", ":", "//", "uploads", ".github.com", "/repos/", repo, "/releases/", releaseId, "/assets?name=$ZIP_NAME"].join("")`,
-  ].join(" \\\n");
+  if (!configured) {
+    await showToast({
+      style: Toast.Style.Failure,
+      title: i18n._({ id: "dropZipNotConfigured", message: "Drop Inbox is not configured" }),
+      message: i18n._({
+        id: "dropZipNotConfiguredBody",
+        message: "Create Application Support/ContextBraid/drop.json first (repo, release_id, token).",
+      }),
+    });
+    return;
+  }
 
-  return [
-    `When you finish generating the deliverable archive for project **${repoName}**, package it as a standard \`.zip\` file named \`${safeRepo}--$(date +%Y%m%d-%H%M%S).zip\` and upload it to the dedicated **ContextBraid Drop Inbox** repository (\`${repo}\`, release ID \`${releaseId}\`) — DO NOT change the upload repository to \`${repoName}\`:`,
-    "",
-    "```bash",
-    `ZIP_NAME="${safeRepo}--$(date +%Y%m%d-%H%M%S).zip"`,
-    `# Package your deliverable into /tmp/$ZIP_NAME excluding .git (example: zip -r "/tmp/$ZIP_NAME" . -x "*.git*")`,
-    `# IMPORTANT: Upload strictly to ${repo} release ${releaseId} (not the ${repoName} repo)`,
-    curlCmd,
-    "```",
-    "",
-    "ContextBraid will automatically detect turn completion, download the ZIP into `~/Downloads`, delete the temporary release asset, and trigger a macOS notification.",
-  ].join("\n");
+  // H-002: best-effort refusal of classic tokens with repo-wide scopes.
+  const scopeVerdict = await checkTokenScope(token);
+  if (scopeVerdict.kind === "refuse") {
+    await showToast({
+      style: Toast.Style.Failure,
+      title: i18n._({ id: "dropZipTokenRefused", message: "Token refused" }),
+      message: scopeVerdict.detail,
+    });
+    return;
+  }
+
+  const risk = tokenRiskMessage(repo, releaseId);
+  const confirmed = await confirmAlert({
+    title: risk.title,
+    message: risk.message,
+    primaryAction: { title: "Copy prompt", style: Alert.ActionStyle.Destructive },
+  });
+  if (!confirmed) return;
+
+  const prompt = buildAgentZipDropPrompt({
+    repoName,
+    config: { repo, release_id: releaseId, token },
+  });
+  await Clipboard.copy(prompt, { concealed: true });
+  const toast = await showToast({
+    style: Toast.Style.Success,
+    title: i18n._({
+      id: "dropZipPromptCopied",
+      message: "Copied ZIP Drop Prompt ({0})",
+      values: { 0: repoName },
+    }),
+    message: i18n._({
+      id: "dropZipPromptConcealed",
+      message: "Concealed copy — clears in {0}s",
+      values: { 0: CLIPBOARD_AUTO_CLEAR_SECONDS },
+    }),
+  });
+  // H-002: auto-clear the clipboard after 120 s.
+  setTimeout(() => {
+    Clipboard.copy("", { concealed: true }).catch(() => {});
+    void toast?.hide?.();
+  }, CLIPBOARD_AUTO_CLEAR_SECONDS * 1000);
+}
+
+/**
+ * Best-effort scope check via the GitHub API (H-002): fine-grained tokens
+ * pass; classic tokens echoing repo/admin scopes are refused.
+ */
+async function checkTokenScope(
+  token: string,
+): Promise<{ kind: "ok" | "refuse"; detail: string }> {
+  if (token === "<GITHUB_TOKEN>") {
+    return { kind: "ok", detail: "placeholder token (dry run)" };
+  }
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 4000);
+    const res = await fetch("https://api.github.com/user", {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: controller.signal,
+    });
+    clearTimeout(timer);
+    if (!res.ok) {
+      return { kind: "refuse", detail: `token rejected by GitHub (HTTP ${res.status})` };
+    }
+    return judgeTokenScope({
+      "x-oauth-scopes": res.headers.get("x-oauth-scopes") ?? "",
+    });
+  } catch {
+    // Network unavailable: best-effort check cannot run — proceed like the
+    // rest of H-002's mitigation (concealed copy + auto-clear still apply).
+    return { kind: "ok", detail: "scope check unavailable (offline)" };
+  }
 }
 
 export default function Command() {
@@ -344,7 +442,7 @@ export default function Command() {
       auto_download_zip:
         typeof prefs.autoDownloadZip === "boolean"
           ? prefs.autoDownloadZip
-          : true,
+          : false,
       favorite_editor: prefs.favoriteEditor || "zed",
       notify_when_focused:
         typeof prefs.notifyWhenFocused === "boolean"
@@ -391,10 +489,12 @@ export default function Command() {
 
   const toggleRepoMute = async (proj: ProjectWorkspace) => {
     const isMuted = (proj.muted_until_ms ?? 0) > Date.now();
-    await queryDaemon({
-      type: "toggle_repo_mute",
-      repo_name: proj.repo_name,
-      duration_ms: muteMinutes * 60 * 1000,
+    await runDaemonAction(proj.repo_name, async () => {
+      await queryDaemon({
+        type: "toggle_repo_mute",
+        repo_name: proj.repo_name,
+        duration_ms: muteMinutes * 60 * 1000,
+      });
     });
     await showToast({
       style: Toast.Style.Success,
@@ -443,7 +543,7 @@ export default function Command() {
           return t.status === "needs_attention" || t.status === "completed";
         if (filter === "working") return t.status === "working";
         if (filter === "editor")
-          return t.browser === "editor" || t.browser === "zed";
+          return isEditorTab(t.browser);
         return true;
       }),
     }))
@@ -690,7 +790,7 @@ export default function Command() {
                       });
 
                 const activityCallout =
-                  tab.browser === "editor" || tab.browser === "zed"
+                  isEditorTab(tab.browser)
                     ? `> **${favEditor.label}** · \`${shortenHomePath(proj.repo_path)}\``
                     : workingAction
                       ? taskDetail
@@ -857,12 +957,14 @@ export default function Command() {
                             })}
                             icon={Icon.Switch}
                             shortcut={{ modifiers: ["opt"], key: "tab" }}
-                            onAction={async () => {
-                              await queryDaemon({
-                                type: "cycle_project",
-                                repo_name: proj.repo_name,
+                            onAction={() => {
+                              void runDaemonAction(proj.repo_name, async () => {
+                                await queryDaemon({
+                                  type: "cycle_project",
+                                  repo_name: proj.repo_name,
+                                });
+                                revalidate();
                               });
-                              revalidate();
                             }}
                           />
                           <Action
@@ -872,9 +974,11 @@ export default function Command() {
                             })}
                             icon={Icon.Bolt}
                             shortcut={{ modifiers: ["opt"], key: "a" }}
-                            onAction={async () => {
-                              await queryDaemon({ type: "jump_next_alert" });
-                              revalidate();
+                            onAction={() => {
+                              void runDaemonAction(proj.repo_name, async () => {
+                                await queryDaemon({ type: "jump_next_alert" });
+                                revalidate();
+                              });
                             }}
                           />
                         </ActionPanel.Section>
@@ -947,20 +1051,22 @@ export default function Command() {
                             })}
                             icon={favEditor.icon}
                             shortcut={Keyboard.Shortcut.Common.Edit}
-                            onAction={async () => {
-                              await queryDaemon({
-                                type: "open_editor",
-                                repo_path: proj.repo_path,
-                              });
-                              await showToast({
-                                style: Toast.Style.Success,
-                                title: i18n._({
-                                  id: "uc2X47",
-                                  message: "Opened in {0}",
-                                  values: {
-                                    0: favEditor.label,
-                                  },
-                                }),
+                            onAction={() => {
+                              void runDaemonAction(proj.repo_name, async () => {
+                                await queryDaemon({
+                                  type: "open_editor",
+                                  repo_path: proj.repo_path,
+                                });
+                                await showToast({
+                                  style: Toast.Style.Success,
+                                  title: i18n._({
+                                    id: "uc2X47",
+                                    message: "Opened in {0}",
+                                    values: {
+                                      0: favEditor.label,
+                                    },
+                                  }),
+                                });
                               });
                             }}
                           />
@@ -995,14 +1101,16 @@ export default function Command() {
                             })}
                             icon={Icon.Terminal}
                             shortcut={{ modifiers: ["cmd"], key: "t" }}
-                            onAction={async () => {
-                              await queryDaemon({
-                                type: "open_terminal",
-                                repo_path: proj.repo_path,
-                              });
-                              await showToast({
-                                style: Toast.Style.Success,
-                                title: `Terminal • ${proj.repo_name}`,
+                            onAction={() => {
+                              void runDaemonAction(proj.repo_name, async () => {
+                                await queryDaemon({
+                                  type: "open_terminal",
+                                  repo_path: proj.repo_path,
+                                });
+                                await showToast({
+                                  style: Toast.Style.Success,
+                                  title: `Terminal • ${proj.repo_name}`,
+                                });
                               });
                             }}
                           />
@@ -1029,18 +1137,10 @@ export default function Command() {
                             })}
                             icon={Icon.Upload}
                             shortcut={{ modifiers: ["cmd"], key: "u" }}
-                            onAction={async () => {
-                              await Clipboard.copy(
-                                buildAgentZipDropPrompt(proj.repo_name),
+                            onAction={() => {
+                              void runDaemonAction(proj.repo_name, () =>
+                                confirmThenCopyDropPrompt(proj.repo_name),
                               );
-                              await showToast({
-                                style: Toast.Style.Success,
-                                title: i18n._({
-                                  id: "dropZipPromptCopied",
-                                  message: "Copied ZIP Drop Prompt ({0})",
-                                  values: { 0: proj.repo_name },
-                                }),
-                              });
                             }}
                           />
                           <Action.CopyToClipboard
