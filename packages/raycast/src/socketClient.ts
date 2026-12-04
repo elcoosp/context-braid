@@ -1,46 +1,56 @@
 import net from "node:net";
 
-const SOCKET_PATH = "/tmp/braid.sock";
+/**
+ * M6 A2: Raycast imports protocol types ONLY from `@context-braid/client`
+ * (M6 acceptance criterion: "Raycast and the e2e tests import types only
+ * from @context-braid/client"). The wire format, validators and typed
+ * transport live there; this module keeps the existing Raycast call sites
+ * stable over the v1 shim (M5 §8) while sharing the socket path and the
+ * type definitions with the generated client package.
+ */
+export { defaultSocketPath as resolveSocketPath } from "@context-braid/client";
+export type {
+  AgentStatus,
+  ClientRole,
+  ConfigSetParams,
+  ConfigSetResult,
+  DashboardPayload,
+  DashboardSubscribeParams,
+  DashboardSubscribeResult,
+  Envelope,
+  EnvelopeKind,
+  FocusCommand,
+  MergedPr,
+  ProjectWorkspace,
+  ProtocolError,
+  RepoMuteParams,
+  RepoOpenParams,
+  RepoSetRootParams,
+  SessionCapabilities,
+  SessionOpenParams,
+  SessionPingResult,
+  TabContextPayload,
+  TabFocusEvent,
+  TabFocusParams,
+  TabSyncParams,
+  TabSyncResult,
+  WindowBounds,
+} from "@context-braid/client";
 
-export interface TabContext {
-  browser: string;
-  window_id: number;
-  tab_id: number;
-  opener_tab_id: number | null;
-  incognito: boolean;
-  url: string;
-  title: string;
-  context_snippet: string;
-  status: "idle" | "working" | "needs_attention" | "completed";
-  updated_at_ms: number;
+import { defaultSocketPath } from "@context-braid/client";
+import type { ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+
+export const SOCKET_PATH = defaultSocketPath();
+
+/** Legacy aliases kept for the existing imports in index.tsx. */
+export type TabContext = TabContextPayload;
+
+interface LegacyRequest {
+  type: string;
+  [key: string]: unknown;
 }
 
-export interface MergedPr {
-  number: number;
-  title: string;
-  url: string;
-}
-
-export interface ProjectWorkspace {
-  repo_name: string;
-  repo_path: string;
-  git_branch: string;
-  dirty_files: number;
-  favorite_editor: string;
-  last_commit_sha: string;
-  last_commit_msg: string;
-  last_commit_ts: number;
-  commit_sparkline: number[];
-  sparkline_png_path: string;
-  repo_url: string;
-  recent_prs: MergedPr[];
-  main_ci_status: string;
-  tabs: TabContext[];
-  has_alert: boolean;
-  muted_until_ms?: number;
-}
-
-function sendOnce<T>(payload: Record<string, unknown>): Promise<T> {
+function sendOnce<T>(payload: LegacyRequest): Promise<T> {
   return new Promise((resolve, reject) => {
     const client = net.createConnection({ path: SOCKET_PATH });
     let buffer = "";
@@ -73,9 +83,7 @@ function sendOnce<T>(payload: Record<string, unknown>): Promise<T> {
   });
 }
 
-export async function queryDaemon<T>(
-  payload: Record<string, unknown>,
-): Promise<T> {
+export async function queryDaemon<T>(payload: LegacyRequest): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt < 4; attempt++) {
     try {
@@ -87,3 +95,5 @@ export async function queryDaemon<T>(
   }
   throw lastErr;
 }
+
+export type { ProjectWorkspace as ProjectWorkspaceType };
