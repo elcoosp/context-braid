@@ -1,20 +1,19 @@
 import "./i18n";
-import { appendFileSync } from "node:fs";
+import { showToast, Toast } from "@raycast/api";
 import { queryDaemon } from "./socketClient";
 
 export default async function Command() {
-  const ts = new Date().toISOString();
   try {
     const res = await queryDaemon({ type: "cycle_project", repo_name: null });
-    appendFileSync(
-      "/tmp/braid-raycast-cycle.log",
-      `${ts} OK res=${JSON.stringify(res)}\n`,
-    );
+    console.info("[ContextBraid:Cycle]", JSON.stringify(res));
   } catch (err) {
-    appendFileSync(
-      "/tmp/braid-raycast-cycle.log",
-      `${ts} ERR ${String(err)}\n`,
-    );
+    // H-055: failures surface as a Raycast error toast instead of a
+    // world-readable /tmp log file (M0 H-005).
+    await showToast({
+      style: Toast.Style.Failure,
+      title: "Cycle failed",
+      message: String(err),
+    });
     throw err;
   }
 }
