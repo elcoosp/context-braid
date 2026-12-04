@@ -1,0 +1,53 @@
+//! The M13 durable-state surface of [`RegistryHandle`] (`docs/milestones/
+//! M13.md`): tab-close eviction, browser-restart epochs and the store flush
+//! barrier. Split from `daemon.rs` so every file stays under the M1 A3
+//! source budget.
+
+use crate::actors::daemon::RegistryHandle;
+use crate::actors::registry::RegistryMsg;
+use anyhow::Result;
+
+impl RegistryHandle {
+    /// M13 T1: evicts one closed tab's session, payload and binding.
+    pub async fn tab_closed(&self, browser: String, window_id: i64, tab_id: i64) {
+        let _ = self
+            .call(|reply| RegistryMsg::TabClosed {
+                browser,
+                window_id,
+                tab_id,
+                reply,
+            })
+            .await;
+    }
+
+    /// M13 A3: bumps the browser's session epoch after a browser restart so
+    /// reused tab ids cannot inherit stale bindings.
+    pub async fn browser_restarted(&self, browser: String) {
+        let _ = self
+            .call(|reply| RegistryMsg::BrowserRestarted { browser, reply })
+            .await;
+    }
+
+    /// M13 T2 test/operator seam: completes after every queued durable mirror
+    /// batch reached the store.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor or the effects executor is
+    /// unavailable.
+    pub async fn flush_store(&self) -> Result<()> {
+        self.call(|reply| RegistryMsg::FlushStore { reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+}
+
+impl RegistryHandle {
+    /// M14 T3: applies a reloaded layered configuration. Returns whether it
+    /// differed from the live config (self-write detection for the watcher).
+    pub async fn apply_reloaded_config(&self, config: braid_model::BraidConfig) -> bool {
+        self.call(|reply| RegistryMsg::ApplyReloadedConfig { config, reply })
+            .await
+            .unwrap_or(false)
+    }
+}
