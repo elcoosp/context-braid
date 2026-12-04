@@ -137,6 +137,9 @@ pub fn process_sync_tabs(st: &mut DaemonState, tabs: Vec<TabContextPayload>) {
         st.tabs.insert(key, (t, now));
     }
     st.prune_stale();
+    // M8: the tab snapshot is the dashboard's primary input; wake subscribers
+    // once per sync burst (they coalesce on the watch channel).
+    st.mark_dashboard_changed();
 }
 
 #[cfg(test)]
