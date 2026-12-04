@@ -6,110 +6,117 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "X-Generator: @lingui/cli\n"
 "Language: zh-CN\n"
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:185
+#: src/menu-bar.tsx:186
 msgid "Clean"
 msgstr "干净"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:206
+#: src/menu-bar.tsx:208
 msgid "Action"
 msgstr "操作"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:208
+#: src/menu-bar.tsx:210
 msgid "Open in Editor"
 msgstr "在编辑器中打开"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:215
+#: src/menu-bar.tsx:217
 msgid "Open in Terminal"
 msgstr "在终端中打开"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:222
+#: src/menu-bar.tsx:224
 msgid "Open in Finder"
 msgstr "在访达中打开"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:228
+#: src/menu-bar.tsx:230
 msgid "Open Repository on GitHub"
 msgstr "在 GitHub 上打开仓库"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:235
+#: src/menu-bar.tsx:237
 msgid "Mute Repo Alerts (30m)"
 msgstr "静音仓库提醒（30 分钟）"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:259
+#: src/menu-bar.tsx:261
 msgid "ContextBraid Engine Offline"
 msgstr "ContextBraid 引擎离线"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:261
-#: src/menu-bar.tsx:306
+#: src/menu-bar.tsx:263
+#: src/menu-bar.tsx:308
 msgid "Open Project Cockpit"
 msgstr "打开项目驾驶舱"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:276
+#: src/menu-bar.tsx:278
 msgid "Jump to Next Agent Alert"
 msgstr "跳转到下一个智能体提醒"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:284
+#: src/menu-bar.tsx:288
 msgid "Active"
 msgstr "活跃"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:290
+#: src/menu-bar.tsx:293
 msgid "Repositories"
 msgstr "仓库"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:295
+#: src/menu-bar.tsx:297
 msgid "Preferences"
 msgstr "偏好设置"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:299
+#: src/menu-bar.tsx:301
 msgid "Notifications: Always On"
 msgstr "通知：始终开启"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:300
+#: src/menu-bar.tsx:302
 msgid "Notifications: Focus-Aware"
 msgstr "通知：专注感知"
 
 #. placeholder {0}: proj.dirty_files
-#: src/index.tsx:573
-#: src/index.tsx:679
+#: src/index.tsx:672
+#: src/index.tsx:778
 msgid "{0, plural, one {# modified} other {# modified}}"
 msgstr "{0, plural, one {# 个已修改} other {# 个已修改}}"
 
 #. placeholder {0}: proj.tabs.length
-#: src/index.tsx:584
+#: src/index.tsx:683
 msgid "{0, plural, one {# window} other {# windows}}"
 msgstr "{0, plural, one {# 个窗口} other {# 个窗口}}"
 
-#: src/index.tsx:182
+#: src/index.tsx:208
 msgid "{days}d ago"
 msgstr "{days}天前"
 
-#: src/index.tsx:146
-#: src/index.tsx:174
+#: src/index.tsx:172
+#: src/index.tsx:200
 msgid "{hrs}h ago"
 msgstr "{hrs}小时前"
 
-#: src/index.tsx:138
-#: src/index.tsx:165
+#: src/index.tsx:164
+#: src/index.tsx:191
 msgid "{mins}m ago"
 msgstr "{mins}分钟前"
 
 #: src/PairBrowserForm.tsx:89
-msgid "1. Open chrome://extensions or brave://extensions\n"
+msgid ""
+"1. Open chrome://extensions or brave://extensions\n"
 "2. Enable Developer Mode\n"
 "3. Copy the ID displayed under ContextBraid"
 msgstr "3. 复制 ContextBraid 下方显示的 ID"
@@ -118,75 +125,111 @@ msgstr "3. 复制 ContextBraid 下方显示的 ID"
 msgid "32-character Extension ID"
 msgstr "32 位扩展程序 ID"
 
-#: src/index.tsx:220
+#. js-lingui-explicit-id
+#: src/index.tsx:56
+msgid "actionFailed"
+msgstr "操作失败"
+
+#: src/index.tsx:246
 msgid "Active"
 msgstr "活跃"
 
+#. js-lingui-explicit-id
+#: src/index.tsx:577
+msgid "J9_E9D"
+msgstr "提醒与就绪 ZIP"
+
 #: src/index.tsx:478
-msgid "Alerts & Ready ZIPs"
-msgstr "提醒与已就绪 ZIP"
+#~ msgid "Alerts & Ready ZIPs"
+#~ msgstr "提醒与已就绪 ZIP"
 
 #. placeholder {0}: proj.repo_name
-#: src/index.tsx:402
+#: src/index.tsx:501
 msgid "Alerts unmuted for {0}"
 msgstr "已取消 {0} 的提醒静音"
 
-#: src/index.tsx:470
+#: src/index.tsx:569
 msgid "All contexts"
 msgstr "所有上下文"
 
-#: src/index.tsx:580
+#: src/index.tsx:679
 msgid "clean"
 msgstr "干净"
 
-#: src/index.tsx:687
+#: src/index.tsx:786
 msgid "Clean"
 msgstr "干净"
 
-#: src/index.tsx:556
-msgid "Configure Extension ID"
+#. js-lingui-explicit-id
+#. placeholder {0}: CLIPBOARD_AUTO_CLEAR_SECONDS
+#: src/index.tsx:366
+msgid "dropZipPromptConcealed"
+msgstr "隐藏副本 — {0}秒后自动清除"
+
+#. js-lingui-explicit-id
+#: src/index.tsx:655
+msgid "wmVzS_"
 msgstr "配置扩展 ID"
 
-#: src/index.tsx:523
-#: src/index.tsx:1056
+#: src/index.tsx:556
+#~ msgid "Configure Extension ID"
+#~ msgstr "配置扩展 ID"
+
+#: src/index.tsx:622
+#: src/index.tsx:1155
 msgid "Connect Browser Extension ID"
 msgstr "连接浏览器扩展 ID"
 
-#: src/index.tsx:377
+#: src/index.tsx:474
 msgid "ContextBraid engine active"
 msgstr "ContextBraid 引擎运行中"
 
-#: src/index.tsx:536
+#: src/index.tsx:635
 msgid "ContextBraid local engine is not running"
 msgstr "ContextBraid 本地引擎未运行"
 
 #. js-lingui-explicit-id
-#. placeholder {0}: proj.repo_name
-#: src/index.tsx:1038
+#. placeholder {0}: repoName
+#: src/index.tsx:361
 msgid "dropZipPromptCopied"
 msgstr "已复制 ZIP 投放提示词（{0}）"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:1026
+#: src/index.tsx:1133
 msgid "dropZipPromptCmd"
 msgstr "复制智能体 ZIP 投放提示词"
 
+#. js-lingui-explicit-id
 #. placeholder {0}: proj.last_commit_sha
-#: src/index.tsx:918
-msgid "Copy HEAD Commit SHA ({0})"
-msgstr "复制 HEAD 提交 SHA ({0})"
+#: src/index.tsx:1021
+msgid "_EYfiL"
+msgstr "复制 HEAD 提交 SHA（{0}）"
 
-#: src/index.tsx:1047
+#: src/index.tsx:918
+#~ msgid "Copy HEAD Commit SHA ({0})"
+#~ msgstr "复制 HEAD 提交 SHA ({0})"
+
+#: src/index.tsx:1146
 msgid "Copy Repository Path"
 msgstr "复制仓库路径"
 
-#: src/index.tsx:766
+#. js-lingui-explicit-id
+#: src/index.tsx:327
+msgid "dropZipNotConfiguredBody"
+msgstr "请先创建 Application Support/ContextBraid/drop.json（repo、release_id、token）。"
+
+#: src/index.tsx:865
 msgid "Current Step"
 msgstr "当前步骤"
 
-#: src/index.tsx:854
+#: src/index.tsx:953
 msgid "Cycle Project Windows"
 msgstr "切换项目窗口"
+
+#. js-lingui-explicit-id
+#: src/index.tsx:326
+msgid "dropZipNotConfigured"
+msgstr "Drop Inbox 未配置"
 
 #: src/PairBrowserForm.tsx:48
 msgid "Error"
@@ -196,39 +239,49 @@ msgstr "错误"
 msgid "Extension registered! Click Reload (↻) in your browser."
 msgstr "扩展已注册！请在浏览器中点击重新加载 (↻)。"
 
-#: src/index.tsx:462
+#: src/index.tsx:561
 msgid "Filter by status"
 msgstr "按状态筛选"
 
-#: src/index.tsx:486
+#: src/index.tsx:585
 msgid "Generating"
 msgstr "生成中"
 
-#: src/index.tsx:778
+#: src/index.tsx:877
 msgid "Git"
 msgstr "Git"
 
-#: src/index.tsx:883
-msgid "Git & GitHub"
+#. js-lingui-explicit-id
+#: src/index.tsx:986
+msgid "UsyU-l"
 msgstr "Git 与 GitHub"
 
-#: src/index.tsx:1012
-msgid "Hide Detail Pane"
+#: src/index.tsx:883
+#~ msgid "Git & GitHub"
+#~ msgstr "Git 与 GitHub"
+
+#. js-lingui-explicit-id
+#: src/index.tsx:1119
+msgid "IJOMB_"
 msgstr "隐藏详情面板"
+
+#: src/index.tsx:1012
+#~ msgid "Hide Detail Pane"
+#~ msgstr "隐藏详情面板"
 
 #: src/PairBrowserForm.tsx:85
 msgid "How to find it"
 msgstr "如何查找"
 
-#: src/index.tsx:506
+#: src/index.tsx:605
 msgid "Install / Start Engine"
 msgstr "安装 / 启动引擎"
 
-#: src/index.tsx:548
+#: src/index.tsx:647
 msgid "Install and Start Now"
 msgstr "立即安装并启动"
 
-#: src/index.tsx:384
+#: src/index.tsx:481
 msgid "Installation error"
 msgstr "安装错误"
 
@@ -236,7 +289,7 @@ msgstr "安装错误"
 msgid "Invalid ID (32 lowercase letters expected)"
 msgstr "无效 ID（需要 32 个小写字母）"
 
-#: src/index.tsx:869
+#: src/index.tsx:970
 msgid "Jump to Next Agent Alert"
 msgstr "跳转到下一个代理提醒"
 
@@ -244,129 +297,154 @@ msgstr "跳转到下一个代理提醒"
 msgid "Jumped to next agent alert"
 msgstr "已跳转到下一个代理提醒"
 
-#: src/index.tsx:132
-#: src/index.tsx:159
+#: src/index.tsx:158
+#: src/index.tsx:185
 msgid "just now"
 msgstr "刚刚"
 
-#: src/index.tsx:642
-msgid "Last activity"
+#. js-lingui-explicit-id
+#: src/index.tsx:741
+msgid "4AKv0-"
 msgstr "最近活动"
 
+#: src/index.tsx:642
+#~ msgid "Last activity"
+#~ msgstr "最近活动"
+
+#. js-lingui-explicit-id
+#: src/index.tsx:1079
+msgid "6fzWH-"
+msgstr "静音仓库提醒（{muteMinutes}分钟）"
+
 #: src/index.tsx:974
-msgid "Mute Repo Alerts ({muteMinutes}m)"
-msgstr "静音仓库通知 ({muteMinutes}分钟)"
+#~ msgid "Mute Repo Alerts ({muteMinutes}m)"
+#~ msgstr "静音仓库通知 ({muteMinutes}分钟)"
 
 #. placeholder {0}: proj.repo_name
-#: src/index.tsx:409
+#: src/index.tsx:508
 msgid "Muted {0} for {muteMinutes}m"
 msgstr "已将 {0} 静音 {muteMinutes} 分钟"
 
-#: src/index.tsx:600
+#: src/index.tsx:699
 msgid "Muted {mutedRemainingMin}m"
 msgstr "已静音 {mutedRemainingMin}分钟"
 
-#: src/index.tsx:834
+#: src/index.tsx:933
 msgid "Navigation"
 msgstr "导航"
 
-#: src/index.tsx:230
+#: src/index.tsx:256
 msgid "Needs Help"
 msgstr "需要协助"
 
-#: src/index.tsx:494
+#: src/index.tsx:593
 msgid "Open editors"
 msgstr "打开的编辑器"
 
-#: src/index.tsx:514
+#: src/index.tsx:613
 msgid "Open Extension Preferences"
 msgstr "打开扩展偏好设置"
 
 #. placeholder {0}: favEditor.label
-#: src/index.tsx:941
+#: src/index.tsx:1044
 msgid "Open in {0}"
 msgstr "在 {0} 中打开"
 
-#: src/index.tsx:992
+#: src/index.tsx:1097
 msgid "Open in Terminal"
 msgstr "在终端中打开"
 
 #. placeholder {0}: latestPr.number
-#: src/index.tsx:890
+#: src/index.tsx:993
 msgid "Open Latest PR (#{0})"
 msgstr "打开最新 PR (#{0})"
 
-#: src/index.tsx:904
+#: src/index.tsx:1007
 msgid "Open Repository on GitHub"
 msgstr "在 GitHub 上打开仓库"
 
 #. placeholder {0}: favEditor.label
-#: src/index.tsx:957
+#: src/index.tsx:1061
 msgid "Opened in {0}"
 msgstr "已在 {0} 中打开"
 
-#: src/index.tsx:540
+#: src/index.tsx:639
 msgid "Press Enter to automatically install and start the local background service."
 msgstr "按回车键自动安装并启动本地后台服务。"
 
-#: src/index.tsx:654
+#: src/index.tsx:753
 msgid "Private window"
 msgstr "无痕窗口"
 
-#: src/index.tsx:254
+#: src/index.tsx:280
 msgid "Ready"
 msgstr "就绪"
 
-#: src/index.tsx:714
-msgid "Recently Merged PRs"
+#. js-lingui-explicit-id
+#: src/index.tsx:813
+msgid "so-RxJ"
 msgstr "最近合并的 PR"
+
+#: src/index.tsx:714
+#~ msgid "Recently Merged PRs"
+#~ msgstr "最近合并的 PR"
 
 #: src/PairBrowserForm.tsx:58
 msgid "Register Local Browser Extension ID"
 msgstr "注册本地浏览器扩展 ID"
 
+#. js-lingui-explicit-id
 #: src/PairBrowserForm.tsx:32
-msgid "Registering extension..."
-msgstr "正在注册扩展..."
+msgid "Q_agIs"
+msgstr "正在注册扩展…"
+
+#: src/PairBrowserForm.tsx:32
+#~ msgid "Registering extension..."
+#~ msgstr "正在注册扩展..."
 
 #: src/PairBrowserForm.tsx:65
 msgid "Save and Reconnect"
 msgstr "保存并重新连接"
 
-#: src/index.tsx:456
+#: src/index.tsx:555
 msgid "Search a repo, branch, AI agent, or editor..."
 msgstr "搜索仓库、分支、AI 代理或编辑器..."
 
-#: src/index.tsx:806
+#: src/index.tsx:905
 msgid "Session"
 msgstr "会话"
 
-#: src/index.tsx:1016
+#: src/index.tsx:1123
 msgid "Show Detail Pane"
 msgstr "显示详情面板"
 
-#: src/index.tsx:369
+#: src/index.tsx:466
 msgid "Starting ContextBraid engine..."
 msgstr "正在启动 ContextBraid 引擎..."
 
 #. placeholder {0}: proj.repo_name
 #. placeholder {1}: role.name
-#: src/index.tsx:840
+#: src/index.tsx:939
 msgid "Switch to {0} ({1})"
 msgstr "切换到 {0} ({1})"
 
-#: src/index.tsx:970
+#. js-lingui-explicit-id
+#: src/index.tsx:340
+msgid "dropZipTokenRefused"
+msgstr "已拒绝该令牌"
+
+#: src/index.tsx:1075
 msgid "Unmute Repo Alerts"
 msgstr "取消仓库提醒静音"
 
-#: src/index.tsx:246
+#: src/index.tsx:272
 msgid "Working"
 msgstr "运行中"
 
-#: src/index.tsx:935
+#: src/index.tsx:1038
 msgid "Workspace"
 msgstr "工作区"
 
-#: src/index.tsx:238
+#: src/index.tsx:264
 msgid "ZIP Ready"
 msgstr "ZIP 已就绪"
