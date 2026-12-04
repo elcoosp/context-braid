@@ -166,12 +166,18 @@ function hasInlineRuntimeError(doc: Document): boolean {
   return false;
 }
 
+/**
+ * M0 H-013: the conversation snippet sent to the local daemon is capped at
+ * 256 characters so raw prompt/code content never leaks further than needed.
+ */
+export const MAX_SNIPPET_LEN = 256;
+
 export function extractPageState(
   doc: Document,
   rules: ExtractionRules = DEFAULT_RULES,
 ): { status: AgentStatus; contextSnippet: string; zipDownloadUrl?: string } {
   const title = (doc.title || '').trim();
-  const snippet = collectFastSnippet(doc, title, rules);
+  const snippet = collectFastSnippet(doc, title, rules).slice(0, MAX_SNIPPET_LEN);
 
   for (const sel of rules.attentionSelectors) {
     const nodes = doc.querySelectorAll(sel);
