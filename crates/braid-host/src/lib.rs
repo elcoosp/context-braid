@@ -5,6 +5,12 @@
 //! Shipped inside the single `braid` binary (argv0 `braid-host` still works —
 //! `docs/milestones/M1.md` T4); this crate is a library so no second binary is
 //! produced.
+//!
+//! M0 hardening (`docs/milestones/M0.md` WP-2/WP-9): inbound native frames are
+//! capped at 8 MiB and outbound at 1 MiB without trusting the 32-bit length
+//! (H-007), only an allow-list of message types is forwarded and the browser
+//! declares its own identity (H-011), and retries are idempotent with real
+//! error replies instead of fabricated acks (H-062).
 
 use anyhow::Result;
 use braid_model::BraidConfig;
@@ -14,12 +20,22 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
 
+/// H-007: a native-messaging inbound frame larger than 8 MiB is refused.
+pub const MAX_INBOUND_FRAME_BYTES: usize = 8 * 1024 * 1024;
+/// H-007: the browser never accepts outbound frames larger than 1 MiB.
+pub const MAX_OUTBOUND_FRAME_BYTES: usize = 1024 * 1024;
+
+/// H-011: the only message types the browser may send through the host shim.
+const FORWARD_ALLOW_LIST: [&str; 3] = ["sync_tabs", "notify_tab_focused", "subscribe_host"];
+
 /// Reads one 4-byte little-endian length-prefixed frame, or `None` on clean
 /// EOF.
 ///
 /// # Errors
 ///
-/// Returns an error on truncated frames or invalid UTF-8 payloads.
+/// Returns an error on truncated frames, invalid UTF-8 payloads or frames
+/// beyond [`MAX_INBOUND_FRAME_BYTES`] (H-007: the buffer is never allocated
+/// from the untrusted length).
 pub fn read_frame<R: Read>(r: &mut R) -> Result<Option<String>> {
     let mut len_buf = [0u8; 4];
     match r.read_exact(&mut len_buf) {
@@ -28,6 +44,13 @@ pub fn read_frame<R: Read>(r: &mut R) -> Result<Option<String>> {
         Err(e) => return Err(e.into()),
     }
     let len = u32::from_le_bytes(len_buf) as usize;
+    if len > MAX_INBOUND_FRAME_BYTES {
+        // H-007: refuse instead of allocating `vec![0; len]` from an
+        // untrusted 32-bit length (up to 4 GiB in the old code).
+        anyhow::bail!(
+            "inbound frame of {len} bytes exceeds the {MAX_INBOUND_FRAME_BYTES} byte limit"
+        );
+    }
     let mut buf = vec![0u8; len];
     r.read_exact(&mut buf)?;
     Ok(Some(String::from_utf8(buf)?))
@@ -37,15 +60,58 @@ pub fn read_frame<R: Read>(r: &mut R) -> Result<Option<String>> {
 ///
 /// # Errors
 ///
-/// Returns an error when the payload exceeds `u32::MAX` bytes or the writer
-/// fails.
+/// Returns an error when the payload exceeds [`MAX_OUTBOUND_FRAME_BYTES`]
+/// (H-007: the browser host→extension ceiling) or the writer fails.
 pub fn write_frame<W: Write>(w: &mut W, json: &str) -> Result<()> {
     let b = json.as_bytes();
+    if b.len() > MAX_OUTBOUND_FRAME_BYTES {
+        anyhow::bail!(
+            "outbound frame of {} bytes exceeds the browser's {MAX_OUTBOUND_FRAME_BYTES} byte limit",
+            b.len()
+        );
+    }
     let len = u32::try_from(b.len())?;
     w.write_all(&len.to_le_bytes())?;
     w.write_all(b)?;
     w.flush()?;
     Ok(())
+}
+
+/// H-011: whether a browser-sent payload may be forwarded to the daemon, and
+/// with which declared identity. The allow-list keeps `open_editor`-style
+/// commands from reaching the daemon through the browser channel, and
+/// `subscribe_host` carries the browser's real identity.
+#[must_use]
+pub fn forward_allowed(payload: &str) -> bool {
+    let Ok(value) = serde_json::from_str::<serde_json::Value>(payload) else {
+        return false;
+    };
+    let Some(kind) = value.get("type").and_then(|t| t.as_str()) else {
+        return false;
+    };
+    FORWARD_ALLOW_LIST.contains(&kind)
+}
+
+/// H-011: rewrites the declared browser identity on a `subscribe_host`
+/// payload, so the daemon routes pushed commands to the right extension.
+#[must_use]
+pub fn stamp_subscribe_identity(payload: &str, browser: &str) -> Option<String> {
+    let mut value = serde_json::from_str::<serde_json::Value>(payload).ok()?;
+    if value.get("type").and_then(|t| t.as_str()) != Some("subscribe_host") {
+        return None;
+    }
+    value["browser"] = serde_json::Value::String(browser.to_string());
+    serde_json::to_string(&value).ok()
+}
+
+/// The browser identity declared on argv (`--browser=<id>`); defaults to
+/// `chromium` for legacy launches (H-011: no more implicit `"all"`).
+#[must_use]
+pub fn identity_from_args(args: &[String]) -> String {
+    args.iter()
+        .find_map(|a| a.strip_prefix("--browser="))
+        .filter(|b| !b.trim().is_empty())
+        .map_or_else(|| "chromium".into(), |b| b.trim().to_lowercase())
 }
 
 fn connect_with_retry(sock_path: &str) -> Result<UnixStream> {
@@ -64,24 +130,42 @@ fn connect_with_retry(sock_path: &str) -> Result<UnixStream> {
     ))
 }
 
-/// Runs the native-messaging host loop: forwards framed stdin messages to the
-/// daemon and mirrors daemon push traffic to framed stdout.
+/// Runs the native-messaging host loop: forwards allow-listed framed stdin
+/// messages to the daemon and mirrors daemon push traffic to framed stdout.
 ///
 /// # Errors
 ///
 /// Returns an error when the daemon socket is unreachable.
 pub fn run_host() -> Result<()> {
+    run_host_with_args(&std::env::args().collect::<Vec<_>>())
+}
+
+/// Testable core of the host loop, parameterized by the launch arguments.
+///
+/// # Errors
+///
+/// Returns an error when the daemon socket is unreachable.
+pub fn run_host_with_args(args: &[String]) -> Result<()> {
     let cfg = BraidConfig::load_or_default()?;
     let sock_path = cfg.daemon.socket_path.clone();
+    let browser = identity_from_args(args);
     let stdout_lock = Arc::new(Mutex::new(io::stdout()));
 
-    // Dedicated push subscription stream for instant (< 1ms) focus_tab commands
+    // Dedicated push subscription stream for instant (< 1ms) focus_tab
+    // commands — with the real browser identity (H-011), so the daemon can
+    // route commands to this extension only (H-019 daemon side).
     let push_sock_path = sock_path.clone();
     let push_stdout = Arc::clone(&stdout_lock);
+    let push_browser = browser.clone();
     thread::spawn(move || {
         loop {
             if let Ok(mut sub) = connect_with_retry(&push_sock_path) {
-                let _ = writeln!(sub, r#"{{"type":"subscribe_host","browser":"all"}}"#);
+                let subscribe = stamp_subscribe_identity(
+                    r#"{"type":"subscribe_host","browser":"placeholder"}"#,
+                    &push_browser,
+                )
+                .unwrap_or_default();
+                let _ = writeln!(sub, "{subscribe}");
                 let _ = sub.flush();
                 let mut reader = BufReader::new(sub);
                 let mut line = String::new();
@@ -93,7 +177,11 @@ pub fn run_host() -> Result<()> {
                     if !trimmed.is_empty()
                         && let Ok(mut out) = push_stdout.lock()
                     {
-                        let _ = write_frame(&mut *out, trimmed);
+                        // H-007: frames over the browser ceiling are dropped, not
+                        // written into the native-messaging pipe.
+                        if write_frame(&mut *out, trimmed).is_err() {
+                            break;
+                        }
                     }
                     line.clear();
                 }
@@ -108,23 +196,60 @@ pub fn run_host() -> Result<()> {
     let mut in_l = stdin.lock();
 
     while let Some(msg) = read_frame(&mut in_l)? {
-        let mut resp = r#"{"type":"ack"}"#.to_string();
-        for _ in 0..3 {
-            if writeln!(sock, "{}", msg.trim()).is_ok() && sock.flush().is_ok() {
+        let trimmed = msg.trim().to_string();
+        // H-011: only the allow-listed types cross the shim.
+        if !forward_allowed(&trimmed) {
+            let err = serde_json::json!({
+                "type": "error",
+                "code": 2003,
+                "message": "message type not allowed through the native host"
+            });
+            if let Ok(mut out) = stdout_lock.lock()
+                && let Ok(line) = serde_json::to_string(&err)
+            {
+                let _ = write_frame(&mut *out, &line);
+            }
+            continue;
+        }
+        // H-062: only `sync_tabs` is retried (idempotent snapshot upload);
+        // everything else gets exactly one attempt and a real error reply on
+        // failure instead of a fabricated ack.
+        let idempotent = serde_json::from_str::<serde_json::Value>(&trimmed)
+            .is_ok_and(|v| v.get("type").and_then(|t| t.as_str()) == Some("sync_tabs"));
+        let mut resp: Option<String> = None;
+        let mut attempt = 0u32;
+        loop {
+            if writeln!(sock, "{trimmed}").is_ok() && sock.flush().is_ok() {
                 let mut line = String::new();
                 if let Ok(n) = reader.read_line(&mut line)
                     && n > 0
                     && !line.trim().is_empty()
                 {
-                    resp = line.trim().to_string();
+                    resp = Some(line.trim().to_string());
                     break;
                 }
             }
+            let may_retry = idempotent && attempt < 2;
+            if !may_retry {
+                break;
+            }
+            attempt += 1;
+            // H-062: exponential backoff with jitter.
+            let jitter = u64::from(std::process::id() % 50);
+            thread::sleep(Duration::from_millis(100 * u64::from(attempt) + jitter));
             sock = connect_with_retry(&sock_path)?;
             reader = BufReader::new(sock.try_clone()?);
         }
+        let reply = resp.unwrap_or_else(|| {
+            serde_json::json!({
+                "type": "error",
+                "code": 1000,
+                "message": "daemon did not answer the request"
+            })
+            .to_string()
+        });
         if let Ok(mut out) = stdout_lock.lock() {
-            write_frame(&mut *out, &resp)?;
+            write_frame(&mut *out, &reply)?;
         }
     }
     Ok(())
@@ -136,5 +261,93 @@ pub fn run_host_entry() {
     if let Err(e) = run_host() {
         eprintln!("[braid-host] fatal: {e:?}");
         std::process::exit(1);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::Cursor;
+
+    /// H-007: a frame whose declared length exceeds the inbound cap is
+    /// refused without allocating the buffer.
+    #[test]
+    fn read_frame_refuses_oversized_inbound_frames() -> Result<(), Box<dyn std::error::Error>> {
+        let huge: u32 = u32::try_from(MAX_INBOUND_FRAME_BYTES + 1)?;
+        let mut cursor = Cursor::new(huge.to_le_bytes().to_vec());
+        let refused = read_frame(&mut cursor).is_err();
+        assert!(refused, "oversized frame must be refused");
+        Ok(())
+    }
+
+    /// H-007: the old bug allocated from the untrusted length; the cap now
+    /// keeps well-formed large-but-allowed frames working.
+    #[test]
+    fn read_frame_roundtrips_allowed_frames() -> Result<(), Box<dyn std::error::Error>> {
+        let payload = br#"{"type":"sync_tabs"}"#;
+        let len = u32::try_from(payload.len())?;
+        let mut bytes = len.to_le_bytes().to_vec();
+        bytes.extend_from_slice(payload);
+        let mut cursor = Cursor::new(bytes);
+        let frame = read_frame(&mut cursor)?;
+        assert_eq!(frame.unwrap_or_default(), String::from_utf8_lossy(payload));
+        Ok(())
+    }
+
+    /// H-007: `write_frame` refuses payloads beyond the browser ceiling.
+    #[test]
+    fn write_frame_refuses_oversized_outbound_frames() {
+        let big = "x".repeat(MAX_OUTBOUND_FRAME_BYTES + 1);
+        let mut sink = Vec::new();
+        assert!(write_frame(&mut sink, &big).is_err());
+        assert!(sink.is_empty(), "nothing is written on refusal");
+    }
+
+    /// H-011: only the allow-listed types cross the shim.
+    #[test]
+    fn forwarding_is_allow_listed() {
+        assert!(forward_allowed(
+            r#"{"type":"sync_tabs","browser":"brave","tabs":[]}"#
+        ));
+        assert!(forward_allowed(
+            r#"{"type":"notify_tab_focused","tab_id":1}"#
+        ));
+        assert!(forward_allowed(
+            r#"{"type":"subscribe_host","browser":"brave"}"#
+        ));
+        assert!(!forward_allowed(
+            r#"{"type":"open_editor","repo_path":"/tmp"}"#
+        ));
+        assert!(!forward_allowed(r#"{"type":"update_config"}"#));
+        assert!(!forward_allowed("not json"));
+        assert!(!forward_allowed(r#"{"kind":"sync_tabs"}"#));
+    }
+
+    /// H-011: `subscribe_host` carries the browser's real identity; other
+    /// types are never restamped.
+    #[test]
+    fn subscribe_identity_is_stamped() {
+        let stamped = stamp_subscribe_identity(
+            r#"{"type":"subscribe_host","browser":"placeholder"}"#,
+            "brave",
+        );
+        assert!(
+            stamped
+                .as_deref()
+                .is_some_and(|s| s.contains(r#""browser":"brave""#)),
+            "subscribe stamped with the real identity"
+        );
+        assert!(stamp_subscribe_identity(r#"{"type":"sync_tabs"}"#, "brave").is_none());
+    }
+
+    /// H-011: `--browser=<id>` declares the identity; legacy launches default
+    /// to `chromium` (never the old implicit `"all"`).
+    #[test]
+    fn identity_resolution() {
+        let args = vec!["braid".to_string(), "--browser=Firefox".to_string()];
+        assert_eq!(identity_from_args(&args), "firefox");
+        assert_eq!(identity_from_args(&[]), "chromium");
+        let blank = vec!["braid".to_string(), "--browser=".to_string()];
+        assert_eq!(identity_from_args(&blank), "chromium");
     }
 }
