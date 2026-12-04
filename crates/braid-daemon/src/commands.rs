@@ -13,6 +13,7 @@ use crate::state::DaemonState;
 use anyhow::Result;
 use braid_model::{AgentStatus, ProjectWorkspace};
 use braid_platform::resolve_editor_spec;
+use braid_store::WriteOp;
 
 /// The pure focus decision produced by the `decide_*` machines and applied by
 /// [`apply_focus_decision`] (M10 T2).
@@ -276,8 +277,13 @@ pub fn apply_set_repos_root(st: &mut DaemonState, root_dir: &str) -> Result<()> 
 }
 
 /// Toggles (or re-arms) the 30-minute mute window for `repo_name` (pure
-/// registry mutation; the dashboard-version bump lives here too).
-pub fn handle_toggle_repo_mute(st: &mut DaemonState, repo_name: &str, duration_ms: u64) {
+/// registry mutation; the dashboard-version bump lives here too) and returns
+/// the durable mirror ops (M13 T2: mutes survive a daemon restart).
+pub fn handle_toggle_repo_mute(
+    st: &mut DaemonState,
+    repo_name: &str,
+    duration_ms: u64,
+) -> Vec<WriteOp> {
     let now = st.platform.clock.now_millis();
     if st
         .muted_until_ms
@@ -292,6 +298,7 @@ pub fn handle_toggle_repo_mute(st: &mut DaemonState, repo_name: &str, duration_m
     }
     // M8: mute state feeds `has_alert`, so subscribers must re-diff.
     st.mark_dashboard_changed();
+    st.mute_ops(repo_name, now)
 }
 
 #[cfg(test)]
