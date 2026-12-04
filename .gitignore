@@ -24,3 +24,7 @@ packages/raycast/src/locales/**/*.ts
 packages/raycast/src/locales/**/*.ts
 .swc/
 packages/raycast/src/locales/**/*.ts
+
+# ship delivery artifacts
+ship.toml
+.github/pr-body.md
