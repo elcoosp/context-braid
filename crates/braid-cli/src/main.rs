@@ -1,5 +1,6 @@
 //! `braid` binary entry point: daemon, native-messaging host (also via argv0
-//! `braid-host`), installer, notify and notify-agent subcommands.
+//! `braid-host`), installer, notify and notify-agent subcommands, plus the
+//! M15 `logs` reader and the M14 `config` manager.
 //!
 //! The former monolithic `main.rs` moved into `braid-daemon` (library),
 //! `braid-host` (shim library) and `braid-platform` (notification agent) per
@@ -56,13 +57,26 @@ fn main() -> Result<()> {
         Some("db") => braid_store::cli::run_db_command(args.get(2..).unwrap_or(&[])),
         // M14 T3: layered v2 configuration management.
         Some("config") => config_cmd::run_config_command(args.get(2..).unwrap_or(&[])),
-        Some("daemon") | None => {
+        // M15 T4: read the rotating structured logs
+        // (`braid logs [--follow --level L --since 10m --json]`).
+        Some("logs") => {
+            braid_daemon::logging::query::run_logs_command(args.get(2..).unwrap_or(&[]))
+        }
+        // M16: installation checks, fixes and the redacted support bundle.
+        Some("doctor") => braid_daemon::doctor::run_cli_command(args.get(2..).unwrap_or(&[])),
+        Some("daemon") => {
+            // M15 T2: `--debug-unsafe` is the explicit redaction bypass.
+            let debug_unsafe = args.iter().skip(2).any(|arg| arg == "--debug-unsafe");
+            let rt = tokio::runtime::Runtime::new()?;
+            rt.block_on(braid_daemon::run_daemon_with_options(debug_unsafe))
+        }
+        None => {
             let rt = tokio::runtime::Runtime::new()?;
             rt.block_on(braid_daemon::run_daemon())
         }
         Some(_other) => {
             eprintln!(
-                "Usage: braid [daemon|host|install <optional_ext_id>|uninstall|db <check|vacuum|export|reset --yes>|config <get|set|validate|diff|edit>|version]"
+                "Usage: braid [daemon [--debug-unsafe]|host|install <optional_ext_id>|uninstall|db <check|vacuum|export|reset --yes>|config <get|set|validate|diff|edit>|logs [--follow --level L --since 10m --json]|doctor [--fix --bundle --json]|version]"
             );
             std::process::exit(2);
         }
