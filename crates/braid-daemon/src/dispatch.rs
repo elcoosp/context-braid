@@ -154,24 +154,35 @@ pub async fn dispatch_ipc_message(
                 .await?;
             Ok(IpcMessage::Ack)
         }
-        IpcMessage::UpdateConfig {
-            auto_download_zip,
-            favorite_editor,
-            notify_when_focused,
-        } => {
-            registry
-                .update_config(auto_download_zip, favorite_editor, notify_when_focused)
-                .await?;
-            Ok(IpcMessage::Ack)
+        IpcMessage::UpdateConfig { .. } | IpcMessage::SetReposRoot { .. } => {
+            dispatch_config_msg(msg, registry).await
         }
-        // H-054: the Raycast empty state can point the daemon at a new
-        // repositories root without hand-editing config.toml.
-        IpcMessage::SetReposRoot { root_dir } => {
-            registry.set_repos_root(root_dir).await?;
-            Ok(IpcMessage::Ack)
+        IpcMessage::TabClosed { .. } | IpcMessage::BrowserRestarted { .. } => {
+            dispatch_lifecycle_msg(msg, registry).await
         }
         _ => Ok(IpcMessage::Ack),
     }
+}
+
+/// M13 lifecycle signals (tab closed / browser restarted): the daemon-side
+/// eviction and epoch handling shared by v1 and v2 peers.
+async fn dispatch_lifecycle_msg(msg: IpcMessage, registry: &RegistryHandle) -> Result<IpcMessage> {
+    match msg {
+        // M13 T1: immediate eviction on tab close (no TTL wait).
+        IpcMessage::TabClosed {
+            browser,
+            window_id,
+            tab_id,
+        } => {
+            registry.tab_closed(browser, window_id, tab_id).await;
+        }
+        // M13 A3: browser restart bumps the session epoch.
+        IpcMessage::BrowserRestarted { browser } => {
+            registry.browser_restarted(browser).await;
+        }
+        _ => {}
+    }
+    Ok(IpcMessage::Ack)
 }
 
 /// H-026 pipeline over the registry actor: cheap input snapshot, blocking
@@ -187,6 +198,29 @@ async fn assemble_offlock(
     let (projects, learned) =
         tokio::task::spawn_blocking(move || assemble_dashboard(inputs)).await??;
     Ok((learned, projects))
+}
+
+/// M14-era config mutations over IPC: `update_config` and H-054's
+/// `set_repos_root` (the daemon persists through the effects executor).
+async fn dispatch_config_msg(msg: IpcMessage, registry: &RegistryHandle) -> Result<IpcMessage> {
+    match msg {
+        IpcMessage::UpdateConfig {
+            auto_download_zip,
+            favorite_editor,
+            notify_when_focused,
+        } => {
+            registry
+                .update_config(auto_download_zip, favorite_editor, notify_when_focused)
+                .await?;
+        }
+        // H-054: the Raycast empty state can point the daemon at a new
+        // repositories root without hand-editing config.toml.
+        IpcMessage::SetReposRoot { root_dir } => {
+            registry.set_repos_root(root_dir).await?;
+        }
+        _ => {}
+    }
+    Ok(IpcMessage::Ack)
 }
 
 #[cfg(test)]
