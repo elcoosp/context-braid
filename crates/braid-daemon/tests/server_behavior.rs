@@ -12,7 +12,7 @@
 //!   not re-notify within the same turn (H-071)
 //! - peer-credential check refuses foreign uids (H-003, same-uid path).
 
-use braid_daemon::{Daemon, DaemonState, RegistryHandle, process_sync_tabs};
+use braid_daemon::{Daemon, DaemonState, RegistryHandle, TabKey, process_sync_tabs};
 use braid_model::{AgentStatus, BraidConfig, TabContextPayload};
 use braid_platform::FakePlatform;
 use std::fs;
@@ -311,14 +311,14 @@ async fn pruning_keeps_maps_bounded() -> anyhow::Result<()> {
         }
     }
     assert!(
-        st.notified_alerts.len() <= 4_096,
-        "H-021: alerted map unbounded: {}",
-        st.notified_alerts.len()
+        st.alert_dedup.len() <= 4_096,
+        "H-021/M13: dedup cache unbounded: {}",
+        st.alert_dedup.len()
     );
     assert!(
-        st.tab_repo_history.len() <= 1_024,
-        "H-021: history unbounded: {}",
-        st.tab_repo_history.len()
+        st.bindings.len() <= 1_024,
+        "H-021/M13: binding cache unbounded: {}",
+        st.bindings.len()
     );
     assert!(
         st.tabs.len() <= 505,
@@ -326,10 +326,9 @@ async fn pruning_keeps_maps_bounded() -> anyhow::Result<()> {
         st.tabs.len()
     );
     assert!(
-        st.seen_tabs.len() <= 505 && st.working_since.len() <= 505,
-        "H-021: seen/working maps must be pruned with their tabs: {} / {}",
-        st.seen_tabs.len(),
-        st.working_since.len()
+        st.sessions.len() <= 1_024,
+        "H-021/M13: session cache must be pruned with its tabs: {}",
+        st.sessions.len()
     );
     Ok(())
 }
@@ -361,8 +360,12 @@ async fn title_change_does_not_renotify_within_same_turn() -> anyhow::Result<()>
 
     // Confirm a working window (pretend min_working_ms elapsed).
     process_sync_tabs(&mut st, vec![mk("v1", AgentStatus::Working)]);
-    if let Some(ts) = st.working_since.get_mut(&("brave".into(), 1, 5)) {
-        *ts = ts.saturating_sub(st.config.notifications.min_working_ms + 1);
+    let session_key = TabKey::new("brave", 1, 5, st.browser_epoch("brave"));
+    if let Some(session) = st.sessions.edit(&session_key)
+        && let Some(ts) = session.working_since_ms
+    {
+        session.working_since_ms =
+            Some(ts.saturating_sub(st.config.notifications.min_working_ms + 1));
     }
     process_sync_tabs(&mut st, vec![mk("v1", AgentStatus::Working)]);
 
@@ -381,8 +384,12 @@ async fn title_change_does_not_renotify_within_same_turn() -> anyhow::Result<()>
 
     // A new confirmed working window re-arms the alert.
     process_sync_tabs(&mut st, vec![mk("v2", AgentStatus::Working)]);
-    if let Some(ts) = st.working_since.get_mut(&("brave".into(), 1, 5)) {
-        *ts = ts.saturating_sub(st.config.notifications.min_working_ms + 1);
+    let session_key = TabKey::new("brave", 1, 5, st.browser_epoch("brave"));
+    if let Some(session) = st.sessions.edit(&session_key)
+        && let Some(ts) = session.working_since_ms
+    {
+        session.working_since_ms =
+            Some(ts.saturating_sub(st.config.notifications.min_working_ms + 1));
     }
     process_sync_tabs(&mut st, vec![mk("v2", AgentStatus::Working)]);
     process_sync_tabs(&mut st, vec![mk("v2 done", AgentStatus::Idle)]);
