@@ -72,6 +72,20 @@ pub enum IpcMessage {
     SetReposRoot {
         root_dir: String,
     },
+    /// M13 T1 (`docs/milestones/M13.md`): the peer announces that one tab
+    /// closed; the daemon evicts the tab's session, payload and binding
+    /// immediately instead of waiting for the TTL.
+    TabClosed {
+        browser: String,
+        window_id: i64,
+        tab_id: i64,
+    },
+    /// M13 A3: the peer announces that a browser restarted; the daemon bumps
+    /// the browser's session epoch so reused tab ids cannot inherit stale
+    /// bindings.
+    BrowserRestarted {
+        browser: String,
+    },
     BrowserCommand {
         commands: Vec<BrowserCommand>,
     },
