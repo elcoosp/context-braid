@@ -6,6 +6,8 @@
 //! depend on Apple frameworks, `libc`, or the Tokio runtime.
 
 pub mod config;
+pub mod config_edit;
+pub mod config_v2;
 pub mod discovery;
 pub mod domain;
 pub mod matching;
