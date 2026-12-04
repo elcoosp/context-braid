@@ -12,6 +12,7 @@ path = "src/main.rs"
 braid-daemon = { path = "../braid-daemon" }
 braid-host = { path = "../braid-host" }
 braid-platform = { path = "../braid-platform" }
+braid-store = { path = "../braid-store" }
 anyhow.workspace = true
 dirs.workspace = true
 tokio.workspace = true
