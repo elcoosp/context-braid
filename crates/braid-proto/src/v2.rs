@@ -38,6 +38,9 @@ pub struct Envelope {
     /// Error object for failed responses (REQ-007).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub error: Option<ProtocolError>,
+    /// Event payload (`docs/protocol/v2.md` §6/§7); responses use `result`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub data: Option<serde_json::Value>,
     /// Event timestamp, epoch ms (REQ-009).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ts: Option<u64>,
@@ -87,7 +90,9 @@ pub struct SessionOpenParams {
     pub accept: Vec<String>,
 }
 
-/// `session.open` result: the negotiated capabilities (REQ-013).
+/// `session.open` result: the negotiated capabilities (REQ-013). The M7
+/// handshake additionally reports the daemon version and server time
+/// (`docs/milestones/M7.md` T3).
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct SessionCapabilities {
     pub protocol: String,
@@ -95,6 +100,10 @@ pub struct SessionCapabilities {
     pub max_frame: u32,
     pub events: Vec<String>,
     pub features: Vec<String>,
+    /// Daemon crate version serving the session (M7 T3).
+    pub daemon_version: String,
+    /// Server wall-clock epoch ms at handshake time (M7 T3).
+    pub server_time_ms: u64,
 }
 
 /// `session.ping` result (heartbeat answer, REQ-015).
@@ -146,6 +155,50 @@ pub struct DashboardSubscribeResult {
     pub snapshot: Option<DashboardPayload>,
 }
 
+/// `dashboard.unsubscribe` params (REQ-030: idempotent).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct DashboardUnsubscribeParams {
+    pub subscription_id: String,
+}
+
+/// Patch operation of a `dashboard.updated` delta (M8 T1: custom keyed
+/// patches per project, carried on the containing project payload). `upsert`
+/// carries the full workspace on the patch; `remove` names a project that
+/// left the dashboard. Variant docs are omitted so schemars projects a flat
+/// `enum` (the M6 drift test's enum branch).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DashboardPatchOp {
+    Upsert,
+    Remove,
+}
+
+/// One keyed patch: identified by `repo_name`, carrying the project state for
+/// upserts (M8 T1).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct DashboardPatch {
+    pub op: DashboardPatchOp,
+    pub repo_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<ProjectWorkspace>,
+}
+
+/// `dashboard.updated` event payload (M8 T1): a monotonically increasing
+/// per-subscription `seq`, optional keyed patches, or a full snapshot after a
+/// lag (REQ-032: `recovery` resync hint — A2 "never a corrupted state").
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct DashboardUpdatedEvent {
+    pub seq: u64,
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub recovery: bool,
+    /// Full snapshot; present instead of `patches` on resync/oversized diffs.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub full: Option<DashboardPayload>,
+    /// Keyed per-project patches; empty when `full` is present.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub patches: Vec<DashboardPatch>,
+}
+
 /// `repo.open` params (REQ-048: path must be a discovered repo).
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct RepoOpenParams {
@@ -194,6 +247,15 @@ pub struct ConfigSetParams {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct ConfigSetResult {
     pub changed: Vec<String>,
+}
+
+/// `config.get` result (M5 catalogue §5).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ConfigGetResult {
+    pub auto_download_zip: bool,
+    pub favorite_editor: String,
+    pub notify_when_focused: bool,
+    pub min_working_ms: u64,
 }
 
 /// Focus command pushed to matching subscribers (REQ-035, H-019 routing).
