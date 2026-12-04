@@ -25,23 +25,26 @@
 pub mod actors;
 pub mod codec;
 pub mod commands;
+pub mod config_watch;
 pub mod dispatch;
 pub mod drop_inbox;
 pub mod menubar;
 pub mod protocol_v2;
 pub mod scopes;
 pub mod server;
+pub mod session;
 pub mod snapshot;
 pub mod state;
 pub mod subscription;
 pub mod sync;
 
-pub use actors::daemon::{Daemon, RegistryHandle, dashboard_offlock};
+pub use actors::daemon::{ActorSet, Daemon, RegistryHandle};
 pub use actors::supervisor::ActorHealth;
 pub use dispatch::dispatch_ipc_message;
 pub use protocol_v2::SessionConfig;
 pub use scopes::role_allows;
 pub use server::run_daemon;
-pub use snapshot::{DashboardSnapshot, RefreshPolicy, SnapshotStore};
+pub use session::{AlertDedup, BindingCache, TabKey, TabSessionCache};
+pub use snapshot::{DashboardSnapshot, RefreshPolicy, SnapshotStore, dashboard_offlock};
 pub use state::{DaemonState, PeerAudit};
 pub use sync::process_sync_tabs;
