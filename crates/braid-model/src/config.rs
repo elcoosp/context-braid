@@ -10,14 +10,20 @@ use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ReposConfig {
+    /// Defaults so a v2 document (`repos.roots[]`, M14) re-parses as v1.
+    #[serde(default = "default_root_dir")]
     pub root_dir: String,
     #[serde(default = "default_ignore")]
     pub ignore: Vec<String>,
 }
 
-fn default_ignore() -> Vec<String> {
+pub(crate) fn default_root_dir() -> String {
+    "~/Documents/Repos".to_string()
+}
+
+pub(crate) fn default_ignore() -> Vec<String> {
     vec![
         ".git".into(),
         "node_modules".into(),
@@ -26,7 +32,7 @@ fn default_ignore() -> Vec<String> {
     ]
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DaemonConfig {
     #[serde(default = "default_socket_path")]
     pub socket_path: String,
@@ -36,7 +42,7 @@ pub struct DaemonConfig {
     pub protocol_v1_shim: bool,
 }
 
-fn default_socket_path() -> String {
+pub(crate) fn default_socket_path() -> String {
     default_run_dir()
         .join("braid.sock")
         .to_string_lossy()
@@ -73,13 +79,13 @@ fn home_fallback_data_dir() -> PathBuf {
         .join("Library/Application Support")
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct EditorConfig {
     #[serde(default = "default_favorite_editor")]
     pub favorite: String,
 }
 
-fn default_favorite_editor() -> String {
+pub(crate) fn default_favorite_editor() -> String {
     "zed".into()
 }
 
@@ -91,7 +97,7 @@ impl Default for EditorConfig {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct NotificationsConfig {
     #[serde(default)]
     pub notify_when_focused: bool,
@@ -99,7 +105,7 @@ pub struct NotificationsConfig {
     pub min_working_ms: u64,
 }
 
-fn default_min_working_ms() -> u64 {
+pub(crate) fn default_min_working_ms() -> u64 {
     1_200
 }
 
@@ -112,7 +118,7 @@ impl Default for NotificationsConfig {
     }
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct BraidConfig {
     pub repos: ReposConfig,
     pub daemon: DaemonConfig,
@@ -176,6 +182,13 @@ impl BraidConfig {
             return Ok(Self::default());
         }
         let raw = fs::read_to_string(path)?;
+        // M14: a schema_version-stamped document is v2 — parse it through
+        // the v2 module before the (now v2-tolerant) v1 parser.
+        if raw.contains("schema_version")
+            && let Ok(v2) = crate::config_v2::ConfigV2::parse(&raw)
+        {
+            return Ok(v2.to_v1());
+        }
         match toml::from_str(&raw) {
             Ok(cfg) => Ok(cfg),
             Err(parse_err) => {
@@ -247,4 +260,9 @@ impl BraidConfig {
         }
         PathBuf::from(&self.repos.root_dir)
     }
+}
+
+/// Parses a raw v1-shaped configuration document (M14 migration seam).
+pub(crate) fn parse_v1(raw: &str) -> std::result::Result<BraidConfig, String> {
+    toml::from_str::<BraidConfig>(raw).map_err(|err| err.to_string())
 }
