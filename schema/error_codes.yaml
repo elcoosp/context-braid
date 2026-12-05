@@ -1,0 +1,458 @@
+# ContextBraid error code registry (M29 T1) — the single source of truth for
+# every user-visible failure. Mirrors and extends `docs/protocol/v2.md` §9
+# (M5): codes are never reused, new codes append within their class
+# (REQ-046). Ranges: E1xxx transport, E2xxx auth, E3xxx validation,
+# E4xxx state, E5xxx platform.
+#
+# Generated artifacts (do not edit by hand):
+#   - crates/braid-proto/src/error_codes.gen.rs      (Rust enum + lookups)
+#   - crates/braid-proto/locales/*.yml               (7-locale titles/remedies)
+#   - packages/client/src/generated/error-codes.ts   (TS constants)
+#   - schema/generated/ErrorCodes.swift              (Swift enum for the M90 app)
+#
+# Regenerate with: `cargo run -p xtask -- codegen` (drift-checked by
+# `codegen --check` in CI, M6 A1 + M29 A2).
+#
+# Dialect: the `registry` sequence of flat scalar maps parsed by
+# `braid_model::yaml` (the shared registry dialect reader). Every entry
+# requires: code, variant (Rust enum variant name), range, title,
+# explanation, remedy, doc, and the per-locale title/remedy fields for
+# en, fr, de, es, ja, ko and zh-CN.
+registry:
+  - code: E1001
+    variant: FrameLimitExceeded
+    range: transport
+    title: Frame limit exceeded
+    explanation: A single JSON line on the Unix socket exceeded the 1 MiB frame limit and was drained.
+    remedy: Send smaller payloads; split large uploads across several requests.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Limite de trame dépassée
+    remedy_fr: Envoyez des charges plus petites ; répartissez les grands envois sur plusieurs requêtes.
+    title_de: Framelimit überschritten
+    remedy_de: Senden Sie kleinere Nutzdaten; verteilen Sie große Übertragungen auf mehrere Anfragen.
+    title_es: Límite de trama excedido
+    remedy_es: Envíe cargas más pequeñas; divida las subidas grandes en varias solicitudes.
+    title_ja: フレーム上限を超えました
+    remedy_ja: より小さいペイロードを送るか、大きな送信を複数のリクエストに分割してください。
+    title_ko: 프레임 한도 초과
+    remedy_ko: 더 작은 페이로드를 보내거나 큰 업로드를 여러 요청으로 나누세요.
+    title_zh-CN: 超出帧大小上限
+    remedy_zh-CN: 请发送更小的数据，或将大上传拆分为多个请求。
+  - code: E1002
+    variant: MalformedJson
+    range: transport
+    title: Malformed JSON
+    explanation: The line could not be parsed as JSON; the connection stays open.
+    remedy: Send one valid JSON object per line per the protocol v2 envelope.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: JSON malformé
+    remedy_fr: Envoyez un objet JSON valide par ligne, conforme à l'enveloppe du protocole v2.
+    title_de: Fehlerhaftes JSON
+    remedy_de: Senden Sie ein gültiges JSON-Objekt pro Zeile gemäß dem Protokoll-v2-Envelope.
+    title_es: JSON malformado
+    remedy_es: Envíe un objeto JSON válido por línea según la envoltura del protocolo v2.
+    title_ja: 不正な JSON
+    remedy_ja: プロトコル v2 のエンベロープに従い、1 行に 1 つの有効な JSON オブジェクトを送ってください。
+    title_ko: 잘못된 JSON
+    remedy_ko: 프로토콜 v2 엔벨로프 형식에 맞는 유효한 JSON 객체를 한 줄에 하나씩 보내세요.
+    title_zh-CN: JSON 格式错误
+    remedy_zh-CN: 请按协议 v2 信封格式，每行发送一个有效的 JSON 对象。
+  - code: E1003
+    variant: NativeMessagingFrameLimitExceeded
+    range: transport
+    title: Native messaging frame limit exceeded
+    explanation: An 8 MiB inbound or 1 MiB outbound native-messaging frame limit was exceeded.
+    remedy: Reduce the tab payload size; large artifact transfers go through the Drop Inbox.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Limite de trame native dépassée
+    remedy_fr: Réduisez la taille des onglets ; les gros artefacts passent par la Drop Inbox.
+    title_de: Limit für Native-Messaging-Frames überschritten
+    remedy_de: Verkleinern Sie die Tab-Nutzdaten; große Arteftekte laufen über die Drop Inbox.
+    title_es: Límite de trama de mensajería nativa excedido
+    remedy_es: Reduzca el tamaño de la pestaña; los artefactos grandes van por la Drop Inbox.
+    title_ja: ネイティブメッセージングのフレーム上限を超えました
+    remedy_ja: タブのペイロードを小さくしてください。大きな成果物は Drop Inbox を使ってください。
+    title_ko: 네이티브 메시징 프레임 한도 초과
+    remedy_ko: 탭 페이로드를 줄이세요. 큰 아티팩트는 Drop Inbox를 이용하세요.
+    title_zh-CN: 超出原生消息帧上限
+    remedy_zh-CN: 请减小标签页数据体积；大文件请走 Drop Inbox。
+  - code: E1005
+    variant: DaemonSocketUnavailable
+    range: transport
+    title: Daemon socket unavailable
+    explanation: The daemon's Unix socket could not be reached, so no IPC exchange is possible.
+    remedy: Start the daemon with `braid daemon`, then retry; `braid doctor` diagnoses socket paths.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Socket du démon indisponible
+    remedy_fr: Démarrez le démon avec `braid daemon` puis réessayez ; `braid doctor` diagnostique les sockets.
+    title_de: Daemon-Socket nicht verfügbar
+    remedy_de: Starten Sie den Daemon mit `braid daemon` und wiederholen; `braid doctor` analysiert Sockets.
+    title_es: Socket del demonio no disponible
+    remedy_es: Inicie el demonio con `braid daemon` y reintente; `braid doctor` diagnostica sockets.
+    title_ja: デーモンのソケットに接続できません
+    remedy_ja: `braid daemon` でデーモンを起動してから再試行してください。`braid doctor` で診断できます。
+    title_ko: 데몬 소켓 사용 불가
+    remedy_ko: `braid daemon`으로 데몬을 시작한 뒤 재시도하세요. `braid doctor`로 진단할 수 있습니다.
+    title_zh-CN: 守护进程套接字不可用
+    remedy_zh-CN: 请先用 `braid daemon` 启动守护进程再重试；可用 `braid doctor` 诊断。
+  - code: E1004
+    variant: UnknownEnvelopeKind
+    range: transport
+    title: Unknown envelope kind
+    explanation: The envelope `kind` is not one of request, response, event or error.
+    remedy: Use the protocol v2 envelope kinds exactly as specified.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Type d'enveloppe inconnu
+    remedy_fr: Utilisez exactement les types d'enveloppe définis par le protocole v2.
+    title_de: Unbekannter Envelope-Typ
+    remedy_de: Verwenden Sie genau die im Protokoll v2 definierten Envelope-Typen.
+    title_es: Tipo de envoltura desconocido
+    remedy_es: Use exactamente los tipos de envoltura definidos por el protocolo v2.
+    title_ja: 不明なエンベロープ種別
+    remedy_ja: プロトコル v2 で定義されたエンベロープ種別を正確に使用してください。
+    title_ko: 알 수 없는 엔벨로프 종류
+    remedy_ko: 프로토콜 v2에 정의된 엔벨로프 종류를 정확히 사용하세요.
+    title_zh-CN: 未知的信封类型
+    remedy_zh-CN: 请严格使用协议 v2 定义的信封类型。
+  - code: E2001
+    variant: PeerCredentialMismatch
+    range: auth
+    title: Peer credential mismatch
+    explanation: The connecting peer's uid could not be verified as the daemon's owning user.
+    remedy: Connect from a process running as the same user; check for stale sockets in foreign sessions.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Identifiants du pair non concordants
+    remedy_fr: Connectez-vous depuis un processus du même utilisateur ; vérifiez les sockets obsolètes.
+    title_de: Peer-Anmeldedaten stimmen nicht überein
+    remedy_de: Verbinden Sie sich als derselbe Benutzer; prüfen Sie auf veraltete Sockets fremder Sitzungen.
+    title_es: Credenciales del peer no coinciden
+    remedy_es: Conéctese desde un proceso del mismo usuario; revise sockets obsoletos de otras sesiones.
+    title_ja: ピア資格情報の不一致
+    remedy_ja: 同一ユーザーのプロセスから接続してください。他セッションの残ったソケットを確認してください。
+    title_ko: 피어 자격 증명 불일치
+    remedy_ko: 같은 사용자의 프로세스에서 연결하세요. 다른 세션의 남은 소켓을 확인하세요.
+    title_zh-CN: 对端凭据不匹配
+    remedy_zh-CN: 请以同一用户身份连接；检查其他会话遗留的套接字。
+  - code: E2002
+    variant: HandshakeMissing
+    range: auth
+    title: Handshake missing
+    explanation: The first v2 request was not `session.open`, so no session exists yet.
+    remedy: Send `session.open` as the first request and retry the call afterwards.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Poignée de main manquante
+    remedy_fr: Envoyez d'abord `session.open` puis réessayez votre appel.
+    title_de: Handshake fehlt
+    remedy_de: Senden Sie zuerst `session.open` und wiederholen Sie den Aufruf danach.
+    title_es: Falta el protocolo de enlace
+    remedy_es: Envíe `session.open` como primera solicitud y reintente después.
+    title_ja: ハンドシェイクがありません
+    remedy_ja: 最初に `session.open` を送信してから、呼び出しを再試行してください。
+    title_ko: 핸드셰이크 없음
+    remedy_ko: 첫 요청으로 `session.open`을 보낸 뒤 다시 호출하세요.
+    title_zh-CN: 缺少握手
+    remedy_zh-CN: 请先发送 session.open，再重试该调用。
+  - code: E2003
+    variant: RoleForbidden
+    range: auth
+    title: Method not allowed for role
+    explanation: The session's declared role does not hold the capability this method requires.
+    remedy: Reconnect with a role that holds the required capability (see the scope matrix).
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Méthode interdite pour ce rôle
+    remedy_fr: Reconnectez-vous avec un rôle disposant de la capacité requise (voir la matrice de scopes).
+    title_de: Methode für diese Rolle nicht erlaubt
+    remedy_de: Verbinden Sie sich mit einer Rolle, die die nötige Fähigkeit besitzt (siehe Scope-Matrix).
+    title_es: Método no permitido para el rol
+    remedy_es: Reconecte con un rol que tenga la capacidad requerida (vea la matriz de ámbitos).
+    title_ja: このロールでは許可されないメソッド
+    remedy_ja: 必要な権限を持つロールで再接続してください（スコープ行列を参照）。
+    title_ko: 해당 역할에는 허용되지 않는 메서드
+    remedy_ko: 필요한 권한을 가진 역할로 다시 연결하세요(스코프 매트릭스 참고).
+    title_zh-CN: 该角色不允许此方法
+    remedy_zh-CN: 请以具备所需权限的角色重新连接（见权限矩阵）。
+  - code: E2004
+    variant: VersionUnsupported
+    range: auth
+    title: Protocol version unsupported
+    explanation: The negotiated protocol major version is not supported by this daemon.
+    remedy: Upgrade the client (or the daemon) so both sides speak a common protocol major.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Version de protocole non prise en charge
+    remedy_fr: Mettez à jour le client (ou le démon) pour partager une version majeure commune.
+    title_de: Protokollversion nicht unterstützt
+    remedy_de: Aktualisieren Sie Client (oder Daemon), damit beide eine gemeinsame Hauptversion sprechen.
+    title_es: Versión de protocolo no admitida
+    remedy_es: Actualice el cliente (o el demonio) para compartir una versión mayor común.
+    title_ja: 対応していないプロトコルバージョン
+    remedy_ja: クライアント（またはデーモン）を更新し、双方が同じメジャーバージョンを使用してください。
+    title_ko: 지원되지 않는 프로토콜 버전
+    remedy_ko: 클라이언트(또는 데몬)를 업데이트해 양쪽이 같은 메이저 버전을 쓰도록 하세요.
+    title_zh-CN: 协议版本不受支持
+    remedy_zh-CN: 请升级客户端（或守护进程），使双方使用相同的主版本。
+  - code: E3001
+    variant: InvalidRepoPath
+    range: validation
+    title: Invalid or undiscovered repository path
+    explanation: The requested path is not a directory inside a discovered repository root.
+    remedy: Use a repository shown by `braid repos`, or add its parent to the configured repos root.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Chemin de dépôt invalide ou non découvert
+    remedy_fr: Utilisez un dépôt listé par `braid repos`, ou ajoutez son parent à la racine configurée.
+    title_de: Ungültiger oder nicht erkannter Repository-Pfad
+    remedy_de: Verwenden Sie ein Repository aus `braid repos`, oder legen es unter dem konfigurierten Wurzelverzeichnis ab.
+    title_es: Ruta de repositorio inválida o no descubierta
+    remedy_es: Use un repositorio listado por `braid repos`, o añada su carpeta a la raíz configurada.
+    title_ja: 無効または未検出のリポジトリパス
+    remedy_ja: `braid repos` に表示されるリポジトリを使うか、設定済みのルート配下に置いてください。
+    title_ko: 잘못되었거나 미발견된 저장소 경로
+    remedy_ko: `braid repos`에 표시된 저장소를 사용하거나 설정된 루트 아래에 두세요.
+    title_zh-CN: 仓库路径无效或未被发现
+    remedy_zh-CN: 请使用 `braid repos` 列出的仓库，或将其放入已配置的根目录。
+  - code: E3002
+    variant: UnknownMethod
+    range: validation
+    title: Unknown method or empty required field
+    explanation: The method is not in the catalogue, or a required field was empty.
+    remedy: Check the method name and required params against the protocol v2 catalogue.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Méthode inconnue ou champ requis vide
+    remedy_fr: Vérifiez le nom de méthode et les paramètres requis dans le catalogue v2.
+    title_de: Unbekannte Methode oder leeres Pflichtfeld
+    remedy_de: Prüfen Sie Methodenname und Pflichtparameter im Protokoll-v2-Katalog.
+    title_es: Método desconocido o campo obligatorio vacío
+    remedy_es: Verifique el nombre del método y los parámetros en el catálogo v2.
+    title_ja: 不明なメソッドまたは必須フィールドが空
+    remedy_ja: プロトコル v2 のカタログでメソッド名と必須パラメータを確認してください。
+    title_ko: 알 수 없는 메서드 또는 빈 필수 필드
+    remedy_ko: 프로토콜 v2 카탈로그에서 메서드 이름과 필수 파라미터를 확인하세요.
+    title_zh-CN: 未知方法或必填字段为空
+    remedy_zh-CN: 请对照协议 v2 方法目录检查方法名与必填参数。
+  - code: E3003
+    variant: InvalidConfigValue
+    range: validation
+    title: Invalid configuration value
+    explanation: A config value failed validation (for example an unknown editor id).
+    remedy: Use one of the accepted values listed by `braid config get` or the catalogue.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Valeur de configuration invalide
+    remedy_fr: Utilisez une valeur acceptée, listée par `braid config get` ou le catalogue.
+    title_de: Ungültiger Konfigurationswert
+    remedy_de: Verwenden Sie einen der von `braid config get` oder dem Katalog gelisteten Werte.
+    title_es: Valor de configuración inválido
+    remedy_es: Use uno de los valores aceptados listados por `braid config get` o el catálogo.
+    title_ja: 設定値が無効です
+    remedy_ja: `braid config get` やカタログに示された許可値を使用してください。
+    title_ko: 잘못된 설정 값
+    remedy_ko: `braid config get`이나 카탈로그에 나열된 허용 값을 사용하세요.
+    title_zh-CN: 配置值无效
+    remedy_zh-CN: 请使用 `braid config get` 或目录中列出的允许值。
+  - code: E3004
+    variant: ParamsInvalid
+    range: validation
+    title: Params schema violation
+    explanation: The request params did not match the method's typed schema.
+    remedy: Correct the params to match the schema in `schema/protocol.v2.json`.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Paramètres non conformes au schéma
+    remedy_fr: Corrigez les paramètres selon le schéma de `schema/protocol.v2.json`.
+    title_de: Parameter verletzen das Schema
+    remedy_de: Passen Sie die Parameter an das Schema in `schema/protocol.v2.json` an.
+    title_es: Parámetros fuera del esquema
+    remedy_es: Corrija los parámetros según el esquema de `schema/protocol.v2.json`.
+    title_ja: パラメータがスキーマに違反しています
+    remedy_ja: `schema/protocol.v2.json` のスキーマに合わせてパラメータを修正してください。
+    title_ko: 파라미터가 스키마에 맞지 않음
+    remedy_ko: `schema/protocol.v2.json` 스키마에 맞게 파라미터를 수정하세요.
+    title_zh-CN: 参数不符合模式
+    remedy_zh-CN: 请按 `schema/protocol.v2.json` 中的模式修正参数。
+  - code: E3005
+    variant: FieldMismatch
+    range: validation
+    title: Envelope field type mismatch
+    explanation: A required envelope field had the wrong type or value.
+    remedy: Send the envelope exactly as specified in the protocol v2 spec.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Type de champ d'enveloppe incorrect
+    remedy_fr: Envoyez l'enveloppe exactement comme décrit dans la spécification v2.
+    title_de: Falscher Typ in einem Envelope-Feld
+    remedy_de: Senden Sie den Envelope genau wie in der v2-Spezifikation beschrieben.
+    title_es: Tipo de campo de la envoltura incorrecto
+    remedy_es: Envíe la envoltura exactamente como indica la especificación v2.
+    title_ja: エンベロープのフィールド型が不一致
+    remedy_ja: プロトコル v2 仕様どおりのエンベロープを送信してください。
+    title_ko: 엔벨로프 필드 타입 불일치
+    remedy_ko: 프로토콜 v2 명세대로의 엔벨로프를 보내세요.
+    title_zh-CN: 信封字段类型不匹配
+    remedy_zh-CN: 请严格按协议 v2 规范发送信封。
+  - code: E4000
+    variant: HandlerFailed
+    range: state
+    title: Handler failed
+    explanation: The method's handler failed before producing a result.
+    remedy: Retry the request; if it persists, run `braid doctor` and attach the report.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Échec du gestionnaire
+    remedy_fr: Réessayez ; si cela persiste, lancez `braid doctor` et joignez le rapport.
+    title_de: Handler fehlgeschlagen
+    remedy_de: Versuchen Sie es erneut; falls es anhält, führen Sie `braid doctor` aus und hängen den Bericht an.
+    title_es: Falló el manejador
+    remedy_es: Reintente; si persiste, ejecute `braid doctor` y adjunte el informe.
+    title_ja: ハンドラが失敗しました
+    remedy_ja: 再試行してください。改善しない場合は `braid doctor` を実行しレポートを添付してください。
+    title_ko: 핸들러 실패
+    remedy_ko: 다시 시도하세요. 지속되면 `braid doctor`를 실행하고 보고서를 첨부하세요.
+    title_zh-CN: 处理器失败
+    remedy_zh-CN: 请重试；若持续出现，请运行 `braid doctor` 并附上报告。
+  - code: E4001
+    variant: DashboardBuildFailed
+    range: state
+    title: Dashboard build failed
+    explanation: The dashboard snapshot could not be assembled from the current state.
+    remedy: Retry `dashboard.get`; check the daemon log for the underlying scanner error.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Échec de construction du tableau de bord
+    remedy_fr: Réessayez `dashboard.get` ; consultez le journal du démon pour l'erreur du scanner.
+    title_de: Dashboard-Erstellung fehlgeschlagen
+    remedy_de: Wiederholen Sie `dashboard.get`; prüfen Sie das Daemon-Log auf den Scanner-Fehler.
+    title_es: Falló la construcción del panel
+    remedy_es: Reintente `dashboard.get`; revise el registro del demonio para el error del escáner.
+    title_ja: ダッシュボードの構築に失敗しました
+    remedy_ja: `dashboard.get` を再試行し、デーモンログでスキャナのエラーを確認してください。
+    title_ko: 대시보드 빌드 실패
+    remedy_ko: `dashboard.get`을 다시 시도하고 데몬 로그에서 스캐너 오류를 확인하세요.
+    title_zh-CN: 仪表盘构建失败
+    remedy_zh-CN: 请重试 dashboard.get；在守护进程日志中查看扫描器错误。
+  - code: E4002
+    variant: StateConflict
+    range: state
+    title: State conflict
+    explanation: The operation conflicts with current daemon state (singleton lock, downgrade guard, unconfirmed destructive action).
+    remedy: Resolve the conflicting state (close the other instance, pass the confirmation flag, or match the build version) and retry.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Conflit d'état
+    remedy_fr: Résolvez le conflit (fermez l'autre instance, confirmez l'action, alignez la version) puis réessayez.
+    title_de: Zustandskonflikt
+    remedy_de: Beheben Sie den Konflikt (andere Instanz schließen, Aktion bestätigen, Version angleichen) und wiederholen.
+    title_es: Conflicto de estado
+    remedy_es: Resuelva el conflicto (cierre la otra instancia, confirme la acción, iguale la versión) y reintente.
+    title_ja: 状態の競合
+    remedy_ja: 競合を解消（別インスタンスを終了、操作を確認、バージョンを一致）してから再試行してください。
+    title_ko: 상태 충돌
+    remedy_ko: 충돌을 해결(다른 인스턴스 종료, 작업 확인, 버전 일치)한 뒤 다시 시도하세요.
+    title_zh-CN: 状态冲突
+    remedy_zh-CN: 请先解决冲突（关闭另一实例、确认操作、核对版本）后重试。
+  - code: E4003
+    variant: SubscriptionUnknown
+    range: state
+    title: Subscription unknown
+    explanation: The subscription id does not belong to this connection or was already closed.
+    remedy: Re-subscribe with `dashboard.subscribe` and use the returned subscription id.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Abonnement inconnu
+    remedy_fr: Ré-abonnez-vous via `dashboard.subscribe` et utilisez l'identifiant renvoyé.
+    title_de: unbekanntes Abonnement
+    remedy_de: Abonnieren Sie erneut über `dashboard.subscribe` und verwenden die zurückgegebene ID.
+    title_es: Suscripción desconocida
+    remedy_es: Vuelva a suscribirse con `dashboard.subscribe` y use el id devuelto.
+    title_ja: 不明なサブスクリプション
+    remedy_ja: `dashboard.subscribe` で再購読し、返された ID を使用してください。
+    title_ko: 알 수 없는 구독
+    remedy_ko: `dashboard.subscribe`로 다시 구독하고 반환된 ID를 사용하세요.
+    title_zh-CN: 未知订阅
+    remedy_zh-CN: 请通过 dashboard.subscribe 重新订阅并使用返回的订阅 ID。
+  - code: E4004
+    variant: SafeMode
+    range: state
+    title: Crash-loop safe mode
+    explanation: The daemon restarted too often and now serves only diagnostics and status reads.
+    remedy: Run `braid doctor`, apply its fixes, then restart the daemon to leave safe mode.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Mode sûr (boucle de crash)
+    remedy_fr: Lancez `braid doctor`, appliquez les correctifs, puis redémarrez le démon.
+    title_de: Absturzloop-sicherer Modus
+    remedy_de: Führen Sie `braid doctor` aus, wenden die Fixes an und starten den Daemon neu.
+    title_es: Modo seguro por bucle de fallos
+    remedy_es: Ejecute `braid doctor`, aplique las correcciones y reinicie el demonio.
+    title_ja: クラッシュループのセーフモード
+    remedy_ja: `braid doctor` を実行して修正を適用し、デーモンを再起動してください。
+    title_ko: 크래시 루프 세이프 모드
+    remedy_ko: `braid doctor`를 실행해 수정을 적용한 뒤 데몬을 재시작하세요.
+    title_zh-CN: 崩溃循环安全模式
+    remedy_zh-CN: 请运行 `braid doctor` 修复问题，然后重启守护进程以退出安全模式。
+  - code: E5000
+    variant: EditorLaunchFailed
+    range: platform
+    title: Editor launch failed
+    explanation: The editor could not be opened for the requested repository.
+    remedy: Verify the favorite editor id in `braid config get` and that the editor is installed.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Échec du lancement de l'éditeur
+    remedy_fr: Vérifiez l'éditeur favori dans `braid config get` et son installation.
+    title_de: Editor-Start fehlgeschlagen
+    remedy_de: Prüfen Sie den Lieblingseditor in `braid config get` und ob er installiert ist.
+    title_es: Falló el lanzamiento del editor
+    remedy_es: Verifique el editor favorito en `braid config get` y que esté instalado.
+    title_ja: エディタの起動に失敗しました
+    remedy_ja: `braid config get` でお気に入りエディタとインストール状況を確認してください。
+    title_ko: 편집기 실행 실패
+    remedy_ko: `braid config get`에서 선호 편집기와 설치 여부를 확인하세요.
+    title_zh-CN: 编辑器启动失败
+    remedy_zh-CN: 请在 `braid config get` 中核对常用编辑器及其安装情况。
+  - code: E5001
+    variant: TerminalLaunchFailed
+    range: platform
+    title: Terminal launch failed
+    explanation: The terminal could not be opened for the requested repository.
+    remedy: Verify a default terminal emulator is installed and launchable.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Échec du lancement du terminal
+    remedy_fr: Vérifiez qu'un émulateur de terminal par défaut est installé et lançable.
+    title_de: Terminal-Start fehlgeschlagen
+    remedy_de: Prüfen Sie, ob ein Standard-Terminalemulator installiert und startbar ist.
+    title_es: Falló el lanzamiento de la terminal
+    remedy_es: Verifique que haya un emulador de terminal predeterminado instalado.
+    title_ja: ターミナルの起動に失敗しました
+    remedy_ja: 既定のターミナルエミュレータがインストールされていることを確認してください。
+    title_ko: 터미널 실행 실패
+    remedy_ko: 기본 터미널 에뮬레이터가 설치되어 있는지 확인하세요.
+    title_zh-CN: 终端启动失败
+    remedy_zh-CN: 请确认已安装默认终端模拟器并可启动。
+  - code: E5002
+    variant: NotificationPathUnavailable
+    range: platform
+    title: Notification path unavailable
+    explanation: Notifications could not be delivered (authorization denied or center unavailable).
+    remedy: Grant notification permission in system settings, then retry the action.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Voie de notification indisponible
+    remedy_fr: Accordez la permission de notification dans les réglages, puis réessayez.
+    title_de: Benachrichtigungspfad nicht verfügbar
+    remedy_de: Erteilen Sie die Benachrichtigungsberechtigung in den Systemeinstellungen und wiederholen.
+    title_es: Vía de notificación no disponible
+    remedy_es: Conceda el permiso de notificaciones en ajustes del sistema y reintente.
+    title_ja: 通知経路が利用できません
+    remedy_ja: システム設定で通知を許可してから、操作を再試行してください。
+    title_ko: 알림 경로 사용 불가
+    remedy_ko: 시스템 설정에서 알림 권한을 허용한 뒤 다시 시도하세요.
+    title_zh-CN: 通知通道不可用
+    remedy_zh-CN: 请在系统设置中授予通知权限后重试。
+  - code: E5003
+    variant: GitForgeProbeFailed
+    range: platform
+    title: Git or forge probe failed
+    explanation: A git status or forge query failed; the value is served as unknown instead of guessed.
+    remedy: Check the repository is readable and the forge CLI is authenticated; the probe retries on the next poll.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Échec de sonde git ou forge
+    remedy_fr: Vérifiez la lisibilité du dépôt et l'authentification de la forge ; la sonde réessaie au prochain tour.
+    title_de: Git-/Forge-Abfrage fehlgeschlagen
+    remedy_de: Prüfen Sie Lesbarkeit des Repositorys und Forge-Anmeldung; die Abfrage wiederholt sich beim nächsten Poll.
+    title_es: Falló la sonda de git o forge
+    remedy_es: Verifique que el repositorio sea legible y la forge esté autenticada; la sonda reintenta en el siguiente ciclo.
+    title_ja: git/forge プローブが失敗しました
+    remedy_ja: リポジトリの読み取り可否と forge 認証を確認してください。プローブは次回再試行します。
+    title_ko: git/forge 프로브 실패
+    remedy_ko: 저장소 읽기 권한과 forge 인증을 확인하세요. 프로브는 다음 폴링에 재시도합니다.
+    title_zh-CN: git 或 forge 探测失败
+    remedy_zh-CN: 请确认仓库可读且 forge 已认证；探测会在下一轮自动重试。
