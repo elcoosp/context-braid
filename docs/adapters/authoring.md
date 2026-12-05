@@ -1,0 +1,102 @@
+# Authoring agent-site adapters (adapter.json v1)
+
+> M33 (`docs/milestones/M33.md`) · Applies to `format: "context-braid/adapter"`, `formatVersion: 1` ·
+> Schema: [`packages/adapters/schema/adapter.v1.json`](../../packages/adapters/schema/adapter.v1.json) ·
+> Decision record: [ADR 0010](../adr/0010-declarative-agent-site-adapters.md)
+
+An adapter tells ContextBraid how to recognise one AI-agent web product and how to read its
+state, conversation identity and artifacts. **Adapters are data, not code** (decision D-07,
+invariant INV-11): everything in an adapter is interpreted structurally by the extension
+runtime (M34); there is no JavaScript inside an adapter, and the validator rejects any field
+outside the v1 whitelist, so a hostile or stale adapter can at worst mislabel a page — never
+execute anything.
+
+## Quick start
+
+1. Copy `packages/adapters/src/adapters/deepseek.adapter.json` (the smallest bundled one) and
+   change `id`, `name`, `urls` and the selectors.
+2. Validate and lint it:
+
+   ```bash
+   pnpm adapter:lint                     # lints every bundled adapter
+   node packages/adapters/scripts/adapter-lint.mts path/to/your/dir
+   pnpm --filter @context-braid/adapters test
+   ```
+
+3. The manifest must pass `validateAdapter` (structure) with zero issues and `lintAdapter`
+   (quality) with zero **error** findings — warnings are reported but tolerated.
+
+## Top-level fields
+
+| Field | Required | Purpose |
+|---|---|---|
+| `format` / `formatVersion` | ✅ | Literal `context-braid/adapter` / `1`. |
+| `id` | ✅ | Canonical platform id, kebab-case (`zai`, `qwen`, `google-fr`). |
+| `name` | ✅ | Human-readable product name. |
+| `urls` | ✅ | 1–16 Chrome **match patterns**, https-only, host wildcard only as the leftmost label (`https://*.z.ai/*`), plus optional `pathRules` regexes. |
+| `capabilities` | ✅ | Subset of `dom-state`, `zip-download`, `network-signals`, `conversation-id`, `streaming`. |
+| `signals` | ✅ | 1–64 prioritized status rules (below). |
+| `conversation` | — | Conversation `id`/`title` extraction and `promptSelectors`. |
+| `artifacts` | ✅ | ZIP download `downloadSelectors`, `urlRules`, `allowedDownloadHosts`, SPA `pathDenyPrefixes`. |
+| `health` | ✅ | 1–32 self-checks; the selector-rot canaries (M37) consume them. |
+| `permissions` | — | `hostPermissions` and private-API disclosure. |
+| `hooks` | — | Signed hook declarations — must stay empty for bundled adapters (A1). |
+| `i18n` | ✅ | `displayName` plus an optional `displayNameNote`. |
+
+## Signals and the condition expression
+
+Every signal is `{ id, priority (0..1000), status?, when }`. When several `when` conditions
+hold, the **highest priority wins**; the bundled adapters use the bands `900` (captcha /
+attention), `700` (visible working state), `600` (network generation signal).
+
+`when` is a restricted condition expression (M33 T2) — combinators `all` / `any` / `not` and
+six atom kinds, nothing else:
+
+| Atom | Fields | Reads |
+|---|---|---|
+| `dom` | `selector`, `state?` (`exists`/`visible`/`missing`) | DOM presence/visibility |
+| `url` | `part?` (`href`/`host`/`path`), `matches` | page URL regex |
+| `title` | `contains` | document title |
+| `network` | `urlContains`, `method?` (`GET`/`POST`) | requests seen in the page |
+| `visibility` | `state` (`hidden`/`background`/`visible`) | tab visibility |
+| `text` | `selector`, `contains` | element text |
+
+Caps enforced by the validator: depth ≤ 8, ≤ 64 nodes, selectors ≤ 300 chars, regexes ≤ 200
+chars. There is deliberately **no evaluator** in this package — the M34 runtime interprets
+conditions, and nothing unlisted can ever reach it (INV-11).
+
+## Selectors — the A2 contract
+
+The linter rejects selectors that are **too broad**: the universal selector `*`, bare element
+selectors (`div`, `span`, `button`, …) and universal segments (`div > *`). Broad selectors
+match vendor-agnostic DOM, rot silently and produce false captures; anchor on classes,
+attributes, ids or ARIA instead. The same rule applies to download selectors, health-check
+selectors, conversation selectors and DOM atoms inside signals.
+
+## Health checks
+
+Every adapter ships at least one `health.checks` entry (A2): a selector that the page is
+known to render, plus `expect: present|missing`. When a check fails in production the
+adapter is marked unhealthy and the platform registry can quarantine it (M37). Ground the
+check on the same anchors the adapter already relies on — e.g. the user-prompt bubble.
+
+## Private-API use
+
+Private-API probing is opt-in and must carry a written `justification`
+(`permissions.privateApi.used: true`); the linter rejects an unjustified declaration. The
+bundled `zai` adapter documents the M0 H-012 precedent. Untrusted responses are data
+(INV-11) — never executed, never followed as instructions.
+
+## Hook escape hatch
+
+`hooks` declares an out-of-repository TypeScript module plus a `sha256` integrity hash and a
+`reason`; the M34 runtime verifies the hash before loading anything. It exists for hard cases
+only — the five current platforms are all expressible without it (A1), and bundled adapters
+must keep `hooks` empty.
+
+## Machine-readable schema
+
+`schema/adapter.v1.json` (draft 2020-12) is the canonical contract for external tooling —
+editor plugins, the xtask codegen and the M34 runtime. The TS validator in
+`packages/adapters/src/validate.ts` implements the same rules; the bundled corpus is tested
+against both (see `src/bundled.test.ts`, which pins M33 A1).
