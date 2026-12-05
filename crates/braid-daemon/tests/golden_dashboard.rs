@@ -88,10 +88,17 @@ fn dashboard_composition_matches_the_golden() -> anyhow::Result<()> {
 
     // The snapshot content: the JSON projection of the composed dashboard
     // plus the learned tab→repo matches.
-    let golden = serde_json::json!({
+    // The snapshot must be machine-independent: the composition under test
+    // is structure, not the throwaway temp path, so the per-run root is
+    // normalized to a fixed placeholder before serialization.
+    let root_text = root.to_string_lossy().to_string();
+    let normalized = serde_json::json!({
         "projects": projects,
         "learned_matches": learned,
-    });
+    })
+    .to_string()
+    .replace(&root_text, "<temp-repo-root>");
+    let golden: serde_json::Value = serde_json::from_str(&normalized)?;
     insta::assert_json_snapshot!("dashboard-composition", golden);
 
     // Composition invariants the golden pins implicitly, stated explicitly
