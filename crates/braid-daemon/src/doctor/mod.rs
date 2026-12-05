@@ -239,6 +239,7 @@ pub fn remedy_for(check_id: &str) -> Option<&'static str> {
         "tools.gh" => Some("remedy.tools.gh"),
         "disk.space" => Some("remedy.disk.space"),
         "clock.skew" => Some("remedy.clock.skew"),
+        "crash.loop" => Some("remedy.crash.safe_mode"),
         _ => None,
     }
 }
