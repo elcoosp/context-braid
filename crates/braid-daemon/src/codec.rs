@@ -22,13 +22,20 @@ pub struct LineTooLong {
 /// over-long line, so the caller can answer with an error reply and keep the
 /// connection usable (REQ-041: drained, connection usable).
 ///
+/// Generic over any async reader (M25 `docs/milestones/M25.md`: the "JSON
+/// line codec" fuzz target and property suite run against an in-memory
+/// duplex, not just a socket half), with the production callers unchanged.
+///
 /// # Errors
 ///
 /// Only the [`LineTooLong`] frame violation is reported; clean EOF and mid-line
 /// read errors surface as `Ok(None)`.
-pub async fn read_line_bounded(
-    reader: &mut tokio::io::BufReader<tokio::net::unix::OwnedReadHalf>,
-) -> Result<Option<String>, LineTooLong> {
+pub async fn read_line_bounded<R>(
+    reader: &mut tokio::io::BufReader<R>,
+) -> Result<Option<String>, LineTooLong>
+where
+    R: tokio::io::AsyncRead + Unpin,
+{
     let mut buf = Vec::with_capacity(4096);
     let mut byte = [0u8; 1];
     loop {
@@ -45,8 +52,11 @@ pub async fn read_line_bounded(
                 }
                 if buf.len() >= MAX_LINE_BYTES {
                     // Drain the rest of the oversized line before returning,
-                    // so the next read starts at a message boundary.
-                    let mut discarded = 0usize;
+                    // so the next read starts at a message boundary. The
+                    // triggering byte is the first discarded byte (M25: the
+                    // drain count covers every over-cap byte, pinned by the
+                    // codec property suite).
+                    let mut discarded = 1usize;
                     loop {
                         match reader.read(&mut byte).await {
                             Ok(0) | Err(_) => return Err(LineTooLong { discarded }),
