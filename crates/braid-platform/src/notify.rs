@@ -2,6 +2,7 @@
 //! alerts (INV-07 — no hard-coded language in user-visible strings).
 
 use crate::locale::init_system_locale;
+use crate::platform_registry::{PLATFORMS, host_matches_domain};
 
 /// The alert categories the daemon can raise for a tab.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
@@ -25,46 +26,50 @@ pub struct NotificationPayload {
     pub raw_title: String,
 }
 
-/// M0 H-044: exact-host matching for agent platform labels. A host matches
-/// when it equals the base domain or is a subdomain of it, so `z.ai.evil.com`
-/// and `buzz.ai` never match; Google AI Mode covers the ccTLD variants and the
-/// `udm=50` deep link instead of the old substring probe.
-const GOOGLE_AI_HOSTS: [&str; 9] = [
-    "google.com",
-    "google.ca",
-    "google.co.uk",
-    "google.com.au",
-    "google.de",
-    "google.es",
-    "google.fr",
-    "google.it",
-    "google.pt",
-];
-
-const AGENT_TABLE: &[(&str, &str)] = &[
-    ("z.ai", "Z.ai"),
-    ("qwen.ai", "Qwen"),
-    ("gemini.google.com", "Gemini"),
-    ("deepseek.com", "DeepSeek"),
-];
-
-fn detect_platform_label(url: &str) -> Option<&'static str> {
+/// M35 T3 (`docs/milestones/M35.md`): the detector is a registry lookup —
+/// platform identities, hosts and AI Mode rules come from
+/// `registry/platforms.yaml` via [`crate::platform_registry`], never a
+/// hard-coded table (A3). Host semantics stay exact (M0 H-044): a host
+/// matches when it equals the entry or is a subdomain of it, so
+/// `z.ai.evil.com` and `buzz.ai` never match; Google AI Mode covers the
+/// ccTLD variants and the `udm=50` deep link through the registry's
+/// `aiMode` rules. Raycast-only identities are not notification labels
+/// until they gain extension coverage (M36 port wave).
+/// The registry-driven platform label for a tab URL (M35 T3): the public
+/// seam consumed by the notification pipeline, the registry bench and the
+/// chaos rig.
+#[must_use]
+pub fn detect_platform_label(url: &str) -> Option<&'static str> {
     let host = url_host(url)?;
     let path = url_path(url);
-    for (domain, label) in AGENT_TABLE {
-        if host_matches_domain(&host, domain) {
-            return Some(label);
+    let lower = url.to_lowercase();
+    for entry in PLATFORMS {
+        if entry.raycast_only {
+            continue;
         }
-    }
-    // Google AI Mode: AI-Mode paths on Google hosts, or the `udm=50` search
-    // deep link (H-044: one shared table, exact-host matching).
-    if GOOGLE_AI_HOSTS
-        .iter()
-        .any(|domain| host_matches_domain(&host, domain))
-        && (path.starts_with("/ai")
-            || (path.starts_with("/search") && url.to_lowercase().contains("udm=50")))
-    {
-        return Some("Google AI");
+        let host_matched = entry
+            .hosts
+            .iter()
+            .chain(
+                entry
+                    .ai_mode
+                    .iter()
+                    .flat_map(|ai| ai.additional_hosts.iter()),
+            )
+            .any(|domain| host_matches_domain(&host, domain));
+        if !host_matched {
+            continue;
+        }
+        match &entry.ai_mode {
+            Some(ai) => {
+                let ai_path = ai.paths.iter().any(|prefix| path.starts_with(prefix))
+                    || (path.starts_with(ai.search_path) && lower.contains(ai.deep_link_param));
+                if ai_path {
+                    return Some(entry.display_name);
+                }
+            }
+            None => return Some(entry.display_name),
+        }
     }
     None
 }
@@ -101,15 +106,6 @@ fn url_path(url: &str) -> String {
             |(p, _)| p,
         );
     format!("/{path}")
-}
-
-/// H-044: `host == domain || host.ends_with(".{domain}")` — a direct
-/// subdomain matches, an unrelated host sharing a substring never does.
-fn host_matches_domain(host: &str, domain: &str) -> bool {
-    host == domain
-        || host
-            .strip_suffix(domain)
-            .is_some_and(|rest| rest.ends_with('.'))
 }
 
 #[cfg(test)]
@@ -166,6 +162,55 @@ mod platform_detection_tests {
         assert_eq!(detect_platform_label("not a url"), None);
         assert_eq!(detect_platform_label(""), None);
     }
+
+    /// M35 A2 (`docs/milestones/M35.md`): "Look-alike hosts (`buzz.ai`,
+    /// `z.ai.evil.com`) are not classified as Z.ai (tests)" — pinned against
+    /// the registry-driven detector.
+    #[test]
+    fn m35_a2_look_alike_hosts_never_classify() {
+        assert_eq!(detect_platform_label("https://buzz.ai/c/1"), None);
+        assert_eq!(detect_platform_label("https://z.ai.evil.com/c/1"), None);
+        assert_eq!(detect_platform_label("https://notz.ai/c/1"), None);
+        assert_eq!(
+            detect_platform_label("https://deepseek.com.evil.io/a"),
+            None
+        );
+        assert_eq!(
+            detect_platform_label("https://qwen.ai.evil.example/c"),
+            None
+        );
+        assert_eq!(
+            detect_platform_label("https://chat.z.ai.evil.example/c/1"),
+            None
+        );
+    }
+
+    /// M35 A1 (`docs/milestones/M35.md`): the detector is a registry lookup —
+    /// every registry entry carrying an adapter is reachable through it, and
+    /// the notification labels come from the registry display names.
+    #[test]
+    fn m35_a1_detector_is_registry_driven() {
+        let adapter_entries: Vec<_> = crate::platform_registry::PLATFORMS
+            .iter()
+            .filter(|entry| entry.adapter.is_some())
+            .collect();
+        assert_eq!(adapter_entries.len(), 6, "bundled adapter corpus");
+        for entry in adapter_entries {
+            let host = entry.hosts.first().copied().unwrap_or("");
+            // AI-mode platforms need their deep link to count as agent pages.
+            let probe = if entry.ai_mode.is_some() {
+                format!("https://{host}/search?q=x&udm=50")
+            } else {
+                format!("https://{host}/")
+            };
+            assert_eq!(
+                detect_platform_label(&probe),
+                Some(entry.display_name),
+                "platform {} reachable from the detector",
+                entry.id
+            );
+        }
+    }
 }
 
 fn format_browser_label(browser: &str) -> String {
@@ -196,11 +241,12 @@ fn clean_notification_body(raw_title: &str, kind: AlertKind) -> String {
             s = stripped.trim().to_string();
         }
     }
+    let lower = s.to_lowercase();
     if s.is_empty()
-        || matches!(
-            s.to_lowercase().as_str(),
-            "z.ai" | "qwen" | "gemini" | "deepseek" | "google" | "new chat"
-        )
+        || lower == "new chat"
+        || PLATFORMS
+            .iter()
+            .any(|platform| platform.title_token == Some(lower.as_str()))
     {
         return match kind {
             AlertKind::NeedsAttention => rust_i18n::t!("notif.body.fallback_attention").to_string(),
