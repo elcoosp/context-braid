@@ -209,7 +209,7 @@ impl LoadOutcome {
             }
             parse_result => match crate::config::parse_v1(raw) {
                 Ok(v1) => {
-                    let _ = parse_result;
+                    let _ = parse_result; // deliberately unused binding; nothing to handle.
                     Self {
                         config: Some(ConfigV2::from_v1(&v1)),
                         error: None,
