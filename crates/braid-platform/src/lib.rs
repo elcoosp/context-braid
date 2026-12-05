@@ -20,6 +20,7 @@ pub mod notify;
 pub mod occlusion;
 pub mod scenario;
 pub mod traits;
+pub mod workspace_parse;
 
 #[cfg(unix)]
 pub mod unix;
