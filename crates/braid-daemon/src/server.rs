@@ -29,7 +29,7 @@ fn prepare_socket_path(sock_path: &Path) -> Result<()> {
         #[cfg(unix)]
         {
             // H-003: the run directory is private to the user (0700).
-            let _ = fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700));
+            let _ = fs::set_permissions(parent, std::fs::Permissions::from_mode(0o700)); // best-effort filesystem hygiene; failure is non-fatal.
         }
     }
     Ok(())
@@ -231,7 +231,7 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     let sock_path = PathBuf::from(&config.daemon.socket_path);
     prepare_socket_path(&sock_path)?;
     if sock_path.exists() {
-        let _ = fs::remove_file(&sock_path);
+        let _ = fs::remove_file(&sock_path); // best-effort filesystem hygiene; failure is non-fatal.
     }
     // M13 T2: the daemon owns the durable store — the private-run-dir SQLite
     // database `braid db` administers. A corrupt file quarantines itself
@@ -299,7 +299,7 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     #[cfg(unix)]
     {
         // H-003: the socket itself is 0600 — owner read/write only.
-        let _ = fs::set_permissions(&sock_path, std::fs::Permissions::from_mode(0o600));
+        let _ = fs::set_permissions(&sock_path, std::fs::Permissions::from_mode(0o600)); // best-effort filesystem hygiene; failure is non-fatal.
         leave_migration_symlink(&sock_path);
     }
     info!("braid daemon ready on {}", sock_path.display());
