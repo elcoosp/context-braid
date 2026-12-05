@@ -458,3 +458,28 @@ msgstr "ContextBraidのログを開きました"
 #: src/show-logs.ts:22
 msgid "pX9nQs"
 msgstr "ログを開けませんでした"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37BlindBadge"
+msgstr "ページを読み取れません"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37DegradedTooltip"
+msgstr "アダプターが劣化しています"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportSection"
+msgstr "アダプターの状態"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportAction"
+msgstr "壊れたアダプターのレポートをコピー"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37CopiedToast"
+msgstr "レポートをコピーしました。送信前に確認してください"
