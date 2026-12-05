@@ -15,7 +15,9 @@ export default async function Command() {
   const logsDir = path.join(os.homedir(), "Library", "Logs", "ContextBraid");
   try {
     await open(logsDir);
-    await showHUD(i18n._({ id: "oW3vRk", message: "Opened ContextBraid logs" }));
+    await showHUD(
+      i18n._({ id: "oW3vRk", message: "Opened ContextBraid logs" }),
+    );
   } catch (err) {
     // H-055 pattern: failures surface as a Raycast error toast, never a
     // world-readable log file.
