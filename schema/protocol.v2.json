@@ -1195,9 +1195,30 @@
             "data": {
               "description": "Optional structured context."
             },
+            "doc": {
+              "description": "Documentation link for the code (M29 T1).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "message": {
               "description": "Stable English technical message (REQ-047).",
               "type": "string"
+            },
+            "remedy": {
+              "description": "Registry remedy (M29 A1): what the user should do next.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "title": {
+              "description": "Registry title (M29 T1/A1): the canonical, actionable name of the\nfailure, straight from `schema/error_codes.yaml`.",
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
@@ -1518,9 +1539,30 @@
         "data": {
           "description": "Optional structured context."
         },
+        "doc": {
+          "description": "Documentation link for the code (M29 T1).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "message": {
           "description": "Stable English technical message (REQ-047).",
           "type": "string"
+        },
+        "remedy": {
+          "description": "Registry remedy (M29 A1): what the user should do next.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "description": "Registry title (M29 T1/A1): the canonical, actionable name of the\nfailure, straight from `schema/error_codes.yaml`.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "required": [
