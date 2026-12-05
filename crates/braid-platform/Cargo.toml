@@ -20,6 +20,7 @@ serde_json.workspace = true
 libc.workspace = true
 
 [dev-dependencies]
+criterion.workspace = true
 proptest.workspace = true
 insta.workspace = true
 serde_json.workspace = true
@@ -45,4 +46,9 @@ workspace = true
 
 [[bench]]
 name = "fake_platform_bench"
+harness = false
+
+# M35: the registry-driven detector and lookup hot paths (INV-16).
+[[bench]]
+name = "registry_bench"
 harness = false
