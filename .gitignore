@@ -6,3 +6,6 @@ core
 # generated lingui catalogs and wxt types (build artifacts)
 packages/raycast/src/locales/*/messages.ts
 packages/extension/.wxt/
+
+# M28 soak artifacts are uploaded by CI, never committed
+perf/last-soak.json
