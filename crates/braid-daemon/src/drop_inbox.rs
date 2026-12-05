@@ -39,7 +39,13 @@ fn load_config() -> Option<DropConfig> {
     Some(cfg)
 }
 
-fn sanitize_zip_name(raw: &str) -> Option<String> {
+/// M25 (`docs/milestones/M25.md` T1): public so the fuzz target and the
+/// property suite can exercise it (`drop_inbox_properties`); release-asset
+/// names arrive from the GitHub API (INV-11: untrusted content is data) and
+/// are reduced to a bare, non-dot, `.zip`-suffixed file name before anything
+/// touches the downloads directory. `None` for anything else.
+#[must_use]
+pub fn sanitize_zip_name(raw: &str) -> Option<String> {
     let file_name = Path::new(raw).file_name()?.to_str()?.trim();
     if file_name.is_empty()
         || file_name.starts_with('.')
