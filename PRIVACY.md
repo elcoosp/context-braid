@@ -17,5 +17,14 @@ ContextBraid is a local-first developer productivity tool for macOS.
 - **`storage`:** Stores local deduplication keys and a local 50-entry diagnostic ring buffer (`cb_autodownload_logs`) inside `browser.storage.local`, plus a session-scoped tab snapshot in `browser.storage.session` (M0 H-050). Nothing is transmitted externally.
 - **`nativeMessaging`:** Connects the browser extension to the local `ContextBraid.app` Native Messaging host on your Mac (inbound frames capped at 8 MiB, M0 H-007).
 
-## 3. Contact
+## 3. Local Diagnostic Data (M15–M18)
+
+Everything below is stored **only on your machine**, under your private (0700) log/run directories — nothing leaves it (INV-08: zero telemetry):
+
+- **Structured logs (M15):** rotating, size-capped log files under `~/Library/Logs/ContextBraid`; URLs, tab titles and prompts are redacted on write unless you explicitly pass `--debug-unsafe`.
+- **Local metrics (M17):** in-process counters/histograms (IPC latencies, snapshot rebuild times, per-repository git-status durations, process RSS/fd gauges). The registry is closed and bounded — titles, URLs and prompts can never become metric labels — and there is **no network exporter**; the numbers leave the process only through the local `braid stats` command / `metrics.get` debug endpoint on the private socket.
+- **Crash reports (M18):** when the daemon or an actor crashes, a redacted report (version, message, backtrace, last 200 log lines) is written under `~/Library/Logs/ContextBraid/crashes`. Credential-shaped material (provider tokens, URL userinfo, `token=`/`password=` assignments) is hashed before storage; sharing a report is always an explicit, user-initiated step (`braid crash share` prints a link — nothing uploads itself).
+- **Safe-mode marker (M18):** a `SAFE_MODE` file next to the crash reports while the crash-loop safe mode is active; it is removed when the operator resets it.
+
+## 4. Contact
 For questions or security reports, open an issue at https://github.com/elcoosp/context-braid/issues.
