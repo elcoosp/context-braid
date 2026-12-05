@@ -14,6 +14,7 @@ rust_i18n::i18n!();
 
 pub mod editor;
 pub mod fake;
+pub mod fsx;
 pub mod locale;
 pub mod notify;
 pub mod occlusion;
