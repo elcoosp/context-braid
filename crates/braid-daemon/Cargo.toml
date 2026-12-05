@@ -25,6 +25,8 @@ zip.workspace = true
 
 
 [dev-dependencies]
+criterion.workspace = true
+proptest.workspace = true
 braid-host = { path = "../braid-host" }
 insta.workspace = true
 toml.workspace = true
@@ -64,4 +66,8 @@ harness = false
 
 [[bench]]
 name = "metrics_bench"
+harness = false
+
+[[bench]]
+name = "snapshot_criterion"
 harness = false
