@@ -53,9 +53,15 @@ proptest! {
             .map(|segment| segment.trim().to_string())
             .filter(|segment| !segment.is_empty())
             .collect();
-        let (lines, toolong) = tokio::runtime::Runtime::new()
-            .map(|rt| rt.block_on(drain_lines(bytes)))
-            .unwrap_or_default();
+        // A runtime that cannot start fails the property outright, not with
+        // silently-empty expectations.
+        let (lines, toolong) = match tokio::runtime::Runtime::new() {
+            Ok(rt) => rt.block_on(drain_lines(bytes)),
+            Err(err) => {
+                prop_assert!(false, "tokio runtime unavailable: {err}");
+                return Ok(());
+            }
+        };
         prop_assert_eq!(toolong, 0, "4 KiB lines are far below the 1 MiB cap");
         prop_assert_eq!(lines, expected, "codec must split exactly on newlines (blank = keep-alive)");
     }
@@ -74,9 +80,13 @@ proptest! {
             .map(|segment| segment.trim().to_string())
             .filter(|segment| !segment.is_empty())
             .collect();
-        let (lines, toolong) = tokio::runtime::Runtime::new()
-            .map(|rt| rt.block_on(drain_lines(joined)))
-            .unwrap_or_default();
+        let (lines, toolong) = match tokio::runtime::Runtime::new() {
+            Ok(rt) => rt.block_on(drain_lines(joined)),
+            Err(err) => {
+                prop_assert!(false, "tokio runtime unavailable: {err}");
+                return Ok(());
+            }
+        };
         prop_assert_eq!(toolong, 0, "4 KiB lines are far below the 1 MiB cap");
         prop_assert_eq!(lines, expected);
     }
@@ -105,7 +115,7 @@ proptest! {
                 let coded_note = format!("coded rejections carry a registry code: {text}");
                 prop_assert_eq!(parsed.get("kind").and_then(|k| k.as_str()), Some("error"), "{}", rejection_note);
                 prop_assert!(
-                    parsed.pointer("/error/code").and_then(|c| c.as_u64()).is_some(),
+                    parsed.pointer("/error/code").is_some_and(|c| c.as_u64().is_some()),
                     "{}", coded_note
                 );
             }
