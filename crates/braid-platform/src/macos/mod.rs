@@ -18,5 +18,6 @@ pub(crate) fn spawn_and_reap(mut cmd: Command) {
 pub mod appkit;
 pub mod ax;
 pub mod cg;
+pub mod libproc;
 pub mod notify;
 pub mod workspace;
