@@ -1,0 +1,27 @@
+schema: context-braid/platform-registry
+schemaVersion: 1
+
+# M35 T1: browser identities the product reports (extension
+# `detectBrowserName`, background `detectRuntimeBrowser`, Raycast
+# `browserBadge`). The detection heuristics stay in code; this file owns the
+# identity list, display names and icon keys.
+
+browsers:
+
+  - id: chrome
+    displayName: Chrome
+    raycastIcon: brand:chrome
+
+  - id: brave
+    displayName: Brave
+    raycastIcon: brand:brave
+
+  - id: edge
+    displayName: Edge
+    # No brand asset ships for Edge today; the Raycast badge keeps the
+    # built-in globe (previous fallback behaviour).
+    raycastIcon: builtin:Globe
+
+  - id: firefox
+    displayName: Firefox
+    raycastIcon: brand:firefox
