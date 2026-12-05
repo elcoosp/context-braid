@@ -1,0 +1,66 @@
+{
+  "format": "context-braid/adapter",
+  "formatVersion": 1,
+  "id": "qwen",
+  "name": "Qwen",
+  "urls": [
+    { "match": "https://*.qwen.ai/*" }
+  ],
+  "capabilities": ["dom-state", "zip-download", "network-signals"],
+  "signals": [
+    {
+      "id": "captcha-challenge",
+      "priority": 900,
+      "status": "needs_attention",
+      "when": { "dom": { "selector": "[data-captcha]" } }
+    },
+    {
+      "id": "agent-thinking",
+      "priority": 700,
+      "status": "working",
+      "when": {
+        "any": [
+          { "dom": { "selector": "[data-slot='agent-thinking']" } },
+          { "dom": { "selector": "button[aria-label*='Stop' i]" } }
+        ]
+      }
+    },
+    {
+      "id": "generation-request",
+      "priority": 600,
+      "status": "working",
+      "when": { "network": { "urlContains": "/api/v2/chat/completions", "method": "POST" } }
+    }
+  ],
+  "conversation": {
+    "title": { "from": "title" },
+    "promptSelectors": ["[data-message-author-role='user']"]
+  },
+  "artifacts": {
+    "downloadSelectors": [
+      "a[download$='.zip']",
+      "a[href*='.zip']",
+      "button[data-testid='download-zip']"
+    ],
+    "urlRules": [{ "hostSuffix": "qwen.ai", "pathPattern": "^/api/.*\\.zip$" }],
+    "allowedDownloadHosts": ["qwen.ai"],
+    "pathDenyPrefixes": ["/home/", "/workspace/", "/c/"]
+  },
+  "health": {
+    "checks": [
+      {
+        "id": "prompt-bubble",
+        "selector": "[data-message-author-role='user']",
+        "expect": "present",
+        "description": "Qwen user prompt bubble anchor still renders"
+      }
+    ]
+  },
+  "permissions": {
+    "hostPermissions": ["https://*.qwen.ai/*"]
+  },
+  "i18n": {
+    "displayName": "Qwen",
+    "displayNameNote": "brand name; not translated"
+  }
+}
