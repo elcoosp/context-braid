@@ -98,7 +98,7 @@ export function validateZipDownloadPayload(input: {
   return { valid: true, reason: 'ok' };
 }
 
-function isVisible(el: Element | null | undefined): boolean {
+export function isVisible(el: Element | null | undefined): boolean {
   if (!el) return false;
   const htmlEl = el as HTMLElement;
   if (htmlEl.hidden || htmlEl.closest('[hidden], [aria-hidden="true"]')) {
@@ -129,7 +129,7 @@ function isAfterLastUserBubble(el: Element, lastUserBubble: Element | null): boo
   );
 }
 
-function hasInlineRuntimeError(doc: Document): boolean {
+export function hasInlineRuntimeError(doc: Document): boolean {
   const userBubbles = doc.querySelectorAll('main [data-user-bubble="true"]');
   const lastUserBubble = userBubbles.length > 0 ? userBubbles.item(userBubbles.length - 1) : null;
 
@@ -236,7 +236,7 @@ function findCompletedZipUrl(doc: Document, rules: ExtractionRules): string | nu
   return null;
 }
 
-function collectFastSnippet(doc: Document, title: string, rules: ExtractionRules): string {
+export function collectFastSnippet(doc: Document, title: string, rules: ExtractionRules): string {
   const normalizedTitle = title.toLowerCase();
   const isGeneric =
     !title ||
