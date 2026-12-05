@@ -12,6 +12,12 @@
 //!   either file is stale — the M6 A1 CI gate: changing a Rust protocol type
 //!   without regenerating fails CI.
 //!
+//! - `cargo run -p xtask -- loadtest` drives the end-to-end load generator
+//!   (M27 T1) and records `perf/last-loadtest.json`.
+//!
+//! - `cargo run -p xtask -- budgets --check` enforces `perf/budgets.toml`
+//!   against the recorded metrics (M27 A1, ±10 % tolerance).
+//!
 //! - `cargo run -p xtask -- ci-pin` scans `.github/workflows/*.yml` and fails
 //!   with exit code 1 when a third-party `uses:` reference is not pinned to a
 //!   full-length commit SHA — the M3 A4 CI gate ("All actions are SHA-pinned
@@ -32,8 +38,10 @@ use braid_proto::v2::{
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
 
+mod budgets;
 mod error_codes_gen;
 mod error_lint;
+mod loadtest;
 
 fn fnv1a64(data: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
@@ -329,6 +337,11 @@ fn main() -> Result<()> {
         Some("error-lint") => error_lint::run_error_lint(),
         // M19 T3: regenerate `docs/man/*.1` from the localized CLI definition.
         Some("man-pages") => man_pages(&args[1..]),
+        // M27 T1 (`docs/milestones/M27.md`): the end-to-end load generator —
+        // records `perf/last-loadtest.json` for the budgets gate.
+        Some("loadtest") => loadtest::run_loadtest_cli(&args[1..]),
+        // M27 T3/A1: the budget gate — fails on regression beyond ±10 %.
+        Some("budgets") => budgets::run_budgets_cli(&args[1..]),
         _ => codegen(args.iter().any(|a| a == "--check")),
     }
 }
