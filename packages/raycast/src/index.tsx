@@ -22,7 +22,8 @@ import {
 } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
 import { ensureBraidInstalledAndRunning } from "./bootstrap";
-import { BRAND_ICONS, browserBadge, editorMeta } from "./brandIcons";
+import { BRAND_ICONS, browserBadge, editorMeta, platformIcon } from "./brandIcons";
+import { platformForUrl } from "./registry.gen";
 import { buildAgentZipDropPrompt, sanitizeDropRepo } from "./lib/dropPrompt";
 import {
   CLIPBOARD_AUTO_CLEAR_SECONDS,
@@ -60,6 +61,13 @@ async function runDaemonAction(label: string, action: () => Promise<void>): Prom
   }
 }
 
+/**
+ * M35 T3 (`docs/milestones/M35.md`): the role detector is a registry lookup
+ * — platform identities, hosts, path rules and icon keys come from
+ * `registry/platforms.yaml` via `registry.gen.ts`; the hand-written host
+ * chain is gone (A3). The registry display names replace the old ad-hoc
+ * labels (the lowercase `z.ai` becomes `Z.ai`).
+ */
 function detectRole(
   tab: TabContext,
   favoriteEditor: string,
@@ -68,37 +76,10 @@ function detectRole(
     const ed = editorMeta(favoriteEditor);
     return { name: ed.label, icon: ed.icon };
   }
-  let host = "";
-  let pathname = "";
-  try {
-    const parsed = new URL(tab.url);
-    host = parsed.hostname;
-    pathname = parsed.pathname;
-  } catch {
-    host = tab.url;
+  const platform = platformForUrl(tab.url);
+  if (platform) {
+    return { name: platform.displayName, icon: platformIcon(platform.iconKey) };
   }
-  if (host.endsWith("z.ai")) return { name: "z.ai", icon: BRAND_ICONS.zai };
-  if (host.endsWith("qwen.ai")) return { name: "Qwen", icon: BRAND_ICONS.qwen };
-  if (host === ["gemini", "google", "com"].join("."))
-    return { name: "Gemini", icon: BRAND_ICONS.gemini };
-  if (host.endsWith("google.com") && pathname.startsWith("/search")) {
-    return { name: "Google AI", icon: BRAND_ICONS.gemini };
-  }
-  if (host.endsWith("deepseek.com"))
-    return { name: "DeepSeek", icon: BRAND_ICONS.deepseek };
-  if (host.endsWith("claude.ai")) return { name: "Claude", icon: Icon.Stars };
-  if (
-    host.endsWith(["chatgpt", "com"].join(".")) ||
-    host.endsWith(["openai", "com"].join("."))
-  )
-    return { name: "ChatGPT", icon: Icon.Bubble };
-  if (host.endsWith("perplexity.ai"))
-    return { name: "Perplexity", icon: Icon.MagnifyingGlass };
-  if (host.endsWith("mistral.ai")) return { name: "Mistral", icon: Icon.Bolt };
-  if (host.endsWith("v0.dev") || host.endsWith("v0.app"))
-    return { name: "v0", icon: Icon.AppWindow };
-  if (host === "github.com" && pathname.startsWith("/copilot"))
-    return { name: "Copilot", icon: Icon.Code };
   return { name: "Web", icon: BRAND_ICONS.browser };
 }
 
