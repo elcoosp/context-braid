@@ -82,6 +82,7 @@ fn random_tab(rng: &mut Rng, i: u64) -> TabContextPayload {
             })
         },
         updated_at_ms: 1_760_000_000_000u64 + rng.below(100_000),
+        adapter_health: None,
     }
 }
 
