@@ -42,13 +42,53 @@ pub trait AxProbe: Send + Sync {
     fn accessibility_granted(&self) -> bool;
 }
 
-/// Process lookup for application bundles.
+/// One process as reported by a [`ProcessTable`] sweep (`docs/milestones/M53.md`
+/// T1). `args` is observed for transient signature matching only — the
+/// milestone's privacy bar (M53 A2) forbids persisting process arguments, so
+/// every consumer must treat this field as short-lived.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProcessSample {
+    /// Process id.
+    pub pid: u32,
+    /// Parent process id.
+    pub ppid: u32,
+    /// Real user id of the process owner (M53 T3: other users are ignored).
+    pub uid: u32,
+    /// Best-effort executable path.
+    pub exe_path: Option<PathBuf>,
+    /// Observed argv — transient, never persisted (M53 A2).
+    pub args: Vec<String>,
+    /// Working directory of the process.
+    pub cwd: Option<PathBuf>,
+    /// Controlling terminal (`/dev/pts/N`, `/dev/tty…`), when one exists.
+    pub tty: Option<String>,
+}
+
+impl ProcessSample {
+    /// Lowercased executable basename used for signature matching
+    /// (`/usr/local/bin/Claude` → `claude`).
+    #[must_use]
+    pub fn exe_name(&self) -> Option<String> {
+        self.exe_path
+            .as_ref()?
+            .file_name()
+            .map(|name| name.to_string_lossy().to_lowercase())
+    }
+}
+
+/// Process lookup for application bundles plus the M53 full-table sweep.
 pub trait ProcessTable: Send + Sync {
     /// All running PIDs matching `bundle_id`.
     fn running_pids_for_bundle(&self, bundle_id: &str) -> Vec<i32>;
 
     /// PID of the first running app matching `bundle_id`.
     fn find_running_app_pid(&self, bundle_id: &str) -> Option<i32>;
+
+    /// One low-overhead sweep of the whole process table (`docs/milestones/M53.md`
+    /// T1): pid, parent, owner uid, executable path, transient argv, cwd and
+    /// controlling tty. Pollers keep the interval adaptive (M53 T4) and never
+    /// persist `args` (M53 A2).
+    fn snapshot(&self) -> Vec<ProcessSample>;
 }
 
 /// Window enumeration and occlusion checks.
