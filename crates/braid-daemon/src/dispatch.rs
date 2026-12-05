@@ -13,7 +13,7 @@
 use crate::actors::daemon::RegistryHandle;
 use crate::commands::Frontmost;
 use crate::state::{RepoScanner, assemble_dashboard};
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Result, anyhow};
 use braid_proto::IpcMessage;
 use std::path::{Path, PathBuf};
 
@@ -41,14 +41,14 @@ pub fn validate_repo_path(
             ),
         ));
     }
-    let canonical = candidate.canonicalize().with_context(|| {
-        format!(
-            "{:#}",
-            braid_proto::error_codes::CodedError::new(
-                braid_proto::error_codes::ErrorCode::InvalidRepoPath,
-                format!("repo_path {repo_path} does not exist"),
-            )
-        )
+    // The coded error must sit at the top of the anyhow chain so the M29
+    // routing (`V2Error::from`) downcasts the registry code instead of
+    // falling through to the generic `4000` handler failure (REQ-046).
+    let canonical = candidate.canonicalize().map_err(|err| {
+        anyhow::Error::new(braid_proto::error_codes::CodedError::new(
+            braid_proto::error_codes::ErrorCode::InvalidRepoPath,
+            format!("repo_path {repo_path} does not exist ({err})"),
+        ))
     })?;
     if !canonical.is_dir() {
         return Err(anyhow::Error::new(
