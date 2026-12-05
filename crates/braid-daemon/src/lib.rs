@@ -25,6 +25,7 @@
 rust_i18n::i18n!();
 
 pub mod actors;
+pub mod chaos;
 pub mod codec;
 pub mod commands;
 pub mod config_watch;
@@ -40,6 +41,7 @@ pub mod scopes;
 pub mod server;
 pub mod session;
 pub mod snapshot;
+pub mod soak;
 pub mod state;
 pub mod subscription;
 pub mod sync;
