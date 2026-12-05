@@ -9,6 +9,7 @@ use crate::actors::registry::{ConfigView, RegistryMsg, TabSyncOutcome, registry_
 use crate::actors::supervisor::{
     ActorHealth, RestartPolicy, SupervisedActor, shutdown_signal, spawn_supervised,
 };
+use crate::agents::AgentEventsHandle;
 use crate::state::{DaemonState, DashboardInputs, PeerAudit, RepoMatch, RepoScanner};
 use anyhow::Result;
 use braid_model::{BraidConfig, ProjectWorkspace, TabContextPayload};
@@ -321,6 +322,16 @@ impl RegistryHandle {
     }
 }
 
+/// Name + health snapshot pairs for the watchdog heartbeat (M10 T3).
+fn watchdog_health_list(
+    actors: [&SupervisedActor; 4],
+) -> Vec<(String, watch::Receiver<ActorHealth>)> {
+    actors
+        .into_iter()
+        .map(|actor| (actor.name().to_string(), actor.health()))
+        .collect()
+}
+
 /// The supervised daemon bundle (M10 T1/T3): registry actor, effects
 /// executor and watchdog heartbeat, plus the graceful-shutdown path.
 pub struct Daemon {
@@ -328,6 +339,9 @@ pub struct Daemon {
     pub registry: RegistryHandle,
     /// The supervised actors (A2 kill/restart seam lives here).
     pub actors: ActorSet,
+    /// Agent lifecycle events (`process.agent.started/stopped`, M53 T3):
+    /// subscribe for CLI-agent detection.
+    pub agents: AgentEventsHandle,
     shutdown_tx: watch::Sender<bool>,
     socket_path: Option<PathBuf>,
 }
@@ -340,6 +354,8 @@ pub struct ActorSet {
     pub effects: SupervisedActor,
     /// Recomposes and publishes dashboard snapshots (M11 T1).
     pub snapshot: SupervisedActor,
+    /// Detects CLI-agent processes and publishes lifecycle events (M53 T3).
+    pub agents: SupervisedActor,
     /// Logs periodic health snapshots (T3 watchdog heartbeat).
     pub watchdog: SupervisedActor,
 }
@@ -468,20 +484,17 @@ impl Daemon {
         let snapshot_actor_handle =
             crate::snapshot::spawn_snapshot_actor(&registry, &snapshot_store, shutdown_rx.clone());
 
-        let watchdog_actors = vec![
-            (
-                registry_actor_handle.name().to_string(),
-                registry_actor_handle.health(),
-            ),
-            (
-                effects_actor_handle.name().to_string(),
-                effects_actor_handle.health(),
-            ),
-            (
-                snapshot_actor_handle.name().to_string(),
-                snapshot_actor_handle.health(),
-            ),
-        ];
+        // M53 T3: the process-based agent detector — its own supervised
+        // actor over `platform.processes`, publishing to a bounded ring.
+        let (agents_events, agents_actor_handle) =
+            crate::agents::spawn_agent_detector_bundle(platform.clone(), shutdown_rx.clone());
+
+        let watchdog_actors = watchdog_health_list([
+            &registry_actor_handle,
+            &effects_actor_handle,
+            &snapshot_actor_handle,
+            &agents_actor_handle,
+        ]);
         let watchdog_shutdown = shutdown_rx.clone();
         let watchdog_handle = spawn_supervised(
             "watchdog",
@@ -500,8 +513,10 @@ impl Daemon {
                 registry: registry_actor_handle,
                 effects: effects_actor_handle,
                 snapshot: snapshot_actor_handle,
+                agents: agents_actor_handle,
                 watchdog: watchdog_handle,
             },
+            agents: agents_events,
             shutdown_tx,
             socket_path: None,
         })
@@ -542,6 +557,7 @@ impl Daemon {
         self.wait_for_stop(&self.actors.registry).await;
         self.wait_for_stop(&self.actors.effects).await;
         self.wait_for_stop(&self.actors.snapshot).await;
+        self.wait_for_stop(&self.actors.agents).await;
         self.wait_for_stop(&self.actors.watchdog).await;
         if let Some(sock) = &self.socket_path {
             match std::fs::remove_file(sock) {
