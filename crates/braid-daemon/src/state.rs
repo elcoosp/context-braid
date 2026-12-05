@@ -361,6 +361,37 @@ pub struct DashboardInputs {
     pub scanner: RepoScanner,
 }
 
+/// M17 T1: the AX-backed editor-window listing on the dashboard path, timed
+/// under the `ax.call_ms` metric (aggregate — no labels).
+fn timed_list_editor_windows(
+    windows: &dyn braid_platform::WindowSystem,
+    repos_root: &std::path::Path,
+    favorite: &str,
+) -> Vec<std::path::PathBuf> {
+    let started = std::time::Instant::now();
+    let listed = windows.list_editor_windows(repos_root, favorite);
+    crate::metrics::record_duration_ms(
+        crate::metrics::AX_CALL_MS,
+        &[],
+        started.elapsed().as_secs_f64() * 1_000.0,
+    );
+    listed
+}
+
+/// M17 T1: per-repo git status time ("git status time per repo", T1); the
+/// `repo` label holds the workspace's own directory name, bounded by the
+/// registry's label cap (INV-13).
+fn timed_git_repo_stats(repo_path: &std::path::Path, repo_name: &str) -> braid_git::GitRepoMeta {
+    let started = std::time::Instant::now();
+    let meta = git_repo_stats(repo_path);
+    crate::metrics::record_duration_ms(
+        crate::metrics::GIT_STATUS_MS,
+        &[("repo", repo_name)],
+        started.elapsed().as_secs_f64() * 1_000.0,
+    );
+    meta
+}
+
 /// Pure, blocking dashboard assembly: scans repos, reads git metadata and
 /// groups tabs. Never touches shared mutable state, so it can run inside
 /// `spawn_blocking` away from the daemon locks (H-026). Returns the projects
@@ -387,9 +418,11 @@ pub fn assemble_dashboard(
 
     let repos = (scanner)(&repos_root, &config.repos.ignore)?;
     let editor_spec = resolve_editor_spec(&config.editor.favorite);
-    let editor_wins = platform
-        .windows
-        .list_editor_windows(&repos_root, &config.editor.favorite);
+    let editor_wins = timed_list_editor_windows(
+        platform.windows.as_ref(),
+        &repos_root,
+        &config.editor.favorite,
+    );
 
     let mut grouped: HashMap<String, Vec<TabContextPayload>> = HashMap::new();
     let mut learned: Vec<(String, i64, i64, String)> = Vec::new();
@@ -443,7 +476,7 @@ pub fn assemble_dashboard(
                     AgentStatus::NeedsAttention | AgentStatus::Completed
                 )
             });
-            let git_meta = git_repo_stats(&repo_path);
+            let git_meta = timed_git_repo_stats(&repo_path, &repo_name);
             let muted_until = muted_until_ms
                 .get(&repo_name)
                 .copied()
