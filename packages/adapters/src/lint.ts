@@ -64,7 +64,7 @@ function matchPatternHost(match: string): string | null {
   if (!parsed) {
     return null;
   }
-  return parsed[1].replace(/^\*\./, '').toLowerCase();
+  return parsed[1] === undefined ? null : parsed[1].replace(/^\*\./, '').toLowerCase();
 }
 
 /**
