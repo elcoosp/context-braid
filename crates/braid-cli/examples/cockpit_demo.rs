@@ -66,6 +66,7 @@ fn main() -> anyhow::Result<()> {
             is_focused: true,
             window_bounds: None,
             updated_at_ms: 1_700_000_000_000,
+            adapter_health: None,
         }],
     )?;
 
