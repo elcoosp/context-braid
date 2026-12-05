@@ -1,0 +1,10 @@
+---
+source: crates/braid-platform/tests/golden_notifications.rs
+expression: "&triple_json(AlertKind::TurnComplete, \"Refactor the CLI roster\")"
+---
+{
+  "kind": "TurnComplete",
+  "title": "context-braid",
+  "subtitle": "Gemini · Chromium • Response complete",
+  "body": "Refactor the CLI roster"
+}
