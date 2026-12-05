@@ -1,0 +1,10 @@
+---
+source: crates/braid-platform/tests/golden_notifications.rs
+expression: "&triple_json(AlertKind::DropInboxZip, \"Refactor the CLI roster\")"
+---
+{
+  "kind": "DropInboxZip",
+  "title": "context-braid",
+  "subtitle": "GitHub Drop Inbox • Archive saved to Downloads",
+  "body": "Refactor the CLI roster"
+}
