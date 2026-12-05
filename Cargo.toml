@@ -21,6 +21,10 @@ license = "MIT"
 [workspace.dependencies]
 tokio = { version = "1.54", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
+# M53 (docs/milestones/M53.md): the agent signature database ships as YAML in
+# the registry (T2); the maintained serde_yaml 0.9 fork keeps the M4
+# unmaintained-advisory review signal quiet.
+serde_yaml_ng = "0.10"
 serde_json = "1.0"
 arc-swap = "1.9"
 toml = "1.2"
