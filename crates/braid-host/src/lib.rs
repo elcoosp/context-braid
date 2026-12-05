@@ -12,6 +12,8 @@
 //! declares its own identity (H-011), and retries are idempotent with real
 //! error replies instead of fabricated acks (H-062).
 
+pub mod testhost;
+
 use anyhow::Result;
 use braid_model::BraidConfig;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -114,6 +116,37 @@ pub fn identity_from_args(args: &[String]) -> String {
         .map_or_else(|| "chromium".into(), |b| b.trim().to_lowercase())
 }
 
+/// H-011: the refusal frame the host composes when a payload is not on the
+/// allow-list (a real, typed error — never a fabricated ack, H-062).
+#[must_use]
+pub fn refusal_frame() -> String {
+    serde_json::json!({
+        "type": "error",
+        "code": 2003,
+        "message": "message type not allowed through the native host"
+    })
+    .to_string()
+}
+
+/// One send/receive attempt over a connected daemon socket (H-062): the
+/// request line goes out, the daemon's reply line comes back. `None` means
+/// the attempt failed (send error, dropped connection or empty answer) —
+/// the caller decides on retries and the fallback reply. Shared by the
+/// shipped loop and the M24 in-process fake host.
+pub(crate) fn request_reply(sock: &mut UnixStream, trimmed: &str) -> Option<String> {
+    if writeln!(sock, "{trimmed}").is_ok() && sock.flush().is_ok() {
+        let mut reader = BufReader::new(sock.try_clone().ok()?);
+        let mut line = String::new();
+        if let Ok(n) = reader.read_line(&mut line)
+            && n > 0
+            && !line.trim().is_empty()
+        {
+            return Some(line.trim().to_string());
+        }
+    }
+    None
+}
+
 fn connect_with_retry(sock_path: &str) -> Result<UnixStream> {
     let mut last_err = None;
     for _ in 0..30 {
@@ -191,7 +224,6 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
     });
 
     let mut sock = connect_with_retry(&sock_path)?;
-    let mut reader = BufReader::new(sock.try_clone()?);
     let stdin = io::stdin();
     let mut in_l = stdin.lock();
 
@@ -199,15 +231,8 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
         let trimmed = msg.trim().to_string();
         // H-011: only the allow-listed types cross the shim.
         if !forward_allowed(&trimmed) {
-            let err = serde_json::json!({
-                "type": "error",
-                "code": 2003,
-                "message": "message type not allowed through the native host"
-            });
-            if let Ok(mut out) = stdout_lock.lock()
-                && let Ok(line) = serde_json::to_string(&err)
-            {
-                let _ = write_frame(&mut *out, &line);
+            if let Ok(mut out) = stdout_lock.lock() {
+                let _ = write_frame(&mut *out, &refusal_frame());
             }
             continue;
         }
@@ -216,19 +241,9 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
         // failure instead of a fabricated ack.
         let idempotent = serde_json::from_str::<serde_json::Value>(&trimmed)
             .is_ok_and(|v| v.get("type").and_then(|t| t.as_str()) == Some("sync_tabs"));
-        let mut resp: Option<String> = None;
+        let mut resp = request_reply(&mut sock, &trimmed);
         let mut attempt = 0u32;
-        loop {
-            if writeln!(sock, "{trimmed}").is_ok() && sock.flush().is_ok() {
-                let mut line = String::new();
-                if let Ok(n) = reader.read_line(&mut line)
-                    && n > 0
-                    && !line.trim().is_empty()
-                {
-                    resp = Some(line.trim().to_string());
-                    break;
-                }
-            }
+        while resp.is_none() {
             let may_retry = idempotent && attempt < 2;
             if !may_retry {
                 break;
@@ -238,7 +253,7 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
             let jitter = u64::from(std::process::id() % 50);
             thread::sleep(Duration::from_millis(100 * u64::from(attempt) + jitter));
             sock = connect_with_retry(&sock_path)?;
-            reader = BufReader::new(sock.try_clone()?);
+            resp = request_reply(&mut sock, &trimmed);
         }
         let reply = resp.unwrap_or_else(|| {
             serde_json::json!({
