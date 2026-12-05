@@ -30,14 +30,18 @@ pub enum Capability {
     Act,
     /// Configuration writes: `config.set`.
     Configure,
+    /// Operator diagnostics: `metrics.get` (M17 T2 hidden debug endpoint —
+    /// held by the local operator roles only, never by extensions/plugins).
+    Debug,
 }
 
 /// The capabilities each role holds (M9 T3):
 ///
 /// * `extension` — sensing only (`tab.sync`, `tab.notify_focused`); the
 ///   extension's read path is the host subscription, not IPC reads.
-/// * `raycast` / `cli` / `app` — full read, subscriptions, user actions and
-///   config writes (the local controller roles).
+/// * `raycast` — full read, subscriptions, user actions and config writes.
+/// * `cli` / `app` — the raycast set plus the M17 operator diagnostics
+///   (`metrics.get`): the debug endpoint stays off the browser-facing roles.
 /// * `plugin` — the conservative declared set: read and subscribe, never
 ///   user actions or config writes (generalizes M7 REQ-012). Per-plugin
 ///   negotiated sets arrive with the plugin architecture (M202).
@@ -50,9 +54,18 @@ pub fn role_capabilities(role: ClientRole) -> &'static [Capability] {
         Capability::Act,
         Capability::Configure,
     ];
+    const OPERATOR: &[Capability] = &[
+        Capability::Read,
+        Capability::Subscribe,
+        Capability::Sense,
+        Capability::Act,
+        Capability::Configure,
+        Capability::Debug,
+    ];
     match role {
         ClientRole::Extension => &[Capability::Sense],
-        ClientRole::Raycast | ClientRole::Cli | ClientRole::App => FULL,
+        ClientRole::Raycast => FULL,
+        ClientRole::Cli | ClientRole::App => OPERATOR,
         ClientRole::Plugin => &[Capability::Read, Capability::Subscribe],
     }
 }
@@ -68,8 +81,18 @@ fn required_capability(method: &str) -> Option<Capability> {
         "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
         "tab.focus" | "repo.open" | "repo.mute" | "repo.set_root" => Some(Capability::Act),
         "config.set" => Some(Capability::Configure),
+        "metrics.get" => Some(Capability::Debug),
         _ => None,
     }
+}
+
+/// Whether `method` is in the v2 catalogue (capability-gated or protocol
+/// level). The M17 IPC-latency instrumentation only times catalogue methods,
+/// so a client-invented method string can never become a metric label (M17
+/// A3: no user content in metric identity).
+#[must_use]
+pub fn is_catalogue_method(method: &str) -> bool {
+    required_capability(method).is_some() || method.starts_with("session.")
 }
 
 /// Whether a session with `role` may call `method` (the M9 T3 router gate).
@@ -129,7 +152,8 @@ mod tests {
     };
     use braid_proto::v2::ClientRole;
 
-    /// M9 T3: the role table matches the plan's example grants.
+    /// M9 T3: the role table matches the plan's example grants; M17 T2 adds
+    /// the operator-only `Debug` capability for `metrics.get`.
     #[test]
     fn role_capability_table_matches_the_plan() {
         let ext = role_capabilities(ClientRole::Extension);
@@ -152,6 +176,16 @@ mod tests {
                 );
             }
         }
+        // M17 T2: the hidden debug endpoint is operator-only.
+        assert!(
+            role_capabilities(ClientRole::Cli).contains(&Capability::Debug)
+                && role_capabilities(ClientRole::App).contains(&Capability::Debug),
+            "cli/app hold the operator diagnostics capability"
+        );
+        assert!(
+            !role_capabilities(ClientRole::Raycast).contains(&Capability::Debug),
+            "raycast stays off the debug endpoint"
+        );
         let plugin = role_capabilities(ClientRole::Plugin);
         assert!(
             plugin.contains(&Capability::Read) && plugin.contains(&Capability::Subscribe),
@@ -160,6 +194,10 @@ mod tests {
         assert!(
             !plugin.contains(&Capability::Act) && !plugin.contains(&Capability::Configure),
             "plugin never acts or configures: {plugin:?}"
+        );
+        assert!(
+            !plugin.contains(&Capability::Debug),
+            "plugin never reaches the debug endpoint: {plugin:?}"
         );
     }
 
@@ -179,6 +217,7 @@ mod tests {
             "repo.mute",
             "repo.set_root",
             "config.set",
+            "metrics.get",
         ] {
             assert!(
                 required_capability(method).is_some(),
@@ -194,7 +233,8 @@ mod tests {
     }
 
     /// M9 T3 (A2): the extension cannot reach user-action or read methods;
-    /// its two sensing methods stay allowed.
+    /// its two sensing methods stay allowed. M17 T2: `metrics.get` is denied
+    /// to the sensing role.
     #[test]
     fn extension_role_is_denied_actions_and_reads() {
         for method in [
@@ -206,6 +246,7 @@ mod tests {
             "dashboard.get",
             "config.get",
             "dashboard.subscribe",
+            "metrics.get",
         ] {
             assert!(
                 !role_allows(Some(ClientRole::Extension), method),
