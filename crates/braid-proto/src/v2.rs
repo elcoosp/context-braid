@@ -258,6 +258,53 @@ pub struct ConfigGetResult {
     pub min_working_ms: u64,
 }
 
+/// One exported metric sample (M17 T1/T2). Counters and gauges carry
+/// `value`; histograms carry the count/sum/percentile fields. Labels are
+/// restricted to the registry's allowlist (`method`, `repo` — M17 A3: no
+/// user content in metric identity).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct MetricSample {
+    /// Metric name from the closed in-process catalogue (e.g.
+    /// `ipc.latency_ms`).
+    pub name: String,
+    /// Label values; keys are allowlisted, values bounded (M17 A3).
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub labels: std::collections::BTreeMap<String, String>,
+    /// Sample kind: `counter`, `gauge` or `histogram`.
+    pub kind: String,
+    /// Counter/gauge value.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<u64>,
+    /// Histogram observation count.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub count: Option<u64>,
+    /// Histogram sum in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sum_ms: Option<f64>,
+    /// Approximate median (p50) in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub p50_ms: Option<f64>,
+    /// Approximate 95th percentile in milliseconds (the budget seam, M17 T3).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub p95_ms: Option<f64>,
+    /// Approximate 99th percentile in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub p99_ms: Option<f64>,
+    /// Largest observation in milliseconds.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_ms: Option<f64>,
+}
+
+/// `metrics.get` result (M17 T2 hidden debug endpoint): the full in-process
+/// registry snapshot — no user content, no network exporter ever (M17 T1).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct MetricsGetResult {
+    /// One sample per (metric, label-set) currently registered.
+    pub metrics: Vec<MetricSample>,
+    /// M18 T2: whether the daemon is in crash-loop safe mode (INV-15).
+    pub safe_mode: bool,
+}
+
 /// Focus command pushed to matching subscribers (REQ-035, H-019 routing).
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct TabFocusEvent {
