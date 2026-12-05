@@ -73,6 +73,2152 @@ To let sandboxed browser AI agents push `.zip` deliverables straight to `~/Downl
 - **Zero-cloud local IPC**: All communication travels exclusively over `~/Library/Application Support/ContextBraid/run/braid.sock` via Chrome/Firefox Native Messaging (`braid-host`).
 - **7-language localization**: Ships complete translations for English (`en`), French (`fr`), Simplified Chinese (`zh-CN`), Japanese (`ja`), German (`de`), Spanish (`es`), and Korean (`ko`).
 
+<!-- BEGIN GENERATED:agent-platforms (cargo run -p xtask -- registry) -->
+Supported agent platforms (M35 registry): extension-tracked — Z.ai, Qwen, Gemini, Google AI, DeepSeek. Raycast also tracks Z.ai, Qwen, Gemini, Google AI, DeepSeek, Claude, ChatGPT, Perplexity, Mistral, v0, Copilot.
+<!-- END GENERATED:agent-platforms -->
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
+## How it works
+
+The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
+
+```mermaid
+flowchart LR
+  Ext["Browser Extension (Chrome / Brave / Edge / Firefox)"] -->|Native Messaging| Host["braid-host"]
+  Host -->|Unix Domain Socket| Daemon["braid daemon (Rust / macOS)"]
+  Git["Local Git Repos & Editors"] --> Daemon
+  Daemon -->|JSON over braid.sock| Raycast["Raycast Cockpit & Menu Bar"]
+```
+
+## Usage
+
+| Command | Mode | Description |
+| :--- | :--- | :--- |
+| **Project Cockpit** (`index`) | View | Browse active workspaces and repositories, inspect commit history, focus AI tabs, or launch editors and terminals. |
+| **Workspace Menu Bar** (`menu-bar`) | Menu Bar | Monitor active agent sessions and alerts from the macOS menu bar with one-click switching. |
+| **Cycle Project Windows** (`cycle-project`) | No-view | Cycle focus across open project editor and browser windows. |
+| **Jump to Next Agent Alert** (`jump-alert`) | No-view | Immediately focus the next browser tab waiting for input or review. |
+
+Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt** for the selected repository, or **`⌘M`** to snooze repository alerts for 30 minutes.
+
+> [!TIP]
+> Inspect background ZIP auto-download diagnostics anytime from the ContextBraid Service Worker console by running `chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs))`.
+
+## Status
+
+> [!NOTE]
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+
+For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
+
+
 ## How it works
 
 The browser extension observes supported AI agent tabs and forwards state updates through Native Messaging (`braid-host`) to the persistent Rust daemon (`braid daemon`), which merges them with local Git and window metadata for Raycast.
