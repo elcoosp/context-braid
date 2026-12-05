@@ -92,7 +92,7 @@ impl Registry {
 }
 
 /// Derives the Rust variant name (`E1001` + title → `FrameLimitExceeded`
-/// style PascalCase from the snake-ish field text is not used; the variant
+/// style `PascalCase` from the snake-ish field text is not used; the variant
 /// comes from the explicit `variant` field).
 fn parse_entry(item: &YamlNode) -> Result<RegistryEntry> {
     let field = |name: &str| -> Result<String> {
@@ -334,7 +334,10 @@ impl ErrorCode {{
     // Grouped arms keep clippy::match_same_arms quiet on uniform values.
     let mut grouped: Vec<(&str, Vec<&str>)> = Vec::new();
     for entry in &registry.entries {
-        match grouped.iter_mut().find(|(value, _)| *value == entry.range.as_str()) {
+        match grouped
+            .iter_mut()
+            .find(|(value, _)| *value == entry.range.as_str())
+        {
             Some((_, variants)) => variants.push(entry.variant.as_str()),
             None => grouped.push((entry.range.as_str(), vec![entry.variant.as_str()])),
         }
@@ -346,7 +349,11 @@ impl ErrorCode {{
             .collect::<Vec<_>>()
             .join(" | ");
         // String writes are infallible (std::fmt::Write on String).
-        let _ = writeln!(out, "            {joined} => ErrorRange::{},", pascal(range));
+        let _ = writeln!(
+            out,
+            "            {joined} => ErrorRange::{},",
+            pascal(range)
+        );
     }
     out.push_str(
         "        }
@@ -427,7 +434,7 @@ impl ErrorCode {{
             .join(" | ");
         // Grouped arms keep clippy::match_same_arms quiet on uniform values.
         // String writes are infallible (std::fmt::Write on String).
-        let _ = writeln!(out, "            {joined} => {value:?}",);
+        let _ = writeln!(out, "            {joined} => {value:?}");
     }
     out.push_str(
         "        }
@@ -850,15 +857,18 @@ remedy: r
 doc: docs/protocol/v2.md
 "
         .to_string();
-        for (locale, _, _) in LOCALES {
-            if locale != "en" {
-                base.push_str(&format!(
+        let locale_rows: String = LOCALES
+            .iter()
+            .filter(|(locale, _, _)| locale != &"en")
+            .map(|(locale, _, _)| {
+                format!(
                     "title_{locale}: t
 remedy_{locale}: r
 "
-                ));
-            }
-        }
+                )
+            })
+            .collect();
+        base.push_str(&locale_rows);
         let item = datafile::parse(&base).unwrap_or(YamlNode::Mapping(Vec::new()));
         let entry = match parse_entry(&item) {
             Ok(entry) => entry,
