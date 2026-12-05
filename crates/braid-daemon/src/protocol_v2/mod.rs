@@ -64,6 +64,10 @@ pub mod codes {
     pub const HANDLER_FAILED: u16 = 4000;
     /// Subscription unknown / not found.
     pub const SUBSCRIPTION_UNKNOWN: u16 = 4003;
+    /// M18 T2: the daemon is in crash-loop safe mode (no sensors, minimal
+    /// IPC) — only protocol-level, status-read and diagnostic methods are
+    /// served.
+    pub const SAFE_MODE: u16 = 4004;
 }
 
 /// Typed routing error: a coded `ProtocolError` so the mapper can build the
@@ -278,11 +282,19 @@ pub fn capabilities(
             "config.changed".to_string(),
             "session.heartbeat".to_string(),
         ],
-        features: vec![
-            "focus.routing".to_string(),
-            "zip.drop".to_string(),
-            "dashboard.subscription".to_string(),
-        ],
+        features: {
+            let mut features = vec![
+                "focus.routing".to_string(),
+                "zip.drop".to_string(),
+                "dashboard.subscription".to_string(),
+            ];
+            // M18 T2 (INV-15): crash-loop safe mode is visible in the
+            // negotiated capabilities.
+            if crate::crash::safe_mode_summary() {
+                features.push("safe_mode".to_string());
+            }
+            features
+        },
         daemon_version: env!("CARGO_PKG_VERSION").to_string(),
         server_time_ms: clock.now_millis(),
     }
@@ -309,6 +321,20 @@ pub(crate) async fn route_request(
             "handshake missing: session.open must be the first v2 request",
         ));
     }
+    // M18 T2 (minimal IPC): in crash-loop safe mode only protocol-level,
+    // status-read and diagnostic methods are served; sensing, actions,
+    // subscriptions and config writes are refused with `E4004`.
+    if crate::crash::safe_mode_gate_blocks(method) {
+        return RouteOutcome::Reply(error_envelope(
+            v,
+            id,
+            codes::SAFE_MODE,
+            &format!(
+                "the daemon is in safe mode after repeated crashes — only diagnostics and status reads are served; run `braid doctor` (E{})",
+                codes::SAFE_MODE
+            ),
+        ));
+    }
     // M9 T3: capability scopes per role — the matrix gates every catalogue
     // method for every role (REQ-012 generalized; protocol-level `session.*`
     // and unknown methods are scope-free so `E3002` keeps its meaning).
@@ -324,10 +350,23 @@ pub(crate) async fn route_request(
             &format!("method '{method}' is not allowed for the {role} role (E2003)"),
         ));
     }
-    match route_method(v, id, method, raw_params, session, conn).await {
+    // M17 T1: per-method IPC latency. Only catalogue methods are timed, so a
+    // client-invented method string can never become a metric label (M17 A3).
+    let timed = crate::scopes::is_catalogue_method(method);
+    let started = std::time::Instant::now();
+    let outcome = match route_method(v, id, method, raw_params, session, conn).await {
         Ok(outcome) => outcome,
         Err(err) => RouteOutcome::Reply(error_envelope(v, id, err.code, &err.message)),
+    };
+    if timed {
+        let elapsed_ms = started.elapsed().as_secs_f64() * 1_000.0;
+        crate::metrics::record_duration_ms(
+            crate::metrics::IPC_LATENCY_MS,
+            &[("method", method)],
+            elapsed_ms,
+        );
     }
+    outcome
 }
 
 async fn route_method(
@@ -428,6 +467,14 @@ async fn route_method(
         "config.set" => {
             let p: ConfigSetParams = params(raw_params)?;
             let result = methods::handle_config_set(&conn.registry, &p).await?;
+            result_envelope(v, id, &result)
+        }
+        // M17 T2: the hidden debug endpoint — the local in-process registry
+        // snapshot (never a network exporter); scope-gated by `scopes` to the
+        // operator roles (`cli`/`app`).
+        "metrics.get" => {
+            let mut result = crate::metrics::global().snapshot();
+            result.safe_mode = crate::crash::safe_mode_summary();
             result_envelope(v, id, &result)
         }
         // Anything else is rejected instead of silently acked (REQ-010).
