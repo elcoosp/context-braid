@@ -234,11 +234,21 @@ pub fn apply_update_config(
     if let Some(editor) = favorite_editor {
         let trimmed = editor.trim().to_string();
         if trimmed.is_empty() {
-            return Err(anyhow::anyhow!("E3003: favorite_editor must not be empty"));
+            return Err(anyhow::Error::new(
+                braid_proto::error_codes::CodedError::new(
+                    braid_proto::error_codes::ErrorCode::InvalidConfigValue,
+                    "favorite_editor must not be empty",
+                ),
+            ));
         }
         if !braid_platform::editor::is_known_editor(&trimmed) {
-            return Err(anyhow::anyhow!(
-                "E3003: unknown favorite_editor '{trimmed}' (supported: zed, cursor, vscode, windsurf, neovim)"
+            return Err(anyhow::Error::new(
+                braid_proto::error_codes::CodedError::new(
+                    braid_proto::error_codes::ErrorCode::InvalidConfigValue,
+                    format!(
+                        "unknown favorite_editor '{trimmed}' (supported: zed, cursor, vscode, windsurf, neovim)"
+                    ),
+                ),
             ));
         }
         if st.config.editor.favorite != trimmed {
@@ -259,7 +269,12 @@ pub fn apply_update_config(
 pub fn apply_set_repos_root(st: &mut DaemonState, root_dir: &str) -> Result<()> {
     let trimmed = root_dir.trim().to_string();
     if trimmed.is_empty() {
-        return Err(anyhow::anyhow!("E3002: root_dir must not be empty"));
+        return Err(anyhow::Error::new(
+            braid_proto::error_codes::CodedError::new(
+                braid_proto::error_codes::ErrorCode::UnknownMethod,
+                "root_dir must not be empty",
+            ),
+        ));
     }
     let expanded = trimmed.strip_prefix("~/").map_or_else(
         || std::path::PathBuf::from(&trimmed),
