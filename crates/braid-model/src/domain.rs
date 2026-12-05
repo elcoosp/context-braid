@@ -13,6 +13,32 @@ pub enum AgentStatus {
     Completed,
 }
 
+/// M37 T1 — the adapter health grammar: `ok | degraded | blind`
+/// (`docs/milestones/M37.md`). Blind is an honest state (INV-15): the
+/// adapter cannot read the page, and it is never presented as idle.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum AdapterHealthState {
+    Ok,
+    Degraded,
+    Blind,
+}
+
+/// M37 T1 — the runtime-computed rollup of an adapter's canary assertions
+/// (`health.checks`), riding on the tab payload so the daemon and UIs see
+/// selector rot.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct AdapterHealth {
+    /// The honest verdict.
+    pub state: AdapterHealthState,
+    /// Canonical platform id (`zai`, `gemini`, …).
+    #[serde(default)]
+    pub adapter_id: String,
+    /// Ids of the failed canary checks; the runtime caps the list (INV-13).
+    #[serde(default)]
+    pub failed_checks: Vec<String>,
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, JsonSchema)]
 pub struct WindowBounds {
     pub left: f64,
@@ -38,6 +64,10 @@ pub struct TabContextPayload {
     #[serde(default)]
     pub window_bounds: Option<WindowBounds>,
     pub updated_at_ms: u64,
+    /// M37 T1: the adapter health verdict, `None` for v0.2 clients that
+    /// never computed one.
+    #[serde(default)]
+    pub adapter_health: Option<AdapterHealth>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
