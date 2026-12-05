@@ -45,6 +45,11 @@ clap = { version = "4.5", features = ["derive"] }
 clap_complete = "4.5"
 clap_mangen = "0.2"
 insta = { version = "1", features = ["json"] }
+# M25 (docs/milestones/M25.md): property-based testing over untrusted-input parsers.
+proptest = "1.12"
+# M27 (docs/milestones/M27.md): timing benches for the hot paths (T1).
+criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
+
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 # The M0 gate invokes clippy with the legacy `-W pedantic` spelling; on
