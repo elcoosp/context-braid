@@ -184,8 +184,9 @@ async fn process_session_msg(
             let _ = reply.send(());
         }
         RegistryMsg::SyncTabs { tabs, reply } => {
-            // H-062: count payloads already stored verbatim (deduplicated but
-            // accepted) through the wire representation.
+            // H-062 / INV-14: payloads already stored verbatim are counted
+            // as deduplicated and NOT re-accepted — a byte-identical replay
+            // never duplicates the user-visible artifact count.
             let deduplicated = tabs
                 .iter()
                 .filter(|t| {
@@ -203,7 +204,8 @@ async fn process_session_msg(
                     })
                 })
                 .count();
-            let accepted = u32::try_from(tabs.len()).unwrap_or(u32::MAX);
+            let total = u32::try_from(tabs.len()).unwrap_or(u32::MAX);
+            let accepted = total - u32::try_from(deduplicated).unwrap_or(u32::MAX);
             let ops = crate::sync::process_sync_tabs(st, tabs);
             crate::menubar::maybe_refresh_raycast_menubar(st);
             send_store_batch(st, effects, ops).await;
