@@ -45,6 +45,7 @@ fn tab(browser: &str, tab_id: i64, updated_at_ms: u64) -> TabContextPayload {
         is_focused: false,
         window_bounds: None,
         updated_at_ms,
+        adapter_health: None,
     }
 }
 
