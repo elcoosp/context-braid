@@ -97,6 +97,41 @@
     },
     "DashboardPatch": {
       "$defs": {
+        "AdapterHealth": {
+          "description": "M37 T1 — the runtime-computed rollup of an adapter's canary assertions\n(`health.checks`), riding on the tab payload so the daemon and UIs see\nselector rot.",
+          "properties": {
+            "adapter_id": {
+              "default": "",
+              "description": "Canonical platform id (`zai`, `gemini`, …).",
+              "type": "string"
+            },
+            "failed_checks": {
+              "default": [],
+              "description": "Ids of the failed canary checks; the runtime caps the list (INV-13).",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "state": {
+              "$ref": "#/$defs/AdapterHealthState",
+              "description": "The honest verdict."
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        "AdapterHealthState": {
+          "description": "M37 T1 — the adapter health grammar: `ok | degraded | blind`\n(`docs/milestones/M37.md`). Blind is an honest state (INV-15): the\nadapter cannot read the page, and it is never presented as idle.",
+          "enum": [
+            "ok",
+            "degraded",
+            "blind"
+          ],
+          "type": "string"
+        },
         "AgentStatus": {
           "enum": [
             "idle",
@@ -224,6 +259,18 @@
         },
         "TabContextPayload": {
           "properties": {
+            "adapter_health": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AdapterHealth"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "M37 T1: the adapter health verdict, `None` for v0.2 clients that\nnever computed one."
+            },
             "browser": {
               "type": "string"
             },
@@ -358,6 +405,41 @@
     },
     "DashboardPayload": {
       "$defs": {
+        "AdapterHealth": {
+          "description": "M37 T1 — the runtime-computed rollup of an adapter's canary assertions\n(`health.checks`), riding on the tab payload so the daemon and UIs see\nselector rot.",
+          "properties": {
+            "adapter_id": {
+              "default": "",
+              "description": "Canonical platform id (`zai`, `gemini`, …).",
+              "type": "string"
+            },
+            "failed_checks": {
+              "default": [],
+              "description": "Ids of the failed canary checks; the runtime caps the list (INV-13).",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "state": {
+              "$ref": "#/$defs/AdapterHealthState",
+              "description": "The honest verdict."
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        "AdapterHealthState": {
+          "description": "M37 T1 — the adapter health grammar: `ok | degraded | blind`\n(`docs/milestones/M37.md`). Blind is an honest state (INV-15): the\nadapter cannot read the page, and it is never presented as idle.",
+          "enum": [
+            "ok",
+            "degraded",
+            "blind"
+          ],
+          "type": "string"
+        },
         "AgentStatus": {
           "enum": [
             "idle",
@@ -477,6 +559,18 @@
         },
         "TabContextPayload": {
           "properties": {
+            "adapter_health": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AdapterHealth"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "M37 T1: the adapter health verdict, `None` for v0.2 clients that\nnever computed one."
+            },
             "browser": {
               "type": "string"
             },
@@ -604,6 +698,41 @@
     },
     "DashboardSubscribeResult": {
       "$defs": {
+        "AdapterHealth": {
+          "description": "M37 T1 — the runtime-computed rollup of an adapter's canary assertions\n(`health.checks`), riding on the tab payload so the daemon and UIs see\nselector rot.",
+          "properties": {
+            "adapter_id": {
+              "default": "",
+              "description": "Canonical platform id (`zai`, `gemini`, …).",
+              "type": "string"
+            },
+            "failed_checks": {
+              "default": [],
+              "description": "Ids of the failed canary checks; the runtime caps the list (INV-13).",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "state": {
+              "$ref": "#/$defs/AdapterHealthState",
+              "description": "The honest verdict."
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        "AdapterHealthState": {
+          "description": "M37 T1 — the adapter health grammar: `ok | degraded | blind`\n(`docs/milestones/M37.md`). Blind is an honest state (INV-15): the\nadapter cannot read the page, and it is never presented as idle.",
+          "enum": [
+            "ok",
+            "degraded",
+            "blind"
+          ],
+          "type": "string"
+        },
         "AgentStatus": {
           "enum": [
             "idle",
@@ -738,6 +867,18 @@
         },
         "TabContextPayload": {
           "properties": {
+            "adapter_health": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AdapterHealth"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "M37 T1: the adapter health verdict, `None` for v0.2 clients that\nnever computed one."
+            },
             "browser": {
               "type": "string"
             },
@@ -872,6 +1013,41 @@
     },
     "DashboardUpdatedEvent": {
       "$defs": {
+        "AdapterHealth": {
+          "description": "M37 T1 — the runtime-computed rollup of an adapter's canary assertions\n(`health.checks`), riding on the tab payload so the daemon and UIs see\nselector rot.",
+          "properties": {
+            "adapter_id": {
+              "default": "",
+              "description": "Canonical platform id (`zai`, `gemini`, …).",
+              "type": "string"
+            },
+            "failed_checks": {
+              "default": [],
+              "description": "Ids of the failed canary checks; the runtime caps the list (INV-13).",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "state": {
+              "$ref": "#/$defs/AdapterHealthState",
+              "description": "The honest verdict."
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        "AdapterHealthState": {
+          "description": "M37 T1 — the adapter health grammar: `ok | degraded | blind`\n(`docs/milestones/M37.md`). Blind is an honest state (INV-15): the\nadapter cannot read the page, and it is never presented as idle.",
+          "enum": [
+            "ok",
+            "degraded",
+            "blind"
+          ],
+          "type": "string"
+        },
         "AgentStatus": {
           "enum": [
             "idle",
@@ -1040,6 +1216,18 @@
         },
         "TabContextPayload": {
           "properties": {
+            "adapter_health": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AdapterHealth"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "M37 T1: the adapter health verdict, `None` for v0.2 clients that\nnever computed one."
+            },
             "browser": {
               "type": "string"
             },
@@ -1827,6 +2015,41 @@
     },
     "TabSyncParams": {
       "$defs": {
+        "AdapterHealth": {
+          "description": "M37 T1 — the runtime-computed rollup of an adapter's canary assertions\n(`health.checks`), riding on the tab payload so the daemon and UIs see\nselector rot.",
+          "properties": {
+            "adapter_id": {
+              "default": "",
+              "description": "Canonical platform id (`zai`, `gemini`, …).",
+              "type": "string"
+            },
+            "failed_checks": {
+              "default": [],
+              "description": "Ids of the failed canary checks; the runtime caps the list (INV-13).",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "state": {
+              "$ref": "#/$defs/AdapterHealthState",
+              "description": "The honest verdict."
+            }
+          },
+          "required": [
+            "state"
+          ],
+          "type": "object"
+        },
+        "AdapterHealthState": {
+          "description": "M37 T1 — the adapter health grammar: `ok | degraded | blind`\n(`docs/milestones/M37.md`). Blind is an honest state (INV-15): the\nadapter cannot read the page, and it is never presented as idle.",
+          "enum": [
+            "ok",
+            "degraded",
+            "blind"
+          ],
+          "type": "string"
+        },
         "AgentStatus": {
           "enum": [
             "idle",
@@ -1838,6 +2061,18 @@
         },
         "TabContextPayload": {
           "properties": {
+            "adapter_health": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/AdapterHealth"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "M37 T1: the adapter health verdict, `None` for v0.2 clients that\nnever computed one."
+            },
             "browser": {
               "type": "string"
             },
