@@ -5,7 +5,7 @@
 
 use crate::sqlite::SqliteStore;
 use crate::sqlite_admin::reset_database;
-use anyhow::{Context, Result, anyhow};
+use anyhow::{Context, Result};
 use braid_model::default_run_dir;
 use std::io::Write as _;
 use std::path::{Path, PathBuf};
@@ -79,19 +79,32 @@ pub fn run_db_command_for_path(command: &str, path: &Path) -> Result<()> {
         }
         Some("reset") => {
             if !parts.contains(&"--yes") {
-                return Err(anyhow!(
-                    "E4002: braid db reset deletes durable state; pass --yes to confirm"
+                return Err(anyhow::Error::new(
+                    braid_proto::error_codes::CodedError::new(
+                        braid_proto::error_codes::ErrorCode::StateConflict,
+                        "braid db reset deletes durable state; pass --yes to confirm",
+                    ),
                 ));
             }
             reset_database(path)?;
             println!("reset {}", path.display());
             Ok(())
         }
-        Some(other) => Err(anyhow!(
-            "E4002: unknown braid db command '{other}' (supported: check, vacuum, export, reset --yes)"
+        // M29 T3: §9-corrected codes — unknown/missing subcommands are
+        // validation errors (`E3002` unknown method), not state conflicts.
+        Some(other) => Err(anyhow::Error::new(
+            braid_proto::error_codes::CodedError::new(
+                braid_proto::error_codes::ErrorCode::UnknownMethod,
+                format!(
+                    "unknown braid db command '{other}' (supported: check, vacuum, export, reset --yes)"
+                ),
+            ),
         )),
-        None => Err(anyhow!(
-            "E4002: braid db needs a command (check, vacuum, export, reset --yes)"
+        None => Err(anyhow::Error::new(
+            braid_proto::error_codes::CodedError::new(
+                braid_proto::error_codes::ErrorCode::UnknownMethod,
+                "braid db needs a command (check, vacuum, export, reset --yes)",
+            ),
         )),
     }
 }
