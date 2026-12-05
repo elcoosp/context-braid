@@ -45,6 +45,7 @@ mod budgets;
 mod error_codes_gen;
 mod error_lint;
 mod loadtest;
+mod registry_gen;
 mod soak;
 
 fn fnv1a64(data: &[u8]) -> u64 {
@@ -336,6 +337,10 @@ fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("ci-pin") => ci_pin(&args[1..]),
+        // M35 T1/A1 (`docs/milestones/M35.md`): compile `registry/*.yaml` into
+        // the Rust/TS/manifest/doc artifacts; `--check` gates drift + the A3
+        // host-literal lint.
+        Some("registry") => registry_gen::run(&args[1..]),
         // M29 T2/A2: the error-handling hygiene gate (bare `catch {}` in TS,
         // uncommented `let _ =` in Rust).
         Some("error-lint") => error_lint::run_error_lint(),
