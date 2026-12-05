@@ -21,9 +21,10 @@ import {
   Keyboard,
 } from "@raycast/api";
 import { usePromise } from "@raycast/utils";
+import { buildAdapterHealthReport } from "@context-braid/adapters";
 import { ensureBraidInstalledAndRunning } from "./bootstrap";
 import { BRAND_ICONS, browserBadge, editorMeta, platformIcon } from "./brandIcons";
-import { platformForUrl } from "./registry.gen";
+import { PLATFORMS, platformForUrl } from "./registry.gen";
 import { buildAgentZipDropPrompt, sanitizeDropRepo } from "./lib/dropPrompt";
 import {
   CLIPBOARD_AUTO_CLEAR_SECONDS,
@@ -230,6 +231,17 @@ function statusMeta(tab: TabContext): { label: string; color: Color } {
         message: "Active",
       }),
       color: Color.Blue,
+    };
+  }
+  // M37 T2: blind is an honest state (INV-15) — the adapter cannot read the
+  // page, and it is never presented as idle/ready.
+  if (tab.adapter_health?.state === "blind") {
+    return {
+      label: i18n._({
+        id: "m37BlindBadge",
+        message: "Can't Read Page",
+      }),
+      color: Color.Orange,
     };
   }
   switch (tab.status) {
@@ -738,6 +750,20 @@ export default function Command() {
                     }),
                   });
                 }
+                // M37 T2: degraded canaries surface as a subtle warning;
+                // blind already replaces the status badge above.
+                if (tab.adapter_health?.state === "degraded") {
+                  accessories.push({
+                    icon: {
+                      source: Icon.Warning,
+                      tintColor: Color.Orange,
+                    },
+                    tooltip: i18n._({
+                      id: "m37DegradedTooltip",
+                      message: "Adapter degraded",
+                    }),
+                  });
+                }
                 accessories.push({ icon: bBadge.icon, tooltip: bBadge.label });
                 accessories.push({
                   tag: { value: meta.label, color: meta.color },
@@ -898,6 +924,23 @@ export default function Command() {
                                 text={meta.label}
                                 color={meta.color}
                               />
+                              {tab.adapter_health &&
+                                tab.adapter_health.state !== "ok" && (
+                                  <List.Item.Detail.Metadata.TagList.Item
+                                    text={
+                                      tab.adapter_health.state === "blind"
+                                        ? i18n._({
+                                            id: "m37BlindBadge",
+                                            message: "Can't Read Page",
+                                          })
+                                        : i18n._({
+                                            id: "m37DegradedTooltip",
+                                            message: "Adapter degraded",
+                                          })
+                                    }
+                                    color={Color.Orange}
+                                  />
+                                )}
                               {age && (
                                 <List.Item.Detail.Metadata.TagList.Item
                                   text={age}
@@ -911,6 +954,48 @@ export default function Command() {
                     }
                     actions={
                       <ActionPanel>
+                        {tab.adapter_health && tab.adapter_health.state !== "ok" && (
+                          <ActionPanel.Section title={i18n._({
+                            id: "m37ReportSection",
+                            message: "Adapter Health",
+                          })}>
+                            <Action
+                              title={i18n._({
+                                id: "m37ReportAction",
+                                message: "Copy Broken-Adapter Report",
+                              })}
+                              icon={Icon.Wrench}
+                              onAction={async () => {
+                                // M37 T2: the report is prepared locally and
+                                // copied for the user to review — nothing is
+                                // sent anywhere automatically (INV-08, INV-11).
+                                const health = tab.adapter_health;
+                                if (!health) return;
+                                const report = buildAdapterHealthReport({
+                                  adapterId: health.adapter_id,
+                                  adapterName:
+                                    PLATFORMS.find(
+                                      (platform) => platform.adapterId === health.adapter_id,
+                                    )?.displayName ?? health.adapter_id,
+                                  state: health.state,
+                                  failedChecks: health.failed_checks,
+                                  url: tab.url,
+                                  generatedAtMs: Date.now(),
+                                  extensionVersion: "context-braid/raycast",
+                                });
+                                const payload = `${report.draft.title}\n\n${report.draft.body}\n\n\`\`\`json\n${JSON.stringify(report.fixture, null, 2)}\n\`\`\``;
+                                await Clipboard.copy(payload);
+                                await showToast({
+                                  style: Toast.Style.Success,
+                                  title: i18n._({
+                                    id: "m37CopiedToast",
+                                    message: "Report copied — review before sending",
+                                  }),
+                                });
+                              }}
+                            />
+                          </ActionPanel.Section>
+                        )}
                         <ActionPanel.Section
                           title={i18n._({
                             id: "UxKoFf",
