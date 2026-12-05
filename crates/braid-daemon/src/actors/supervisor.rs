@@ -180,6 +180,9 @@ where
                 Ok(Err(err)) => {
                     crashes = crashes.saturating_add(1);
                     error!(actor = %name_owned, crashes, "actor reported a crash: {err:#}");
+                    // M18 T1/T2: the crash feeds the loop detector and leaves
+                    // a redacted report (no panic hook fired for Err exits).
+                    crate::crash::record_actor_error(&name_owned, &format!("{err:#}"));
                 }
                 Err(join) if join.is_cancelled() => {
                     crashes = crashes.saturating_add(1);
@@ -192,6 +195,9 @@ where
                         crashes,
                         "actor task panicked: {join}"
                     );
+                    // M18 T1/T2: the panic hook already wrote the report;
+                    // the crash is counted for the loop detector.
+                    crate::crash::note_actor_panic(&name_owned);
                 }
             }
             if *shutdown.borrow() {
