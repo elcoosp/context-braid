@@ -314,9 +314,12 @@ mod tests {
     fn safe_mode_gate_refuses_sensors_and_keeps_diagnostics() {
         let center = CrashCenter::new(CrashLoopPolicy::daemon_default(), None);
         assert!(!safe_mode_gate_for(&center, "tab.sync"), "healthy daemon");
-        assert!(center.record_crash(1));
-        assert!(center.record_crash(2));
-        assert!(center.record_crash(3));
+        // `record_crash` answers "did this crash just trip the detector"
+        // (the detector's documented contract): crashes 1-3 count toward the
+        // window without tripping; the 4th enters safe mode.
+        assert!(!center.record_crash(1));
+        assert!(!center.record_crash(2));
+        assert!(!center.record_crash(3));
         assert!(center.record_crash(4), "4th trips");
         for blocked in [
             "tab.sync",
@@ -340,7 +343,9 @@ mod tests {
     #[test]
     fn doctor_check_surfaces_safe_mode_and_loops() -> anyhow::Result<()> {
         let root = scratch("gate");
-        let report_dir = root.join("crashes");
+        // The check resolves reports under `log_dir/crashes`; the marker must
+        // be written there for the Fail branch to be reachable.
+        let report_dir = root.join("logs").join("crashes");
         let context = DoctorContext {
             config: braid_model::BraidConfig::default(),
             handles: FakePlatform::new().handles(),
