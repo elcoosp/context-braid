@@ -85,6 +85,10 @@ pub struct TabSession {
     pub confirmed_working: bool,
     /// Number of confirmed turns completed for this tab (H-071).
     pub turn_epoch: u64,
+    /// M37 T4: the open blind streak — `(adapter_id, anchored_at_ms)` —
+    /// while consecutive reports for the same adapter stay `Blind`.
+    /// `None` whenever a report is healthy or the adapter changes.
+    pub blind_streak: Option<(String, u64)>,
 }
 
 /// A minimal LRU cache: `HashMap` for storage, a stamp-ordered queue for
@@ -234,6 +238,7 @@ impl TabSessionCache {
                 working_since_ms: None,
                 confirmed_working: false,
                 turn_epoch: 0,
+                blind_streak: None,
             },
             |(session, _)| {
                 let mut session = session.clone();
