@@ -10,12 +10,12 @@
  */
 
 export const EDITOR_BROWSER_IDS: readonly string[] = [
-  'zed',
-  'cursor',
-  'vscode',
-  'windsurf',
-  'neovim',
-  'editor',
+  "zed",
+  "cursor",
+  "vscode",
+  "windsurf",
+  "neovim",
+  "editor",
 ];
 
 /** True when the tab is an editor window (specific editor or the synthetic `editor` tab). */
