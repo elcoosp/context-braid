@@ -393,14 +393,18 @@ mod tests {
 
     #[test]
     fn rejects_tab_indentation() {
-        let err = parse("a:\n\t- x").expect_err("tabs must be rejected");
+        let Err(err) = parse("a:\n\t- x") else {
+            unreachable!("tabs must be rejected");
+        };
         assert!(err.to_string().contains("tab"), "{err}");
     }
 
     #[test]
     fn rejects_malformed_entry() {
         // A mapping key with a space is not a valid dialect key.
-        let err = parse("registry:\n  bad key: E1001\n").expect_err("bad key must fail");
+        let Err(err) = parse("registry:\n  bad key: E1001\n") else {
+            unreachable!("bad key must fail");
+        };
         assert!(err.to_string().contains("expected `key: value`"), "{err}");
     }
 
@@ -418,7 +422,7 @@ mod tests {
             )
             .join("schema/error_codes.yaml");
         let read_failed = match std::fs::read_to_string(&path) {
-            Ok(source) => String::new(),
+            Ok(_) => String::new(),
             Err(err) => format!("reading {}: {err}", path.display()),
         };
         assert!(read_failed.is_empty(), "{read_failed}");
