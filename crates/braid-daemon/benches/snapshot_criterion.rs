@@ -68,7 +68,10 @@ fn synthetic_projects(count: usize, drift: usize) -> Vec<ProjectWorkspace> {
 /// The synthetic scanner: no disk walk, pure list — isolates the assembly
 /// cost from the repository scan (the scan is benched separately as
 /// `git_status` in `braid-git`).
-fn scanner(_root: &std::path::Path, _ignore: &[String]) -> anyhow::Result<Vec<(String, PathBuf)>> {
+fn scanner(root: &std::path::Path, _ignore: &[String]) -> anyhow::Result<Vec<(String, PathBuf)>> {
+    if root.as_os_str().is_empty() {
+        anyhow::bail!("scan root must be non-empty");
+    }
     Ok((0..25)
         .map(|i| {
             (
