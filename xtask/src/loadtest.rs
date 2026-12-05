@@ -9,12 +9,12 @@
 //! class so budgets stay comparable across runs (M27 T3).
 
 use anyhow::{Context, Result, bail};
-use braid_daemon::{Daemon, server::serve_with_session_config};
+use braid_daemon::{Daemon, SessionConfig, server::serve_with_session_config};
 use braid_model::BraidConfig;
 use braid_model::TabContextPayload;
 use braid_platform::FakePlatform;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::Instant;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::broadcast;
@@ -34,7 +34,7 @@ fn process_rss_mib() -> f64 {
     for line in status.lines() {
         if let Some(rest) = line.strip_prefix("VmRSS:") {
             let fields = rest.split_whitespace().collect::<Vec<_>>();
-            if fields.first().is_some() && fields.get(1).copied() == Some("kB") {
+            if !fields.is_empty() && fields.get(1).copied() == Some("kB") {
                 return fields[0].parse::<f64>().map_or(0.0, |kib| kib / 1024.0);
             }
         }
@@ -43,13 +43,15 @@ fn process_rss_mib() -> f64 {
 }
 
 /// Nearest-rank percentile of a sorted sample (0.0 for an empty sample).
-fn percentile(sorted: &[LatencyUs], fraction: f64) -> f64 {
+fn percentile(sorted: &[LatencyUs], num: u64, den: u64) -> f64 {
     if sorted.is_empty() {
         return 0.0;
     }
-    let rank = ((fraction * f64::from(u32::try_from(sorted.len()).unwrap_or(u32::MAX))).ceil()
-        as usize)
-        .clamp(1, sorted.len());
+    // rank = ceil(num/den * len), integer math (no float truncation lints).
+    let len = sorted.len();
+    let rank = usize::try_from((num * u64::try_from(len).unwrap_or(u64::MAX)).div_ceil(den))
+        .unwrap_or(len)
+        .clamp(1, len);
     sorted[rank - 1] / 1000.0 // µs → ms
 }
 
@@ -179,7 +181,8 @@ pub async fn run_loadtest(clients: usize, ops: usize, out: &Path) -> Result<Metr
     .context("start daemon")?;
     let registry = daemon.registry.clone();
     tokio::spawn(async move {
-        let _ = serve_with_session_config(listener, registry, Default::default()).await;
+        // The serving task ends with the daemon; its error is the shutdown path.
+        let _ = serve_with_session_config(listener, registry, SessionConfig::default()).await;
     });
 
     let started = Instant::now();
@@ -209,9 +212,12 @@ pub async fn run_loadtest(clients: usize, ops: usize, out: &Path) -> Result<Metr
         metrics: [
             (
                 "dashboard_get_p99_ms".to_string(),
-                percentile(&dashboard, 0.99),
+                percentile(&dashboard, 99, 100),
             ),
-            ("sync_tabs_ack_p99_ms".to_string(), percentile(&sync, 0.99)),
+            (
+                "sync_tabs_ack_p99_ms".to_string(),
+                percentile(&sync, 99, 100),
+            ),
             ("daemon_rss_mb".to_string(), rss_mib),
         ]
         .into_iter()
@@ -234,12 +240,12 @@ pub async fn run_loadtest(clients: usize, ops: usize, out: &Path) -> Result<Metr
         "total_ops": total_ops,
         "elapsed_s": elapsed.as_secs_f64(),
         "ops_per_s": f64::from(u32::try_from(total_ops).unwrap_or(u32::MAX)) / elapsed.as_secs_f64(),
-        "dashboard_p50_ms": percentile(&dashboard, 0.5),
-        "dashboard_p90_ms": percentile(&dashboard, 0.9),
-        "dashboard_p99_ms": percentile(&dashboard, 0.99),
-        "sync_p50_ms": percentile(&sync, 0.5),
-        "sync_p90_ms": percentile(&sync, 0.9),
-        "sync_p99_ms": percentile(&sync, 0.99),
+        "dashboard_p50_ms": percentile(&dashboard, 1, 2),
+        "dashboard_p90_ms": percentile(&dashboard, 9, 10),
+        "dashboard_p99_ms": percentile(&dashboard, 99, 100),
+        "sync_p50_ms": percentile(&sync, 1, 2),
+        "sync_p90_ms": percentile(&sync, 9, 10),
+        "sync_p99_ms": percentile(&sync, 99, 100),
         "recorded_for": "M27 A3 (docs/milestones/M27.md): v0.5 baseline"
     });
     std::fs::write(&out_path, serde_json::to_string_pretty(&report)?)?;
