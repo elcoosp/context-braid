@@ -10,7 +10,6 @@
 use braid_daemon::Daemon;
 use braid_host::testhost::{FakeExtensionClient, run_fake_host};
 use braid_platform::FakePlatform;
-use std::io::Cursor;
 
 /// The full browser pipeline in-process: fake extension → fake host → real
 /// daemon socket → typed reply, with the H-011 allow-list and H-062
