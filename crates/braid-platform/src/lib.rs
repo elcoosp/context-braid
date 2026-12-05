@@ -25,6 +25,9 @@ pub mod workspace_parse;
 #[cfg(unix)]
 pub mod unix;
 
+#[cfg(target_os = "linux")]
+pub mod linux_proc;
+
 #[cfg(target_os = "macos")]
 pub mod macos;
 #[cfg(target_os = "macos")]
@@ -52,12 +55,14 @@ pub use fake::{
     FakeAppActivator, FakeAxProbe, FakeClock, FakeFsWatcher, FakeNotifier, FakePlatform,
     FakeProcessTable, FakeSoundPlayer, FakeWindowSystem,
 };
+#[cfg(target_os = "linux")]
+pub use linux_proc::LinuxProcTable;
 pub use locale::init_system_locale;
 pub use notify::{AlertKind, NotificationPayload, render_notification_copy};
 pub use occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
 pub use traits::{
     AppActivator, AxProbe, Clock, FsEvent, FsEventKind, FsWatcher, Notifier, PlatformHandles,
-    ProcessTable, SoundPlayer, WatcherHandle, WindowSystem,
+    ProcessSample, ProcessTable, SoundPlayer, WatcherHandle, WindowSystem,
 };
 #[cfg(unix)]
-pub use unix::try_singleton_lock;
+pub use unix::{process_uid, try_singleton_lock};
