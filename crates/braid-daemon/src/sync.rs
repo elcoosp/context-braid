@@ -94,8 +94,22 @@ fn restart_boundary(
 /// Processes one `sync_tabs` burst and returns the durable mirror ops (M13
 /// T2) for the effects executor: notification dedup ids, binding updates,
 /// browser-epoch bumps. Pure state mutation + op list; the caller performs
-/// the store I/O (INV-01).
+/// the store I/O (INV-01). The burst duration — which includes the per-tab
+/// alert/notification decisions — feeds the M17 `notify.decision_ms` metric.
 pub fn process_sync_tabs(st: &mut DaemonState, tabs: Vec<TabContextPayload>) -> Vec<WriteOp> {
+    let decision_started = std::time::Instant::now();
+    let ops = process_sync_tabs_inner(st, tabs);
+    crate::metrics::record_duration_ms(
+        crate::metrics::NOTIFY_DECISION_MS,
+        &[],
+        decision_started.elapsed().as_secs_f64() * 1_000.0,
+    );
+    ops
+}
+
+/// The pre-M17 body of [`process_sync_tabs`], split so the metric wraps the
+/// whole decision pipeline without duplicating it.
+fn process_sync_tabs_inner(st: &mut DaemonState, tabs: Vec<TabContextPayload>) -> Vec<WriteOp> {
     let now = st.platform.clock.now_millis();
     let mut ops: Vec<WriteOp> = Vec::new();
     let mut cached_repos: Option<Vec<(String, std::path::PathBuf)>> = None;
