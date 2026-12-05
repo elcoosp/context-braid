@@ -73,6 +73,7 @@ expression: golden
       "sparkline_png_path": "",
       "tabs": [
         {
+          "adapter_health": null,
           "browser": "chromium",
           "context_snippet": "",
           "incognito": false,
@@ -87,6 +88,7 @@ expression: golden
           "window_id": 1
         },
         {
+          "adapter_health": null,
           "browser": "chromium",
           "context_snippet": "",
           "incognito": false,
@@ -151,6 +153,7 @@ expression: golden
       "sparkline_png_path": "",
       "tabs": [
         {
+          "adapter_health": null,
           "browser": "chromium",
           "context_snippet": "",
           "incognito": false,
