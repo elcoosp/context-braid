@@ -1,5 +1,7 @@
-import { extractPageState, findZipDownloadTargets } from '../../src/core/extractor';
+import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
+import { SignalEngine } from '../../src/core/signal_engine';
 import { AI_MATCH_PATTERNS } from '../../src/core/origins';
+import type { SignalEnvironment } from '../../src/core/tab_signal';
 
 declare global {
   interface Window {
@@ -26,17 +28,12 @@ export default defineContentScript({
   matches: AI_MATCH_PATTERNS,
   runAt: 'document_idle',
   main() {
-    // Garantit un seul observer et un seul timer par onglet, même en cas de ré-injection
+    // Garantit un seul runtime et un seul timer par onglet, même en cas de ré-injection
     window.__contextBraidCleanup?.();
 
-    let lastSignature = '';
-    let lastSentAt = 0;
-    let timer: ReturnType<typeof setTimeout> | null = null;
     const browserName = detectBrowserName();
+    const bootedAt = Date.now();
 
-    const observer = new MutationObserver(() => { if (Date.now() - bootedAt >= 2500) scheduleCheck(); });
-
-    
     const STORAGE_KEY = `cb_downloaded_zips:${window.location.pathname}`;
     const downloadedKeys = new Set<string>(
       JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "[]"),
@@ -70,11 +67,31 @@ export default defineContentScript({
       }).catch(() => {});
     };
 
-    const checkAndAutoDownloadZips = () => {
-      const targets = findZipDownloadTargets(document);
+    // The M34 runtime (docs/milestones/M34.md): one adapter-driven signal
+    // engine per tab — lazy adapter activation (T3), scoped observers (T1),
+    // a single DOM extraction per tick (A2) normalized to TabSignal (T2).
+    const engine = new SignalEngine({
+      adapters: loadBundledAdaptersData(),
+      locationHref: () => window.location.href,
+      requestIdle: (callback) => {
+        if ('requestIdleCallback' in window) {
+          window.requestIdleCallback(() => callback(), { timeout: 1000 });
+        } else {
+          callback();
+        }
+      },
+    });
+
+    const env = (): SignalEnvironment => ({
+      url: window.location.href,
+      hidden: document.hidden,
+      networkEvents: [],
+    });
+
+    const checkAndAutoDownloadZips = (targets: Array<{ url: string; key: string; kind: string; element?: HTMLElement }>) => {
       if (!baselineCaptured) {
-        for (const t of targets) {
-          downloadedKeys.add(t.key);
+        for (const target of targets) {
+          downloadedKeys.add(target.key);
         }
         baselineCaptured = true;
         persistKeys();
@@ -85,47 +102,44 @@ export default defineContentScript({
         return;
       }
 
-      for (const t of targets) {
-        if (downloadedKeys.has(t.key)) continue;
-        downloadedKeys.add(t.key);
+      for (const target of targets) {
+        if (downloadedKeys.has(target.key)) continue;
+        downloadedKeys.add(target.key);
         persistKeys();
         emitAutoDownloadLog("target_detected", {
-          key: t.key,
-          targetUrl: t.url || "(dom-button)",
+          key: target.key,
+          targetUrl: target.url || "(dom-button)",
         });
 
-        if (t.url.startsWith("http://") || t.url.startsWith("https://")) {
+        if (target.url.startsWith("http://") || target.url.startsWith("https://")) {
           browser.runtime.sendMessage({
             type: "AUTO_DOWNLOAD_ZIP",
-            url: t.url,
+            url: target.url,
             pageUrl: window.location.href,
             hidden: document.hidden,
           }).catch((err: unknown) => {
             emitAutoDownloadLog("send_message_failed_dom_fallback", {
-              key: t.key,
+              key: target.key,
               error: String(err),
             });
-            t.element.click();
+            target.element?.click();
           });
         } else {
-          emitAutoDownloadLog("dom_click_triggered", { key: t.key });
-          t.element.click();
+          emitAutoDownloadLog("dom_click_triggered", { key: target.key });
+          target.element?.click();
         }
       }
     };
 
-    const evaluateAndSend = (force = false) => {
+    engine.onSignal((signal) => {
       if (!isContextValid()) {
         teardown();
         return;
       }
+      // Ignore les squelettes transitoires de chargement initial (< 2.5s après montage)
+      if (signal.status === 'working' && Date.now() - bootedAt < 2500) return;
 
-      const state = extractPageState(document);
-      const signature = `${state.status}|${document.title}|${state.contextSnippet}|${state.zipDownloadUrl ?? ''}`;
-      const now = Date.now();
-      if (!force && signature === lastSignature && now - lastSentAt < 9000) return;
-      lastSignature = signature;
-      lastSentAt = now;
+      checkAndAutoDownloadZips(signal.artifacts.targets);
 
       try {
         browser.runtime.sendMessage({
@@ -133,30 +147,35 @@ export default defineContentScript({
           browserName,
           hidden: document.hidden,
           url: window.location.href,
-          title: document.title,
-          ...state,
+          title: signal.title,
+          status: signal.status,
+          contextSnippet: signal.conversation.snippet,
+          ...(signal.artifacts.zipDownloadUrl
+            ? { zipDownloadUrl: signal.artifacts.zipDownloadUrl }
+            : {}),
         });
       } catch {
         teardown();
       }
-    };
+    });
 
     const onVisibilityChange = () => {
-      if (!document.hidden) safeEvaluate(true);
+      if (!document.hidden) engine.evaluate(document, env(), { force: true });
     };
 
     const onRuntimeMessage = (msg: { type?: string }) => {
       if (msg?.type === 'PING_EXTRACT') {
-        safeEvaluate(true);
+        engine.evaluate(document, env(), { force: true });
       }
     };
 
-    const keepaliveId = setInterval(() => evaluateAndSend(true), 12000);
-    const bootTimerId = setTimeout(() => evaluateAndSend(true), 2500);
+    // INV-03 (AGENTS.md §4.3): the probe path never stops — a forced
+    // evaluation every 12 s keeps background/hidden tabs downloading ZIPs.
+    const keepaliveId = setInterval(() => engine.evaluate(document, env(), { force: true }), 12000);
+    const bootTimerId = setTimeout(() => engine.evaluate(document, env(), { force: true }), 2500);
 
     const teardown = () => {
-      observer.disconnect();
-      if (timer) clearTimeout(timer);
+      engine.stop();
       clearInterval(keepaliveId);
       clearTimeout(bootTimerId);
       document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -170,40 +189,12 @@ export default defineContentScript({
 
     window.__contextBraidCleanup = teardown;
 
-    const scheduleCheck = () => {
-      if (!isContextValid()) {
-        teardown();
-        return;
-      }
-      if (timer) return;
-      timer = setTimeout(() => {
-        timer = null;
-        if ('requestIdleCallback' in window) {
-          window.requestIdleCallback(() => evaluateAndSend(false), { timeout: 1000 });
-        } else {
-          evaluateAndSend(false);
-        }
-      }, 900);
-    };
-
-    const bootedAt = Date.now();
-    const safeEvaluate = (force = false) => {
-      const state = extractPageState(document);
-      // Ignore les squelettes transitoires de chargement initial (< 2.5s après montage)
-      if (state.status === 'working' && Date.now() - bootedAt < 2500) return;
-      checkAndAutoDownloadZips();
-      evaluateAndSend(force);
-    };
-
-    setTimeout(() => safeEvaluate(true), 2600);
+    setTimeout(() => engine.evaluate(document, env(), { force: true }), 2600);
     document.addEventListener('visibilitychange', onVisibilityChange);
     browser.runtime.onMessage.addListener(onRuntimeMessage);
 
-    if (document.body) {
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-      });
-    }
+    // T3: the runtime activates only for matched URLs and arms its scoped
+    // observers itself; the navigation poll unloads it on SPA navigation away.
+    engine.start(document, env());
   },
 });
