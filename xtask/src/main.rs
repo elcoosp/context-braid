@@ -25,9 +25,9 @@ use braid_proto::v2::{
     ClientRole, ConfigGetResult, ConfigSetParams, ConfigSetResult, DashboardPatch,
     DashboardPatchOp, DashboardPayload, DashboardSubscribeParams, DashboardSubscribeResult,
     DashboardUnsubscribeParams, DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand,
-    ProtocolError, RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams,
-    SessionCapabilities, SessionOpenParams, SessionPingResult, TabFocusEvent, TabFocusParams,
-    TabSyncParams, TabSyncResult,
+    MetricSample, MetricsGetResult, ProtocolError, RepoMuteParams, RepoMuteResult, RepoOpenParams,
+    RepoSetRootParams, SessionCapabilities, SessionOpenParams, SessionPingResult, TabFocusEvent,
+    TabFocusParams, TabSyncParams, TabSyncResult,
 };
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
@@ -83,6 +83,8 @@ fn schema_body() -> Result<String> {
         ConfigSetParams,
         ConfigSetResult,
         ConfigGetResult,
+        MetricSample,
+        MetricsGetResult,
     );
 
     let meta = serde_json::json!({
