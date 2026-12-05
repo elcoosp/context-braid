@@ -409,9 +409,16 @@ mod tests {
             .file_name()
             .map_or_else(String::new, |name| name.to_string_lossy().into_owned());
         assert!(newest.contains("1796371200004"), "{newest}");
+        // After pruning, the kept stamps are …002–…004: a 1 000 ms window
+        // ending at …004 counts all three, and a 1 ms window keeps the last
+        // two (…003 >= …004 - 1).
         assert_eq!(
             count_recent_reports(&config.report_dir, 1_000, 1_796_371_200_004)?,
-            1
+            3
+        );
+        assert_eq!(
+            count_recent_reports(&config.report_dir, 1, 1_796_371_200_004)?,
+            2
         );
         Ok(())
     }
