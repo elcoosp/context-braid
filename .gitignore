@@ -14,3 +14,7 @@ perf/last-soak.json
 ship.toml
 .github/pr-body.md
 packages/extension/.output/
+
+# Playwright failure reports are local artifacts, never committed
+test-results/
+playwright-report/
