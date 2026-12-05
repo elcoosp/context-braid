@@ -30,6 +30,8 @@ declare namespace Preferences {
   export type JumpAlert = ExtensionPreferences & {}
   /** Preferences accessible in the `menu-bar` command */
   export type MenuBar = ExtensionPreferences & {}
+  /** Preferences accessible in the `show-logs` command */
+  export type ShowLogs = ExtensionPreferences & {}
 }
 
 declare namespace Arguments {
@@ -41,5 +43,7 @@ declare namespace Arguments {
   export type JumpAlert = {}
   /** Arguments passed to the `menu-bar` command */
   export type MenuBar = {}
+  /** Arguments passed to the `show-logs` command */
+  export type ShowLogs = {}
 }
 
