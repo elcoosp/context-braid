@@ -1,0 +1,169 @@
+schema: context-braid/platform-registry
+schemaVersion: 1
+
+# M35 T1 (`docs/milestones/M35.md`): the single source of truth for every
+# agent platform the product tracks. `cargo run -p xtask -- registry`
+# compiles this file into the Rust tables
+# (`crates/braid-platform/src/platform_registry.gen.rs`), the extension and
+# Raycast TypeScript constants (`src/core/registry.gen.ts`,
+# `src/registry.gen.ts`), the WXT `host_permissions`, and the
+# README/store-listing platform lists.
+#
+# Host semantics (M0 H-044): a host matches when it equals the entry or is a
+# subdomain of it, so `z.ai.evil.com` and `buzz.ai` never match. Adapter ids
+# refer to the bundled `adapter.json` corpus (M33); Raycast-only platforms
+# have no adapter yet — their extension coverage lands with the M36 port
+# wave.
+
+platforms:
+
+  - id: zai
+    displayName: Z.ai
+    adapter: zai
+    # The token identifying the platform in document titles (notification
+    # body cleanup, M35: registry-driven instead of a literal list).
+    titleToken: z.ai
+    raycastIcon: brand:zai
+    hosts:
+      - z.ai
+    matchPatterns:
+      - 'https://*.z.ai/*'
+    hostPermissions:
+      - 'https://*.z.ai/*'
+
+  - id: qwen
+    displayName: Qwen
+    adapter: qwen
+    titleToken: qwen
+    raycastIcon: brand:qwen
+    hosts:
+      - qwen.ai
+    matchPatterns:
+      - 'https://*.qwen.ai/*'
+    hostPermissions:
+      - 'https://*.qwen.ai/*'
+
+  - id: gemini
+    displayName: Gemini
+    adapter: gemini
+    titleToken: gemini
+    raycastIcon: brand:gemini
+    hosts:
+      - gemini.google.com
+    matchPatterns:
+      - 'https://gemini.google.com/*'
+    hostPermissions:
+      - 'https://gemini.google.com/*'
+
+  - id: google
+    displayName: Google AI
+    adapter: google
+    titleToken: google
+    raycastIcon: brand:gemini
+    hosts:
+      - www.google.com
+    # The content script injects on AI Mode search pages; the /async
+    # streaming endpoints are a permission-only pattern (webRequest probe).
+    matchPatterns:
+      - 'https://www.google.com/search*'
+    hostPermissions:
+      - 'https://www.google.com/search*'
+      - 'https://www.google.com/async/*'
+    # Notification labels: AI Mode is the `/ai` conversation surface or the
+    # `udm=50` search deep link (M0 H-044); a plain Google search is not an
+    # agent page and stays unlabeled.
+    aiMode:
+      # The ccTLD variants (M0 H-044); google.fr is the dedicated google-fr
+      # platform entry below.
+      additionalHosts:
+        - google.com
+        - google.ca
+        - google.co.uk
+        - google.com.au
+        - google.de
+        - google.es
+        - google.it
+        - google.pt
+      paths:
+        - /ai
+      searchPath: /search
+      deepLinkParam: udm=50
+
+  - id: google-fr
+    displayName: Google AI
+    adapter: google-fr
+    raycastIcon: brand:gemini
+    hosts:
+      - www.google.fr
+    matchPatterns:
+      - 'https://www.google.fr/search*'
+    hostPermissions:
+      - 'https://www.google.fr/search*'
+      - 'https://www.google.fr/async/*'
+    aiMode:
+      additionalHosts:
+        - google.fr
+      paths:
+        - /ai
+      searchPath: /search
+      deepLinkParam: udm=50
+
+  - id: deepseek
+    displayName: DeepSeek
+    adapter: deepseek
+    titleToken: deepseek
+    raycastIcon: brand:deepseek
+    hosts:
+      - deepseek.com
+    matchPatterns:
+      - 'https://chat.deepseek.com/*'
+    hostPermissions:
+      - 'https://chat.deepseek.com/*'
+
+  # Raycast-only identities: observed by the Raycast client, no bundled
+  # adapter yet (extension coverage is the M36 port wave).
+  - id: claude
+    displayName: Claude
+    raycastOnly: true
+    raycastIcon: builtin:Stars
+    hosts:
+      - claude.ai
+
+  - id: chatgpt
+    displayName: ChatGPT
+    raycastOnly: true
+    raycastIcon: builtin:Bubble
+    hosts:
+      - chatgpt.com
+      - openai.com
+
+  - id: perplexity
+    displayName: Perplexity
+    raycastOnly: true
+    raycastIcon: builtin:MagnifyingGlass
+    hosts:
+      - perplexity.ai
+
+  - id: mistral
+    displayName: Mistral
+    raycastOnly: true
+    raycastIcon: builtin:Bolt
+    hosts:
+      - mistral.ai
+
+  - id: v0
+    displayName: v0
+    raycastOnly: true
+    raycastIcon: builtin:AppWindow
+    hosts:
+      - v0.dev
+      - v0.app
+
+  - id: github-copilot
+    displayName: Copilot
+    raycastOnly: true
+    raycastIcon: builtin:Code
+    hosts:
+      - github.com
+    paths:
+      - /copilot
