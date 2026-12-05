@@ -458,3 +458,28 @@ msgstr "ContextBraid 로그를 열었습니다"
 #: src/show-logs.ts:22
 msgid "pX9nQs"
 msgstr "로그를 열 수 없습니다"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37BlindBadge"
+msgstr "페이지를 읽을 수 없음"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37DegradedTooltip"
+msgstr "어댑터 성능 저하"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportSection"
+msgstr "어댑터 상태"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportAction"
+msgstr "깨진 어댑터 보고서 복사"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37CopiedToast"
+msgstr "보고서 복사됨 — 보내기 전에 확인하세요"
