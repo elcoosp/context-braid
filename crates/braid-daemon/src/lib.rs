@@ -25,7 +25,9 @@
 rust_i18n::i18n!();
 
 pub mod actors;
+pub mod agents;
 pub mod chaos;
+pub mod chaos_scenarios;
 pub mod codec;
 pub mod commands;
 pub mod config_watch;
@@ -59,6 +61,7 @@ pub fn localized_text(key: &str) -> String {
 
 pub use actors::daemon::{ActorSet, Daemon, RegistryHandle};
 pub use actors::supervisor::ActorHealth;
+pub use agents::AgentEventsHandle;
 pub use dispatch::dispatch_ipc_message;
 pub use protocol_v2::SessionConfig;
 pub use scopes::role_allows;
