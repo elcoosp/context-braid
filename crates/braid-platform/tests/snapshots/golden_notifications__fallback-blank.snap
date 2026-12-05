@@ -1,0 +1,10 @@
+---
+source: crates/braid-platform/tests/golden_notifications.rs
+expression: "&triple_json(AlertKind::NeedsAttention, \"\")"
+---
+{
+  "kind": "NeedsAttention",
+  "title": "context-braid",
+  "subtitle": "Gemini · Chromium • Action required",
+  "body": "Captcha or confirmation prompt waiting"
+}
