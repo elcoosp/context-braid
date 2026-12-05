@@ -116,7 +116,7 @@ impl SnapshotStore {
             }));
         }
         let bumped = self.refreshed.borrow().wrapping_add(1);
-        let _ = self.refreshed.send(bumped);
+        let _ = self.refreshed.send(bumped); // best-effort: the receiver may be gone.
     }
 
     /// Subscribe to refresh-cycle wakeups (read-your-writes waiters).
