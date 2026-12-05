@@ -60,6 +60,7 @@
     "@lingui/core": "^5.9.5",
     "@raycast/api": "^2.13.1",
     "@raycast/utils": "^2.3.3",
+    "@context-braid/adapters": "workspace:*",
     "@context-braid/client": "workspace:*"
   },
   "devDependencies": {
