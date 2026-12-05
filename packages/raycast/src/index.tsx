@@ -23,7 +23,12 @@ import {
 import { usePromise } from "@raycast/utils";
 import { buildAdapterHealthReport } from "@context-braid/adapters";
 import { ensureBraidInstalledAndRunning } from "./bootstrap";
-import { BRAND_ICONS, browserBadge, editorMeta, platformIcon } from "./brandIcons";
+import {
+  BRAND_ICONS,
+  browserBadge,
+  editorMeta,
+  platformIcon,
+} from "./brandIcons";
 import { PLATFORMS, platformForUrl } from "./registry.gen";
 import { buildAgentZipDropPrompt, sanitizeDropRepo } from "./lib/dropPrompt";
 import {
@@ -49,7 +54,10 @@ interface BraidPreferences {
  * a toast (previously unhandled promise rejections) and successes give
  * feedback.
  */
-async function runDaemonAction(label: string, action: () => Promise<void>): Promise<void> {
+async function runDaemonAction(
+  label: string,
+  action: () => Promise<void>,
+): Promise<void> {
   try {
     await action();
     await showToast({ style: Toast.Style.Success, title: label });
@@ -307,7 +315,8 @@ async function confirmThenCopyDropPrompt(repoName: string): Promise<void> {
       token?: string;
     };
     repo = sanitizeDropRepo(parsed.repo) || repo;
-    releaseId = parsed.release_id != null ? String(parsed.release_id) : releaseId;
+    releaseId =
+      parsed.release_id != null ? String(parsed.release_id) : releaseId;
     token = parsed.token?.trim() || token;
     configured = Boolean(parsed.repo && parsed.release_id && parsed.token);
   } catch {
@@ -317,10 +326,14 @@ async function confirmThenCopyDropPrompt(repoName: string): Promise<void> {
   if (!configured) {
     await showToast({
       style: Toast.Style.Failure,
-      title: i18n._({ id: "dropZipNotConfigured", message: "Drop Inbox is not configured" }),
+      title: i18n._({
+        id: "dropZipNotConfigured",
+        message: "Drop Inbox is not configured",
+      }),
       message: i18n._({
         id: "dropZipNotConfiguredBody",
-        message: "Create Application Support/ContextBraid/drop.json first (repo, release_id, token).",
+        message:
+          "Create Application Support/ContextBraid/drop.json first (repo, release_id, token).",
       }),
     });
     return;
@@ -341,7 +354,10 @@ async function confirmThenCopyDropPrompt(repoName: string): Promise<void> {
   const confirmed = await confirmAlert({
     title: risk.title,
     message: risk.message,
-    primaryAction: { title: "Copy prompt", style: Alert.ActionStyle.Destructive },
+    primaryAction: {
+      title: "Copy prompt",
+      style: Alert.ActionStyle.Destructive,
+    },
   });
   if (!confirmed) return;
 
@@ -389,7 +405,10 @@ async function checkTokenScope(
     });
     clearTimeout(timer);
     if (!res.ok) {
-      return { kind: "refuse", detail: `token rejected by GitHub (HTTP ${res.status})` };
+      return {
+        kind: "refuse",
+        detail: `token rejected by GitHub (HTTP ${res.status})`,
+      };
     }
     return judgeTokenScope({
       "x-oauth-scopes": res.headers.get("x-oauth-scopes") ?? "",
@@ -535,8 +554,7 @@ export default function Command() {
         if (filter === "attention")
           return t.status === "needs_attention" || t.status === "completed";
         if (filter === "working") return t.status === "working";
-        if (filter === "editor")
-          return isEditorTab(t.browser);
+        if (filter === "editor") return isEditorTab(t.browser);
         return true;
       }),
     }))
@@ -796,16 +814,15 @@ export default function Command() {
                         message: "Clean",
                       });
 
-                const activityCallout =
-                  isEditorTab(tab.browser)
-                    ? `> **${favEditor.label}** · \`${shortenHomePath(proj.repo_path)}\``
-                    : workingAction
-                      ? taskDetail
-                        ? `> **${workingAction}**  \n> *${taskDetail}*`
-                        : `> **${workingAction}**`
-                      : taskDetail
-                        ? `> **${role.name}** — ${taskDetail}`
-                        : `\`${shortenHomePath(proj.repo_path)}\``;
+                const activityCallout = isEditorTab(tab.browser)
+                  ? `> **${favEditor.label}** · \`${shortenHomePath(proj.repo_path)}\``
+                  : workingAction
+                    ? taskDetail
+                      ? `> **${workingAction}**  \n> *${taskDetail}*`
+                      : `> **${workingAction}**`
+                    : taskDetail
+                      ? `> **${role.name}** — ${taskDetail}`
+                      : `\`${shortenHomePath(proj.repo_path)}\``;
 
                 const cleanCommitMsg = sanitizeMarkdownText(
                   proj.last_commit_msg,
@@ -954,48 +971,54 @@ export default function Command() {
                     }
                     actions={
                       <ActionPanel>
-                        {tab.adapter_health && tab.adapter_health.state !== "ok" && (
-                          <ActionPanel.Section title={i18n._({
-                            id: "m37ReportSection",
-                            message: "Adapter Health",
-                          })}>
-                            <Action
+                        {tab.adapter_health &&
+                          tab.adapter_health.state !== "ok" && (
+                            <ActionPanel.Section
                               title={i18n._({
-                                id: "m37ReportAction",
-                                message: "Copy Broken-Adapter Report",
+                                id: "m37ReportSection",
+                                message: "Adapter Health",
                               })}
-                              icon={Icon.Wrench}
-                              onAction={async () => {
-                                // M37 T2: the report is prepared locally and
-                                // copied for the user to review — nothing is
-                                // sent anywhere automatically (INV-08, INV-11).
-                                const health = tab.adapter_health;
-                                if (!health) return;
-                                const report = buildAdapterHealthReport({
-                                  adapterId: health.adapter_id,
-                                  adapterName:
-                                    PLATFORMS.find(
-                                      (platform) => platform.adapterId === health.adapter_id,
-                                    )?.displayName ?? health.adapter_id,
-                                  state: health.state,
-                                  failedChecks: health.failed_checks,
-                                  url: tab.url,
-                                  generatedAtMs: Date.now(),
-                                  extensionVersion: "context-braid/raycast",
-                                });
-                                const payload = `${report.draft.title}\n\n${report.draft.body}\n\n\`\`\`json\n${JSON.stringify(report.fixture, null, 2)}\n\`\`\``;
-                                await Clipboard.copy(payload);
-                                await showToast({
-                                  style: Toast.Style.Success,
-                                  title: i18n._({
-                                    id: "m37CopiedToast",
-                                    message: "Report copied — review before sending",
-                                  }),
-                                });
-                              }}
-                            />
-                          </ActionPanel.Section>
-                        )}
+                            >
+                              <Action
+                                title={i18n._({
+                                  id: "m37ReportAction",
+                                  message: "Copy Broken-Adapter Report",
+                                })}
+                                icon={Icon.WrenchScrewdriver}
+                                onAction={async () => {
+                                  // M37 T2: the report is prepared locally and
+                                  // copied for the user to review — nothing is
+                                  // sent anywhere automatically (INV-08, INV-11).
+                                  const health = tab.adapter_health;
+                                  if (!health) return;
+                                  const report = buildAdapterHealthReport({
+                                    adapterId: health.adapter_id,
+                                    adapterName:
+                                      PLATFORMS.find(
+                                        (platform) =>
+                                          platform.adapterId ===
+                                          health.adapter_id,
+                                      )?.displayName ?? health.adapter_id,
+                                    state: health.state,
+                                    failedChecks: health.failed_checks,
+                                    url: tab.url,
+                                    generatedAtMs: Date.now(),
+                                    extensionVersion: "context-braid/raycast",
+                                  });
+                                  const payload = `${report.draft.title}\n\n${report.draft.body}\n\n\`\`\`json\n${JSON.stringify(report.fixture, null, 2)}\n\`\`\``;
+                                  await Clipboard.copy(payload);
+                                  await showToast({
+                                    style: Toast.Style.Success,
+                                    title: i18n._({
+                                      id: "m37CopiedToast",
+                                      message:
+                                        "Report copied — review before sending",
+                                    }),
+                                  });
+                                }}
+                              />
+                            </ActionPanel.Section>
+                          )}
                         <ActionPanel.Section
                           title={i18n._({
                             id: "UxKoFf",
