@@ -70,7 +70,8 @@ async function downloadVerifiedBinary(dest: string): Promise<void> {
   });
 
   // H-009: verify BEFORE chmod/rename/exec.
-  const expected = (await shaPromise).trim().split(/\s+/).at(0)?.toLowerCase() ?? "";
+  const expected =
+    (await shaPromise).trim().split(/\s+/).at(0)?.toLowerCase() ?? "";
   const actual = crypto
     .createHash("sha256")
     .update(fs.readFileSync(tmpBin))
@@ -87,7 +88,11 @@ async function downloadVerifiedBinary(dest: string): Promise<void> {
 /** Best-effort quarantine marking on macOS (H-010). */
 function markQuarantine(bin: string): void {
   if (process.platform !== "darwin") return;
-  execFile("xattr", ["-w", "com.apple.quarantine", `0081;${Date.now()};ContextBraid;`, bin], () => {});
+  execFile(
+    "xattr",
+    ["-w", "com.apple.quarantine", `0081;${Date.now()};ContextBraid;`, bin],
+    () => {},
+  );
 }
 
 /** `braid --version` output, or null when the binary is absent/unreadable. */
