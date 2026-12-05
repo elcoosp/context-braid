@@ -2,59 +2,28 @@
 //! VS Code family, CoreGraphics/AX title matching for other editors, and the
 //! activation/open helpers.
 
+use crate::workspace_parse::opened_windows_from_value;
 use anyhow::Result;
-use percent_encoding::percent_decode_str;
 use std::path::{Path, PathBuf};
 
-/// M0 H-041: full percent-decoding for `file://` URIs (the old code only
-/// replaced `%20`, so unicode, `#`, parentheses and `+` all broke).
-fn decode_file_uri_path(raw: &str) -> String {
-    // `+` is a literal plus in file URIs; only `%XX` escapes are decoded.
-    percent_decode_str(raw).decode_utf8_lossy().into_owned()
-}
-
 fn list_vscode_family_windows(repos_root: &Path, app_folder: &str) -> Vec<PathBuf> {
-    let mut out = Vec::new();
     let Some(home) = dirs::home_dir() else {
-        return out;
+        return Vec::new();
     };
     let storage_path = home
         .join("Library/Application Support")
         .join(app_folder)
         .join("User/globalStorage/storage.json");
     let Ok(raw) = std::fs::read_to_string(&storage_path) else {
-        return out;
+        return Vec::new();
     };
     let Ok(val) = serde_json::from_str::<serde_json::Value>(&raw) else {
-        return out;
+        return Vec::new();
     };
-    let Some(opened) = val
-        .pointer("/windowsState/openedWindows")
-        .and_then(|v| v.as_array())
-    else {
-        return out;
-    };
-    for win in opened {
-        let Some(folder_uri) = win.get("folder").and_then(|v| v.as_str()) else {
-            continue;
-        };
-        if let Some(raw_path) = folder_uri.strip_prefix("file://") {
-            // VS Code appends the scheme authority variant `vscode-remote` for
-            // remote workspaces; skip anything that is not a plain file path.
-            if raw_path.starts_with("vscode") || !raw_path.starts_with('/') {
-                continue;
-            }
-            let decoded = decode_file_uri_path(raw_path);
-            let p = Path::new(&decoded);
-            if p.starts_with(repos_root) && p != repos_root {
-                let pb = p.to_path_buf();
-                if !out.contains(&pb) {
-                    out.push(pb);
-                }
-            }
-        }
-    }
-    out
+    // M25 (`docs/milestones/M25.md` T1): the parsing rules live in the
+    // platform-independent `workspace_parse` seam so they can be property-
+    // tested and fuzzed on every OS; this macOS scanner only reads the file.
+    opened_windows_from_value(&val, repos_root)
 }
 
 /// Lists local repository paths currently open in the favorite editor.
