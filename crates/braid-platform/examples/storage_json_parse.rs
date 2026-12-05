@@ -26,12 +26,9 @@ fn main() {
     let root = std::path::Path::new("/repos");
     let windows = opened_windows_from_storage_json(&raw.to_string(), root);
     println!("document:\n{raw:#}");
-    println!("\nworkspaces inside {root:?}: {windows:?}");
+    println!("\nworkspaces inside {}: {windows:?}", root.display());
 
     // The percent-decoder seam (M0 H-041) behind the folder parsing.
-    println!(
-        "decode: {} -> {}",
-        "/repos/braid%20lab",
-        decode_file_uri_path("/repos/braid%20lab")
-    );
+    let encoded = "/repos/braid%20lab";
+    println!("decode: {encoded} -> {}", decode_file_uri_path(encoded));
 }
