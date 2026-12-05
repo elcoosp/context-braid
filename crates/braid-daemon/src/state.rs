@@ -191,7 +191,7 @@ impl DaemonState {
     /// rebuild/diff off the state lock. Cheap and non-blocking.
     pub fn mark_dashboard_changed(&self) {
         let next = self.dashboard_changes.borrow().wrapping_add(1);
-        let _ = self.dashboard_changes.send(next);
+        let _ = self.dashboard_changes.send(next); // best-effort: the receiver may be gone.
     }
 
     /// Saves the daemon configuration to the pinned path when set, otherwise
