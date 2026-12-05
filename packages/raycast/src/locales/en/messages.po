@@ -461,3 +461,28 @@ msgstr "Opened ContextBraid logs"
 #: src/show-logs.ts:22
 msgid "pX9nQs"
 msgstr "Could not open logs"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37BlindBadge"
+msgstr "Can't Read Page"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37DegradedTooltip"
+msgstr "Adapter degraded"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportSection"
+msgstr "Adapter Health"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportAction"
+msgstr "Copy Broken-Adapter Report"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37CopiedToast"
+msgstr "Report copied — review before sending"
