@@ -1,0 +1,19 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH mute 1  "mute " 
+.SH NAME
+mute \- Arm the mute window for a repository
+.SH SYNOPSIS
+\fBmute\fR [\fB\-\-duration\-ms\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIREPO\fR> 
+.SH DESCRIPTION
+Arm the mute window for a repository
+.SH OPTIONS
+.TP
+\fB\-\-duration\-ms\fR \fI<MS>\fR [default: 1800000]
+Mute duration in milliseconds
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+<\fIREPO\fR>
+Repository name (as listed by `braid repos`)
