@@ -1,0 +1,50 @@
+{
+  "format": "context-braid/adapter",
+  "formatVersion": 1,
+  "id": "google",
+  "name": "Google AI Mode",
+  "urls": [
+    { "match": "https://www.google.com/search*" },
+    { "match": "https://www.google.com/async/*" }
+  ],
+  "capabilities": ["dom-state", "zip-download", "network-signals"],
+  "signals": [
+    {
+      "id": "ai-mode-stream",
+      "priority": 600,
+      "status": "working",
+      "when": { "network": { "urlContains": "/async/folif" } }
+    },
+    {
+      "id": "ai-mode-follow-up",
+      "priority": 600,
+      "status": "working",
+      "when": { "network": { "urlContains": "/async/folic" } }
+    }
+  ],
+  "conversation": {
+    "title": { "from": "title" }
+  },
+  "artifacts": {
+    "downloadSelectors": ["a[download$='.zip']", "a[href*='.zip']"],
+    "urlRules": [{ "hostSuffix": "google.com", "pathPattern": "\\.zip$" }],
+    "allowedDownloadHosts": ["google.com"]
+  },
+  "health": {
+    "checks": [
+      {
+        "id": "search-form",
+        "selector": "form[action*='/search']",
+        "expect": "present",
+        "description": "Google search form anchor still renders on AI Mode pages"
+      }
+    ]
+  },
+  "permissions": {
+    "hostPermissions": ["https://www.google.com/search*", "https://www.google.com/async/*"]
+  },
+  "i18n": {
+    "displayName": "Google AI Mode",
+    "displayNameNote": "brand name; not translated"
+  }
+}
