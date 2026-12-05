@@ -817,6 +817,8 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         title: msg.title,
         context_snippet: msg.contextSnippet,
         status: resolvedStatus,
+        // M37 T1: the runtime-computed adapter health rides on the payload.
+        adapter_health: msg.adapterHealth ?? null,
         updated_at_ms: Date.now(),
       });
       flushTabs();
