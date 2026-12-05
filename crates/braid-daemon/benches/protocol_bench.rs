@@ -36,6 +36,7 @@ fn bench_tab(browser: &str, window: i64, tab: i64) -> TabContextPayload {
         is_focused: false,
         window_bounds: None,
         updated_at_ms: 1,
+        adapter_health: None,
     }
 }
 
