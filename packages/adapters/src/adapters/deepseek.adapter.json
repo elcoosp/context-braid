@@ -1,0 +1,50 @@
+{
+  "format": "context-braid/adapter",
+  "formatVersion": 1,
+  "id": "deepseek",
+  "name": "DeepSeek",
+  "urls": [
+    { "match": "https://chat.deepseek.com/*" }
+  ],
+  "capabilities": ["dom-state", "zip-download"],
+  "signals": [
+    {
+      "id": "agent-thinking",
+      "priority": 700,
+      "status": "working",
+      "when": { "dom": { "selector": "button[aria-label*='Stop' i]" } }
+    },
+    {
+      "id": "captcha-challenge",
+      "priority": 900,
+      "status": "needs_attention",
+      "when": { "dom": { "selector": "[data-captcha]" } }
+    }
+  ],
+  "conversation": {
+    "title": { "from": "title" },
+    "promptSelectors": ["[data-message-author-role='user']", "[data-role='user']"]
+  },
+  "artifacts": {
+    "downloadSelectors": ["a[download$='.zip']", "a[href*='.zip']"],
+    "urlRules": [{ "hostSuffix": "chat.deepseek.com", "pathPattern": "\\.zip$" }],
+    "allowedDownloadHosts": ["chat.deepseek.com"]
+  },
+  "health": {
+    "checks": [
+      {
+        "id": "prompt-bubble",
+        "selector": "[data-message-author-role='user']",
+        "expect": "present",
+        "description": "DeepSeek user prompt bubble anchor still renders"
+      }
+    ]
+  },
+  "permissions": {
+    "hostPermissions": ["https://chat.deepseek.com/*"]
+  },
+  "i18n": {
+    "displayName": "DeepSeek",
+    "displayNameNote": "brand name; not translated"
+  }
+}
