@@ -34,6 +34,7 @@ fn synthetic_tabs(count: usize) -> Vec<TabContextPayload> {
             is_focused: i == 0,
             window_bounds: None,
             updated_at_ms: 1_760_000_000_000,
+            adapter_health: None,
         })
         .collect()
 }
