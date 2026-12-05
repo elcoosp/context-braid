@@ -1,0 +1,48 @@
+# Performance budgets (M27, `docs/milestones/M27.md` T3/A3).
+#
+# The `budget` numbers are the ROADMAP §6 targets (the plan's §6 table is the
+# source: "Performance budgets (final targets…)"). The gate
+# (`cargo run -p xtask -- budgets --check`) fails when a measurement from
+# `cargo run --release -p xtask -- loadtest` exceeds `budget × (1 +
+# tolerance)` — the plan's "±10 % tolerance on a pinned runner class".
+# Runner class for every recorded baseline: `linux-x86_64-sandbox`
+# (`perf/last-loadtest.json` carries the class per run; M27 A3 records the
+# v0.5 baselines below for later milestones to reference).
+#
+# Rows with `enforce = false` are recorded, not gated: their enforcement
+# mechanism lands with the milestone that can measure them (M28 soak rig for
+# idle CPU / wakeups, M128 for content-script cost) — the budgets themselves
+# are the ROADMAP §6 targets and are already pinned here.
+
+[budgets.dashboard_get_p99_ms]
+budget = 1.0
+tolerance = 0.10
+baseline = "v0.5 recorded 0.0998 ms (release, linux-x86_64-sandbox, 8 clients × 200 ops)"
+
+[budgets.sync_tabs_ack_p99_ms]
+budget = 5.0
+tolerance = 0.10
+baseline = "v0.5 recorded 0.2075 ms (release, linux-x86_64-sandbox, 8 clients × 200 ops)"
+
+[budgets.daemon_rss_mb]
+budget = 60.0
+tolerance = 0.10
+baseline = "v0.5 recorded 6.3 MiB after the loadtest run (release, linux-x86_64-sandbox)"
+
+[budgets.daemon_idle_cpu_percent]
+budget = 0.3
+tolerance = 0.10
+enforce = false
+baseline = "ROADMAP §6 target; measured by the M28 soak rig (long-run idle sampling)"
+
+[budgets.wakeups_per_second]
+budget = 1.0
+tolerance = 0.10
+enforce = false
+baseline = "ROADMAP §6 target; measured by the M28 soak rig (idle wakeup attribution)"
+
+[budgets.content_script_ms_per_mutation]
+budget = 1.0
+tolerance = 0.10
+enforce = false
+baseline = "ROADMAP §6 target (≤ 1 % of one core while streaming); measured by the M128 extension perf harness"
