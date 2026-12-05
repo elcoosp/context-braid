@@ -1,34 +1,44 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { __recorded, __resetRaycastMock } from '@context-braid/testkit/raycast-api';
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  __recorded,
+  __resetRaycastMock,
+} from "@context-braid/testkit/raycast-api";
 
-vi.mock('./i18n', () => ({
+vi.mock("./i18n", () => ({
   i18n: { _: ({ message }: { message: string }) => message },
 }));
-vi.mock('./socketClient', () => ({
+vi.mock("./socketClient", () => ({
   queryDaemon: vi.fn().mockResolvedValue({ ok: true }),
 }));
 
-import Command from './cycle-project';
-import { queryDaemon } from './socketClient';
+import Command from "./cycle-project";
+import { queryDaemon } from "./socketClient";
 
-describe('cycle-project command (M24 T2)', () => {
+describe("cycle-project command (M24 T2)", () => {
   beforeEach(() => {
     __resetRaycastMock();
     vi.mocked(queryDaemon).mockClear();
     vi.mocked(queryDaemon).mockResolvedValue({ ok: true });
   });
 
-  it('forwards cycle_project with no repo restriction', async () => {
+  it("forwards cycle_project with no repo restriction", async () => {
     await Command();
-    expect(queryDaemon).toHaveBeenCalledWith({ type: 'cycle_project', repo_name: null });
+    expect(queryDaemon).toHaveBeenCalledWith({
+      type: "cycle_project",
+      repo_name: null,
+    });
     expect(__recorded().toasts).toEqual([]);
   });
 
-  it('surfaces failures as an error toast and rethrows (H-055)', async () => {
-    vi.mocked(queryDaemon).mockRejectedValueOnce(new Error('socket down'));
-    await expect(Command()).rejects.toThrow('socket down');
+  it("surfaces failures as an error toast and rethrows (H-055)", async () => {
+    vi.mocked(queryDaemon).mockRejectedValueOnce(new Error("socket down"));
+    await expect(Command()).rejects.toThrow("socket down");
     expect(__recorded().toasts).toEqual([
-      { style: 'failure', title: 'Cycle failed', message: 'Error: socket down' },
+      {
+        style: "failure",
+        title: "Cycle failed",
+        message: "Error: socket down",
+      },
     ]);
   });
 });
