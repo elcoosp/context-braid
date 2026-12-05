@@ -131,7 +131,10 @@ mod tests {
                 3 => ErrorRange::Validation,
                 4 => ErrorRange::State,
                 5 => ErrorRange::Platform,
-                other => panic!("E{} outside the M5 §9 ranges ({other}xxx)", code.code()),
+                // Every registry code is generated inside the M5 §9 ranges;
+                // an unexpected class means the generator drifted, so the
+                // property fails instead of silently passing.
+                other => unreachable!("E{} outside the M5 §9 ranges ({other}xxx)", code.code()),
             };
             assert_eq!(
                 code.range(),
