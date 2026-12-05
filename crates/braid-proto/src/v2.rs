@@ -66,6 +66,16 @@ pub struct ProtocolError {
     /// Optional structured context.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub data: Option<serde_json::Value>,
+    /// Registry title (M29 T1/A1): the canonical, actionable name of the
+    /// failure, straight from `schema/error_codes.yaml`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub title: Option<String>,
+    /// Registry remedy (M29 A1): what the user should do next.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remedy: Option<String>,
+    /// Documentation link for the code (M29 T1).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub doc: Option<String>,
 }
 
 /// Client roles (REQ-012).
