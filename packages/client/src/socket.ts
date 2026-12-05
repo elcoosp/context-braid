@@ -10,7 +10,7 @@
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
-import { Envelope, ClientRole, ProtocolError, SessionCapabilities } from "./types";
+import type { Envelope, ClientRole, ProtocolError, SessionCapabilities } from "./types";
 import { envelopeSchema } from "./validators";
 
 /** The daemon socket default (M0 H-003 run dir); mirrors the daemon override. */
