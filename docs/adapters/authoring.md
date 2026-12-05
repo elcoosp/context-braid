@@ -80,6 +80,18 @@ known to render, plus `expect: present|missing`. When a check fails in productio
 adapter is marked unhealthy and the platform registry can quarantine it (M37). Ground the
 check on the same anchors the adapter already relies on — e.g. the user-prompt bubble.
 
+## Selector rot and canaries (M37)
+
+The M34 runtime evaluates the `health.checks` canaries on every tick and rolls them into
+`adapter_health: ok | degraded | blind`, which rides on the tab payload to the daemon and the
+UIs (a blind adapter is never presented as idle — INV-15). Blind time per adapter is counted
+by the daemon (`adapter.blind_time_ms` metric, M37 T4). When an adapter rots on its real
+landing page, the nightly canary job (`scripts/canary-check.mjs`,
+`.github/workflows/nightly-canary.yml`) detects it and opens a GitHub issue (A3); the UIs
+offer a "Copy Broken-Adapter Report" action whose sanitized fixture provably contains no
+user prompts (A2). Ground canary selectors on anchors the product renders on login-free
+pages too, so the nightly job can actually observe them.
+
 ## Private-API use
 
 Private-API probing is opt-in and must carry a written `justification`
