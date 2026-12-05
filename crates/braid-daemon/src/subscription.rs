@@ -192,6 +192,7 @@ pub(crate) async fn run_dashboard_subscription(
                     // The connection is slow: drop this event (drop-oldest is
                     // the queue's job; try_send is belt-and-braces here) and
                     // re-arm the recovery flag.
+                    crate::metrics::increment(crate::metrics::DROPPED_EVENTS, &[], 1);
                     queue.push(data_json);
                     break;
                 }
