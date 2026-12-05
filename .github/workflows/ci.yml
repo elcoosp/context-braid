@@ -25,6 +25,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -65,6 +66,27 @@ jobs:
         run: cargo test --workspace --all-features
       - name: benches
         run: cargo test --workspace --benches
+      - name: budget gate (M27 A1/T3)
+        run: |
+          cargo run --release -p xtask -- loadtest --clients 8 --ops 200
+          cargo run -p xtask -- budgets --check
+      - name: bench results posted to the PR (M27 A2)
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          results=$(
+            cargo bench -p braid-model --bench matcher_criterion -- --sample-size 10 2>&1 | grep -E "^matcher|time:" || true
+            cargo bench -p braid-proto --bench codec_criterion -- --sample-size 10 2>&1 | grep -E "^codec|time:" || true
+            cargo bench -p braid-daemon --bench snapshot_criterion -- --sample-size 10 2>&1 | grep -E "^snapshot|time:" || true
+            cargo bench -p braid-git --bench git_status_criterion -- --sample-size 10 2>&1 | grep -E "^git_status|time:" || true
+          )
+          gh pr comment "${{ github.event.pull_request.number }}" --edit-last --create-if-none \
+            --body "M27 bench results (linux-x86_64 pinned runner class):
+
+          \`\`\`
+          $results
+          \`\`\`"
 
   js:
     name: js (typecheck, unit tests, sync, builds)
