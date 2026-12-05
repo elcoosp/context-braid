@@ -12,3 +12,5 @@ remedy.tools.git: "git 을 설치하고(`xcode-select --install`) PATH 에 있�
 remedy.tools.gh: "GitHub CLI 를 설치하고(`brew install gh`) `gh auth login` 으로 인증하세요."
 remedy.disk.space: "디스크 여유 공간을 확보하세요. 스토어·로그·ZIP 산출물에 공간이 필요합니다."
 remedy.clock.skew: "시스템 시계를 수정하세요(날짜 및 시간 자동 설정). 미래 시각의 파일은 스케줄링을 망칩니다."
+remedy.crash.safe_mode: "데몬이 반복된 크래시로 안전 모드에 진입했습니다. `braid crash list`를 확인한 뒤 `braid daemon`으로 재시작하세요(`braid install`로 재설치할 수도 있습니다)."
+notify.safe_mode: "ContextBraid 데몬이 반복된 크래시로 안전 모드에 진입했습니다 — `braid doctor`로 진단하세요."
