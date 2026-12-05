@@ -458,3 +458,28 @@ msgstr "ContextBraid-Protokolle geöffnet"
 #: src/show-logs.ts:22
 msgid "pX9nQs"
 msgstr "Protokolle konnten nicht geöffnet werden"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37BlindBadge"
+msgstr "Seite nicht lesbar"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37DegradedTooltip"
+msgstr "Adapter degradiert"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportSection"
+msgstr "Adapter-Zustand"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportAction"
+msgstr "Bericht über defekten Adapter kopieren"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37CopiedToast"
+msgstr "Bericht kopiert — vor dem Senden prüfen"
