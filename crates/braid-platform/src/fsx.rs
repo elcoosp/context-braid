@@ -55,7 +55,7 @@ pub fn exchange_dirs(a: &Path, b: &Path) -> Result<bool> {
     }
     #[cfg(not(target_os = "linux"))]
     {
-        let _ = (a, b);
+        let _ = (a, b); // deliberately unused binding; nothing to handle.
         Ok(false)
     }
 }
@@ -66,7 +66,7 @@ mod tests {
     use std::fs;
 
     /// The exchange swaps two directory trees in place; when the platform
-    /// lacks RENAME_EXCHANGE the call reports `false` instead of failing.
+    /// lacks `RENAME_EXCHANGE` the call reports `false` instead of failing.
     #[test]
     fn exchange_swaps_two_directories_or_reports_unsupported() -> anyhow::Result<()> {
         let dir = tempfile::Builder::new()
