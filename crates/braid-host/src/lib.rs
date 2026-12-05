@@ -55,7 +55,7 @@ pub fn read_frame<R: Read>(r: &mut R) -> Result<Option<String>> {
         // H-007: refuse instead of allocating `vec![0; len]` from an
         // untrusted 32-bit length (up to 4 GiB in the old code).
         anyhow::bail!(
-            "inbound frame of {len} bytes exceeds the {MAX_INBOUND_FRAME_BYTES} byte limit"
+            "E1003: inbound frame of {len} bytes exceeds the {MAX_INBOUND_FRAME_BYTES} byte limit"
         );
     }
     let mut buf = vec![0u8; len];
@@ -73,7 +73,7 @@ pub fn write_frame<W: Write>(w: &mut W, json: &str) -> Result<()> {
     let b = json.as_bytes();
     if b.len() > MAX_OUTBOUND_FRAME_BYTES {
         anyhow::bail!(
-            "outbound frame of {} bytes exceeds the browser's {MAX_OUTBOUND_FRAME_BYTES} byte limit",
+            "E1003: outbound frame of {} bytes exceeds the browser's {MAX_OUTBOUND_FRAME_BYTES} byte limit",
             b.len()
         );
     }
@@ -164,7 +164,7 @@ fn connect_with_retry(sock_path: &str) -> Result<UnixStream> {
         }
     }
     Err(anyhow::anyhow!(
-        "Socket inaccessible ({sock_path}): {last_err:?}"
+        "E1005: socket inaccessible ({sock_path}): {last_err:?}"
     ))
 }
 
@@ -203,8 +203,8 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
                     &push_browser,
                 )
                 .unwrap_or_default();
-                let _ = writeln!(sub, "{subscribe}");
-                let _ = sub.flush();
+                let _ = writeln!(sub, "{subscribe}"); // String writes are infallible (std::fmt::Write on String).
+                let _ = sub.flush(); // best-effort write to a dying peer.
                 let mut reader = BufReader::new(sub);
                 let mut line = String::new();
                 while let Ok(n) = reader.read_line(&mut line) {
@@ -237,7 +237,7 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
         // H-011: only the allow-listed types cross the shim.
         if !forward_allowed(&trimmed) {
             if let Ok(mut out) = stdout_lock.lock() {
-                let _ = write_frame(&mut *out, &refusal_frame());
+                let _ = write_frame(&mut *out, &refusal_frame()); // best-effort write to a dying peer.
             }
             continue;
         }
