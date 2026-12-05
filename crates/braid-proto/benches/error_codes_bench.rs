@@ -27,10 +27,10 @@ fn main() {
     for iteration in 0..ITERATIONS {
         let code = HOT_CODES[iteration % HOT_CODES.len()];
         let built = protocol_error(code, "bench rejection");
-        sink += usize::try_from(built.code).unwrap_or(0);
+        sink += usize::from(built.code);
         let numeric = u16::try_from(1000 + iteration % 30).unwrap_or(1000);
         let looked_up = protocol_error_from_code(numeric, "bench lookup");
-        sink += usize::try_from(looked_up.code).unwrap_or(0);
+        sink += usize::from(looked_up.code);
     }
     let elapsed = started.elapsed();
     std::hint::black_box(sink);
