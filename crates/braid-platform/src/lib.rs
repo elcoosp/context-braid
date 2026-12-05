@@ -18,6 +18,7 @@ pub mod fsx;
 pub mod locale;
 pub mod notify;
 pub mod occlusion;
+pub mod platform_registry;
 pub mod scenario;
 pub mod traits;
 pub mod workspace_parse;
