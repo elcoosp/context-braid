@@ -108,6 +108,11 @@ pub const CATALOGUE: &[MetricDef] = &[
         kind: MetricKind::Counter,
         labels: &[],
     },
+    MetricDef {
+        name: super::ADAPTER_BLIND_TIME_MS,
+        kind: MetricKind::Counter,
+        labels: &["adapter"],
+    },
 ];
 
 fn definition(name: &str) -> Option<&'static MetricDef> {
@@ -390,12 +395,17 @@ impl MetricsRegistry {
     }
 }
 
+/// The process-wide instance behind [`global`] / [`set_global`]. One shared
+/// static: the swap seam only works when both functions see the same
+/// instance (a pre-M37 bug had one static per function, so `set_global`
+/// silently swapped nothing).
+static GLOBAL_REGISTRY: LazyLock<RwLock<Arc<MetricsRegistry>>> =
+    LazyLock::new(|| RwLock::new(Arc::new(MetricsRegistry::new())));
+
 /// The process-wide registry (M17 T1). The daemon instruments the same
 /// instance the `metrics.get` endpoint exports.
 pub fn global() -> Arc<MetricsRegistry> {
-    static GLOBAL: LazyLock<RwLock<Arc<MetricsRegistry>>> =
-        LazyLock::new(|| RwLock::new(Arc::new(MetricsRegistry::new())));
-    GLOBAL.read().map_or_else(
+    GLOBAL_REGISTRY.read().map_or_else(
         |_| Arc::new(MetricsRegistry::new()),
         |guard| Arc::clone(&guard),
     )
@@ -404,9 +414,7 @@ pub fn global() -> Arc<MetricsRegistry> {
 /// Swaps the process-wide registry (test seam: budgets and endpoint tests
 /// observe a private registry).
 pub fn set_global(registry: Arc<MetricsRegistry>) {
-    static GLOBAL: LazyLock<RwLock<Arc<MetricsRegistry>>> =
-        LazyLock::new(|| RwLock::new(Arc::new(MetricsRegistry::new())));
-    if let Ok(mut guard) = GLOBAL.write() {
+    if let Ok(mut guard) = GLOBAL_REGISTRY.write() {
         *guard = registry;
     }
 }
