@@ -229,6 +229,11 @@ fn random_envelope(rng: &mut Rng, i: u64) -> Envelope {
                 code: u16::try_from(1000 + rng.below(5000)).unwrap_or(1000),
                 message: rng.word("err", 10),
                 data: None,
+                // M29 registry fields stay absent here; the roundtrip covers
+                // the wire shape (they are skip-serializing Options).
+                title: None,
+                doc: None,
+                remedy: None,
             });
         }
     }
