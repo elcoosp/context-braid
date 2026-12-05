@@ -360,6 +360,7 @@ mod tests {
             is_focused: false,
             window_bounds: None,
             updated_at_ms: 100,
+            adapter_health: None,
         }
     }
 
