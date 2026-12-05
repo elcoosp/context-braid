@@ -10,5 +10,10 @@ anyhow.workspace = true
 
 serde_json.workspace = true
 
+[dev-dependencies]
+braid-daemon = { path = "../braid-daemon" }
+braid-platform = { path = "../braid-platform" }
+tokio.workspace = true
+
 [lints]
 workspace = true
