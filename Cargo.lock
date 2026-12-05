@@ -327,6 +327,7 @@ dependencies = [
  "block2",
  "braid-model",
  "braid-proto",
+ "criterion",
  "dirs",
  "insta",
  "libc",
