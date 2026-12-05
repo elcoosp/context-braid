@@ -41,6 +41,7 @@ pub fn run_all(context: &DoctorContext) -> Vec<CheckResult> {
         tool(context, "tools.gh", "gh"),
         disk_space(context),
         clock_skew(context),
+        crate::crash::doctor_check(context),
     ]
 }
 
