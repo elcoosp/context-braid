@@ -1,7 +1,7 @@
 //! The `cfg(target_os = "macos")` implementations of the capability traits,
 //! delegating to the free functions in [`crate::macos`].
 
-use crate::macos::{appkit, ax, cg, notify, workspace};
+use crate::macos::{appkit, ax, cg, libproc, notify, workspace};
 use crate::notify::{AlertKind, NotificationPayload};
 use crate::occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
 use crate::traits::{
@@ -69,7 +69,8 @@ impl AxProbe for MacAxProbe {
     }
 }
 
-/// Bundle-id process lookup over NSRunningApplication.
+/// Bundle-id process lookup over NSRunningApplication, plus the M53 T1
+/// full-table sweep over libproc (`docs/milestones/M53.md`).
 pub struct MacProcessTable;
 
 impl ProcessTable for MacProcessTable {
@@ -79,6 +80,12 @@ impl ProcessTable for MacProcessTable {
 
     fn find_running_app_pid(&self, bundle_id: &str) -> Option<i32> {
         appkit::find_running_app_pid(bundle_id)
+    }
+
+    fn snapshot(&self) -> Vec<crate::traits::ProcessSample> {
+        // The sweep is best-effort: an enumeration failure yields an empty
+        // sample list for this poll (the detector just sees a quiet system).
+        libproc::snapshot_processes().unwrap_or_default()
     }
 }
 
