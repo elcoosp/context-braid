@@ -94,9 +94,9 @@ pub async fn send_error_reply(
 /// swallowed so callers keep their own error policy.
 pub async fn write_line(writer: &mut tokio::net::unix::OwnedWriteHalf, line: &str) {
     use tokio::io::AsyncWriteExt;
-    let _ = writer.write_all(line.as_bytes()).await;
-    let _ = writer.write_all(b"\n").await;
-    let _ = writer.flush().await;
+    let _ = writer.write_all(line.as_bytes()).await; // best-effort write to a dying peer.
+    let _ = writer.write_all(b"\n").await; // best-effort write to a dying peer.
+    let _ = writer.flush().await; // best-effort write to a dying peer.
 }
 
 /// Whether a pushed payload should reach the subscriber that declared
