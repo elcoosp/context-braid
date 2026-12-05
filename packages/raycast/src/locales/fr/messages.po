@@ -461,3 +461,28 @@ msgstr "Journaux ContextBraid ouverts"
 #: src/show-logs.ts:22
 msgid "pX9nQs"
 msgstr "Impossible d'ouvrir les journaux"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37BlindBadge"
+msgstr "Page illisible"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37DegradedTooltip"
+msgstr "Adaptateur dégradé"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportSection"
+msgstr "Santé de l'adaptateur"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportAction"
+msgstr "Copier le rapport d'adaptateur cassé"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37CopiedToast"
+msgstr "Rapport copié — vérifiez avant l'envoi"
