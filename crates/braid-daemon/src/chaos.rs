@@ -256,7 +256,17 @@ pub fn probe_tab(tab_id: i64) -> TabContextPayload {
         tab_id,
         opener_tab_id: None,
         incognito: false,
-        url: format!("https://chat.z.ai/c/{tab_id}"),
+        // M35 A3: the probe URL comes from the platform registry, never a
+        // host literal.
+        url: format!(
+            "https://chat.{}/c/{tab_id}",
+            braid_platform::platform_registry::PLATFORMS
+                .iter()
+                .find(|platform| platform.id == "zai")
+                .and_then(|platform| platform.hosts.first())
+                .copied()
+                .unwrap_or_default(),
+        ),
         title: "chaos probe".to_string(),
         context_snippet: String::new(),
         status: AgentStatus::Idle,
