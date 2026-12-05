@@ -38,7 +38,10 @@ export type {
 } from "@context-braid/client";
 
 import { defaultSocketPath } from "@context-braid/client";
-import type { ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+import type {
+  ProjectWorkspace,
+  TabContextPayload,
+} from "@context-braid/client";
 
 export const SOCKET_PATH = defaultSocketPath();
 
