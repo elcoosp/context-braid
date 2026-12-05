@@ -12,9 +12,13 @@
 //! restart bumps the session epoch so reused tab ids start clean (A3).
 
 use crate::drop_inbox;
+use crate::metrics;
+use crate::metrics::ADAPTER_BLIND_TIME_MS;
 use crate::session::{TAB_TTL_MS, TabKey};
 use crate::state::DaemonState;
-use braid_model::{AgentStatus, TabContextPayload, match_tab_to_repo};
+use braid_model::{
+    AdapterHealth, AdapterHealthState, AgentStatus, TabContextPayload, match_tab_to_repo,
+};
 use braid_platform::NotificationPayload;
 use braid_store::WriteOp;
 use std::collections::HashSet;
@@ -139,6 +143,36 @@ fn process_sync_tabs_inner(st: &mut DaemonState, tabs: Vec<TabContextPayload>) -
     ops
 }
 
+/// M37 T4 (`docs/milestones/M37.md`): blind-time per adapter accumulates
+/// while consecutive reports for the same adapter stay `Blind` — the
+/// inter-report delta is charged to `adapter.blind_time_ms`. A healthy
+/// report or an adapter switch closes the streak (INV-15: honest state).
+/// Split out of [`sync_one_tab`] to keep it under the M1 A3 line budget.
+fn track_blind_streak(
+    session: &mut crate::session::TabSession,
+    health: Option<&AdapterHealth>,
+    now: u64,
+) {
+    match (health, session.blind_streak.as_mut()) {
+        (Some(health), Some((adapter, since_ms)))
+            if health.state == AdapterHealthState::Blind && health.adapter_id == *adapter =>
+        {
+            metrics::increment(
+                ADAPTER_BLIND_TIME_MS,
+                &[("adapter", adapter.as_str())],
+                now.saturating_sub(*since_ms),
+            );
+            *since_ms = now;
+        }
+        (Some(health), _) if health.state == AdapterHealthState::Blind => {
+            session.blind_streak = Some((health.adapter_id.clone(), now));
+        }
+        _ => {
+            session.blind_streak = None;
+        }
+    }
+}
+
 /// M13 A3 + T2 per-tab half of [`process_sync_tabs`]: session bookkeeping,
 /// the alert decision, durable mirror ops and the notification. Split out to
 /// keep both functions under the M1 A3 line budget.
@@ -173,6 +207,7 @@ fn sync_one_tab(
     } else {
         session.working_since_ms = None;
     }
+    track_blind_streak(session, t.adapter_health.as_ref(), now);
     let was_confirmed_working = session.confirmed_working;
     let current_epoch = session.turn_epoch;
     let decision = decide_alerts(t.status, was_confirmed_working, current_epoch);
