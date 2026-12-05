@@ -137,8 +137,12 @@ async fn actor_panic_produces_a_report_and_recovers_without_disconnect() -> anyh
     daemon
         .registry
         .set_scanner(std::sync::Arc::new(move |_, _| {
+            // The injected panic happens on the FIRST recomposition with this
+            // scanner — exactly once, so the recovery (not a crash loop) is
+            // what A1 observes; later calls succeed so the supervisor restart
+            // settles back to Running.
             assert!(
-                !panicked_for_scanner.swap(true, std::sync::atomic::Ordering::SeqCst),
+                panicked_for_scanner.swap(true, std::sync::atomic::Ordering::SeqCst),
                 "injected scanner panic (M18 A1)"
             );
             Ok(Vec::new())
