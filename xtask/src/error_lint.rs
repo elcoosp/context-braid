@@ -140,7 +140,7 @@ fn scan_ts_source(content: &str, file: &str) -> Vec<Violation> {
 }
 
 /// Collects the Rust and TS sources the gate covers.
-fn collect_sources(root: &Path) -> Result<Vec<PathBuf>> {
+fn collect_sources(root: &Path) -> Vec<PathBuf> {
     let mut sources = Vec::new();
     let mut push_dir = |dir: &Path, extensions: &[&str]| {
         let Ok(entries) = std::fs::read_dir(dir) else {
@@ -179,7 +179,7 @@ fn collect_sources(root: &Path) -> Result<Vec<PathBuf>> {
             &["ts", "tsx"],
         );
     }
-    Ok(sources)
+    sources
 }
 
 /// The M29 T2/A2 gate over the real tree.
@@ -190,7 +190,7 @@ fn collect_sources(root: &Path) -> Result<Vec<PathBuf>> {
 pub fn run_error_lint() -> Result<()> {
     let root = repo_root();
     let mut violations = Vec::new();
-    for path in collect_sources(&root)? {
+    for path in collect_sources(&root) {
         let content = std::fs::read_to_string(&path)?;
         let relative = path
             .strip_prefix(&root)
