@@ -34,21 +34,40 @@ pub fn validate_repo_path(
 ) -> Result<PathBuf> {
     let candidate = Path::new(repo_path);
     if candidate.as_os_str().is_empty() || repo_path.starts_with('-') {
-        return Err(anyhow!("E3001: invalid repo_path argument"));
+        return Err(anyhow::Error::new(
+            braid_proto::error_codes::CodedError::new(
+                braid_proto::error_codes::ErrorCode::InvalidRepoPath,
+                "invalid repo_path argument",
+            ),
+        ));
     }
-    let canonical = candidate
-        .canonicalize()
-        .with_context(|| format!("E3001: repo_path {repo_path} does not exist"))?;
+    let canonical = candidate.canonicalize().with_context(|| {
+        format!(
+            "{:#}",
+            braid_proto::error_codes::CodedError::new(
+                braid_proto::error_codes::ErrorCode::InvalidRepoPath,
+                format!("repo_path {repo_path} does not exist"),
+            )
+        )
+    })?;
     if !canonical.is_dir() {
-        return Err(anyhow!("E3001: repo_path {repo_path} is not a directory"));
+        return Err(anyhow::Error::new(
+            braid_proto::error_codes::CodedError::new(
+                braid_proto::error_codes::ErrorCode::InvalidRepoPath,
+                format!("repo_path {repo_path} is not a directory"),
+            ),
+        ));
     }
     let root = config.resolved_repos_root();
     let repos = (scanner)(&root, &config.repos.ignore)?;
     if repos.iter().any(|(_, path)| path == &canonical) {
         return Ok(canonical);
     }
-    Err(anyhow!(
-        "E3001: repo_path {repo_path} is not one of the discovered repositories"
+    Err(anyhow::Error::new(
+        braid_proto::error_codes::CodedError::new(
+            braid_proto::error_codes::ErrorCode::InvalidRepoPath,
+            format!("repo_path {repo_path} is not one of the discovered repositories"),
+        ),
     ))
 }
 
@@ -240,7 +259,7 @@ mod tests {
 
     fn temp_root(tag: &str) -> anyhow::Result<PathBuf> {
         let dir = std::env::temp_dir().join(format!("braid-m0-h006-{tag}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&dir);
+        let _ = fs::remove_dir_all(&dir); // best-effort filesystem hygiene; failure is non-fatal.
         fs::create_dir_all(&dir)?;
         Ok(dir)
     }
