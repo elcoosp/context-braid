@@ -458,3 +458,28 @@ msgstr "已打开 ContextBraid 日志"
 #: src/show-logs.ts:22
 msgid "pX9nQs"
 msgstr "无法打开日志"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37BlindBadge"
+msgstr "无法读取页面"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37DegradedTooltip"
+msgstr "适配器已降级"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportSection"
+msgstr "适配器健康"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportAction"
+msgstr "复制损坏适配器报告"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37CopiedToast"
+msgstr "报告已复制——发送前请检查"
