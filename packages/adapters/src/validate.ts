@@ -85,8 +85,8 @@ function checkMatchPattern(path: string, match: unknown): ValidationIssue[] {
       ),
     ];
   }
-  const host = parsed[1];
-  const pathPart = parsed[2];
+  const host = parsed[1] ?? '';
+  const pathPart = parsed[2] ?? '';
   if (host.includes(':') || host.includes('/') || host.trim() !== host) {
     return [issue(path, 'match-pattern-invalid', `invalid host in match pattern: ${host}`)];
   }
