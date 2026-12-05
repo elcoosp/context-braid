@@ -1,0 +1,10 @@
+---
+source: crates/braid-platform/tests/golden_notifications.rs
+expression: "&triple_json(AlertKind::NeedsAttention, \"Refactor the CLI roster\")"
+---
+{
+  "kind": "NeedsAttention",
+  "title": "context-braid",
+  "subtitle": "Gemini · Chromium • Action required",
+  "body": "Refactor the CLI roster"
+}
