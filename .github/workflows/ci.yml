@@ -60,6 +60,8 @@ jobs:
         run: cargo run -p xtask -- error-lint
       - name: schema-first codegen drift check (M6 A1)
         run: cargo run -p xtask -- codegen --check
+      - name: platform registry codegen drift + host-literal lint (M35 A1/A3)
+        run: cargo run -p xtask -- registry --check
       - name: action SHA-pinning check (M3 A4)
         run: cargo run -p xtask -- ci-pin --check
       - name: tests (--all-features)
