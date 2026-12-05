@@ -64,6 +64,12 @@ fn main() -> Result<()> {
         }
         // M16: installation checks, fixes and the redacted support bundle.
         Some("doctor") => braid_daemon::doctor::run_cli_command(args.get(2..).unwrap_or(&[])),
+        // M17 T2: live daemon metrics over the hidden `metrics.get` endpoint.
+        Some("stats") => {
+            braid_daemon::metrics::stats::run_stats_command(args.get(2..).unwrap_or(&[]))
+        }
+        // M18 T2/T3: local crash-report inventory and the explicit share link.
+        Some("crash") => braid_daemon::crash::cli::run_crash_command(args.get(2..).unwrap_or(&[])),
         Some("daemon") => {
             // M15 T2: `--debug-unsafe` is the explicit redaction bypass.
             let debug_unsafe = args.iter().skip(2).any(|arg| arg == "--debug-unsafe");
@@ -76,7 +82,7 @@ fn main() -> Result<()> {
         }
         Some(_other) => {
             eprintln!(
-                "Usage: braid [daemon [--debug-unsafe]|host|install <optional_ext_id>|uninstall|db <check|vacuum|export|reset --yes>|config <get|set|validate|diff|edit>|logs [--follow --level L --since 10m --json]|doctor [--fix --bundle --json]|version]"
+                "Usage: braid [daemon [--debug-unsafe]|host|install <optional_ext_id>|uninstall|db <check|vacuum|export|reset --yes>|config <get|set|validate|diff|edit>|logs [--follow --level L --since 10m --json]|doctor [--fix --bundle --json]|stats [--watch --json]|crash <list|share>|version]"
             );
             std::process::exit(2);
         }
