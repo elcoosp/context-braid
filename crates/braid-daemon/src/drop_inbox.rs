@@ -148,8 +148,7 @@ fn download_and_delete_asset(
         ));
     }
 
-    let is_zip =
-        fs::read(&tmp_path).is_ok_and(|bytes| bytes.starts_with(&[0x50, 0x4B, 0x03, 0x04]));
+    let is_zip = fs::read(&tmp_path).is_ok_and(|bytes| is_zip_magic(&bytes));
     if !is_zip {
         let _ = fs::remove_file(&tmp_path);
         return Err(anyhow!("rejected {clean_name}: invalid ZIP magic bytes"));
@@ -249,4 +248,91 @@ pub fn spawn_sync_drop_inbox(notifier: Arc<dyn braid_platform::Notifier>) {
         }
         SYNC_IN_FLIGHT.store(false, Ordering::SeqCst);
     });
+}
+
+/// ZIP local-file-header magic (M24 T3 characterization seam: the
+/// `.part` validation before the atomic rename, INV-06).
+#[must_use]
+fn is_zip_magic(bytes: &[u8]) -> bool {
+    bytes.starts_with(&[0x50, 0x4B, 0x03, 0x04])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{infer_repo_label, is_zip_magic, sanitize_zip_name, unique_download_path};
+    use std::fs;
+    use std::path::PathBuf;
+
+    /// M24 T3 — "drop inbox filename handling": only real `.zip` basenames
+    /// survive, path traversal is reduced to the basename, hidden and
+    /// non-zip names are rejected outright (INV-06).
+    #[test]
+    fn zip_name_sanitization_rejects_unsafe_names() {
+        assert_eq!(
+            sanitize_zip_name("../escape/artifact.zip").unwrap_or_default(),
+            "artifact.zip",
+            "traversal is reduced to the basename"
+        );
+        assert_eq!(
+            sanitize_zip_name("  spaced.zip  ").unwrap_or_default(),
+            "spaced.zip",
+            "surrounding whitespace is trimmed"
+        );
+        assert!(sanitize_zip_name(".hidden.zip").is_none(), "hidden file");
+        assert!(sanitize_zip_name("archive.rar").is_none(), "non-zip");
+        assert!(sanitize_zip_name("").is_none(), "empty");
+        assert!(sanitize_zip_name("no_extension").is_none());
+    }
+
+    /// M24 T3 — "drop inbox filename handling": the repo label is the
+    /// `--`-prefixed stem, with the generic fallback.
+    #[test]
+    fn repo_label_inference() {
+        assert_eq!(infer_repo_label("my-repo--artifact.zip"), "my-repo");
+        assert_eq!(infer_repo_label("plain.zip"), "Drop Inbox");
+        assert_eq!(infer_repo_label("--lead.zip"), "Drop Inbox");
+    }
+
+    /// M24 T3 — "drop inbox filename handling": a colliding download name
+    /// gets a timestamped sibling instead of overwriting (INV-06 never
+    /// re-download/overwrite).
+    #[test]
+    fn unique_download_path_avoids_collisions() -> anyhow::Result<()> {
+        let dir = std::env::temp_dir().join(format!(
+            "braid-m24-drop-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0_u128, |d| d.as_nanos())
+        ));
+        fs::create_dir_all(&dir)?;
+        let original = dir.join("artifact.zip");
+        let first = unique_download_path(&dir, "artifact.zip");
+        assert_eq!(first, original, "free name is used as-is");
+        fs::write(&original, b"PK")?;
+        let second = unique_download_path(&dir, "artifact.zip");
+        assert_ne!(second, original, "an existing name is never reused");
+        assert!(
+            second != original && second.to_string_lossy().contains("artifact"),
+            "the sibling keeps the stem: {}",
+            second.display()
+        );
+        assert!(
+            second.extension().is_some_and(|e| e == "zip"),
+            "stays a .zip"
+        );
+        let _ = fs::remove_dir_all(&dir);
+        Ok(())
+    }
+
+    /// M24 T3 — the `.part` validation (INV-06): only the ZIP local-file
+    /// header magic is accepted before the atomic rename.
+    #[test]
+    fn zip_magic_validation_fails_closed() {
+        assert!(is_zip_magic(&[0x50, 0x4B, 0x03, 0x04, 0x14]));
+        assert!(!is_zip_magic(&[0x50, 0x4B, 0x05, 0x06]), "empty zip EOCD");
+        assert!(!is_zip_magic(b"<html>"));
+        assert!(!is_zip_magic(&[]), "empty payload");
+        let _: Option<PathBuf> = None;
+    }
 }
