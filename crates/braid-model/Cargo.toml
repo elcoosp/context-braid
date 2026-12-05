@@ -14,6 +14,8 @@ tracing.workspace = true
 schemars.workspace = true
 
 [dev-dependencies]
+criterion.workspace = true
+proptest.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 
@@ -26,4 +28,8 @@ harness = false
 
 [[bench]]
 name = "config_bench"
+harness = false
+
+[[bench]]
+name = "matcher_criterion"
 harness = false
