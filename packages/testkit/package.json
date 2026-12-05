@@ -3,14 +3,16 @@
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Deterministic test infrastructure shared by ContextBraid TypeScript packages (M24 T2): the @raycast/api mock, a scripted clock and M6-schema fixtures.",
+  "description": "Deterministic test infrastructure shared by ContextBraid TypeScript packages (M24 T2 + M26 T2/T3): the @raycast/api mock, a scripted clock, M6-schema fixtures, the webextension-polyfill browser fake and the mock agent sites.",
   "main": "src/index.ts",
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
     "./raycast-api": "./src/raycast-api.ts",
     "./clock": "./src/clock.ts",
-    "./fixtures": "./src/fixtures.ts"
+    "./fixtures": "./src/fixtures.ts",
+    "./browser-fake": "./src/browser-fake.ts",
+    "./mock-sites": "./src/mock-sites.ts"
   },
   "scripts": {
     "test": "vitest run",
