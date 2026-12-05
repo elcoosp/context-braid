@@ -179,7 +179,9 @@ pub(crate) async fn push_payload_to_event(
     }
 }
 
-/// Logs dropped broadcast payloads without failing the pump (REQ-034).
+/// Logs dropped broadcast payloads without failing the pump (REQ-034) and
+/// counts them in the M17 `events.dropped` metric (T1).
 pub(crate) fn warn_push_lag(skipped: u64) {
+    crate::metrics::increment(crate::metrics::DROPPED_EVENTS, &[], skipped);
     warn!("v2 event pump lagged, {skipped} broadcast payloads skipped; continuing");
 }
