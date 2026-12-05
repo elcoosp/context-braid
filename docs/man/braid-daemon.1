@@ -1,0 +1,16 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH daemon 1  "daemon " 
+.SH NAME
+daemon \- Run the daemon
+.SH SYNOPSIS
+\fBdaemon\fR [\fB\-\-debug\-unsafe\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+.SH DESCRIPTION
+Run the daemon
+.SH OPTIONS
+.TP
+\fB\-\-debug\-unsafe\fR
+Redact nothing (M15 T2: the explicit log\-redaction bypass)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
