@@ -55,6 +55,13 @@ pub fn uninstall_self() -> Result<()> {
     Ok(())
 }
 
+/// The install destination for the shipped binary
+/// (`<data_local>/ContextBraid/bin/braid`).
+///
+/// # Errors
+///
+/// Returns an error when the user data directory cannot be resolved or
+/// created.
 pub fn default_install_bin() -> Result<PathBuf> {
     let app_support = dirs::data_local_dir()
         .context("could not resolve ~/Library/Application Support")?
@@ -78,6 +85,14 @@ fn collect_existing_origins(manifest_path: &Path, set: &mut BTreeSet<String>) {
     }
 }
 
+/// Installs the running binary into the app-support tree (atomic replace,
+/// H-063), links `braid-host` and registers the browser manifests.
+///
+/// # Errors
+///
+/// Returns an error when the binary cannot be staged/renamed or the host
+/// symlink cannot be created; the platform-specific registration steps
+/// degrade to warnings.
 pub fn install_self(extra_ext_ids: &[String]) -> Result<()> {
     let current_exe = std::env::current_exe()?;
     let target_bin = default_install_bin()?;
@@ -354,4 +369,93 @@ fn install_launchd_agent(home: &Path, app_exec: &Path) -> Result<()> {
         app_exec.display()
     );
     Ok(())
+}
+
+#[cfg(test)]
+mod manifest_tests {
+    use super::register_native_messaging_hosts;
+    use std::fs;
+    use std::path::PathBuf;
+
+    fn scratch(tag: &str) -> anyhow::Result<PathBuf> {
+        let dir = std::env::temp_dir().join(format!(
+            "braid-m24-manifest-{tag}-{}-{}",
+            std::process::id(),
+            std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .map_or(0_u128, |d| d.as_nanos())
+        ));
+        fs::create_dir_all(&dir)?;
+        Ok(dir)
+    }
+
+    /// M24 T3 — "installer manifest generation": Chromium-family manifests
+    /// carry the stdio host path and merged allowed origins; the Firefox
+    /// manifest uses `allowed_extensions`; existing user-approved origins
+    /// survive regeneration.
+    #[test]
+    fn manifests_are_generated_with_merged_origins() -> anyhow::Result<()> {
+        let app_support = scratch("gen")?;
+        let app_dir = app_support.join("ContextBraid.app");
+        let host_link = app_support.join("bin/braid");
+
+        // A pre-existing manifest records a user-approved extension id; the
+        // regenerated manifests must keep it (H-011 lineage).
+        let existing_dir = app_support.join("Google/Chrome/NativeMessagingHosts");
+        fs::create_dir_all(&existing_dir)?;
+        fs::write(
+            existing_dir.join("com.contextbraid.host.json"),
+            r#"{"allowed_origins":["chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab/"]}"#,
+        )?;
+
+        register_native_messaging_hosts(
+            &app_support,
+            &app_dir,
+            &host_link,
+            &["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaac".to_string()],
+        )?;
+
+        let chromium = fs::read_to_string(existing_dir.join("com.contextbraid.host.json"))?;
+        let value: serde_json::Value = serde_json::from_str(&chromium)?;
+        assert_eq!(value["name"], "com.contextbraid.host");
+        assert_eq!(value["type"], "stdio");
+        assert_eq!(
+            value["path"].as_str(),
+            Some(host_link.to_string_lossy().as_ref()),
+            "the manifest points at the shipped host link"
+        );
+        let origins: Vec<&str> = value["allowed_origins"]
+            .as_array()
+            .map_or_else(Vec::new, |a| a.iter().filter_map(|o| o.as_str()).collect());
+        assert!(
+            origins.contains(&"chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaab/"),
+            "pre-existing user-approved origin survives: {origins:?}"
+        );
+        assert!(
+            origins.contains(&"chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaac/"),
+            "explicitly approved id is added: {origins:?}"
+        );
+        assert!(
+            origins.contains(&"chrome-extension://dglmcdpnglffnfdnhaeaifholhncglgc/"),
+            "the shipped extension id is always included: {origins:?}"
+        );
+
+        let firefox = fs::read_to_string(
+            app_support.join("Mozilla/NativeMessagingHosts/com.contextbraid.host.json"),
+        )?;
+        let ff: serde_json::Value = serde_json::from_str(&firefox)?;
+        assert_eq!(
+            ff["allowed_extensions"][0], "contextbraid@extensions.local",
+            "Firefox manifest gates on the add-on id"
+        );
+        for browser in [
+            "BraveSoftware/Brave-Browser/NativeMessagingHosts",
+            "Microsoft Edge/NativeMessagingHosts",
+        ] {
+            let path = app_support.join(browser).join("com.contextbraid.host.json");
+            assert!(path.exists(), "{browser} manifest written");
+        }
+        let _ = fs::remove_dir_all(&app_support);
+        Ok(())
+    }
 }
