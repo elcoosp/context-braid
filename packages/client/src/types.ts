@@ -39,6 +39,12 @@ export interface ProtocolError {
   code: number;
   message: string;
   data?: unknown;
+  /** Registry title (M29 T1/A1, from schema/error_codes.yaml). */
+  title?: string;
+  /** Registry remedy (M29 A1): what the user should do next. */
+  remedy?: string;
+  /** Documentation link for the code (M29 T1). */
+  doc?: string;
 }
 
 export type ClientRole = "extension" | "raycast" | "cli" | "app" | "plugin";
