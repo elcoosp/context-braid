@@ -71,3 +71,7 @@ harness = false
 [[bench]]
 name = "snapshot_criterion"
 harness = false
+
+[[bench]]
+name = "chaos_soak_criterion"
+harness = false
