@@ -8,6 +8,7 @@
 pub mod config;
 pub mod config_edit;
 pub mod config_v2;
+pub mod datafile;
 pub mod discovery;
 pub mod domain;
 pub mod matching;
