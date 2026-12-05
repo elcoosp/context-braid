@@ -8,6 +8,8 @@
   "types": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./bundled-data": "./src/bundled-data.ts",
+    "./match": "./src/match.ts",
     "./schema-v1": "./schema/adapter.v1.json"
   },
   "scripts": {
