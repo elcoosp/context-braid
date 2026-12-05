@@ -1,0 +1,20 @@
+{
+  "clients": 1,
+  "dashboard_p50_ms": 0.086075,
+  "dashboard_p90_ms": 0.086075,
+  "dashboard_p99_ms": 0.086075,
+  "elapsed_s": 0.001025932,
+  "metrics": {
+    "daemon_rss_mb": 12.37890625,
+    "dashboard_get_p99_ms": 0.086075,
+    "sync_tabs_ack_p99_ms": 0.0
+  },
+  "ops_per_client": 1,
+  "ops_per_s": 974.7234709512911,
+  "recorded_for": "M27 A3 (docs/milestones/M27.md): v0.5 baseline",
+  "runner": "linux-x86_64-sandbox",
+  "sync_p50_ms": 0.0,
+  "sync_p90_ms": 0.0,
+  "sync_p99_ms": 0.0,
+  "total_ops": 1
+}
