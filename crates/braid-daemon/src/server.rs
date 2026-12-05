@@ -205,6 +205,16 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
         log_settings.debug_unsafe
     );
 
+    // M18 T1/T2: crash reporting + crash-loop safe mode. The center
+    // bootstraps from the report directory, so a launchd-restarted daemon
+    // inherits its crash loop; the panic hook writes redacted reports under
+    // `<log dir>/crashes`.
+    let crash_center = crate::crash::install_for_daemon(&log_settings.dir);
+    info!(
+        "crash reporting active (M18): dir {}",
+        log_settings.dir.join("crashes").display()
+    );
+
     // H-005: the singleton lock moves out of world-readable /tmp.
     let lock_path: PathBuf = std::env::var("CONTEXT_BRAID_LOCK_FILE").map_or_else(
         |_| braid_model::default_run_dir().join("braid.daemon.lock"),
@@ -242,6 +252,34 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     daemon.with_socket_path(sock_path.clone());
     let registry = daemon.registry.clone();
     let shutdown = daemon.shutdown_subscriber();
+
+    // M18 T2: when the crash loop trips safe mode, surface it to the user
+    // (notification with the doctor hint) — the router refuses sensing and
+    // actions with E4004 while diagnostics stay reachable.
+    let safe_mode_center = crash_center;
+    let notify_handles = braid_platform::default_handles();
+    tokio::spawn(async move {
+        let mut safe_mode = safe_mode_center.subscribe();
+        loop {
+            if *safe_mode.borrow_and_update() {
+                notify_handles
+                    .notifier
+                    .notify(&braid_platform::NotificationPayload {
+                        repo_name: "ContextBraid".to_string(),
+                        browser: String::new(),
+                        window_id: 0,
+                        tab_id: 0,
+                        url: String::new(),
+                        kind: braid_platform::AlertKind::NeedsAttention,
+                        raw_title: crate::localized_text("notify.safe_mode"),
+                    });
+                break;
+            }
+            if safe_mode.changed().await.is_err() {
+                break;
+            }
+        }
+    });
 
     // M14 T3: hot reload — the watcher applies user-file changes through the
     // registry and broadcasts `config.changed` within the A2 budget.
