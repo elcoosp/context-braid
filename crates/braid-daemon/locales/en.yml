@@ -12,3 +12,5 @@ remedy.tools.git: "Install git (Xcode Command Line Tools: `xcode-select --instal
 remedy.tools.gh: "Install the GitHub CLI (`brew install gh`) and authenticate with `gh auth login`."
 remedy.disk.space: "Free up disk space; ContextBraid needs room for its store, logs and ZIP artifacts."
 remedy.clock.skew: "Fix the system clock (enable automatic date & time); files stamped in the future break scheduling."
+remedy.crash.safe_mode: "The daemon entered safe mode after repeated crashes. Inspect `braid crash list`, then restart it with `braid daemon` (or reinstall via `braid install`)."
+notify.safe_mode: "The ContextBraid daemon entered safe mode after repeated crashes — run `braid doctor` for diagnosis."
