@@ -144,3 +144,18 @@ jobs:
         with:
           name: ci-summary
           path: summary.txt
+
+  # M24 T4: Rust coverage published as an artifact with a never-decreasing
+  # ratchet (`tools/coverage_ratchet.py`, baseline in docs/coverage-baseline.txt).
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo install cargo-llvm-cov --locked
+      - run: cargo llvm-cov --workspace --lcov --output-path /tmp/coverage.lcov
+      - run: python tools/coverage_ratchet.py /tmp/coverage.lcov
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverage-lcov
+          path: /tmp/coverage.lcov
