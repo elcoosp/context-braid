@@ -54,7 +54,7 @@ for (const [platformId, platform] of Object.entries(MANIFEST.platforms)) {
   };
   const signal = engine.evaluate(document, env, { force: true });
   console.log(
-    `${platformId}/${stateName}: runtime=${signal.status} extractor=${extractPageState(document).status} confidence=${signal.confidence.toFixed(2)}`,
+    `${platformId}/${stateName}: runtime=${signal.status} extractor=${extractPageState(document).status} confidence=${signal.confidence.toFixed(2)} health=${signal.adapterHealth?.state ?? "n/a"}`,
   );
   console.log(`  reasons: ${signal.reasons.join(' | ')}`);
 }
