@@ -1,0 +1,22 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH open 1  "open " 
+.SH NAME
+open \- Open a repository in the editor or terminal
+.SH SYNOPSIS
+\fBopen\fR [\fB\-\-editor\fR] [\fB\-\-terminal\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIREPO\fR> 
+.SH DESCRIPTION
+Open a repository in the editor or terminal
+.SH OPTIONS
+.TP
+\fB\-\-editor\fR
+Open in the favorite editor (the default)
+.TP
+\fB\-\-terminal\fR
+Open in the terminal instead of the editor
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.TP
+<\fIREPO\fR>
+Repository name (as listed by `braid repos`) or an existing path
