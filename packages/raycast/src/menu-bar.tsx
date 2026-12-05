@@ -1,5 +1,4 @@
 import {
-import { platformForUrl } from "./registry.gen";
   Color,
   Icon,
   Keyboard,
@@ -12,6 +11,9 @@ import { platformForUrl } from "./registry.gen";
   showHUD,
 } from "@raycast/api";
 import { useCachedPromise } from "@raycast/utils";
+// M35 T3 (`docs/milestones/M35.md`): the platform label comes from the
+// generated registry constants, never a hand-written host table.
+import { platformForUrl } from "./registry.gen";
 import { i18n, initI18n } from "./i18n";
 import { ProjectWorkspace, TabContext, queryDaemon } from "./socketClient";
 
