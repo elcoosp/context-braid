@@ -1,0 +1,44 @@
+//! The `braid` command-line interface library (M19,
+//! `docs/milestones/M19.md`): a first-class clap surface over the daemon's
+//! protocol v2 socket plus the existing local maintenance commands.
+//!
+//! Split so the integration tests (`tests/cli_acceptance.rs`, M19 A1-A3),
+//! the man-page generator (xtask `man-pages`) and the binary share one
+//! command definition:
+//!
+//! - [`cli`] — the clap [`build_cli`] surface, exit codes ([`ExitCode`]) and
+//!   the top-level dispatch.
+//! - [`query`] — the blocking daemon client ([`query::DaemonClient`]) and
+//!   the read/action commands (`status`, `repos`, `sessions`, `focus`,
+//!   `open`, `mute`, `unmute`, `jump-alert`, `cycle`) with `--json` output.
+//! - [`completions`] — shell completion generation and the `install
+//!   --completions` step (M19 A3).
+//!
+//! Exit codes (M19 T2, documented for scripts): `0` success, `1` operation
+//! failure (daemon unreachable, coded daemon error, I/O), `2` usage error
+//! (unknown flag/subcommand — clap's own parse errors exit 2 too). Colour is
+//! used only on a TTY and always honours `NO_COLOR`.
+
+pub mod cli;
+pub mod completions;
+/// The `braid config` manager (M14 T3) — shared by the binary dispatch.
+pub mod config_cmd;
+/// The installer (`braid install`/`uninstall`) — shared by the binary dispatch.
+pub mod installer;
+pub mod query;
+
+rust_i18n::i18n!();
+
+pub use cli::build_cli;
+
+/// Renders a localized CLI help string (M19 T3, INV-07): the
+/// `CONTEXT_BRAID_LOCALE` override wins, else English. The 7 supported
+/// locales ship complete catalogs under `locales/`.
+#[must_use]
+pub fn localized_help(key: &str) -> String {
+    let locale = std::env::var("CONTEXT_BRAID_LOCALE")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| "en".to_string());
+    _rust_i18n_translate(&locale, key).to_string()
+}
