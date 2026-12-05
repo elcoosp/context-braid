@@ -24,7 +24,11 @@ export function platformIcon(iconKey: string): Image.ImageLike {
     return BRAND_ICONS[iconKey.slice("brand:".length)] ?? Icon.Globe;
   }
   if (iconKey.startsWith("builtin:")) {
-    return Icon[iconKey.slice("builtin:".length)] as Image.ImageLike;
+    // Registry keys are validated upstream (M33 T2); the cast narrows the
+    // string to the Icon enum's keys without widening the map to `any`.
+    return Icon[
+      iconKey.slice("builtin:".length) as keyof typeof Icon
+    ] as Image.ImageLike;
   }
   return Icon.Globe;
 }
@@ -50,11 +54,16 @@ export function browserBadge(
   browserName: string,
   favoriteEditor = "zed",
 ): { icon: Image.ImageLike; label: string } {
-  const browser = BROWSERS.find((entry) => entry.id === browserName.toLowerCase());
+  const browser = BROWSERS.find(
+    (entry) => entry.id === browserName.toLowerCase(),
+  );
   if (browser) {
     return { label: browser.displayName, icon: platformIcon(browser.iconKey) };
   }
-  if (browserName.toLowerCase() === "editor" || browserName.toLowerCase() === "zed") {
+  if (
+    browserName.toLowerCase() === "editor" ||
+    browserName.toLowerCase() === "zed"
+  ) {
     return editorMeta(favoriteEditor);
   }
   return { label: browserName, icon: Icon.Globe };
