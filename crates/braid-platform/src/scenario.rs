@@ -95,11 +95,11 @@ mod tests {
                 late_order.lock().map(|mut o| o.push(5_000)).ok();
             })
             .with(1_000, move |fake| {
-                let _ = fake;
+                let _ = fake; // deliberately unused binding; nothing to handle.
                 early_order.lock().map(|mut o| o.push(1_000)).ok();
             })
             .run(|_fake, at_ms| {
-                let _ = at_ms;
+                let _ = at_ms; // deliberately unused binding; nothing to handle.
             });
         assert_eq!(observed.load(Ordering::SeqCst), 5_000, "clock set per step");
         let recorded = order.lock().map_or_else(|_| Vec::new(), |o| o.clone());
