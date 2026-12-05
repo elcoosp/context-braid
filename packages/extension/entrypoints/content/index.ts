@@ -1,6 +1,14 @@
 import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { SignalEngine } from '../../src/core/signal_engine';
 import { AI_MATCH_PATTERNS } from '../../src/core/origins';
+import {
+  ConversationBaselines,
+  LEGACY_KEY_PREFIX,
+  conversationKey as buildConversationKey,
+  readLegacySessionEntries,
+} from '../../src/core/conversation_identity';
+import { RouteWatcher } from '../../src/core/navigation';
+import type { SessionStore } from '../../src/core/conversation_identity';
 import type { SignalEnvironment } from '../../src/core/tab_signal';
 
 declare global {
@@ -24,6 +32,51 @@ function isContextValid(): boolean {
   }
 }
 
+/**
+ * M39 T2: the baseline store persists to `storage.session` (survives MV3
+ * worker restarts) and degrades to `sessionStorage` when the area rejects
+ * content-script access — every failure path is silent (T3/A3).
+ */
+function contentSessionStore(): SessionStore {
+  return {
+    async get(key) {
+      try {
+        const res = (await browser.storage.session.get(key)) as Record<string, unknown>;
+        const raw = res?.[key];
+        return typeof raw === 'string' ? raw : null;
+      } catch {
+        try {
+          return window.sessionStorage.getItem(key);
+        } catch {
+          return null;
+        }
+      }
+    },
+    async set(key, value) {
+      try {
+        await browser.storage.session.set({ [key]: value });
+      } catch {
+        try {
+          window.sessionStorage.setItem(key, value);
+        } catch {
+          // Storage quota: the in-memory LRU still dedups this tab.
+        }
+      }
+    },
+    async remove(key) {
+      try {
+        await browser.storage.session.remove(key);
+      } catch {
+        try {
+          window.sessionStorage.removeItem(key);
+        } catch {
+          // Nothing to do.
+        }
+      }
+    },
+  };
+}
+
 export default defineContentScript({
   matches: AI_MATCH_PATTERNS,
   runAt: 'document_idle',
@@ -34,19 +87,23 @@ export default defineContentScript({
     const browserName = detectBrowserName();
     const bootedAt = Date.now();
 
-    const STORAGE_KEY = `cb_downloaded_zips:${window.location.pathname}`;
-    const downloadedKeys = new Set<string>(
-      JSON.parse(sessionStorage.getItem(STORAGE_KEY) || "[]"),
+    // M39 (docs/milestones/M39.md): conversations are identities. Baselines
+    // live per (platform, conversation_id) with an LRU; the legacy
+    // `cb_downloaded_zips:<pathname>` keys migrate into the new store (T3)
+    // as soon as the first conversation identity is known.
+    const baselines = new ConversationBaselines({ store: contentSessionStore() });
+    const legacyEntries = readLegacySessionEntries(
+      window.sessionStorage,
+      Object.keys(window.sessionStorage).filter((key) => key.startsWith(LEGACY_KEY_PREFIX)),
     );
-    let baselineCaptured = false;
+    let legacyMigrated = false;
+    let lastConversationKey: string | null = null;
 
-    const persistKeys = () => {
-      try {
-        sessionStorage.setItem(STORAGE_KEY, JSON.stringify([...downloadedKeys].slice(-50)));
-      } catch {
-        // ignore storage quota
-      }
-    };
+    // M39 T1: SPA route changes reload/unload the runtime and re-baseline.
+    const routeWatcher = new RouteWatcher({
+      getLocation: () => window.location.href,
+      onRouteChange: () => engine.pollNavigation(),
+    });
 
     const emitAutoDownloadLog = (
       event: string,
@@ -70,6 +127,8 @@ export default defineContentScript({
     // The M34 runtime (docs/milestones/M34.md): one adapter-driven signal
     // engine per tab — lazy adapter activation (T3), scoped observers (T1),
     // a single DOM extraction per tick (A2) normalized to TabSignal (T2).
+    // T4: `?cb_profile=1` enables the built-in per-tick cost profiler.
+    const profilerEnabled = new URLSearchParams(window.location.search).has('cb_profile');
     const engine = new SignalEngine({
       adapters: loadBundledAdaptersData(),
       locationHref: () => window.location.href,
@@ -80,6 +139,14 @@ export default defineContentScript({
           callback();
         }
       },
+      ...(profilerEnabled
+        ? {
+            profileEnabled: true,
+            profileSink: (entry: { event: string; totalMs: number; overBudget: boolean }) => {
+              console.info('[ContextBraid:Profile]', entry);
+            },
+          }
+        : {}),
     });
 
     const env = (): SignalEnvironment => ({
@@ -88,24 +155,16 @@ export default defineContentScript({
       networkEvents: [],
     });
 
-    const checkAndAutoDownloadZips = (targets: Array<{ url: string; key: string; kind: string; element?: HTMLElement }>) => {
-      if (!baselineCaptured) {
-        for (const target of targets) {
-          downloadedKeys.add(target.key);
-        }
-        baselineCaptured = true;
-        persistKeys();
-        emitAutoDownloadLog("baseline_captured", {
-          ignoredCount: targets.length,
-          keys: targets.map((t) => t.key),
-        });
-        return;
-      }
-
+    /**
+     * M39 A1/A2: the decision-driven download path. `decision.newKeys` holds
+     * exactly the ZIP keys never seen for this conversation — historical
+     * conversations produce an empty list (zero downloads), a live turn's
+     * ZIP lands here once and only once.
+     */
+    const downloadTargets = (
+      targets: Array<{ url: string; key: string; kind: string; element?: HTMLElement }>,
+    ) => {
       for (const target of targets) {
-        if (downloadedKeys.has(target.key)) continue;
-        downloadedKeys.add(target.key);
-        persistKeys();
         emitAutoDownloadLog("target_detected", {
           key: target.key,
           targetUrl: target.url || "(dom-button)",
@@ -139,7 +198,45 @@ export default defineContentScript({
       // Ignore les squelettes transitoires de chargement initial (< 2.5s après montage)
       if (signal.status === 'working' && Date.now() - bootedAt < 2500) return;
 
-      checkAndAutoDownloadZips(signal.artifacts.targets);
+      const convKey = buildConversationKey(
+        engine.activeAdapterId,
+        signal.conversation.id,
+        window.location.pathname,
+      );
+      if (!legacyMigrated) {
+        legacyMigrated = true;
+        baselines.migrateLegacyKeys(
+          convKey,
+          () => legacyEntries,
+          (key) => window.sessionStorage.removeItem(key),
+        );
+      }
+      if (convKey !== lastConversationKey) void baselines.hydrate(convKey);
+
+      // T2: an in-session transition to a new id while the agent streams is
+      // a conversation created during this session — no historical baseline.
+      const born =
+        lastConversationKey !== null &&
+        convKey !== lastConversationKey &&
+        signal.status === 'working';
+      const decision = baselines.decide(
+        convKey,
+        signal.artifacts.targets.map((target) => target.key),
+        { born },
+      );
+      lastConversationKey = convKey;
+
+      if (decision.firstSight) {
+        emitAutoDownloadLog(decision.baselineCaptured ? 'baseline_captured' : 'conversation_born', {
+          conversation: convKey,
+          ignoredCount: decision.baselineCaptured
+            ? signal.artifacts.targets.length
+            : decision.newKeys.length,
+        });
+      }
+      downloadTargets(
+        signal.artifacts.targets.filter((target) => decision.newKeys.includes(target.key)),
+      );
 
       try {
         browser.runtime.sendMessage({
@@ -178,6 +275,7 @@ export default defineContentScript({
 
     const teardown = () => {
       engine.stop();
+      routeWatcher.uninstall();
       clearInterval(keepaliveId);
       clearTimeout(bootTimerId);
       document.removeEventListener('visibilitychange', onVisibilityChange);
@@ -196,7 +294,9 @@ export default defineContentScript({
     browser.runtime.onMessage.addListener(onRuntimeMessage);
 
     // T3: the runtime activates only for matched URLs and arms its scoped
-    // observers itself; the navigation poll unloads it on SPA navigation away.
+    // observers itself; the M39 route watcher unloads/reloads it on SPA
+    // navigation (T1) so every conversation gets a fresh identity.
     engine.start(document, env());
+    routeWatcher.install(window);
   },
 });
