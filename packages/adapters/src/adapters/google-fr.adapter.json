@@ -1,0 +1,50 @@
+{
+  "format": "context-braid/adapter",
+  "formatVersion": 1,
+  "id": "google-fr",
+  "name": "Google AI Mode (France)",
+  "urls": [
+    { "match": "https://www.google.fr/search*" },
+    { "match": "https://www.google.fr/async/*" }
+  ],
+  "capabilities": ["dom-state", "zip-download", "network-signals"],
+  "signals": [
+    {
+      "id": "ai-mode-stream",
+      "priority": 600,
+      "status": "working",
+      "when": { "network": { "urlContains": "/async/folif" } }
+    },
+    {
+      "id": "ai-mode-follow-up",
+      "priority": 600,
+      "status": "working",
+      "when": { "network": { "urlContains": "/async/folic" } }
+    }
+  ],
+  "conversation": {
+    "title": { "from": "title" }
+  },
+  "artifacts": {
+    "downloadSelectors": ["a[download$='.zip']", "a[href*='.zip']"],
+    "urlRules": [{ "hostSuffix": "google.fr", "pathPattern": "\\.zip$" }],
+    "allowedDownloadHosts": ["google.fr"]
+  },
+  "health": {
+    "checks": [
+      {
+        "id": "search-form",
+        "selector": "form[action*='/search']",
+        "expect": "present",
+        "description": "Google search form anchor still renders on AI Mode pages"
+      }
+    ]
+  },
+  "permissions": {
+    "hostPermissions": ["https://www.google.fr/search*", "https://www.google.fr/async/*"]
+  },
+  "i18n": {
+    "displayName": "Google AI Mode",
+    "displayNameNote": "French locale variant of the google adapter; display name is the same brand"
+  }
+}
