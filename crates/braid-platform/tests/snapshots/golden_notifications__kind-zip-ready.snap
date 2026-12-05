@@ -1,0 +1,10 @@
+---
+source: crates/braid-platform/tests/golden_notifications.rs
+expression: "&triple_json(AlertKind::ZipReady, \"Refactor the CLI roster\")"
+---
+{
+  "kind": "ZipReady",
+  "title": "context-braid",
+  "subtitle": "Gemini · Chromium • ZIP archive ready",
+  "body": "Refactor the CLI roster"
+}
