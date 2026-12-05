@@ -64,6 +64,14 @@ export const windowBoundsSchema = z.object({
   height: z.number(),
 });
 
+export const adapterHealthStateSchema = z.enum(["ok", "degraded", "blind"]);
+
+export const adapterHealthSchema = z.object({
+  state: adapterHealthStateSchema,
+  adapter_id: z.string(),
+  failed_checks: z.array(z.string()),
+});
+
 export const tabContextPayloadSchema = z.object({
   browser: z.string(),
   window_id: z.number().int(),
@@ -77,6 +85,7 @@ export const tabContextPayloadSchema = z.object({
   is_focused: z.boolean(),
   window_bounds: windowBoundsSchema.nullable(),
   updated_at_ms: z.number().int().min(0),
+  adapter_health: adapterHealthSchema.nullable().optional(),
 });
 
 export const tabSyncParamsSchema = z.object({
