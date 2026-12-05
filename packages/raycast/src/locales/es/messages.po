@@ -458,3 +458,28 @@ msgstr "Registros de ContextBraid abiertos"
 #: src/show-logs.ts:22
 msgid "pX9nQs"
 msgstr "No se pudieron abrir los registros"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37BlindBadge"
+msgstr "No se puede leer la página"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37DegradedTooltip"
+msgstr "Adaptador degradado"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportSection"
+msgstr "Estado del adaptador"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37ReportAction"
+msgstr "Copiar informe de adaptador roto"
+
+#. js-lingui-explicit-id
+#: src/index.tsx (M37)
+msgid "m37CopiedToast"
+msgstr "Informe copiado — revise antes de enviar"
