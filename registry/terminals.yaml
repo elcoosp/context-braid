@@ -1,0 +1,70 @@
+schema: context-braid/platform-registry
+schemaVersion: 1
+
+# M35 T1: terminal identities — the macOS terminal emulators and the
+# terminal-based editors the roadmap tracks (M57 terminal focus integration,
+# M64 terminal editors: Neovim, Helix, Vim, Emacs). The registry compiles
+# this into the Rust and TS tables; the detectors that consume it land with
+# M57/M64.
+
+terminals:
+
+  - id: terminal-app
+    displayName: Terminal.app
+    kind: emulator
+    bundleId: com.apple.Terminal
+
+  - id: iterm2
+    displayName: iTerm2
+    kind: emulator
+    bundleId: com.googlecode.iterm2
+
+  - id: warp
+    displayName: Warp
+    kind: emulator
+    bundleId: dev.warp.Warp-Stable
+
+  - id: ghostty
+    displayName: Ghostty
+    kind: emulator
+    bundleId: com.mitchellh.ghostty
+
+  - id: kitty
+    displayName: Kitty
+    kind: emulator
+    bundleId: net.kovidgoyal.kitty
+
+  - id: alacritty
+    displayName: Alacritty
+    kind: emulator
+    bundleId: org.alacritty
+
+  - id: wezterm
+    displayName: WezTerm
+    kind: emulator
+    bundleId: com.github.wez.wezterm
+
+  - id: neovim
+    displayName: Neovim
+    kind: editor
+    exeNames:
+      - nvim
+
+  - id: helix
+    displayName: Helix
+    kind: editor
+    exeNames:
+      - hx
+
+  - id: vim
+    displayName: Vim
+    kind: editor
+    exeNames:
+      - vim
+      - vi
+
+  - id: emacs
+    displayName: Emacs
+    kind: editor
+    exeNames:
+      - emacs
