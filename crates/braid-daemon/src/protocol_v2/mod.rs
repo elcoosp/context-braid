@@ -23,9 +23,9 @@ use crate::snapshot::dashboard_offlock;
 use anyhow::Result;
 use braid_proto::v2::{
     ClientRole, ConfigGetResult, DashboardPayload, DashboardSubscribeParams,
-    DashboardSubscribeResult, DashboardUnsubscribeParams, Envelope, EnvelopeKind, ProtocolError,
-    RepoOpenParams, RepoOpenTarget, RepoSetRootParams, SessionCapabilities, SessionOpenParams,
-    SessionPingResult, TabFocusParams,
+    DashboardSubscribeResult, DashboardUnsubscribeParams, Envelope, EnvelopeKind, RepoOpenParams,
+    RepoOpenTarget, RepoSetRootParams, SessionCapabilities, SessionOpenParams, SessionPingResult,
+    TabFocusParams,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -37,37 +37,51 @@ use tokio::sync::Mutex;
 /// [`SessionConfig`].
 pub const HEARTBEAT_MS: u64 = 15_000;
 
-/// Error codes from the M5 registry (`docs/protocol/v2.md` §9). Codes are
-/// never reused; new codes append within their class (REQ-046).
+/// Error codes from the M5 registry (`docs/protocol/v2.md` §9). M29 T1:
+/// the constants derive from the generated `braid_proto::error_codes`
+/// taxonomy (`schema/error_codes.yaml` is the single source of truth);
+/// codes are never reused, new codes append within their class (REQ-046).
 pub mod codes {
+    use braid_proto::error_codes::ErrorCode;
+
     /// Line exceeds the 1 MiB frame limit.
-    pub const FRAME_LIMIT: u16 = 1001;
+    pub const FRAME_LIMIT: u16 = ErrorCode::FrameLimitExceeded.code();
     /// Malformed JSON.
-    pub const MALFORMED_JSON: u16 = 1002;
+    pub const MALFORMED_JSON: u16 = ErrorCode::MalformedJson.code();
+    /// Native-messaging frame limit exceeded.
+    pub const NATIVE_FRAME_LIMIT: u16 = ErrorCode::NativeMessagingFrameLimitExceeded.code();
     /// Unknown envelope kind.
-    pub const UNKNOWN_KIND: u16 = 1004;
+    pub const UNKNOWN_KIND: u16 = ErrorCode::UnknownEnvelopeKind.code();
     /// Peer credential mismatch (M9 T2: foreign or unverifiable uid).
-    pub const PEER_CREDENTIAL: u16 = 2001;
+    pub const PEER_CREDENTIAL: u16 = ErrorCode::PeerCredentialMismatch.code();
     /// Handshake missing (`session.open` not first).
-    pub const HANDSHAKE_MISSING: u16 = 2002;
+    pub const HANDSHAKE_MISSING: u16 = ErrorCode::HandshakeMissing.code();
     /// Method not allowed for the session role.
-    pub const ROLE_FORBIDDEN: u16 = 2003;
+    pub const ROLE_FORBIDDEN: u16 = ErrorCode::RoleForbidden.code();
     /// Protocol version unsupported.
-    pub const VERSION_UNSUPPORTED: u16 = 2004;
+    pub const VERSION_UNSUPPORTED: u16 = ErrorCode::VersionUnsupported.code();
+    /// Invalid or undiscovered repo path.
+    pub const REPO_PATH_INVALID: u16 = ErrorCode::InvalidRepoPath.code();
     /// Unknown method or empty required field.
-    pub const UNKNOWN_METHOD: u16 = 3002;
+    pub const UNKNOWN_METHOD: u16 = ErrorCode::UnknownMethod.code();
+    /// Invalid config value.
+    pub const CONFIG_INVALID: u16 = ErrorCode::InvalidConfigValue.code();
     /// Params schema violation.
-    pub const PARAMS_INVALID: u16 = 3004;
+    pub const PARAMS_INVALID: u16 = ErrorCode::ParamsInvalid.code();
     /// Envelope field type mismatch.
-    pub const FIELD_MISMATCH: u16 = 3005;
+    pub const FIELD_MISMATCH: u16 = ErrorCode::FieldMismatch.code();
     /// Handler failed (generic, M0 behavior).
-    pub const HANDLER_FAILED: u16 = 4000;
+    pub const HANDLER_FAILED: u16 = ErrorCode::HandlerFailed.code();
+    /// Dashboard build failed.
+    pub const DASHBOARD_BUILD: u16 = ErrorCode::DashboardBuildFailed.code();
+    /// Singleton/state conflict.
+    pub const STATE_CONFLICT: u16 = ErrorCode::StateConflict.code();
     /// Subscription unknown / not found.
-    pub const SUBSCRIPTION_UNKNOWN: u16 = 4003;
+    pub const SUBSCRIPTION_UNKNOWN: u16 = ErrorCode::SubscriptionUnknown.code();
     /// M18 T2: the daemon is in crash-loop safe mode (no sensors, minimal
     /// IPC) — only protocol-level, status-read and diagnostic methods are
     /// served.
-    pub const SAFE_MODE: u16 = 4004;
+    pub const SAFE_MODE: u16 = ErrorCode::SafeMode.code();
 }
 
 /// Typed routing error: a coded `ProtocolError` so the mapper can build the
@@ -89,9 +103,14 @@ impl V2Error {
 
 impl From<anyhow::Error> for V2Error {
     fn from(err: anyhow::Error) -> Self {
-        // Existing M0 handlers encode their registry code as an `Ennnn:`
-        // message prefix; map it, defaulting to the generic `4000` handler
-        // failure (M0 behavior — the connection never closes on an error).
+        // M29 T3: typed `CodedError`s carry their registry code directly
+        // (REQ-046: no unknown codes); existing M0 handlers encode their
+        // registry code as an `Ennnn:` message prefix; anything else maps
+        // to the generic `4000` handler failure (M0 behavior — the
+        // connection never closes on an error).
+        if let Some(coded) = err.downcast_ref::<braid_proto::error_codes::CodedError>() {
+            return V2Error::new(coded.code.code(), coded.message.clone());
+        }
         code_from_anyhow(&err).map_or_else(
             || V2Error::new(codes::HANDLER_FAILED, format!("{err:#}")),
             |(code, message)| V2Error { code, message },
@@ -206,8 +225,9 @@ pub fn response_envelope(v: u16, id: &str, result: Value) -> Envelope {
     }
 }
 
-/// Builds a failed response envelope: `error{code,message}` and no `result`
-/// override (REQ-007), correlation preserved (REQ-002).
+/// Builds a failed response envelope: `error{code,message}` plus the M29
+/// registry title/remedy/doc for the code (REQ-007), correlation preserved
+/// (REQ-002).
 #[must_use]
 pub fn error_envelope(v: u16, id: &str, code: u16, message: &str) -> Envelope {
     Envelope {
@@ -218,11 +238,9 @@ pub fn error_envelope(v: u16, id: &str, code: u16, message: &str) -> Envelope {
         event: None,
         params: None,
         result: None,
-        error: Some(ProtocolError {
-            code,
-            message: message.to_string(),
-            data: None,
-        }),
+        error: Some(braid_proto::error_codes::protocol_error_from_code(
+            code, message,
+        )),
         data: None,
         ts: None,
     }
