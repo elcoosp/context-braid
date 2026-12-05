@@ -21,5 +21,28 @@ braid-daemon = { path = "../crates/braid-daemon" }
 braid-store = { path = "../crates/braid-store" }
 tokio.workspace = true
 
-[lints]
-workspace = true
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+renamed_and_removed_lints = "allow"
+
+[lints.clippy]
+# xtask cannot use `lints.workspace = true` here because it needs one scoped
+# override: the codegen emitters (`rust_module`, `ts_module`, `swift_module`)
+# are deliberately long — each renders one artifact end-to-end, and their
+# output is pinned byte-for-byte by the `codegen --check` CI drift gate
+# (M6 A1), so any refactor of the emitters is verifiable. Splitting them
+# further would scatter the template across helpers without improving
+# review; the string-building lints likewise — the emitted bytes are pinned.
+all = { level = "deny", priority = -1 }
+pedantic = { level = "deny", priority = -1 }
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+dbg_macro = "deny"
+todo = "deny"
+unimplemented = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+too_many_lines = "allow"
+format_push_string = "allow"
+format_collect = "allow"
