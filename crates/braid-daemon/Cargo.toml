@@ -75,3 +75,7 @@ harness = false
 [[bench]]
 name = "chaos_soak_criterion"
 harness = false
+
+[[bench]]
+name = "agents_bench"
+harness = false
