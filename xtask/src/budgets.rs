@@ -17,8 +17,9 @@ use std::path::{Path, PathBuf};
 #[derive(Debug, Clone, Deserialize)]
 pub struct Budget {
     /// The ROADMAP §6 / recorded target this metric must not exceed (times
-    /// the gate tolerance).
-    pub budget: f64,
+    /// the gate tolerance). Serialized as `budget` in `perf/budgets.toml`.
+    #[serde(rename = "budget")]
+    pub limit: f64,
     /// ±10 % tolerance on a pinned runner class (M27 T3); any value is
     /// accepted so later rows can tighten it per metric.
     #[serde(default = "default_tolerance")]
@@ -103,12 +104,12 @@ pub fn check_row(budget: &Budget, measured: Option<f64>) -> Verdict {
     let Some(measured) = measured else {
         return Verdict::Missing;
     };
-    let limit = budget.budget * (1.0 + budget.tolerance);
+    let limit = budget.limit * (1.0 + budget.tolerance);
     if measured <= limit && measured >= 0.0 {
         Verdict::Pass
     } else {
         Verdict::Exceeded {
-            budget: budget.budget,
+            budget: budget.limit,
             measured,
         }
     }
@@ -150,6 +151,66 @@ pub fn run_gate(budgets: &Budgets, metrics: &Metrics) -> Result<Vec<(String, Ver
         bail!("budget gate failed (M27 A1):\n  {}", failures.join("\n  "));
     }
     Ok(verdicts)
+}
+
+/// CLI entry: `cargo run -p xtask -- budgets --check [--metrics <path>]`.
+/// The metrics file comes from `loadtest` (default `perf/last-loadtest.json`
+/// at the repo root).
+///
+/// # Errors
+///
+/// Fails (exit 1) when any enforced budget is exceeded or unmeasured —
+/// the M27 A1 CI gate.
+pub fn run_budgets_cli(args: &[String]) -> Result<()> {
+    let mut check = false;
+    let mut metrics_path = PathBuf::from("perf/last-loadtest.json");
+    let mut rest = args.iter();
+    while let Some(arg) = rest.next() {
+        match arg.as_str() {
+            "--check" => check = true,
+            "--metrics" => {
+                metrics_path = PathBuf::from(rest.next().context("--metrics needs a path")?);
+            }
+            other => bail!("unknown budgets flag `{other}` (supported: --check, --metrics)"),
+        }
+    }
+    if !check {
+        println!("budgets: nothing to do (pass --check; accepted flags: --metrics)");
+        return Ok(());
+    }
+    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .context("xtask manifest has no parent")?
+        .to_path_buf();
+    let metrics_file = if metrics_path.is_absolute() {
+        metrics_path
+    } else {
+        repo_root.join(&metrics_path)
+    };
+    let budgets = load_budgets(&repo_root)?;
+    let metrics = load_metrics(&metrics_file)?;
+    let verdicts = run_gate(&budgets, &metrics)?;
+    for (name, verdict) in &verdicts {
+        let budget = &budgets.budgets[name];
+        match verdict {
+            Verdict::Pass => println!(
+                "ok    {name}: within {:.3} (+{:.0}%){}",
+                budget.limit,
+                budget.tolerance * 100.0,
+                budget
+                    .baseline
+                    .as_deref()
+                    .map_or_else(String::new, |b| format!(" (baseline: {b})"))
+            ),
+            Verdict::NotEnforced => println!("rec   {name}: recorded, not enforced yet"),
+            Verdict::Missing => println!("MISS  {name}: no measurement"),
+            Verdict::Exceeded { budget, measured } => {
+                println!("FAIL  {name}: {measured} > {budget}");
+            }
+        }
+    }
+    println!("budgets check ok: every enforced budget holds within tolerance (M27 A1)");
+    Ok(())
 }
 
 #[cfg(test)]
@@ -208,7 +269,7 @@ mod tests {
             "[budgets.dashboard_get_p99_ms]\nbudget = 1.0\n[budgets.content_script_ms_per_mutation]\nbudget = 1.0\nenforce = false\n",
         )?;
         let empty = Metrics {
-            metrics: Default::default(),
+            metrics: std::collections::BTreeMap::new(),
             runner: None,
         };
         let verdicts = verdicts(&parsed, &empty);
@@ -226,60 +287,4 @@ mod tests {
         );
         Ok(())
     }
-}
-
-/// CLI entry: `cargo run -p xtask -- budgets --check [--metrics <path>]`.
-/// The metrics file comes from `loadtest` (default `perf/last-loadtest.json`
-/// at the repo root).
-///
-/// # Errors
-///
-/// Fails (exit 1) when any enforced budget is exceeded or unmeasured —
-/// the M27 A1 CI gate.
-pub fn run_budgets_cli(args: &[String]) -> Result<()> {
-    let mut check = false;
-    let mut metrics_path = PathBuf::from("perf/last-loadtest.json");
-    let mut rest = args.iter();
-    while let Some(arg) = rest.next() {
-        match arg.as_str() {
-            "--check" => check = true,
-            "--metrics" => {
-                metrics_path = PathBuf::from(rest.next().context("--metrics needs a path")?);
-            }
-            other => bail!("unknown budgets flag `{other}` (supported: --check, --metrics)"),
-        }
-    }
-    if !check {
-        println!("budgets: nothing to do (pass --check; accepted flags: --metrics)");
-        return Ok(());
-    }
-    let repo_root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .parent()
-        .context("xtask manifest has no parent")?
-        .to_path_buf();
-    let metrics_file = if metrics_path.is_absolute() {
-        metrics_path
-    } else {
-        repo_root.join(&metrics_path)
-    };
-    let budgets = load_budgets(&repo_root)?;
-    let metrics = load_metrics(&metrics_file)?;
-    let verdicts = run_gate(&budgets, &metrics)?;
-    for (name, verdict) in &verdicts {
-        let budget = &budgets.budgets[name];
-        match verdict {
-            Verdict::Pass => println!(
-                "ok    {name}: within {:.3} (+{}%)",
-                budget.budget,
-                (budget.tolerance * 100.0) as i64
-            ),
-            Verdict::NotEnforced => println!("rec   {name}: recorded, not enforced yet"),
-            Verdict::Missing => println!("MISS  {name}: no measurement"),
-            Verdict::Exceeded { budget, measured } => {
-                println!("FAIL  {name}: {measured} > {budget}")
-            }
-        }
-    }
-    println!("budgets check ok: every enforced budget holds within tolerance (M27 A1)");
-    Ok(())
 }
