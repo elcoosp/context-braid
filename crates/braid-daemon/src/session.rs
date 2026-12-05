@@ -256,7 +256,7 @@ impl TabSessionCache {
     }
     /// Evicts one tab (tab expiry or `tab.closed`).
     pub fn evict(&mut self, key: &TabKey) {
-        let _ = self.inner.remove(key);
+        let _ = self.inner.remove(key); // unconditional eviction; nothing to handle.
     }
 
     /// Drops every entry of one browser (restart boundary, M13 A3).
@@ -274,7 +274,7 @@ impl TabSessionCache {
             .map(|(key, _)| key.clone())
             .collect();
         for key in &expired {
-            let _ = self.inner.remove(key);
+            let _ = self.inner.remove(key); // unconditional eviction; nothing to handle.
         }
         expired
     }
@@ -405,7 +405,7 @@ impl BindingCache {
 
     /// Drops one tab's binding (`tab.closed`).
     pub fn evict(&mut self, key: &TabKey) {
-        let _ = self.inner.remove(key);
+        let _ = self.inner.remove(key); // unconditional eviction; nothing to handle.
     }
 
     /// Drops every binding of one browser (restart boundary, M13 A3).
