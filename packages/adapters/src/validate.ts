@@ -1,0 +1,605 @@
+/**
+ * The `adapter.json` v1 structural validator (`docs/milestones/M33.md` T3):
+ * enforces the ten required top-level fields, the field whitelists (any
+ * unknown field is an error — adapters are data, INV-11), id/URL/host syntax
+ * and the expression-language caps. Semantic quality rules live in
+ * `./lint`; this module decides whether the file *is* a v1 manifest at all.
+ */
+import {
+  MAX_CONDITION_NODES,
+  countConditionNodes,
+  validateCondition,
+} from './expression.ts';
+import type { AdapterManifest, ValidationIssue } from './types.ts';
+
+const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const HOST_PATTERN = /^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$/;
+const TOP_LEVEL_FIELDS = [
+  'format',
+  'formatVersion',
+  'id',
+  'name',
+  'urls',
+  'capabilities',
+  'signals',
+  'conversation',
+  'artifacts',
+  'health',
+  'permissions',
+  'hooks',
+  'i18n',
+] as const;
+const REQUIRED_FIELDS = [
+  'format',
+  'formatVersion',
+  'id',
+  'name',
+  'urls',
+  'capabilities',
+  'signals',
+  'artifacts',
+  'health',
+  'i18n',
+] as const;
+const CAPABILITIES = [
+  'dom-state',
+  'zip-download',
+  'network-signals',
+  'conversation-id',
+  'streaming',
+] as const;
+const STATUSES = ['idle', 'working', 'needs_attention', 'completed'] as const;
+
+function issue(path: string, code: string, message: string): ValidationIssue {
+  return { path, code, message };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function checkRegexAt(path: string, pattern: unknown): ValidationIssue[] {
+  if (typeof pattern !== 'string') {
+    return [issue(path, 'invalid-type', 'expected a string pattern')];
+  }
+  try {
+    new RegExp(pattern);
+  } catch {
+    return [issue(path, 'invalid-regex', `not a valid regular expression: ${pattern}`)];
+  }
+  return [];
+}
+
+/** Validates a Chrome match pattern: https scheme, sane host, path present. */
+function checkMatchPattern(path: string, match: unknown): ValidationIssue[] {
+  if (typeof match !== 'string' || match.length === 0 || match.length > 200) {
+    return [issue(path, 'match-pattern-invalid', 'match must be a 1..200 char string')];
+  }
+  const parsed = /^https:\/\/([^/]+)(\/.*)$/.exec(match);
+  if (!parsed) {
+    return [
+      issue(
+        path,
+        'match-pattern-invalid',
+        'match must be an https:// Chrome match pattern with a path',
+      ),
+    ];
+  }
+  const host = parsed[1];
+  const pathPart = parsed[2];
+  if (host.includes(':') || host.includes('/') || host.trim() !== host) {
+    return [issue(path, 'match-pattern-invalid', `invalid host in match pattern: ${host}`)];
+  }
+  // Chrome allows `*` only as a whole leftmost host label: `*.z.ai`.
+  if (host.includes('*') && !host.startsWith('*.')) {
+    return [issue(path, 'match-pattern-invalid', `wildcard must be the leftmost label: ${host}`)];
+  }
+  if (!pathPart.startsWith('/')) {
+    return [issue(path, 'match-pattern-invalid', 'match pattern path must start with /')];
+  }
+  return [];
+}
+
+/**
+ * Validates `value` as an adapter.json v1 manifest. Returns every issue;
+ * an empty array means the manifest is structurally valid v1.
+ */
+export function validateAdapter(value: unknown): ValidationIssue[] {
+  const issues: ValidationIssue[] = [];
+  if (!isRecord(value)) {
+    return [issue('$', 'invalid-manifest', 'adapter manifest must be a JSON object')];
+  }
+  const manifest = value as Record<string, unknown>;
+
+  for (const key of Object.keys(manifest)) {
+    if (!(TOP_LEVEL_FIELDS as readonly string[]).includes(key)) {
+      issues.push(issue(key, 'unknown-field', `unknown top-level field: ${key}`));
+    }
+  }
+  for (const field of REQUIRED_FIELDS) {
+    if (manifest[field] === undefined) {
+      issues.push(issue(field, `missing-${field}`, `missing required field: ${field}`));
+    }
+  }
+
+  if (manifest['format'] !== 'context-braid/adapter') {
+    issues.push(issue('format', 'invalid-format', "format must be 'context-braid/adapter'"));
+  }
+  if (manifest['formatVersion'] !== 1) {
+    issues.push(issue('formatVersion', 'invalid-format-version', 'formatVersion must be 1'));
+  }
+
+  const id = manifest['id'];
+  if (id !== undefined && (typeof id !== 'string' || !ID_PATTERN.test(id) || id.length > 32)) {
+    issues.push(issue('id', 'invalid-id', 'id must be kebab-case [a-z0-9-], at most 32 chars'));
+  }
+
+  const name = manifest['name'];
+  if (name !== undefined && (typeof name !== 'string' || name.trim().length === 0 || name.length > 120)) {
+    issues.push(issue('name', 'invalid-name', 'name must be a non-empty string of at most 120 chars'));
+  }
+
+  // urls[]
+  const urls = manifest['urls'];
+  if (urls !== undefined) {
+    if (!Array.isArray(urls) || urls.length === 0 || urls.length > 16) {
+      issues.push(issue('urls', 'empty-urls', 'urls must be a non-empty array of at most 16 rules'));
+    } else {
+      const seen = new Set<string>();
+      for (const [index, rule] of urls.entries()) {
+        const at = `urls[${index}]`;
+        if (!isRecord(rule)) {
+          issues.push(issue(at, 'invalid-type', 'url rule must be an object'));
+          continue;
+        }
+        for (const key of Object.keys(rule)) {
+          if (key !== 'match' && key !== 'pathRules') {
+            issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in url rule'));
+          }
+        }
+        issues.push(...checkMatchPattern(`${at}.match`, rule['match']));
+        if (typeof rule['match'] === 'string') {
+          seen.add(rule['match']);
+        }
+        const pathRules = rule['pathRules'];
+        if (pathRules !== undefined) {
+          if (!Array.isArray(pathRules)) {
+            issues.push(issue(`${at}.pathRules`, 'invalid-type', 'pathRules must be an array'));
+          } else {
+            for (const [pIndex, pattern] of pathRules.entries()) {
+              issues.push(...checkRegexAt(`${at}.pathRules[${pIndex}]`, pattern));
+            }
+          }
+        }
+      }
+      if (seen.size !== urls.length) {
+        issues.push(issue('urls', 'duplicate-match-pattern', 'urls contains duplicate match patterns'));
+      }
+    }
+  }
+
+  // capabilities
+  const capabilities = manifest['capabilities'];
+  if (capabilities !== undefined) {
+    if (!Array.isArray(capabilities) || capabilities.length === 0) {
+      issues.push(issue('capabilities', 'empty-capabilities', 'capabilities must be non-empty'));
+    } else {
+      for (const [index, capability] of capabilities.entries()) {
+        if (!(CAPABILITIES as readonly string[]).includes(capability as string)) {
+          issues.push(
+            issue(
+              `capabilities[${index}]`,
+              'unknown-capability',
+              `unknown capability: ${String(capability)}`,
+            ),
+          );
+        }
+      }
+    }
+  }
+
+  // signals
+  const signals = manifest['signals'];
+  if (signals !== undefined) {
+    if (!Array.isArray(signals) || signals.length === 0 || signals.length > 64) {
+      issues.push(issue('signals', 'invalid-signals', 'signals must be a non-empty array of at most 64'));
+    } else {
+      for (const [index, signal] of signals.entries()) {
+        const at = `signals[${index}]`;
+        if (!isRecord(signal)) {
+          issues.push(issue(at, 'invalid-type', 'signal must be an object'));
+          continue;
+        }
+        for (const key of Object.keys(signal)) {
+          if (key !== 'id' && key !== 'priority' && key !== 'status' && key !== 'when') {
+            issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in signal'));
+          }
+        }
+        const signalId = signal['id'];
+        if (typeof signalId !== 'string' || !ID_PATTERN.test(signalId) || signalId.length > 64) {
+          issues.push(issue(`${at}.id`, 'invalid-id', 'signal id must be kebab-case, at most 64 chars'));
+        }
+        const priority = signal['priority'];
+        if (typeof priority !== 'number' || !Number.isInteger(priority)) {
+          issues.push(issue(`${at}.priority`, 'invalid-priority', 'priority must be an integer'));
+        }
+        const status = signal['status'];
+        if (status !== undefined && !(STATUSES as readonly string[]).includes(status as string)) {
+          issues.push(issue(`${at}.status`, 'unknown-status', `unknown status: ${String(status)}`));
+        }
+        if (signal['when'] === undefined) {
+          issues.push(issue(`${at}.when`, 'missing-when', 'signal requires a when condition'));
+        } else {
+          issues.push(...validateCondition(signal['when'], `${at}.when`));
+          if (countConditionNodes(signal['when'] as never) > MAX_CONDITION_NODES) {
+            issues.push(
+              issue(
+                `${at}.when`,
+                'expression-too-large',
+                `condition exceeds ${MAX_CONDITION_NODES} nodes`,
+              ),
+            );
+          }
+        }
+      }
+    }
+  }
+
+  // conversation
+  const conversation = manifest['conversation'];
+  if (conversation !== undefined) {
+    if (!isRecord(conversation)) {
+      issues.push(issue('conversation', 'invalid-type', 'conversation must be an object'));
+    } else {
+      for (const key of Object.keys(conversation)) {
+        if (key !== 'id' && key !== 'title' && key !== 'promptSelectors') {
+          issues.push(
+            issue(`conversation.${key}`, 'unknown-field', 'unknown field in conversation'),
+          );
+        }
+      }
+      const conversationId = conversation['id'];
+      if (conversationId !== undefined) {
+        issues.push(...validateConversationId('conversation.id', conversationId));
+      }
+      const title = conversation['title'];
+      if (title !== undefined) {
+        issues.push(...validateConversationTitle('conversation.title', title));
+      }
+      const promptSelectors = conversation['promptSelectors'];
+      if (promptSelectors !== undefined) {
+        if (!Array.isArray(promptSelectors)) {
+          issues.push(
+            issue('conversation.promptSelectors', 'invalid-type', 'promptSelectors must be an array'),
+          );
+        } else {
+          for (const [index, selector] of promptSelectors.entries()) {
+            if (typeof selector !== 'string' || selector.length === 0 || selector.length > 300) {
+              issues.push(
+                issue(
+                  `conversation.promptSelectors[${index}]`,
+                  'invalid-selector',
+                  'selector must be a 1..300 char string',
+                ),
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // artifacts
+  const artifacts = manifest['artifacts'];
+  if (artifacts !== undefined) {
+    if (!isRecord(artifacts)) {
+      issues.push(issue('artifacts', 'invalid-type', 'artifacts must be an object'));
+    } else {
+      for (const key of Object.keys(artifacts)) {
+        if (
+          key !== 'downloadSelectors' &&
+          key !== 'urlRules' &&
+          key !== 'allowedDownloadHosts' &&
+          key !== 'pathDenyPrefixes'
+        ) {
+          issues.push(issue(`artifacts.${key}`, 'unknown-field', 'unknown field in artifacts'));
+        }
+      }
+      const hosts = artifacts['allowedDownloadHosts'];
+      if (!Array.isArray(hosts) || hosts.length === 0 || hosts.length > 16) {
+        issues.push(
+          issue(
+            'artifacts.allowedDownloadHosts',
+            'invalid-hosts',
+            'allowedDownloadHosts must be a non-empty array of at most 16 hostnames',
+          ),
+        );
+      } else {
+        for (const [index, host] of hosts.entries()) {
+          if (typeof host !== 'string' || !HOST_PATTERN.test(host) || host.length > 255) {
+            issues.push(
+              issue(
+                `artifacts.allowedDownloadHosts[${index}]`,
+                'invalid-host',
+                `not a hostname: ${String(host)}`,
+              ),
+            );
+          }
+        }
+      }
+      const downloadSelectors = artifacts['downloadSelectors'];
+      if (downloadSelectors !== undefined) {
+        if (!Array.isArray(downloadSelectors)) {
+          issues.push(
+            issue('artifacts.downloadSelectors', 'invalid-type', 'downloadSelectors must be an array'),
+          );
+        } else {
+          for (const [index, selector] of downloadSelectors.entries()) {
+            if (typeof selector !== 'string' || selector.length === 0 || selector.length > 300) {
+              issues.push(
+                issue(
+                  `artifacts.downloadSelectors[${index}]`,
+                  'invalid-selector',
+                  'selector must be a 1..300 char string',
+                ),
+              );
+            }
+          }
+        }
+      }
+      const urlRules = artifacts['urlRules'];
+      if (urlRules !== undefined) {
+        if (!Array.isArray(urlRules)) {
+          issues.push(issue('artifacts.urlRules', 'invalid-type', 'urlRules must be an array'));
+        } else {
+          for (const [index, rule] of urlRules.entries()) {
+            const at = `artifacts.urlRules[${index}]`;
+            if (!isRecord(rule)) {
+              issues.push(issue(at, 'invalid-type', 'url rule must be an object'));
+              continue;
+            }
+            for (const key of Object.keys(rule)) {
+              if (key !== 'hostSuffix' && key !== 'pathPattern') {
+                issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in url rule'));
+              }
+            }
+            const hostSuffix = rule['hostSuffix'];
+            if (
+              hostSuffix !== undefined &&
+              (typeof hostSuffix !== 'string' || !HOST_PATTERN.test(hostSuffix))
+            ) {
+              issues.push(issue(`${at}.hostSuffix`, 'invalid-host', `not a hostname suffix: ${String(hostSuffix)}`));
+            }
+            if (rule['pathPattern'] !== undefined) {
+              issues.push(...checkRegexAt(`${at}.pathPattern`, rule['pathPattern']));
+            }
+          }
+        }
+      }
+      const denyPrefixes = artifacts['pathDenyPrefixes'];
+      if (denyPrefixes !== undefined) {
+        if (!Array.isArray(denyPrefixes)) {
+          issues.push(
+            issue('artifacts.pathDenyPrefixes', 'invalid-type', 'pathDenyPrefixes must be an array'),
+          );
+        } else {
+          for (const [index, prefix] of denyPrefixes.entries()) {
+            if (typeof prefix !== 'string' || !prefix.startsWith('/') || prefix.length > 200) {
+              issues.push(
+                issue(
+                  `artifacts.pathDenyPrefixes[${index}]`,
+                  'invalid-prefix',
+                  'deny prefix must start with / and be at most 200 chars',
+                ),
+              );
+            }
+          }
+        }
+      }
+    }
+  }
+
+  // health
+  const health = manifest['health'];
+  if (health !== undefined) {
+    if (!isRecord(health)) {
+      issues.push(issue('health', 'invalid-type', 'health must be an object'));
+    } else {
+      for (const key of Object.keys(health)) {
+        if (key !== 'checks') {
+          issues.push(issue(`health.${key}`, 'unknown-field', 'unknown field in health'));
+        }
+      }
+      const checks = health['checks'];
+      if (!Array.isArray(checks) || checks.length > 32) {
+        issues.push(issue('health.checks', 'invalid-checks', 'health.checks must be an array of at most 32'));
+      } else {
+        for (const [index, check] of checks.entries()) {
+          const at = `health.checks[${index}]`;
+          if (!isRecord(check)) {
+            issues.push(issue(at, 'invalid-type', 'health check must be an object'));
+            continue;
+          }
+          for (const key of Object.keys(check)) {
+            if (key !== 'id' && key !== 'selector' && key !== 'expect' && key !== 'description') {
+              issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in health check'));
+            }
+          }
+          if (typeof check['id'] !== 'string' || !ID_PATTERN.test(check['id'] as string)) {
+            issues.push(issue(`${at}.id`, 'invalid-id', 'check id must be kebab-case'));
+          }
+          if (typeof check['selector'] !== 'string' || (check['selector'] as string).length === 0) {
+            issues.push(issue(`${at}.selector`, 'invalid-selector', 'selector must be a non-empty string'));
+          }
+          const expect = check['expect'];
+          if (expect !== undefined && expect !== 'present' && expect !== 'missing') {
+            issues.push(issue(`${at}.expect`, 'invalid-expect', `unknown expect: ${String(expect)}`));
+          }
+        }
+      }
+    }
+  }
+
+  // permissions
+  const permissions = manifest['permissions'];
+  if (permissions !== undefined) {
+    if (!isRecord(permissions)) {
+      issues.push(issue('permissions', 'invalid-type', 'permissions must be an object'));
+    } else {
+      for (const key of Object.keys(permissions)) {
+        if (key !== 'hostPermissions' && key !== 'privateApi') {
+          issues.push(issue(`permissions.${key}`, 'unknown-field', 'unknown field in permissions'));
+        }
+      }
+      const hostPermissions = permissions['hostPermissions'];
+      if (hostPermissions !== undefined) {
+        if (!Array.isArray(hostPermissions)) {
+          issues.push(
+            issue('permissions.hostPermissions', 'invalid-type', 'hostPermissions must be an array'),
+          );
+        } else {
+          for (const [index, pattern] of hostPermissions.entries()) {
+            issues.push(...checkMatchPattern(`permissions.hostPermissions[${index}]`, pattern));
+          }
+        }
+      }
+      const privateApi = permissions['privateApi'];
+      if (privateApi !== undefined) {
+        if (!isRecord(privateApi)) {
+          issues.push(issue('permissions.privateApi', 'invalid-type', 'privateApi must be an object'));
+        } else {
+          for (const key of Object.keys(privateApi)) {
+            if (key !== 'used' && key !== 'justification') {
+              issues.push(
+                issue(`permissions.privateApi.${key}`, 'unknown-field', 'unknown field in privateApi'),
+              );
+            }
+          }
+          if (typeof privateApi['used'] !== 'boolean') {
+            issues.push(issue('permissions.privateApi.used', 'invalid-type', 'used must be a boolean'));
+          }
+        }
+      }
+    }
+  }
+
+  // hooks
+  const hooks = manifest['hooks'];
+  if (hooks !== undefined) {
+    if (!Array.isArray(hooks)) {
+      issues.push(issue('hooks', 'invalid-type', 'hooks must be an array'));
+    } else {
+      for (const [index, hook] of hooks.entries()) {
+        const at = `hooks[${index}]`;
+        if (!isRecord(hook)) {
+          issues.push(issue(at, 'invalid-type', 'hook must be an object'));
+          continue;
+        }
+        for (const key of Object.keys(hook)) {
+          if (key !== 'module' && key !== 'sha256' && key !== 'reason') {
+            issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in hook'));
+          }
+        }
+        const moduleName = hook['module'];
+        if (typeof moduleName !== 'string' || !/^[a-z0-9][a-z0-9._-]{0,63}$/.test(moduleName)) {
+          issues.push(issue(`${at}.module`, 'invalid-hook-module', 'module must be a short package-like name'));
+        }
+        const sha256 = hook['sha256'];
+        if (typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(sha256)) {
+          issues.push(issue(`${at}.sha256`, 'invalid-hook-sha256', 'sha256 must be 64 lowercase hex chars'));
+        }
+        const reason = hook['reason'];
+        if (typeof reason !== 'string' || reason.trim().length === 0 || reason.length > 500) {
+          issues.push(issue(`${at}.reason`, 'empty-hook-reason', 'hook requires a non-empty reason (M33 T2)'));
+        }
+      }
+    }
+  }
+
+  // i18n
+  const i18n = manifest['i18n'];
+  if (i18n !== undefined) {
+    if (!isRecord(i18n)) {
+      issues.push(issue('i18n', 'invalid-type', 'i18n must be an object'));
+    } else {
+      for (const key of Object.keys(i18n)) {
+        if (key !== 'displayName' && key !== 'displayNameNote') {
+          issues.push(issue(`i18n.${key}`, 'unknown-field', 'unknown field in i18n'));
+        }
+      }
+      const displayName = i18n['displayName'];
+      if (
+        displayName !== undefined &&
+        (typeof displayName !== 'string' || displayName.trim().length === 0 || displayName.length > 80)
+      ) {
+        issues.push(issue('i18n.displayName', 'invalid-name', 'displayName must be a 1..80 char string'));
+      }
+    }
+  }
+
+  return issues;
+}
+
+function validateConversationId(at: string, value: unknown): ValidationIssue[] {  if (!isRecord(value)) {
+    return [issue(at, 'invalid-type', 'conversation.id must be an object')];
+  }
+  const from = value['from'];
+  if (from === 'url-path') {
+    const issues: ValidationIssue[] = [];
+    for (const key of Object.keys(value)) {
+      if (key !== 'from' && key !== 'pattern' && key !== 'group') {
+        issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in url-path id'));
+      }
+    }
+    issues.push(...checkRegexAt(`${at}.pattern`, value['pattern']));
+    const group = value['group'];
+    if (
+      group !== undefined &&
+      (typeof group !== 'number' || !Number.isInteger(group) || group < 1)
+    ) {
+      issues.push(issue(`${at}.group`, 'invalid-group', 'group must be a positive integer'));
+    }
+    return issues;
+  }
+  if (from === 'dom') {
+    const issues: ValidationIssue[] = [];
+    for (const key of Object.keys(value)) {
+      if (key !== 'from' && key !== 'selector' && key !== 'attribute') {
+        issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in dom id'));
+      }
+    }
+    if (typeof value['selector'] !== 'string' || (value['selector'] as string).length === 0) {
+      issues.push(issue(`${at}.selector`, 'invalid-selector', 'selector must be a non-empty string'));
+    }
+    return issues;
+  }
+  return [issue(`${at}.from`, 'invalid-from', `unknown conversation id source: ${String(from)}`)];
+}
+
+function validateConversationTitle(at: string, value: unknown): ValidationIssue[] {
+  if (!isRecord(value)) {
+    return [issue(at, 'invalid-type', 'conversation.title must be an object')];
+  }
+  const from = value['from'];
+  if (from === 'title') {
+    for (const key of Object.keys(value)) {
+      if (key !== 'from') {
+        return [issue(`${at}.${key}`, 'unknown-field', 'unknown field in title extraction')];
+      }
+    }
+    return [];
+  }
+  if (from === 'dom') {
+    const issues: ValidationIssue[] = [];
+    for (const key of Object.keys(value)) {
+      if (key !== 'from' && key !== 'selector' && key !== 'attribute') {
+        issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in dom title'));
+      }
+    }
+    if (typeof value['selector'] !== 'string' || (value['selector'] as string).length === 0) {
+      issues.push(issue(`${at}.selector`, 'invalid-selector', 'selector must be a non-empty string'));
+    }
+    return issues;
+  }
+  return [issue(`${at}.from`, 'invalid-from', `unknown title source: ${String(from)}`)];
+}
