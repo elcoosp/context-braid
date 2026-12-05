@@ -1,0 +1,81 @@
+schema: context-braid/agent-signatures
+schemaVersion: 1
+
+# M53 T2 — agent signature database (`docs/milestones/M53.md`): the process
+# traces of the CLI agents the roadmap tracks (A1 names claude, codex, gemini
+# and aider; M56 adds goose and opencode).
+#
+# `exeNames` match the executable basename. `wrappedBy` + `argvContains`
+# recognize agents running under a node/python wrapper: the process is the
+# runtime, the agent script appears in argv (matched transiently at poll
+# time — argv is never persisted, M53 A2 privacy).
+
+signatures:
+  - id: claude-code
+    display: Claude Code
+    exeNames:
+      - claude
+      - claude-code
+    wrappedBy:
+      - node
+      - deno
+      - bun
+    argvContains:
+      - "@anthropic-ai/claude-code"
+      - claude-code/cli.js
+
+  - id: codex-cli
+    display: Codex CLI
+    exeNames:
+      - codex
+      - codex-cli
+    wrappedBy:
+      - node
+      - deno
+      - bun
+    argvContains:
+      - "@openai/codex"
+      - codex-cli
+
+  - id: gemini-cli
+    display: Gemini CLI
+    exeNames:
+      - gemini
+    wrappedBy:
+      - node
+      - deno
+      - bun
+    argvContains:
+      - "@google/gemini-cli"
+
+  - id: aider
+    display: aider
+    exeNames:
+      - aider
+    wrappedBy:
+      - python3
+      - python
+    argvContains:
+      - aider
+
+  - id: goose
+    display: goose
+    exeNames:
+      - goose
+    wrappedBy:
+      - node
+      - deno
+      - bun
+    argvContains:
+      - goose
+
+  - id: opencode
+    display: opencode
+    exeNames:
+      - opencode
+    wrappedBy:
+      - node
+      - deno
+      - bun
+    argvContains:
+      - opencode
