@@ -1,0 +1,31 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH install 1  "install " 
+.SH NAME
+install \- Install the binary, manifests and app bundle
+.SH SYNOPSIS
+\fBinstall\fR [\fB\-\-completions\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIEXT_ID\fR] 
+.SH DESCRIPTION
+Install the binary, manifests and app bundle
+.SH OPTIONS
+.TP
+\fB\-\-completions\fR \fI<SHELL>\fR
+Also install shell completions for this shell (M19 A3)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+bash: GNU Bash
+.IP \(bu 2
+zsh: Zsh
+.IP \(bu 2
+fish: Fish
+.RE
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+[\fIEXT_ID\fR]
+Extension IDs to pre\-approve in the native\-messaging manifests
