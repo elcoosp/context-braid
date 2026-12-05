@@ -77,10 +77,18 @@ fn mute_window_expires_on_the_scripted_clock() -> anyhow::Result<()> {
     let daemon = rt.block_on(async { Daemon::start(config, push_tx, platform.handles()).await })?;
     let registry = daemon.registry.clone();
 
+    // Observations are taken *inside* the scripted steps: the M11 snapshot
+    // store reflects the last published recomposition, so the armed state is
+    // read while the scripted clock is still inside the mute window. The
+    // bounded `wait_dashboard` poll is harness synchronization (recompose
+    // lag), not logic timing — the clock is set by the scenario, never by a
+    // real wait.
     let mute_states = std::cell::RefCell::new(Vec::<(u64, u64)>::new());
+    let armed_seen = std::cell::Cell::new(false);
+    let expired_seen = std::cell::Cell::new(false);
     Scenario::on(platform)
         .with(1_000, |fake| {
-            let _unused = &fake;
+            let _ = &fake;
             let until = handle
                 .block_on(registry.toggle_mute("solo-session".to_string(), 10_000))
                 .map_err(|err| anyhow::anyhow!("mute toggle failed: {err:#}"))
@@ -90,10 +98,30 @@ fn mute_window_expires_on_the_scripted_clock() -> anyhow::Result<()> {
         .with(2_000, |fake| {
             let _ = handle.block_on(registry.sync_tabs(vec![zip_tab("artifact-1", 2_000)]));
             let _ = fake;
+            // At t=2 s (inside the window) the dashboard shows the repo muted.
+            let armed = wait_dashboard(&registry, &handle, |projects| {
+                projects
+                    .iter()
+                    .any(|p| p.repo_name == "solo-session" && p.muted_until_ms > 2_000)
+            });
+            armed_seen.set(
+                armed.is_ok_and(|projects| projects.iter().any(|p| p.repo_name == "solo-session")),
+            );
         })
         .with(11_000, |fake| {
             let _ = handle.block_on(registry.sync_tabs(vec![zip_tab("artifact-2", 11_000)]));
             let _ = fake;
+            // At t=11 s (past the deadline) the mute has expired — the same
+            // logic that needed a real 10 s wait now runs synchronously.
+            let expired = wait_dashboard(&registry, &handle, |projects| {
+                projects
+                    .iter()
+                    .any(|p| p.repo_name == "solo-session" && p.muted_until_ms == 0)
+            });
+            expired_seen.set(
+                expired
+                    .is_ok_and(|projects| projects.iter().any(|p| p.repo_name == "solo-session")),
+            );
         })
         .run(|_fake, _at_ms| {});
 
@@ -103,25 +131,9 @@ fn mute_window_expires_on_the_scripted_clock() -> anyhow::Result<()> {
         "the mute window is armed relative to the scripted clock: {recorded:?}"
     );
     drop(recorded);
-    // At t=2 s (inside the window) the dashboard shows the repo muted.
-    let armed = wait_dashboard(&registry, &handle, |projects| {
-        projects
-            .iter()
-            .any(|p| p.repo_name == "solo-session" && p.muted_until_ms > 2_000)
-    })?;
+    assert!(armed_seen.get(), "armed mute is visible on the dashboard");
     assert!(
-        armed.iter().any(|p| p.repo_name == "solo-session"),
-        "armed mute is visible on the dashboard"
-    );
-    // At t=11 s (past the deadline) the mute has expired — the same logic
-    // that needed a real 10 s wait now runs synchronously.
-    let expired = wait_dashboard(&registry, &handle, |projects| {
-        projects
-            .iter()
-            .any(|p| p.repo_name == "solo-session" && p.muted_until_ms == 0)
-    })?;
-    assert!(
-        expired.iter().any(|p| p.repo_name == "solo-session"),
+        expired_seen.get(),
         "expired mute is pruned from the dashboard"
     );
     let _ = std::fs::remove_dir_all(&repo_root);
