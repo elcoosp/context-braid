@@ -38,6 +38,16 @@ fn workspace_rust_sources_stay_under_the_line_budget() {
 
     let mut oversized = Vec::new();
     for path in &files {
+        // Generated modules (`*.gen.rs`, emitted by `cargo run -p xtask --
+        // codegen`) are not first-party source: their shape belongs to the
+        // codegen, and hand-splitting them would be overwritten on the next
+        // regeneration. The budget guards hand-written code only.
+        if path
+            .file_name()
+            .is_some_and(|name| name.to_string_lossy().ends_with(".gen.rs"))
+        {
+            continue;
+        }
         let Ok(content) = fs::read_to_string(path) else {
             continue;
         };
