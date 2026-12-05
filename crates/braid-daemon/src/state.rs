@@ -466,6 +466,7 @@ pub fn assemble_dashboard(
                         is_focused: false,
                         window_bounds: None,
                         updated_at_ms: 0,
+                        adapter_health: None,
                     },
                 );
             }
