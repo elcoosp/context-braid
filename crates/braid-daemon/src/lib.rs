@@ -28,11 +28,13 @@ pub mod actors;
 pub mod codec;
 pub mod commands;
 pub mod config_watch;
+pub mod crash;
 pub mod dispatch;
 pub mod doctor;
 pub mod drop_inbox;
 pub mod logging;
 pub mod menubar;
+pub mod metrics;
 pub mod protocol_v2;
 pub mod scopes;
 pub mod server;
@@ -41,6 +43,17 @@ pub mod snapshot;
 pub mod state;
 pub mod subscription;
 pub mod sync;
+
+/// Renders a localized daemon-owned user-visible string (notifications,
+/// INV-07): the `CONTEXT_BRAID_LOCALE` override wins, else English.
+#[must_use]
+pub fn localized_text(key: &str) -> String {
+    let locale = std::env::var("CONTEXT_BRAID_LOCALE")
+        .ok()
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or_else(|| "en".to_string());
+    _rust_i18n_translate(&locale, key).to_string()
+}
 
 pub use actors::daemon::{ActorSet, Daemon, RegistryHandle};
 pub use actors::supervisor::ActorHealth;
