@@ -39,6 +39,24 @@ pub fn scan_repos(root: &Path, ignore: &[String]) -> Result<Vec<(String, PathBuf
     Ok(repos)
 }
 
+/// Resolves the nearest Git repository root containing `start` (M53 T2:
+/// "mapping cwd → repo (git root)"). Walks parent directories until one
+/// carries `.git` (a directory, or a file for linked worktrees/submodules,
+/// matching [`scan_repos`]'s H-060 rule); the *nearest* root wins so nested
+/// repos and worktrees resolve to themselves, and `None` means `start` sits
+/// outside any repository.
+#[must_use]
+pub fn git_root_containing(start: &Path) -> Option<PathBuf> {
+    let mut current = Some(start);
+    while let Some(dir) = current {
+        if dir.join(".git").exists() {
+            return Some(dir.to_path_buf());
+        }
+        current = dir.parent();
+    }
+    None
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
