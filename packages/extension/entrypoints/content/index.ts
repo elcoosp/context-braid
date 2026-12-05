@@ -150,6 +150,8 @@ export default defineContentScript({
           title: signal.title,
           status: signal.status,
           contextSnippet: signal.conversation.snippet,
+          // M37 T1: the honest adapter-health verdict rides to the daemon.
+          ...(signal.adapterHealth ? { adapterHealth: signal.adapterHealth } : {}),
           ...(signal.artifacts.zipDownloadUrl
             ? { zipDownloadUrl: signal.artifacts.zipDownloadUrl }
             : {}),
