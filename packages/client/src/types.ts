@@ -213,3 +213,43 @@ export interface ProjectWorkspace {
   has_alert: boolean;
   muted_until_ms?: number;
 }
+
+/** One exported metric sample (M17 T1/T2) — `braid_daemon::metrics`. */
+export interface MetricSample {
+  /** Metric name from the closed in-process catalogue (e.g. `ipc.latency_ms`). */
+  name: string;
+  /** Sample kind: `counter`, `gauge` or `histogram`. */
+  kind: string;
+  /** Counter/gauge value. */
+  value?: number | null;
+  /** Histogram observation count. */
+  count?: number | null;
+  /** Histogram sum in milliseconds. */
+  sum_ms?: number | null;
+  /** Approximate median (p50) in milliseconds. */
+  p50_ms?: number | null;
+  /** Approximate 95th percentile in milliseconds (the budget seam, M17 T3). */
+  p95_ms?: number | null;
+  /** Approximate 99th percentile in milliseconds. */
+  p99_ms?: number | null;
+  /** Largest observation in milliseconds. */
+  max_ms?: number | null;
+  /** Label values; keys are allowlisted, values bounded (M17 A3). */
+  labels?: Record<string, string>;
+}
+
+/** Result of `metrics.get` (M17) — `safe_mode` per M18 T2 (INV-15). */
+export interface MetricsGetResult {
+  /** One sample per (metric, label-set) currently registered. */
+  metrics: MetricSample[];
+  /** Whether the daemon is in crash-loop safe mode (INV-15). */
+  safe_mode: boolean;
+}
+
+/** Result of `config.get` (M14). */
+export interface ConfigGetResult {
+  auto_download_zip: boolean;
+  favorite_editor: string;
+  notify_when_focused: boolean;
+  min_working_ms: number;
+}
