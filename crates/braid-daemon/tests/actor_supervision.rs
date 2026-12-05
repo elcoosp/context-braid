@@ -310,6 +310,7 @@ async fn load_loop(
         is_focused: false,
         window_bounds: None,
         updated_at_ms: 1,
+        adapter_health: None,
     };
     for i in 0..(seconds * u64::from(per_second)) {
         let started = Instant::now();
