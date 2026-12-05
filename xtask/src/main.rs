@@ -32,6 +32,9 @@ use braid_proto::v2::{
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
 
+mod error_codes_gen;
+mod error_lint;
+
 fn fnv1a64(data: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
     for &byte in data {
@@ -250,20 +253,41 @@ fn ci_pin(rest: &[String]) -> Result<()> {
 
 fn codegen(check: bool) -> Result<()> {
     let root = repo_root();
-    let schema_path = root.join("schema/protocol.v2.json");
-    let version_path = root.join("packages/client/src/generated/schema-version.ts");
+    // M29 T1: the error registry is generated alongside the protocol schema
+    // so one command (and one CI drift check, M6 A1) covers every artifact.
+    let registry = error_codes_gen::Registry::load(&root)?;
+    let mut artifacts: Vec<(PathBuf, String)> = Vec::new();
 
     let body = schema_body()?;
-    let version_ts = version_ts(&body);
+    artifacts.push((root.join("schema/protocol.v2.json"), body.clone()));
+    artifacts.push((
+        root.join("packages/client/src/generated/schema-version.ts"),
+        version_ts(&body),
+    ));
+    artifacts.push((
+        root.join("crates/braid-proto/src/error_codes.gen.rs"),
+        error_codes_gen::rust_module(&registry),
+    ));
+    artifacts.push((
+        root.join("packages/client/src/generated/error-codes.ts"),
+        error_codes_gen::ts_module(&registry),
+    ));
+    artifacts.push((
+        root.join("schema/generated/ErrorCodes.swift"),
+        error_codes_gen::swift_module(&registry),
+    ));
+    for (locale, _, _) in error_codes_gen::LOCALES {
+        artifacts.push((
+            root.join(format!("crates/braid-proto/locales/{locale}.yml")),
+            error_codes_gen::locale_catalog(&registry, locale),
+        ));
+    }
 
     if check {
         let mut drifted = Vec::new();
-        for (path, expected) in [
-            (&schema_path, body.as_str()),
-            (&version_path, version_ts.as_str()),
-        ] {
+        for (path, expected) in &artifacts {
             match std::fs::read_to_string(path) {
-                Ok(actual) if actual == expected => {}
+                Ok(actual) if actual == *expected => {}
                 Ok(_) => drifted.push(path.display().to_string()),
                 Err(err) => {
                     bail!("missing generated file {}: {err}", path.display());
@@ -279,24 +303,19 @@ fn codegen(check: bool) -> Result<()> {
             }
             std::process::exit(1);
         }
-        println!("codegen check ok: schema and client version marker are current");
+        println!("codegen check ok: schema, error registry and client version marker are current");
         return Ok(());
     }
 
-    if let Some(parent) = schema_path.parent() {
-        std::fs::create_dir_all(parent)?;
+    for (path, body) in &artifacts {
+        if let Some(parent) = path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(path, body).with_context(|| format!("writing {}", path.display()))?;
     }
-    std::fs::write(&schema_path, &body)
-        .with_context(|| format!("writing {}", schema_path.display()))?;
-    if let Some(parent) = version_path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    std::fs::write(&version_path, &version_ts)
-        .with_context(|| format!("writing {}", version_path.display()))?;
     println!(
-        "generated {} and {}",
-        schema_path.display(),
-        version_path.display()
+        "generated {} artifacts (protocol schema, error-code registry, locale catalogs, TS + Swift constants)",
+        artifacts.len()
     );
     Ok(())
 }
@@ -305,6 +324,9 @@ fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
         Some("ci-pin") => ci_pin(&args[1..]),
+        // M29 T2/A2: the error-handling hygiene gate (bare `catch {}` in TS,
+        // uncommented `let _ =` in Rust).
+        Some("error-lint") => error_lint::run_error_lint(),
         // M19 T3: regenerate `docs/man/*.1` from the localized CLI definition.
         Some("man-pages") => man_pages(&args[1..]),
         _ => codegen(args.iter().any(|a| a == "--check")),
@@ -456,6 +478,7 @@ mod tests {
                 for v in &violations {
                     // String's `write!` is infallible; `let _ =` drops the
                     // `Result` without `unwrap` (workspace lints).
+                    // String writes are infallible (std::fmt::Write on String).
                     let _ = write!(
                         report,
                         "\n  {}:{}: {} ({})",
