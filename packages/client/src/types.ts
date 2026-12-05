@@ -168,6 +168,16 @@ export interface ConfigSetResult {
   changed: string[];
 }
 
+/** M37 T1 — the adapter health grammar (`ok | degraded | blind`). */
+export type AdapterHealthState = "ok" | "degraded" | "blind";
+
+/** Domain payload (braid_model::domain::AdapterHealth, M37 T1). */
+export interface AdapterHealth {
+  state: AdapterHealthState;
+  adapter_id: string;
+  failed_checks: string[];
+}
+
 /** Domain payload (braid_model::domain::TabContextPayload). */
 export interface TabContextPayload {
   browser: string;
@@ -182,6 +192,8 @@ export interface TabContextPayload {
   is_focused: boolean;
   window_bounds: WindowBounds | null;
   updated_at_ms: number;
+  /** M37 T1: runtime-computed adapter health; `null` for v0.2 clients. */
+  adapter_health?: AdapterHealth | null;
 }
 
 export type AgentStatus = "idle" | "working" | "needs_attention" | "completed";
