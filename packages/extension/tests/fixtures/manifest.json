@@ -1,0 +1,216 @@
+{
+  "versionDate": "2026-12-05",
+  "source": "mock-agent-sites (M26 T2), captured with scripts/fixtures-capture.mts (M26 T1)",
+  "platforms": {
+    "zai": {
+      "liveUrl": "https://chat.z.ai/",
+      "states": {
+        "idle": {
+          "file": "zai/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for zai"
+        },
+        "working": {
+          "file": "zai/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for zai"
+        },
+        "needs_attention": {
+          "file": "zai/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for zai"
+        },
+        "completed_button_zip": {
+          "file": "zai/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for zai"
+        },
+        "completed_direct_zip": {
+          "file": "zai/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/zai/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for zai"
+        }
+      }
+    },
+    "qwen": {
+      "liveUrl": "https://chat.qwen.ai/",
+      "states": {
+        "idle": {
+          "file": "qwen/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen"
+        },
+        "working": {
+          "file": "qwen/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen"
+        },
+        "needs_attention": {
+          "file": "qwen/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen"
+        },
+        "completed_button_zip": {
+          "file": "qwen/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen"
+        },
+        "completed_direct_zip": {
+          "file": "qwen/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/qwen/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for qwen"
+        }
+      }
+    },
+    "gemini": {
+      "liveUrl": "https://gemini.google.com/app",
+      "states": {
+        "idle": {
+          "file": "gemini/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for gemini"
+        },
+        "working": {
+          "file": "gemini/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for gemini"
+        },
+        "needs_attention": {
+          "file": "gemini/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for gemini"
+        },
+        "completed_button_zip": {
+          "file": "gemini/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for gemini"
+        },
+        "completed_direct_zip": {
+          "file": "gemini/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/gemini/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for gemini"
+        }
+      }
+    },
+    "google": {
+      "liveUrl": "https://www.google.com/search?q=ai+mode",
+      "states": {
+        "idle": {
+          "file": "google/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google"
+        },
+        "working": {
+          "file": "google/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google"
+        },
+        "needs_attention": {
+          "file": "google/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google"
+        },
+        "completed_button_zip": {
+          "file": "google/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google"
+        },
+        "completed_direct_zip": {
+          "file": "google/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/google/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for google"
+        }
+      }
+    },
+    "google-fr": {
+      "liveUrl": "https://www.google.fr/search?q=ai+mode",
+      "states": {
+        "idle": {
+          "file": "google-fr/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google-fr"
+        },
+        "working": {
+          "file": "google-fr/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google-fr"
+        },
+        "needs_attention": {
+          "file": "google-fr/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google-fr"
+        },
+        "completed_button_zip": {
+          "file": "google-fr/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google-fr"
+        },
+        "completed_direct_zip": {
+          "file": "google-fr/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/google-fr/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for google-fr"
+        }
+      }
+    },
+    "deepseek": {
+      "liveUrl": "https://chat.deepseek.com/",
+      "states": {
+        "idle": {
+          "file": "deepseek/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek"
+        },
+        "working": {
+          "file": "deepseek/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek"
+        },
+        "needs_attention": {
+          "file": "deepseek/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek"
+        },
+        "completed_button_zip": {
+          "file": "deepseek/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek"
+        },
+        "completed_direct_zip": {
+          "file": "deepseek/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/deepseek/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for deepseek"
+        }
+      }
+    }
+  }
+}
