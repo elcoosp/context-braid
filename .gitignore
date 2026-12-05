@@ -2,7 +2,7 @@
 node_modules/
 ship.toml
 .github/pr-body.md
-core
+/core
 # generated lingui catalogs and wxt types (build artifacts)
 packages/raycast/src/locales/*/messages.ts
 packages/extension/.wxt/
