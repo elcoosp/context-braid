@@ -31,4 +31,16 @@ export {
 } from './expression.ts';
 export { validateAdapter } from './validate.ts';
 export { lintAdapter } from './lint.ts';
+export {
+  buildAdapterHealthReport,
+  sanitizeAdapterHealthReport,
+  MAX_REPORT_FAILED_CHECKS,
+} from './health-report.ts';
+export type {
+  AdapterHealthReport,
+  AdapterHealthReportBundle,
+  AdapterHealthReportDraft,
+  AdapterHealthReportInput,
+  AdapterHealthReportState,
+} from './health-report.ts';
 export { ADAPTER_IDS, loadBundledAdapter, loadBundledAdapters } from './bundled.ts';
