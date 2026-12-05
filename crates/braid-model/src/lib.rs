@@ -17,5 +17,8 @@ pub mod matching;
 pub use agent_registry::{AgentProcessEvent, AgentSignature, AgentSignatureRegistry};
 pub use config::{BraidConfig, default_run_dir};
 pub use discovery::{git_root_containing, scan_repos};
-pub use domain::{AgentStatus, MergedPr, ProjectWorkspace, TabContextPayload, WindowBounds};
+pub use domain::{
+    AdapterHealth, AdapterHealthState, AgentStatus, MergedPr, ProjectWorkspace, TabContextPayload,
+    WindowBounds,
+};
 pub use matching::match_tab_to_repo;
