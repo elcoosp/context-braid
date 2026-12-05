@@ -141,7 +141,7 @@ fn download_and_delete_asset(
         .context("failed to download drop asset")?;
 
     if !dl.status.success() {
-        let _ = fs::remove_file(&tmp_path);
+        let _ = fs::remove_file(&tmp_path); // best-effort filesystem hygiene; failure is non-fatal.
         return Err(anyhow!(
             "asset download failed: {}",
             String::from_utf8_lossy(&dl.stderr).trim()
@@ -150,13 +150,13 @@ fn download_and_delete_asset(
 
     let is_zip = fs::read(&tmp_path).is_ok_and(|bytes| is_zip_magic(&bytes));
     if !is_zip {
-        let _ = fs::remove_file(&tmp_path);
+        let _ = fs::remove_file(&tmp_path); // best-effort filesystem hygiene; failure is non-fatal.
         return Err(anyhow!("rejected {clean_name}: invalid ZIP magic bytes"));
     }
 
     fs::rename(&tmp_path, &final_path).context("failed to move ZIP into Downloads")?;
 
-    let _ = Command::new("curl")
+    let _ = Command::new("curl") // deliberately unused binding; nothing to handle.
         .args([
             "-fsSL",
             "-X",
@@ -321,7 +321,7 @@ mod tests {
             second.extension().is_some_and(|e| e == "zip"),
             "stays a .zip"
         );
-        let _ = fs::remove_dir_all(&dir);
+        let _ = fs::remove_dir_all(&dir); // best-effort filesystem hygiene; failure is non-fatal.
         Ok(())
     }
 
