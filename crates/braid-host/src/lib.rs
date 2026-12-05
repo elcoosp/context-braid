@@ -28,7 +28,12 @@ pub const MAX_INBOUND_FRAME_BYTES: usize = 8 * 1024 * 1024;
 pub const MAX_OUTBOUND_FRAME_BYTES: usize = 1024 * 1024;
 
 /// H-011: the only message types the browser may send through the host shim.
-const FORWARD_ALLOW_LIST: [&str; 3] = ["sync_tabs", "notify_tab_focused", "subscribe_host"];
+const FORWARD_ALLOW_LIST: [&str; 4] = [
+    "sync_tabs",
+    "notify_tab_focused",
+    "subscribe_host",
+    "get_dashboard",
+];
 
 /// Reads one 4-byte little-endian length-prefixed frame, or `None` on clean
 /// EOF.
