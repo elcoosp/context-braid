@@ -1311,6 +1311,199 @@
       "title": "FocusCommand",
       "type": "object"
     },
+    "MetricSample": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One exported metric sample (M17 T1/T2). Counters and gauges carry\n`value`; histograms carry the count/sum/percentile fields. Labels are\nrestricted to the registry's allowlist (`method`, `repo` — M17 A3: no\nuser content in metric identity).",
+      "properties": {
+        "count": {
+          "description": "Histogram observation count.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "kind": {
+          "description": "Sample kind: `counter`, `gauge` or `histogram`.",
+          "type": "string"
+        },
+        "labels": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "Label values; keys are allowlisted, values bounded (M17 A3).",
+          "type": "object"
+        },
+        "max_ms": {
+          "description": "Largest observation in milliseconds.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "name": {
+          "description": "Metric name from the closed in-process catalogue (e.g.\n`ipc.latency_ms`).",
+          "type": "string"
+        },
+        "p50_ms": {
+          "description": "Approximate median (p50) in milliseconds.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "p95_ms": {
+          "description": "Approximate 95th percentile in milliseconds (the budget seam, M17 T3).",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "p99_ms": {
+          "description": "Approximate 99th percentile in milliseconds.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "sum_ms": {
+          "description": "Histogram sum in milliseconds.",
+          "format": "double",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "value": {
+          "description": "Counter/gauge value.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "name",
+        "kind"
+      ],
+      "title": "MetricSample",
+      "type": "object"
+    },
+    "MetricsGetResult": {
+      "$defs": {
+        "MetricSample": {
+          "description": "One exported metric sample (M17 T1/T2). Counters and gauges carry\n`value`; histograms carry the count/sum/percentile fields. Labels are\nrestricted to the registry's allowlist (`method`, `repo` — M17 A3: no\nuser content in metric identity).",
+          "properties": {
+            "count": {
+              "description": "Histogram observation count.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "kind": {
+              "description": "Sample kind: `counter`, `gauge` or `histogram`.",
+              "type": "string"
+            },
+            "labels": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "description": "Label values; keys are allowlisted, values bounded (M17 A3).",
+              "type": "object"
+            },
+            "max_ms": {
+              "description": "Largest observation in milliseconds.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "name": {
+              "description": "Metric name from the closed in-process catalogue (e.g.\n`ipc.latency_ms`).",
+              "type": "string"
+            },
+            "p50_ms": {
+              "description": "Approximate median (p50) in milliseconds.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "p95_ms": {
+              "description": "Approximate 95th percentile in milliseconds (the budget seam, M17 T3).",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "p99_ms": {
+              "description": "Approximate 99th percentile in milliseconds.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "sum_ms": {
+              "description": "Histogram sum in milliseconds.",
+              "format": "double",
+              "type": [
+                "number",
+                "null"
+              ]
+            },
+            "value": {
+              "description": "Counter/gauge value.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "kind"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`metrics.get` result (M17 T2 hidden debug endpoint): the full in-process\nregistry snapshot — no user content, no network exporter ever (M17 T1).",
+      "properties": {
+        "metrics": {
+          "description": "One sample per (metric, label-set) currently registered.",
+          "items": {
+            "$ref": "#/$defs/MetricSample"
+          },
+          "type": "array"
+        },
+        "safe_mode": {
+          "description": "M18 T2: whether the daemon is in crash-loop safe mode (INV-15).",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "metrics",
+        "safe_mode"
+      ],
+      "title": "MetricsGetResult",
+      "type": "object"
+    },
     "ProtocolError": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "Error object per the M5 registry (`docs/protocol/v2.md` §9).",
