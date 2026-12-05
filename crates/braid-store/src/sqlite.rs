@@ -188,7 +188,7 @@ fn quarantine(path: &Path) -> Result<PathBuf> {
     let backup = PathBuf::from(format!("{}.corrupt-{stamp}", path.to_string_lossy()));
     // The rename targets must not exist (timestamped names make collisions
     // practically impossible; a leftover tmp file is removed first).
-    let _ = std::fs::remove_file(&tmp);
+    let _ = std::fs::remove_file(&tmp); // best-effort filesystem hygiene; failure is non-fatal.
     std::fs::rename(path, &tmp)
         .with_context(|| format!("moving corrupt database {} aside", path.display()))?;
     std::fs::rename(&tmp, &backup)
