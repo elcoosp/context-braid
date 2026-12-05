@@ -142,6 +142,7 @@ async fn focus_pushes_reach_only_the_matching_browser_subscriber() -> anyhow::Re
             is_focused: false,
             window_bounds: None,
             updated_at_ms: 1,
+            adapter_health: None,
         })
         .await;
 
@@ -262,6 +263,7 @@ async fn sync_tabs_latency_stays_low_while_dashboard_scans_slowly() -> anyhow::R
         is_focused: false,
         window_bounds: None,
         updated_at_ms: 1,
+        adapter_health: None,
     };
     daemon.registry.sync_tabs(vec![tab]).await?;
     let elapsed = started.elapsed();
@@ -302,6 +304,7 @@ async fn pruning_keeps_maps_bounded() -> anyhow::Result<()> {
             is_focused: false,
             window_bounds: None,
             updated_at_ms: 1_000_000 + cycle,
+            adapter_health: None,
         };
         process_sync_tabs(&mut st, vec![tab]);
         // Fast-forward the clock past the TTL every 500 cycles so eviction
@@ -356,6 +359,7 @@ async fn title_change_does_not_renotify_within_same_turn() -> anyhow::Result<()>
         is_focused: false,
         window_bounds: None,
         updated_at_ms: now,
+        adapter_health: None,
     };
 
     // Confirm a working window (pretend min_working_ms elapsed).
