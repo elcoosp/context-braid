@@ -12,6 +12,8 @@ rust-i18n.workspace = true
 braid-model = { path = "../braid-model" }
 
 [dev-dependencies]
+criterion.workspace = true
+proptest.workspace = true
 serde_json.workspace = true
 
 [package.metadata.i18n]
@@ -24,4 +26,8 @@ workspace = true
 
 [[bench]]
 name = "error_codes_bench"
+harness = false
+
+[[bench]]
+name = "codec_criterion"
 harness = false
