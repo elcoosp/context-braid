@@ -192,7 +192,11 @@ pub enum Command {
         completions: Option<CompletionShellArg>,
     },
     /// Remove the installed artifacts (binaries, manifests, agent).
-    Uninstall,
+    Uninstall {
+        /// Also remove caches, logs and the data directory (store, config).
+        #[arg(long)]
+        purge: bool,
+    },
     /// Operator maintenance for the embedded SQLite store (check|vacuum|export|reset).
     Db {
         /// Arguments passed through to the store admin.
@@ -376,8 +380,8 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         } => {
             run_install_command(ext_ids, *completions_shell)?;
         }
-        Command::Uninstall => {
-            crate::installer::uninstall_self().map_err(CliError::Operation)?;
+        Command::Uninstall { purge } => {
+            crate::installer::uninstall_self(*purge).map_err(CliError::Operation)?;
         }
         Command::Db { args } => delegated(braid_store::cli::run_db_command, args)?,
         Command::Crash { args } => {
