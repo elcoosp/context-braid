@@ -1,0 +1,84 @@
+{
+  "format": "context-braid/adapter",
+  "formatVersion": 1,
+  "id": "zai",
+  "name": "Z.ai",
+  "urls": [
+    {
+      "match": "https://*.z.ai/*",
+      "pathRules": ["^/c/[^/?#]+"]
+    }
+  ],
+  "capabilities": ["dom-state", "zip-download", "network-signals", "conversation-id"],
+  "signals": [
+    {
+      "id": "captcha-challenge",
+      "priority": 900,
+      "status": "needs_attention",
+      "when": {
+        "any": [
+          { "dom": { "selector": "#aliyunCaptcha-float-wrapper" } },
+          { "dom": { "selector": "#aliyunCaptcha-captcha-body" } },
+          { "dom": { "selector": "iframe[src*='challenges.cloudflare.com']" } },
+          { "dom": { "selector": "[data-captcha]" } }
+        ]
+      }
+    },
+    {
+      "id": "agent-thinking",
+      "priority": 700,
+      "status": "working",
+      "when": {
+        "any": [
+          { "dom": { "selector": "[data-slot='agent-thinking']" } },
+          { "dom": { "selector": "button[aria-label*='Stop' i]" } },
+          { "dom": { "selector": ".terminal-loading" } }
+        ]
+      }
+    },
+    {
+      "id": "generation-request",
+      "priority": 600,
+      "status": "working",
+      "when": { "network": { "urlContains": "/api/chat/completions", "method": "POST" } }
+    },
+    {
+      "id": "chat-continuation",
+      "priority": 550,
+      "status": "working",
+      "when": { "network": { "urlContains": "/api/chat/continue" } }
+    }
+  ],
+  "conversation": {
+    "id": { "from": "url-path", "pattern": "^/c/([^/?#]+)", "group": 1 },
+    "title": { "from": "title" },
+    "promptSelectors": ["[data-user-bubble='true']", ".VndcI"]
+  },
+  "artifacts": {
+    "downloadSelectors": ["a[download$='.zip']", "a[href*='.zip']", "[data-sandbox-file$='.zip']"],
+    "urlRules": [{ "hostSuffix": "z.ai", "pathPattern": "^/api/.*\\.zip$" }],
+    "allowedDownloadHosts": ["z.ai"],
+    "pathDenyPrefixes": ["/home/", "/workspace/", "/c/"]
+  },
+  "health": {
+    "checks": [
+      {
+        "id": "prompt-bubble",
+        "selector": "[data-user-bubble='true']",
+        "expect": "present",
+        "description": "z.ai user prompt bubble anchor still renders"
+      }
+    ]
+  },
+  "permissions": {
+    "hostPermissions": ["https://*.z.ai/*"],
+    "privateApi": {
+      "used": true,
+      "justification": "M0 H-012 (opt-in): the in-tab probe of the z.ai storage API (/api/v1/storage/chats/{id}/files) using the site session token is the only way to locate generated ZIP artifacts on z.ai; it runs only when the user enables it and treats every response as data (INV-11)."
+    }
+  },
+  "i18n": {
+    "displayName": "Z.ai",
+    "displayNameNote": "brand name; not translated"
+  }
+}
