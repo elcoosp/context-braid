@@ -30,6 +30,7 @@ fn zip_tab(artifact: &str, at_ms: u64) -> TabContextPayload {
         is_focused: false,
         window_bounds: None,
         updated_at_ms: at_ms,
+        adapter_health: None,
     }
 }
 
