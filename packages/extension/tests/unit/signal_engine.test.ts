@@ -5,7 +5,7 @@ import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { ScriptedClock } from '@context-braid/testkit';
 import { extractPageState, findZipDownloadTargets } from '../../src/core/extractor';
 import { SignalEngine } from '../../src/core/signal_engine';
-import type { TabSignal, TabSignalArtifactTarget } from '../../src/core/tab_signal';
+import type { TabSignal, TabSignalArtifactTarget, TabSignalProfile } from '../../src/core/tab_signal';
 
 /**
  * M34 — the adapter runtime (`docs/milestones/M34.md`).
@@ -385,7 +385,7 @@ describe('M34 A3 — adapter exceptions never break the host page', () => {
 describe('M34 T4 — built-in profiler logs per-signal cost', () => {
   it('emits one profile entry per tick when enabled and none when disabled', () => {
     const { document } = parseHTML(readFixture('zai/needs_attention.html'));
-    const entries: Array<Record<string, unknown>> = [];
+    const entries: TabSignalProfile[] = [];
     const { buildEngine } = buildHarness();
     const engine = buildEngine({ profileEnabled: true, profileSink: (entry) => entries.push(entry) });
     engine.evaluate(document, ENV('zai'));
@@ -404,7 +404,7 @@ describe('M34 T4 — built-in profiler logs per-signal cost', () => {
       expect(perSignal.costMs).toBeGreaterThanOrEqual(0);
     }
 
-    const quiet: Array<Record<string, unknown>> = [];
+    const quiet: TabSignalProfile[] = [];
     const silent = buildEngine({ profileEnabled: false, profileSink: (e) => quiet.push(e) });
     const signal = silent.evaluate(document, ENV('zai'), { force: true });
     expect(signal.profile).toBeUndefined();
