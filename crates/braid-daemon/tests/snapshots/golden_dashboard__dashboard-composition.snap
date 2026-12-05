@@ -68,7 +68,7 @@ expression: golden
       "muted_until_ms": 0,
       "recent_prs": [],
       "repo_name": "alpha-session",
-      "repo_path": "/tmp/braid-m24-golden-22969-1796463857577326438/alpha-session",
+      "repo_path": "<temp-repo-root>/alpha-session",
       "repo_url": "",
       "sparkline_png_path": "",
       "tabs": [
@@ -146,7 +146,7 @@ expression: golden
       "muted_until_ms": 1700000060000,
       "recent_prs": [],
       "repo_name": "bravo",
-      "repo_path": "/tmp/braid-m24-golden-22969-1796463857577326438/bravo",
+      "repo_path": "<temp-repo-root>/bravo",
       "repo_url": "",
       "sparkline_png_path": "",
       "tabs": [
