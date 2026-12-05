@@ -194,6 +194,24 @@ export const configGetResultSchema = z.object({
   min_working_ms: z.number().int().min(0),
 });
 
+export const metricSampleSchema = z.object({
+  name: z.string(),
+  kind: z.string(),
+  value: z.number().int().min(0).nullable().optional(),
+  count: z.number().int().min(0).nullable().optional(),
+  sum_ms: z.number().nullable().optional(),
+  p50_ms: z.number().nullable().optional(),
+  p95_ms: z.number().nullable().optional(),
+  p99_ms: z.number().nullable().optional(),
+  max_ms: z.number().nullable().optional(),
+  labels: z.record(z.string(), z.string()).optional(),
+});
+
+export const metricsGetResultSchema = z.object({
+  metrics: z.array(metricSampleSchema),
+  safe_mode: z.boolean(),
+});
+
 /**
  * Registry keyed exactly like the JSON-schema `types` map, so the drift test
  * can compare property names and required-ness 1:1 with the schemars output.
@@ -225,4 +243,6 @@ export const VALIDATORS = {
   DashboardPatchOp: dashboardPatchOpSchema,
   DashboardPatch: dashboardPatchSchema,
   DashboardUpdatedEvent: dashboardUpdatedEventSchema,
+  MetricSample: metricSampleSchema,
+  MetricsGetResult: metricsGetResultSchema,
 } as const;
