@@ -18,6 +18,7 @@
     "fixtures:capture": "node scripts/fixtures-capture.mts"
   },
   "dependencies": {
+    "@context-braid/adapters": "workspace:*",
     "wxt": "^0.21.5"
   },
   "devDependencies": {
