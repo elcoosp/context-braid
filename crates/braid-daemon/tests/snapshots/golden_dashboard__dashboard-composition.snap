@@ -1,0 +1,170 @@
+---
+source: crates/braid-daemon/tests/golden_dashboard.rs
+expression: golden
+---
+{
+  "learned_matches": [
+    [
+      "chromium",
+      1,
+      18,
+      "alpha-session"
+    ],
+    [
+      "chromium",
+      1,
+      17,
+      "alpha-session"
+    ],
+    [
+      "chromium",
+      1,
+      15,
+      "bravo"
+    ]
+  ],
+  "projects": [
+    {
+      "commit_sparkline": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "dirty_files": 0,
+      "favorite_editor": "zed",
+      "git_branch": "",
+      "has_alert": false,
+      "last_commit_msg": "",
+      "last_commit_sha": "",
+      "last_commit_ts": 0,
+      "main_ci_status": "",
+      "muted_until_ms": 0,
+      "recent_prs": [],
+      "repo_name": "alpha-session",
+      "repo_path": "/tmp/braid-m24-golden-22969-1796463857577326438/alpha-session",
+      "repo_url": "",
+      "sparkline_png_path": "",
+      "tabs": [
+        {
+          "browser": "chromium",
+          "context_snippet": "",
+          "incognito": false,
+          "is_focused": false,
+          "opener_tab_id": null,
+          "status": "working",
+          "tab_id": 17,
+          "title": "alpha second turn",
+          "updated_at_ms": 2000,
+          "url": "https://chat.example.com/c/alpha-session?q=2",
+          "window_bounds": null,
+          "window_id": 1
+        },
+        {
+          "browser": "chromium",
+          "context_snippet": "",
+          "incognito": false,
+          "is_focused": false,
+          "opener_tab_id": null,
+          "status": "working",
+          "tab_id": 18,
+          "title": "alpha session chat",
+          "updated_at_ms": 1000,
+          "url": "https://chat.example.com/c/alpha-session?q=1",
+          "window_bounds": null,
+          "window_id": 1
+        }
+      ]
+    },
+    {
+      "commit_sparkline": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      "dirty_files": 0,
+      "favorite_editor": "zed",
+      "git_branch": "",
+      "has_alert": false,
+      "last_commit_msg": "",
+      "last_commit_sha": "",
+      "last_commit_ts": 0,
+      "main_ci_status": "",
+      "muted_until_ms": 1700000060000,
+      "recent_prs": [],
+      "repo_name": "bravo",
+      "repo_path": "/tmp/braid-m24-golden-22969-1796463857577326438/bravo",
+      "repo_url": "",
+      "sparkline_png_path": "",
+      "tabs": [
+        {
+          "browser": "chromium",
+          "context_snippet": "",
+          "incognito": false,
+          "is_focused": false,
+          "opener_tab_id": null,
+          "status": "working",
+          "tab_id": 15,
+          "title": "bravo on gemini",
+          "updated_at_ms": 3000,
+          "url": "https://gemini.example.com/c/bravo",
+          "window_bounds": null,
+          "window_id": 1
+        }
+      ]
+    }
+  ]
+}
