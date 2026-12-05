@@ -5,8 +5,8 @@
 use crate::notify::{AlertKind, NotificationPayload};
 use crate::occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
 use crate::traits::{
-    AppActivator, AxProbe, Clock, FsEvent, FsWatcher, Notifier, PlatformHandles, ProcessTable,
-    SoundPlayer, WatcherHandle, WindowSystem,
+    AppActivator, AxProbe, Clock, FsEvent, FsWatcher, Notifier, PlatformHandles, ProcessSample,
+    ProcessTable, SoundPlayer, WatcherHandle, WindowSystem,
 };
 use anyhow::{Result, anyhow};
 use braid_model::WindowBounds;
@@ -340,10 +340,12 @@ impl SoundPlayer for FakeSoundPlayer {
     }
 }
 
-/// Scriptable bundle-id → PID table.
+/// Scriptable bundle-id → PID table plus the M53 process-sample sweep.
 #[derive(Default)]
 pub struct FakeProcessTable {
     pids_by_bundle: Mutex<HashMap<String, Vec<i32>>>,
+    samples: Mutex<Vec<ProcessSample>>,
+    snapshot_calls: AtomicU64,
 }
 
 impl FakeProcessTable {
@@ -352,6 +354,20 @@ impl FakeProcessTable {
         if let Ok(mut guard) = self.pids_by_bundle.lock() {
             guard.insert(bundle_id.to_string(), pids);
         }
+    }
+
+    /// Replaces the scripted process samples returned by
+    /// [`ProcessTable::snapshot`] (M53 detector tests).
+    pub fn set_samples(&self, samples: Vec<ProcessSample>) {
+        if let Ok(mut guard) = self.samples.lock() {
+            *guard = samples;
+        }
+    }
+
+    /// Number of `snapshot` sweeps performed (adaptive-poll tests, benches).
+    #[must_use]
+    pub fn snapshot_calls(&self) -> u64 {
+        self.snapshot_calls.load(Ordering::SeqCst)
     }
 }
 
@@ -365,6 +381,14 @@ impl ProcessTable for FakeProcessTable {
 
     fn find_running_app_pid(&self, bundle_id: &str) -> Option<i32> {
         self.running_pids_for_bundle(bundle_id).into_iter().next()
+    }
+
+    fn snapshot(&self) -> Vec<ProcessSample> {
+        self.snapshot_calls.fetch_add(1, Ordering::SeqCst);
+        match self.samples.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        }
     }
 }
 
