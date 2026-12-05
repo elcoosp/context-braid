@@ -81,8 +81,8 @@ fn run_with_timeout(mut cmd: Command, timeout: Duration) -> Option<std::process:
             Ok(Some(_status)) => break,
             Ok(None) => {
                 if started.elapsed() >= timeout {
-                    let _ = child.kill();
-                    let _ = child.wait();
+                    let _ = child.kill(); // best-effort teardown; the result is not actionable.
+                    let _ = child.wait(); // best-effort teardown; the result is not actionable.
                     return None;
                 }
                 std::thread::sleep(Duration::from_millis(50));
