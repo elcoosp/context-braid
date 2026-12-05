@@ -1,4 +1,5 @@
 import {
+import { platformForUrl } from "./registry.gen";
   Color,
   Icon,
   Keyboard,
@@ -26,15 +27,13 @@ function truncate(str: string, max = 38): string {
   return `${clean.slice(0, max - 1).trimEnd()}…`;
 }
 
+/**
+ * M35 T3: the platform label is a registry lookup (`registry.gen.ts`);
+ * the old full-URL substring probes are gone (they mislabeled URLs that
+ * merely contained a platform host as a substring, e.g. referers).
+ */
 function getTabPlatform(tab: TabContext): string | null {
-  const u = (tab.url || "").toLowerCase();
-  if (u.includes("chat.z.ai")) return "Z.ai";
-  if (u.includes("chat.qwen.ai")) return "Qwen";
-  if (u.includes(["gemini", ".google.com"].join(""))) return "Gemini";
-  if (u.includes("deepseek.com")) return "DeepSeek";
-  if (u.includes(["google.com", "/search"].join("")) || u.includes("udm=50"))
-    return "Google AI";
-  return null;
+  return platformForUrl(tab.url || "")?.displayName ?? null;
 }
 
 function formatTabTitle(tab: TabContext): string {
