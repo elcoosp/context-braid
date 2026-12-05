@@ -8,8 +8,13 @@
 //! truth for the wire format.
 //!
 //! The v2 envelope types live in [`v2`] (schema-first, M6); the legacy
-//! `IpcMessage` enum below is the v1 surface served by the M5 shim.
+//! `IpcMessage` enum below is the v1 surface served by the M5 shim. The
+//! coded error taxonomy shared by every surface lives in [`error_codes`]
+//! (M29, generated from `schema/error_codes.yaml`).
 
+rust_i18n::i18n!();
+
+pub mod error_codes;
 pub mod v2;
 
 use braid_model::domain::{ProjectWorkspace, TabContextPayload};
