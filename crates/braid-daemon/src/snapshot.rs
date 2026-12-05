@@ -169,7 +169,9 @@ pub fn next_refresh_interval(policy: &RefreshPolicy, last_activity_ms: u64, now_
 
 /// One recomposition cycle: capture the change watermark, snapshot the
 /// registry inputs (cheap, under the actor's turn), assemble off-lock with a
-/// per-task timeout (M11 T2), publish and write learned matches back.
+/// per-task timeout (M11 T2), publish and write learned matches back. The
+/// successful recomposition time feeds the M17 `snapshot.rebuild_ms` metric
+/// (the M17 T3 budget seam).
 async fn refresh_once(
     registry: &crate::actors::daemon::RegistryHandle,
     store: &SnapshotStore,
@@ -180,6 +182,7 @@ async fn refresh_once(
     // published watermark never overstates the payload.
     let reflects = *changes.borrow_and_update();
     let inputs: DashboardInputs = registry.dashboard_inputs().await?;
+    let rebuild_started = Instant::now();
     let outcome = tokio::time::timeout(
         REFRESH_TIMEOUT,
         tokio::task::spawn_blocking(move || assemble_dashboard(inputs)),
@@ -197,6 +200,11 @@ async fn refresh_once(
             warn!("snapshot refresh failed; keeping the previous snapshot: {err:#}");
         }
         Ok(Ok(Ok((projects, learned)))) => {
+            crate::metrics::record_duration_ms(
+                crate::metrics::SNAPSHOT_REBUILD_MS,
+                &[],
+                rebuild_started.elapsed().as_secs_f64() * 1_000.0,
+            );
             write_back_learned_matches(registry, learned);
             let computed_at_ms = registry.clock.now_millis();
             store.mark_refreshed(reflects, projects, computed_at_ms);
