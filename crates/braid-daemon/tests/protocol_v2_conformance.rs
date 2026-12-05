@@ -198,6 +198,64 @@ async fn malformed_input_yields_error_envelope_and_connection_stays_usable() -> 
     Ok(())
 }
 
+/// M29 A1 (`docs/milestones/M29.md` — Error taxonomy and user-facing error
+/// catalogue, ROADMAP.md §7 Phase A, M29 `UX` S):
+///
+/// > **A1.** Every user-visible error shows code + remedy; no raw `Error: …`
+/// > strings reach UI.
+///
+/// Every error envelope carries the registry title, remedy and doc link
+/// generated from `schema/error_codes.yaml`.
+#[tokio::test]
+async fn error_envelopes_carry_registry_remedy_m29_a1() -> anyhow::Result<()> {
+    let sock = spawn_server("m29-remedy", state_with().await?)?;
+    let mut reader = connect(&sock).await?;
+    handshake(&mut reader).await?;
+
+    // Malformed JSON -> E1002 with the full registry payload.
+    send_line(&mut reader, "definitely not json").await?;
+    let reply = read_json(&mut reader).await?;
+    assert_eq!(reply["error"]["code"], 1002, "E1002 for malformed JSON");
+    assert_eq!(
+        reply["error"]["title"].as_str(),
+        Some("Malformed JSON"),
+        "M29 A1: registry title on the wire"
+    );
+    assert!(
+        reply["error"]["remedy"]
+            .as_str()
+            .is_some_and(|r| r.contains("JSON")),
+        "M29 A1: remedy present: {reply}"
+    );
+    assert!(
+        reply["error"]["doc"]
+            .as_str()
+            .is_some_and(|d| d.starts_with("docs/")),
+        "M29 A1: doc link present"
+    );
+
+    // Unknown method -> E3002 with the registry payload.
+    send_json(
+        &mut reader,
+        &json!({"v": 2, "id": "m29b", "kind": "request", "method": "nope", "params": {}}),
+    )
+    .await?;
+    let reply = read_json(&mut reader).await?;
+    assert_eq!(reply["error"]["code"], 3002, "E3002 for unknown method");
+    assert_eq!(
+        reply["error"]["title"].as_str(),
+        Some("Unknown method or empty required field"),
+        "M29 A1: registry title for E3002"
+    );
+    assert!(
+        reply["error"]["remedy"]
+            .as_str()
+            .is_some_and(|r| !r.is_empty()),
+        "M29 A1: remedy for E3002"
+    );
+    Ok(())
+}
+
 /// REQ-010: unknown methods are rejected with `E3002` — never silently acked.
 #[tokio::test]
 async fn unknown_method_is_rejected_with_e3002() -> anyhow::Result<()> {
