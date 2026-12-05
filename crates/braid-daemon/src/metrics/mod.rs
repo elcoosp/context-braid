@@ -51,6 +51,9 @@ pub const LABEL_OVERFLOW: &str = "labels.overflow";
 /// Records rejected because the name or a label key is outside the closed
 /// catalogue — misuse is visible, never silently dropped (M17 A3).
 pub const REJECTED: &str = "metrics.rejected";
+/// M37 T4: cumulative blind time per adapter (milliseconds), labeled
+/// `adapter` — how long an adapter's canaries say it cannot read the page.
+pub const ADAPTER_BLIND_TIME_MS: &str = "adapter.blind_time_ms";
 
 /// Records one duration observation in milliseconds on the global registry.
 /// Unknown metric names or label keys outside the metric's allowlist are
