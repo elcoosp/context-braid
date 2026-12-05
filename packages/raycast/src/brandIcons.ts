@@ -1,4 +1,5 @@
 import { Icon, Image } from "@raycast/api";
+import { BROWSERS, EDITORS } from "./registry.gen";
 
 export const BRAND_ICONS: Record<string, Image.ImageLike> = {
   zed: "brand-zed.png",
@@ -14,28 +15,47 @@ export const BRAND_ICONS: Record<string, Image.ImageLike> = {
   completed: "badge-completed.png",
 };
 
+/**
+ * Resolves a registry icon key (`brand:zai`, `builtin:Stars`) to a Raycast
+ * `Image.ImageLike` (M35 T2: the icon map is registry-driven).
+ */
+export function platformIcon(iconKey: string): Image.ImageLike {
+  if (iconKey.startsWith("brand:")) {
+    return BRAND_ICONS[iconKey.slice("brand:".length)] ?? Icon.Globe;
+  }
+  if (iconKey.startsWith("builtin:")) {
+    return Icon[iconKey.slice("builtin:".length)] as Image.ImageLike;
+  }
+  return Icon.Globe;
+}
+
+/** M35 T3: editor favorites resolve through the registry aliases. */
 export function editorMeta(favorite: string): {
   label: string;
   icon: Image.ImageLike;
 } {
-  const f = (favorite || "zed").toLowerCase();
-  if (f === "cursor") return { label: "Cursor", icon: "brand-cursor.png" };
-  if (f === "vscode" || f === "code")
-    return { label: "VS Code", icon: "brand-vscode.png" };
-  if (f === "windsurf") return { label: "Windsurf", icon: Icon.Code };
-  if (f === "neovim" || f === "nvim")
-    return { label: "Neovim", icon: "brand-neovim.png" };
-  return { label: "Zed", icon: "brand-zed.png" };
+  const key = (favorite || "").toLowerCase();
+  const entry =
+    EDITORS.find((editor) => editor.aliases.includes(key)) ??
+    EDITORS.find((editor) => editor.isDefault) ??
+    EDITORS[0];
+  return {
+    label: entry.displayName,
+    icon: platformIcon(entry.iconKey),
+  };
 }
 
+/** M35 T3: browser badges resolve through the registry identities. */
 export function browserBadge(
   browserName: string,
   favoriteEditor = "zed",
 ): { icon: Image.ImageLike; label: string } {
-  const b = browserName.toLowerCase();
-  if (b === "brave") return { label: "Brave", icon: "brand-brave.png" };
-  if (b === "chrome") return { label: "Chrome", icon: "brand-chrome.png" };
-  if (b === "firefox") return { label: "Firefox", icon: "brand-firefox.png" };
-  if (b === "editor" || b === "zed") return editorMeta(favoriteEditor);
+  const browser = BROWSERS.find((entry) => entry.id === browserName.toLowerCase());
+  if (browser) {
+    return { label: browser.displayName, icon: platformIcon(browser.iconKey) };
+  }
+  if (browserName.toLowerCase() === "editor" || browserName.toLowerCase() === "zed") {
+    return editorMeta(favoriteEditor);
+  }
   return { label: browserName, icon: Icon.Globe };
 }
