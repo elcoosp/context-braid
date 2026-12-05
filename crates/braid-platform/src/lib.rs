@@ -17,6 +17,7 @@ pub mod fake;
 pub mod locale;
 pub mod notify;
 pub mod occlusion;
+pub mod scenario;
 pub mod traits;
 
 #[cfg(unix)]
