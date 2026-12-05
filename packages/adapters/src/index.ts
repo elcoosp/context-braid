@@ -1,0 +1,34 @@
+/**
+ * Public API of `@context-braid/adapters` (M33): the adapter.json v1 types,
+ * the structural validator, the semantic linter, the condition-expression
+ * helpers and the bundled prototype adapters.
+ */
+export type {
+  AdapterCapability,
+  AdapterConversation,
+  AdapterHealth,
+  AdapterHealthCheck,
+  AdapterHook,
+  AdapterI18n,
+  AdapterManifest,
+  AdapterPermissions,
+  AdapterSignal,
+  AdapterStatus,
+  AdapterUrlRule,
+  Condition,
+  LintFinding,
+  ValidationIssue,
+} from './types.ts';
+export {
+  MAX_CONDITION_DEPTH,
+  MAX_CONDITION_NODES,
+  MAX_PATTERN_LENGTH,
+  MAX_SELECTOR_LENGTH,
+  conditionDepth,
+  countConditionNodes,
+  tooBroadSelectors,
+  validateCondition,
+} from './expression.ts';
+export { validateAdapter } from './validate.ts';
+export { lintAdapter } from './lint.ts';
+export { ADAPTER_IDS, loadBundledAdapter, loadBundledAdapters } from './bundled.ts';
