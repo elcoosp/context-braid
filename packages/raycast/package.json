@@ -63,6 +63,7 @@
     "@context-braid/client": "workspace:*"
   },
   "devDependencies": {
+    "@context-braid/testkit": "workspace:*",
     "@lingui/cli": "^5.9.5",
     "@lingui/macro": "^5.9.5",
     "@lingui/swc-plugin": "^5.11.0",
