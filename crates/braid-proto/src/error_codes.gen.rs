@@ -142,29 +142,11 @@ impl ErrorCode {
     #[must_use]
     pub const fn range(self) -> ErrorRange {
         match self {
-            Self::FrameLimitExceeded => ErrorRange::Transport,
-            Self::MalformedJson => ErrorRange::Transport,
-            Self::NativeMessagingFrameLimitExceeded => ErrorRange::Transport,
-            Self::UnknownEnvelopeKind => ErrorRange::Transport,
-            Self::DaemonSocketUnavailable => ErrorRange::Transport,
-            Self::PeerCredentialMismatch => ErrorRange::Auth,
-            Self::HandshakeMissing => ErrorRange::Auth,
-            Self::RoleForbidden => ErrorRange::Auth,
-            Self::VersionUnsupported => ErrorRange::Auth,
-            Self::InvalidRepoPath => ErrorRange::Validation,
-            Self::UnknownMethod => ErrorRange::Validation,
-            Self::InvalidConfigValue => ErrorRange::Validation,
-            Self::ParamsInvalid => ErrorRange::Validation,
-            Self::FieldMismatch => ErrorRange::Validation,
-            Self::HandlerFailed => ErrorRange::State,
-            Self::DashboardBuildFailed => ErrorRange::State,
-            Self::StateConflict => ErrorRange::State,
-            Self::SubscriptionUnknown => ErrorRange::State,
-            Self::SafeMode => ErrorRange::State,
-            Self::EditorLaunchFailed => ErrorRange::Platform,
-            Self::TerminalLaunchFailed => ErrorRange::Platform,
-            Self::NotificationPathUnavailable => ErrorRange::Platform,
-            Self::GitForgeProbeFailed => ErrorRange::Platform,
+            Self::FrameLimitExceeded | Self::MalformedJson | Self::NativeMessagingFrameLimitExceeded | Self::UnknownEnvelopeKind | Self::DaemonSocketUnavailable => ErrorRange::Transport,
+            Self::PeerCredentialMismatch | Self::HandshakeMissing | Self::RoleForbidden | Self::VersionUnsupported => ErrorRange::Auth,
+            Self::InvalidRepoPath | Self::UnknownMethod | Self::InvalidConfigValue | Self::ParamsInvalid | Self::FieldMismatch => ErrorRange::Validation,
+            Self::HandlerFailed | Self::DashboardBuildFailed | Self::StateConflict | Self::SubscriptionUnknown | Self::SafeMode => ErrorRange::State,
+            Self::EditorLaunchFailed | Self::TerminalLaunchFailed | Self::NotificationPathUnavailable | Self::GitForgeProbeFailed => ErrorRange::Platform,
         }
     }
 
@@ -262,29 +244,7 @@ impl ErrorCode {
     #[must_use]
     pub const fn doc(self) -> &'static str {
         match self {
-            Self::FrameLimitExceeded => "docs/protocol/v2.md#9-error-code-registry",
-            Self::MalformedJson => "docs/protocol/v2.md#9-error-code-registry",
-            Self::NativeMessagingFrameLimitExceeded => "docs/protocol/v2.md#9-error-code-registry",
-            Self::UnknownEnvelopeKind => "docs/protocol/v2.md#9-error-code-registry",
-            Self::DaemonSocketUnavailable => "docs/protocol/v2.md#9-error-code-registry",
-            Self::PeerCredentialMismatch => "docs/protocol/v2.md#9-error-code-registry",
-            Self::HandshakeMissing => "docs/protocol/v2.md#9-error-code-registry",
-            Self::RoleForbidden => "docs/protocol/v2.md#9-error-code-registry",
-            Self::VersionUnsupported => "docs/protocol/v2.md#9-error-code-registry",
-            Self::InvalidRepoPath => "docs/protocol/v2.md#9-error-code-registry",
-            Self::UnknownMethod => "docs/protocol/v2.md#9-error-code-registry",
-            Self::InvalidConfigValue => "docs/protocol/v2.md#9-error-code-registry",
-            Self::ParamsInvalid => "docs/protocol/v2.md#9-error-code-registry",
-            Self::FieldMismatch => "docs/protocol/v2.md#9-error-code-registry",
-            Self::HandlerFailed => "docs/protocol/v2.md#9-error-code-registry",
-            Self::DashboardBuildFailed => "docs/protocol/v2.md#9-error-code-registry",
-            Self::StateConflict => "docs/protocol/v2.md#9-error-code-registry",
-            Self::SubscriptionUnknown => "docs/protocol/v2.md#9-error-code-registry",
-            Self::SafeMode => "docs/protocol/v2.md#9-error-code-registry",
-            Self::EditorLaunchFailed => "docs/protocol/v2.md#9-error-code-registry",
-            Self::TerminalLaunchFailed => "docs/protocol/v2.md#9-error-code-registry",
-            Self::NotificationPathUnavailable => "docs/protocol/v2.md#9-error-code-registry",
-            Self::GitForgeProbeFailed => "docs/protocol/v2.md#9-error-code-registry",
+            Self::FrameLimitExceeded | Self::MalformedJson | Self::NativeMessagingFrameLimitExceeded | Self::UnknownEnvelopeKind | Self::DaemonSocketUnavailable | Self::PeerCredentialMismatch | Self::HandshakeMissing | Self::RoleForbidden | Self::VersionUnsupported | Self::InvalidRepoPath | Self::UnknownMethod | Self::InvalidConfigValue | Self::ParamsInvalid | Self::FieldMismatch | Self::HandlerFailed | Self::DashboardBuildFailed | Self::StateConflict | Self::SubscriptionUnknown | Self::SafeMode | Self::EditorLaunchFailed | Self::TerminalLaunchFailed | Self::NotificationPathUnavailable | Self::GitForgeProbeFailed => "docs/protocol/v2.md#9-error-code-registry"
         }
     }
 
