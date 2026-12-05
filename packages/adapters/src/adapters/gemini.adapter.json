@@ -1,0 +1,41 @@
+{
+  "format": "context-braid/adapter",
+  "formatVersion": 1,
+  "id": "gemini",
+  "name": "Gemini",
+  "urls": [
+    { "match": "https://gemini.google.com/*" }
+  ],
+  "capabilities": ["dom-state"],
+  "signals": [
+    {
+      "id": "agent-thinking",
+      "priority": 700,
+      "status": "working",
+      "when": { "dom": { "selector": "button[aria-label*='Stop' i]" } }
+    }
+  ],
+  "conversation": {
+    "title": { "from": "title" }
+  },
+  "artifacts": {
+    "allowedDownloadHosts": ["gemini.google.com"]
+  },
+  "health": {
+    "checks": [
+      {
+        "id": "composer-field",
+        "selector": "[contenteditable='true']",
+        "expect": "present",
+        "description": "Gemini composer rich-text field still renders"
+      }
+    ]
+  },
+  "permissions": {
+    "hostPermissions": ["https://gemini.google.com/*"]
+  },
+  "i18n": {
+    "displayName": "Gemini",
+    "displayNameNote": "brand name; not translated"
+  }
+}
