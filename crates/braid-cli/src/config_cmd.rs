@@ -46,9 +46,16 @@ pub fn run_config_command_for_path(args: &[String], user: &Path) -> Result<()> {
         "diff" => cmd_diff(user),
         "edit" => cmd_edit(user),
         other => {
-            anyhow::bail!(
-                "E4002: unknown braid config command '{other}' (supported: get, set, validate, diff, edit)"
-            );
+            // M29 T3: §9-corrected code — an unknown subcommand is a
+            // validation error (`E3002` unknown method), not a state conflict.
+            anyhow::bail!(anyhow::Error::new(
+                braid_proto::error_codes::CodedError::new(
+                    braid_proto::error_codes::ErrorCode::UnknownMethod,
+                    format!(
+                        "unknown braid config command '{other}' (supported: get, set, validate, diff, edit)"
+                    ),
+                )
+            ));
         }
     }
 }
@@ -223,7 +230,7 @@ mod tests {
     #[test]
     fn set_then_get_roundtrips_a_dotted_key() -> anyhow::Result<()> {
         let path = tmp_path("set-get")?;
-        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(&path); // best-effort filesystem hygiene; failure is non-fatal.
         run_config_command_for_path(
             &["set".into(), "editors.favorite".into(), "\"cursor\"".into()],
             &path,
