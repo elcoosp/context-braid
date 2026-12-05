@@ -137,7 +137,10 @@ pub(crate) async fn effects_executor(
                 reply,
             } => {
                 let result = platform.activator.open_in_favorite_editor(&favorite, &path);
-                let _ = reply.send(result.map_err(|err| format!("{err:#}")));
+                // M29 T3: the launch failure surfaces as §9 `E5000` so the
+                // error envelope carries the registry title/remedy.
+                let _ = reply
+                    .send(result.map_err(|err| format!("E5000: editor launch failed: {err:#}")));
             }
             Effect::OpenTerminal { path, reply } => {
                 platform.activator.open_in_terminal(&path.to_string_lossy());
