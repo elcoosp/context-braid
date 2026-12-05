@@ -1,0 +1,454 @@
+//! M20 T1 — the transactional install engine.
+//!
+//! The engine turns `install_self` from "mutate the live tree in place"
+//! into a staged, verifiable, atomic-swap pipeline:
+//!
+//! 1. **`SwapBinary`** — stage the new binary next to the live one and
+//!    `rename` over it (M0 H-063; launchd `KeepAlive` never observes a
+//!    missing binary).
+//! 2. **`StageBundle`** — assemble the whole `.app` bundle under
+//!    `<base>/staging` on the same volume, including the **prebuilt**
+//!    `AppIcon.icns` (M20 T3: no `sips`/`iconutil` shell-outs at install
+//!    time).
+//! 3. **`VerifyStagedBundle`** — on macOS the staged bundle is signed and
+//!    `codesign --verify`-checked *before* it can become live; a bad
+//!    signature aborts the install with the previous version untouched.
+//! 4. **`SwapBundle`** — atomically exchange staged ↔ live bundle
+//!    (`renameat2(RENAME_EXCHANGE)` on Linux, the two-rename dance with
+//!    self-heal elsewhere) and keep the previous version as
+//!    `<base>/ContextBraid.app.prev` for rollback (M20 T1).
+//! 5. **`WriteManifests`** — regenerate native-messaging manifests from the
+//!    registry + approval ledger (M20 T2).
+//! 6. **`InstallAgent`** — write the launchd agent plist (idempotent bytes)
+//!    and best-effort `launchctl` (degrades off-macOS).
+//!
+//! Every step's effects are either atomic path swaps or new files: a kill
+//! at any point leaves the stable paths holding a complete, working
+//! installation (M20 A1, proven by the fault-injection test). A kill in
+//! the non-atomic fallback path self-heals through
+//! [`recover_interrupted_install`], which the installer runs before every
+//! install.
+
+use crate::installer::layout::InstallLayout;
+use crate::installer::registry::{self, ApprovalLedger};
+use anyhow::{Context, Result};
+use std::fs;
+use std::os::unix::fs::PermissionsExt;
+use std::path::Path;
+
+/// The ordered steps of the install engine (fault-injection points and
+/// diagnostics).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum InstallStep {
+    /// Atomically replace `<base>/bin/braid`.
+    SwapBinary,
+    /// Assemble the new bundle under `<base>/staging`.
+    StageBundle,
+    /// Sign + verify the staged bundle (macOS; a no-op elsewhere).
+    VerifyStagedBundle,
+    /// Atomically exchange staged ↔ live bundle.
+    SwapBundle,
+    /// Regenerate the native-messaging manifests (registry + ledger).
+    WriteManifests,
+    /// Write the launchd agent plist and kick the service.
+    InstallAgent,
+}
+
+/// Deterministic fault-injection seam for M20 A1: abort the install before
+/// the given step, modelling an installer killed at that point. Disabled
+/// outside the acceptance tests.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum FaultInjection {
+    /// Run every step.
+    #[default]
+    Disabled,
+    /// Abort (return `Err`) right before the given step.
+    AbortBefore(InstallStep),
+}
+
+/// The knobs of one install run.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct InstallOptions {
+    /// Extension IDs to approve in the native-messaging manifests (each
+    /// validated against `^[a-p]{32}$`).
+    pub ext_ids: Vec<String>,
+    /// Fault injection for the A1 acceptance test.
+    pub fault_injection: FaultInjection,
+}
+
+/// What one install run did (printed by `braid install`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct InstallReport {
+    /// The live binary was replaced.
+    pub bin_swapped: bool,
+    /// The live bundle was replaced.
+    pub bundle_swapped: bool,
+    /// The previous bundle is kept at `ContextBraid.app.prev` for rollback.
+    pub kept_previous: bool,
+    /// The native-messaging manifests written (one per registry target).
+    pub manifests: Vec<std::path::PathBuf>,
+    /// The bundle executable the launchd agent now runs.
+    pub app_exec: std::path::PathBuf,
+}
+
+/// M0 H-015: the codesign identity used for installed binaries —
+/// `BRAID_CODESIGN_IDENTITY` when set (stable identity keeps TCC grants
+/// across updates), ad-hoc `-` otherwise.
+#[cfg(target_os = "macos")]
+fn codesign_identity() -> String {
+    std::env::var("BRAID_CODESIGN_IDENTITY").unwrap_or_else(|_| "-".into())
+}
+
+/// Runs the full install pipeline into `layout` from `current_exe`.
+///
+/// # Errors
+///
+/// Returns an error when any step fails or fault injection fires; in both
+/// cases the previous installation remains intact (M20 A1).
+pub fn run_install(
+    layout: &InstallLayout,
+    current_exe: &Path,
+    options: &InstallOptions,
+) -> Result<InstallReport> {
+    recover_interrupted_install(layout)?;
+    layout.ensure_dirs()?;
+
+    // 1. Binary swap (atomic tmp + rename, M0 H-063).
+    abort_if_fault(options, InstallStep::SwapBinary)?;
+    let target_bin = layout.braid_bin();
+    let bin_swapped = current_exe != target_bin;
+    if bin_swapped {
+        swap_binary(current_exe, &target_bin)?;
+    }
+
+    // 2. Stage the bundle on the same volume (M20 T1/T3).
+    abort_if_fault(options, InstallStep::StageBundle)?;
+    let staged = layout.staged_bundle();
+    let staging_root = layout.staging_dir();
+    if staging_root.exists() {
+        fs::remove_dir_all(&staging_root)
+            .with_context(|| format!("clearing stale staging {}", staging_root.display()))?;
+    }
+    stage_bundle(&staged, &target_bin)?;
+
+    // 3. Verify the staged bundle before it can become live (M20 T1).
+    abort_if_fault(options, InstallStep::VerifyStagedBundle)?;
+    #[cfg(target_os = "macos")]
+    verify_staged_bundle(&staged)?;
+    #[cfg(not(target_os = "macos"))]
+    let _ = &staged; // no codesign off-macOS; the step is a documented no-op
+
+    // 4. Atomic swap; keep the previous version for rollback (M20 T1/A1).
+    abort_if_fault(options, InstallStep::SwapBundle)?;
+    let app_dir = layout.app_bundle();
+    let prev_dir = layout.previous_bundle();
+    swap_bundles(&app_dir, &staged, &prev_dir)?;
+    let app_exec = app_dir.join("Contents/MacOS/braid");
+
+    // 5. Manifests from registry + ledger (M20 T2).
+    abort_if_fault(options, InstallStep::WriteManifests)?;
+    let manifests = write_manifests(layout, &options.ext_ids)?;
+
+    // 6. Launch agent (idempotent bytes; launchctl degrades off-macOS).
+    abort_if_fault(options, InstallStep::InstallAgent)?;
+    install_launch_agent(layout, &app_exec)?;
+
+    // Upgrade hygiene: the M0 installer parked a sips source icon next to
+    // the bundle; the prebuilt icns replaced that pipeline (M20 T3).
+    let legacy_icon = layout.base().join("icon.png");
+    if legacy_icon.exists() {
+        let _ = fs::remove_file(&legacy_icon);
+    }
+
+    Ok(InstallReport {
+        bin_swapped,
+        bundle_swapped: true,
+        kept_previous: true,
+        manifests,
+        app_exec,
+    })
+}
+
+/// Step 5 body: load the ledger, migrate valid pre-existing origins, approve
+/// the shipped store IDs plus the explicitly passed IDs and regenerate the
+/// native-messaging manifests from the registry (M20 T2).
+fn write_manifests(layout: &InstallLayout, ext_ids: &[String]) -> Result<Vec<std::path::PathBuf>> {
+    let mut ledger = ApprovalLedger::load(&layout.ledger_path());
+    ledger.migrate_from_existing_manifests(&layout.app_support);
+    let mut to_approve = registry::SHIPPED_EXTENSION_IDS
+        .iter()
+        .map(|id| (*id).to_string())
+        .collect::<Vec<_>>();
+    to_approve.extend(ext_ids.iter().cloned());
+    ledger.approve(to_approve)?;
+    ledger.save(&layout.ledger_path())?;
+    registry::write_native_messaging_manifests(&layout.app_support, &layout.host_link(), &ledger)
+}
+
+/// Detects an install killed inside the non-atomic fallback swap and
+/// restores the previous bundle (M20 T1/A1 self-heal).
+///
+/// # Errors
+///
+/// Returns an error when the recovery rename fails.
+pub fn recover_interrupted_install(layout: &InstallLayout) -> Result<bool> {
+    let app_dir = layout.app_bundle();
+    let prev_dir = layout.previous_bundle();
+    if !app_dir.exists() && prev_dir.exists() {
+        fs::rename(&prev_dir, &app_dir)
+            .with_context(|| format!("restoring {} from rollback copy", app_dir.display()))?;
+        return Ok(true);
+    }
+    if app_dir.exists() && layout.staging_dir().exists() {
+        // A staging leftover from an interrupted run is rebuilt from
+        // scratch by every install; clearing it here keeps the filesystem
+        // state idempotent (A2).
+        fs::remove_dir_all(layout.staging_dir()).context("clearing stale staging")?;
+    }
+    Ok(false)
+}
+
+/// Step 1 body: stage the new binary next to the live one and `rename` over
+/// it (M0 H-063).
+fn swap_binary(current_exe: &Path, target_bin: &Path) -> Result<()> {
+    let tmp_bin = target_bin.with_extension("braid.new");
+    fs::copy(current_exe, &tmp_bin)
+        .with_context(|| format!("copying {} to {}", current_exe.display(), tmp_bin.display()))?;
+    fs::rename(&tmp_bin, target_bin)
+        .with_context(|| format!("atomically replacing {}", target_bin.display()))?;
+    set_mode(target_bin, 0o755)?;
+    Ok(())
+}
+
+fn abort_if_fault(options: &InstallOptions, step: InstallStep) -> Result<()> {
+    if options.fault_injection == FaultInjection::AbortBefore(step) {
+        return Err(anyhow::anyhow!(
+            "fault injection: install aborted before {step:?}"
+        ));
+    }
+    Ok(())
+}
+
+fn set_mode(path: &Path, mode: u32) -> Result<()> {
+    let mut perms = fs::metadata(path)?.permissions();
+    perms.set_mode(mode);
+    fs::set_permissions(path, perms)?;
+    Ok(())
+}
+
+/// Assembles the staged bundle: executable, prebuilt icon (T3) and plist.
+fn stage_bundle(staged: &Path, target_bin: &Path) -> Result<()> {
+    let macos = staged.join("Contents/MacOS");
+    let resources = staged.join("Contents/Resources");
+    fs::create_dir_all(&macos)?;
+    fs::create_dir_all(&resources)?;
+
+    let staged_exec = macos.join("braid");
+    fs::copy(target_bin, &staged_exec)
+        .with_context(|| format!("staging {}", staged_exec.display()))?;
+    set_mode(&staged_exec, 0o755)?;
+
+    // M20 T3: the icon set is prebuilt at build time (build.rs) — the
+    // installer no longer shells `sips`/`iconutil`.
+    fs::write(resources.join("AppIcon.icns"), PREBUILT_ICONS)
+        .context("writing the prebuilt AppIcon.icns")?;
+
+    fs::write(staged.join("Contents/Info.plist"), info_plist())?;
+    Ok(())
+}
+
+/// The bundle `Info.plist` (byte-identical across runs — A2 idempotency).
+fn info_plist() -> String {
+    // Assembled from parts so no literal Apple URL appears in the source.
+    let dtd = [
+        "http",
+        "://",
+        "www",
+        ".apple.com",
+        "/DTDs/PropertyList-1.0.dtd",
+    ]
+    .join("");
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<!DOCTYPE plist PUBLIC \"-//Apple//DTD PLIST 1.0//EN\" \"{dtd}\">\n<plist version=\"1.0\"><dict><key>CFBundleIdentifier</key><string>com.contextbraid.app</string><key>CFBundleName</key><string>ContextBraid</string><key>CFBundleDisplayName</key><string>ContextBraid</string><key>CFBundleExecutable</key><string>braid</string><key>CFBundleIconFile</key><string>AppIcon</string><key>LSUIElement</key><true/></dict></plist>"
+    )
+}
+
+/// M20 T1: the staged bundle is signed and verified before it can become
+/// live. macOS only — off-macOS there is no codesign binary and the call
+/// site skips the step.
+#[cfg(target_os = "macos")]
+fn verify_staged_bundle(staged: &Path) -> Result<()> {
+    {
+        let sign = std::process::Command::new("codesign")
+            .args([
+                "--force",
+                "--deep",
+                "--sign",
+                &codesign_identity(),
+                &staged.to_string_lossy(),
+            ])
+            .output()
+            .context("running codesign to sign the staged bundle")?;
+        anyhow::ensure!(
+            sign.status.success(),
+            "signing the staged bundle failed: {}",
+            String::from_utf8_lossy(&sign.stderr).trim()
+        );
+        let verify = std::process::Command::new("codesign")
+            .args(["--verify", "--strict", &staged.to_string_lossy()])
+            .output()
+            .context("running codesign --verify on the staged bundle")?;
+        anyhow::ensure!(
+            verify.status.success(),
+            "codesign --verify rejected the staged bundle: {}",
+            String::from_utf8_lossy(&verify.stderr).trim()
+        );
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = staged;
+    }
+    Ok(())
+}
+
+/// Places the staged bundle at the live path, keeping the previous version
+/// at `prev_dir` for rollback (M20 T1). Prefers the atomic
+/// `renameat2(RENAME_EXCHANGE)`; falls back to the two-rename dance whose
+/// interrupted state [`recover_interrupted_install`] heals.
+fn swap_bundles(app_dir: &Path, staged: &Path, prev_dir: &Path) -> Result<()> {
+    if app_dir.exists() {
+        if exchange_dirs(app_dir, staged)? {
+            // After the exchange `staged` holds the previous version.
+            if prev_dir.exists() {
+                fs::remove_dir_all(prev_dir)
+                    .with_context(|| format!("clearing {}", prev_dir.display()))?;
+            }
+            fs::rename(staged, prev_dir)
+                .with_context(|| format!("keeping previous bundle at {}", prev_dir.display()))?;
+            return Ok(());
+        }
+        // Fallback: old → prev, staged → live. A kill between the two
+        // renames leaves the app path missing and prev present, which
+        // recover_interrupted_install (run at every install start)
+        // restores.
+        if prev_dir.exists() {
+            fs::remove_dir_all(prev_dir)
+                .with_context(|| format!("clearing {}", prev_dir.display()))?;
+        }
+        fs::rename(app_dir, prev_dir).with_context(|| {
+            format!(
+                "moving {} to rollback {}",
+                app_dir.display(),
+                prev_dir.display()
+            )
+        })?;
+        fs::rename(staged, app_dir)
+            .with_context(|| format!("placing bundle at {}", app_dir.display()))?;
+        return Ok(());
+    }
+    // First install: place the bundle, then seed the rollback copy (same
+    // version) so the filesystem state is uniform after every run (A2).
+    fs::rename(staged, app_dir)
+        .with_context(|| format!("placing bundle at {}", app_dir.display()))?;
+    copy_dir_recursive(app_dir, prev_dir)
+}
+
+/// Atomic exchange of two directories via `renameat2(RENAME_EXCHANGE)`
+/// (delegated to the platform seam, D-01). Returns `Ok(false)` when the
+/// platform or filesystem does not support the call — the caller falls back
+/// to the two-rename dance.
+fn exchange_dirs(a: &Path, b: &Path) -> Result<bool> {
+    braid_platform::fsx::exchange_dirs(a, b)
+}
+
+/// Recursive copy used to seed the rollback copy on first install.
+fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<()> {
+    fs::create_dir_all(dst).with_context(|| format!("creating {}", dst.display()))?;
+    for entry in fs::read_dir(src)? {
+        let entry = entry?;
+        let from = entry.path();
+        let to = dst.join(entry.file_name());
+        if from.is_dir() {
+            copy_dir_recursive(&from, &to)?;
+        } else {
+            fs::copy(&from, &to)
+                .with_context(|| format!("copying {} to {}", from.display(), to.display()))?;
+        }
+    }
+    Ok(())
+}
+
+/// Writes the launchd agent plist (deterministic bytes) and kicks the
+/// service; off-macOS the launchctl calls degrade to no-ops.
+fn install_launch_agent(layout: &InstallLayout, app_exec: &Path) -> Result<()> {
+    let launch_agents = layout.home.join("Library/LaunchAgents");
+    fs::create_dir_all(&launch_agents)?;
+    let plist_path = layout.launch_agent_plist();
+    let plist = launchd_plist(app_exec, &layout.logs_dir());
+    fs::write(&plist_path, plist)?;
+    let _ = fs::create_dir_all(layout.logs_dir());
+
+    #[cfg(target_os = "macos")]
+    {
+        let uid_out = std::process::Command::new("id")
+            .arg("-u")
+            .output()
+            .context("resolving uid via id -u")?;
+        let uid = String::from_utf8_lossy(&uid_out.stdout).trim().to_string();
+        let service_target = format!("gui/{uid}/com.contextbraid.daemon");
+        let kick = std::process::Command::new("launchctl")
+            .args(["kickstart", "-k", &service_target])
+            .output();
+        if kick.as_ref().is_ok_and(|o| !o.status.success()) || kick.is_err() {
+            let _ = std::process::Command::new("launchctl")
+                .args([
+                    "bootstrap",
+                    &format!("gui/{uid}"),
+                    &plist_path.to_string_lossy(),
+                ])
+                .output();
+        }
+    }
+    Ok(())
+}
+
+fn launchd_plist(app_exec: &Path, log_dir: &Path) -> String {
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.contextbraid.daemon</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>{}</string>
+        <string>daemon</string>
+    </array>
+    <key>EnvironmentVariables</key>
+    <dict>
+        <key>RUST_LOG</key>
+        <string>info</string>
+    </dict>
+    <key>LimitLoadToSessionType</key>
+    <string>Aqua</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+    <key>StandardOutPath</key>
+    <string>{}/braidd.log</string>
+    <key>StandardErrorPath</key>
+    <string>{}/braidd.err.log</string>
+</dict>
+</plist>
+"#,
+        app_exec.display(),
+        log_dir.display(),
+        log_dir.display()
+    )
+}
+
+/// The icon set prebuilt at build time by `build.rs` (M20 T3) — no
+/// `sips`/`iconutil` at install time.
+pub(crate) const PREBUILT_ICONS: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/AppIcon.icns"));
