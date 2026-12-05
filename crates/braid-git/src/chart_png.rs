@@ -438,10 +438,10 @@ fn chart_cache_dir() -> PathBuf {
         .unwrap_or_else(std::env::temp_dir)
         .join("ContextBraid")
         .join("charts");
-    let _ = fs::create_dir_all(&base);
+    let _ = fs::create_dir_all(&base); // best-effort filesystem hygiene; failure is non-fatal.
     #[cfg(unix)]
     {
-        let _ = fs::set_permissions(&base, std::fs::Permissions::from_mode(0o700));
+        let _ = fs::set_permissions(&base, std::fs::Permissions::from_mode(0o700)); // best-effort filesystem hygiene; failure is non-fatal.
     }
     base
 }
@@ -495,7 +495,7 @@ pub fn render_velocity_chart_png(
         for entry in entries.flatten() {
             let fname = entry.file_name().to_string_lossy().into_owned();
             if fname.starts_with(&own_stem) && fname != file_name {
-                let _ = fs::remove_file(entry.path());
+                let _ = fs::remove_file(entry.path()); // best-effort filesystem hygiene; failure is non-fatal.
             }
         }
     }
@@ -576,9 +576,9 @@ mod tests {
         assert!(Path::new(&dir).exists());
         // Clean up files this test created in the shared cache dir.
         for path in [app_a, app_server, app_new] {
-            let _ = fs::remove_file(path);
+            let _ = fs::remove_file(path); // best-effort filesystem hygiene; failure is non-fatal.
         }
-        let _ = env::temp_dir();
+        let _ = env::temp_dir(); // deliberately unused binding; nothing to handle.
         Ok(())
     }
 }
