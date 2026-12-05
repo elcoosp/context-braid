@@ -10,6 +10,8 @@ rusqlite.workspace = true
 serde_json.workspace = true
 anyhow.workspace = true
 braid-model = { path = "../braid-model" }
+# M29 T3: the CLI surface renders coded errors from the shared taxonomy.
+braid-proto = { path = "../braid-proto" }
 
 [dev-dependencies]
 tempfile.workspace = true
