@@ -26,6 +26,10 @@ pub mod config_cmd;
 /// The installer (`braid install`/`uninstall`) — shared by the binary dispatch.
 pub mod installer;
 pub mod query;
+/// Human-facing renderers (`render_status`, `render_repos`,
+/// `render_sessions`) — split out of [`query`] for the M1 A3 line budget;
+/// re-exported from [`query`] for import compatibility.
+pub mod render;
 
 rust_i18n::i18n!();
 
