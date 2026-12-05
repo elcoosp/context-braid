@@ -1,0 +1,162 @@
+/**
+ * Type definitions for `adapter.json` v1 (`docs/milestones/M33.md` T1): the
+ * declarative description of how to recognise an AI-agent web product and
+ * read its state. Adapters are pure data (decision D-07, INV-11) — the only
+ * extension point is the restricted condition expression in `./expression`.
+ */
+
+/** Agent status values, mirroring the extension's `AgentStatus` union. */
+export type AdapterStatus = 'idle' | 'working' | 'needs_attention' | 'completed';
+
+/** Capabilities an adapter declares. */
+export type AdapterCapability =
+  | 'dom-state'
+  | 'zip-download'
+  | 'network-signals'
+  | 'conversation-id'
+  | 'streaming';
+
+/** One URL rule: a Chrome match pattern plus optional path regex rules. */
+export interface AdapterUrlRule {
+  /** Chrome match pattern, https-only (`https://*.z.ai/*`). */
+  match: string;
+  /** Additional path regexes that narrow the rule (e.g. `^/c/[^/?#]+`). */
+  pathRules?: string[];
+}
+
+/**
+ * Restricted condition expression (T2). Combinators and whitelisted atoms
+ * only; no code, no eval — the M34 runtime interprets these structurally.
+ */
+export type Condition =
+  | { all: Condition[] }
+  | { any: Condition[] }
+  | { not: Condition }
+  | { dom: { selector: string; state?: 'exists' | 'visible' | 'missing' } }
+  | { url: { part?: 'href' | 'host' | 'path'; matches: string } }
+  | { title: { contains: string } }
+  | { network: { urlContains: string; method?: 'GET' | 'POST' } }
+  | { visibility: { state: 'hidden' | 'background' | 'visible' } }
+  | { text: { selector: string; contains: string } };
+
+/** One prioritized status signal: `when` holds → the status applies. */
+export interface AdapterSignal {
+  /** Stable rule id used by health reports and selector-rot output (M37). */
+  id: string;
+  /** Higher wins when several conditions hold (0..1000). */
+  priority: number;
+  /** The status this signal maps to; omit for non-status signals. */
+  status?: AdapterStatus;
+  /** The restricted condition guarding the signal. */
+  when: Condition;
+}
+
+/** Conversation identity/title extraction (T1). */
+export interface AdapterConversation {
+  id?:
+    | { from: 'url-path'; pattern: string; group?: number }
+    | { from: 'dom'; selector: string; attribute?: string };
+  title?: { from: 'dom'; selector: string; attribute?: string } | { from: 'title' };
+  /** Selectors anchoring the user's own prompt bubble (snippet capture). */
+  promptSelectors?: string[];
+}
+
+/** Artifact (ZIP) download rules (T1). */
+export interface AdapterArtifacts {
+  /** Selector candidates for download links/buttons. */
+  downloadSelectors?: string[];
+  /** URL rules a candidate must satisfy to be a direct download. */
+  urlRules?: { hostSuffix?: string; pathPattern?: string }[];
+  /** Hosts a download URL may point at (checked by the verifier). */
+  allowedDownloadHosts: string[];
+  /** SPA path prefixes that are never direct downloads (audited z.ai behavior). */
+  pathDenyPrefixes?: string[];
+}
+
+/** Health self-checks (T1); the selector-rot canaries (M37) consume these. */
+export interface AdapterHealth {
+  checks: AdapterHealthCheck[];
+}
+
+export interface AdapterHealthCheck {
+  id: string;
+  selector: string;
+  expect?: 'present' | 'missing';
+  description?: string;
+}
+
+/** Optional host permissions and private-API disclosure (T1). */
+export interface AdapterPermissions {
+  hostPermissions?: string[];
+  privateApi?: { used: boolean; justification?: string };
+}
+
+/**
+ * The signed TypeScript hook escape hatch (T2): a declaration of an
+ * out-of-repository module plus the integrity triple the runtime (M34) must
+ * verify before loading it. Bundled adapters never need it (A1).
+ */
+export interface AdapterHook {
+  module: string;
+  sha256: string;
+  reason: string;
+}
+
+/** Display-name hints for host UIs (T1). */
+export interface AdapterI18n {
+  displayName: string;
+  displayNameNote?: string;
+}
+
+/** The full `adapter.json` v1 manifest. */
+export interface AdapterManifest {
+  /** Literal `context-braid/adapter` — self-describing data files. */
+  format: 'context-braid/adapter';
+  /** Literal `1`. */
+  formatVersion: 1;
+  /** Canonical platform id (`zai`, `qwen`, `google-fr`, …). */
+  id: string;
+  /** Human-readable product name. */
+  name: string;
+  /** Where the agent lives (match patterns + path rules). */
+  urls: AdapterUrlRule[];
+  /** Declared capabilities. */
+  capabilities: AdapterCapability[];
+  /** Prioritized status signals (T1). */
+  signals: AdapterSignal[];
+  /** Conversation identity/title extraction (T1). */
+  conversation?: AdapterConversation;
+  /** Artifact download rules (T1). */
+  artifacts: AdapterArtifacts;
+  /** Health self-checks (T1). */
+  health: AdapterHealth;
+  /** Optional host permissions / private-API disclosure (T1). */
+  permissions?: AdapterPermissions;
+  /** Signed hook declarations; absent for data-only adapters (T2). */
+  hooks?: AdapterHook[];
+  /** Display-name hints (T1). */
+  i18n: AdapterI18n;
+}
+
+/** One structural validation issue (fatal for the v1 format). */
+export interface ValidationIssue {
+  /** Dotted path inside the manifest (`signals[0].when.dom`). */
+  path: string;
+  /** Stable machine-readable code. */
+  code: string;
+  /** Human-readable explanation. */
+  message: string;
+}
+
+/** One semantic lint finding (`pnpm adapter:lint`). */
+export interface LintFinding {
+  /** Stable rule id (`selector-too-broad`, `health-check-missing`, …). */
+  rule: string;
+  severity: 'error' | 'warning';
+  /** Dotted path the finding applies to. */
+  path: string;
+  /** Human-readable explanation. */
+  message: string;
+  /** The offending selector, for selector-scoped rules. */
+  selector?: string;
+}
