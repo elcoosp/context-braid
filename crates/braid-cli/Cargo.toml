@@ -4,6 +4,10 @@ version.workspace = true
 edition.workspace = true
 license.workspace = true
 
+[lib]
+name = "braid_cli"
+path = "src/lib.rs"
+
 [[bin]]
 name = "braid"
 path = "src/main.rs"
@@ -11,17 +15,33 @@ path = "src/main.rs"
 [dependencies]
 braid-daemon = { path = "../braid-daemon" }
 braid-model = { path = "../braid-model" }
+braid-proto = { path = "../braid-proto" }
 braid-host = { path = "../braid-host" }
 braid-platform = { path = "../braid-platform" }
 braid-store = { path = "../braid-store" }
+clap.workspace = true
+clap_complete.workspace = true
+rust-i18n.workspace = true
+sys-locale.workspace = true
 toml_edit.workspace = true
 anyhow.workspace = true
 dirs.workspace = true
 tokio.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 
 [dev-dependencies]
 serde_json.workspace = true
+tempfile.workspace = true
+
+[[bench]]
+name = "cli_render_bench"
+harness = false
+
+[package.metadata.i18n]
+available-locales = ["en", "fr", "de", "es", "ja", "ko", "zh-CN"]
+default-locale = "en"
+load-path = "locales"
 
 [lints]
 workspace = true
