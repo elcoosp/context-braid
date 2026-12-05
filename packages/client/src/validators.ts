@@ -13,6 +13,11 @@ export const protocolErrorSchema = z.object({
   code: z.number().int().min(0),
   message: z.string(),
   data: z.unknown().optional(),
+  // M29 T1/A1: registry title, remedy and doc link from
+  // schema/error_codes.yaml (generated constants in generated/error-codes.ts).
+  title: z.string().optional(),
+  remedy: z.string().optional(),
+  doc: z.string().optional(),
 });
 
 export const clientRoleSchema = z.enum(["extension", "raycast", "cli", "app", "plugin"]);
