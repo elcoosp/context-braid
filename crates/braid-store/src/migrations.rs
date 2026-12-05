@@ -114,9 +114,16 @@ pub fn run_migrations(conn: &mut Connection) -> Result<i64> {
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .context("reading PRAGMA user_version")?;
     if current > LATEST_VERSION {
-        anyhow::bail!(
-            "E4001: database schema v{current} is newer than this build's v{LATEST_VERSION}; refusing to downgrade"
-        );
+        // M29 T3: §9-corrected code — the downgrade guard is a state
+        // conflict (`E4002`), not a dashboard-build failure (`E4001`).
+        anyhow::bail!(anyhow::Error::new(
+            braid_proto::error_codes::CodedError::new(
+                braid_proto::error_codes::ErrorCode::StateConflict,
+                format!(
+                    "database schema v{current} is newer than this build's v{LATEST_VERSION}; refusing to downgrade"
+                ),
+            )
+        ));
     }
     for migration in MIGRATIONS {
         if migration.version <= current {
