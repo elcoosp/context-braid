@@ -1,0 +1,76 @@
+[package]
+name = "braid-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+braid-model = { path = "../crates/braid-model" }
+braid-platform = { path = "../crates/braid-platform" }
+braid-git = { path = "../crates/braid-git" }
+braid-daemon = { path = "../crates/braid-daemon" }
+braid-host = { path = "../crates/braid-host" }
+braid-proto = { path = "../crates/braid-proto" }
+serde_json = "1.0"
+tokio = { version = "1", features = ["rt", "io-util", "net", "macros"] }
+
+# M25 (`docs/milestones/M25.md` T1/T3): cargo-fuzz targets for every
+# untrusted-input parser. Built and run ONLY by the nightly fuzz CI job
+# (`.github/workflows/nightly-fuzz.yml`) with a nightly toolchain — the
+# stable CI exercises the same entry points through the proptest suites in
+# `crates/*/tests/*_properties.rs` so the properties stay green on every PR.
+
+[[bin]]
+name = "fuzz_read_frame"
+path = "fuzz_targets/fuzz_read_frame.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_line_codec"
+path = "fuzz_targets/fuzz_line_codec.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_decode_request"
+path = "fuzz_targets/fuzz_decode_request.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_remote_to_github_url"
+path = "fuzz_targets/fuzz_remote_to_github_url.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_sanitize_zip_name"
+path = "fuzz_targets/fuzz_sanitize_zip_name.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_storage_json"
+path = "fuzz_targets/fuzz_storage_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fuzz_matcher"
+path = "fuzz_targets/fuzz_matcher.rs"
+test = false
+doc = false
+bench = false
+
+[workspace]
