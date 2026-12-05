@@ -1,5 +1,7 @@
 //! Editor catalogue and the favorite-editor mapping (portable, no Apple
-//! frameworks).
+//! frameworks). The catalogue itself lives in `registry/editors.yaml` and is
+//! compiled into [`crate::platform_registry`] (M35 T2/T3) — this module only
+//! maps the user's `editor.favorite` setting onto it.
 
 /// Static description of a supported editor (used for window discovery,
 /// activation and CLI opening).
@@ -11,40 +13,21 @@ pub struct EditorSpec {
     pub cli_app: &'static str,
 }
 
-/// Resolves the user's `editor.favorite` setting to a concrete [`EditorSpec`].
+/// Resolves the user's `editor.favorite` setting to a concrete [`EditorSpec`]
+/// through the registry (M35 T3): aliases come from `registry/editors.yaml`,
+/// and the single `default: true` entry is the fallback for unknown values.
 #[must_use]
 pub fn resolve_editor_spec(favorite: &str) -> EditorSpec {
-    match favorite.trim().to_lowercase().as_str() {
-        "cursor" => EditorSpec {
-            id: "cursor",
-            label: "Cursor",
-            bundle_id: "com.todesktop.230313mzl4w4u92",
-            cli_app: "Cursor",
-        },
-        "vscode" | "code" | "visual studio code" => EditorSpec {
-            id: "vscode",
-            label: "VS Code",
-            bundle_id: "com.microsoft.VSCode",
-            cli_app: "Visual Studio Code",
-        },
-        "windsurf" => EditorSpec {
-            id: "windsurf",
-            label: "Windsurf",
-            bundle_id: "com.exafunction.windsurf",
-            cli_app: "Windsurf",
-        },
-        "neovim" | "nvim" => EditorSpec {
-            id: "neovim",
-            label: "Neovim",
-            bundle_id: "com.mitchellh.ghostty",
-            cli_app: "Ghostty",
-        },
-        _ => EditorSpec {
-            id: "zed",
-            label: "Zed",
-            bundle_id: "dev.zed.Zed",
-            cli_app: "Zed",
-        },
+    let key = favorite.trim().to_lowercase();
+    let entry = crate::platform_registry::EDITORS
+        .iter()
+        .find(|editor| editor.aliases.contains(&key.as_str()))
+        .unwrap_or(crate::platform_registry::default_editor());
+    EditorSpec {
+        id: entry.id,
+        label: entry.display_name,
+        bundle_id: entry.bundle_id.unwrap_or(""),
+        cli_app: entry.cli_app.unwrap_or(""),
     }
 }
 
@@ -125,5 +108,54 @@ mod tests {
         assert!(!is_known_editor("emacs"));
         assert!(!is_known_editor(""));
         assert!(!is_known_editor("  "));
+    }
+}
+
+#[cfg(test)]
+mod registry_tests {
+    use super::resolve_editor_spec;
+
+    /// M35 A1/T3 (`docs/milestones/M35.md`): the editor catalogue is a
+    /// registry lookup — aliases, bundle ids and the Zed fallback come from
+    /// `registry/editors.yaml` via `platform_registry.gen.rs`.
+    #[test]
+    fn m35_editor_aliases_and_fallback() {
+        let vscode = resolve_editor_spec("code");
+        assert_eq!(vscode.id, "vscode");
+        assert_eq!(vscode.bundle_id, "com.microsoft.VSCode");
+        let neovim = resolve_editor_spec("NVIM");
+        assert_eq!(neovim.label, "Neovim");
+        let zed = resolve_editor_spec("");
+        assert_eq!(zed.id, "zed");
+        assert_eq!(resolve_editor_spec("emacs").id, "zed");
+    }
+
+    /// The registry declares exactly one default editor (the fallback).
+    #[test]
+    fn m35_single_default_editor() {
+        assert_eq!(
+            crate::platform_registry::EDITORS
+                .iter()
+                .filter(|entry| entry.is_default)
+                .count(),
+            1
+        );
+    }
+
+    /// M35 T1: the terminal registry compiles into the platform tables.
+    #[test]
+    fn m35_terminal_registry_entries() {
+        let ghostty = crate::platform_registry::TERMINALS
+            .iter()
+            .find(|entry| entry.id == "ghostty");
+        assert_eq!(
+            ghostty.map(|entry| entry.bundle_id),
+            Some(Some("com.mitchellh.ghostty"))
+        );
+        assert_eq!(ghostty.map(|entry| entry.kind), Some("emulator"));
+        let helix = crate::platform_registry::TERMINALS
+            .iter()
+            .find(|entry| entry.id == "helix");
+        assert_eq!(helix.map(|entry| entry.exe_names), Some(&["hx"][..]));
     }
 }
