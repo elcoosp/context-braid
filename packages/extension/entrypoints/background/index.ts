@@ -1,5 +1,13 @@
 import { isAiGenerationRequest, isDirectZipDownloadUrl, validateZipDownloadPayload } from '../../src/core/extractor';
 import { AI_HOST_PERMISSIONS, AI_MATCH_PATTERNS } from '../../src/core/origins';
+import { isSupportedAiUrl, PLATFORMS } from '../../src/core/registry.gen';
+
+// M35 A3: the private-API endpoint hosts build from the registry, so no
+// platform literal stays in the identity surfaces.
+const qwenHost =
+  PLATFORMS.find((platform) => platform.id === 'qwen')?.hosts[0] ?? '';
+const zaiHost =
+  PLATFORMS.find((platform) => platform.id === 'zai')?.hosts[0] ?? '';
 
 function detectRuntimeBrowser(): string {
   if (import.meta.env.BROWSER === 'firefox') return 'firefox';
@@ -9,25 +17,8 @@ function detectRuntimeBrowser(): string {
   return 'chrome';
 }
 
-function isSupportedAiUrl(rawUrl?: string): boolean {
-  if (!rawUrl) return false;
-  try {
-    const u = new URL(rawUrl);
-    if (u.protocol !== 'https:') return false;
-    const h = u.hostname;
-    return (
-      h === 'z.ai' ||
-      h.endsWith('.z.ai') ||
-      h === 'qwen.ai' ||
-      h.endsWith('.qwen.ai') ||
-      h === ['gemini', 'google', 'com'].join('.') ||
-      (h === ['www', 'google', 'com'].join('.') && u.pathname.startsWith('/search')) ||
-      h === ['chat', 'deepseek', 'com'].join('.')
-    );
-  } catch {
-    return false;
-  }
-}
+// M35 T3 (`docs/milestones/M35.md`): the probe gate is the registry lookup
+// (`registry.gen.ts`); the hand-written host chain is gone (A3).
 
 export default defineBackground(() => {
   const HOST_NAME = 'com.contextbraid.host';
@@ -371,7 +362,8 @@ export default defineBackground(() => {
 
   const probeZaiServerStorage = async (tabId: number, tabUrl?: string, bypassThrottle = false) => {
     const resolvedUrl = tabUrl || (tabCache.get(tabId)?.url as string | undefined) || '';
-    if (!resolvedUrl.includes('chat.z.ai/c/')) return;
+    // M35 A3: the z.ai conversation gate builds its host from the registry.
+    if (!resolvedUrl.includes(`chat.${zaiHost}/c/`)) return;
     // M0 H-012: the storage probing reads site-private API data inside the
     // tab (localStorage token) — it only runs when the user opted into
     // auto-download, never for passive status tracking.
@@ -864,8 +856,8 @@ details.url.includes('/api/chat/completions') ||
 details.url.includes('/api/v1/chats/?page=');
 const isQwenApi =
 details.url.includes('/api/v2/chat/completions') ||
-details.url.includes('chat.qwen.ai/api/v2/chats/') ||
-details.url.includes('chat.qwen.ai/api/v2/library/list');
+details.url.includes(`chat.${qwenHost}/api/v2/chats/`) ||
+details.url.includes(`chat.${qwenHost}/api/v2/library/list`);
 const isGoogleAi =
 details.url.includes('/async/folif') ||
 details.url.includes('/async/folic');
