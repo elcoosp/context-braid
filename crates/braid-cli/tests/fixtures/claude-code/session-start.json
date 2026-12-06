@@ -1,0 +1,7 @@
+{
+  "session_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+  "transcript_path": "/Users/me/.claude/projects/demo/a1b2c3d4.jsonl",
+  "cwd": "/Users/me/Repos/demo",
+  "hook_event_name": "SessionStart",
+  "source": "startup"
+}
