@@ -4,5 +4,17 @@
   },
   "extDesc": {
     "message": "Raycast에서 AI 브라우저 탭과 코딩 세션을 로컬 Git 저장소와 자동으로 연결합니다."
+  },
+  "googleAiModeTitle": {
+    "message": "내 국가의 Google AI Mode"
+  },
+  "googleAiModeDescription": {
+    "message": "내 국가의 Google 도메인에서 Google AI Mode 대화를 추적합니다. 설치 시에는 아무 권한도 요청하지 않으며 일반 Google 검색은 추적하지 않습니다."
+  },
+  "googleAiModeStatusOn": {
+    "message": "내 국가의 Google 도메인에서 Google AI Mode가 사용 설정되었습니다."
+  },
+  "googleAiModeStatusOff": {
+    "message": "내 국가의 Google 도메인에서 Google AI Mode가 사용 중지되었습니다."
   }
 }
