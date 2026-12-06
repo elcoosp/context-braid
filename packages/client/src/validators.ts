@@ -72,6 +72,19 @@ export const adapterHealthSchema = z.object({
   failed_checks: z.array(z.string()),
 });
 
+// M43 T1 (`docs/milestones/M43.md`): the long-running task hints riding on
+// the tab payload (mirror of `braid_model::domain::TaskHints`).
+export const taskPhaseSchema = z.enum(["queued", "running", "waiting_review", "pr_opened", "failed"]);
+
+export const taskHintsSchema = z.object({
+  task_id: z.string(),
+  phase: taskPhaseSchema,
+  repo_ref: z.string().nullable().optional(),
+  branch: z.string().nullable().optional(),
+  pr_url: z.string().nullable().optional(),
+  progress: z.string().nullable().optional(),
+});
+
 export const tabContextPayloadSchema = z.object({
   browser: z.string(),
   window_id: z.number().int(),
@@ -86,6 +99,7 @@ export const tabContextPayloadSchema = z.object({
   window_bounds: windowBoundsSchema.nullable(),
   updated_at_ms: z.number().int().min(0),
   adapter_health: adapterHealthSchema.nullable().optional(),
+  task: taskHintsSchema.nullable().optional(),
 });
 
 export const tabSyncParamsSchema = z.object({
