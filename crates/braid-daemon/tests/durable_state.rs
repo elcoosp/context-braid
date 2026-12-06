@@ -41,6 +41,7 @@ fn tab(
         window_bounds: None,
         updated_at_ms: 0,
         adapter_health: None,
+        task: None,
     }
 }
 
