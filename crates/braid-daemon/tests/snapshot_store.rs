@@ -20,7 +20,8 @@
 
 use braid_daemon::snapshot::{RefreshPolicy, SnapshotStore, next_refresh_interval};
 use braid_daemon::{Daemon, server::serve_with_shutdown};
-use braid_model::{AgentStatus, BraidConfig, ProjectWorkspace, TabContextPayload, scan_repos};
+use braid_git::discovery::{RepoRoot, repo_pairs};
+use braid_model::{AgentStatus, BraidConfig, ProjectWorkspace, TabContextPayload};
 use braid_platform::FakePlatform;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -34,7 +35,12 @@ use tokio::sync::broadcast;
 const REPO: &str = "alpharepo";
 
 fn temp_dir(tag: &str) -> anyhow::Result<PathBuf> {
-    let dir = std::env::temp_dir().join(format!("braid-m11-{tag}-{}", std::process::id()));
+    // M66: fixtures now hold *real* git repositories (`gix::init` is not
+    // idempotent), so concurrent tests in this binary must never share a
+    // root — a monotonic call counter disambiguates same-tag callers.
+    static CALLS: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    let seq = CALLS.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    let dir = std::env::temp_dir().join(format!("braid-m11-{tag}-{}-{seq}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir)?;
     Ok(dir)
@@ -44,17 +50,18 @@ fn repo_root_with(count: usize) -> anyhow::Result<PathBuf> {
     let root = temp_dir("repos")?;
     for i in 0..count {
         let repo = root.join(format!("repo-{i:03}"));
-        std::fs::create_dir_all(repo.join(".git"))?;
+        std::fs::create_dir_all(&repo)?;
+        gix::init(&repo)?;
     }
     Ok(root)
 }
 
-/// Counting scanner seam: counts every invocation so tests can prove
-/// `dashboard.get` does not rescan repositories.
-fn counting_scanner(calls: Arc<AtomicUsize>) -> braid_daemon::state::RepoScanner {
-    Arc::new(move |root: &Path, ignore: &[String]| {
+/// Counting discovery seam: counts every invocation so tests can prove
+/// `dashboard.get` does not rescan repositories (M66 seam shape).
+fn counting_scanner(calls: Arc<AtomicUsize>) -> braid_daemon::state::RepoDiscovery {
+    Arc::new(move |roots: &[RepoRoot], pinned: &[PathBuf]| {
         calls.fetch_add(1, Ordering::SeqCst);
-        scan_repos(root, ignore)
+        Ok(repo_pairs(roots, pinned))
     })
 }
 
@@ -287,7 +294,9 @@ async fn dashboard_get_serves_the_published_snapshot_without_reassembly() -> any
     // The synced tab targets REPO (`alpharepo`); without the directory the
     // dashboard drops every repo (no tabs, no editor windows) and publishes
     // an empty snapshot (see the A2 test below, which creates it).
-    std::fs::create_dir_all(repos_root.join(REPO).join(".git"))?;
+    let repo_dir = repos_root.join(REPO);
+    std::fs::create_dir_all(&repo_dir)?;
+    gix::init(&repo_dir)?;
     let calls = Arc::new(AtomicUsize::new(0));
     let daemon = started_daemon(&repos_root).await?;
     daemon
@@ -359,7 +368,9 @@ async fn dashboard_get_serves_the_published_snapshot_without_reassembly() -> any
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn hung_refresh_cannot_delay_dashboard_get_or_sync_tabs() -> anyhow::Result<()> {
     let repos_root = repo_root_with(4)?;
-    std::fs::create_dir_all(repos_root.join(REPO).join(".git"))?;
+    let repo_dir = repos_root.join(REPO);
+    std::fs::create_dir_all(&repo_dir)?;
+    gix::init(&repo_dir)?;
     let daemon = started_daemon(&repos_root).await?;
     let sock = temp_dir("a2-sock")?.join("braid.sock");
     spawn_serving(&sock, &daemon)?;
@@ -380,7 +391,7 @@ async fn hung_refresh_cannot_delay_dashboard_get_or_sync_tabs() -> anyhow::Resul
     let hang_for_scanner = Arc::clone(&hang_done);
     daemon
         .registry
-        .set_scanner(Arc::new(move |_root: &Path, _ignore: &[String]| {
+        .set_scanner(Arc::new(move |_roots: &[RepoRoot], _pinned: &[PathBuf]| {
             while !hang_for_scanner.load(Ordering::SeqCst) {
                 std::thread::sleep(Duration::from_millis(10));
             }
@@ -433,7 +444,9 @@ async fn hung_refresh_cannot_delay_dashboard_get_or_sync_tabs() -> anyhow::Resul
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn dashboard_get_reflects_a_pending_change_within_the_bounded_wait() -> anyhow::Result<()> {
     let repos_root = repo_root_with(2)?;
-    std::fs::create_dir_all(repos_root.join(REPO).join(".git"))?;
+    let repo_dir = repos_root.join(REPO);
+    std::fs::create_dir_all(&repo_dir)?;
+    gix::init(&repo_dir)?;
     let daemon = started_daemon(&repos_root).await?;
     let sock = temp_dir("ryw-sock")?.join("braid.sock");
     spawn_serving(&sock, &daemon)?;
