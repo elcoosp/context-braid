@@ -21,6 +21,7 @@ public enum ErrorCode: UInt16, CaseIterable, Sendable {
   case stateConflict = 4002
   case subscriptionUnknown = 4003
   case safeMode = 4004
+  case aspRateLimited = 4005
   case editorLaunchFailed = 5000
   case terminalLaunchFailed = 5001
   case notificationPathUnavailable = 5002
@@ -47,6 +48,7 @@ public enum ErrorCode: UInt16, CaseIterable, Sendable {
     case .stateConflict: return "E4002"
     case .subscriptionUnknown: return "E4003"
     case .safeMode: return "E4004"
+    case .aspRateLimited: return "E4005"
     case .editorLaunchFailed: return "E5000"
     case .terminalLaunchFailed: return "E5001"
     case .notificationPathUnavailable: return "E5002"
@@ -75,6 +77,7 @@ public enum ErrorCode: UInt16, CaseIterable, Sendable {
     case .stateConflict: return "state"
     case .subscriptionUnknown: return "state"
     case .safeMode: return "state"
+    case .aspRateLimited: return "state"
     case .editorLaunchFailed: return "platform"
     case .terminalLaunchFailed: return "platform"
     case .notificationPathUnavailable: return "platform"
@@ -103,6 +106,7 @@ public enum ErrorCode: UInt16, CaseIterable, Sendable {
     case .stateConflict: return "State conflict"
     case .subscriptionUnknown: return "Subscription unknown"
     case .safeMode: return "Crash-loop safe mode"
+    case .aspRateLimited: return "Agent report rate limited"
     case .editorLaunchFailed: return "Editor launch failed"
     case .terminalLaunchFailed: return "Terminal launch failed"
     case .notificationPathUnavailable: return "Notification path unavailable"
@@ -131,6 +135,7 @@ public enum ErrorCode: UInt16, CaseIterable, Sendable {
     case .stateConflict: return "The operation conflicts with current daemon state (singleton lock, downgrade guard, unconfirmed destructive action)."
     case .subscriptionUnknown: return "The subscription id does not belong to this connection or was already closed."
     case .safeMode: return "The daemon restarted too often and now serves only diagnostics and status reads."
+    case .aspRateLimited: return "The reporter exceeded the ASP burst budget, so this report was refused to protect the daemon."
     case .editorLaunchFailed: return "The editor could not be opened for the requested repository."
     case .terminalLaunchFailed: return "The terminal could not be opened for the requested repository."
     case .notificationPathUnavailable: return "Notifications could not be delivered (authorization denied or center unavailable)."
@@ -159,6 +164,7 @@ public enum ErrorCode: UInt16, CaseIterable, Sendable {
     case .stateConflict: return "Resolve the conflicting state (close the other instance, pass the confirmation flag, or match the build version) and retry."
     case .subscriptionUnknown: return "Re-subscribe with `dashboard.subscribe` and use the returned subscription id."
     case .safeMode: return "Run `braid doctor`, apply its fixes, then restart the daemon to leave safe mode."
+    case .aspRateLimited: return "Slow down the reporter (heartbeat per state change, not per tick); the budget refills automatically."
     case .editorLaunchFailed: return "Verify the favorite editor id in `braid config get` and that the editor is installed."
     case .terminalLaunchFailed: return "Verify a default terminal emulator is installed and launchable."
     case .notificationPathUnavailable: return "Grant notification permission in system settings, then retry the action."
@@ -187,6 +193,7 @@ public enum ErrorCode: UInt16, CaseIterable, Sendable {
     case .stateConflict: return "docs/protocol/v2.md#9-error-code-registry"
     case .subscriptionUnknown: return "docs/protocol/v2.md#9-error-code-registry"
     case .safeMode: return "docs/protocol/v2.md#9-error-code-registry"
+    case .aspRateLimited: return "docs/protocol/v2.md#9-error-code-registry"
     case .editorLaunchFailed: return "docs/protocol/v2.md#9-error-code-registry"
     case .terminalLaunchFailed: return "docs/protocol/v2.md#9-error-code-registry"
     case .notificationPathUnavailable: return "docs/protocol/v2.md#9-error-code-registry"
@@ -215,6 +222,7 @@ public enum ErrorCode: UInt16, CaseIterable, Sendable {
     case 4002: return .stateConflict
     case 4003: return .subscriptionUnknown
     case 4004: return .safeMode
+    case 4005: return .aspRateLimited
     case 5000: return .editorLaunchFailed
     case 5001: return .terminalLaunchFailed
     case 5002: return .notificationPathUnavailable
