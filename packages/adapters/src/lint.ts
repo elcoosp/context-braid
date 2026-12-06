@@ -55,6 +55,24 @@ function collectSelectors(manifest: AdapterManifest): Array<{ path: string; sele
       found.push({ path: `conversation.promptSelectors[${index}]`, selector }),
     );
   }
+  // M43 T2: the task surface carries selectors too — phase conditions ride
+  // the condition walker above, the extraction/deep-link selectors here.
+  const task = manifest.task;
+  if (task) {
+    for (const phase of task.phases) walk(phase.when, `task.phases.${phase.id}.when`);
+    if (task.repo?.from === 'dom' && task.repo.selector) {
+      found.push({ path: 'task.repo.selector', selector: task.repo.selector });
+    }
+    if (task.branch?.from === 'dom' && task.branch.selector) {
+      found.push({ path: 'task.branch.selector', selector: task.branch.selector });
+    }
+    if (task.prLink) {
+      found.push({ path: 'task.prLink.selector', selector: task.prLink.selector });
+    }
+    if (task.progress) {
+      found.push({ path: 'task.progress.selector', selector: task.progress.selector });
+    }
+  }
   return found;
 }
 
@@ -186,6 +204,43 @@ export function lintAdapter(manifest: AdapterManifest): LintFinding[] {
           'warning',
           'signals',
           `no signal maps the ${status} status`,
+        ),
+      );
+    }
+  }
+
+  // M43: the long-running-task capability and the task surface co-declare.
+  if (manifest.capabilities.includes('long-running-task') && !manifest.task) {
+    findings.push(
+      finding(
+        'task-capability-without-task',
+        'error',
+        'capabilities',
+        'capability long-running-task declared but the task surface is missing (M43 T1)',
+      ),
+    );
+  }
+  if (manifest.task && !manifest.capabilities.includes('long-running-task')) {
+    findings.push(
+      finding(
+        'task-surface-without-capability',
+        'warning',
+        'task',
+        'task surface declared without the long-running-task capability',
+      ),
+    );
+  }
+  // A task surface that cannot ever alert is a dead claim (M43 T3): at least
+  // one review-facing phase (waiting_review or failed) must be mapped.
+  if (manifest.task) {
+    const phases = new Set(manifest.task.phases.map((phase) => phase.phase));
+    if (!phases.has('waiting_review') && !phases.has('failed')) {
+      findings.push(
+        finding(
+          'task-phase-unmapped',
+          'warning',
+          'task.phases',
+          'no task phase maps waiting_review or failed — PR-ready/failed alerts can never fire (M43 T3)',
         ),
       );
     }
