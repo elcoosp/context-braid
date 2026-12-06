@@ -1,0 +1,206 @@
+{
+ "format": "context-braid/adapter",
+ "formatVersion": 1,
+ "id": "jules",
+ "name": "Jules",
+ "urls": [
+  {
+   "match": "https://jules.google.com/*",
+   "pathRules": [
+    "^/task/[^/?#]+"
+   ]
+  }
+ ],
+ "capabilities": [
+  "dom-state",
+  "conversation-id",
+  "long-running-task"
+ ],
+ "signals": [
+  {
+   "id": "task-attention",
+   "priority": 900,
+   "status": "needs_attention",
+   "when": {
+    "any": [
+     {
+      "dom": {
+       "selector": "[data-task-state='waiting_review']"
+      }
+     },
+     {
+      "dom": {
+       "selector": "[data-task-state='failed']"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "task-running",
+   "priority": 700,
+   "status": "working",
+   "when": {
+    "any": [
+     {
+      "dom": {
+       "selector": "[data-task-state='queued']"
+      }
+     },
+     {
+      "dom": {
+       "selector": "[data-task-state='running']"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "task-pr-opened",
+   "priority": 800,
+   "status": "completed",
+   "when": {
+    "dom": {
+     "selector": "[data-task-state='pr_opened']"
+    }
+   }
+  }
+ ],
+ "conversation": {
+  "id": {
+   "from": "url-path",
+   "pattern": "^/task/([^/?#]+)",
+   "group": 1
+  },
+  "title": {
+   "from": "title"
+  },
+  "promptSelectors": [
+   "[data-message-author-role='user']"
+  ]
+ },
+ "artifacts": {
+  "allowedDownloadHosts": [
+   "jules.google.com"
+  ]
+ },
+ "health": {
+  "checks": [
+   {
+    "id": "task-state-anchor",
+    "selector": "[data-task-state]",
+    "expect": "present",
+    "description": "jules.google.com task state container still renders"
+   }
+  ]
+ },
+ "task": {
+  "phases": [
+   {
+    "id": "task-queued",
+    "phase": "queued",
+    "priority": 500,
+    "when": {
+     "dom": {
+      "selector": "[data-task-state='queued']"
+     }
+    }
+   },
+   {
+    "id": "task-running",
+    "phase": "running",
+    "priority": 600,
+    "when": {
+     "dom": {
+      "selector": "[data-task-state='running']"
+     }
+    }
+   },
+   {
+    "id": "task-waiting-review",
+    "phase": "waiting_review",
+    "priority": 900,
+    "when": {
+     "dom": {
+      "selector": "[data-task-state='waiting_review']"
+     }
+    }
+   },
+   {
+    "id": "task-pr-opened",
+    "phase": "pr_opened",
+    "priority": 950,
+    "when": {
+     "dom": {
+      "selector": "[data-task-state='pr_opened']"
+     }
+    }
+   },
+   {
+    "id": "task-failed",
+    "phase": "failed",
+    "priority": 940,
+    "when": {
+     "dom": {
+      "selector": "[data-task-state='failed']"
+     }
+    }
+   }
+  ],
+  "taskId": {
+   "from": "url-path",
+   "pattern": "^/task/([^/?#]+)",
+   "group": 1
+  },
+  "repo": {
+   "from": "dom",
+   "selector": "[data-task-repo]",
+   "attribute": "data-task-repo"
+  },
+  "branch": {
+   "from": "dom",
+   "selector": "[data-task-branch]",
+   "attribute": "data-task-branch"
+  },
+  "prLink": {
+   "selector": "a[data-task-pr]",
+   "attribute": "href"
+  },
+  "progress": {
+   "selector": "[data-task-progress]"
+  },
+  "poll": {
+   "titleMarkers": [
+    {
+     "contains": "\u2014 queued",
+     "phase": "queued"
+    },
+    {
+     "contains": "\u2014 running",
+     "phase": "running"
+    },
+    {
+     "contains": "\u2014 waiting review",
+     "phase": "waiting_review"
+    },
+    {
+     "contains": "\u2014 pr opened",
+     "phase": "pr_opened"
+    },
+    {
+     "contains": "\u2014 failed",
+     "phase": "failed"
+    }
+   ]
+  }
+ },
+ "permissions": {
+  "hostPermissions": [
+   "https://jules.google.com/*"
+  ]
+ },
+ "i18n": {
+  "displayName": "Jules",
+  "displayNameNote": "brand name; not translated"
+ }
+}
