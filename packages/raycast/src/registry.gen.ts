@@ -14,7 +14,7 @@ export interface PlatformInfo {
   matchPatterns: string[];
   hostPermissions: string[];
   iconKey: string;
-  aiMode?: { additionalHosts: string[]; paths: string[]; searchPath: string; deepLinkParam: string };
+  aiMode?: { additionalHosts: string[]; optionalPermissions: string[]; paths: string[]; searchPath: string; deepLinkParam: string };
 }
 
 export interface BrowserInfo {
@@ -89,7 +89,7 @@ export const PLATFORMS: PlatformInfo[] = [
     paths: [],
     matchPatterns: ["https://www.google.com/search*"],
     hostPermissions: ["https://www.google.com/search*", "https://www.google.com/async/*"],
-    aiMode: { additionalHosts: ["google.com", "google.ca", "google.co.uk", "google.com.au", "google.de", "google.es", "google.it", "google.pt"], paths: ["/ai"], searchPath: "/search", deepLinkParam: "udm=50" },
+    aiMode: { additionalHosts: ["google.com", "google.ca", "google.co.uk", "google.com.au", "google.de", "google.es", "google.it", "google.pt", "google.ie", "google.nl", "google.be", "google.ch", "google.at", "google.pl", "google.se", "google.dk", "google.no", "google.fi", "google.co.in", "google.co.jp", "google.com.br", "google.com.mx", "google.ru"], optionalPermissions: ["https://*.google.com/search*", "https://*.google.com/ai*", "https://*.google.com/async/*", "https://*.google.ca/search*", "https://*.google.ca/ai*", "https://*.google.ca/async/*", "https://*.google.co.uk/search*", "https://*.google.co.uk/ai*", "https://*.google.co.uk/async/*", "https://*.google.com.au/search*", "https://*.google.com.au/ai*", "https://*.google.com.au/async/*", "https://*.google.de/search*", "https://*.google.de/ai*", "https://*.google.de/async/*", "https://*.google.es/search*", "https://*.google.es/ai*", "https://*.google.es/async/*", "https://*.google.it/search*", "https://*.google.it/ai*", "https://*.google.it/async/*", "https://*.google.pt/search*", "https://*.google.pt/ai*", "https://*.google.pt/async/*", "https://*.google.ie/search*", "https://*.google.ie/ai*", "https://*.google.ie/async/*", "https://*.google.nl/search*", "https://*.google.nl/ai*", "https://*.google.nl/async/*", "https://*.google.be/search*", "https://*.google.be/ai*", "https://*.google.be/async/*", "https://*.google.ch/search*", "https://*.google.ch/ai*", "https://*.google.ch/async/*", "https://*.google.at/search*", "https://*.google.at/ai*", "https://*.google.at/async/*", "https://*.google.pl/search*", "https://*.google.pl/ai*", "https://*.google.pl/async/*", "https://*.google.se/search*", "https://*.google.se/ai*", "https://*.google.se/async/*", "https://*.google.dk/search*", "https://*.google.dk/ai*", "https://*.google.dk/async/*", "https://*.google.no/search*", "https://*.google.no/ai*", "https://*.google.no/async/*", "https://*.google.fi/search*", "https://*.google.fi/ai*", "https://*.google.fi/async/*", "https://*.google.co.in/search*", "https://*.google.co.in/ai*", "https://*.google.co.in/async/*", "https://*.google.co.jp/search*", "https://*.google.co.jp/ai*", "https://*.google.co.jp/async/*", "https://*.google.com.br/search*", "https://*.google.com.br/ai*", "https://*.google.com.br/async/*", "https://*.google.com.mx/search*", "https://*.google.com.mx/ai*", "https://*.google.com.mx/async/*", "https://*.google.ru/search*", "https://*.google.ru/ai*", "https://*.google.ru/async/*"], paths: ["/ai"], searchPath: "/search", deepLinkParam: "udm=50" },
   },
   {
     id: "google-fr",
@@ -101,7 +101,7 @@ export const PLATFORMS: PlatformInfo[] = [
     paths: [],
     matchPatterns: ["https://www.google.fr/search*"],
     hostPermissions: ["https://www.google.fr/search*", "https://www.google.fr/async/*"],
-    aiMode: { additionalHosts: ["google.fr"], paths: ["/ai"], searchPath: "/search", deepLinkParam: "udm=50" },
+    aiMode: { additionalHosts: ["google.fr"], optionalPermissions: ["https://*.google.fr/search*", "https://*.google.fr/ai*", "https://*.google.fr/async/*"], paths: ["/ai"], searchPath: "/search", deepLinkParam: "udm=50" },
   },
   {
     id: "deepseek",
