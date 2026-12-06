@@ -42,6 +42,11 @@ const LIVE_URLS: Record<MockPlatform, string> = {
   mistral: 'https://chat.mistral.ai/',
   grok: 'https://grok.com/',
   'microsoft-copilot': 'https://copilot.microsoft.com/',
+  // M43 wave 3 (`docs/milestones/M43.md`): the long-running coding agents.
+  codex: 'https://chatgpt.com/codex/tasks/42',
+  jules: 'https://jules.google.com/task/42',
+  devin: 'https://app.devin.ai/sessions/42',
+  'github-copilot': 'https://github.com/copilot/tasks/42',
 };
 
 function sanitize(html: string, baseUrl: string): string {
@@ -89,6 +94,8 @@ async function main(): Promise<void> {
           expectedStatus: page.declaredStatus,
           expectedZipUrl: page.declaredZipUrl,
           expectedSnippetContains: `fixture prompt for ${platform}`,
+          // M43 T2: task pages pin the extracted task profile as ground truth.
+          ...(page.declaredTask ? { expectedTask: page.declaredTask } : {}),
         };
       }
       platforms[platform] = { liveUrl: LIVE_URLS[platform], states };
