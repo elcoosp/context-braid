@@ -14,7 +14,8 @@ export type AdapterCapability =
   | 'zip-download'
   | 'network-signals'
   | 'conversation-id'
-  | 'streaming';
+  | 'streaming'
+  | 'long-running-task';
 
 /** One URL rule: a Chrome match pattern plus optional path regex rules. */
 export interface AdapterUrlRule {
@@ -102,6 +103,81 @@ export interface AdapterTurnAnchors {
   assistantMessage?: string[];
 }
 
+/**
+ * The long-running task lifecycle of a browser coding agent (M43 T1,
+ * `docs/milestones/M43.md`): declarative phase signals, task/repo/branch
+ * extraction and the PR deep link, plus title markers for the worker-side
+ * polling fallback (T4). Everything stays data — the same restricted
+ * condition language guards the phases (INV-11).
+ */
+export type AdapterTaskPhase = 'queued' | 'running' | 'waiting_review' | 'pr_opened' | 'failed';
+
+/** One prioritized task-phase signal: `when` holds → the phase applies. */
+export interface AdapterTaskPhaseSignal {
+  /** Stable rule id used by reasons and health output. */
+  id: string;
+  /** The lifecycle phase this signal maps to. */
+  phase: AdapterTaskPhase;
+  /** Higher wins when several phase conditions hold (0..1000). */
+  priority: number;
+  /** The restricted condition guarding the phase. */
+  when: Condition;
+}
+
+/**
+ * One string extraction (M43 T2): repo/branch references read from the URL
+ * path, a DOM node or the document title. `url-path`/`title` shapes use a
+ * regex + capture group; the `dom` shape reads an attribute (or text).
+ */
+export interface AdapterTaskExtraction {
+  from: 'url-path' | 'dom' | 'title';
+  /** `url-path`/`title` only: the capture regex. */
+  pattern?: string;
+  /** `url-path`/`title` only: the capture group (default 1). */
+  group?: number;
+  /** `dom` only: the selector. */
+  selector?: string;
+  /** `dom` only: the attribute (default: trimmed text content). */
+  attribute?: string;
+}
+
+/** The PR deep link (M43 A1): one selector whose attribute (default href)
+ * carries the pull-request URL the notification deep-links to. */
+export interface AdapterTaskPrLink {
+  selector: string;
+  attribute?: string;
+}
+
+/** The progress line (M43 T2): one selector whose text is the task progress. */
+export interface AdapterTaskProgress {
+  selector: string;
+}
+
+/** One polling marker (M43 T4): a substring of the fetched page's `<title>`
+ * that maps to a phase when the tab is discarded and the worker polls. */
+export interface AdapterTaskTitleMarker {
+  contains: string;
+  phase: AdapterTaskPhase;
+}
+
+/** The full declarative task surface (M43 T1). */
+export interface AdapterTask {
+  /** 1..16 prioritized phase signals; the first matching one wins. */
+  phases: AdapterTaskPhaseSignal[];
+  /** The task/session id extraction, when the URL carries one. */
+  taskId?: { from: 'url-path'; pattern: string; group?: number };
+  /** The `owner/repo` reference (M43 A2). */
+  repo?: AdapterTaskExtraction;
+  /** The branch hint (M43 T1). */
+  branch?: AdapterTaskExtraction;
+  /** The PR deep link (M43 A1/T3). */
+  prLink?: AdapterTaskPrLink;
+  /** The progress line (M43 T2). */
+  progress?: AdapterTaskProgress;
+  /** Title markers for the polling fallback (M43 T4), 1..32 entries. */
+  poll?: { titleMarkers: AdapterTaskTitleMarker[] };
+}
+
 /** Optional host permissions and private-API disclosure (T1). */
 export interface AdapterPermissions {
   hostPermissions?: string[];
@@ -149,6 +225,8 @@ export interface AdapterManifest {
   health: AdapterHealth;
   /** Turn-tracking anchors (M40 T1); absent ⇒ network-only turn tracking. */
   turn?: AdapterTurnAnchors;
+  /** Long-running task surface (M43 T1); absent ⇒ not a coding-agent task. */
+  task?: AdapterTask;
   /** Optional host permissions / private-API disclosure (T1). */
   permissions?: AdapterPermissions;
   /** Signed hook declarations; absent for data-only adapters (T2). */
