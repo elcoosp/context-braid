@@ -35,6 +35,7 @@ fn tab(status: AgentStatus, title: &str) -> TabContextPayload {
         window_bounds: None,
         updated_at_ms: 0,
         adapter_health: None,
+        task: None,
     }
 }
 
