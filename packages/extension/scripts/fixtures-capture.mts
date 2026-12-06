@@ -36,6 +36,8 @@ const LIVE_URLS: Record<MockPlatform, string> = {
   google: 'https://www.google.com/search?q=ai+mode',
   'google-fr': 'https://www.google.fr/search?q=ai+mode',
   deepseek: 'https://chat.deepseek.com/',
+  claude: 'https://claude.ai/',
+  chatgpt: 'https://chatgpt.com/',
 };
 
 function sanitize(html: string, baseUrl: string): string {
