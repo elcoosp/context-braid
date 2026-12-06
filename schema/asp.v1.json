@@ -1,0 +1,185 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "method": "asp.report",
+  "source": "crates/braid-proto/src/v2.rs (schemars projection, M54 T1)",
+  "spec": "docs/asp.md",
+  "title": "ContextBraid Agent Status Protocol v1",
+  "types": {
+    "AspProgress": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "Optional progress readout (`docs/asp.md` §3): bounded counts plus an\noptional label. Bounded on the wire by the ASP limits (INV-10).",
+      "properties": {
+        "done": {
+          "description": "Completed steps; never greater than [`AspProgress::total`].",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "label": {
+          "description": "Optional short label (≤ 120 chars).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "total": {
+          "description": "Total steps (≤ 10 000 per the ASP limits).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "done",
+        "total"
+      ],
+      "title": "AspProgress",
+      "type": "object"
+    },
+    "AspReportParams": {
+      "$defs": {
+        "AspProgress": {
+          "description": "Optional progress readout (`docs/asp.md` §3): bounded counts plus an\noptional label. Bounded on the wire by the ASP limits (INV-10).",
+          "properties": {
+            "done": {
+              "description": "Completed steps; never greater than [`AspProgress::total`].",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "label": {
+              "description": "Optional short label (≤ 120 chars).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "total": {
+              "description": "Total steps (≤ 10 000 per the ASP limits).",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "done",
+            "total"
+          ],
+          "type": "object"
+        },
+        "AspState": {
+          "description": "One ASP agent state (`docs/asp.md` §3, M54 T1). The four states are the\nsame grammar the cockpit's [`braid_model::domain::AgentStatus`] uses, so a\nreport maps one-to-one onto dashboard/notifications.",
+          "enum": [
+            "working",
+            "needs_attention",
+            "completed",
+            "idle"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`asp.report` params (`docs/asp.md` §3, M54 T1/T2): one status report for\none agent session. `repo`/`cwd` are optional location hints — the daemon\nresolves the session's repository from `repo`, else from the git root\ncontaining `cwd` (the M53 resolver seam).",
+      "properties": {
+        "agent": {
+          "description": "Reporter identity, e.g. `claude-code` (≤ 64 chars).",
+          "type": "string"
+        },
+        "cwd": {
+          "description": "Working-directory hint (≤ 4 096 chars), resolved through the git root.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "progress": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AspProgress"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Optional progress readout."
+        },
+        "repo": {
+          "description": "Absolute repository path hint (≤ 4 096 chars), when known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "session_id": {
+          "description": "Stable session identity the reporter owns (≤ 64 chars); reports with\nthe same id refresh one session.",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/AspState",
+          "description": "The agent's state."
+        },
+        "title": {
+          "description": "Human title (≤ 200 chars); the cockpit and notifications show it.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "url": {
+          "description": "Optional URL the session works on (≤ 2 048 chars).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "state",
+        "agent",
+        "session_id"
+      ],
+      "title": "AspReportParams",
+      "type": "object"
+    },
+    "AspReportResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`asp.report` result (M54 T2): the session's effective expiry — the TTL\nwindow the reporter should heartbeat within (`docs/asp.md` §6).",
+      "properties": {
+        "accepted": {
+          "description": "Always `true` on a result (refusals are error envelopes).",
+          "type": "boolean"
+        },
+        "expires_in_ms": {
+          "description": "Milliseconds until this session expires without a further heartbeat.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "session_id": {
+          "description": "Echoed session id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "accepted",
+        "expires_in_ms"
+      ],
+      "title": "AspReportResult",
+      "type": "object"
+    },
+    "AspState": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One ASP agent state (`docs/asp.md` §3, M54 T1). The four states are the\nsame grammar the cockpit's [`braid_model::domain::AgentStatus`] uses, so a\nreport maps one-to-one onto dashboard/notifications.",
+      "enum": [
+        "working",
+        "needs_attention",
+        "completed",
+        "idle"
+      ],
+      "title": "AspState",
+      "type": "string"
+    }
+  },
+  "version": "v1"
+}
