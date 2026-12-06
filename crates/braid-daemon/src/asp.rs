@@ -445,6 +445,7 @@ impl AspRegistry {
             window_bounds: None,
             updated_at_ms: now_ms,
             adapter_health: None,
+            task: None,
         };
         Ok(AspApplied {
             result: AspReportResult {
