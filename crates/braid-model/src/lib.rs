@@ -15,6 +15,7 @@ pub mod discovery;
 pub mod domain;
 pub mod matching;
 pub mod status_machine;
+pub mod task_machine;
 pub mod turn;
 
 pub use agent_registry::{AgentProcessEvent, AgentSignature, AgentSignatureRegistry};
@@ -22,11 +23,12 @@ pub use config::{BraidConfig, RepoRootSpec, default_run_dir};
 pub use discovery::{git_root_containing, scan_repos};
 pub use domain::{
     AdapterHealth, AdapterHealthState, AgentStatus, MergedPr, ProjectWorkspace, TabContextPayload,
-    WindowBounds,
+    TaskHints, TaskPhase, WindowBounds,
 };
 pub use matching::match_tab_to_repo;
 pub use status_machine::{
     AttentionKind, CompletionKind, MachineConfig, MachineOutcome, ObservedKind, ObservedStatus,
     Source, StatusMachineV2, StatusObservation, StatusV2,
 };
+pub use task_machine::TaskMachineV1;
 pub use turn::TurnEvent;
