@@ -290,6 +290,16 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
         shutdown.clone(),
     ));
 
+    // M66 T2: the repository root watcher — fingerprint the roots, debounce
+    // bursts and persist the fresh catalogue (A2: clone/move reflected
+    // within 2 s without a restart).
+    tokio::spawn(crate::repo_watch::repo_watch_loop(
+        registry.clone(),
+        crate::repo_watch::REPO_WATCH_POLL,
+        crate::repo_watch::REPO_WATCH_DEBOUNCE,
+        shutdown.clone(),
+    ));
+
     // M10 T3: SIGINT/SIGTERM trigger the graceful drain (persist, stop
     // accepting, remove socket) instead of a hard kill.
     #[cfg(unix)]
