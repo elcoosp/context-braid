@@ -35,3 +35,7 @@ harness = false
 [[bench]]
 name = "matcher_criterion"
 harness = false
+
+[[bench]]
+name = "status_machine_criterion"
+harness = false
