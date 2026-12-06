@@ -6,13 +6,15 @@
 
 use crate::actors::daemon::RegistryHandle;
 use crate::actors::registry::RegistryMsg;
-use crate::state::{PeerAudit, RepoScanner};
+use crate::state::{PeerAudit, RepoDiscovery};
 use anyhow::Result;
+use braid_git::discovery::{DiscoveredRepo, RepoRoot};
+use std::path::PathBuf;
 
 impl RegistryHandle {
-    /// Swaps the repository scanner (H-026 test seam).
-    pub fn set_scanner(&self, scanner: RepoScanner) {
-        let _ = self.tx.send(RegistryMsg::SetScanner { scanner });
+    /// Swaps the repository discovery seam (H-026/M66 test seam).
+    pub fn set_scanner(&self, discovery: RepoDiscovery) {
+        let _ = self.tx.send(RegistryMsg::SetScanner { discovery });
     }
 
     /// Records one connection attempt in the bounded audit ring (M9 T2).
@@ -42,5 +44,65 @@ impl RegistryHandle {
             .await?
             .map(|_keys| ())
             .map_err(|err| anyhow::anyhow!(err))
+    }
+}
+
+/// M66 T3/T2 (`docs/milestones/M66.md`): the repository-catalogue handle
+/// methods (split from `daemon.rs` by the M1 A3 source-file budget).
+impl RegistryHandle {
+    /// Pins a validated repository (the handler layer canonicalizes and
+    /// `gix::discover`-validates first; the actor only mutates config).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unreachable or the
+    /// config persist fails.
+    pub async fn pin_repo(&self, path: String, name: String) -> Result<()> {
+        self.call(|reply| RegistryMsg::RepoPin { path, name, reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// Unpins a repository; `Ok(false)` when it was not pinned.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unreachable or the
+    /// config persist fails.
+    pub async fn unpin_repo(&self, path: String) -> Result<bool> {
+        self.call(|reply| RegistryMsg::RepoUnpin { path, reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// The current catalogue (persisted/last-known repos).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unreachable.
+    pub async fn catalogue(&self) -> Result<Vec<DiscoveredRepo>> {
+        self.call(|reply| RegistryMsg::CatalogueView { reply })
+            .await
+    }
+
+    /// Replaces the catalogue (watcher / `repo.list` refresh); the actor
+    /// persists the durable mirror and bumps the dashboard when it changed.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unreachable.
+    pub async fn record_catalogue(&self, repos: Vec<DiscoveredRepo>) -> Result<bool> {
+        self.call(|reply| RegistryMsg::RecordCatalogue { repos, reply })
+            .await
+    }
+
+    /// Watcher input: the expanded roots and pinned paths.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unreachable.
+    pub async fn discovery_inputs(&self) -> Result<(Vec<RepoRoot>, Vec<PathBuf>)> {
+        self.call(|reply| RegistryMsg::DiscoveryInputs { reply })
+            .await
     }
 }
