@@ -31,12 +31,13 @@
 
 use anyhow::{Context, Result, bail};
 use braid_proto::v2::{
-    ClientRole, ConfigGetResult, ConfigSetParams, ConfigSetResult, DashboardPatch,
-    DashboardPatchOp, DashboardPayload, DashboardSubscribeParams, DashboardSubscribeResult,
-    DashboardUnsubscribeParams, DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand,
-    MetricSample, MetricsGetResult, ProtocolError, RepoMuteParams, RepoMuteResult, RepoOpenParams,
-    RepoSetRootParams, SessionCapabilities, SessionOpenParams, SessionPingResult, TabFocusEvent,
-    TabFocusParams, TabSyncParams, TabSyncResult,
+    AspProgress, AspReportParams, AspReportResult, AspState, ClientRole, ConfigGetResult,
+    ConfigSetParams, ConfigSetResult, DashboardPatch, DashboardPatchOp, DashboardPayload,
+    DashboardSubscribeParams, DashboardSubscribeResult, DashboardUnsubscribeParams,
+    DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand, MetricSample, MetricsGetResult,
+    ProtocolError, RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams,
+    SessionCapabilities, SessionOpenParams, SessionPingResult, TabFocusEvent, TabFocusParams,
+    TabSyncParams, TabSyncResult,
 };
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
@@ -101,6 +102,12 @@ fn schema_body() -> Result<String> {
         ConfigGetResult,
         MetricSample,
         MetricsGetResult,
+        // M54 T1 (`docs/milestones/M54.md`): the ASP payload types join the
+        // schema-first projection with the rest of the catalogue.
+        AspState,
+        AspProgress,
+        AspReportParams,
+        AspReportResult,
     );
 
     let meta = serde_json::json!({
@@ -128,6 +135,37 @@ fn version_ts(schema_json: &str) -> String {
         hash = hash,
         version = env!("CARGO_PKG_VERSION")
     )
+}
+
+/// M54 T1 (`docs/milestones/M54.md`): the ASP v1 payload schema — the
+/// published JSON Schema the spec (`docs/asp.md`) references, projected from
+/// the same Rust types the wire serves (schema-first, like protocol.v2.json).
+fn asp_body() -> Result<String> {
+    macro_rules! asp_types {
+        ($($name:ident),* $(,)?) => {{
+            let mut types = serde_json::Map::new();
+            $(
+                types.insert(
+                    stringify!($name).into(),
+                    serde_json::to_value(schema_for!($name))?,
+                );
+            )*
+            types
+        }};
+    }
+    let types = asp_types!(AspState, AspProgress, AspReportParams, AspReportResult);
+    let meta = serde_json::json!({
+        "$schema": "https://json-schema.org/draft/2020-12/schema",
+        "title": "ContextBraid Agent Status Protocol v1",
+        "source": "crates/braid-proto/src/v2.rs (schemars projection, M54 T1)",
+        "spec": "docs/asp.md",
+        "version": "v1",
+        "method": "asp.report",
+        "types": types,
+    });
+    serde_json::to_string_pretty(&meta)
+        .map(|s| format!("{s}\n"))
+        .context("asp schema serialization")
 }
 
 /// Workspace root, resolved relative to this crate's manifest directory.
@@ -277,6 +315,9 @@ fn codegen(check: bool) -> Result<()> {
         root.join("packages/client/src/generated/schema-version.ts"),
         version_ts(&body),
     ));
+    // M54 T1: the ASP v1 payload schema ships with the protocol schema and
+    // drift-checks together with it (`codegen --check`).
+    artifacts.push((root.join("schema/asp.v1.json"), asp_body()?));
     artifacts.push((
         root.join("crates/braid-proto/src/error_codes.gen.rs"),
         error_codes_gen::rust_module(&registry),
