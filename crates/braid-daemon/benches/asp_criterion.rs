@@ -1,10 +1,8 @@
-//! M54 T3/A2 — ASP pipeline benches (`docs/milestones/M54.md`): the
-//! per-report cost of `apply_report` on a full session store (bounds + sweep
-//! + upsert + tab synthesis, the work every `asp.report` pays) and the lazy
-//! TTL sweep at the session cap.
-//!
-//! The registry actor handles these inline (INV-01), so their cost is the
-//! daemon's marginal cost per report.
+//! `xtask chaos`/`asp_criterion` — timing benches for the ASP pipeline
+//! (`docs/milestones/M54.md`): the per-report cost of routing a report
+//! through the registry actor, including the TTL sweep at the session cap
+//! and the rate-budget check. The hook path runs once per agent event on
+//! the user's machine, so its cost must stay trivial (INV-16).
 
 use braid_daemon::asp::{ASP_MAX_SESSIONS, AspRegistry};
 use braid_proto::v2::{AspReportParams, AspState};
