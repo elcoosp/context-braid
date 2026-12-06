@@ -16,5 +16,11 @@
   },
   "googleAiModeStatusOff": {
     "message": "Google AI Mode est désactivé sur le domaine Google de votre pays."
+  },
+  "platformSettingsTitle": {
+    "message": "Plateformes"
+  },
+  "platformSettingsHint": {
+    "message": "Désactiver une plateforme arrête son suivi et retire ses permissions optionnelles."
   }
 }
