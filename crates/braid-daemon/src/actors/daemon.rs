@@ -320,6 +320,31 @@ impl RegistryHandle {
     pub async fn dashboard_snapshot(&self) -> Result<Arc<Vec<ProjectWorkspace>>> {
         crate::snapshot::dashboard_snapshot(self).await
     }
+
+    /// Applies one `asp.report` (M54 T2, `docs/milestones/M54.md`): the
+    /// peer uid is the value the M9 admission audit recorded; rejections
+    /// carry their registry code as the `Ennnn` wire prefix (M29 T3) so the
+    /// router emits the coded error envelope.
+    ///
+    /// # Errors
+    ///
+    /// Returns the coded rejection (`E3004` bounds, `E4005` rate budget) or
+    /// an actor-availability error.
+    pub async fn asp_report(
+        &self,
+        params: braid_proto::v2::AspReportParams,
+        repo: Option<PathBuf>,
+        uid: Option<u32>,
+    ) -> Result<braid_proto::v2::AspReportResult> {
+        self.call(|reply| crate::actors::registry::RegistryMsg::AspReport {
+            params,
+            repo,
+            uid,
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
 }
 
 /// Name + health snapshot pairs for the watchdog heartbeat (M10 T3).
