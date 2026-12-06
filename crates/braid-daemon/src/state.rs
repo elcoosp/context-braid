@@ -97,6 +97,9 @@ pub struct DaemonState {
     /// Bounded peer audit ring (M9 T2): the most recent `PEER_AUDIT_CAP`
     /// connection attempts, oldest dropped first (INV-13).
     pub peer_audit: std::collections::VecDeque<PeerAudit>,
+    /// Bounded turn-event channel (M40 T3): the sync path publishes
+    /// `turn.started/turn.completed` here for later analytics (M185).
+    pub turn_events: crate::turn::TurnEventsHandle,
     /// Monotonic dashboard version (M8 T1): every mutation that can change
     /// the dashboard payload bumps it; `dashboard.subscribe` tasks coalesce
     /// on it instead of polling (M8 A1: zero polling wakeups). Shared with
@@ -142,6 +145,7 @@ impl DaemonState {
             push_tx,
             last_menubar_sig: (0, 0, 0, 0),
             peer_audit: std::collections::VecDeque::with_capacity(PEER_AUDIT_CAP),
+            turn_events: crate::turn::TurnEventsHandle::default(),
             dashboard_changes: Arc::new(watch::Sender::new(0)),
         }
     }
