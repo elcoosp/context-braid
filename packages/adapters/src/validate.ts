@@ -25,6 +25,7 @@ const TOP_LEVEL_FIELDS = [
   'conversation',
   'artifacts',
   'health',
+  'turn',
   'permissions',
   'hooks',
   'i18n',
@@ -434,6 +435,43 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
           const expect = check['expect'];
           if (expect !== undefined && expect !== 'present' && expect !== 'missing') {
             issues.push(issue(`${at}.expect`, 'invalid-expect', `unknown expect: ${String(expect)}`));
+          }
+        }
+      }
+    }
+  }
+
+  // turn anchors (M40 T1): optional selector arrays, shape-checked like the
+  // health canaries; the arrays cap at 8 selectors each.
+  const turn = manifest['turn'];
+  if (turn !== undefined) {
+    if (!isRecord(turn)) {
+      issues.push(issue('turn', 'invalid-type', 'turn must be an object'));
+    } else {
+      for (const key of Object.keys(turn)) {
+        if (key !== 'streaming' && key !== 'composerLocked' && key !== 'assistantMessage') {
+          issues.push(issue(`turn.${key}`, 'unknown-field', 'unknown field in turn anchors'));
+        }
+      }
+      const anchorGroups: Array<[string, unknown]> = [
+        ['streaming', turn['streaming']],
+        ['composerLocked', turn['composerLocked']],
+        ['assistantMessage', turn['assistantMessage']],
+      ];
+      for (const [group, selectors] of anchorGroups) {
+        if (selectors === undefined) continue;
+        const at = `turn.${group}`;
+        if (!Array.isArray(selectors) || selectors.length === 0 || selectors.length > 8) {
+          issues.push(
+            issue(at, 'invalid-turn-anchors', `${group} must be a non-empty array of at most 8 selectors`),
+          );
+          continue;
+        }
+        for (const [index, selector] of selectors.entries()) {
+          if (typeof selector !== 'string' || selector.length === 0 || selector.length > 256) {
+            issues.push(
+              issue(`${at}[${index}]`, 'invalid-selector', 'selector must be a non-empty string of at most 256 chars'),
+            );
           }
         }
       }
