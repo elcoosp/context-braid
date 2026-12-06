@@ -1,0 +1,152 @@
+{
+  "format": "context-braid/adapter",
+  "formatVersion": 1,
+  "id": "claude",
+  "name": "Claude",
+  "urls": [
+    {
+      "match": "https://claude.ai/*",
+      "pathRules": [
+        "^/chat/[^/?#]+"
+      ]
+    }
+  ],
+  "capabilities": [
+    "dom-state",
+    "zip-download",
+    "network-signals",
+    "conversation-id",
+    "streaming"
+  ],
+  "signals": [
+    {
+      "id": "login-wall",
+      "priority": 900,
+      "status": "needs_attention",
+      "when": {
+        "any": [
+          {
+            "dom": {
+              "selector": "iframe[src*='challenges.cloudflare.com']"
+            }
+          },
+          {
+            "dom": {
+              "selector": "[data-testid='login-cta']"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "usage-limit",
+      "priority": 900,
+      "status": "needs_attention",
+      "when": {
+        "dom": {
+          "selector": "[data-kind='usage-limit']"
+        }
+      }
+    },
+    {
+      "id": "response-error",
+      "priority": 900,
+      "status": "needs_attention",
+      "when": {
+        "dom": {
+          "selector": "[data-kind='response-error']"
+        }
+      }
+    },
+    {
+      "id": "agent-thinking",
+      "priority": 700,
+      "status": "working",
+      "when": {
+        "any": [
+          {
+            "dom": {
+              "selector": "[data-slot='agent-thinking']"
+            }
+          },
+          {
+            "dom": {
+              "selector": "button[aria-label*='Stop' i]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "generation-request",
+      "priority": 600,
+      "status": "working",
+      "when": {
+        "network": {
+          "urlContains": "/completion",
+          "method": "POST"
+        }
+      }
+    }
+  ],
+  "conversation": {
+    "id": {
+      "from": "url-path",
+      "pattern": "^/chat/([^/?#]+)",
+      "group": 1
+    },
+    "title": {
+      "from": "title"
+    },
+    "promptSelectors": [
+      "[data-message-author-role='user']",
+      "[data-testid='user-message']"
+    ]
+  },
+  "artifacts": {
+    "downloadSelectors": [
+      "a[download$='.zip']",
+      "a[href*='.zip']",
+      "[data-sandbox-file$='.zip']"
+    ],
+    "urlRules": [
+      {
+        "hostSuffix": "claude.ai",
+        "pathPattern": "^/api/.*\\.zip$"
+      }
+    ],
+    "allowedDownloadHosts": [
+      "claude.ai"
+    ],
+    "pathDenyPrefixes": [
+      "/home/",
+      "/workspace/",
+      "/chat/"
+    ]
+  },
+  "health": {
+    "checks": [
+      {
+        "id": "prompt-bubble",
+        "selector": "[data-message-author-role='user']",
+        "expect": "present",
+        "description": "claude.ai user message anchor still renders"
+      }
+    ]
+  },
+  "permissions": {
+    "hostPermissions": [
+      "https://claude.ai/*"
+    ]
+  },
+  "i18n": {
+    "displayName": "Claude",
+    "displayNameNote": "brand name; not translated"
+  },
+  "turn": {
+    "streaming": [
+      "[data-slot='agent-thinking']",
+      "button[aria-label*='Stop' i]"
+    ]
+  }
+}
