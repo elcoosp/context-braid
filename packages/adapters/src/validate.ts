@@ -26,6 +26,7 @@ const TOP_LEVEL_FIELDS = [
   'artifacts',
   'health',
   'turn',
+  'task',
   'permissions',
   'hooks',
   'i18n',
@@ -48,8 +49,11 @@ const CAPABILITIES = [
   'network-signals',
   'conversation-id',
   'streaming',
+  'long-running-task',
 ] as const;
 const STATUSES = ['idle', 'working', 'needs_attention', 'completed'] as const;
+/** The M43 task lifecycle phases (`docs/milestones/M43.md` T1). */
+const TASK_PHASES = ['queued', 'running', 'waiting_review', 'pr_opened', 'failed'] as const;
 
 function issue(path: string, code: string, message: string): ValidationIssue {
   return { path, code, message };
@@ -478,6 +482,135 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
     }
   }
 
+  // task surface (M43 T1): phase signals reuse the restricted condition
+  // language; extraction rules mirror the conversation shapes.
+  const task = manifest['task'];
+  if (task !== undefined) {
+    if (!isRecord(task)) {
+      issues.push(issue('task', 'invalid-type', 'task must be an object'));
+    } else {
+      for (const key of Object.keys(task)) {
+        if (key !== 'phases' && key !== 'taskId' && key !== 'repo' && key !== 'branch' && key !== 'prLink' && key !== 'progress' && key !== 'poll') {
+          issues.push(issue(`task.${key}`, 'unknown-field', 'unknown field in task'));
+        }
+      }
+      const phases = task['phases'];
+      if (!Array.isArray(phases) || phases.length === 0 || phases.length > 16) {
+        issues.push(issue('task.phases', 'invalid-phases', 'task.phases must be a non-empty array of at most 16'));
+      } else {
+        for (const [index, phase] of phases.entries()) {
+          const at = `task.phases[${index}]`;
+          if (!isRecord(phase)) {
+            issues.push(issue(at, 'invalid-type', 'task phase must be an object'));
+            continue;
+          }
+          for (const key of Object.keys(phase)) {
+            if (key !== 'id' && key !== 'phase' && key !== 'priority' && key !== 'when') {
+              issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in task phase'));
+            }
+          }
+          const phaseId = phase['id'];
+          if (typeof phaseId !== 'string' || !ID_PATTERN.test(phaseId) || phaseId.length > 64) {
+            issues.push(issue(`${at}.id`, 'invalid-id', 'task phase id must be kebab-case, at most 64 chars'));
+          }
+          const phaseName = phase['phase'];
+          if (!(TASK_PHASES as readonly string[]).includes(phaseName as string)) {
+            issues.push(issue(`${at}.phase`, 'unknown-phase', `unknown task phase: ${String(phaseName)}`));
+          }
+          const priority = phase['priority'];
+          if (typeof priority !== 'number' || !Number.isInteger(priority) || priority < 0 || priority > 1000) {
+            issues.push(issue(`${at}.priority`, 'invalid-priority', 'priority must be an integer in 0..1000'));
+          }
+          if (phase['when'] === undefined) {
+            issues.push(issue(`${at}.when`, 'missing-when', 'task phase requires a when condition'));
+          } else {
+            issues.push(...validateCondition(phase['when'], `${at}.when`));
+            if (countConditionNodes(phase['when'] as never) > MAX_CONDITION_NODES) {
+              issues.push(
+                issue(`${at}.when`, 'expression-too-large', `condition exceeds ${MAX_CONDITION_NODES} nodes`),
+              );
+            }
+          }
+        }
+      }
+      const taskId = task['taskId'];
+      if (taskId !== undefined) {
+        if (!isRecord(taskId) || taskId['from'] !== 'url-path') {
+          issues.push(issue('task.taskId', 'invalid-from', 'task.taskId must be a url-path extraction'));
+        } else {
+          for (const key of Object.keys(taskId)) {
+            if (key !== 'from' && key !== 'pattern' && key !== 'group') {
+              issues.push(issue(`task.taskId.${key}`, 'unknown-field', 'unknown field in taskId extraction'));
+            }
+          }
+          issues.push(...checkRegexAt('task.taskId.pattern', taskId['pattern']));
+        }
+      }
+      for (const extractionKey of ['repo', 'branch'] as const) {
+        const extraction = task[extractionKey];
+        if (extraction === undefined) continue;
+        issues.push(...validateTaskExtraction(`task.${extractionKey}`, extraction));
+      }
+      const prLink = task['prLink'];
+      if (prLink !== undefined) {
+        if (!isRecord(prLink)) {
+          issues.push(issue('task.prLink', 'invalid-type', 'task.prLink must be an object'));
+        } else {
+          for (const key of Object.keys(prLink)) {
+            if (key !== 'selector' && key !== 'attribute') {
+              issues.push(issue(`task.prLink.${key}`, 'unknown-field', 'unknown field in prLink'));
+            }
+          }
+          if (typeof prLink['selector'] !== 'string' || (prLink['selector'] as string).length === 0 || (prLink['selector'] as string).length > 300) {
+            issues.push(issue('task.prLink.selector', 'invalid-selector', 'selector must be a 1..300 char string'));
+          }
+        }
+      }
+      const progress = task['progress'];
+      if (progress !== undefined) {
+        if (!isRecord(progress) || typeof progress['selector'] !== 'string' || (progress['selector'] as string).length === 0 || (progress['selector'] as string).length > 300) {
+          issues.push(issue('task.progress', 'invalid-selector', 'task.progress must be { selector: 1..300 char string }'));
+        }
+      }
+      const poll = task['poll'];
+      if (poll !== undefined) {
+        if (!isRecord(poll)) {
+          issues.push(issue('task.poll', 'invalid-type', 'task.poll must be an object'));
+        } else {
+          for (const key of Object.keys(poll)) {
+            if (key !== 'titleMarkers') {
+              issues.push(issue(`task.poll.${key}`, 'unknown-field', 'unknown field in task.poll'));
+            }
+          }
+          const markers = poll['titleMarkers'];
+          if (!Array.isArray(markers) || markers.length === 0 || markers.length > 32) {
+            issues.push(issue('task.poll.titleMarkers', 'invalid-markers', 'titleMarkers must be a non-empty array of at most 32'));
+          } else {
+            for (const [index, marker] of markers.entries()) {
+              const at = `task.poll.titleMarkers[${index}]`;
+              if (!isRecord(marker)) {
+                issues.push(issue(at, 'invalid-type', 'title marker must be an object'));
+                continue;
+              }
+              for (const key of Object.keys(marker)) {
+                if (key !== 'contains' && key !== 'phase') {
+                  issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in title marker'));
+                }
+              }
+              const contains = marker['contains'];
+              if (typeof contains !== 'string' || contains.length === 0 || contains.length > 120) {
+                issues.push(issue(`${at}.contains`, 'invalid-contains', 'contains must be a 1..120 char string'));
+              }
+              if (!(TASK_PHASES as readonly string[]).includes(marker['phase'] as string)) {
+                issues.push(issue(`${at}.phase`, 'unknown-phase', `unknown task phase: ${String(marker['phase'])}`));
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+
   // permissions
   const permissions = manifest['permissions'];
   if (permissions !== undefined) {
@@ -640,4 +773,40 @@ function validateConversationTitle(at: string, value: unknown): ValidationIssue[
     return issues;
   }
   return [issue(`${at}.from`, 'invalid-from', `unknown title source: ${String(from)}`)];
+}
+
+/** M43 T2: one task string extraction (repo/branch) — url-path/title regex
+ * or DOM attribute, shape-checked like the conversation counterparts. */
+function validateTaskExtraction(at: string, value: unknown): ValidationIssue[] {
+  if (!isRecord(value)) {
+    return [issue(at, 'invalid-type', 'task extraction must be an object')];
+  }
+  const from = value['from'];
+  if (from === 'url-path' || from === 'title') {
+    const issues: ValidationIssue[] = [];
+    for (const key of Object.keys(value)) {
+      if (key !== 'from' && key !== 'pattern' && key !== 'group') {
+        issues.push(issue(`${at}.${key}`, 'unknown-field', `unknown field in ${String(from)} extraction`));
+      }
+    }
+    issues.push(...checkRegexAt(`${at}.pattern`, value['pattern']));
+    const group = value['group'];
+    if (group !== undefined && (typeof group !== 'number' || !Number.isInteger(group) || group < 1)) {
+      issues.push(issue(`${at}.group`, 'invalid-group', 'group must be a positive integer'));
+    }
+    return issues;
+  }
+  if (from === 'dom') {
+    const issues: ValidationIssue[] = [];
+    for (const key of Object.keys(value)) {
+      if (key !== 'from' && key !== 'selector' && key !== 'attribute') {
+        issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in dom extraction'));
+      }
+    }
+    if (typeof value['selector'] !== 'string' || (value['selector'] as string).length === 0 || (value['selector'] as string).length > 300) {
+      issues.push(issue(`${at}.selector`, 'invalid-selector', 'selector must be a 1..300 char string'));
+    }
+    return issues;
+  }
+  return [issue(`${at}.from`, 'invalid-from', `unknown task extraction source: ${String(from)}`)];
 }
