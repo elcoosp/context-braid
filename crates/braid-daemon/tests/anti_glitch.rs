@@ -30,6 +30,7 @@ async fn test_anti_glitch_and_focused_suppression() {
         window_bounds: None,
         updated_at_ms: now,
         adapter_health: None,
+        task: None,
     };
     process_sync_tabs(&mut st, vec![mk(AgentStatus::Idle, false)]);
     assert_eq!(fake.notifier.recorded().len(), 0);
