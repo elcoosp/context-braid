@@ -111,6 +111,7 @@ fn url_path(url: &str) -> String {
 #[cfg(test)]
 mod platform_detection_tests {
     use super::detect_platform_label;
+    use crate::platform_registry::PLATFORMS;
 
     /// M0 test list: "`detect_platform_label` rejects `buzz.ai` and
     /// `z.ai.evil.com`, accepts `chat.z.ai` and `google.ca` AI-mode URLs
@@ -369,5 +370,56 @@ mod tests {
             sub_gai.contains("Google AI"),
             "Expected Google AI in subtitle, got: {sub_gai}"
         );
+    }
+
+    /// M44 T3 (`docs/milestones/M44.md`): "Add tests for >= 15 ccTLDs and
+    /// look-alike domains" — the AI Mode ccTLD matrix runs against the
+    /// generated registry: every enumerated country domain classifies its
+    /// `udm=50` deep link and `/ai` path as Google AI, a plain search on
+    /// the same host stays unclassified, and look-alike hosts never match.
+    #[test]
+    fn google_ai_mode_covers_the_cctld_matrix() {
+        // The google platform entry is the aiMode declaration with the
+        // widest ccTLD enumeration; `unwrap_or(&[])` keeps the lint-clean
+        // failure mode (the size assert below reports the real problem).
+        let hosts: &[&str] = PLATFORMS
+            .iter()
+            .filter_map(|entry| entry.ai_mode.as_ref())
+            .map(|ai| ai.additional_hosts)
+            .max_by_key(|hosts| hosts.len())
+            .unwrap_or(&[]);
+        assert!(
+            hosts.len() >= 15,
+            "the registry enumerates >= 15 ccTLDs, got {}",
+            hosts.len()
+        );
+        for host in hosts {
+            assert_eq!(
+                detect_platform_label(&format!("https://www.{host}/search?q=x&udm=50")),
+                Some("Google AI"),
+                "{host} udm=50 deep link is AI Mode"
+            );
+            assert_eq!(
+                detect_platform_label(&format!("https://www.{host}/ai/chat/abc")),
+                Some("Google AI"),
+                "{host} /ai path is AI Mode"
+            );
+            assert_eq!(
+                detect_platform_label(&format!("https://www.{host}/search?q=plain")),
+                None,
+                "a plain {host} search is not AI Mode"
+            );
+        }
+        for lookalike in [
+            "https://google.evil.com/search?udm=50",
+            "https://www.google.ca.evil.com/search?udm=50",
+            "https://notgoogle.de/search?udm=50",
+        ] {
+            assert_eq!(
+                detect_platform_label(lookalike),
+                None,
+                "look-alike hosts never classify: {lookalike}"
+            );
+        }
     }
 }
