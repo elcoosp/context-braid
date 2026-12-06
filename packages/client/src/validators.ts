@@ -230,6 +230,35 @@ export const metricsGetResultSchema = z.object({
  * Registry keyed exactly like the JSON-schema `types` map, so the drift test
  * can compare property names and required-ness 1:1 with the schemars output.
  */
+
+// M54 T1 (`docs/milestones/M54.md`): the ASP v1 payload validators — the
+// TypeScript projection of the same Rust types the schema serves, closing
+// the M6 A1 drift gap (every schema type has a registered validator).
+export const aspStateSchema = z.enum(["working", "needs_attention", "completed", "idle"]);
+
+export const aspProgressSchema = z.object({
+  done: z.number().int().min(0),
+  total: z.number().int().min(0),
+  label: z.string().nullable().optional(),
+});
+
+export const aspReportParamsSchema = z.object({
+  state: aspStateSchema,
+  agent: z.string(),
+  session_id: z.string(),
+  repo: z.string().nullable().optional(),
+  cwd: z.string().nullable().optional(),
+  title: z.string().nullable().optional(),
+  url: z.string().nullable().optional(),
+  progress: aspProgressSchema.nullable().optional(),
+});
+
+export const aspReportResultSchema = z.object({
+  session_id: z.string(),
+  accepted: z.boolean(),
+  expires_in_ms: z.number().int().min(0),
+});
+
 export const VALIDATORS = {
   Envelope: envelopeSchema,
   EnvelopeKind: envelopeKindSchema,
@@ -243,6 +272,10 @@ export const VALIDATORS = {
   TabFocusParams: tabFocusParamsSchema,
   TabFocusEvent: tabFocusEventSchema,
   FocusCommand: focusCommandSchema,
+  AspState: aspStateSchema,
+  AspProgress: aspProgressSchema,
+  AspReportParams: aspReportParamsSchema,
+  AspReportResult: aspReportResultSchema,
   DashboardPayload: dashboardPayloadSchema,
   DashboardSubscribeParams: dashboardSubscribeParamsSchema,
   DashboardSubscribeResult: dashboardSubscribeResultSchema,
