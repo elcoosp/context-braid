@@ -16,5 +16,11 @@
   },
   "googleAiModeStatusOff": {
     "message": "自国の Google ドメインで Google AI Mode は無効です。"
+  },
+  "platformSettingsTitle": {
+    "message": "プラットフォーム"
+  },
+  "platformSettingsHint": {
+    "message": "プラットフォームをオフにすると追跡が停止し、オプション権限が取り消されます。"
   }
 }
