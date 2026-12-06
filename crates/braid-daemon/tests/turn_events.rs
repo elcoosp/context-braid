@@ -46,6 +46,7 @@ impl Harness {
             window_bounds: None,
             updated_at_ms: now,
             adapter_health: None,
+            task: None,
         };
         process_sync_tabs(&mut self.st, vec![payload]);
     }
