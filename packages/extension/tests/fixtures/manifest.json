@@ -425,6 +425,218 @@
           "expectedSnippetContains": "fixture prompt for chatgpt"
         }
       }
+    },
+    "perplexity": {
+      "liveUrl": "https://www.perplexity.ai/",
+      "states": {
+        "idle": {
+          "file": "perplexity/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity"
+        },
+        "working": {
+          "file": "perplexity/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity"
+        },
+        "needs_attention": {
+          "file": "perplexity/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity"
+        },
+        "completed_button_zip": {
+          "file": "perplexity/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity"
+        },
+        "completed_direct_zip": {
+          "file": "perplexity/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/perplexity/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for perplexity"
+        },
+        "error": {
+          "file": "perplexity/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity"
+        },
+        "login": {
+          "file": "perplexity/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity"
+        },
+        "limit": {
+          "file": "perplexity/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity"
+        }
+      }
+    },
+    "mistral": {
+      "liveUrl": "https://chat.mistral.ai/",
+      "states": {
+        "idle": {
+          "file": "mistral/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral"
+        },
+        "working": {
+          "file": "mistral/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral"
+        },
+        "needs_attention": {
+          "file": "mistral/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral"
+        },
+        "completed_button_zip": {
+          "file": "mistral/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral"
+        },
+        "completed_direct_zip": {
+          "file": "mistral/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/mistral/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for mistral"
+        },
+        "error": {
+          "file": "mistral/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral"
+        },
+        "login": {
+          "file": "mistral/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral"
+        },
+        "limit": {
+          "file": "mistral/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral"
+        }
+      }
+    },
+    "grok": {
+      "liveUrl": "https://grok.com/",
+      "states": {
+        "idle": {
+          "file": "grok/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok"
+        },
+        "working": {
+          "file": "grok/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok"
+        },
+        "needs_attention": {
+          "file": "grok/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok"
+        },
+        "completed_button_zip": {
+          "file": "grok/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok"
+        },
+        "completed_direct_zip": {
+          "file": "grok/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/grok/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for grok"
+        },
+        "error": {
+          "file": "grok/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok"
+        },
+        "login": {
+          "file": "grok/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok"
+        },
+        "limit": {
+          "file": "grok/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok"
+        }
+      }
+    },
+    "microsoft-copilot": {
+      "liveUrl": "https://copilot.microsoft.com/",
+      "states": {
+        "idle": {
+          "file": "microsoft-copilot/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot"
+        },
+        "working": {
+          "file": "microsoft-copilot/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot"
+        },
+        "needs_attention": {
+          "file": "microsoft-copilot/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot"
+        },
+        "completed_button_zip": {
+          "file": "microsoft-copilot/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot"
+        },
+        "completed_direct_zip": {
+          "file": "microsoft-copilot/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/microsoft-copilot/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot"
+        },
+        "error": {
+          "file": "microsoft-copilot/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot"
+        },
+        "login": {
+          "file": "microsoft-copilot/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot"
+        },
+        "limit": {
+          "file": "microsoft-copilot/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot"
+        }
+      }
     }
   }
 }
