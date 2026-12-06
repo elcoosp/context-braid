@@ -28,9 +28,24 @@ afterAll(() => {
 });
 
 describe('M26 T2 — the mock agent site matrix is complete and deterministic', () => {
-  it('exposes the six supported platforms with the five canonical states', () => {
+  it('exposes every supported platform with the eight canonical states', () => {
+    // The matrix grows with the adapter waves (M36 port, M41 wave 1, M42
+    // wave 2); the fixture manifest mirrors it platform-for-platform.
     expect(listMockPlatforms().sort()).toEqual(
-      ['deepseek', 'gemini', 'google', 'google-fr', 'qwen', 'zai'].sort(),
+      [
+        'chatgpt',
+        'claude',
+        'deepseek',
+        'gemini',
+        'google',
+        'google-fr',
+        'grok',
+        'microsoft-copilot',
+        'mistral',
+        'perplexity',
+        'qwen',
+        'zai',
+      ].sort(),
     );
     expect(listMockStates()).toEqual([
       'idle',
@@ -38,6 +53,9 @@ describe('M26 T2 — the mock agent site matrix is complete and deterministic', 
       'needs_attention',
       'completed_button_zip',
       'completed_direct_zip',
+      'error',
+      'login',
+      'limit',
     ]);
   });
 
@@ -45,9 +63,15 @@ describe('M26 T2 — the mock agent site matrix is complete and deterministic', 
     for (const platform of listMockPlatforms()) {
       for (const state of listMockStates()) {
         const page = buildMockPage(platform, state);
-        expect(page.declaredStatus, `${platform}/${state}`).toBe(
-          state.startsWith('completed') ? 'completed' : state,
-        );
+        // error/login/limit are needs_attention kinds (ADR 0010), matching
+        // the fixture manifest the extractor tests assert against.
+        const declared =
+          state.startsWith('completed')
+            ? 'completed'
+            : state === 'error' || state === 'login' || state === 'limit'
+              ? 'needs_attention'
+              : state;
+        expect(page.declaredStatus, `${platform}/${state}`).toBe(declared);
         const again = buildMockPage(platform, state);
         expect(again.html).toBe(page.html);
         expect(page.html).not.toContain('<script');
