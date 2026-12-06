@@ -32,6 +32,7 @@ fn synthetic_dashboard() -> DashboardPayload {
                     updated_at_ms: 1_700_000_000_000
                         + u64::from(u32::try_from(tab_index).unwrap_or(0)),
                     adapter_health: None,
+                    task: None,
                 })
                 .collect();
             braid_model::domain::ProjectWorkspace {
