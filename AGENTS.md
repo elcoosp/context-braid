@@ -22,7 +22,9 @@ ContextBraid is a local macOS workspace cockpit linking Git repositories, code e
   - `src/cycle-project.ts` & `src/jump-alert.ts` — Instant no-view commands.
   - `src/bootstrap.ts` — Downloads `braid-macos-universal` from GitHub Releases and installs `ContextBraid.app` + `com.contextbraid.daemon.plist`.
   - `src/locales/{en,fr,zh-CN,ja,de,es,ko}/` — Lingui v5 message catalogs compiled via SWC (`@lingui/swc-plugin`).
-- **`packages/extension/`** — WXT WebExtension (`chrome-mv3` and `firefox-mv2`) detecting AI agent tabs (`Z.ai`, `Qwen`, `Gemini`, `Google AI`, `DeepSeek`), auto-downloading newly generated `.zip` artifacts in background/minimized windows, and relaying tab context via Native Messaging.
+- **`packages/extension/`** — WXT WebExtension (`chrome-mv3` and `firefox-mv2`) detecting AI agent tabs (registry-driven since M35: the chat agents Z.ai, Qwen, Gemini,
+  Google AI, DeepSeek, Claude, ChatGPT, Perplexity, Mistral, Grok, Microsoft Copilot and,
+  since M43, the coding agents Codex, Jules, Devin and GitHub Copilot), auto-downloading newly generated `.zip` artifacts in background/minimized windows, and relaying tab context via Native Messaging.
 
 ---
 
