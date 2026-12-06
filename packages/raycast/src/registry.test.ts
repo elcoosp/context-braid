@@ -17,10 +17,12 @@ describe("M35 — Raycast detector parity with the registry", () => {
     expect(platformForUrl("https://chatgpt.com/c/1")?.displayName).toBe(
       "ChatGPT",
     );
-    expect(platformForUrl("https://perplexity.ai/search")?.displayName).toBe(
+    // The canonical hosts the registry match patterns cover (the apex
+    // domains redirect; the extension matches the www/chat subdomains).
+    expect(platformForUrl("https://www.perplexity.ai/search")?.displayName).toBe(
       "Perplexity",
     );
-    expect(platformForUrl("https://mistral.ai/chat")?.displayName).toBe(
+    expect(platformForUrl("https://chat.mistral.ai/chat")?.displayName).toBe(
       "Mistral",
     );
     expect(platformForUrl("https://v0.dev/t/1")?.displayName).toBe("v0");
