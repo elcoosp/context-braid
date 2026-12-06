@@ -1,0 +1,1998 @@
+{
+ "meta": {
+  "spec": "context-braid/status-machine-v2",
+  "milestone": "M38",
+  "source": "docs/milestones/M38.md (T1 grammar, T2 shared vectors, A1/A2/A3)",
+  "constants": {
+   "dom_ttl_ms": 30000,
+   "network_ttl_ms": 15000,
+   "title_ttl_ms": 60000,
+   "visibility_ttl_ms": 30000,
+   "reported_ttl_ms": 180000,
+   "artifact_ttl_ms": 600000,
+   "attention_ttl_ms": 300000,
+   "completed_ttl_ms": 600000,
+   "min_stable_ms": 1200,
+   "completed_focus_clear_ms": 5000
+  },
+  "count": 94
+ },
+ "vectors": [
+  {
+   "id": "unknown-initial-state",
+   "events": [],
+   "expect": {
+    "state": "unknown"
+   },
+   "why": "T1: explicit unknown until evidence arrives"
+  },
+  {
+   "id": "unknown-to-idle-via-dom",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "confirmed idle evidence moves unknown to idle"
+  },
+  {
+   "id": "unknown-to-idle-via-reported",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "reported",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "reported idle is a confirmed source"
+  },
+  {
+   "id": "unknown-to-idle-via-title",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "title",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "title evidence is a confirmed source for idle"
+  },
+  {
+   "id": "unknown-to-working-via-dom",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "dom working evidence starts a turn"
+  },
+  {
+   "id": "unknown-to-working-via-network",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "network",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "network working alone may open a working window (network-only)"
+  },
+  {
+   "id": "unknown-to-attention-via-network",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "network",
+     "status": "needs_attention",
+     "kind": "rate_limit"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "rate_limit"
+   },
+   "why": "any source can raise needs_attention (top precedence)"
+  },
+  {
+   "id": "unknown-to-completed-via-artifact",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact"
+   },
+   "why": "artifact evidence sets completed(artifact)"
+  },
+  {
+   "id": "unknown-visibility-only-stays-unknown",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": true
+    }
+   ],
+   "expect": {
+    "state": "unknown"
+   },
+   "why": "visibility evidence alone never transitions the state"
+  },
+  {
+   "id": "attention-beats-working",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 100,
+     "source": "reported",
+     "status": "needs_attention",
+     "kind": "login"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "login"
+   },
+   "why": "T1 precedence: needs_attention > working"
+  },
+  {
+   "id": "attention-beats-completed",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact"
+    },
+    {
+     "atMs": 100,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "T1 precedence: needs_attention > completed"
+  },
+  {
+   "id": "working-beats-idle",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "idle"
+    },
+    {
+     "atMs": 100,
+     "source": "dom",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "T1 precedence: working > idle"
+  },
+  {
+   "id": "completed-beats-idle",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "idle"
+    },
+    {
+     "atMs": 100,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact"
+   },
+   "why": "T1 precedence: completed > idle"
+  },
+  {
+   "id": "attention-wins-regardless-of-order",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    },
+    {
+     "atMs": 200,
+     "source": "dom",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "lower evidence after attention is recorded, state holds"
+  },
+  {
+   "id": "attention-kind-upgrades",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "error"
+    },
+    {
+     "atMs": 200,
+     "source": "reported",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "later attention evidence may refine the kind"
+  },
+  {
+   "id": "completed-beats-working-reported-idle",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact"
+    },
+    {
+     "atMs": 200,
+     "source": "reported",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact"
+   },
+   "why": "completed is sticky against confirmed idle (first-class turn)"
+  },
+  {
+   "id": "attention-then-decay",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    },
+    {
+     "atMs": 310000,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "attention decays to unknown after ATTENTION_TTL; fresh dom idle then applies",
+   "tickAtMs": 310000
+  },
+  {
+   "id": "a2-network-idle-never-downgrades-completed",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 1000,
+     "source": "network",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact",
+    "turnId": "t1"
+   },
+   "why": "M38 A2 verbatim: Network completion can never downgrade completed or needs_attention"
+  },
+  {
+   "id": "a2-network-working-never-clears-completed",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 1000,
+     "source": "network",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact",
+    "turnId": "t1"
+   },
+   "why": "network working is unconfirmed; only dom/reported working starts a new turn"
+  },
+  {
+   "id": "a2-network-idle-never-downgrades-attention",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    },
+    {
+     "atMs": 1000,
+     "source": "network",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "A2: needs_attention survives network end events"
+  },
+  {
+   "id": "a2-network-working-never-downgrades-attention",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    },
+    {
+     "atMs": 1000,
+     "source": "network",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "A2 + precedence: working evidence cannot displace needs_attention"
+  },
+  {
+   "id": "a2-network-request-end-never-forces-idle",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 2000,
+     "source": "network",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "the M38 bug pin: markNetworkRequestEnd overwrote any status with idle",
+   "tickAtMs": 2000
+  },
+  {
+   "id": "a2-network-idle-confirmed-by-dom-later",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 2000,
+     "source": "network",
+     "status": "idle"
+    },
+    {
+     "atMs": 3000,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "network end records evidence; the dom confirmation completes the transition",
+   "tickAtMs": 3000
+  },
+  {
+   "id": "a2-attention-survives-long-network-quiet",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "rate_limit"
+    },
+    {
+     "atMs": 100000,
+     "source": "network",
+     "status": "idle"
+    },
+    {
+     "atMs": 200000,
+     "source": "network",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "rate_limit"
+   },
+   "why": "network evidence cannot erode needs_attention over time",
+   "tickAtMs": 200000
+  },
+  {
+   "id": "a2-completed-survives-network-churn",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t9"
+    },
+    {
+     "atMs": 500,
+     "source": "network",
+     "status": "working"
+    },
+    {
+     "atMs": 2000,
+     "source": "network",
+     "status": "idle"
+    },
+    {
+     "atMs": 4000,
+     "source": "network",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact",
+    "turnId": "t9"
+   },
+   "why": "a completed turn survives network request churn"
+  },
+  {
+   "id": "a2-reported-completed-from-response-kind",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 4000,
+     "source": "reported",
+     "status": "completed",
+     "kind": "response"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "response"
+   },
+   "why": "reported completion evidence sets completed(response)",
+   "tickAtMs": 4000
+  },
+  {
+   "id": "a2-artifact-completed-re-extends",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 60000,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact",
+    "turnId": "t1"
+   },
+   "why": "repeated artifact evidence refreshes the completed TTL (still held at +600s)",
+   "tickAtMs": 600000
+  },
+  {
+   "id": "a2-dom-working-starts-new-turn",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 10000,
+     "source": "dom",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "T3: completed ends when a new turn starts (dom confirmation)",
+   "tickAtMs": 10000
+  },
+  {
+   "id": "a2-reported-working-starts-new-turn",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 10000,
+     "source": "reported",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "T3: reported working confirmation starts the next turn",
+   "tickAtMs": 10000
+  },
+  {
+   "id": "a2-network-working-while-completed-recorded-not-applied",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 1000,
+     "source": "network",
+     "status": "working"
+    },
+    {
+     "atMs": 11000,
+     "source": "network",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact",
+    "turnId": "t1"
+   },
+   "why": "network evidence while completed is recorded but never applied",
+   "tickAtMs": 11000
+  },
+  {
+   "id": "attention-set-from-dom",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "any source may raise needs_attention with an explicit kind"
+  },
+  {
+   "id": "attention-set-from-network",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "network",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "any source may raise needs_attention with an explicit kind"
+  },
+  {
+   "id": "attention-set-from-title",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "title",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "any source may raise needs_attention with an explicit kind"
+  },
+  {
+   "id": "attention-set-from-visibility",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "visibility",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "any source may raise needs_attention with an explicit kind"
+  },
+  {
+   "id": "attention-set-from-reported",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "reported",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "any source may raise needs_attention with an explicit kind"
+  },
+  {
+   "id": "attention-set-from-artifact",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "any source may raise needs_attention with an explicit kind"
+  },
+  {
+   "id": "attention-default-kind-error",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "error"
+   },
+   "why": "an attention observation without a kind defaults to error"
+  },
+  {
+   "id": "attention-held-below-min-stable-not-cleared",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    },
+    {
+     "atMs": 600,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "hysteresis: attention younger than MIN_STABLE_MS cannot be left"
+  },
+  {
+   "id": "attention-cleared-by-dom-after-hold",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    },
+    {
+     "atMs": 1500,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "dom evidence clears attention after the hold window",
+   "tickAtMs": 1500
+  },
+  {
+   "id": "attention-cleared-by-reported-after-hold",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    },
+    {
+     "atMs": 2000,
+     "source": "reported",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "reported evidence clears attention after the hold window",
+   "tickAtMs": 2000
+  },
+  {
+   "id": "attention-not-cleared-by-title",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    },
+    {
+     "atMs": 5000,
+     "source": "title",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "weak sources (title) never clear attention"
+  },
+  {
+   "id": "attention-not-cleared-by-visibility",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    },
+    {
+     "atMs": 5000,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "weak sources (visibility) never clear attention"
+  },
+  {
+   "id": "attention-not-cleared-by-artifact",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    },
+    {
+     "atMs": 5000,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "artifact completion cannot displace needs_attention"
+  },
+  {
+   "id": "attention-decays-to-unknown-at-ttl",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "unknown"
+   },
+   "why": "attention decays to unknown after ATTENTION_TTL without fresh evidence",
+   "tickAtMs": 300000
+  },
+  {
+   "id": "attention-stays-below-ttl",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "attention holds just under its TTL",
+   "tickAtMs": 299000
+  },
+  {
+   "id": "attention-refresh-extends-ttl",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    },
+    {
+     "atMs": 200000,
+     "source": "network",
+     "status": "needs_attention",
+     "kind": "rate_limit"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "rate_limit"
+   },
+   "why": "fresh attention evidence re-arms the TTL clock",
+   "tickAtMs": 400000
+  },
+  {
+   "id": "working-set-via-dom",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": ""
+  },
+  {
+   "id": "working-set-via-reported",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "reported",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": ""
+  },
+  {
+   "id": "working-extended-by-fresh-dom",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 20000,
+     "source": "dom",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "fresh dom working evidence re-arms the dom TTL (still working at +45s)",
+   "tickAtMs": 45000
+  },
+  {
+   "id": "network-only-working-expires-to-last-confirmed",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "idle"
+    },
+    {
+     "atMs": 1000,
+     "source": "network",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "network-only working decays back to the last confirmed state",
+   "tickAtMs": 17000
+  },
+  {
+   "id": "network-only-working-no-confirmed-falls-to-unknown",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "network",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "unknown"
+   },
+   "why": "without any confirmed state, the network window decays to unknown",
+   "tickAtMs": 16000
+  },
+  {
+   "id": "dom-working-expires-to-unknown",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "unknown"
+   },
+   "why": "dom working evidence expires at DOM_TTL",
+   "tickAtMs": 31000
+  },
+  {
+   "id": "reported-working-expires-at-reported-ttl",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "reported",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "unknown"
+   },
+   "why": "reported working expires at REPORTED_TTL",
+   "tickAtMs": 181000
+  },
+  {
+   "id": "working-to-idle-via-dom",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 2000,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "",
+   "tickAtMs": 2000
+  },
+  {
+   "id": "working-to-idle-via-title",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 2000,
+     "source": "title",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "",
+   "tickAtMs": 2000
+  },
+  {
+   "id": "working-to-idle-damped-below-min-stable",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 800,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "hysteresis: a state younger than MIN_STABLE_MS cannot be left downward",
+   "tickAtMs": 800
+  },
+  {
+   "id": "working-to-idle-applies-after-hold",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 800,
+     "source": "dom",
+     "status": "idle"
+    },
+    {
+     "atMs": 1500,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "the same idle evidence applies once the hold window has passed",
+   "tickAtMs": 1500
+  },
+  {
+   "id": "flap-working-idle-collapses",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 300,
+     "source": "dom",
+     "status": "idle"
+    },
+    {
+     "atMs": 600,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 900,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "A3: rapid flap sequences collapse into the held state",
+   "tickAtMs": 900
+  },
+  {
+   "id": "flap-rate-adapter-burst",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 100,
+     "source": "network",
+     "status": "idle"
+    },
+    {
+     "atMs": 200,
+     "source": "network",
+     "status": "working"
+    },
+    {
+     "atMs": 300,
+     "source": "network",
+     "status": "idle"
+    },
+    {
+     "atMs": 400,
+     "source": "network",
+     "status": "working"
+    },
+    {
+     "atMs": 500,
+     "source": "network",
+     "status": "idle"
+    },
+    {
+     "atMs": 600,
+     "source": "network",
+     "status": "working"
+    },
+    {
+     "atMs": 700,
+     "source": "network",
+     "status": "idle"
+    },
+    {
+     "atMs": 800,
+     "source": "network",
+     "status": "working"
+    },
+    {
+     "atMs": 900,
+     "source": "network",
+     "status": "idle"
+    },
+    {
+     "atMs": 1000,
+     "source": "network",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "A3: < 1 spurious transition per 100 turns — bursts never flap the state",
+   "tickAtMs": 1000
+  },
+  {
+   "id": "attention-applies-immediately-despite-hold",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 200,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "higher-precedence attention always applies, even inside the hold window"
+  },
+  {
+   "id": "completed-applies-immediately-despite-hold",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 200,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact"
+   },
+   "why": "artifact completion is authoritative turn-end evidence: the working→completed lifecycle transition bypasses the hold window"
+  },
+  {
+   "id": "idle-decays-to-unknown-after-reported-ttl",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "unknown"
+   },
+   "why": "idle with no fresh evidence of any kind decays to unknown at REPORTED_TTL",
+   "tickAtMs": 180000
+  },
+  {
+   "id": "idle-stays-below-reported-ttl",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "",
+   "tickAtMs": 179000
+  },
+  {
+   "id": "idle-refresh-extends",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "idle"
+    },
+    {
+     "atMs": 100000,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "",
+   "tickAtMs": 275000
+  },
+  {
+   "id": "idle-visibility-hidden-no-transition",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "idle"
+    },
+    {
+     "atMs": 1000,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": true
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "visibility is evidence, not a state transition",
+   "tickAtMs": 1000
+  },
+  {
+   "id": "idle-network-idle-stays-idle",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "idle"
+    },
+    {
+     "atMs": 1000,
+     "source": "network",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "",
+   "tickAtMs": 1000
+  },
+  {
+   "id": "idle-jumps-to-attention",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "idle"
+    },
+    {
+     "atMs": 1000,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "login"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "login"
+   },
+   "why": ""
+  },
+  {
+   "id": "idle-to-working-via-network",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "idle"
+    },
+    {
+     "atMs": 1000,
+     "source": "network",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "",
+   "tickAtMs": 1000
+  },
+  {
+   "id": "idle-from-working-decay-then-unknown",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 2000,
+     "source": "dom",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "unknown"
+   },
+   "why": "confirmed idle itself decays to unknown once evidence goes stale",
+   "tickAtMs": 182500
+  },
+  {
+   "id": "attention-kind-captcha",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "T1 grammar pins every attention kind"
+  },
+  {
+   "id": "attention-kind-login",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "login"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "login"
+   },
+   "why": "T1 grammar pins every attention kind"
+  },
+  {
+   "id": "attention-kind-rate_limit",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "rate_limit"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "rate_limit"
+   },
+   "why": "T1 grammar pins every attention kind"
+  },
+  {
+   "id": "attention-kind-error",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "error"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "error"
+   },
+   "why": "T1 grammar pins every attention kind"
+  },
+  {
+   "id": "attention-kind-approval",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "approval"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "approval"
+   },
+   "why": "T1 grammar pins every attention kind"
+  },
+  {
+   "id": "completed-kind-response",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "reported",
+     "status": "completed",
+     "kind": "response"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "response"
+   },
+   "why": "T1 grammar pins every completion kind"
+  },
+  {
+   "id": "completed-kind-artifact",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact"
+   },
+   "why": "T1 grammar pins every completion kind"
+  },
+  {
+   "id": "completed-kind-carries-turn-id",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "turn-42"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact",
+    "turnId": "turn-42"
+   },
+   "why": "T3: completed is a first-class event carrying turn_id"
+  },
+  {
+   "id": "focus-hold-clears-completed",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 100,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    },
+    {
+     "atMs": 5200,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "T3: user focus for > N s clears completed (N = 5_000)",
+   "tickAtMs": 5200
+  },
+  {
+   "id": "focus-below-n-does-not-clear",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 100,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    },
+    {
+     "atMs": 3000,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact",
+    "turnId": "t1"
+   },
+   "why": "focus shorter than N must not clear the completed turn",
+   "tickAtMs": 3000
+  },
+  {
+   "id": "focus-streak-resets-on-hidden",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 100,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    },
+    {
+     "atMs": 3000,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": true
+    },
+    {
+     "atMs": 5200,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact",
+    "turnId": "t1"
+   },
+   "why": "hiding the tab resets the focus streak",
+   "tickAtMs": 5200
+  },
+  {
+   "id": "focus-clear-uses-configurable-n",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 100,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    },
+    {
+     "atMs": 2500,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "T3: N is configurable (machine config N=2_000 for this vector family)",
+   "tickAtMs": 2500,
+   "config": {
+    "completedFocusClearMs": 2000
+   }
+  },
+  {
+   "id": "focus-while-working-no-effect",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 100,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    },
+    {
+     "atMs": 6000,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "the focus-clear path only leaves completed",
+   "tickAtMs": 6000
+  },
+  {
+   "id": "turn-id-new-dom-turn",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 4000,
+     "source": "reported",
+     "status": "completed",
+     "kind": "response",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 10000,
+     "source": "dom",
+     "status": "working",
+     "turnId": "t2"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "M40 groundwork: turn ids ride observations unchanged",
+   "tickAtMs": 10000
+  },
+  {
+   "id": "turn-id-completed-keeps-last",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t7"
+    },
+    {
+     "atMs": 1000,
+     "source": "network",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact",
+    "turnId": "t7"
+   },
+   "why": "A2: the completed turn identity survives network noise"
+  },
+  {
+   "id": "trace-full-turn-zip",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "idle"
+    },
+    {
+     "atMs": 500,
+     "source": "network",
+     "status": "working"
+    },
+    {
+     "atMs": 600,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 20000,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 24000,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 24500,
+     "source": "network",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "completed",
+    "kind": "artifact",
+    "turnId": "t1"
+   },
+   "why": "end-to-end: prompt, network+dom working, ZIP completion survives request end",
+   "tickAtMs": 25000
+  },
+  {
+   "id": "trace-captcha-mid-turn",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 3000,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    },
+    {
+     "atMs": 4000,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 30000,
+     "source": "dom",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "attention rises and is cleared by confirmed working after the hold",
+   "tickAtMs": 30000
+  },
+  {
+   "id": "trace-rate-limit-then-recovery",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 2000,
+     "source": "network",
+     "status": "needs_attention",
+     "kind": "rate_limit"
+    },
+    {
+     "atMs": 10000,
+     "source": "reported",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "429 raises attention; a confirmed report clears it after the hold",
+   "tickAtMs": 10000
+  },
+  {
+   "id": "trace-quiet-tab-visibility-refreshes-presence",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "dom",
+     "status": "working"
+    },
+    {
+     "atMs": 2000,
+     "source": "dom",
+     "status": "idle"
+    },
+    {
+     "atMs": 181000,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": true
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "visibility evidence refreshes presence: the tab is still seen, so idle holds",
+   "tickAtMs": 181000
+  },
+  {
+   "id": "reported-fresh-in-idle",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "reported",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "",
+   "tickAtMs": 170000
+  },
+  {
+   "id": "reported-stale-at-tick",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "reported",
+     "status": "idle"
+    }
+   ],
+   "expect": {
+    "state": "unknown"
+   },
+   "why": "revalidation: stale reported evidence decays to explicit unknown",
+   "tickAtMs": 180500
+  },
+  {
+   "id": "reported-working-fresh",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "reported",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "working"
+   },
+   "why": "",
+   "tickAtMs": 170000
+  },
+  {
+   "id": "reported-working-stale",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "reported",
+     "status": "working"
+    }
+   ],
+   "expect": {
+    "state": "unknown"
+   },
+   "why": "stale reported working decays instead of faking activity",
+   "tickAtMs": 180500
+  },
+  {
+   "id": "focus-clear-immediate-config",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 100,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    },
+    {
+     "atMs": 600,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    }
+   ],
+   "expect": {
+    "state": "idle"
+   },
+   "why": "configurable N (machine config N=500) clears completed promptly",
+   "tickAtMs": 600,
+   "config": {
+    "completedFocusClearMs": 500
+   }
+  },
+  {
+   "id": "focus-clear-respects-higher-evidence",
+   "events": [
+    {
+     "atMs": 0,
+     "source": "artifact",
+     "status": "completed",
+     "kind": "artifact",
+     "turnId": "t1"
+    },
+    {
+     "atMs": 100,
+     "source": "visibility",
+     "status": "idle",
+     "hidden": false
+    },
+    {
+     "atMs": 6000,
+     "source": "dom",
+     "status": "needs_attention",
+     "kind": "captcha"
+    }
+   ],
+   "expect": {
+    "state": "needs_attention",
+    "kind": "captcha"
+   },
+   "why": "focus-clear yields to top-precedence attention arriving at the same instant",
+   "tickAtMs": 6000
+  }
+ ]
+}
