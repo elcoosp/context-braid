@@ -223,7 +223,9 @@ async fn unsubscribe_is_idempotent_and_stops_events() -> anyhow::Result<()> {
 async fn deltas_carry_seq_and_project_keyed_patches() -> anyhow::Result<()> {
     let (state, repo_root) = state_with("seq").await?;
     // A real discovered repository so the dashboard can change.
-    std::fs::create_dir_all(repo_root.join(REPO).join(".git"))?;
+    let repo_dir = repo_root.join(REPO);
+    std::fs::create_dir_all(&repo_dir)?;
+    gix::init(&repo_dir)?;
     let sock = spawn_server("seq", state.clone())?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
@@ -315,7 +317,9 @@ async fn deltas_carry_seq_and_project_keyed_patches() -> anyhow::Result<()> {
 #[tokio::test]
 async fn rapid_mutations_coalesce_into_few_events() -> anyhow::Result<()> {
     let (state, repo_root) = state_with("coalesce").await?;
-    std::fs::create_dir_all(repo_root.join(REPO).join(".git"))?;
+    let repo_dir = repo_root.join(REPO);
+    std::fs::create_dir_all(&repo_dir)?;
+    gix::init(&repo_dir)?;
     let sock = spawn_server("coalesce", state.clone())?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
