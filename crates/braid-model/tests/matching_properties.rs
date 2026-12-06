@@ -55,6 +55,7 @@ fn tab(url: String, title: String, snippet: String, opener: Option<i64>) -> TabC
         window_bounds: None,
         updated_at_ms: 1_760_000_000_000,
         adapter_health: None,
+        task: None,
     }
 }
 
