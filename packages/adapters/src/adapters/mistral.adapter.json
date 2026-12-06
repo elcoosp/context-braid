@@ -1,0 +1,145 @@
+{
+  "format": "context-braid/adapter",
+  "formatVersion": 1,
+  "id": "mistral",
+  "name": "Mistral Le Chat",
+  "urls": [
+    {
+      "match": "https://chat.mistral.ai/*",
+      "pathRules": [
+        "^/chat/[^/?#]+"
+      ]
+    }
+  ],
+  "capabilities": [
+    "dom-state",
+    "zip-download",
+    "network-signals",
+    "conversation-id",
+    "streaming"
+  ],
+  "signals": [
+    {
+      "id": "login-wall",
+      "priority": 900,
+      "status": "needs_attention",
+      "when": {
+        "any": [
+          {
+            "dom": {
+              "selector": "iframe[src*='challenges.cloudflare.com']"
+            }
+          },
+          {
+            "dom": {
+              "selector": "[data-testid='login-cta']"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "usage-limit",
+      "priority": 900,
+      "status": "needs_attention",
+      "when": {
+        "dom": {
+          "selector": "[data-kind='usage-limit']"
+        }
+      }
+    },
+    {
+      "id": "response-error",
+      "priority": 900,
+      "status": "needs_attention",
+      "when": {
+        "dom": {
+          "selector": "[data-kind='response-error']"
+        }
+      }
+    },
+    {
+      "id": "agent-thinking",
+      "priority": 700,
+      "status": "working",
+      "when": {
+        "any": [
+          {
+            "dom": {
+              "selector": "[data-slot='agent-thinking']"
+            }
+          },
+          {
+            "dom": {
+              "selector": "button[aria-label*='Stop' i]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "generation-request",
+      "priority": 600,
+      "status": "working",
+      "when": {
+        "network": {
+          "urlContains": "/api/chat/completions",
+          "method": "POST"
+        }
+      }
+    }
+  ],
+  "conversation": {
+    "id": {
+      "from": "url-path",
+      "pattern": "^/chat/([^/?#]+)",
+      "group": 1
+    },
+    "title": {
+      "from": "title"
+    },
+    "promptSelectors": [
+      "[data-message-author-role='user']"
+    ]
+  },
+  "artifacts": {
+    "downloadSelectors": [
+      "a[download$='.zip']",
+      "a[href*='.zip']"
+    ],
+    "urlRules": [
+      {
+        "hostSuffix": "mistral.ai",
+        "pathPattern": "^/api/.*\\.zip$"
+      }
+    ],
+    "allowedDownloadHosts": [
+      "mistral.ai"
+    ]
+  },
+  "health": {
+    "checks": [
+      {
+        "id": "prompt-bubble",
+        "selector": "[data-message-author-role='user']",
+        "expect": "present",
+        "description": "chat.mistral.ai user message anchor still renders"
+      }
+    ]
+  },
+  "permissions": {
+    "hostPermissions": [
+      "https://chat.mistral.ai/*"
+    ]
+  },
+  "i18n": {
+    "displayName": "Mistral Le Chat",
+    "displayNameNote": "brand name; not translated"
+  },
+  "turn": {
+    "streaming": [
+      "[data-slot='agent-thinking']",
+      "button[aria-label*='Stop' i]"
+    ]
+  }
+}
