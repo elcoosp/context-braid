@@ -19,6 +19,9 @@
 //! (unknown flag/subcommand — clap's own parse errors exit 2 too). Colour is
 //! used only on a TTY and always honours `NO_COLOR`.
 
+/// The Claude Code integration via hooks (M55, `docs/milestones/M55.md`) —
+/// shared by the binary dispatch (`braid integrate` / `braid agent hook`).
+pub mod claude_hooks;
 pub mod cli;
 pub mod completions;
 /// The `braid config` manager (M14 T3) — shared by the binary dispatch.
