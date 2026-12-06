@@ -3,7 +3,9 @@
 //! source budget (`braid-model/tests/source_file_budget.rs`). The public
 //! API is unchanged: `cli.rs` re-imports [`dispatch`] from here.
 
-use crate::cli::{AgentCommand, Cli, CliError, Command, CompletionShellArg, IntegrateCommand};
+use crate::cli::{
+    AgentCommand, Cli, CliError, Command, CompletionShellArg, IntegrateCommand, ReposCommand,
+};
 use crate::completions;
 use crate::query::{self, Output};
 use anyhow::{Result, anyhow};
@@ -102,12 +104,8 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
                 if *json { Output::Json } else { Output::Human },
             )?;
         }
-        Command::Repos { json } => {
-            print_read(
-                query::repos,
-                cli,
-                if *json { Output::Json } else { Output::Human },
-            )?;
+        Command::Repos { json, command } => {
+            run_repos_command(cli, *json, command.as_ref(), &socket_override()?)?;
         }
         Command::Sessions { json } => {
             print_read(
@@ -222,6 +220,60 @@ fn run_host_command(args: &[String]) -> Result<(), CliError> {
 
 /// Runs one socket-backed read command with the resolved socket and prints
 /// its output (the `--json`/human split of M19 T2).
+/// The `braid repos [list|add|remove]` dispatch (M66 T3): the list arm
+/// keeps the `--json`/human split; the pin arms print the daemon's answer.
+fn run_repos_command(
+    cli: &Cli,
+    json: bool,
+    command: Option<&ReposCommand>,
+    socket: &std::path::Path,
+) -> Result<(), CliError> {
+    match command {
+        None => {
+            print_read(
+                query::repos,
+                cli,
+                if json { Output::Json } else { Output::Human },
+            )?;
+        }
+        Some(ReposCommand::Add { path }) => {
+            println!("{}", repos_add(socket, path)?);
+        }
+        Some(ReposCommand::Remove { path }) => {
+            println!("{}", repos_remove(socket, path)?);
+        }
+    }
+    Ok(())
+}
+
+/// `braid repos add <path>` — pin a repository (M66 T3); prints the
+/// canonical entry the daemon accepted.
+///
+/// # Errors
+///
+/// Returns [`CliError::Operation`] when the daemon is unreachable or the
+/// path is not a trackable repository (coded `E3001`).
+pub fn repos_add(socket: &std::path::Path, path: &str) -> Result<String, CliError> {
+    let mut client = query::DaemonClient::connect(socket).map_err(CliError::Operation)?;
+    let result = client.repo_add(path).map_err(CliError::Operation)?;
+    Ok(format!("pinned {} ({})", result.path, result.repo_name))
+}
+
+/// `braid repos remove <path>` — unpin a repository (M66 T3).
+///
+/// # Errors
+///
+/// Returns [`CliError::Operation`] when the daemon is unreachable.
+pub fn repos_remove(socket: &std::path::Path, path: &str) -> Result<String, CliError> {
+    let mut client = query::DaemonClient::connect(socket).map_err(CliError::Operation)?;
+    let result = client.repo_remove(path).map_err(CliError::Operation)?;
+    Ok(if result.removed {
+        format!("unpinned {path}")
+    } else {
+        format!("{path} was not pinned")
+    })
+}
+
 fn print_read(
     command: impl Fn(&std::path::Path, Output) -> Result<String, CliError>,
     cli: &Cli,
