@@ -102,7 +102,27 @@ fn restart_boundary(
 /// alert/notification decisions — feeds the M17 `notify.decision_ms` metric.
 pub fn process_sync_tabs(st: &mut DaemonState, tabs: Vec<TabContextPayload>) -> Vec<WriteOp> {
     let decision_started = std::time::Instant::now();
-    let ops = process_sync_tabs_inner(st, tabs);
+    let ops = process_sync_tabs_inner(st, tabs, true);
+    crate::metrics::record_duration_ms(
+        crate::metrics::NOTIFY_DECISION_MS,
+        &[],
+        decision_started.elapsed().as_secs_f64() * 1_000.0,
+    );
+    ops
+}
+
+/// The sync path for one ASP agent report (M54 T2): identical to
+/// [`process_sync_tabs`] except that the M13 A3 browser-restart heuristic is
+/// off — CLI-agent reports are independent sessions keyed by their own
+/// session id, so a fresh session id of one agent must never evict that
+/// agent's live sessions (M55 A3). Session lifecycle is the ASP TTL's job
+/// instead.
+pub(crate) fn process_report_tabs(
+    st: &mut DaemonState,
+    tabs: Vec<TabContextPayload>,
+) -> Vec<WriteOp> {
+    let decision_started = std::time::Instant::now();
+    let ops = process_sync_tabs_inner(st, tabs, false);
     crate::metrics::record_duration_ms(
         crate::metrics::NOTIFY_DECISION_MS,
         &[],
@@ -113,24 +133,30 @@ pub fn process_sync_tabs(st: &mut DaemonState, tabs: Vec<TabContextPayload>) -> 
 
 /// The pre-M17 body of [`process_sync_tabs`], split so the metric wraps the
 /// whole decision pipeline without duplicating it.
-fn process_sync_tabs_inner(st: &mut DaemonState, tabs: Vec<TabContextPayload>) -> Vec<WriteOp> {
+fn process_sync_tabs_inner(
+    st: &mut DaemonState,
+    tabs: Vec<TabContextPayload>,
+    detect_restarts: bool,
+) -> Vec<WriteOp> {
     let now = st.platform.clock.now_millis();
     let mut ops: Vec<WriteOp> = Vec::new();
     let mut cached_repos: Option<Vec<(String, std::path::PathBuf)>> = None;
 
     // M13 A3: detect restart boundaries per browser before touching state.
-    let mut bursts: std::collections::HashMap<String, HashSet<(i64, i64)>> =
-        std::collections::HashMap::new();
-    for t in &tabs {
-        bursts
-            .entry(t.browser.clone())
-            .or_default()
-            .insert((t.window_id, t.tab_id));
-    }
-    for (browser, burst) in &bursts {
-        if restart_boundary(st, browser, burst, now) {
-            ops.extend(st.bump_browser_epoch(browser));
-            ops.push(st.browser_epochs_op());
+    if detect_restarts {
+        let mut bursts: std::collections::HashMap<String, HashSet<(i64, i64)>> =
+            std::collections::HashMap::new();
+        for t in &tabs {
+            bursts
+                .entry(t.browser.clone())
+                .or_default()
+                .insert((t.window_id, t.tab_id));
+        }
+        for (browser, burst) in &bursts {
+            if restart_boundary(st, browser, burst, now) {
+                ops.extend(st.bump_browser_epoch(browser));
+                ops.push(st.browser_epochs_op());
+            }
         }
     }
     for t in tabs {
