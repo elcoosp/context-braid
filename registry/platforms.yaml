@@ -73,8 +73,9 @@ platforms:
     # `udm=50` search deep link (M0 H-044); a plain Google search is not an
     # agent page and stays unlabeled.
     aiMode:
-      # The ccTLD variants (M0 H-044); google.fr is the dedicated google-fr
-      # platform entry below.
+      # The ccTLD variants (M0 H-044; M44 T3 pins >= 15 of them): every
+      # Google search country domain AI Mode ships on. google.fr is the
+      # dedicated google-fr platform entry below.
       additionalHosts:
         - google.com
         - google.ca
@@ -84,6 +85,21 @@ platforms:
         - google.es
         - google.it
         - google.pt
+        - google.ie
+        - google.nl
+        - google.be
+        - google.ch
+        - google.at
+        - google.pl
+        - google.se
+        - google.dk
+        - google.no
+        - google.fi
+        - google.co.in
+        - google.co.jp
+        - google.com.br
+        - google.com.mx
+        - google.ru
       paths:
         - /ai
       searchPath: /search
