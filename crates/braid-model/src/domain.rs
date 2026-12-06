@@ -39,6 +39,44 @@ pub struct AdapterHealth {
     pub failed_checks: Vec<String>,
 }
 
+/// M43 T1 — the long-running task lifecycle phase of a browser coding agent
+/// (`docs/milestones/M43.md`). The wire grammar stays v1-stable by design:
+/// this rides *alongside* `status` on the tab payload, never instead of it.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum TaskPhase {
+    Queued,
+    Running,
+    WaitingReview,
+    PrOpened,
+    Failed,
+}
+
+/// M43 T1/T2 — the task hints the wave-3 adapters extract from a coding
+/// agent's page: the lifecycle phase claim, the `owner/repo` reference the
+/// matcher consumes (A2), the branch hint, the PR deep link (A1) and the
+/// progress line. `None` on the payload for chat tabs and v0.2 clients.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct TaskHints {
+    /// The task/session id the page carries.
+    pub task_id: String,
+    /// The claimed lifecycle phase (the daemon revalidates through
+    /// `braid_model::task_machine`, mirroring the extension twin).
+    pub phase: TaskPhase,
+    /// The extracted `owner/repo` reference (M43 A2), when known.
+    #[serde(default)]
+    pub repo_ref: Option<String>,
+    /// The extracted branch hint, when known.
+    #[serde(default)]
+    pub branch: Option<String>,
+    /// The extracted PR deep link (M43 A1), when known.
+    #[serde(default)]
+    pub pr_url: Option<String>,
+    /// The extracted progress line (M43 T2), when known.
+    #[serde(default)]
+    pub progress: Option<String>,
+}
+
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, JsonSchema)]
 pub struct WindowBounds {
     pub left: f64,
@@ -68,6 +106,10 @@ pub struct TabContextPayload {
     /// never computed one.
     #[serde(default)]
     pub adapter_health: Option<AdapterHealth>,
+    /// M43 T1: the long-running task hints, `None` for chat tabs and v0.2
+    /// clients that never computed one.
+    #[serde(default)]
+    pub task: Option<TaskHints>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
