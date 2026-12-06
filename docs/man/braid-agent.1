@@ -1,0 +1,23 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH agent 1  "agent " 
+.SH NAME
+agent \- Report agent state to the daemon (Agent Status Protocol)
+.SH SYNOPSIS
+\fBagent\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+Report agent state to the daemon (Agent Status Protocol)
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.SH SUBCOMMANDS
+.TP
+agent\-report(1)
+Report one agent session\*(Aqs state (`asp.report`)
+.TP
+agent\-hook(1)
+Hook entry point installed by `braid integrate claude\-code` (M55 T1/T4): reads the hook payload JSON from stdin and reports it. Always exits 0 — hooks must never block the agent
+.TP
+agent\-help(1)
+Print this message or the help of the given subcommand(s)
