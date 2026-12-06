@@ -7,6 +7,7 @@
 //!
 //! Run with `cargo run -p braid-cli --example agent_integrations_demo`.
 
+use anyhow::Context as _;
 use braid_cli::cli_agents::{
     agent_id_for_command, map_codex_notify, map_opencode_event, preview_codex_config,
 };
@@ -25,7 +26,8 @@ fn main() -> anyhow::Result<()> {
 
     println!("\n== recorded Codex notify payload → asp.report ==");
     let payload = std::fs::read_to_string(fixtures.join("codex-turn-complete.json"))?;
-    let report = map_codex_notify(&payload)?.expect("payload maps");
+    let report = map_codex_notify(&payload)?
+        .context("recorded Codex notify payload maps to an ASP report")?;
     println!(
         "state={:?} agent={} session={} cwd={:?} title={:?}",
         report.state, report.agent, report.session_id, report.cwd, report.title
@@ -37,7 +39,8 @@ fn main() -> anyhow::Result<()> {
         "opencode-session-idle.json",
     ] {
         let payload = std::fs::read_to_string(fixtures.join(name))?;
-        let report = map_opencode_event(&payload)?.expect("event maps");
+        let report = map_opencode_event(&payload)?
+            .with_context(|| format!("{name} maps to an ASP report"))?;
         println!(
             "{name}: state={:?} session={}",
             report.state, report.session_id
