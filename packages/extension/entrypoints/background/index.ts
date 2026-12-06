@@ -1,6 +1,12 @@
 import { isAiGenerationRequest, isDirectZipDownloadUrl, validateZipDownloadPayload } from '../../src/core/extractor';
 import { AI_HOST_PERMISSIONS, AI_MATCH_PATTERNS } from '../../src/core/origins';
-import { isSupportedAiUrl, PLATFORMS } from '../../src/core/registry.gen';
+import {
+  PLATFORM_SETTINGS_STORAGE_KEY,
+  defaultPlatformSettings,
+  loadPlatformSettings,
+  type PlatformSettings,
+} from '../../src/core/platform_settings';
+import { isSupportedAiUrl, PLATFORMS, platformForUrl } from '../../src/core/registry.gen';
 import {
   isGoogleAiAsyncUrl,
   isGoogleAiModeUrl,
@@ -227,6 +233,51 @@ export default defineBackground(() => {
   const lastServerProbeAt = new Map<number, number>();
   let autoDownloadZip = false;
 
+  // M42 T3 (docs/milestones/M42.md): per-platform settings, cached
+  // worker-side and invalidated by `storage.onChanged`, so a toggle in the
+  // options page applies to the running worker immediately. An entry that
+  // has not loaded yet resolves to the defaults (fail-open) — the cache is
+  // populated at worker boot and refreshed on every change event, so the
+  // window where a just-disabled platform still reports is one settings
+  // round-trip wide.
+  const platformSettingsById = new Map<string, PlatformSettings>();
+  const refreshPlatformSettings = async () => {
+    const next = new Map<string, PlatformSettings>();
+    for (const platform of PLATFORMS) {
+      next.set(
+        platform.id,
+        await loadPlatformSettings(browser.storage.local, platform.id),
+      );
+    }
+    platformSettingsById.clear();
+    for (const [id, settings] of next) platformSettingsById.set(id, settings);
+  };
+  void refreshPlatformSettings();
+  browser.storage?.local?.onChanged?.addListener((changes) => {
+    if (!Object.keys(changes).some((key) => key.startsWith(PLATFORM_SETTINGS_STORAGE_KEY))) return;
+    void refreshPlatformSettings();
+  });
+
+  /** True when the tab's platform is disabled (M42 A2): the worker stops
+   * reporting its tabs and skips its ZIP auto-downloads. */
+  const isPlatformDisabled = (url?: string): boolean => {
+    if (!url) return false;
+    const platform = platformForUrl(url);
+    if (!platform) return false;
+    const settings = platformSettingsById.get(platform.id);
+    return settings ? !settings.enabled : false;
+  };
+
+  /** Per-platform ZIP auto-download (M42 T3): the global
+   * `autoDownloadZip` still gates everything; a platform may only narrow it. */
+  const platformAutoDownloadEnabled = (url?: string): boolean => {
+    if (!url) return true;
+    const platform = platformForUrl(url);
+    if (!platform) return true;
+    const settings = platformSettingsById.get(platform.id);
+    return settings ? settings.autoDownload : defaultPlatformSettings().autoDownload;
+  };
+
   const persistDownloadedZips = () => {
     const recent = Array.from(downloadedZips).slice(-200);
     browser.storage?.local?.set({ downloadedZips: recent }).catch(() => {});
@@ -362,7 +413,11 @@ export default defineBackground(() => {
           tabCache.set(tabId, { ...existing, status: machine.toV1(), updated_at_ms: now });
         }
       }
-      const freshTabs = Array.from(tabCache.values()).map((t) => {
+      const freshTabs = Array.from(tabCache.values())
+        // M42 A2: a disabled platform vanishes from the dashboard — its tabs
+        // are not reported, so the daemon never notifies for them.
+        .filter((t) => !isPlatformDisabled(typeof t.url === 'string' ? t.url : undefined))
+        .map((t) => {
         const winId = typeof t.window_id === 'number' ? t.window_id : -1;
         const tabId = typeof t.tab_id === 'number' ? t.tab_id : -1;
         const view = windowViews.get(winId);
@@ -409,6 +464,10 @@ export default defineBackground(() => {
     const now = Date.now();
     const normalizedKey = dedupKey.toLowerCase().trim();
     if (!autoDownloadZip || downloadedZips.has(normalizedKey)) return;
+    // M42 T3: the per-platform auto-download switch narrows the global one,
+    // and a disabled platform never auto-downloads (M42 A2).
+    const tabUrl = tabCache.get(tabId)?.url as string | undefined;
+    if (!platformAutoDownloadEnabled(tabUrl) || isPlatformDisabled(tabUrl)) return;
     if (now - (lastTabZipDownloadAt.get(tabId) ?? 0) < 30_000) return;
     lastTabZipDownloadAt.set(tabId, now);
     downloadedZips.add(normalizedKey);
@@ -522,6 +581,9 @@ export default defineBackground(() => {
     const resolvedUrl = tabUrl || (tabCache.get(tabId)?.url as string | undefined) || '';
     // M35 A3: the z.ai conversation gate builds its host from the registry.
     if (!resolvedUrl.includes(`chat.${zaiHost}/c/`)) return;
+    // M42 A2: a disabled platform is never probed (its tabs are not even
+    // reported while disabled).
+    if (isPlatformDisabled(resolvedUrl)) return;
     // M0 H-012: the storage probing reads site-private API data inside the
     // tab (localStorage token) — it only runs when the user opted into
     // auto-download, never for passive status tracking.
