@@ -89,7 +89,7 @@ afterEach(() => {
 });
 
 describe('M26 T3 — background worker over the polyfill fake', () => {
-  it('turns network generation requests into working/idle status flips (H-037 debounce)', async () => {
+  it('tracks the network blip as a turn and holds its completed state (M38 A2 + M40 T2)', async () => {
     const backend = new FakeStorageBackend();
     const { fake } = await initBackground(backend);
 
@@ -109,6 +109,10 @@ describe('M26 T3 — background worker over the polyfill fake', () => {
     await vi.advanceTimersByTimeAsync(200);
     expect(lastSyncTabs(fake)?.tabs.at(0)?.status).toBe('working');
 
+    // M38 A2: the request end is recorded evidence, never a downgrade —
+    // and M40 T2: the drained bookkeeping closes the (anchor-less) turn,
+    // so the machine lands on `completed`, never on `idle` (the pre-M38
+    // `markNetworkRequestEnd` overwrite is the pinned bug).
     await fake.webRequest.onCompleted.fire({
       tabId: 7,
       requestId: 'n1',
@@ -117,7 +121,16 @@ describe('M26 T3 — background worker over the polyfill fake', () => {
       type: 'xmlhttprequest',
     });
     await vi.advanceTimersByTimeAsync(300);
-    expect(lastSyncTabs(fake)?.tabs.at(0)?.status).toBe('idle');
+    expect(lastSyncTabs(fake)?.tabs.at(0)?.status, 'the completed turn must not flip to idle').toBe('completed');
+
+    // The engine tick (dom evidence) confirms idle — and M38 A2 holds: a
+    // dom idle claim never downgrades a finished turn.
+    await fake.runtime.onMessage.fire(
+      { type: 'TAB_CONTEXT_UPDATE', url: 'https://chat.z.ai/c/conv1', title: 'Conv 1', status: 'idle', contextSnippet: '', browserName: 'chrome', hidden: false },
+      { tab: { id: 7, windowId: 10, openerTabId: null, incognito: false } },
+    );
+    await vi.advanceTimersByTimeAsync(1_500);
+    expect(lastSyncTabs(fake)?.tabs.at(0)?.status, 'A2: completed survives the idle claim').toBe('completed');
   });
 
   it('never downgrades a completed turn back to idle (H-037 contract)', async () => {
