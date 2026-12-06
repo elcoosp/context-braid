@@ -1,0 +1,26 @@
+{
+ "description": "Recorded-style z.ai streaming trace (M40 A1): anchor snapshots + generation-request bookkeeping with ground-truth turn boundaries. The three turns pin ±500 ms within ≥ 95% of turns.",
+ "conversationId": "conv-trace-1",
+ "patterns": [
+  {"urlContains": "/api/chat/completions", "method": "POST"}
+ ],
+ "turns": [
+  {"turnId": "gt-1", "startedAtMs": 500, "completedAtMs": 5400},
+  {"turnId": "gt-2", "startedAtMs": 12000, "completedAtMs": 21000},
+  {"turnId": "gt-3", "startedAtMs": 30000, "completedAtMs": 38200}
+ ],
+ "events": [
+  {"atMs": 500, "type": "network", "phase": "start", "requestId": "r1", "url": "https://chat.z.ai/api/chat/completions", "method": "POST"},
+  {"atMs": 800, "type": "anchors", "snapshot": {"streaming": true, "composerLocked": false, "assistantCount": 0}},
+  {"atMs": 5300, "type": "anchors", "snapshot": {"streaming": false, "composerLocked": false, "assistantCount": 1}},
+  {"atMs": 5500, "type": "network", "phase": "end", "requestId": "r1", "url": "https://chat.z.ai/api/chat/completions", "method": "POST"},
+  {"atMs": 12000, "type": "network", "phase": "start", "requestId": "r2", "url": "https://chat.z.ai/api/chat/completions", "method": "POST"},
+  {"atMs": 12300, "type": "anchors", "snapshot": {"streaming": true, "composerLocked": false, "assistantCount": 1}},
+  {"atMs": 20800, "type": "anchors", "snapshot": {"streaming": false, "composerLocked": false, "assistantCount": 2}},
+  {"atMs": 21100, "type": "network", "phase": "end", "requestId": "r2", "url": "https://chat.z.ai/api/chat/completions", "method": "POST"},
+  {"atMs": 30000, "type": "network", "phase": "start", "requestId": "r3", "url": "https://chat.z.ai/api/chat/completions", "method": "POST"},
+  {"atMs": 30300, "type": "anchors", "snapshot": {"streaming": true, "composerLocked": false, "assistantCount": 2}},
+  {"atMs": 38100, "type": "anchors", "snapshot": {"streaming": false, "composerLocked": false, "assistantCount": 3}},
+  {"atMs": 38300, "type": "network", "phase": "end", "requestId": "r3", "url": "https://chat.z.ai/api/chat/completions", "method": "POST"}
+ ]
+}
