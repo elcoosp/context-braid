@@ -321,8 +321,13 @@ fn sync_one_tab(
                 at_ms: now,
             });
             let repos = cached_repos.get_or_insert_with(|| {
-                let root = st.config.resolved_repos_root();
-                (st.scanner)(&root, &st.config.repos.ignore).unwrap_or_default()
+                // M66: the sync-path prefilter uses the same discovery engine
+                // and roots as the dashboard assembly.
+                (st.discovery)(
+                    &crate::catalogue::config_roots(&st.config),
+                    &st.config.resolved_pinned(),
+                )
+                .unwrap_or_default()
             });
             let repo_label = match_tab_to_repo(&t, repos, &st.bindings.flat_map())
                 .or_else(|| {
