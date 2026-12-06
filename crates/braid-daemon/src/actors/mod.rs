@@ -5,9 +5,11 @@
 //! health reporting.
 
 pub mod daemon;
+pub mod daemon_audit;
 pub mod durable_handle;
 pub mod effects;
 pub mod registry;
+pub mod registry_asp;
 pub mod supervisor;
 
 pub use daemon::{ActorSet, Daemon, RegistryHandle};
