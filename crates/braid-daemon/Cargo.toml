@@ -9,6 +9,8 @@ braid-model = { path = "../braid-model" }
 braid-proto = { path = "../braid-proto" }
 braid-platform = { path = "../braid-platform" }
 braid-git = { path = "../braid-git" }
+# M66 (docs/milestones/M66.md): fixtures init real repositories via gix.
+gix.workspace = true
 braid-store = { path = "../braid-store" }
 arc-swap.workspace = true
 tokio.workspace = true
