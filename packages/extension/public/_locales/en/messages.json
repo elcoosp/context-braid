@@ -16,5 +16,11 @@
   },
   "googleAiModeStatusOff": {
     "message": "Google AI Mode is off for your country's Google domain."
+  },
+  "platformSettingsTitle": {
+    "message": "Platforms"
+  },
+  "platformSettingsHint": {
+    "message": "Turning a platform off stops tracking it and removes its optional permissions."
   }
 }
