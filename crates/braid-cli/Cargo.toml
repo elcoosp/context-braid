@@ -34,6 +34,8 @@ serde_json.workspace = true
 image.workspace = true
 
 [dev-dependencies]
+# M66 (docs/milestones/M66.md): test/demo fixtures init real repositories via gix.
+gix.workspace = true
 criterion.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
