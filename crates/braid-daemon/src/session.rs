@@ -69,6 +69,17 @@ impl TabKey {
             kind
         )
     }
+
+    /// The stable turn id for one turn epoch (M40 T3): the alert-dedup
+    /// tuple minus the kind, so analytics can join turns to alerts (H-071)
+    /// and a rehydrated daemon keeps ids stable across restarts.
+    #[must_use]
+    pub fn turn_id(&self, turn_epoch: u64) -> String {
+        format!(
+            "{}|{}|{}|{}|{}|{}",
+            self.browser, self.profile, self.window_id, self.tab_id, self.session_epoch, turn_epoch
+        )
+    }
 }
 
 /// Per-tab session bookkeeping that used to live in five parallel maps
@@ -89,6 +100,26 @@ pub struct TabSession {
     /// while consecutive reports for the same adapter stay `Blind`.
     /// `None` whenever a report is healthy or the adapter changes.
     pub blind_streak: Option<(String, u64)>,
+    /// M38 T2 (`docs/milestones/M38.md`): the per-tab revalidation machine.
+    /// Every `sync_tabs` claim is fed through it as `Reported` evidence;
+    /// its view (shared spec + vectors with the extension twin) is what the
+    /// daemon stores and decides on. Lives inside the bounded session cache
+    /// so eviction bounds the machine set too (INV-13).
+    pub machine: braid_model::status_machine::StatusMachineV2,
+}
+
+/// Maps a wire (v1) status onto the machine's observation grammar.
+#[must_use]
+pub fn observed_from_v1(
+    status: braid_model::AgentStatus,
+) -> braid_model::status_machine::ObservedStatus {
+    use braid_model::status_machine::ObservedStatus;
+    match status {
+        braid_model::AgentStatus::Idle => ObservedStatus::Idle,
+        braid_model::AgentStatus::Working => ObservedStatus::Working,
+        braid_model::AgentStatus::NeedsAttention => ObservedStatus::NeedsAttention,
+        braid_model::AgentStatus::Completed => ObservedStatus::Completed,
+    }
 }
 
 /// A minimal LRU cache: `HashMap` for storage, a stamp-ordered queue for
@@ -239,6 +270,7 @@ impl TabSessionCache {
                 confirmed_working: false,
                 turn_epoch: 0,
                 blind_streak: None,
+                machine: braid_model::status_machine::StatusMachineV2::new(),
             },
             |(session, _)| {
                 let mut session = session.clone();
