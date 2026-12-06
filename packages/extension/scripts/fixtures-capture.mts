@@ -38,6 +38,10 @@ const LIVE_URLS: Record<MockPlatform, string> = {
   deepseek: 'https://chat.deepseek.com/',
   claude: 'https://claude.ai/',
   chatgpt: 'https://chatgpt.com/',
+  perplexity: 'https://www.perplexity.ai/',
+  mistral: 'https://chat.mistral.ai/',
+  grok: 'https://grok.com/',
+  'microsoft-copilot': 'https://copilot.microsoft.com/',
 };
 
 function sanitize(html: string, baseUrl: string): string {
