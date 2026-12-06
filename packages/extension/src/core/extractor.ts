@@ -35,7 +35,16 @@ export const DEFAULT_RULES: ExtractionRules = {
   ],
 };
 
-const GENERIC_TITLES = new Set(['z.ai', 'qwen', 'gemini', 'deepseek', 'new chat', 'google']);
+const GENERIC_TITLES = new Set([
+  'z.ai',
+  'qwen',
+  'gemini',
+  'deepseek',
+  'claude',
+  'chatgpt',
+  'new chat',
+  'google',
+]);
 
 export function isDirectZipDownloadUrl(rawUrl: string): boolean {
   const trimmed = (rawUrl || '').trim();
