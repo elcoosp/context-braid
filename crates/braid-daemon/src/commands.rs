@@ -291,6 +291,31 @@ pub fn apply_set_repos_root(st: &mut DaemonState, root_dir: &str) -> Result<()> 
     Ok(())
 }
 
+/// Pins a repository into the catalogue (M66 T3, `docs/milestones/M66.md`):
+/// deduplicates against the configured pins; the path arrives validated and
+/// canonicalized from the handler layer (`validate_pinnable_repo`).
+pub fn apply_repo_pin(st: &mut DaemonState, path: &str) {
+    if !st.config.repos.pinned.iter().any(|p| p == path) {
+        st.config.repos.pinned.push(path.to_string());
+        tracing::info!(path = %path, "repository pinned via repo.add");
+    }
+    // A1 immediacy: the next assembly sees the repo without a restart.
+    st.mark_dashboard_changed();
+}
+
+/// Unpins a repository (M66 T3): returns whether a pin was removed so the
+/// caller can answer `repo.remove` honestly and skip the persist effect.
+pub fn apply_repo_unpin(st: &mut DaemonState, path: &str) -> bool {
+    let before = st.config.repos.pinned.len();
+    st.config.repos.pinned.retain(|p| p != path);
+    let removed = st.config.repos.pinned.len() != before;
+    if removed {
+        tracing::info!(path = %path, "repository unpinned via repo.remove");
+        st.mark_dashboard_changed();
+    }
+    removed
+}
+
 /// Toggles (or re-arms) the 30-minute mute window for `repo_name` (pure
 /// registry mutation; the dashboard-version bump lives here too) and returns
 /// the durable mirror ops (M13 T2: mutes survive a daemon restart).
