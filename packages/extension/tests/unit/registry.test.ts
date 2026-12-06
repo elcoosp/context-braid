@@ -89,10 +89,16 @@ describe('M35 T3 — platformForUrl drives the Raycast-style detectors', () => {
   it('shows every adapter-backed platform in extension scope only', () => {
     const adapterPlatforms = PLATFORMS.filter((platform) => platform.adapterId);
     expect(adapterPlatforms.map((platform) => platform.adapterId).sort()).toEqual([
+      'chatgpt',
+      'claude',
       'deepseek',
       'gemini',
       'google',
       'google-fr',
+      'grok',
+      'microsoft-copilot',
+      'mistral',
+      'perplexity',
       'qwen',
       'zai',
     ]);
