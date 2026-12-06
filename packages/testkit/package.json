@@ -12,7 +12,8 @@
     "./clock": "./src/clock.ts",
     "./fixtures": "./src/fixtures.ts",
     "./browser-fake": "./src/browser-fake.ts",
-    "./mock-sites": "./src/mock-sites.ts"
+    "./mock-sites": "./src/mock-sites.ts",
+    "./status-vectors": "./src/status-vectors.ts"
   },
   "scripts": {
     "test": "vitest run",
