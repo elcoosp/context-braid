@@ -1,6 +1,6 @@
 import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { SignalEngine } from '../../src/core/signal_engine';
-import { AI_MATCH_PATTERNS } from '../../src/core/origins';
+import { AI_OPTIONAL_MATCH_PATTERNS } from '../../src/core/origins';
 import { expandAdapterAiModeUrls } from '../../src/core/google_ai_mode';
 import { loadPlatformSettings } from '../../src/core/platform_settings';
 import { platformForUrl } from '../../src/core/registry.gen';
@@ -81,7 +81,14 @@ function contentSessionStore(): SessionStore {
 }
 
 export default defineContentScript({
-  matches: AI_MATCH_PATTERNS,
+  // M45 T1 (`docs/milestones/M45.md`): every platform's host permissions are
+  // OPTIONAL (A1 — a fresh install requests none), so the content script no
+  // longer ships in the install-time manifest on Chrome MV3: the worker
+  // registers it dynamically once the user grants a platform's hosts
+  // (INV-09). Firefox MV2 declares the patterns in the manifest — MV2
+  // content scripts need no host permission.
+  matches: AI_OPTIONAL_MATCH_PATTERNS,
+  registration: import.meta.env.BROWSER === 'firefox' ? 'manifest' : 'runtime',
   runAt: 'document_idle',
   async main() {
     // M42 T3/A2 (docs/milestones/M42.md): a disabled platform runs inert —
@@ -268,6 +275,8 @@ export default defineContentScript({
           ...(signal.adapterHealth ? { adapterHealth: signal.adapterHealth } : {}),
           // M40 T1: the turn-anchor snapshot rides to the worker's tracker.
           ...(signal.turnAnchors ? { turnAnchors: signal.turnAnchors } : {}),
+          // M43 T1: the task profile rides to the worker's task machine.
+          ...(signal.task ? { task: signal.task } : {}),
           ...(signal.artifacts.zipDownloadUrl
             ? { zipDownloadUrl: signal.artifacts.zipDownloadUrl }
             : {}),
