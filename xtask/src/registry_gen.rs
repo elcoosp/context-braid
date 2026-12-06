@@ -56,6 +56,10 @@ struct Platform {
     paths: Vec<String>,
     match_patterns: Vec<String>,
     host_permissions: Vec<String>,
+    /// M41 T2/A3: the host permissions are declared OPTIONAL — they land in
+    /// `optional_host_permissions` and are requested only when the user
+    /// enables the platform, never at install time (INV-09).
+    host_permissions_optional: bool,
     ai_mode: Option<AiMode>,
 }
 
@@ -208,6 +212,7 @@ impl Registry {
                 paths: str_list(item.get("paths"), file, "paths")?,
                 match_patterns,
                 host_permissions,
+                host_permissions_optional: flag(&item, file, "hostPermissionsOptional")?,
                 ai_mode,
             });
         }
@@ -762,21 +767,36 @@ fn extension_ts_module(registry: &Registry) -> String {
     // String writes are infallible (fmt::Write on String).
     let _ = write!(
         out,
-        "\n/** Content-script match patterns (M35 T2; replaces origins.ts tables). */\n\
-         export const AI_MATCH_PATTERNS: string[] = PLATFORMS.flatMap(\n\
-         \x20 (platform) => platform.matchPatterns,\n\
-         );\n\n\
-         /** Host permissions (M35 T2): a superset of the match patterns. */\n\
-         export const AI_HOST_PERMISSIONS: string[] = PLATFORMS.flatMap(\n\
-         \x20 (platform) => platform.hostPermissions,\n\
-         );\n\n\
-         /** Optional host permissions (M44 T1, `docs/milestones/M44.md`):\n\
-         * the per-ccTLD AI Mode surfaces, requested only through the\n\
-         * options-page consent toggle — never at install time. */\n\
-         export const AI_OPTIONAL_HOST_PERMISSIONS: string[] = PLATFORMS.flatMap(\n\
-         \x20 (platform) => platform.aiMode?.optionalPermissions ?? [],\n\
-         );\n\n"
+        "\n/** Content-script match patterns (M35 T2; replaces origins.ts\n\
+                  * tables). Platforms whose host permissions are optional (M41 T2/A3,\n\
+                  * INV-09) inject only after the user grants them, so they stay out\n\
+                  * of the install-time manifest. */\n\n\
+                  export const AI_MATCH_PATTERNS: string[] = PLATFORMS.flatMap(\n\
+                  \x20 (platform) => (platform.hostPermissionsOptional ? [] : platform.matchPatterns),\n\
+                  );\n\n\
+                  /** Host permissions (M35 T2): a superset of the match patterns;\n\
+                  * optional-permission platforms (M41 wave 1) stay out (A3). */\n\n\
+                  export const AI_HOST_PERMISSIONS: string[] = PLATFORMS.flatMap(\n\
+                  \x20 (platform) => (platform.hostPermissionsOptional ? [] : platform.hostPermissions),\n\
+                  );\n\n\
+                  /** Optional host permissions (M44 T1, `docs/milestones/M44.md`):\n\
+                  * the per-ccTLD AI Mode surfaces plus the M41 wave-1 platforms\n\
+                  * (`claude`, `chatgpt`) — requested only when the user enables the\n\
+                  * platform, never at install time. */\n\n\
+                  export const AI_OPTIONAL_HOST_PERMISSIONS: string[] = PLATFORMS.flatMap(\n\
+                  \x20 (platform) =>\n\
+                  \x20   platform.hostPermissionsOptional\n\
+                  \x20     ? platform.hostPermissions\n\
+                  \x20     : (platform.aiMode?.optionalPermissions ?? []),\n\
+                  );\n\n\
+                  /** The match patterns of the optional-permission platforms (M41 T2).\n\
+                  * The e2e feature-flagged manifest folds them back into the required\n\
+                  * lists via `cargo run -p xtask -- registry --optional-in-required`. */\n\n\
+                  export const AI_OPTIONAL_MATCH_PATTERNS: string[] = PLATFORMS.flatMap(\n\
+                  \x20 (platform) => (platform.hostPermissionsOptional ? platform.matchPatterns : []),\n\
+                  );\n"
     );
+
     out.push_str(&ts_matcher_helpers());
     // String writes are infallible (fmt::Write on String).
     let _ = write!(
@@ -882,6 +902,30 @@ fn push_platforms_ts(out: &mut String, registry: &Registry) {
             ),
             None => String::new(),
         };
+        let hosts = platform
+            .hosts
+            .iter()
+            .map(|host| format!("{host:?}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let paths = platform
+            .paths
+            .iter()
+            .map(|path| format!("{path:?}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let match_patterns = platform
+            .match_patterns
+            .iter()
+            .map(|pattern| format!("{pattern:?}"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let host_permissions = platform
+            .host_permissions
+            .iter()
+            .map(|pattern| format!("{pattern:?}"))
+            .collect::<Vec<_>>()
+            .join(", ");
         let _ = write!(
             out,
             "  {{\n\
@@ -894,36 +938,18 @@ fn push_platforms_ts(out: &mut String, registry: &Registry) {
              \x20   paths: [{}],\n\
              \x20   matchPatterns: [{}],\n\
              \x20   hostPermissions: [{}],\n\
+             \x20   hostPermissionsOptional: {},\n\
              \x20   {ai_mode}\n\
              \x20 }},\n",
             platform.id,
             platform.display_name,
             platform.raycast_only,
             platform.raycast_icon,
-            platform
-                .hosts
-                .iter()
-                .map(|host| format!("{host:?}"))
-                .collect::<Vec<_>>()
-                .join(", "),
-            platform
-                .paths
-                .iter()
-                .map(|path| format!("{path:?}"))
-                .collect::<Vec<_>>()
-                .join(", "),
-            platform
-                .match_patterns
-                .iter()
-                .map(|pattern| format!("{pattern:?}"))
-                .collect::<Vec<_>>()
-                .join(", "),
-            platform
-                .host_permissions
-                .iter()
-                .map(|pattern| format!("{pattern:?}"))
-                .collect::<Vec<_>>()
-                .join(", "),
+            hosts,
+            paths,
+            match_patterns,
+            host_permissions,
+            platform.host_permissions_optional,
         );
     }
     out.push_str("];\n\n");
