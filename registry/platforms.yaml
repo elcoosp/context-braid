@@ -17,6 +17,11 @@ schemaVersion: 1
 
 platforms:
 
+  # M45 T1 (`docs/milestones/M45.md`): every adapter-backed platform's host
+  # permissions are OPTIONAL (`hostPermissionsOptional`) — a fresh install
+  # requests no host permissions (A1); the consent flow requests exactly one
+  # platform's hosts when the user enables it (INV-09; the M42 per-platform
+  # settings own the runtime gates).
   - id: zai
     displayName: Z.ai
     adapter: zai
@@ -30,6 +35,7 @@ platforms:
       - 'https://*.z.ai/*'
     hostPermissions:
       - 'https://*.z.ai/*'
+    hostPermissionsOptional: true
 
   - id: qwen
     displayName: Qwen
@@ -42,6 +48,7 @@ platforms:
       - 'https://*.qwen.ai/*'
     hostPermissions:
       - 'https://*.qwen.ai/*'
+    hostPermissionsOptional: true
 
   - id: gemini
     displayName: Gemini
@@ -54,6 +61,7 @@ platforms:
       - 'https://gemini.google.com/*'
     hostPermissions:
       - 'https://gemini.google.com/*'
+    hostPermissionsOptional: true
 
   - id: google
     displayName: Google AI
@@ -69,6 +77,7 @@ platforms:
     hostPermissions:
       - 'https://www.google.com/search*'
       - 'https://www.google.com/async/*'
+    hostPermissionsOptional: true
     # Notification labels: AI Mode is the `/ai` conversation surface or the
     # `udm=50` search deep link (M0 H-044); a plain Google search is not an
     # agent page and stays unlabeled.
@@ -116,6 +125,7 @@ platforms:
     hostPermissions:
       - 'https://www.google.fr/search*'
       - 'https://www.google.fr/async/*'
+    hostPermissionsOptional: true
     aiMode:
       additionalHosts:
         - google.fr
@@ -135,6 +145,72 @@ platforms:
       - 'https://chat.deepseek.com/*'
     hostPermissions:
       - 'https://chat.deepseek.com/*'
+    hostPermissionsOptional: true
+
+  # M43 wave 3 (`docs/milestones/M43.md`): browser-based autonomous coding
+  # agents whose "turns" last minutes to hours. They declare the adapter
+  # `task` surface (long-running phases, repo/branch hints, PR links, T4
+  # poll markers) and keep their host permissions OPTIONAL (INV-09), like
+  # every M41+ wave. `codex` precedes `chatgpt` on purpose: its path-scoped
+  # match pattern (`/codex/*`) must win the registry lookup before the
+  # chat-wide ChatGPT pattern.
+
+  - id: codex
+    displayName: Codex
+    adapter: codex
+    titleToken: codex
+    raycastIcon: builtin:Code
+    hosts:
+      - chatgpt.com
+    paths:
+      - /codex
+    matchPatterns:
+      - 'https://chatgpt.com/codex/*'
+    hostPermissions:
+      - 'https://chatgpt.com/codex/*'
+    hostPermissionsOptional: true
+
+  - id: jules
+    displayName: Jules
+    adapter: jules
+    titleToken: jules
+    raycastIcon: builtin:Hammer
+    hosts:
+      - jules.google.com
+    matchPatterns:
+      - 'https://jules.google.com/*'
+    hostPermissions:
+      - 'https://jules.google.com/*'
+    hostPermissionsOptional: true
+
+  - id: devin
+    displayName: Devin
+    adapter: devin
+    titleToken: devin
+    raycastIcon: builtin:Robot
+    hosts:
+      - devin.ai
+      - app.devin.ai
+    matchPatterns:
+      - 'https://app.devin.ai/*'
+    hostPermissions:
+      - 'https://app.devin.ai/*'
+    hostPermissionsOptional: true
+
+  - id: github-copilot
+    displayName: Copilot
+    adapter: github-copilot
+    titleToken: copilot
+    raycastIcon: builtin:Code
+    hosts:
+      - github.com
+    paths:
+      - /copilot
+    matchPatterns:
+      - 'https://github.com/copilot/*'
+    hostPermissions:
+      - 'https://github.com/copilot/*'
+    hostPermissionsOptional: true
 
   # Raycast-only identities: observed by the Raycast client, no bundled
   # adapter yet (extension coverage is the M36 port wave).
@@ -239,12 +315,3 @@ platforms:
     hosts:
       - v0.dev
       - v0.app
-
-  - id: github-copilot
-    displayName: Copilot
-    raycastOnly: true
-    raycastIcon: builtin:Code
-    hosts:
-      - github.com
-    paths:
-      - /copilot
