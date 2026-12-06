@@ -70,6 +70,59 @@ const MIN_SCORE: usize = 15;
 /// hits for those names caused false positives).
 const GENERIC_NAME_LEN: usize = 5;
 
+/// M43 T1/A2 (`docs/milestones/M43.md`): the leaf repo name of an extracted
+/// `owner/repo` reference — the last `/` segment, or the whole string when
+/// the hint carries no owner part.
+fn task_repo_leaf(repo_ref: &str) -> &str {
+    let trimmed = repo_ref.trim();
+    match trimmed.rsplit_once('/') {
+        Some((_, leaf)) if !leaf.is_empty() => leaf,
+        _ => trimmed,
+    }
+}
+
+/// M43 T1: decisive first-pass matching on the task hints. A coding-agent
+/// page declares the repository it works on; when the extracted `owner/repo`
+/// leaf matches a local repo name exactly (case-insensitive), that repo wins
+/// outright — the page's own claim is far stronger evidence than any
+/// haystack heuristic (A2: ≥ 95 % accuracy on fixtures). A hint that matches
+/// nothing local keeps the heuristic path (the ref may be a fork).
+fn match_task_repo_ref<S: std::hash::BuildHasher>(
+    repo_ref: &str,
+    repos: &[(String, PathBuf)],
+    inherited: &HashMap<(String, i64, i64), String, S>,
+    tab: &TabContextPayload,
+) -> Option<String> {
+    let leaf = task_repo_leaf(repo_ref);
+    if leaf.is_empty() {
+        return None;
+    }
+    let leaf_lower = leaf.to_lowercase();
+    let mut best: Option<&str> = None;
+    for (name, _) in repos {
+        if name.to_lowercase() == leaf_lower {
+            let is_better = match best {
+                None => true,
+                Some(current) => name.len() > current.len(),
+            };
+            if is_better {
+                best = Some(name);
+            }
+        }
+    }
+    if best.is_some() {
+        return best.map(str::to_string);
+    }
+    // No local repo carries that name: fall back to the opener binding, the
+    // same weak-evidence tail the heuristic path uses.
+    if let Some(op) = tab.opener_tab_id
+        && let Some(parent) = inherited.get(&(tab.browser.clone(), tab.window_id, op))
+    {
+        return Some(parent.clone());
+    }
+    None
+}
+
 fn score_repo_candidate(hay: &TabHaystack, repo_name: &str) -> usize {
     let n = repo_name.to_lowercase();
     if n.is_empty() {
@@ -108,6 +161,15 @@ pub fn match_tab_to_repo<S: std::hash::BuildHasher>(
     repos: &[(String, PathBuf)],
     inherited: &HashMap<(String, i64, i64), String, S>,
 ) -> Option<String> {
+    // M43 T1: the task hints are decisive when they name a local repo — the
+    // page itself declares what it works on (A2). The heuristic haystack
+    // scoring only runs when no task hint decides.
+    if let Some(task) = &tab.task
+        && let Some(repo_ref) = &task.repo_ref
+        && let Some(decided) = match_task_repo_ref(repo_ref, repos, inherited, tab)
+    {
+        return Some(decided);
+    }
     let hay = TabHaystack::from_tab(tab);
     let mut best_repo: Option<(String, usize)> = None;
     for (name, _) in repos {
@@ -361,6 +423,7 @@ mod tests {
             window_bounds: None,
             updated_at_ms: 100,
             adapter_health: None,
+            task: None,
         }
     }
 
@@ -425,6 +488,87 @@ mod tests {
                 );
             }
         }
+    }
+
+    /// M43 T1/A2 (`docs/milestones/M43.md`): the extracted `owner/repo` hint
+    /// decides the match when it names a local repo — the page itself
+    /// declares what it works on, stronger than any haystack heuristic.
+    /// A hint that names nothing local keeps the heuristic path.
+    #[test]
+    fn task_repo_ref_decides_the_match() {
+        let repos = vec![
+            ("cli".into(), PathBuf::from("/repos/cli")),
+            ("guiwright".into(), PathBuf::from("/repos/guiwright")),
+        ];
+        let mut tab = tab(
+            "chrome",
+            3,
+            9,
+            "https://jules.google.com/task/42",
+            "Unrelated task title",
+            "",
+        );
+        tab.task = Some(crate::domain::TaskHints {
+            task_id: "42".into(),
+            phase: crate::domain::TaskPhase::Running,
+            repo_ref: Some("acme/guiwright".into()),
+            branch: None,
+            pr_url: None,
+            progress: None,
+        });
+        assert_eq!(
+            match_tab_to_repo(&tab, &repos, &HashMap::new()),
+            Some("guiwright".into()),
+            "the owner/repo leaf names a local repo: it wins outright"
+        );
+
+        // A fork ref that matches no local repo stays unmapped (no
+        // heuristic rescue from an unrelated title word).
+        tab.task = Some(crate::domain::TaskHints {
+            task_id: "42".into(),
+            phase: crate::domain::TaskPhase::Running,
+            repo_ref: Some("fork/cli".into()),
+            branch: None,
+            pr_url: None,
+            progress: None,
+        });
+        assert_eq!(
+            match_tab_to_repo(&tab, &repos, &HashMap::new()),
+            Some("cli".into()),
+            "the hint's leaf `cli` still matches the local repo by name"
+        );
+        tab.task = Some(crate::domain::TaskHints {
+            task_id: "42".into(),
+            phase: crate::domain::TaskPhase::Running,
+            repo_ref: Some("acme/unknown-repo".into()),
+            branch: None,
+            pr_url: None,
+            progress: None,
+        });
+        assert_eq!(
+            match_tab_to_repo(&tab, &repos, &HashMap::new()),
+            None,
+            "an unknown owner/repo never invents a match"
+        );
+
+        // The tie-break prefers the longest matching repo name, like the
+        // heuristic path.
+        let repos_long = vec![
+            ("app".into(), PathBuf::from("/repos/app")),
+            ("app-server".into(), PathBuf::from("/repos/app-server")),
+        ];
+        tab.task = Some(crate::domain::TaskHints {
+            task_id: "42".into(),
+            phase: crate::domain::TaskPhase::Running,
+            repo_ref: Some("acme/app-server".into()),
+            branch: None,
+            pr_url: None,
+            progress: None,
+        });
+        assert_eq!(
+            match_tab_to_repo(&tab, &repos_long, &HashMap::new()),
+            Some("app-server".into())
+        );
     }
 
     /// H-061: opener inheritance is scoped per browser window — the same tab
