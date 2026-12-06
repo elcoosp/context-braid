@@ -13,18 +13,27 @@ export const DEFAULT_RULES: ExtractionRules = {
     '#aliyunCaptcha-captcha-body',
     ["iframe[src*='", 'https', ':', '//', 'challenges', '.cloudflare.com', "']"].join(''),
     '[data-captcha]',
+    // M43 T2: long-running coding-agent tasks — waiting review and failed
+    // are both user-facing attention states.
+    '[data-task-state="waiting_review"]',
+    '[data-task-state="failed"]',
   ],
   workingSelectors: [
     '[data-slot="agent-thinking"]',
     'button[aria-label="Stop"]',
     '.terminal-loading',
     'button[aria-label*="Stop" i]',
+    // M43 T2: queued/running coding-agent tasks are working evidence.
+    '[data-task-state="queued"]',
+    '[data-task-state="running"]',
   ],
   completedSelectors: [
     "a[download$='.zip']",
     "a[href*='.zip']",
     "button[data-testid='download-zip']",
     '[data-sandbox-file$=".zip"]',
+    // M43 T2: a completed task carries its opened PR (no ZIP payload).
+    '[data-task-state="pr_opened"]',
   ],
   userPromptSelectors: [
     '[data-user-bubble="true"]',
