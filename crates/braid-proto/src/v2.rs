@@ -242,6 +242,47 @@ pub struct RepoSetRootParams {
     pub root_dir: String,
 }
 
+/// `repo.add` params (M66 T3, `docs/milestones/M66.md`): pin a repository
+/// into the catalogue so it is listed even outside any configured root.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct RepoAddParams {
+    pub path: String,
+}
+
+/// `repo.add` result: the discovered display name and the pin outcome.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct RepoAddResult {
+    pub repo_name: String,
+    pub path: String,
+    pub pinned: bool,
+}
+
+/// `repo.remove` params (M66 T3): unpin a repository from the catalogue.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct RepoRemoveParams {
+    pub path: String,
+}
+
+/// `repo.remove` result: whether a pin was actually removed.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct RepoRemoveResult {
+    pub removed: bool,
+}
+
+/// One repository catalogue entry (`repo.list`, M66 T3).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct RepoEntry {
+    pub name: String,
+    pub path: String,
+    pub pinned: bool,
+}
+
+/// `repo.list` result: the discovered catalogue, sorted by name.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct RepoListResult {
+    pub repos: Vec<RepoEntry>,
+}
+
 /// `config.set` params (REQ-049: unknown editor ids are `E3003`).
 #[derive(Debug, Clone, Serialize, Deserialize, Default, JsonSchema)]
 pub struct ConfigSetParams {
