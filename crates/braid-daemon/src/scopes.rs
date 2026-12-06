@@ -81,10 +81,14 @@ pub fn role_capabilities(role: ClientRole) -> &'static [Capability] {
 /// errors (REQ-010).
 fn required_capability(method: &str) -> Option<Capability> {
     match method {
-        "dashboard.get" | "config.get" => Some(Capability::Read),
+        "dashboard.get" | "config.get" | "repo.list" => Some(Capability::Read),
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
         "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
-        "tab.focus" | "repo.open" | "repo.mute" | "repo.set_root" => Some(Capability::Act),
+        // M66 T3 (`docs/milestones/M66.md`): catalogue reads are Read; pin
+        // mutations are user actions (Act) like the other repo.* verbs.
+        "tab.focus" | "repo.open" | "repo.mute" | "repo.set_root" | "repo.add" | "repo.remove" => {
+            Some(Capability::Act)
+        }
         "config.set" => Some(Capability::Configure),
         "metrics.get" => Some(Capability::Debug),
         // M54 T3: only the operator roles (cli/app) report agent states —
