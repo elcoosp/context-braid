@@ -11,7 +11,7 @@ ContextBraid is a local macOS workspace cockpit linking Git repositories, code e
 - **`crates/braid-model/`** — Domain types (`ProjectWorkspace`, `TabContextPayload`, `MergedPr`), local configuration, repo discovery and tab-to-repo matching.
 - **`crates/braid-proto/`** — Line-delimited JSON IPC messages (`IpcMessage`, `BrowserCommand`).
 - **`crates/braid-platform/`** — Capability traits (`WindowSystem`, `Notifier`, `Clock`, …) with a deterministic `FakePlatform`, plus the `cfg(target_os = "macos")` AppKit/CoreGraphics/AX/UNUserNotificationCenter implementation and localized notification copy.
-- **`crates/braid-git/`** — Git status, commit-velocity sparklines, content-addressed PNG charts and the provisional `gh`-CLI forge reader.
+- **`crates/braid-git/`** — Repository discovery (multi-root, M66), the watched git state engine (M67), git status, commit-velocity sparklines, content-addressed PNG charts and the provisional `gh`-CLI forge reader.
 - **`crates/braid-daemon/`** — Daemon library: session state, dashboard, notification policy, Raycast menu-bar refresh, Unix-socket server, Drop Inbox receiver.
 - **`crates/braid-cli/`** — The shipped `braid` binary: subcommand dispatch (daemon/host/install/notify) and the installer.
 - **`crates/braid-host/`** — Native-messaging shim (length-prefixed stdio framing) run inside the `braid` binary via argv0 `braid-host`.
