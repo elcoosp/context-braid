@@ -1,5 +1,5 @@
 {
-  "versionDate": "2026-12-05",
+  "versionDate": "2026-12-06",
   "source": "mock-agent-sites (M26 T2), captured with scripts/fixtures-capture.mts (M26 T1)",
   "platforms": {
     "zai": {
@@ -33,6 +33,24 @@
           "file": "zai/completed_direct_zip.html",
           "expectedStatus": "completed",
           "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/zai/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for zai"
+        },
+        "error": {
+          "file": "zai/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for zai"
+        },
+        "login": {
+          "file": "zai/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for zai"
+        },
+        "limit": {
+          "file": "zai/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for zai"
         }
       }
@@ -69,6 +87,24 @@
           "expectedStatus": "completed",
           "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/qwen/download/report.zip",
           "expectedSnippetContains": "fixture prompt for qwen"
+        },
+        "error": {
+          "file": "qwen/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen"
+        },
+        "login": {
+          "file": "qwen/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen"
+        },
+        "limit": {
+          "file": "qwen/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen"
         }
       }
     },
@@ -103,6 +139,24 @@
           "file": "gemini/completed_direct_zip.html",
           "expectedStatus": "completed",
           "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/gemini/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for gemini"
+        },
+        "error": {
+          "file": "gemini/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for gemini"
+        },
+        "login": {
+          "file": "gemini/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for gemini"
+        },
+        "limit": {
+          "file": "gemini/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for gemini"
         }
       }
@@ -139,6 +193,24 @@
           "expectedStatus": "completed",
           "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/google/download/report.zip",
           "expectedSnippetContains": "fixture prompt for google"
+        },
+        "error": {
+          "file": "google/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google"
+        },
+        "login": {
+          "file": "google/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google"
+        },
+        "limit": {
+          "file": "google/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google"
         }
       }
     },
@@ -173,6 +245,24 @@
           "file": "google-fr/completed_direct_zip.html",
           "expectedStatus": "completed",
           "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/google-fr/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for google-fr"
+        },
+        "error": {
+          "file": "google-fr/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google-fr"
+        },
+        "login": {
+          "file": "google-fr/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google-fr"
+        },
+        "limit": {
+          "file": "google-fr/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for google-fr"
         }
       }
@@ -209,6 +299,130 @@
           "expectedStatus": "completed",
           "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/deepseek/download/report.zip",
           "expectedSnippetContains": "fixture prompt for deepseek"
+        },
+        "error": {
+          "file": "deepseek/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek"
+        },
+        "login": {
+          "file": "deepseek/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek"
+        },
+        "limit": {
+          "file": "deepseek/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek"
+        }
+      }
+    },
+    "claude": {
+      "liveUrl": "https://claude.ai/",
+      "states": {
+        "idle": {
+          "file": "claude/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude"
+        },
+        "working": {
+          "file": "claude/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude"
+        },
+        "needs_attention": {
+          "file": "claude/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude"
+        },
+        "completed_button_zip": {
+          "file": "claude/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude"
+        },
+        "completed_direct_zip": {
+          "file": "claude/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/claude/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for claude"
+        },
+        "error": {
+          "file": "claude/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude"
+        },
+        "login": {
+          "file": "claude/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude"
+        },
+        "limit": {
+          "file": "claude/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude"
+        }
+      }
+    },
+    "chatgpt": {
+      "liveUrl": "https://chatgpt.com/",
+      "states": {
+        "idle": {
+          "file": "chatgpt/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt"
+        },
+        "working": {
+          "file": "chatgpt/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt"
+        },
+        "needs_attention": {
+          "file": "chatgpt/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt"
+        },
+        "completed_button_zip": {
+          "file": "chatgpt/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt"
+        },
+        "completed_direct_zip": {
+          "file": "chatgpt/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/chatgpt/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for chatgpt"
+        },
+        "error": {
+          "file": "chatgpt/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt"
+        },
+        "login": {
+          "file": "chatgpt/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt"
+        },
+        "limit": {
+          "file": "chatgpt/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt"
         }
       }
     }
