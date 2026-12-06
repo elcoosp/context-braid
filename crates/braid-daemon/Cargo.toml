@@ -77,6 +77,10 @@ name = "chaos_soak_criterion"
 harness = false
 
 [[bench]]
+name = "turn_events_criterion"
+harness = false
+
+[[bench]]
 name = "adapter_health_criterion"
 harness = false
 
