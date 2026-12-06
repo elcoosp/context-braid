@@ -31,6 +31,10 @@ export const MOCK_PLATFORMS = [
   'deepseek',
   'claude',
   'chatgpt',
+  'perplexity',
+  'mistral',
+  'grok',
+  'microsoft-copilot',
 ] as const;
 
 export const MOCK_STATES = [
@@ -72,6 +76,10 @@ function promptMarkup(platform: MockPlatform): string {
     case 'deepseek':
     case 'claude':
     case 'chatgpt':
+    case 'perplexity':
+    case 'mistral':
+    case 'grok':
+    case 'microsoft-copilot':
       return `<div data-message-author-role="user">${text}</div>`;
   }
 }
