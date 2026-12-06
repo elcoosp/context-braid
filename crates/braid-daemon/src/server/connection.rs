@@ -85,6 +85,9 @@ pub(crate) async fn handle_client(
     }
     let (reader, writer) = stream.into_split();
     let mut lines = BufReader::new(reader);
+    // M54 T3: the audited peer uid rides the connection so per-peer budgets
+    // (ASP rate limiting) key on the admission-verified identity.
+    let peer_uid = cred.as_ref().map(tokio::net::unix::UCred::uid);
     // §8: the first line decides the wire mode. An over-long first line has
     // no detectable mode — serve the legacy default so existing v0.2.0
     // clients see the M0 error shape.
@@ -97,15 +100,15 @@ pub(crate) async fn handle_client(
                 .config_view()
                 .await
                 .is_ok_and(|view| !view.protocol_v1_shim);
-            serve_v1_shim(Some(line), lines, writer, registry, shim_disabled).await
+            serve_v1_shim(Some(line), lines, writer, registry, shim_disabled, peer_uid).await
         }
-        Ok(Some(line)) => serve_v2(line, lines, writer, registry, session_config).await,
+        Ok(Some(line)) => serve_v2(line, lines, writer, registry, session_config, peer_uid).await,
         Ok(None) => Ok(()),
         Err(LineTooLong { discarded }) => {
             warn!("dropped oversized IPC line ({discarded} bytes discarded)");
             let mut writer = writer;
             send_error_reply(&mut writer, 1001, "line exceeds the 1 MiB limit").await;
-            serve_v1_shim(None, lines, writer, registry, false).await
+            serve_v1_shim(None, lines, writer, registry, false, peer_uid).await
         }
     }
 }
@@ -121,6 +124,7 @@ async fn serve_v1_shim(
     mut writer: tokio::net::unix::OwnedWriteHalf,
     registry: RegistryHandle,
     shim_disabled: bool,
+    peer_uid: Option<u32>,
 ) -> Result<()> {
     let mut conn = V2Conn {
         registry: registry.clone(),
@@ -134,6 +138,7 @@ async fn serve_v1_shim(
         heartbeat_misses: Arc::new(AtomicUsize::new(0)),
         clock: Arc::clone(&registry.clock),
         session: SessionConfig::default(),
+        peer_uid,
     };
     let mut pending = first;
     loop {
@@ -271,6 +276,7 @@ async fn serve_v2(
     writer: tokio::net::unix::OwnedWriteHalf,
     registry: RegistryHandle,
     session_config: SessionConfig,
+    peer_uid: Option<u32>,
 ) -> Result<()> {
     let (out_tx, out_rx) = mpsc::channel::<Envelope>(128);
     let writer_task = tokio::spawn(write_envelope_stream(writer, out_rx));
@@ -281,6 +287,7 @@ async fn serve_v2(
         heartbeat_misses: Arc::new(AtomicUsize::new(0)),
         clock: Arc::clone(&registry.clock),
         session: session_config,
+        peer_uid,
     };
     let mut session = V2Session::default();
 
@@ -364,6 +371,7 @@ fn spawn_heartbeat(
         heartbeat_misses: Arc::clone(&conn.heartbeat_misses),
         clock: Arc::clone(&conn.clock),
         session: session_config,
+        peer_uid: conn.peer_uid,
     };
     tokio::spawn(async move {
         let started = std::time::Instant::now();
@@ -401,6 +409,7 @@ fn spawn_push_pump(
         heartbeat_misses: Arc::clone(&conn.heartbeat_misses),
         clock: Arc::clone(&conn.clock),
         session: conn.session,
+        peer_uid: conn.peer_uid,
     };
     tokio::spawn(async move {
         let mut rx = push_rx;
