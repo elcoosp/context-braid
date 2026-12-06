@@ -1,0 +1,145 @@
+{
+  "format": "context-braid/adapter",
+  "formatVersion": 1,
+  "id": "perplexity",
+  "name": "Perplexity",
+  "urls": [
+    {
+      "match": "https://www.perplexity.ai/*",
+      "pathRules": [
+        "^/search/[^/?#]+"
+      ]
+    }
+  ],
+  "capabilities": [
+    "dom-state",
+    "zip-download",
+    "network-signals",
+    "conversation-id",
+    "streaming"
+  ],
+  "signals": [
+    {
+      "id": "login-wall",
+      "priority": 900,
+      "status": "needs_attention",
+      "when": {
+        "any": [
+          {
+            "dom": {
+              "selector": "iframe[src*='challenges.cloudflare.com']"
+            }
+          },
+          {
+            "dom": {
+              "selector": "[data-testid='login-cta']"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "usage-limit",
+      "priority": 900,
+      "status": "needs_attention",
+      "when": {
+        "dom": {
+          "selector": "[data-kind='usage-limit']"
+        }
+      }
+    },
+    {
+      "id": "response-error",
+      "priority": 900,
+      "status": "needs_attention",
+      "when": {
+        "dom": {
+          "selector": "[data-kind='response-error']"
+        }
+      }
+    },
+    {
+      "id": "agent-thinking",
+      "priority": 700,
+      "status": "working",
+      "when": {
+        "any": [
+          {
+            "dom": {
+              "selector": "[data-slot='agent-thinking']"
+            }
+          },
+          {
+            "dom": {
+              "selector": "button[aria-label*='Stop' i]"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "generation-request",
+      "priority": 600,
+      "status": "working",
+      "when": {
+        "network": {
+          "urlContains": "/api/search",
+          "method": "POST"
+        }
+      }
+    }
+  ],
+  "conversation": {
+    "id": {
+      "from": "url-path",
+      "pattern": "^/search/([^/?#]+)",
+      "group": 1
+    },
+    "title": {
+      "from": "title"
+    },
+    "promptSelectors": [
+      "[data-message-author-role='user']"
+    ]
+  },
+  "artifacts": {
+    "downloadSelectors": [
+      "a[download$='.zip']",
+      "a[href*='.zip']"
+    ],
+    "urlRules": [
+      {
+        "hostSuffix": "perplexity.ai",
+        "pathPattern": "^/api/.*\\.zip$"
+      }
+    ],
+    "allowedDownloadHosts": [
+      "perplexity.ai"
+    ]
+  },
+  "health": {
+    "checks": [
+      {
+        "id": "prompt-bubble",
+        "selector": "[data-message-author-role='user']",
+        "expect": "present",
+        "description": "perplexity.ai user message anchor still renders"
+      }
+    ]
+  },
+  "permissions": {
+    "hostPermissions": [
+      "https://www.perplexity.ai/*"
+    ]
+  },
+  "i18n": {
+    "displayName": "Perplexity",
+    "displayNameNote": "brand name; not translated"
+  },
+  "turn": {
+    "streaming": [
+      "[data-slot='agent-thinking']",
+      "button[aria-label*='Stop' i]"
+    ]
+  }
+}
