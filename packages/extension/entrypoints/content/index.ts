@@ -249,6 +249,8 @@ export default defineContentScript({
           contextSnippet: signal.conversation.snippet,
           // M37 T1: the honest adapter-health verdict rides to the daemon.
           ...(signal.adapterHealth ? { adapterHealth: signal.adapterHealth } : {}),
+          // M40 T1: the turn-anchor snapshot rides to the worker's tracker.
+          ...(signal.turnAnchors ? { turnAnchors: signal.turnAnchors } : {}),
           ...(signal.artifacts.zipDownloadUrl
             ? { zipDownloadUrl: signal.artifacts.zipDownloadUrl }
             : {}),
