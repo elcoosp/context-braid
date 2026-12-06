@@ -48,7 +48,8 @@ fn settings_fixture(body: &str) -> anyhow::Result<(tempfile::TempDir, PathBuf)> 
 #[test]
 fn hook_payloads_map_to_asp_reports() -> anyhow::Result<()> {
     // SessionStart opens the session working.
-    let report = map_hook_payload(&fixture("session-start.json")?)?.expect("session start reports");
+    let report = map_hook_payload(&fixture("session-start.json")?)?
+        .ok_or_else(|| anyhow::anyhow!("session start reports"))?;
     assert_eq!(report.state, braid_proto::v2::AspState::Working);
     assert_eq!(report.agent, "claude-code");
     assert_eq!(
@@ -63,15 +64,18 @@ fn hook_payloads_map_to_asp_reports() -> anyhow::Result<()> {
     assert!(report.title.is_none(), "no template outside attention");
 
     // PostToolUse keeps working (the session is executing).
-    let report = map_hook_payload(&fixture("post-tool-use.json")?)?.expect("tool use reports");
+    let report = map_hook_payload(&fixture("post-tool-use.json")?)?
+        .ok_or_else(|| anyhow::anyhow!("tool use reports"))?;
     assert_eq!(report.state, braid_proto::v2::AspState::Working);
 
     // Notification (permission prompt) → needs_attention with the
     // localized template carrying the truncated, redacted preview (T3).
     let report = map_hook_payload(&fixture("notification-permission.json")?)?
-        .expect("permission prompt reports");
+        .ok_or_else(|| anyhow::anyhow!("permission prompt reports"))?;
     assert_eq!(report.state, braid_proto::v2::AspState::NeedsAttention);
-    let title = report.title.expect("attention template present");
+    let title = report
+        .title
+        .ok_or_else(|| anyhow::anyhow!("attention template present"))?;
     assert!(
         title.contains("needs permission"),
         "T3 template shape: '{title}'"
@@ -82,14 +86,17 @@ fn hook_payloads_map_to_asp_reports() -> anyhow::Result<()> {
     );
 
     // Stop → completed; SessionEnd → idle.
-    let report = map_hook_payload(&fixture("stop.json")?)?.expect("stop reports");
+    let report =
+        map_hook_payload(&fixture("stop.json")?)?.ok_or_else(|| anyhow::anyhow!("stop reports"))?;
     assert_eq!(report.state, braid_proto::v2::AspState::Completed);
-    let report = map_hook_payload(&fixture("session-end.json")?)?.expect("session end reports");
+    let report = map_hook_payload(&fixture("session-end.json")?)?
+        .ok_or_else(|| anyhow::anyhow!("session end reports"))?;
     assert_eq!(report.state, braid_proto::v2::AspState::Idle);
 
     // Sub-agent stop keeps the main session working (T2: sub-agents never
     // end the parent's turn).
-    let report = map_hook_payload(&fixture("subagent-stop.json")?)?.expect("subagent stop reports");
+    let report = map_hook_payload(&fixture("subagent-stop.json")?)?
+        .ok_or_else(|| anyhow::anyhow!("subagent stop reports"))?;
     assert_eq!(report.state, braid_proto::v2::AspState::Working);
     Ok(())
 }
@@ -147,7 +154,9 @@ fn install_merges_hooks_idempotently_with_backup() -> anyhow::Result<()> {
     );
 
     // The backup is the original, byte-for-byte.
-    let backup = report.backup.expect("backup recorded");
+    let backup = report
+        .backup
+        .ok_or_else(|| anyhow::anyhow!("backup recorded"))?;
     assert_eq!(
         std::fs::read(&backup)?,
         br#"{"model": "opus"}"#,
@@ -160,7 +169,7 @@ fn install_merges_hooks_idempotently_with_backup() -> anyhow::Result<()> {
     assert!(
         merged["hooks"]["SessionStart"][0]["hooks"][0]["command"]
             .as_str()
-            .expect("command entry")
+            .ok_or_else(|| anyhow::anyhow!("command entry"))?
             .starts_with("/usr/local/bin/braid agent hook"),
         "the pinned binary path is the hook command"
     );
@@ -260,7 +269,7 @@ async fn concurrent_sessions_across_repos_are_tracked_separately() -> anyhow::Re
             "hook_event_name": "SessionStart",
         })
         .to_string();
-        let report = map_hook_payload(&payload)?.expect("reports");
+        let report = map_hook_payload(&payload)?.ok_or_else(|| anyhow::anyhow!("reports"))?;
         let outcome = HookReport::deliver(&socket, &report);
         assert!(outcome.delivered(), "the report reached the daemon");
     }
@@ -294,7 +303,8 @@ fn hook_entry_is_a_silent_noop_without_a_daemon() -> anyhow::Result<()> {
     let payload = fixture("session-start.json")?;
     let absent_socket = std::env::temp_dir().join("braid-m55-no-such-socket.sock");
     let _ = std::fs::remove_file(&absent_socket);
-    let report = map_hook_payload(&payload)?.expect("session start maps");
+    let report =
+        map_hook_payload(&payload)?.ok_or_else(|| anyhow::anyhow!("session start maps"))?;
     let outcome = HookReport::deliver(&absent_socket, &report);
     assert!(!outcome.delivered(), "nothing delivered without a daemon");
     assert!(matches!(outcome, HookOutcome::Skipped), "a clean skip");
