@@ -1,0 +1,289 @@
+//! Mechanical M1 A3 split: the subcommand dispatch and its `run_*` arms
+//! moved verbatim out of `cli.rs` so both files stay under the 600-line
+//! source budget (`braid-model/tests/source_file_budget.rs`). The public
+//! API is unchanged: `cli.rs` re-imports [`dispatch`] from here.
+
+use crate::cli::{AgentCommand, Cli, CliError, Command, CompletionShellArg, IntegrateCommand};
+use crate::completions;
+use crate::query::{self, Output};
+use anyhow::{Result, anyhow};
+use std::path::PathBuf;
+
+/// The `braid agent` arm (M54/M55): the reporter and the hook entry.
+fn run_agent_command(command: &AgentCommand, socket: &std::path::Path) -> Result<(), CliError> {
+    match command {
+        AgentCommand::Report {
+            state,
+            agent,
+            session,
+            repo,
+            cwd,
+            title,
+            progress,
+            label,
+            url,
+        } => query::agent_report(
+            socket,
+            query::AgentReport {
+                state: (*state).into(),
+                agent,
+                session,
+                repo: repo.as_deref(),
+                cwd: cwd.as_deref(),
+                title: title.as_deref(),
+                progress: progress.as_deref(),
+                label: label.as_deref(),
+                url: url.as_deref(),
+            },
+        ),
+        // M55 T4: the hook entry always exits 0 — every failure path is a
+        // silent skip so the hook never blocks Claude Code.
+        AgentCommand::Hook { agent, payload } => {
+            let agent = agent.map(crate::cli_agents::hook_agent_id);
+            crate::cli_agents::run_hook_command(agent, payload.as_deref());
+            Ok(())
+        }
+    }
+}
+
+/// The `braid integrate` arm (M55 T1, M56 T1).
+fn run_integrate_command(command: &IntegrateCommand) -> Result<(), CliError> {
+    match command {
+        IntegrateCommand::ClaudeCode { action, settings } => {
+            crate::claude_hooks::run_integrate_command(*action, settings.as_deref())
+                .map_err(CliError::Operation)
+        }
+        IntegrateCommand::CodexCli { action, config } => {
+            crate::cli_agents::run_codex_integrate(*action, config.as_deref())
+                .map_err(CliError::Operation)
+        }
+        IntegrateCommand::Opencode { action, plugin } => {
+            crate::cli_agents::run_opencode_integrate(*action, plugin.as_deref())
+                .map_err(CliError::Operation)
+        }
+        // No documented hook mechanism (M56 T1): the uniform `braid run`
+        // wrapper is the integration; print its guidance and exit 0.
+        IntegrateCommand::GeminiCli => {
+            println!("{}", crate::cli_agents::wrapper_guidance("gemini-cli"));
+            Ok(())
+        }
+        IntegrateCommand::Aider => {
+            println!("{}", crate::cli_agents::wrapper_guidance("aider"));
+            Ok(())
+        }
+        IntegrateCommand::Goose => {
+            println!("{}", crate::cli_agents::wrapper_guidance("goose"));
+            Ok(())
+        }
+    }
+}
+
+/// Runs one parsed invocation; the binary maps the result to exit codes.
+///
+/// # Errors
+///
+/// Returns a [`CliError`] classifying the failure (operation vs usage).
+pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
+    let socket_override = || -> Result<PathBuf, CliError> {
+        cli.socket.clone().map_or_else(
+            || query::configured_socket_path().map_err(CliError::Operation),
+            Ok,
+        )
+    };
+    let Some(command) = &cli.command else {
+        // v0.2.0 compatibility: bare `braid` starts the daemon.
+        return run_daemon(false);
+    };
+    match command {
+        Command::Status { json } => {
+            print_read(
+                query::status,
+                cli,
+                if *json { Output::Json } else { Output::Human },
+            )?;
+        }
+        Command::Repos { json } => {
+            print_read(
+                query::repos,
+                cli,
+                if *json { Output::Json } else { Output::Human },
+            )?;
+        }
+        Command::Sessions { json } => {
+            print_read(
+                query::sessions,
+                cli,
+                if *json { Output::Json } else { Output::Human },
+            )?;
+        }
+        Command::Focus { target } => {
+            query::focus(&socket_override()?, target)?;
+        }
+        Command::Open {
+            repo,
+            editor,
+            terminal,
+        } => {
+            query::open(&socket_override()?, repo, *editor, *terminal)?;
+        }
+        Command::Mute { repo, duration_ms } => {
+            run_mute_command(&socket_override()?, repo, *duration_ms)?;
+        }
+        Command::Unmute { repo } => {
+            run_unmute_command(&socket_override()?, repo)?;
+        }
+        Command::JumpAlert => query::jump_alert(&socket_override()?)?,
+        Command::Cycle { repo } => query::cycle(&socket_override()?, repo.as_deref())?,
+        Command::Install {
+            ext_ids,
+            completions: completions_shell,
+        } => {
+            run_install_command(ext_ids, *completions_shell)?;
+        }
+        Command::Uninstall { purge } => {
+            crate::installer::uninstall_self(*purge).map_err(CliError::Operation)?;
+        }
+        Command::Config { args } => {
+            delegated(crate::config_cmd::run_config_command, args)?;
+        }
+        Command::Logs { args } => {
+            delegated(braid_daemon::logging::query::run_logs_command, args)?;
+        }
+        Command::Stats { args } => {
+            delegated(braid_daemon::metrics::stats::run_stats_command, args)?;
+        }
+        Command::Doctor { args } => {
+            delegated(braid_daemon::doctor::run_cli_command, args)?;
+        }
+        Command::Db { args } => delegated(braid_store::cli::run_db_command, args)?,
+        Command::Agent { command } => run_agent_command(command, &socket_override()?)?,
+        Command::Run { command } => {
+            let code = crate::cli_agents::run_wrapped(command, &socket_override()?)
+                .map_err(CliError::Operation)?;
+            if code != 0 {
+                return Err(CliError::ChildExit(code));
+            }
+        }
+        Command::Integrate { command } => run_integrate_command(command)?,
+        Command::Crash { args } => {
+            delegated(braid_daemon::crash::cli::run_crash_command, args)?;
+        }
+        Command::Completions { shell } => {
+            let script = completions::generate((*shell).into()).map_err(CliError::Operation)?;
+            print!("{script}");
+        }
+        Command::Version => println!("braid {}", env!("CARGO_PKG_VERSION")),
+        Command::Daemon { debug_unsafe } => run_daemon(*debug_unsafe)?,
+        Command::Host { args } => run_host_command(args)?,
+        Command::Notify { args } => run_notify(args),
+        Command::NotifyAgent { args } => run_notify_agent(args.first().map(String::as_str))?,
+    }
+    Ok(())
+}
+
+/// The install arm (M19 A3): self-install, then optional completions.
+fn run_install_command(
+    ext_ids: &[String],
+    completions_shell: Option<CompletionShellArg>,
+) -> Result<(), CliError> {
+    crate::installer::install_self(ext_ids).map_err(CliError::Operation)?;
+    if let Some(shell) = completions_shell {
+        let written = completions::install_default(shell.into()).map_err(CliError::Operation)?;
+        println!("completions installed: {}", written.display());
+    }
+    Ok(())
+}
+
+/// The mute arm: arm the window and report the effective deadline.
+fn run_mute_command(
+    socket: &std::path::Path,
+    repo: &str,
+    duration_ms: u64,
+) -> Result<(), CliError> {
+    let until = query::mute(socket, repo, duration_ms)?;
+    println!("muted until {until}");
+    Ok(())
+}
+
+/// The unmute arm: clear the window and confirm.
+fn run_unmute_command(socket: &std::path::Path, repo: &str) -> Result<(), CliError> {
+    query::unmute(socket, repo)?;
+    println!("unmuted {repo}");
+    Ok(())
+}
+
+/// The native-messaging host arm: argv[0] convention plus the launch args.
+fn run_host_command(args: &[String]) -> Result<(), CliError> {
+    let full = std::iter::once("braid".to_string())
+        .chain(args.iter().cloned())
+        .collect::<Vec<_>>();
+    braid_host::run_host_with_args(&full).map_err(CliError::Operation)
+}
+
+/// Runs one socket-backed read command with the resolved socket and prints
+/// its output (the `--json`/human split of M19 T2).
+fn print_read(
+    command: impl Fn(&std::path::Path, Output) -> Result<String, CliError>,
+    cli: &Cli,
+    output: Output,
+) -> Result<(), CliError> {
+    let socket = cli.socket.clone().map_or_else(
+        || query::configured_socket_path().map_err(CliError::Operation),
+        Ok,
+    )?;
+    println!("{}", command(&socket, output)?);
+    Ok(())
+}
+
+/// Runs one pass-through subcommand whose flags stay owned by its existing
+/// parser (one source of truth for those surfaces).
+fn delegated(command: impl Fn(&[String]) -> Result<()>, args: &[String]) -> Result<(), CliError> {
+    command(args).map_err(CliError::Operation)
+}
+
+/// The daemon entry (M15 T2: `--debug-unsafe` is the redaction bypass).
+fn run_daemon(debug_unsafe: bool) -> Result<(), CliError> {
+    let rt =
+        tokio::runtime::Runtime::new().map_err(|err| CliError::Operation(anyhow::anyhow!(err)))?;
+    let outcome = if debug_unsafe {
+        rt.block_on(braid_daemon::run_daemon_with_options(true))
+    } else {
+        rt.block_on(braid_daemon::run_daemon())
+    };
+    outcome.map_err(CliError::Operation)
+}
+
+/// The `notify` helper (v0.2.0-compatible defaults): fire-and-forget local
+/// notification, never fails.
+fn run_notify(args: &[String]) {
+    let repo = args.first().map_or("ContextBraid", String::as_str);
+    let message = args.get(2).map_or("", String::as_str);
+    braid_platform::default_handles()
+        .notifier
+        .notify(&braid_platform::NotificationPayload {
+            repo_name: repo.to_string(),
+            browser: String::new(),
+            window_id: 0,
+            tab_id: 0,
+            url: String::new(),
+            kind: braid_platform::AlertKind::DropInboxZip,
+            raw_title: message.to_string(),
+        });
+}
+
+/// The notification agent app only exists on macOS; other targets report the
+/// missing capability instead of failing mysteriously.
+#[cfg(target_os = "macos")]
+fn run_notify_agent(args: Option<&str>) -> Result<(), CliError> {
+    braid_platform::macos::notify::run_notification_agent_app(args);
+    Ok(())
+}
+
+/// The notification agent app only exists on macOS; other targets report the
+/// missing capability instead of failing mysteriously.
+#[cfg(not(target_os = "macos"))]
+fn run_notify_agent(_args: Option<&str>) -> Result<(), CliError> {
+    Err(CliError::Usage(anyhow!(
+        "braid notify-agent requires macOS (UNUserNotificationCenter)"
+    )))
+}
