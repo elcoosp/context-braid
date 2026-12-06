@@ -37,7 +37,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 tracing-appender = "0.2"
 rust-i18n = "4"
 sys-locale = "0.3"
-gix = { version = "0.91", default-features = false, features = ["sha1", "status", "dirwalk"] }
+gix = { version = "0.91", default-features = false, features = ["sha1", "status", "dirwalk", "revision"] }
 libc = "0.2"
 num-traits = "0.2"
 schemars = "1.0"
@@ -51,6 +51,9 @@ clap_mangen = "0.2"
 insta = { version = "1", features = ["json"] }
 # M25 (docs/milestones/M25.md): property-based testing over untrusted-input parsers.
 proptest = "1.12"
+# M66 (docs/milestones/M66.md): `BStr` naming for the gix::glob-based
+# ignore patterns of the repository discovery engine.
+bstr = { version = "1.14", default-features = false, features = ["std"] }
 # M27 (docs/milestones/M27.md): timing benches for the hot paths (T1).
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
 
