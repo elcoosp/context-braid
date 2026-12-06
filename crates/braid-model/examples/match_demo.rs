@@ -28,6 +28,7 @@ fn main() {
         window_bounds: None,
         updated_at_ms: 0,
         adapter_health: None,
+        task: None,
     };
     let matched = match_tab_to_repo(&tab, &repos, &HashMap::new());
     println!(
