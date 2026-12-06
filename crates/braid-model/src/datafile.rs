@@ -436,8 +436,8 @@ mod tests {
         assert!(!registry.is_empty(), "registry sequence missing");
         assert_eq!(
             registry.len(),
-            23,
-            "M5 §9 base 22 codes + the E1005 in-class append"
+            24,
+            "M5 §9 base 22 codes + the E1005 in-class append + the E4005 ASP rate-limit entry (M54)"
         );
         for entry in registry {
             for field in [
