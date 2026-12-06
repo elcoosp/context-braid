@@ -12,6 +12,12 @@ pub enum AlertKind {
     ZipReady,
     TurnComplete,
     DropInboxZip,
+    /// M43 T3 (`docs/milestones/M43.md`): a coding-agent task finished and
+    /// waits for the user's review; the payload URL deep-links to the PR.
+    TaskReview,
+    /// M43 T3: a coding-agent task failed; the payload URL deep-links to
+    /// the task page.
+    TaskFailed,
 }
 
 /// Everything the notification pipeline needs to render and deliver an alert.
@@ -58,6 +64,13 @@ pub fn detect_platform_label(url: &str) -> Option<&'static str> {
             )
             .any(|domain| host_matches_domain(&host, domain));
         if !host_matched {
+            continue;
+        }
+        // M43 T2: path-scoped entries (the wave-3 coding agents on shared
+        // hosts, e.g. `github.com/copilot/*`) classify only their own
+        // surfaces — a plain github.com page is never "Copilot". Mirrors the
+        // TS registry lookup's pattern-first, paths-second semantics.
+        if !entry.paths.is_empty() && !entry.paths.iter().any(|prefix| path.starts_with(prefix)) {
             continue;
         }
         match &entry.ai_mode {
@@ -196,16 +209,19 @@ mod platform_detection_tests {
             .collect();
         assert_eq!(
             adapter_entries.len(),
-            8,
-            "bundled adapter corpus (M41 wave 1: + claude, chatgpt)"
+            16,
+            "bundled adapter corpus (M42 wave 2: + 4 chat agents; M43 wave 3: + 4 coding agents)"
         );
         for entry in adapter_entries {
             let host = entry.hosts.first().copied().unwrap_or("");
-            // AI-mode platforms need their deep link to count as agent pages.
+            // AI-mode platforms need their deep link to count as agent
+            // pages; path-scoped entries (M43 wave 3, e.g. /copilot) probe
+            // their own path prefix.
             let probe = if entry.ai_mode.is_some() {
                 format!("https://{host}/search?q=x&udm=50")
             } else {
-                format!("https://{host}/")
+                let path = entry.paths.first().copied().unwrap_or("/");
+                format!("https://{host}{path}")
             };
             assert_eq!(
                 detect_platform_label(&probe),
@@ -253,7 +269,9 @@ fn clean_notification_body(raw_title: &str, kind: AlertKind) -> String {
             .any(|platform| platform.title_token == Some(lower.as_str()))
     {
         return match kind {
-            AlertKind::NeedsAttention => rust_i18n::t!("notif.body.fallback_attention").to_string(),
+            AlertKind::NeedsAttention | AlertKind::TaskReview | AlertKind::TaskFailed => {
+                rust_i18n::t!("notif.body.fallback_attention").to_string()
+            }
             AlertKind::ZipReady | AlertKind::DropInboxZip => {
                 rust_i18n::t!("notif.body.fallback_completed").to_string()
             }
@@ -283,6 +301,8 @@ pub fn render_notification_copy(payload: &NotificationPayload) -> (String, Strin
         AlertKind::ZipReady => rust_i18n::t!("notif.status.zip_ready").to_string(),
         AlertKind::TurnComplete => rust_i18n::t!("notif.status.turn_complete").to_string(),
         AlertKind::DropInboxZip => rust_i18n::t!("notif.status.drop_inbox_zip").to_string(),
+        AlertKind::TaskReview => rust_i18n::t!("notif.status.task_review").to_string(),
+        AlertKind::TaskFailed => rust_i18n::t!("notif.status.task_failed").to_string(),
     };
     let subtitle = if payload.kind == AlertKind::DropInboxZip {
         rust_i18n::t!("notif.subtitle.drop_inbox", status = status_text).to_string()
