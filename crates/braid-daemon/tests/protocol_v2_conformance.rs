@@ -452,6 +452,7 @@ async fn tab_focus_events_route_by_declared_browser() -> anyhow::Result<()> {
             window_bounds: None,
             updated_at_ms: 1,
             adapter_health: None,
+            task: None,
         })
         .await;
 
