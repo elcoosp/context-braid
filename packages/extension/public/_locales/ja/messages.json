@@ -4,5 +4,17 @@
   },
   "extDesc": {
     "message": "AI ブラウザタブとコーディングセッションを Raycast のローカル Git リポジトリに自動連携。"
+  },
+  "googleAiModeTitle": {
+    "message": "自国の Google AI Mode"
+  },
+  "googleAiModeDescription": {
+    "message": "自国の Google ドメイン上の Google AI Mode の会話を追跡します。インストール時には権限を要求せず、通常の Google 検索は追跡しません。"
+  },
+  "googleAiModeStatusOn": {
+    "message": "自国の Google ドメインで Google AI Mode が有効です。"
+  },
+  "googleAiModeStatusOff": {
+    "message": "自国の Google ドメインで Google AI Mode は無効です。"
   }
 }
