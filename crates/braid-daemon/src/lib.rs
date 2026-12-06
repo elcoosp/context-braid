@@ -26,6 +26,7 @@ rust_i18n::i18n!();
 
 pub mod actors;
 pub mod agents;
+pub mod alert_delivery;
 pub mod asp;
 pub mod catalogue;
 pub mod chaos;
