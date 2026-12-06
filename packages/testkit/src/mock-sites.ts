@@ -35,6 +35,10 @@ export const MOCK_PLATFORMS = [
   'mistral',
   'grok',
   'microsoft-copilot',
+  'codex',
+  'jules',
+  'devin',
+  'github-copilot',
 ] as const;
 
 export const MOCK_STATES = [
@@ -46,10 +50,25 @@ export const MOCK_STATES = [
   'error',
   'login',
   'limit',
+  // M43 T2 (`docs/milestones/M43.md`): the long-running coding-agent task
+  // states, rendered by the wave-3 adapters' `task` surface.
+  'task_queued',
+  'task_running',
+  'task_waiting_review',
+  'task_pr_opened',
+  'task_failed',
 ] as const;
 
 export type MockPlatform = (typeof MOCK_PLATFORMS)[number];
 export type MockState = (typeof MOCK_STATES)[number];
+
+/** The canonical repo/branch/PR references the task fixtures declare
+ * (ground truth for the M43 A2 repo-matching pin). */
+export const MOCK_TASK_REPO = 'acme/widgets';
+export const MOCK_TASK_BRANCH = 'copilot/fix-42';
+export const MOCK_TASK_PR_URL = 'https://github.com/acme/widgets/pull/42';
+/** The task id the task-fixture URLs carry (`/tasks/42`). */
+export const MOCK_TASK_ID = '42';
 
 export interface MockPage {
   html: string;
@@ -57,6 +76,15 @@ export interface MockPage {
   declaredStatus: 'idle' | 'working' | 'needs_attention' | 'completed';
   /** The direct-download URL the page exposes, if any (canonical mock host). */
   declaredZipUrl: string | null;
+  /** M43: the task profile the page DOM represents, for task states. */
+  declaredTask: {
+    phase: 'queued' | 'running' | 'waiting_review' | 'pr_opened' | 'failed';
+    taskId: string;
+    repoRef: string;
+    branch: string;
+    prUrl: string | null;
+    progress: string;
+  } | null;
 }
 
 /** The per-platform conversation prompt markup, matching the user-prompt
@@ -80,6 +108,10 @@ function promptMarkup(platform: MockPlatform): string {
     case 'mistral':
     case 'grok':
     case 'microsoft-copilot':
+    case 'codex':
+    case 'jules':
+    case 'devin':
+    case 'github-copilot':
       return `<div data-message-author-role="user">${text}</div>`;
   }
 }
@@ -123,7 +155,78 @@ function stateMarkup(platform: MockPlatform, state: MockState): string {
       return "<iframe src='https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile'></iframe>";
     case 'limit':
       return '<div role="alert" data-kind="usage-limit">You have reached your usage limit. Try again later.</div>';
+    default:
+      return taskStateMarkup(state as TaskMockState);
   }
+}
+
+/** The M43 task states and their lifecycle phase (mock ground truth). */
+export const TASK_MOCK_STATES = [
+  'task_queued',
+  'task_running',
+  'task_waiting_review',
+  'task_pr_opened',
+  'task_failed',
+] as const;
+
+export type TaskMockState = (typeof TASK_MOCK_STATES)[number];
+
+/** The lifecycle phase each task mock state declares. */
+export const TASK_STATE_PHASE: Record<TaskMockState, 'queued' | 'running' | 'waiting_review' | 'pr_opened' | 'failed'> = {
+  task_queued: 'queued',
+  task_running: 'running',
+  task_waiting_review: 'waiting_review',
+  task_pr_opened: 'pr_opened',
+  task_failed: 'failed',
+};
+
+/** The generic wire status each task state carries (the dashboard baseline:
+ * review/failed are attention, the opened PR is completion). */
+export const TASK_STATE_STATUS: Record<TaskMockState, 'idle' | 'working' | 'needs_attention' | 'completed'> = {
+  task_queued: 'working',
+  task_running: 'working',
+  task_waiting_review: 'needs_attention',
+  task_pr_opened: 'completed',
+  task_failed: 'needs_attention',
+};
+
+/** The human label the task page title carries (the M43 T4 poll markers
+ * read exactly these substrings off the fetched `<title>`). */
+const TASK_STATE_TITLE: Record<TaskMockState, string> = {
+  task_queued: 'queued',
+  task_running: 'running',
+  task_waiting_review: 'waiting review',
+  task_pr_opened: 'pr opened',
+  task_failed: 'failed',
+};
+
+/** The task progress line per state (M43 T2: extractable progress text). */
+const TASK_STATE_PROGRESS: Record<TaskMockState, string> = {
+  task_queued: 'Step 1 of 7 — waiting for capacity',
+  task_running: 'Step 3 of 7 — running tests',
+  task_waiting_review: 'Step 7 of 7 — waiting for your review',
+  task_pr_opened: 'Done — pull request opened',
+  task_failed: 'Failed — environment setup error',
+};
+
+/** The mock body of one coding-agent task page (M43 T2): the declarative
+ * `task` surface's DOM contract — state container, repo/branch hints, the
+ * PR deep link (review/completion only) and the progress line. */
+function taskStateMarkup(state: TaskMockState): string {
+  const phase = TASK_STATE_PHASE[state];
+  const prLink =
+    phase === 'waiting_review' || phase === 'pr_opened'
+      ? `\n        <a data-task-pr href="${MOCK_TASK_PR_URL}">Review pull request #42</a>`
+      : '';
+  return [
+    `<section class="task" data-task-state="${phase}">`,
+    `        <header>`,
+    `          <span data-task-repo="${MOCK_TASK_REPO}">${MOCK_TASK_REPO}</span>`,
+    `          <span data-task-branch="${MOCK_TASK_BRANCH}">${MOCK_TASK_BRANCH}</span>`,
+    `        </header>`,
+    `        <span data-task-progress="">${TASK_STATE_PROGRESS[state]}</span>${prLink}`,
+    `      </section>`,
+  ].join('\n      ');
 }
 
 /** The canonical direct-download URL for a platform (rewritten to the
@@ -134,7 +237,10 @@ export function directZipUrl(platform: MockPlatform): string {
 
 /** Renders one platform × state page (pure, deterministic). */
 export function buildMockPage(platform: MockPlatform, state: MockState): MockPage {
-  const title = `Fixture session — ${platform} ${state}`;
+  const isTaskState = (TASK_MOCK_STATES as readonly string[]).includes(state);
+  const title = isTaskState
+    ? `Task ${MOCK_TASK_ID} — ${TASK_STATE_TITLE[state as TaskMockState]} — ${platform}`
+    : `Fixture session — ${platform} ${state}`;
   const html = [
     '<!doctype html>',
     '<html>',
@@ -151,15 +257,35 @@ export function buildMockPage(platform: MockPlatform, state: MockState): MockPag
     '  </body>',
     '</html>',
   ].join('\n');
+  const chatStatus =
+    state === 'completed_button_zip' || state === 'completed_direct_zip'
+      ? ('completed' as const)
+      : state === 'error' || state === 'login' || state === 'limit'
+        ? ('needs_attention' as const)
+        : (state === 'idle' || state === 'working' || state === 'needs_attention')
+          ? (state as 'idle' | 'working' | 'needs_attention')
+          : null;
+  const declaredStatus: 'idle' | 'working' | 'needs_attention' | 'completed' = isTaskState
+    ? TASK_STATE_STATUS[state as TaskMockState]
+    : (chatStatus ?? 'idle');
   return {
     html,
-    declaredStatus:
-      state === 'completed_button_zip' || state === 'completed_direct_zip'
-        ? 'completed'
-        : state === 'error' || state === 'login' || state === 'limit'
-          ? 'needs_attention'
-          : state,
+    declaredStatus,
     declaredZipUrl: state === 'completed_direct_zip' ? directZipUrl(platform) : null,
+    declaredTask: isTaskState
+      ? {
+          phase: TASK_STATE_PHASE[state as TaskMockState],
+          taskId: MOCK_TASK_ID,
+          repoRef: MOCK_TASK_REPO,
+          branch: MOCK_TASK_BRANCH,
+          prUrl:
+            TASK_STATE_PHASE[state as TaskMockState] === 'waiting_review' ||
+            TASK_STATE_PHASE[state as TaskMockState] === 'pr_opened'
+              ? MOCK_TASK_PR_URL
+              : null,
+          progress: TASK_STATE_PROGRESS[state as TaskMockState],
+        }
+      : null,
   };
 }
 
