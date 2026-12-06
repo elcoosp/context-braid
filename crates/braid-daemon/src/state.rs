@@ -100,6 +100,9 @@ pub struct DaemonState {
     /// Bounded turn-event channel (M40 T3): the sync path publishes
     /// `turn.started/turn.completed` here for later analytics (M185).
     pub turn_events: crate::turn::TurnEventsHandle,
+    /// ASP session registry (M54, `docs/milestones/M54.md`): bounded
+    /// reporter budgets and TTL'd sessions feeding the tab pipeline.
+    pub asp: crate::asp::AspRegistry,
     /// Monotonic dashboard version (M8 T1): every mutation that can change
     /// the dashboard payload bumps it; `dashboard.subscribe` tasks coalesce
     /// on it instead of polling (M8 A1: zero polling wakeups). Shared with
@@ -146,6 +149,7 @@ impl DaemonState {
             last_menubar_sig: (0, 0, 0, 0),
             peer_audit: std::collections::VecDeque::with_capacity(PEER_AUDIT_CAP),
             turn_events: crate::turn::TurnEventsHandle::default(),
+            asp: crate::asp::AspRegistry::new(),
             dashboard_changes: Arc::new(watch::Sender::new(0)),
         }
     }
@@ -213,7 +217,10 @@ impl DaemonState {
 
     /// Evicts expired/bounded state (H-021, M13 T1): tabs older than the TTL
     /// plus their session and binding entries, the dedup set expired past its
-    /// retention window and dropped mutes.
+    /// retention window, dropped mutes and ASP sessions whose heartbeats
+    /// stopped (M54 T3 — the store stays flat even when no further report
+    /// would trigger the lazy sweep; their durable binding ops ride the next
+    /// report's batch).
     pub fn prune_stale(&mut self) {
         let now = self.platform.clock.now_millis();
         let cutoff = now.saturating_sub(TAB_TTL_MS);
@@ -221,6 +228,17 @@ impl DaemonState {
         self.sessions.expire(now, TAB_TTL_MS);
         self.alert_dedup.expire(now, DEDUP_RETENTION_MS);
         self.muted_until_ms.retain(|_, until| *until > now);
+        for (agent, session_id) in self.asp.sweep(now) {
+            let key = crate::session::TabKey::new(
+                &agent,
+                0,
+                crate::asp::stable_tab_id(&session_id),
+                self.browser_epoch(&agent),
+            );
+            self.sessions.evict(&key);
+            self.tabs.remove(&key);
+            self.bindings.evict(&key);
+        }
     }
 
     /// Rehydrates the durable families from the store (M13 T2): mute
