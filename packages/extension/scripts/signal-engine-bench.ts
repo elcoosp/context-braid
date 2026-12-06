@@ -29,6 +29,12 @@ const MANIFEST = JSON.parse(
 
 const ACTIVATION: Record<string, string> = {
   zai: 'https://chat.z.ai/c/bench-conversation',
+  claude: 'https://claude.ai/chat/bench-conversation',
+  chatgpt: 'https://chatgpt.com/c/bench-conversation',
+  perplexity: 'https://www.perplexity.ai/search/bench-conversation',
+  mistral: 'https://chat.mistral.ai/chat/bench-conversation',
+  grok: 'https://grok.com/chat/bench-conversation',
+  'microsoft-copilot': 'https://copilot.microsoft.com/chats/bench-conversation',
   google: 'https://www.google.com/search?q=bench+ai+mode&udm=50',
   'google-fr': 'https://www.google.fr/search?q=bench+ai+mode&udm=50',
 };
