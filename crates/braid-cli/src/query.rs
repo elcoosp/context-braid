@@ -15,9 +15,9 @@ use crate::cli::CliError;
 use anyhow::{Context, Result, anyhow};
 use braid_model::domain::TabContextPayload;
 use braid_proto::v2::{
-    ClientRole, DashboardPayload, Envelope, EnvelopeKind, RepoMuteResult, RepoOpenParams,
-    RepoOpenTarget, SessionCapabilities, SessionOpenParams, TabFocusParams, TabSyncParams,
-    TabSyncResult,
+    ClientRole, DashboardPayload, Envelope, EnvelopeKind, RepoAddResult, RepoMuteResult,
+    RepoOpenParams, RepoOpenTarget, RepoRemoveResult, SessionCapabilities, SessionOpenParams,
+    TabFocusParams, TabSyncParams, TabSyncResult,
 };
 use serde::Serialize;
 use std::io::{BufRead as _, BufReader, Write as _};
@@ -237,6 +237,34 @@ impl DaemonClient {
             },
         )?;
         Ok(())
+    }
+
+    /// `repo.add` — pin a repository into the catalogue (M66 T3).
+    ///
+    /// # Errors
+    ///
+    /// Propagates the connection/decode errors of [`Self::request`].
+    pub fn repo_add(&mut self, path: &str) -> Result<RepoAddResult> {
+        self.request(
+            "repo.add",
+            &braid_proto::v2::RepoAddParams {
+                path: path.to_string(),
+            },
+        )
+    }
+
+    /// `repo.remove` — unpin a repository (M66 T3).
+    ///
+    /// # Errors
+    ///
+    /// Propagates the connection/decode errors of [`Self::request`].
+    pub fn repo_remove(&mut self, path: &str) -> Result<RepoRemoveResult> {
+        self.request(
+            "repo.remove",
+            &braid_proto::v2::RepoRemoveParams {
+                path: path.to_string(),
+            },
+        )
     }
 
     /// `repo.mute` — arm/toggle the mute window (M0 semantics; `0` clears).
