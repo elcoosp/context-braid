@@ -366,6 +366,13 @@ impl ConfigV2 {
         if self.notifications.min_working_ms == 0 {
             problems.push("notifications.min_working_ms: must be greater than zero".to_string());
         }
+        for (platform, window) in &self.notifications.min_working_ms_per_platform {
+            if *window == 0 {
+                problems.push(format!(
+                    "notifications.min_working_ms_per_platform.{platform}: must be greater than zero"
+                ));
+            }
+        }
         for (action, accelerator) in &self.shortcuts.global {
             if accelerator.trim().is_empty() {
                 problems.push(format!("shortcuts.global.{action}: blank accelerator"));
