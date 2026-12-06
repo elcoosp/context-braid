@@ -58,3 +58,7 @@ workspace = true
 [[bench]]
 name = "claude_hook_bench"
 harness = false
+
+[[bench]]
+name = "cli_agent_bench"
+harness = false
