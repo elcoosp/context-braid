@@ -15,8 +15,15 @@ import {
   buildMockPage,
   listMockPlatforms,
   listMockStates,
+  MOCK_TASK_BRANCH,
+  MOCK_TASK_ID,
+  MOCK_TASK_PR_URL,
+  MOCK_TASK_REPO,
   MOCK_ZIP_HOST,
   startMockAgentSites,
+  TASK_MOCK_STATES,
+  TASK_STATE_PHASE,
+  TASK_STATE_STATUS,
   ZIP_BYTES,
 } from './mock-sites';
 
@@ -28,18 +35,23 @@ afterAll(() => {
 });
 
 describe('M26 T2 — the mock agent site matrix is complete and deterministic', () => {
-  it('exposes every supported platform with the eight canonical states', () => {
+  it('exposes every supported platform with the canonical states', () => {
     // The matrix grows with the adapter waves (M36 port, M41 wave 1, M42
-    // wave 2); the fixture manifest mirrors it platform-for-platform.
+    // wave 2, M43 wave 3); the fixture manifest mirrors it
+    // platform-for-platform.
     expect(listMockPlatforms().sort()).toEqual(
       [
         'chatgpt',
         'claude',
+        'codex',
         'deepseek',
+        'devin',
         'gemini',
+        'github-copilot',
         'google',
         'google-fr',
         'grok',
+        'jules',
         'microsoft-copilot',
         'mistral',
         'perplexity',
@@ -56,6 +68,12 @@ describe('M26 T2 — the mock agent site matrix is complete and deterministic', 
       'error',
       'login',
       'limit',
+      // M43 T2: the long-running coding-agent task states.
+      'task_queued',
+      'task_running',
+      'task_waiting_review',
+      'task_pr_opened',
+      'task_failed',
     ]);
   });
 
@@ -64,9 +82,11 @@ describe('M26 T2 — the mock agent site matrix is complete and deterministic', 
       for (const state of listMockStates()) {
         const page = buildMockPage(platform, state);
         // error/login/limit are needs_attention kinds (ADR 0010), matching
-        // the fixture manifest the extractor tests assert against.
-        const declared =
-          state.startsWith('completed')
+        // the fixture manifest the extractor tests assert against. The M43
+        // task states carry their own generic status mapping.
+        const declared = (TASK_MOCK_STATES as readonly string[]).includes(state)
+          ? TASK_STATE_STATUS[state as keyof typeof TASK_STATE_STATUS]
+          : state.startsWith('completed')
             ? 'completed'
             : state === 'error' || state === 'login' || state === 'limit'
               ? 'needs_attention'
@@ -76,6 +96,32 @@ describe('M26 T2 — the mock agent site matrix is complete and deterministic', 
         expect(again.html).toBe(page.html);
         expect(page.html).not.toContain('<script');
       }
+    }
+  });
+
+  it('M43 T2 — task pages declare the task profile the wave-3 adapters extract', () => {
+    for (const state of TASK_MOCK_STATES) {
+      const page = buildMockPage('jules', state);
+      expect(page.declaredTask, `jules/${state} declares the task profile`).toEqual({
+        phase: TASK_STATE_PHASE[state],
+        taskId: MOCK_TASK_ID,
+        repoRef: MOCK_TASK_REPO,
+        branch: MOCK_TASK_BRANCH,
+        prUrl:
+          TASK_STATE_PHASE[state] === 'waiting_review' || TASK_STATE_PHASE[state] === 'pr_opened'
+            ? MOCK_TASK_PR_URL
+            : null,
+        progress: page.declaredTask?.progress ?? null,
+      });
+      // The T4 poll markers read exactly these substrings off the title.
+      const expectedTitle = {
+        task_queued: '— queued',
+        task_running: '— running',
+        task_waiting_review: '— waiting review',
+        task_pr_opened: '— pr opened',
+        task_failed: '— failed',
+      }[state];
+      expect(page.html, `${state} title carries its poll marker`).toContain(expectedTitle);
     }
   });
 
