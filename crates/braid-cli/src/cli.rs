@@ -105,6 +105,24 @@ pub struct Cli {
     pub command: Option<Command>,
 }
 
+/// The `braid repos add|remove` subcommands (M66 T3): pin/unpin
+/// repositories in the daemon catalogue, persisted through the daemon
+/// config (A1: a new user adds a root from the CLI and sees repos
+/// immediately).
+#[derive(Subcommand)]
+pub enum ReposCommand {
+    /// Pin a repository path so it is listed even outside any root.
+    Add {
+        /// Path of the repository to pin (`~` is expanded by the daemon).
+        path: String,
+    },
+    /// Unpin a previously added repository path.
+    Remove {
+        /// The pinned repository path.
+        path: String,
+    },
+}
+
 /// Every `braid` subcommand (M19 T1). Support commands delegate to their
 /// existing parsers (one source of truth for their flags).
 #[derive(Subcommand)]
@@ -120,6 +138,10 @@ pub enum Command {
         /// Emit the M6-schema JSON instead of a human table.
         #[arg(long)]
         json: bool,
+        /// `add` / `remove` (M66 T3, `docs/milestones/M66.md`); omit to
+        /// list the live catalogue.
+        #[command(subcommand)]
+        command: Option<ReposCommand>,
     },
     /// List the tracked agent sessions (tabs) with status.
     Sessions {
