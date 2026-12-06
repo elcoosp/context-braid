@@ -394,6 +394,23 @@ fn rust_inline_list(values: &[String]) -> String {
     format!("&[{}]", items.join(", "))
 }
 
+/// M44 T1 (`docs/milestones/M44.md`): the optional per-ccTLD host
+/// permission patterns — the AI Mode search surface, the declared
+/// conversation paths and the `/async/` stream probe (T2) — derived from
+/// the registry's own `aiMode` data so a ccTLD never grants more than its
+/// AI surfaces (A2: a plain Google search stays unpermissioned).
+fn ai_mode_optional_permissions(ai: &AiMode) -> Vec<String> {
+    let mut out = Vec::new();
+    for host in &ai.additional_hosts {
+        out.push(format!("https://*.{host}{}*", ai.search_path));
+        for path in &ai.paths {
+            out.push(format!("https://*.{host}{path}*"));
+        }
+        out.push(format!("https://*.{host}/async/*"));
+    }
+    out
+}
+
 fn rust_module(registry: &Registry) -> String {
     let mut out = String::new();
     out.push_str(
@@ -441,6 +458,9 @@ fn rust_module(registry: &Registry) -> String {
          pub struct AiModeEntry {{\n\
          \x20   /// Extra product hosts covered by AI Mode (ccTLD variants).\n\
          \x20   pub additional_hosts: &'static [&'static str],\n\
+         \x20   /// Optional per-ccTLD host permissions (M44 T1): the search\n\
+         \x20   /// surface, the conversation paths and the `/async/` stream probe.\n\
+         \x20   pub optional_permissions: &'static [&'static str],\n\
          \x20   /// Conversation path prefixes.\n\
          \x20   pub paths: &'static [&'static str],\n\
          \x20   /// The search path that hosts the AI Mode deep link.\n\
@@ -507,8 +527,9 @@ fn rust_module(registry: &Registry) -> String {
         let ai_mode = match &platform.ai_mode {
             None => "None".to_owned(),
             Some(ai) => format!(
-                "Some(AiModeEntry {{ additional_hosts: {}, paths: {}, search_path: {:?}, deep_link_param: {:?} }})",
+                "Some(AiModeEntry {{ additional_hosts: {}, optional_permissions: {}, paths: {}, search_path: {:?}, deep_link_param: {:?} }})",
                 rust_inline_list(&ai.additional_hosts),
+                rust_inline_list(&ai_mode_optional_permissions(ai)),
                 rust_inline_list(&ai.paths),
                 ai.search_path,
                 ai.deep_link_param,
@@ -711,7 +732,7 @@ fn extension_ts_module(registry: &Registry) -> String {
          \x20 matchPatterns: string[];\n\
          \x20 hostPermissions: string[];\n\
          \x20 iconKey: string;\n\
-         \x20 aiMode?: { additionalHosts: string[]; paths: string[]; searchPath: string; deepLinkParam: string };\n\
+         \x20 aiMode?: { additionalHosts: string[]; optionalPermissions: string[]; paths: string[]; searchPath: string; deepLinkParam: string };\n\
          }\n\n\
          export interface BrowserInfo {\n\
          \x20 id: string;\n\
@@ -748,6 +769,12 @@ fn extension_ts_module(registry: &Registry) -> String {
          /** Host permissions (M35 T2): a superset of the match patterns. */\n\
          export const AI_HOST_PERMISSIONS: string[] = PLATFORMS.flatMap(\n\
          \x20 (platform) => platform.hostPermissions,\n\
+         );\n\n\
+         /** Optional host permissions (M44 T1, `docs/milestones/M44.md`):\n\
+         * the per-ccTLD AI Mode surfaces, requested only through the\n\
+         * options-page consent toggle — never at install time. */\n\
+         export const AI_OPTIONAL_HOST_PERMISSIONS: string[] = PLATFORMS.flatMap(\n\
+         \x20 (platform) => platform.aiMode?.optionalPermissions ?? [],\n\
          );\n\n"
     );
     out.push_str(&ts_matcher_helpers());
@@ -793,7 +820,7 @@ fn raycast_ts_module(registry: &Registry) -> String {
          \x20 matchPatterns: string[];\n\
          \x20 hostPermissions: string[];\n\
          \x20 iconKey: string;\n\
-         \x20 aiMode?: { additionalHosts: string[]; paths: string[]; searchPath: string; deepLinkParam: string };\n\
+         \x20 aiMode?: { additionalHosts: string[]; optionalPermissions: string[]; paths: string[]; searchPath: string; deepLinkParam: string };\n\
          }\n\n\
          export interface BrowserInfo {\n\
          \x20 id: string;\n\
@@ -834,10 +861,15 @@ fn push_platforms_ts(out: &mut String, registry: &Registry) {
         };
         let ai_mode = match platform.ai_mode.as_ref() {
             Some(ai) => format!(
-                "aiMode: {{ additionalHosts: [{}], paths: [{}], searchPath: {:?}, deepLinkParam: {:?} }},",
+                "aiMode: {{ additionalHosts: [{}], optionalPermissions: [{}], paths: [{}], searchPath: {:?}, deepLinkParam: {:?} }},",
                 ai.additional_hosts
                     .iter()
                     .map(|host| format!("{host:?}"))
+                    .collect::<Vec<_>>()
+                    .join(", "),
+                ai_mode_optional_permissions(ai)
+                    .iter()
+                    .map(|pattern| format!("{pattern:?}"))
                     .collect::<Vec<_>>()
                     .join(", "),
                 ai.paths
