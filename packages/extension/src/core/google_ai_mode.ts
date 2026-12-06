@@ -18,11 +18,7 @@
  * Everything takes the `browser` handle as a parameter so the unit tests
  * drive the flow over the testkit fake.
  */
-import {
-  AI_OPTIONAL_HOST_PERMISSIONS,
-  PLATFORMS,
-  type PlatformInfo,
-} from './registry.gen';
+import { PLATFORMS, type PlatformInfo } from './registry.gen';
 import type { AdapterManifest, AdapterUrlRule } from '@context-braid/adapters';
 
 /** `storage.local` flag mirroring the granted optional permission. */
@@ -47,9 +43,12 @@ export function googlePlatform(): PlatformInfo | undefined {
   return PLATFORMS.find((platform) => platform.id === 'google');
 }
 
-/** The optional permission origins (M44 T1): the generated per-ccTLD list. */
+/** The optional permission origins (M44 T1): the generated per-ccTLD list.
+ * Scoped to the AI Mode platforms only (M44 + INV-09): the Google AI Mode
+ * consent surface never requests the other optional-permission platforms
+ * (claude, chatgpt, the M42 wave), which the M42 per-platform settings own. */
 export function googleAiModeOrigins(): string[] {
-  return AI_OPTIONAL_HOST_PERMISSIONS;
+  return aiModePlatforms().flatMap((platform) => platform.aiMode?.optionalPermissions ?? []);
 }
 
 /** Host semantics mirror the Rust detector (M0 H-044): equal or subdomain. */
