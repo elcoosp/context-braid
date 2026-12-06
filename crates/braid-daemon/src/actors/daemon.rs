@@ -10,7 +10,7 @@ use crate::actors::supervisor::{
     ActorHealth, RestartPolicy, SupervisedActor, shutdown_signal, spawn_supervised,
 };
 use crate::agents::AgentEventsHandle;
-use crate::state::{DaemonState, DashboardInputs, PeerAudit, RepoMatch, RepoScanner};
+use crate::state::{DaemonState, DashboardInputs, RepoMatch, RepoScanner};
 use anyhow::Result;
 use braid_model::{BraidConfig, ProjectWorkspace, TabContextPayload};
 use braid_platform::PlatformHandles;
@@ -49,7 +49,9 @@ async fn watchdog(
 /// task holds its own clone.
 #[derive(Clone)]
 pub struct RegistryHandle {
-    tx: mpsc::UnboundedSender<RegistryMsg>,
+    /// Actor mailbox (`pub(crate)` so the split `daemon_audit` impl block
+    /// keeps sending fire-and-forget messages).
+    pub(crate) tx: mpsc::UnboundedSender<RegistryMsg>,
     /// Server clock (envelope timestamps, `session.ping`).
     pub clock: Arc<dyn braid_platform::Clock>,
     /// Platform capability bundle for I/O the handler layer performs itself
@@ -274,40 +276,6 @@ impl RegistryHandle {
         })
         .await?
         .map_err(|err| anyhow::anyhow!(err))
-    }
-
-    /// Swaps the repository scanner (H-026 test seam).
-    pub fn set_scanner(&self, scanner: RepoScanner) {
-        let _ = self.tx.send(RegistryMsg::SetScanner { scanner });
-    }
-
-    /// Records one connection attempt in the bounded audit ring (M9 T2).
-    pub fn record_peer_audit(&self, audit: PeerAudit) {
-        let _ = self.tx.send(RegistryMsg::RecordPeerAudit { audit });
-    }
-
-    /// Snapshot of the peer audit ring (M9 T2 operator/test seam).
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when the registry actor is unavailable or the handler
-    /// rejected the request.
-    pub async fn peer_audit_ring(&self) -> Result<Vec<PeerAudit>> {
-        self.call(|reply| RegistryMsg::PeerAuditRing { reply })
-            .await
-    }
-
-    /// Persists the current configuration through the executor (M10 T3).
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when the registry actor is unavailable or the handler
-    /// rejected the request.
-    pub async fn persist_now(&self) -> Result<()> {
-        self.call(|reply| RegistryMsg::PersistNow { reply })
-            .await?
-            .map(|_keys| ())
-            .map_err(|err| anyhow::anyhow!(err))
     }
 
     /// Serves the published dashboard snapshot (M11 T3): O(1) `Arc` load,
