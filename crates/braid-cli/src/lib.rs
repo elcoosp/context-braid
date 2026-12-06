@@ -23,6 +23,9 @@
 /// shared by the binary dispatch (`braid integrate` / `braid agent hook`).
 pub mod claude_hooks;
 pub mod cli;
+/// The M56 CLI-agent integrations (`docs/milestones/M56.md`) — Codex CLI,
+/// opencode and the `braid run` wrapper.
+pub mod cli_agents;
 pub mod completions;
 /// The `braid config` manager (M14 T3) — shared by the binary dispatch.
 pub mod config_cmd;
