@@ -85,6 +85,23 @@ export interface AdapterHealthCheck {
   description?: string;
 }
 
+/**
+ * Turn-tracking anchors (M40 T1, `docs/milestones/M40.md`): adapter-declared
+ * DOM anchors from which the turn tracker derives turn start/stop — the stop
+ * button (a turn is streaming), the composer being locked (the turn was
+ * accepted) and the last assistant message container (the turn output
+ * boundary). All three arrays are optional; an adapter that declares none of
+ * them is turn-tracked through its network patterns alone (T2).
+ */
+export interface AdapterTurnAnchors {
+  /** Presence of any selector ⇒ a turn is streaming right now. */
+  streaming?: string[];
+  /** Presence of any selector ⇒ the composer is locked by the turn. */
+  composerLocked?: string[];
+  /** The assistant message containers; their count marks turn output. */
+  assistantMessage?: string[];
+}
+
 /** Optional host permissions and private-API disclosure (T1). */
 export interface AdapterPermissions {
   hostPermissions?: string[];
@@ -130,6 +147,8 @@ export interface AdapterManifest {
   artifacts: AdapterArtifacts;
   /** Health self-checks (T1). */
   health: AdapterHealth;
+  /** Turn-tracking anchors (M40 T1); absent ⇒ network-only turn tracking. */
+  turn?: AdapterTurnAnchors;
   /** Optional host permissions / private-API disclosure (T1). */
   permissions?: AdapterPermissions;
   /** Signed hook declarations; absent for data-only adapters (T2). */
