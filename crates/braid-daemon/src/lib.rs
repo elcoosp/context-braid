@@ -47,6 +47,7 @@ pub mod soak;
 pub mod state;
 pub mod subscription;
 pub mod sync;
+pub mod turn;
 
 /// Renders a localized daemon-owned user-visible string (notifications,
 /// INV-07): the `CONTEXT_BRAID_LOCALE` override wins, else English.
