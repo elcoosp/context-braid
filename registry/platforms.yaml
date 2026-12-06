@@ -138,20 +138,40 @@ platforms:
 
   # Raycast-only identities: observed by the Raycast client, no bundled
   # adapter yet (extension coverage is the M36 port wave).
+  #
+  # M41 wave 1 (`docs/milestones/M41.md`): `claude` and `chatgpt` graduate
+  # from Raycast-only identities to adapter-backed extension platforms.
+  # Their host permissions are declared OPTIONAL (hostPermissionsOptional)
+  # and are requested only when the user enables the platform (M41 T2/A3,
+  # INV-09; the M45 consent flow owns the request), so the install-time
+  # manifest never grows.
   - id: claude
     displayName: Claude
-    raycastOnly: true
+    adapter: claude
+    titleToken: claude
     raycastIcon: builtin:Stars
     hosts:
       - claude.ai
+    matchPatterns:
+      - 'https://claude.ai/*'
+    hostPermissions:
+      - 'https://claude.ai/*'
+    hostPermissionsOptional: true
 
   - id: chatgpt
     displayName: ChatGPT
-    raycastOnly: true
+    adapter: chatgpt
+    titleToken: chatgpt
     raycastIcon: builtin:Bubble
     hosts:
       - chatgpt.com
       - openai.com
+    matchPatterns:
+      - 'https://chatgpt.com/*'
+    hostPermissions:
+      - 'https://chatgpt.com/*'
+      - 'https://openai.com/*'
+    hostPermissionsOptional: true
 
   - id: perplexity
     displayName: Perplexity
