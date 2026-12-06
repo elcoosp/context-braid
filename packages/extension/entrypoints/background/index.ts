@@ -1,6 +1,14 @@
 import { isAiGenerationRequest, isDirectZipDownloadUrl, validateZipDownloadPayload } from '../../src/core/extractor';
 import { AI_HOST_PERMISSIONS, AI_MATCH_PATTERNS } from '../../src/core/origins';
 import { isSupportedAiUrl, PLATFORMS } from '../../src/core/registry.gen';
+import { StatusMachineV2 } from '../../src/core/status_machine';
+import {
+  type TurnAnchorSnapshot,
+  type TurnEvent,
+  type TurnPersistence,
+  type TurnPersistenceState,
+  TurnTracker,
+} from '../../src/core/turn_tracker';
 
 // M35 A3: the private-API endpoint hosts build from the registry, so no
 // platform literal stays in the identity surfaces.
@@ -8,6 +16,12 @@ const qwenHost =
   PLATFORMS.find((platform) => platform.id === 'qwen')?.hosts[0] ?? '';
 const zaiHost =
   PLATFORMS.find((platform) => platform.id === 'zai')?.hosts[0] ?? '';
+
+/** Narrows a cached status field onto the machine's observed grammar. */
+const asStatus = (value: unknown) =>
+  value === 'idle' || value === 'working' || value === 'needs_attention' || value === 'completed'
+    ? value
+    : undefined;
 
 function detectRuntimeBrowser(): string {
   if (import.meta.env.BROWSER === 'firefox') return 'firefox';
@@ -29,6 +43,106 @@ export default defineBackground(() => {
   const pollDebounce = new Map<number, ReturnType<typeof setTimeout>>();
   const activeNetworkRequests = new Map<number, Set<string>>();
 
+  // M38 T2 (`docs/milestones/M38.md`): one status machine per tab. Every
+  // status flip goes through it (engine ticks, network requests, artifacts,
+  // HTTP errors, visibility) — the ad-hoc overwrites are gone. A2 ("network
+  // completion can never downgrade completed or needs_attention") and the
+  // flap damping live in the machine, mirrored rule-for-rule from
+  // crates/braid-model/src/status_machine and pinned by the shared vectors
+  // in packages/testkit/src/vectors/agent-status-v2.json.
+  const statusMachines = new Map<number, StatusMachineV2>();
+
+  const machineFor = (tabId: number, seedStatus?: 'idle' | 'working' | 'needs_attention' | 'completed') => {
+    let machine = statusMachines.get(tabId);
+    if (!machine) {
+      machine = new StatusMachineV2();
+      // Rehydration (H-050 contract): a cache entry restored across an MV3
+      // restart (or created by a probe) seeds the machine with one reported
+      // observation so the dashboard never dips through `idle`.
+      if (seedStatus) {
+        machine.observe({ atMs: Date.now(), source: 'reported', status: seedStatus });
+      }
+      statusMachines.set(tabId, machine);
+    }
+    return machine;
+  };
+
+  // M38 T2: revalidation tick + v1 projection into the cache entry, then
+  // the H-037 debounced flush. `unknown` projects to `idle` on the wire.
+  const applyMachine = (tabId: number) => {
+    const machine = statusMachines.get(tabId);
+    const existing = tabCache.get(tabId);
+    if (!machine || !existing) return;
+    machine.tick(Date.now());
+    const v1 = machine.toV1();
+    if (existing.status !== v1) {
+      tabCache.set(tabId, { ...existing, status: v1, updated_at_ms: Date.now() });
+    }
+    scheduleFlush(tabId);
+  };
+
+  // M40 T2 (`docs/milestones/M40.md`): one turn tracker per tab. Its
+  // request-id bookkeeping persists through storage.session so an MV3
+  // service-worker restart mid-stream keeps the open turn (T2); the
+  // emitted turn.started/turn.completed events feed the tab's status
+  // machine (T3, the analytics surface itself lands with M185).
+  const turnTrackers = new Map<number, TurnTracker>();
+  const TURN_STORE_KEY = 'turnTracker';
+  type TurnStore = Array<{ tabId: number; state: TurnPersistenceState }>;
+  const turnPersistence = (tabId: number): TurnPersistence => ({
+    save: (state) => {
+      browser.storage?.session
+        ?.get([TURN_STORE_KEY])
+        .then((res: Record<string, unknown>) => {
+          const list = Array.isArray(res?.[TURN_STORE_KEY]) ? (res[TURN_STORE_KEY] as TurnStore) : [];
+          const next = list.filter((entry) => entry.tabId !== tabId);
+          next.push({ tabId, state });
+          browser.storage.session.set({ [TURN_STORE_KEY]: next.slice(-100) }).catch(() => {});
+        })
+        .catch(() => {});
+    },
+    load: async () => {
+      const res = await browser.storage.session.get([TURN_STORE_KEY]);
+      const list = Array.isArray(res?.[TURN_STORE_KEY]) ? (res[TURN_STORE_KEY] as TurnStore) : [];
+      return list.find((entry) => entry.tabId === tabId)?.state ?? null;
+    },
+  });
+  const turnTrackerFor = (tabId: number): TurnTracker => {
+    let tracker = turnTrackers.get(tabId);
+    if (!tracker) {
+      tracker = new TurnTracker({ persistence: turnPersistence(tabId) });
+      turnTrackers.set(tabId, tracker);
+      void tracker.restore();
+    }
+    return tracker;
+  };
+  const recordTurnEvents = (tabId: number, events: TurnEvent[]) => {
+    const machine = statusMachines.get(tabId);
+    for (const event of events) {
+      // T3 emission: the turn events are the analytics feed (M185 consumes
+      // them); here they drive the status machine's response completions.
+      console.info('[ContextBraid:Turn]', event);
+      if (!machine) continue;
+      if (event.type === 'turn.started') {
+        machine.observe({
+          atMs: event.atMs,
+          source: 'dom',
+          status: 'working',
+          turnId: event.turnId,
+        });
+      } else {
+        machine.observe({
+          atMs: event.atMs,
+          source: 'dom',
+          status: 'completed',
+          kind: { type: 'completion', kind: 'response' },
+          turnId: event.turnId,
+        });
+      }
+    }
+    if (events.length > 0) applyMachine(tabId);
+  };
+
   // M0 H-037: status flips debounce their flush per tab (a burst of network
   // events produced a sync_tabs push per event).
   const flushDebounce = new Map<number, ReturnType<typeof setTimeout>>();
@@ -44,42 +158,60 @@ export default defineBackground(() => {
     );
   };
 
-  const markNetworkRequestStart = (tabId: number, requestId: string) => {
+  const markNetworkRequestStart = (
+    tabId: number,
+    requestId: string,
+    url: string,
+    method: string,
+  ) => {
     let set = activeNetworkRequests.get(tabId);
     if (!set) {
       set = new Set();
       activeNetworkRequests.set(tabId, set);
     }
     set.add(requestId);
+    // M40 T2: the request books into the turn tracker (the earliest turn
+    // boundary signal) before the status machine sees the evidence.
+    recordTurnEvents(tabId, turnTrackerFor(tabId).observeNetwork({
+      atMs: Date.now(),
+      phase: 'start',
+      requestId,
+      url,
+      method,
+    }));
+    // M38 T2: the machine owns the flip. Network working evidence applies
+    // through it — and can never downgrade completed/needs_attention (A2).
     const existing = tabCache.get(tabId);
-    if (existing && existing.status !== 'working') {
-      tabCache.set(tabId, {
-        ...existing,
-        status: 'working',
-        updated_at_ms: Date.now(),
-      });
-      scheduleFlush(tabId);
-    }
+    const machine = machineFor(tabId, asStatus(existing?.status));
+    machine.observe({ atMs: Date.now(), source: 'network', status: 'working' });
+    applyMachine(tabId);
   };
 
-  const markNetworkRequestEnd = (tabId: number, requestId: string) => {
+  const markNetworkRequestEnd = (
+    tabId: number,
+    requestId: string,
+    url: string,
+    method: string,
+  ) => {
     const set = activeNetworkRequests.get(tabId);
     if (!set) return;
     set.delete(requestId);
     if (set.size === 0) {
       activeNetworkRequests.delete(tabId);
+      recordTurnEvents(tabId, turnTrackerFor(tabId).observeNetwork({
+        atMs: Date.now(),
+        phase: 'end',
+        requestId,
+        url,
+        method,
+      }));
+      // M38 A2: the request end is recorded evidence, never a downgrade —
+      // the machine holds the state until a confirmed (dom) idle arrives
+      // or the evidence decays. The H-037 comment lives in the machine now.
       const existing = tabCache.get(tabId);
-      // H-037: never downgrade a completed turn back to idle here —
-      // `completed` is set by the ZIP/turn detector and must survive the
-      // network-turn bookkeeping.
-      if (existing && existing.status === 'working') {
-        tabCache.set(tabId, {
-          ...existing,
-          status: 'idle',
-          updated_at_ms: Date.now(),
-        });
-        scheduleFlush(tabId);
-      }
+      const machine = machineFor(tabId, asStatus(existing?.status));
+      machine.observe({ atMs: Date.now(), source: 'network', status: 'idle' });
+      applyMachine(tabId);
     }
   };
   const downloadedZips = new Set<string>();
@@ -103,7 +235,13 @@ export default defineBackground(() => {
         if (Array.isArray(restored)) {
           for (const entry of restored) {
             const id = typeof entry.tab_id === 'number' ? entry.tab_id : null;
-            if (id != null) tabCache.set(id, entry);
+            if (id != null) {
+              tabCache.set(id, entry);
+              // H-050 + M38 T2: the restored status seeds the tab's machine
+              // (one reported observation), so the dashboard keeps its
+              // state across the MV3 restart instead of dipping to idle.
+              machineFor(id, asStatus(entry.status));
+            }
           }
           flushTabs();
         }
@@ -204,6 +342,19 @@ export default defineBackground(() => {
     void refreshWindowViews().then(() => {
       if (tabCache.size === 0) return;
       const now = Date.now();
+      // M40 T2: sweep stale in-flight request ids (their end events may
+      // have been lost to a worker restart) on the periodic flush.
+      for (const tracker of turnTrackers.values()) tracker.sweep(now);
+      // M38 T2: the revalidation tick runs before the payload is built, so
+      // TTL decay (explicit `unknown` -> `idle` projection) resolves stale
+      // evidence on the flush path too, not just on observations.
+      for (const [tabId, machine] of statusMachines) {
+        machine.tick(now);
+        const existing = tabCache.get(tabId);
+        if (existing && existing.status !== machine.toV1()) {
+          tabCache.set(tabId, { ...existing, status: machine.toV1(), updated_at_ms: now });
+        }
+      }
       const freshTabs = Array.from(tabCache.values()).map((t) => {
         const winId = typeof t.window_id === 'number' ? t.window_id : -1;
         const tabId = typeof t.tab_id === 'number' ? t.tab_id : -1;
@@ -487,13 +638,18 @@ export default defineBackground(() => {
           } else {
             scheduleBackgroundZipRetry(tabId, chatId);
           }
+          // M38 T2: the artifact detection rides the machine as completion
+          // evidence (kind: artifact, turn id = the conversation), replacing
+          // the direct `status: 'completed'` overwrite.
           const latestCached = tabCache.get(tabId) ?? existing;
-          tabCache.set(tabId, {
-            ...latestCached,
+          const machine = machineFor(tabId, asStatus(latestCached.status));
+          machine.observe({
+            atMs: Date.now(),
+            source: 'artifact',
             status: 'completed',
-            updated_at_ms: Date.now(),
+            turnId: chatId || undefined,
           });
-          flushTabs();
+          applyMachine(tabId);
         }
       }
     } catch {}
@@ -527,6 +683,8 @@ export default defineBackground(() => {
       for (const cachedId of tabCache.keys()) {
         if (!openIds.has(cachedId)) {
           tabCache.delete(cachedId);
+          statusMachines.delete(cachedId);
+          turnTrackers.delete(cachedId);
         }
       }
       flushTabs();
@@ -534,6 +692,17 @@ export default defineBackground(() => {
   };
 
   browser.tabs.onActivated.addListener((activeInfo) => {
+    // M38 T3: focus evidence feeds the tab's machine — a completed turn
+    // clears once the tab stays focused longer than the configured window.
+    const cached = tabCache.get(activeInfo.tabId);
+    const machine = machineFor(activeInfo.tabId, asStatus(cached?.status));
+    machine.observe({
+      atMs: Date.now(),
+      source: 'visibility',
+      status: 'idle',
+      hidden: false,
+    });
+    applyMachine(activeInfo.tabId);
     notifyFocused(activeInfo.windowId, activeInfo.tabId);
     flushTabs();
   });
@@ -580,6 +749,8 @@ export default defineBackground(() => {
   browser.tabs.onRemoved.addListener((tabId) => {
     activeNetworkRequests.delete(tabId);
     tabCache.delete(tabId);
+    statusMachines.delete(tabId);
+    turnTrackers.delete(tabId);
     awaitingZipTabs.delete(tabId);
     lastTabZipDownloadAt.delete(tabId);
     lastServerProbeAt.delete(tabId);
@@ -804,9 +975,32 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         const dlKey = `${sender.tab.id}|${zipUrl || chatId || msg.title || msg.contextSnippet}`;
         triggerZipDownload(sender.tab.id, zipUrl, dlKey);
       }
-      const hasActiveNetTurn = (activeNetworkRequests.get(sender.tab.id)?.size ?? 0) > 0;
-      const resolvedStatus =
-        hasActiveNetTurn && msg.status !== 'needs_attention' ? 'working' : msg.status;
+      // M38 T2: the engine tick is DOM (+ visibility) evidence for the tab's
+      // machine. The old `hasActiveNetTurn` override is gone — the machine
+      // composes network and DOM evidence itself (A2 + precedence + damping).
+      const cached = tabCache.get(sender.tab.id);
+      const machine = machineFor(sender.tab.id, asStatus(cached?.status));
+      if (msg.turnAnchors && typeof msg.turnAnchors === 'object') {
+        const anchors = msg.turnAnchors as TurnAnchorSnapshot;
+        recordTurnEvents(sender.tab.id, turnTrackerFor(sender.tab.id).observeTick(Date.now(), {
+          streaming: anchors.streaming === true,
+          composerLocked: anchors.composerLocked === true,
+          assistantCount: typeof anchors.assistantCount === 'number' ? anchors.assistantCount : 0,
+        }));
+      }
+      if (asStatus(msg.status)) {
+        machine.observe({
+          atMs: Date.now(),
+          source: 'dom',
+          status: asStatus(msg.status)!,
+        });
+      }
+      machine.observe({
+        atMs: Date.now(),
+        source: 'visibility',
+        status: 'idle',
+        hidden: msg.hidden === true,
+      });
       tabCache.set(sender.tab.id, {
         browser: (msg.browserName as string) || browserName,
         window_id: sender.tab.windowId ?? -1,
@@ -816,7 +1010,7 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         url: msg.url,
         title: msg.title,
         context_snippet: msg.contextSnippet,
-        status: resolvedStatus,
+        status: machine.toV1(),
         // M37 T1: the runtime-computed adapter health rides on the payload.
         adapter_health: msg.adapterHealth ?? null,
         updated_at_ms: Date.now(),
@@ -830,7 +1024,7 @@ browser.webRequest.onBeforeRequest.addListener(
 (details) => {
 if (details.tabId <= 0) return;
 if (isAiGenerationRequest(details.method, details.url)) {
-markNetworkRequestStart(details.tabId, details.requestId);
+markNetworkRequestStart(details.tabId, details.requestId, details.url, details.method);
 }
 },
 { urls: AI_HOST_PERMISSIONS },
@@ -840,7 +1034,7 @@ if (browser.webRequest?.onErrorOccurred) {
 browser.webRequest.onErrorOccurred.addListener(
 (details) => {
 if (details.tabId <= 0) return;
-markNetworkRequestEnd(details.tabId, details.requestId);
+markNetworkRequestEnd(details.tabId, details.requestId, details.url, details.method);
 },
 { urls: AI_HOST_PERMISSIONS },
 );
@@ -849,7 +1043,7 @@ if (browser.webRequest?.onCompleted) {
 browser.webRequest.onCompleted.addListener(
 (details) => {
 if (details.tabId <= 0) return;
-markNetworkRequestEnd(details.tabId, details.requestId);
+markNetworkRequestEnd(details.tabId, details.requestId, details.url, details.method);
 const isZaiCompletionOrStorage =
 details.url.includes('/files/by-message') ||
 details.url.includes('/messages/batch') ||
@@ -872,12 +1066,16 @@ details.url.includes('/api/') &&
 ) {
 const existingTab = tabCache.get(details.tabId);
 if (existingTab) {
-tabCache.set(details.tabId, {
-...existingTab,
+// M38 T2: HTTP errors raise needs_attention through the machine with the
+// T1 kind grammar (429 -> rate_limit, else error).
+const machine = machineFor(details.tabId, asStatus(existingTab.status));
+machine.observe({
+atMs: Date.now(),
+source: 'network',
 status: 'needs_attention',
-updated_at_ms: Date.now(),
+kind: { type: 'attention', kind: details.statusCode === 429 ? 'rate_limit' : 'error' },
 });
-flushTabs();
+applyMachine(details.tabId);
 }
 }
 const existing = pollDebounce.get(details.tabId);
