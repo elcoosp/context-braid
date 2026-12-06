@@ -50,7 +50,7 @@ const REPO: &str = "alpharepo";
 struct Harness {
     registry: RegistryHandle,
     platform: FakePlatform,
-    repo_root: PathBuf,
+    _repo_root: PathBuf,
     repo_path: PathBuf,
 }
 
@@ -70,7 +70,7 @@ async fn harness(tag: &str) -> anyhow::Result<Harness> {
     Ok(Harness {
         registry,
         platform,
-        repo_root,
+        repo_root: repo_root,
         repo_path,
     })
 }
@@ -163,7 +163,8 @@ fn error_code(reply: &Value) -> u16 {
         .get("error")
         .and_then(|error| error.get("code"))
         .and_then(Value::as_u64)
-        .unwrap_or(0) as u16
+        .and_then(|code| u16::try_from(code).ok())
+        .unwrap_or(0)
 }
 
 /// The tabs the dashboard currently shows for one repo.
@@ -215,7 +216,7 @@ fn status_of(tab: &Value) -> String {
 /// (`docs/state-machine.md`: attention clears only through working/idle
 /// evidence after the hold window, and completion never displaces attention),
 /// so the script dwells ≥ 1.5 s per state — what a real session does anyway.
-/// All four ASP states surface: working, idle, needs_attention, completed.
+/// All four ASP states surface: working, idle, `needs_attention`, completed.
 #[tokio::test]
 async fn asp_report_drives_session_through_all_states_and_surfaces_everywhere() -> anyhow::Result<()>
 {
