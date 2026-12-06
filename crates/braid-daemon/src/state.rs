@@ -14,14 +14,15 @@
 //! (A3).
 
 use anyhow::Result;
+use braid_git::discovery::{DiscoveredRepo, RepoRoot};
 use braid_git::git_repo_stats;
 use braid_model::{
-    AgentStatus, BraidConfig, ProjectWorkspace, TabContextPayload, match_tab_to_repo, scan_repos,
+    AgentStatus, BraidConfig, ProjectWorkspace, TabContextPayload, match_tab_to_repo,
 };
 use braid_platform::{PlatformHandles, resolve_editor_spec};
 use braid_store::{BindingKey, BraidStore, RepoBinding, WriteOp};
 use std::collections::HashMap;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::{broadcast, watch};
 
@@ -30,11 +31,7 @@ use crate::session::{
     TabSessionCache,
 };
 
-/// Injectable repository scanner (H-026 test seam): production uses
-/// [`scan_repos`]; tests substitute slow or scripted scanners to prove that
-/// blocking work never runs under the state write lock.
-pub type RepoScanner =
-    Arc<dyn Fn(&Path, &[String]) -> Result<Vec<(String, PathBuf)>> + Send + Sync>;
+pub use crate::catalogue::RepoDiscovery;
 
 /// One learned tab→repo match from a dashboard assembly pass.
 pub type RepoMatch = (String, i64, i64, String);
@@ -70,8 +67,11 @@ pub struct DaemonState {
     /// Explicit config file override (tests); `None` uses the standard path.
     pub config_path: Option<PathBuf>,
     pub platform: PlatformHandles,
-    /// Injectable scanner used by dashboard builds (H-026 seam).
-    pub scanner: RepoScanner,
+    /// Injectable discovery used by dashboard builds (H-026/M66 seam).
+    pub discovery: RepoDiscovery,
+    /// Last-known repository catalogue (M66 T2): refreshed by `repo.list`,
+    /// the pin mutations and the root watcher; mirrored into the store.
+    pub catalogue: Vec<DiscoveredRepo>,
     /// Live tab payloads with their last-seen timestamps (180 s TTL).
     pub tabs: HashMap<TabKey, (TabContextPayload, u64)>,
     /// Bounded TTL/LRU session cache (M13 T1): first-seen, working window,
@@ -134,7 +134,8 @@ impl DaemonState {
             config,
             config_path,
             platform,
-            scanner: Arc::new(scan_repos),
+            discovery: Arc::new(crate::catalogue::discover_pairs),
+            catalogue: Vec::new(),
             tabs: HashMap::new(),
             sessions: TabSessionCache::new(),
             alert_dedup: AlertDedup::new(),
@@ -281,6 +282,8 @@ impl DaemonState {
                 self.browser_epochs.insert((browser, profile), epoch);
             }
         }
+        // M66 T2: catalogue rehydration lives in [`crate::catalogue`].
+        crate::catalogue::rehydrate_catalogue(self, store)?;
         // Startup maintenance (INV-13): the durable tables age with the same
         // retention the in-memory mirrors use.
         store.prune_notifications(DEDUP_RETENTION_MS, now)?;
@@ -331,7 +334,9 @@ impl DaemonState {
             muted_until_ms: self.muted_until_ms.clone(),
             now_millis: self.platform.clock.now_millis(),
             platform: self.platform.clone(),
-            scanner: Arc::clone(&self.scanner),
+            roots: crate::catalogue::config_roots(&self.config),
+            pinned: self.config.resolved_pinned(),
+            discovery: Arc::clone(&self.discovery),
         }
     }
 
@@ -374,13 +379,17 @@ impl DaemonState {
 pub struct DashboardInputs {
     pub config: BraidConfig,
     pub repos_root: PathBuf,
+    /// Expanded discovery roots (M66 T1).
+    pub roots: Vec<RepoRoot>,
+    /// Expanded pinned repository paths (M66 T1).
+    pub pinned: Vec<PathBuf>,
     pub tabs: Vec<TabContextPayload>,
     pub history: HashMap<(String, i64, i64), String>,
     pub editor_favorite: String,
     pub muted_until_ms: HashMap<String, u64>,
     pub now_millis: u64,
     pub platform: PlatformHandles,
-    pub scanner: RepoScanner,
+    pub discovery: RepoDiscovery,
 }
 
 /// M17 T1: the AX-backed editor-window listing on the dashboard path, timed
@@ -414,6 +423,30 @@ fn timed_git_repo_stats(repo_path: &std::path::Path, repo_name: &str) -> braid_g
     meta
 }
 
+/// Grouped tabs plus the learned match triples (H-026 assembly output).
+pub type TabGroups = (
+    HashMap<String, Vec<TabContextPayload>>,
+    Vec<(String, i64, i64, String)>,
+);
+
+/// Groups the live tab payloads onto their matched repositories (H-026
+/// assembly step) and returns the learned match triples alongside.
+fn group_tabs_by_repo(
+    tabs: &[TabContextPayload],
+    repos: &[(String, PathBuf)],
+    history: &HashMap<(String, i64, i64), String>,
+) -> TabGroups {
+    let mut grouped: HashMap<String, Vec<TabContextPayload>> = HashMap::new();
+    let mut learned: Vec<(String, i64, i64, String)> = Vec::new();
+    for tab in tabs {
+        if let Some(repo) = match_tab_to_repo(tab, repos, history) {
+            learned.push((tab.browser.clone(), tab.window_id, tab.tab_id, repo.clone()));
+            grouped.entry(repo).or_default().push(tab.clone());
+        }
+    }
+    (grouped, learned)
+}
+
 /// Pure, blocking dashboard assembly: scans repos, reads git metadata and
 /// groups tabs. Never touches shared mutable state, so it can run inside
 /// `spawn_blocking` away from the daemon locks (H-026). Returns the projects
@@ -429,16 +462,18 @@ pub fn assemble_dashboard(
     let DashboardInputs {
         config,
         repos_root,
+        roots,
+        pinned,
         tabs,
         history,
         muted_until_ms,
         now_millis,
         platform,
-        scanner,
+        discovery,
         ..
     } = inputs;
 
-    let repos = (scanner)(&repos_root, &config.repos.ignore)?;
+    let repos = (discovery)(&roots, &pinned)?;
     let editor_spec = resolve_editor_spec(&config.editor.favorite);
     let editor_wins = timed_list_editor_windows(
         platform.windows.as_ref(),
@@ -446,14 +481,7 @@ pub fn assemble_dashboard(
         &config.editor.favorite,
     );
 
-    let mut grouped: HashMap<String, Vec<TabContextPayload>> = HashMap::new();
-    let mut learned: Vec<(String, i64, i64, String)> = Vec::new();
-    for tab in &tabs {
-        if let Some(repo) = match_tab_to_repo(tab, &repos, &history) {
-            learned.push((tab.browser.clone(), tab.window_id, tab.tab_id, repo.clone()));
-            grouped.entry(repo).or_default().push(tab.clone());
-        }
-    }
+    let (mut grouped, learned) = group_tabs_by_repo(&tabs, &repos, &history);
 
     let mut projects: Vec<ProjectWorkspace> = repos
         .into_iter()
