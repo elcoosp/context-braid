@@ -284,6 +284,10 @@ fn refresh_interval_is_fast_when_active_and_slow_when_idle() {
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn dashboard_get_serves_the_published_snapshot_without_reassembly() -> anyhow::Result<()> {
     let repos_root = repo_root_with(100)?;
+    // The synced tab targets REPO (`alpharepo`); without the directory the
+    // dashboard drops every repo (no tabs, no editor windows) and publishes
+    // an empty snapshot (see the A2 test below, which creates it).
+    std::fs::create_dir_all(repos_root.join(REPO).join(".git"))?;
     let calls = Arc::new(AtomicUsize::new(0));
     let daemon = started_daemon(&repos_root).await?;
     daemon
