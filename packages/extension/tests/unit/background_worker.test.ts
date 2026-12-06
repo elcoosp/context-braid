@@ -284,6 +284,48 @@ describe('M26 T3 — background worker over the polyfill fake', () => {
     await vi.advanceTimersByTimeAsync(100);
     expect(backend.local.peek('autoDownloadZip')).toBe(true);
   });
+
+  it('drops a disabled platform from sync_tabs and skips its ZIP auto-download (M42 A2/T3)', async () => {
+    const backend = new FakeStorageBackend();
+    backend.local.seed('autoDownloadZip', true);
+    const { fake } = await initBackground(backend);
+
+    // A wave-2 grok tab lands completed with a ZIP: while the platform is
+    // enabled (the default) it is reported and its ZIP auto-downloads.
+    await fake.runtime.onMessage.fire(
+      { type: 'TAB_CONTEXT_UPDATE', url: 'https://grok.com/chat/conv42', title: 'Conv 42', status: 'completed', zipDownloadUrl: ZIP_A, contextSnippet: '', browserName: 'chrome' },
+      { tab: { id: 5, windowId: 10, openerTabId: null, incognito: false } },
+    );
+    await vi.advanceTimersByTimeAsync(200);
+    expect(
+      lastSyncTabs(fake)?.tabs.map((t) => t.url),
+      'the enabled grok tab is reported',
+    ).toContain('https://grok.com/chat/conv42');
+    await waitFor(() => fake.downloads.calls.length === 1, 'grok ZIP downloads while enabled');
+
+    // Disable grok through the M42 settings seam: the storage change fires
+    // the area's onChanged event, which refreshes the worker's cache.
+    await fake.storage.local.set({
+      'platformSettings.grok': { enabled: false, notifications: true, autoDownload: true },
+    });
+    await vi.advanceTimersByTimeAsync(50);
+
+    // The next flush reports WITHOUT the disabled platform's tab, and a new
+    // ZIP on that tab never downloads (A2: removed at runtime).
+    await fake.runtime.onMessage.fire(
+      { type: 'TAB_CONTEXT_UPDATE', url: 'https://grok.com/chat/conv42', title: 'Conv 42', status: 'completed', zipDownloadUrl: ZIP_B, contextSnippet: '', browserName: 'chrome' },
+      { tab: { id: 5, windowId: 10, openerTabId: null, incognito: false } },
+    );
+    await vi.advanceTimersByTimeAsync(200);
+    expect(
+      lastSyncTabs(fake)?.tabs.map((t) => t.url),
+      'M42 A2 — the disabled grok tab is not reported',
+    ).not.toContain('https://grok.com/chat/conv42');
+    expect(
+      fake.downloads.calls,
+      'M42 A2 — no ZIP downloads for a disabled platform',
+    ).toHaveLength(1);
+  });
 });
 
 afterAll(() => {
