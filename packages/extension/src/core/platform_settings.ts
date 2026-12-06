@@ -1,0 +1,129 @@
+/**
+ * M42 T3/A2 — per-platform settings (`docs/milestones/M42.md`): every
+ * adapter-backed platform can be enabled/disabled and configured
+ * (notifications, auto-download) independently, stored in `storage.local`
+ * under a namespaced key.
+ *
+ * Disabling a platform removes it at runtime (M42 A2):
+ * - the background worker stops reporting its tabs (they drop out of
+ *   `sync_tabs`) and skips its ZIP auto-downloads;
+ * - the content script goes inert at injection time;
+ * - the platform's optional host permissions are revoked via
+ *   `browser.permissions.remove` (INV-09: least privilege — a disabled
+ *   platform keeps no granted origins).
+ *
+ * Absent or malformed stored settings never throw: the module resolves to
+ * the defaults (`enabled`/`notifications`/`autoDownload` all true) so a
+ * corrupt entry degrades to the same behaviour as a fresh install (INV-15:
+ * honest state — the options UI shows the resolved values).
+ */
+import { PLATFORMS } from './registry.gen';
+
+/** Per-platform user settings (M42 T3). */
+export interface PlatformSettings {
+  /** Master switch; disabled platforms vanish at runtime (M42 A2). */
+  enabled: boolean;
+  /** Per-platform notification opt-out. */
+  notifications: boolean;
+  /** Per-platform ZIP auto-download opt-out. */
+  autoDownload: boolean;
+}
+
+/** `storage.local` key prefix; the platform id is appended. */
+export const PLATFORM_SETTINGS_STORAGE_KEY = 'platformSettings';
+
+/** The settings a platform runs with before the user changes anything. */
+export function defaultPlatformSettings(): PlatformSettings {
+  return { enabled: true, notifications: true, autoDownload: true };
+}
+
+function isPlatformSettings(value: unknown): value is PlatformSettings {
+  if (typeof value !== 'object' || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.enabled === 'boolean' &&
+    typeof record.notifications === 'boolean' &&
+    typeof record.autoDownload === 'boolean'
+  );
+}
+
+/**
+ * Resolves one platform's stored settings over the defaults.
+ *
+ * Accepts the raw `storage.local.get(key)` result so the merge path is pure
+ * and testable: absent or malformed values always resolve to the defaults.
+ */
+export function resolvePlatformSettings(stored: unknown, platformId: string): PlatformSettings {
+  const defaults = defaultPlatformSettings();
+  if (typeof stored !== 'object' || stored === null) return defaults;
+  const raw = (stored as Record<string, unknown>)[`${PLATFORM_SETTINGS_STORAGE_KEY}.${platformId}`];
+  return isPlatformSettings(raw) ? raw : defaults;
+}
+
+/**
+ * Loads one platform's settings from a `browser.storage.local`-like handle.
+ *
+ * # Errors
+ *
+ * Never throws: a rejected storage read resolves to the defaults.
+ */
+export async function loadPlatformSettings(
+  storage: { get: (keys?: string | string[] | null) => Promise<Record<string, unknown>> },
+  platformId: string,
+): Promise<PlatformSettings> {
+  try {
+    const stored = await storage.get(`${PLATFORM_SETTINGS_STORAGE_KEY}.${platformId}`);
+    return resolvePlatformSettings(stored, platformId);
+  } catch {
+    return defaultPlatformSettings();
+  }
+}
+
+/**
+ * Persists one platform's settings.
+ */
+export async function savePlatformSettings(
+  storage: { set: (items: Record<string, unknown>) => Promise<void> },
+  platformId: string,
+  settings: PlatformSettings,
+): Promise<void> {
+  await storage.set({ [`${PLATFORM_SETTINGS_STORAGE_KEY}.${platformId}`]: settings });
+}
+
+/** The registry origins a platform may hold: its optional host permissions,
+ * empty for platforms that ship in the install-time manifest. */
+export function platformOptionalOrigins(platformId: string): string[] {
+  const platform = PLATFORMS.find((entry) => entry.id === platformId);
+  if (!platform) return [];
+  return platform.hostPermissionsOptional ? [...platform.hostPermissions] : [];
+}
+
+/**
+ * Flips a platform's enabled state and, when disabling, revokes the
+ * platform's optional host permissions (M42 A2, INV-09). The permission
+ * revoke is best-effort: it only removes origins the browser reports as
+ * granted, and a permissions failure still persists the enabled flip (the
+ * runtime gates stop using the platform regardless of the grant state).
+ */
+export async function setPlatformEnabled(
+  storage: { get: (keys?: string | string[] | null) => Promise<Record<string, unknown>>; set: (items: Record<string, unknown>) => Promise<void> },
+  permissions: {
+    contains: (spec: { origins?: string[] }) => Promise<boolean>;
+    remove: (spec: { origins?: string[] }) => Promise<unknown>;
+  },
+  platformId: string,
+  enabled: boolean,
+): Promise<void> {
+  await savePlatformSettings(storage, platformId, { ...defaultPlatformSettings(), enabled });
+  if (enabled) return;
+  const origins = platformOptionalOrigins(platformId);
+  if (origins.length === 0) return;
+  try {
+    if (await permissions.contains({ origins })) {
+      await permissions.remove({ origins });
+    }
+  } catch {
+    // Without the `permissions` API (or with an engine quirk) the flip
+    // still stands; the runtime gates no longer use the platform.
+  }
+}
