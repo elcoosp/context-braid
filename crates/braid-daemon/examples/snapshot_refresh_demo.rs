@@ -46,7 +46,8 @@ async fn main() -> anyhow::Result<()> {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir)?;
     let repo = dir.join("demo-repo");
-    std::fs::create_dir_all(repo.join(".git"))?;
+    std::fs::create_dir_all(&repo)?;
+    gix::init(&repo)?;
 
     let mut cfg = BraidConfig::default();
     cfg.repos.root_dir = dir.to_string_lossy().into_owned();
