@@ -7,6 +7,8 @@ import {
   PLATFORMS,
   TERMINALS,
   isSupportedAiUrl,
+  AI_OPTIONAL_MATCH_PATTERNS,
+  AI_OPTIONAL_HOST_PERMISSIONS,
   platformForUrl,
 } from '../../src/core/registry.gen';
 
@@ -25,19 +27,34 @@ import {
  */
 
 describe('M35 T2 — generated match patterns replace origins.ts', () => {
-  it('reproduces the audited content-script match patterns', () => {
-    expect(AI_MATCH_PATTERNS).toEqual([
+  it('reproduces the audited content-script match patterns (M45 A1: none at install)', () => {
+    // M45 T1: every platform's hosts are optional — the install-time
+    // manifest content script matches nothing; the audited patterns live
+    // in the optional list the dynamic registration consumes.
+    expect(AI_MATCH_PATTERNS).toEqual([]);
+    expect(AI_OPTIONAL_MATCH_PATTERNS).toEqual([
       'https://*.z.ai/*',
       'https://*.qwen.ai/*',
       'https://gemini.google.com/*',
       'https://www.google.com/search*',
       'https://www.google.fr/search*',
       'https://chat.deepseek.com/*',
+      'https://chatgpt.com/codex/*',
+      'https://jules.google.com/*',
+      'https://app.devin.ai/*',
+      'https://github.com/copilot/*',
+      'https://claude.ai/*',
+      'https://chatgpt.com/*',
+      'https://www.perplexity.ai/*',
+      'https://chat.mistral.ai/*',
+      'https://grok.com/*',
+      'https://copilot.microsoft.com/*',
     ]);
   });
 
-  it('reproduces the audited host permissions (INV-08: permissions do not grow)', () => {
-    expect(AI_HOST_PERMISSIONS).toEqual([
+  it('reproduces the audited host permissions (INV-08/INV-09: optional, do not grow)', () => {
+    expect(AI_HOST_PERMISSIONS, 'M45 A1: a fresh install requests no host permissions').toEqual([]);
+    for (const origin of [
       'https://*.z.ai/*',
       'https://*.qwen.ai/*',
       'https://gemini.google.com/*',
@@ -46,7 +63,9 @@ describe('M35 T2 — generated match patterns replace origins.ts', () => {
       'https://www.google.fr/search*',
       'https://www.google.fr/async/*',
       'https://chat.deepseek.com/*',
-    ]);
+    ]) {
+      expect(AI_OPTIONAL_HOST_PERMISSIONS, origin).toContain(origin);
+    }
   });
 });
 
@@ -91,11 +110,15 @@ describe('M35 T3 — platformForUrl drives the Raycast-style detectors', () => {
     expect(adapterPlatforms.map((platform) => platform.adapterId).sort()).toEqual([
       'chatgpt',
       'claude',
+      'codex',
       'deepseek',
+      'devin',
       'gemini',
+      'github-copilot',
       'google',
       'google-fr',
       'grok',
+      'jules',
       'microsoft-copilot',
       'mistral',
       'perplexity',
