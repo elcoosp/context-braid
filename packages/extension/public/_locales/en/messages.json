@@ -4,5 +4,17 @@
   },
   "extDesc": {
     "message": "Link AI browser tabs and coding sessions to your local Git repositories in Raycast."
+  },
+  "googleAiModeTitle": {
+    "message": "Google AI Mode in my country"
+  },
+  "googleAiModeDescription": {
+    "message": "Track Google AI Mode conversations on your country's Google domain. Nothing is requested at install time and plain Google searches stay untracked."
+  },
+  "googleAiModeStatusOn": {
+    "message": "Google AI Mode is enabled for your country's Google domain."
+  },
+  "googleAiModeStatusOff": {
+    "message": "Google AI Mode is off for your country's Google domain."
   }
 }
