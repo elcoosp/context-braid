@@ -405,6 +405,7 @@ fn rust_module(registry: &Registry) -> String {
          // or is a subdomain of it, so `z.ai.evil.com` and `buzz.ai` never\n\
          // match.\n\n",
     );
+    // String writes are infallible (fmt::Write on String).
     let _ = write!(
         out,
         "/// One AI-agent platform identity (M35 T1, `docs/milestones/M35.md`).\n\
@@ -433,6 +434,7 @@ fn rust_module(registry: &Registry) -> String {
          \x20   pub ai_mode: Option<AiModeEntry>,\n\
          }}\n\n"
     );
+    // String writes are infallible (fmt::Write on String).
     let _ = write!(
         out,
         "/// AI Mode deep-link rules (`/ai` paths or the search `udm=50` param).\n\
@@ -447,6 +449,7 @@ fn rust_module(registry: &Registry) -> String {
          \x20   pub deep_link_param: &'static str,\n\
          }}\n\n"
     );
+    // String writes are infallible (fmt::Write on String).
     let _ = write!(
         out,
         "/// One browser identity (M35 T1).\n\
@@ -459,6 +462,7 @@ fn rust_module(registry: &Registry) -> String {
          \x20   pub raycast_icon: &'static str,\n\
          }}\n\n"
     );
+    // String writes are infallible (fmt::Write on String).
     let _ = write!(
         out,
         "/// One editor identity (M35 T1; consumed by `editor.rs` and Raycast).\n\
@@ -479,6 +483,7 @@ fn rust_module(registry: &Registry) -> String {
          \x20   pub is_default: bool,\n\
          }}\n\n"
     );
+    // String writes are infallible (fmt::Write on String).
     let _ = write!(
         out,
         "/// One terminal identity (M35 T1; the M57/M64 seam).\n\
@@ -733,6 +738,7 @@ fn extension_ts_module(registry: &Registry) -> String {
     out.push('\n');
     push_platforms_ts(&mut out, registry);
     push_browsers_editors_terminals_ts(&mut out, registry);
+    // String writes are infallible (fmt::Write on String).
     let _ = write!(
         out,
         "\n/** Content-script match patterns (M35 T2; replaces origins.ts tables). */\n\
@@ -745,6 +751,7 @@ fn extension_ts_module(registry: &Registry) -> String {
          );\n\n"
     );
     out.push_str(&ts_matcher_helpers());
+    // String writes are infallible (fmt::Write on String).
     let _ = write!(
         out,
         "\n/**\n\
@@ -1161,7 +1168,7 @@ mod tests {
         let updated = replace_between_markers(&path, "BEGIN", "END", "new\n");
         assert!(updated.is_ok());
         assert_eq!(updated.unwrap_or_default(), "a\nBEGIN\nnew\nEND\nb\n");
-        let _ = std::fs::remove_file(&path);
+        let _ = std::fs::remove_file(&path); // best-effort test cleanup: a leftover file changes nothing.
     }
 
     #[test]
