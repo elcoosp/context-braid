@@ -177,6 +177,36 @@ export class FakeBrowser {
     /** Optional override deciding what an injected func "returns". */
     executeScriptImpl: (() => unknown) | null;
     calls: Array<Record<string, unknown>>;
+    registerContentScripts: (scripts: Array<{
+      id: string;
+      matches?: string[];
+      js?: string[];
+      css?: string[];
+      persistAcrossSessions?: boolean;
+    }>) => Promise<void>;
+    unregisterContentScripts: (filter: { ids?: string[] }) => Promise<void>;
+    getRegisteredContentScripts: () => Promise<
+      Array<{ id: string; matches: string[]; js?: string[] }>
+    >;
+    /** Content scripts currently registered, oldest first. */
+    registered: Array<{ id: string; matches: string[]; js?: string[] }>;
+  };
+  /** `browser.permissions` (M44 T1): optional host-permission requests are
+   * recorded, `granted` is the test-settable grant list, and `emitRemoved`
+   * fires `onRemoved` the way a revoked permission does. */
+  readonly permissions: {
+    request: (spec: { origins?: string[]; permissions?: string[] }) => Promise<boolean>;
+    contains: (spec: { origins?: string[]; permissions?: string[] }) => Promise<boolean>;
+    remove: (spec: { origins?: string[]; permissions?: string[] }) => Promise<void>;
+    onRemoved: FakeEvent;
+    /** Origins granted in tests (starts empty; set per test). */
+    granted: string[];
+    /** Every request call, in order. */
+    calls: Array<{ origins?: string[]; permissions?: string[] }>;
+    /** Every remove call, in order. */
+    removed: Array<{ origins?: string[]; permissions?: string[] }>;
+    /** Test seam: fire `onRemoved` (permission revoked in the browser UI). */
+    emitRemoved: () => Promise<unknown[]>;
   };
   readonly alarms: {
     onAlarm: FakeEvent;
@@ -188,7 +218,10 @@ export class FakeBrowser {
     onInstalled: FakeEvent;
     connectNative: (name: string) => FakeNativePort;
     getManifest: () => { content_scripts?: Array<{ js?: string[] }> };
+    openOptionsPage: () => Promise<void>;
   };
+  /** Options-page opens recorded by `openOptionsPage` (M44 T1 prompt). */
+  optionsPageOpens = 0;
   /** Live native-messaging ports, oldest first. */
   readonly nativePorts: FakeNativePort[] = [];
 
@@ -277,6 +310,7 @@ export class FakeBrowser {
     this.scripting = {
       executeScriptImpl: null,
       calls: [],
+      registered: [],
       async executeScript(details) {
         scripting.scripting.calls.push({ ...details });
         if (details.func) {
@@ -286,6 +320,68 @@ export class FakeBrowser {
           return [{ result }];
         }
         return [];
+      },
+      async registerContentScripts(scripts) {
+        for (const details of scripts) {
+          // Replace-in-place semantics match `scripting` (a duplicate id
+          // throws in the real API; the fake replaces the entry).
+          const existing = scripting.scripting.registered.findIndex(
+            (script) => script.id === details.id,
+          );
+          const script = {
+            id: details.id,
+            matches: [...(details.matches ?? [])],
+            js: details.js ? [...details.js] : undefined,
+          };
+          if (existing >= 0) {
+            scripting.scripting.registered[existing] = script;
+          } else {
+            scripting.scripting.registered.push(script);
+          }
+        }
+      },
+      async unregisterContentScripts(filter) {
+        const ids = filter.ids;
+        scripting.scripting.registered = scripting.scripting.registered.filter(
+          (script) => (ids ? !ids.includes(script.id) : false),
+        );
+      },
+      async getRegisteredContentScripts() {
+        return scripting.scripting.registered.map((script) => ({ ...script }));
+      },
+    };
+
+    const permissions = this;
+    this.permissions = {
+      onRemoved: new FakeEvent(),
+      granted: [],
+      calls: [],
+      removed: [],
+      async request(spec) {
+        permissions.permissions.calls.push({ ...spec });
+        const wanted = spec.origins ?? spec.permissions ?? [];
+        for (const origin of wanted) {
+          if (!permissions.permissions.granted.includes(origin)) {
+            permissions.permissions.granted.push(origin);
+          }
+        }
+        return true;
+      },
+      async contains(spec) {
+        const wanted = spec.origins ?? spec.permissions ?? [];
+        return wanted.every((origin) =>
+          permissions.permissions.granted.includes(origin),
+        );
+      },
+      async remove(spec) {
+        permissions.permissions.removed.push({ ...spec });
+        const wanted = spec.origins ?? spec.permissions ?? [];
+        permissions.permissions.granted = permissions.permissions.granted.filter(
+          (origin) => !wanted.includes(origin),
+        );
+      },
+      emitRemoved() {
+        return permissions.permissions.onRemoved.fire();
       },
     };
 
@@ -323,6 +419,9 @@ export class FakeBrowser {
       },
       getManifest() {
         return { content_scripts: [{ js: ['content-scripts/content.js'] }] };
+      },
+      async openOptionsPage() {
+        runtime.optionsPageOpens += 1;
       },
     };
   }
