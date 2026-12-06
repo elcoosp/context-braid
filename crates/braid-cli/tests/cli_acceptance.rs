@@ -39,7 +39,8 @@ fn temp_root(tag: &str) -> Result<PathBuf> {
 /// discovery — no real git metadata needed).
 fn make_repo(root: &Path, name: &str) -> Result<PathBuf> {
     let repo = root.join(name);
-    fs::create_dir_all(repo.join(".git"))?;
+    fs::create_dir_all(&repo)?;
+    gix::init(&repo)?;
     Ok(repo)
 }
 
