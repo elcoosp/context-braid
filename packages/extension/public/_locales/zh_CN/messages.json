@@ -16,5 +16,11 @@
   },
   "googleAiModeStatusOff": {
     "message": "已在贵国 Google 域名上停用 Google AI Mode。"
+  },
+  "platformSettingsTitle": {
+    "message": "平台"
+  },
+  "platformSettingsHint": {
+    "message": "关闭平台将停止跟踪，并撤销其可选权限。"
   }
 }
