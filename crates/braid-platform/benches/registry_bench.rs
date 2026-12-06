@@ -22,6 +22,9 @@ fn bench_platform_lookup(c: &mut Criterion) {
             for url in [
                 "https://chat.z.ai/c/123",
                 "https://www.google.com/search?q=test&udm=50",
+                // M44 T2: the ccTLD variants ride the same aiMode rules —
+                // the lookup cost must stay flat as the enumeration grows.
+                "https://www.google.co.jp/search?q=test&udm=50",
                 "https://buzz.ai/c/1",
             ] {
                 black_box(detect_platform_label(black_box(url)));
