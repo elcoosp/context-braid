@@ -13,6 +13,9 @@
 //! REQ-046 (`docs/protocol/v2.md` §10): all error codes come from the §9
 //! registry; codes are never reused, new codes append within their class.
 
+// The generated module is compared byte-for-byte by `codegen --check`
+// (M6 A1); rustfmt must never reflow it.
+#[rustfmt::skip]
 #[path = "error_codes.gen.rs"]
 mod generated;
 
