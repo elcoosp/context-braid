@@ -2,7 +2,7 @@
 //! Agent Status Protocol demo. It starts an in-process daemon on the
 //! deterministic [`FakePlatform`], then reports one agent session through
 //! the machine-compatible state sequence (working → idle → working →
-//! needs_attention → working → completed, `docs/asp.md` §4) — one report
+//! `needs_attention` → working → completed, `docs/asp.md` §4) — one report
 //! per state, the exact shape the shell helpers emit — and prints the
 //! cockpit snapshot after each report.
 //!
