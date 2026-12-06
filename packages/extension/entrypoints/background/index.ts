@@ -1,6 +1,13 @@
 import { isAiGenerationRequest, isDirectZipDownloadUrl, validateZipDownloadPayload } from '../../src/core/extractor';
 import { AI_HOST_PERMISSIONS, AI_MATCH_PATTERNS } from '../../src/core/origins';
 import { isSupportedAiUrl, PLATFORMS } from '../../src/core/registry.gen';
+import {
+  isGoogleAiAsyncUrl,
+  isGoogleAiModeUrl,
+  maybePromptGoogleAiMode,
+  shouldPromptGoogleAiMode,
+  syncGoogleAiModeRegistration,
+} from '../../src/core/google_ai_mode';
 import { StatusMachineV2 } from '../../src/core/status_machine';
 import {
   type TurnAnchorSnapshot,
@@ -675,7 +682,11 @@ export default defineBackground(() => {
       const tabs = await browser.tabs.query({});
       const openIds = new Set<number>();
       for (const tab of tabs) {
-        if (tab.id != null && isSupportedAiUrl(tab.url)) {
+        if (
+          tab.id != null &&
+          (isSupportedAiUrl(tab.url) ||
+            (googleAiEnabledOrigins.length > 0 && isGoogleAiModeUrl(String(tab.url ?? ''))))
+        ) {
           openIds.add(tab.id);
           void probeTab(tab.id, tab.url);
         }
@@ -726,6 +737,25 @@ export default defineBackground(() => {
   // tab on every URL change and re-key by conversation.
   browser.tabs.onUpdated.addListener((tabId, changeInfo, tab) => {
     if (!changeInfo.url) return;
+    const changedUrl: string = changeInfo.url;
+    // M44 T1: the single "Enable Google AI Mode in my country" prompt —
+    // once per worker session, only for not-yet-enabled AI Mode pages.
+    void (async () => {
+      try {
+        const granted = googleAiEnabledOrigins.length > 0;
+        const prompted = await browser.storage.session.get('googleAiModePrompted');
+        if (
+          shouldPromptGoogleAiMode(
+            changedUrl,
+            granted,
+            prompted.googleAiModePrompted === true,
+          )
+        ) {
+          await browser.storage.session.set({ googleAiModePrompted: true });
+          await maybePromptGoogleAiMode(browser);
+        }
+      } catch {}
+    })();
     const cached = tabCache.get(tabId);
     if (!cached) return;
     const newUrl = changeInfo.url;
@@ -1019,79 +1049,109 @@ browser.runtime.onMessage.addListener((msg, sender) => {
     }
   });
 
-if (browser.webRequest?.onBeforeRequest) {
-browser.webRequest.onBeforeRequest.addListener(
-(details) => {
-if (details.tabId <= 0) return;
-if (isAiGenerationRequest(details.method, details.url)) {
-markNetworkRequestStart(details.tabId, details.requestId, details.url, details.method);
-}
-},
-{ urls: AI_HOST_PERMISSIONS },
-);
-}
-if (browser.webRequest?.onErrorOccurred) {
-browser.webRequest.onErrorOccurred.addListener(
-(details) => {
-if (details.tabId <= 0) return;
-markNetworkRequestEnd(details.tabId, details.requestId, details.url, details.method);
-},
-{ urls: AI_HOST_PERMISSIONS },
-);
-}
-if (browser.webRequest?.onCompleted) {
-browser.webRequest.onCompleted.addListener(
-(details) => {
-if (details.tabId <= 0) return;
-markNetworkRequestEnd(details.tabId, details.requestId, details.url, details.method);
-const isZaiCompletionOrStorage =
-details.url.includes('/files/by-message') ||
-details.url.includes('/messages/batch') ||
-details.url.includes('/api/chat/continue') ||
-details.url.includes('/api/chat/completions') ||
-details.url.includes('/api/v1/chats/?page=');
-const isQwenApi =
-details.url.includes('/api/v2/chat/completions') ||
-details.url.includes(`chat.${qwenHost}/api/v2/chats/`) ||
-details.url.includes(`chat.${qwenHost}/api/v2/library/list`);
-const isGoogleAi =
-details.url.includes('/async/folif') ||
-details.url.includes('/async/folic');
-if (!isZaiCompletionOrStorage && !isQwenApi && !isGoogleAi && details.type !== 'xmlhttprequest') {
-return;
-}
-if (
-details.url.includes('/api/') &&
-(details.statusCode === 403 || details.statusCode === 429 || details.statusCode >= 500)
-) {
-const existingTab = tabCache.get(details.tabId);
-if (existingTab) {
-// M38 T2: HTTP errors raise needs_attention through the machine with the
-// T1 kind grammar (429 -> rate_limit, else error).
-const machine = machineFor(details.tabId, asStatus(existingTab.status));
-machine.observe({
-atMs: Date.now(),
-source: 'network',
-status: 'needs_attention',
-kind: { type: 'attention', kind: details.statusCode === 429 ? 'rate_limit' : 'error' },
-});
-applyMachine(details.tabId);
-}
-}
-const existing = pollDebounce.get(details.tabId);
-if (existing) clearTimeout(existing);
-pollDebounce.set(
-details.tabId,
-setTimeout(() => {
-pollDebounce.delete(details.tabId);
-const cachedUrl = tabCache.get(details.tabId)?.url as string | undefined;
-void probeTab(details.tabId, cachedUrl);
-}, 250),
-);
-},
-{ urls: AI_HOST_PERMISSIONS },
-);
-}
+// M44 T2: the webRequest URL filter must cover the enabled Google AI Mode
+// ccTLD origins, so the listeners register through this seam and
+// re-register when the optional permission grant changes.
+let googleAiEnabledOrigins: string[] = [];
+
+const googleAiWebOrigins = (): string[] => [
+  ...AI_HOST_PERMISSIONS,
+  ...googleAiEnabledOrigins,
+];
+
+const onBeforeAiRequest = (details: { tabId: number; method: string; url: string; requestId: string }): undefined => {
+  if (details.tabId <= 0) return undefined;
+  if (isAiGenerationRequest(details.method, details.url)) {
+    markNetworkRequestStart(details.tabId, details.requestId, details.url, details.method);
+  }
+  return undefined;
+};
+
+const onErrorAiRequest = (details: { tabId: number; requestId: string; url: string; method: string }): undefined => {
+  if (details.tabId <= 0) return undefined;
+  markNetworkRequestEnd(details.tabId, details.requestId, details.url, details.method);
+  return undefined;
+};
+
+const onCompletedAiRequest = (details: { tabId: number; requestId: string; url: string; method: string; statusCode: number; type?: string }): undefined => {
+  if (details.tabId <= 0) return undefined;
+  markNetworkRequestEnd(details.tabId, details.requestId, details.url, details.method);
+  const isZaiCompletionOrStorage =
+    details.url.includes('/files/by-message') ||
+    details.url.includes('/messages/batch') ||
+    details.url.includes('/api/chat/continue') ||
+    details.url.includes('/api/chat/completions') ||
+    details.url.includes('/api/v1/chats/?page=');
+  const isQwenApi =
+    details.url.includes('/api/v2/chat/completions') ||
+    details.url.includes(`chat.${qwenHost}/api/v2/chats/`) ||
+    details.url.includes(`chat.${qwenHost}/api/v2/library/list`);
+  const isGoogleAi =
+    details.url.includes('/async/folif') ||
+    details.url.includes('/async/folic') ||
+    // M44 T2: the /async/ stream gate covers the enabled ccTLD variants.
+    (googleAiEnabledOrigins.length > 0 && isGoogleAiAsyncUrl(details.url));
+  if (!isZaiCompletionOrStorage && !isQwenApi && !isGoogleAi && details.type !== 'xmlhttprequest') {
+    return undefined;
+  }
+  if (
+    details.url.includes('/api/') &&
+    (details.statusCode === 403 || details.statusCode === 429 || details.statusCode >= 500)
+  ) {
+    const existingTab = tabCache.get(details.tabId);
+    if (existingTab) {
+      // M38 T2: HTTP errors raise needs_attention through the machine with the
+      // T1 kind grammar (429 -> rate_limit, else error).
+      const machine = machineFor(details.tabId, asStatus(existingTab.status));
+      machine.observe({
+        atMs: Date.now(),
+        source: 'network',
+        status: 'needs_attention',
+        kind: { type: 'attention', kind: details.statusCode === 429 ? 'rate_limit' : 'error' },
+      });
+      applyMachine(details.tabId);
+    }
+  }
+  const existing = pollDebounce.get(details.tabId);
+  if (existing) clearTimeout(existing);
+  pollDebounce.set(
+    details.tabId,
+    setTimeout(() => {
+      pollDebounce.delete(details.tabId);
+      const cachedUrl = tabCache.get(details.tabId)?.url as string | undefined;
+      void probeTab(details.tabId, cachedUrl);
+    }, 250),
+  );
+  return undefined;
+};
+
+const registerWebRequestListeners = (): void => {
+  if (browser.webRequest?.onBeforeRequest) {
+    browser.webRequest.onBeforeRequest.removeListener(onBeforeAiRequest);
+    browser.webRequest.onBeforeRequest.addListener(onBeforeAiRequest, { urls: googleAiWebOrigins() });
+  }
+  if (browser.webRequest?.onErrorOccurred) {
+    browser.webRequest.onErrorOccurred.removeListener(onErrorAiRequest);
+    browser.webRequest.onErrorOccurred.addListener(onErrorAiRequest, { urls: googleAiWebOrigins() });
+  }
+  if (browser.webRequest?.onCompleted) {
+    browser.webRequest.onCompleted.removeListener(onCompletedAiRequest);
+    browser.webRequest.onCompleted.addListener(onCompletedAiRequest, { urls: googleAiWebOrigins() });
+  }
+};
+
+registerWebRequestListeners();
+
+// M44 T1: the consent state syncs at worker start; the webRequest filter
+// re-registers with the granted ccTLD origins. The permission grant is the
+// source of truth (an MV3 restart re-syncs; onRemoved unregisters).
+void (async () => {
+  googleAiEnabledOrigins = await syncGoogleAiModeRegistration(browser);
+  registerWebRequestListeners();
+})();
+
+registerWebRequestListeners();
+
 if (browser.alarms) {
 // M0 H-050: the 6 s alarm woke the worker ~10x/min for full probes; 30 s is
 // the platform floor and keeps responsiveness (push traffic still arrives
