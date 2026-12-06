@@ -196,6 +196,10 @@ pub(crate) struct V2Conn {
     /// Server clock for event timestamps (REQ-009) and `session.ping`.
     pub clock: Arc<dyn braid_platform::Clock>,
     pub session: SessionConfig,
+    /// The peer uid the M9 admission audit verified on this connection (M54
+    /// T3: the ASP rate budgets are keyed by it; `None` for the v1 shim's
+    /// synthetic sessions, which never reach ASP methods).
+    pub peer_uid: Option<u32>,
 }
 
 /// What the router wants the connection loop to do next.
@@ -305,6 +309,9 @@ pub fn capabilities(
                 "focus.routing".to_string(),
                 "zip.drop".to_string(),
                 "dashboard.subscription".to_string(),
+                // M54 T2: the Agent Status Protocol is served; the versioned
+                // flag matches docs/asp.md §9.
+                "asp.v1".to_string(),
             ];
             // M18 T2 (INV-15): crash-loop safe mode is visible in the
             // negotiated capabilities.
@@ -495,12 +502,59 @@ async fn route_method(
             result.safe_mode = crate::crash::safe_mode_summary();
             result_envelope(v, id, &result)
         }
+        // M54 T2 (`docs/milestones/M54.md`): the Agent Status Protocol
+        // report — one method, one session upsert, peer-uid rate budgets
+        // (`docs/asp.md` §5/§6).
+        "asp.report" => route_asp_report(v, id, raw_params, conn).await,
         // Anything else is rejected instead of silently acked (REQ-010).
         other => Err(V2Error::new(
             codes::UNKNOWN_METHOD,
             format!("unknown method '{other}' (see docs/protocol/v2.md §5)"),
         )),
     }
+}
+
+/// The `asp.report` arm (M54 T2): bounds → location hint → registry upsert,
+/// one session per peer-uid budget.
+async fn route_asp_report(
+    v: u16,
+    id: &str,
+    raw_params: &Value,
+    conn: &V2Conn,
+) -> Result<RouteOutcome, V2Error> {
+    let p: braid_proto::v2::AspReportParams = params(raw_params)?;
+    let repo = resolve_repo_hint(&p)?;
+    let result = conn
+        .registry
+        .asp_report(p, repo, conn.peer_uid)
+        .await
+        .map_err(V2Error::from)?;
+    result_envelope(v, id, &result)
+}
+
+/// Resolves the report's optional location hint (M54 T1): an explicit `repo`
+/// wins, else `cwd` resolves through the nearest git root (the M53 resolver
+/// seam, `docs/milestones/M53.md`). Bad paths are `E3004` rejections before
+/// any side effect (REQ-022); the resolution itself stays out of the actor
+/// (INV-01) — the registry receives a ready repo path.
+fn resolve_repo_hint(
+    params: &braid_proto::v2::AspReportParams,
+) -> Result<Option<std::path::PathBuf>, V2Error> {
+    let hint = params.repo.as_ref().or(params.cwd.as_ref());
+    let Some(raw) = hint else {
+        return Ok(None);
+    };
+    let path = std::path::PathBuf::from(raw);
+    if !path.is_dir() {
+        return Err(V2Error::new(
+            codes::PARAMS_INVALID,
+            format!("asp.report: the location hint '{raw}' is not an existing directory"),
+        ));
+    }
+    if params.repo.is_some() {
+        return Ok(Some(path));
+    }
+    Ok(braid_model::discovery::git_root_containing(&path))
 }
 
 /// `session.open` (§4): negotiation + role registration (REQ-012/REQ-013).
@@ -565,6 +619,7 @@ async fn route_subscription_method(
             heartbeat_misses: Arc::clone(&conn.heartbeat_misses),
             clock: Arc::clone(&conn.clock),
             session: conn.session,
+            peer_uid: conn.peer_uid,
         };
         let handle = tokio::spawn(crate::subscription::run_dashboard_subscription(
             task_conn,
