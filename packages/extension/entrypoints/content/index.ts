@@ -1,6 +1,7 @@
 import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { SignalEngine } from '../../src/core/signal_engine';
 import { AI_MATCH_PATTERNS } from '../../src/core/origins';
+import { expandAdapterAiModeUrls } from '../../src/core/google_ai_mode';
 import {
   ConversationBaselines,
   LEGACY_KEY_PREFIX,
@@ -130,7 +131,9 @@ export default defineContentScript({
     // T4: `?cb_profile=1` enables the built-in per-tick cost profiler.
     const profilerEnabled = new URLSearchParams(window.location.search).has('cb_profile');
     const engine = new SignalEngine({
-      adapters: loadBundledAdaptersData(),
+      // M44 T2: the google adapter gains its enabled-ccTLD capture surface
+      // from the registry, so its /async/ stream signals stay per-ccTLD.
+      adapters: expandAdapterAiModeUrls(loadBundledAdaptersData()),
       locationHref: () => window.location.href,
       requestIdle: (callback) => {
         if ('requestIdleCallback' in window) {
