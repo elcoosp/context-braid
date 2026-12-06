@@ -472,6 +472,11 @@ async fn route_method(
             let result = methods::handle_repo_mute(&conn.registry, &p).await?;
             result_envelope(v, id, &result)
         }
+        "repo.add" | "repo.remove" | "repo.list" => {
+            // M66 T3 (`docs/milestones/M66.md`): the repository catalogue
+            // methods, routed in one place (see `methods`).
+            methods::route_repo_catalogue(v, id, method, raw_params, &conn.registry).await
+        }
         "repo.set_root" => {
             let p: RepoSetRootParams = params(raw_params)?;
             conn.registry
