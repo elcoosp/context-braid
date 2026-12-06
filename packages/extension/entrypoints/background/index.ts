@@ -1,5 +1,5 @@
 import { isAiGenerationRequest, isDirectZipDownloadUrl, validateZipDownloadPayload } from '../../src/core/extractor';
-import { AI_HOST_PERMISSIONS, AI_MATCH_PATTERNS } from '../../src/core/origins';
+import { grantedPlatformOrigins, syncPlatformRegistrations } from '../../src/core/platform_registration';
 import {
   PLATFORM_SETTINGS_STORAGE_KEY,
   defaultPlatformSettings,
@@ -8,13 +8,22 @@ import {
 } from '../../src/core/platform_settings';
 import { isSupportedAiUrl, PLATFORMS, platformForUrl } from '../../src/core/registry.gen';
 import {
+  expandAdapterAiModeUrls,
   isGoogleAiAsyncUrl,
   isGoogleAiModeUrl,
   maybePromptGoogleAiMode,
   shouldPromptGoogleAiMode,
   syncGoogleAiModeRegistration,
 } from '../../src/core/google_ai_mode';
+import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
+import { urlMatchesAdapter } from '@context-braid/adapters/match';
 import { StatusMachineV2 } from '../../src/core/status_machine';
+import {
+  type TaskObservationSource,
+  type TaskPhase,
+  TaskMachineV1,
+} from '../../src/core/task_machine';
+import { pollTaskHtml } from '../../src/core/task_poller';
 import {
   type TurnAnchorSnapshot,
   type TurnEvent,
@@ -64,6 +73,75 @@ export default defineBackground(() => {
   // crates/braid-model/src/status_machine and pinned by the shared vectors
   // in packages/testkit/src/vectors/agent-status-v2.json.
   const statusMachines = new Map<number, StatusMachineV2>();
+
+  // M43 T1 (`docs/milestones/M43.md`): one long-running task machine per
+  // tab, mirroring crates/braid-model/src/task_machine and pinned by the
+  // shared `agent-task-v1.json` vectors. Coding-agent tasks outlive chat
+  // turns; the machine's phase-entry transitions are what the daemon turns
+  // into "PR ready for review" / "task failed" alerts (T3).
+  const taskMachines = new Map<number, TaskMachineV1>();
+  const taskMachineFor = (tabId: number, seed?: { taskId: string; phase: TaskPhase; prUrl?: string; repoRef?: string }) => {
+    let machine = taskMachines.get(tabId);
+    if (!machine) {
+      machine = new TaskMachineV1();
+      // H-050 rehydration: a restored cache entry seeds one observation so
+      // an MV3 restart keeps the task lifecycle instead of resetting it.
+      if (seed) {
+        machine.observe({
+          atMs: Date.now(),
+          taskId: seed.taskId,
+          phase: seed.phase,
+          ...(seed.prUrl ? { prUrl: seed.prUrl } : {}),
+          ...(seed.repoRef ? { repoRef: seed.repoRef } : {}),
+          source: 'adapter',
+        });
+      }
+      taskMachines.set(tabId, machine);
+    }
+    return machine;
+  };
+
+  /** The wire shape of a task claim (`TabContextPayload::task`, snake_case
+   * so the payload serializes straight into the daemon schema). */
+  interface TaskWireClaim {
+    task_id: string;
+    phase: TaskPhase;
+    repo_ref: string | null;
+    branch: string | null;
+    pr_url: string | null;
+    progress: string | null;
+  }
+
+  const taskWireFor = (tabId: number): TaskWireClaim | null => {
+    const machine = taskMachines.get(tabId);
+    if (!machine || machine.phase() === 'unknown' || !machine.taskId()) return null;
+    return {
+      task_id: machine.taskId() ?? '',
+      phase: machine.phase() as TaskPhase,
+      repo_ref: machine.repoRef(),
+      branch: null,
+      pr_url: machine.prUrl(),
+      progress: null,
+    };
+  };
+
+  /** M43 T4: feeds one poller/adapter phase observation into the tab's
+   * task machine and returns whether the lifecycle moved. */
+  const observeTaskPhase = (
+    tabId: number,
+    obs: { taskId: string; phase: TaskPhase; prUrl?: string; repoRef?: string; source: TaskObservationSource },
+  ): boolean => {
+    const cached = tabCache.get(tabId);
+    const claimed = cached?.task as TaskWireClaim | undefined;
+    const machine = taskMachineFor(tabId, claimed ? {
+      taskId: claimed.task_id,
+      phase: claimed.phase,
+      ...(claimed.pr_url ? { prUrl: claimed.pr_url } : {}),
+      ...(claimed.repo_ref ? { repoRef: claimed.repo_ref } : {}),
+    } : undefined);
+    const outcome = machine.observe({ atMs: Date.now(), ...obs });
+    return outcome.changed && machine.phase() !== 'unknown';
+  };
 
   const machineFor = (tabId: number, seedStatus?: 'idle' | 'working' | 'needs_attention' | 'completed') => {
     let machine = statusMachines.get(tabId);
@@ -299,6 +377,17 @@ export default defineBackground(() => {
               // (one reported observation), so the dashboard keeps its
               // state across the MV3 restart instead of dipping to idle.
               machineFor(id, asStatus(entry.status));
+              // M43 T1: the restored task claim seeds the task machine so
+              // a coding-agent lifecycle survives the MV3 restart.
+              const restoredTask = entry.task as TaskWireClaim | undefined;
+              if (restoredTask && restoredTask.task_id) {
+                taskMachineFor(id, {
+                  taskId: restoredTask.task_id,
+                  phase: restoredTask.phase,
+                  ...(restoredTask.pr_url ? { prUrl: restoredTask.pr_url } : {}),
+                  ...(restoredTask.repo_ref ? { repoRef: restoredTask.repo_ref } : {}),
+                });
+              }
             }
           }
           flushTabs();
@@ -758,10 +847,71 @@ export default defineBackground(() => {
           tabCache.delete(cachedId);
           statusMachines.delete(cachedId);
           turnTrackers.delete(cachedId);
+          taskMachines.delete(cachedId);
+          taskPollThrottle.delete(cachedId);
         }
       }
       flushTabs();
     } catch {}
+  };
+
+  // M43 T4 (`docs/milestones/M43.md`): polling fallback for task tabs the
+  // browser discarded (the content script is gone with the renderer). One
+  // alarm tick per minute, throttled to one fetch per task per minute: the
+  // worker fetches the task page itself and reads the adapter's declarative
+  // `task.poll.titleMarkers` off the `<title>` (pure data, no DOM parser in
+  // the worker). The verdict feeds the same task machine the live tab uses,
+  // so a task finishing in the background still raises exactly one alert
+  // with the PR deep link (A1).
+  const TASK_POLL_ALARM = 'contextbraid-task-poll';
+  const TASK_POLL_THROTTLE_MS = 60_000;
+  const taskPollThrottle = new Map<number, number>();
+  const bundledAdapters = expandAdapterAiModeUrls(loadBundledAdaptersData());
+
+  const adapterForUrl = (url: string) =>
+    bundledAdapters.find((adapter) => urlMatchesAdapter(adapter, url)) ?? null;
+
+  const pollDiscardedTaskTabs = async () => {
+    const now = Date.now();
+    for (const [tabId, machine] of taskMachines) {
+      const phase = machine.phase();
+      const taskId = machine.taskId();
+      // Terminal phases are done (sticky, INV-14); a machine with no task
+      // id has nothing to poll for.
+      if (taskId === null || phase === 'pr_opened' || phase === 'failed') continue;
+      const cached = tabCache.get(tabId);
+      const cachedUrl = typeof cached?.url === 'string' ? cached.url : undefined;
+      if (!cachedUrl || isPlatformDisabled(cachedUrl)) continue;
+      if (now - (taskPollThrottle.get(tabId) ?? 0) < TASK_POLL_THROTTLE_MS) continue;
+      // Only fetch when the tab cannot answer by itself: discarded, or
+      // already closed (the task may still be running server-side).
+      let mustPoll = true;
+      try {
+        const tab = await browser.tabs.get(tabId);
+        mustPoll = tab.discarded === true;
+      } catch {
+        mustPoll = true;
+      }
+      if (!mustPoll) continue;
+      const markers = adapterForUrl(cachedUrl)?.task?.poll?.titleMarkers ?? [];
+      if (markers.length === 0) continue;
+      taskPollThrottle.set(tabId, now);
+      try {
+        const res = await fetch(cachedUrl, { credentials: 'include' });
+        if (!res.ok) continue;
+        const verdict = pollTaskHtml({ html: await res.text(), titleMarkers: markers });
+        if (verdict.phase) {
+          const changed = observeTaskPhase(tabId, {
+            taskId,
+            phase: verdict.phase,
+            source: 'poller',
+          });
+          if (changed) scheduleFlush(tabId);
+        }
+      } catch {
+        // Honest skip (INV-15): an unreachable page never invents a phase.
+      }
+    }
   };
 
   browser.tabs.onActivated.addListener((activeInfo) => {
@@ -843,6 +993,8 @@ export default defineBackground(() => {
     tabCache.delete(tabId);
     statusMachines.delete(tabId);
     turnTrackers.delete(tabId);
+    taskMachines.delete(tabId);
+    taskPollThrottle.delete(tabId);
     awaitingZipTabs.delete(tabId);
     lastTabZipDownloadAt.delete(tabId);
     lastServerProbeAt.delete(tabId);
@@ -1093,6 +1245,29 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         status: 'idle',
         hidden: msg.hidden === true,
       });
+      // M43 T1: the engine's task profile is adapter (DOM) evidence for the
+      // tab's task machine — the lifecycle phase-entry decisions (and the
+      // daemon's task alerts) run on the machine's view, never the raw claim.
+      if (
+        msg.task &&
+        typeof msg.task === 'object' &&
+        typeof (msg.task as { taskId?: unknown }).taskId === 'string' &&
+        typeof (msg.task as { phase?: unknown }).phase === 'string'
+      ) {
+        const claim = msg.task as {
+          taskId: string;
+          phase: TaskPhase;
+          prUrl?: string | null;
+          repoRef?: string | null;
+        };
+        observeTaskPhase(sender.tab.id, {
+          taskId: claim.taskId,
+          phase: claim.phase,
+          ...(claim.prUrl ? { prUrl: claim.prUrl } : {}),
+          ...(claim.repoRef ? { repoRef: claim.repoRef } : {}),
+          source: 'adapter',
+        });
+      }
       tabCache.set(sender.tab.id, {
         browser: (msg.browserName as string) || browserName,
         window_id: sender.tab.windowId ?? -1,
@@ -1105,19 +1280,26 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         status: machine.toV1(),
         // M37 T1: the runtime-computed adapter health rides on the payload.
         adapter_health: msg.adapterHealth ?? null,
+        // M43 T1: the task machine's view rides on the payload (snake_case
+        // wire shape, `null` when no task evidence ever arrived).
+        task: taskWireFor(sender.tab.id),
         updated_at_ms: Date.now(),
       });
       flushTabs();
     }
   });
 
-// M44 T2: the webRequest URL filter must cover the enabled Google AI Mode
-// ccTLD origins, so the listeners register through this seam and
-// re-register when the optional permission grant changes.
+// M44 T2 + M45 T2 (`docs/milestones/M45.md`): the webRequest URL filter
+// must cover exactly the GRANTED origins — the install-time list is empty
+// since M45 A1, so the filter rebuilds from the granted platform hosts plus
+// the enabled Google AI Mode ccTLD origins, and re-registers whenever a
+// grant changes (A2: a disabled platform stops observing within one
+// round-trip).
 let googleAiEnabledOrigins: string[] = [];
+let grantedOrigins: string[] = [];
 
 const googleAiWebOrigins = (): string[] => [
-  ...AI_HOST_PERMISSIONS,
+  ...grantedOrigins,
   ...googleAiEnabledOrigins,
 ];
 
@@ -1204,12 +1386,23 @@ const registerWebRequestListeners = (): void => {
 
 registerWebRequestListeners();
 
-// M44 T1: the consent state syncs at worker start; the webRequest filter
-// re-registers with the granted ccTLD origins. The permission grant is the
-// source of truth (an MV3 restart re-syncs; onRemoved unregisters).
+// M44 T1 + M45 T1: the consent state syncs at worker start. The
+// permission grant is the source of truth (an MV3 restart re-syncs;
+// onRemoved unregisters and rebuilds the webRequest filter — A2). The
+// M45 platform seam registers each granted platform's content script; the
+// M44 seam keeps its ccTLD origin set.
 void (async () => {
+  grantedOrigins = await grantedPlatformOrigins(browser);
   googleAiEnabledOrigins = await syncGoogleAiModeRegistration(browser);
   registerWebRequestListeners();
+  // M45 A2: a revoke through the browser UI unregisters everything again.
+  browser.permissions.onRemoved.addListener(() => {
+    void (async () => {
+      grantedOrigins = await syncPlatformRegistrations(browser);
+      googleAiEnabledOrigins = await syncGoogleAiModeRegistration(browser);
+      registerWebRequestListeners();
+    })();
+  });
 })();
 
 registerWebRequestListeners();
@@ -1219,9 +1412,14 @@ if (browser.alarms) {
 // the platform floor and keeps responsiveness (push traffic still arrives
 // instantly via the native-messaging port).
 browser.alarms.create(ALARM_NAME, { periodInMinutes: 0.5 });
+// M43 T4: the polling fallback alarm for discarded task tabs.
+browser.alarms.create(TASK_POLL_ALARM, { periodInMinutes: 1 });
 browser.alarms.onAlarm.addListener((alarm) => {
 if (alarm.name === ALARM_NAME) {
 void probeAllOpenAiTabs();
+}
+if (alarm.name === TASK_POLL_ALARM) {
+void pollDiscardedTaskTabs();
 }
 });
 }
