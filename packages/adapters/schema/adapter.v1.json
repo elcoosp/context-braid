@@ -1,634 +1,806 @@
 {
-  "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "ContextBraid adapter manifest v1",
-  "description": "Declarative agent-site adapter (docs/milestones/M33.md T1, docs/adr/0010-declarative-agent-site-adapters.md). Adapters are data, not code (decision D-07, INV-11): every field below is interpreted structurally by the M34 runtime; the only extension point is the restricted condition expression ($defs/condition).",
-  "type": "object",
-  "additionalProperties": false,
-  "required": [
-    "format",
-    "formatVersion",
-    "id",
-    "name",
-    "urls",
-    "capabilities",
-    "signals",
-    "artifacts",
-    "health",
-    "i18n"
-  ],
-  "properties": {
-    "format": {
-      "const": "context-braid/adapter"
-    },
-    "formatVersion": {
-      "const": 1
-    },
-    "id": {
-      "type": "string",
-      "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-      "maxLength": 32,
-      "description": "Canonical platform id (zai, qwen, gemini, google, google-fr, deepseek, ...)."
-    },
-    "name": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 120
-    },
-    "urls": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 16,
-      "items": {
-        "$ref": "#/$defs/urlRule"
-      }
-    },
-    "capabilities": {
-      "type": "array",
-      "minItems": 1,
-      "uniqueItems": true,
-      "items": {
-        "enum": [
-          "dom-state",
-          "zip-download",
-          "network-signals",
-          "conversation-id",
-          "streaming"
-        ]
-      }
-    },
-    "signals": {
-      "type": "array",
-      "minItems": 1,
-      "maxItems": 64,
-      "items": {
-        "$ref": "#/$defs/signal"
-      }
-    },
-    "conversation": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "id": {
-          "oneOf": [
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "from",
-                "pattern"
-              ],
-              "properties": {
-                "from": {
-                  "const": "url-path"
-                },
-                "pattern": {
-                  "type": "string",
-                  "maxLength": 200
-                },
-                "group": {
-                  "type": "integer",
-                  "minimum": 1
-                }
-              }
-            },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "from",
-                "selector"
-              ],
-              "properties": {
-                "from": {
-                  "const": "dom"
-                },
-                "selector": {
-                  "$ref": "#/$defs/selector"
-                },
-                "attribute": {
-                  "type": "string",
-                  "maxLength": 64
-                }
-              }
-            }
-          ]
-        },
-        "title": {
-          "oneOf": [
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "from"
-              ],
-              "properties": {
-                "from": {
-                  "const": "title"
-                }
-              }
-            },
-            {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "from",
-                "selector"
-              ],
-              "properties": {
-                "from": {
-                  "const": "dom"
-                },
-                "selector": {
-                  "$ref": "#/$defs/selector"
-                },
-                "attribute": {
-                  "type": "string",
-                  "maxLength": 64
-                }
-              }
-            }
-          ]
-        },
-        "promptSelectors": {
-          "type": "array",
-          "maxItems": 16,
-          "items": {
-            "$ref": "#/$defs/selector"
-          }
-        }
-      }
-    },
-    "artifacts": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "allowedDownloadHosts"
-      ],
-      "properties": {
-        "downloadSelectors": {
-          "type": "array",
-          "maxItems": 32,
-          "items": {
-            "$ref": "#/$defs/selector"
-          }
-        },
-        "urlRules": {
-          "type": "array",
-          "maxItems": 16,
-          "items": {
-            "type": "object",
-            "additionalProperties": false,
-            "properties": {
-              "hostSuffix": {
-                "type": "string",
-                "maxLength": 255
-              },
-              "pathPattern": {
-                "type": "string",
-                "maxLength": 200
-              }
-            }
-          }
-        },
-        "allowedDownloadHosts": {
-          "type": "array",
-          "minItems": 1,
-          "maxItems": 16,
-          "items": {
-            "type": "string",
-            "maxLength": 255
-          }
-        },
-        "pathDenyPrefixes": {
-          "type": "array",
-          "maxItems": 32,
-          "items": {
-            "type": "string",
-            "pattern": "^/",
-            "maxLength": 200
-          }
-        }
-      }
-    },
-    "health": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "checks"
-      ],
-      "properties": {
-        "checks": {
-          "type": "array",
-          "maxItems": 32,
-          "items": {
-            "$ref": "#/$defs/healthCheck"
-          }
-        }
-      }
-    },
-    "permissions": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "hostPermissions": {
-          "type": "array",
-          "maxItems": 32,
-          "items": {
-            "$ref": "#/$defs/urlRule/properties/match"
-          }
-        },
-        "privateApi": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "used"
-          ],
-          "properties": {
-            "used": {
-              "type": "boolean"
-            },
-            "justification": {
-              "type": "string",
-              "maxLength": 1000
-            }
-          }
-        }
-      }
-    },
-    "hooks": {
-      "type": "array",
-      "maxItems": 8,
-      "items": {
-        "$ref": "#/$defs/hook"
-      }
-    },
-    "i18n": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "displayName"
-      ],
-      "properties": {
-        "displayName": {
-          "type": "string",
-          "minLength": 1,
-          "maxLength": 80
-        },
-        "displayNameNote": {
-          "type": "string",
-          "maxLength": 200
-        }
-      }
-    },
-    "turn": {
-      "type": "object",
-      "description": "Turn-tracking anchors (M40 T1): adapter-declared DOM anchors from which the turn tracker derives turn start/stop.",
-      "additionalProperties": false,
-      "properties": {
-        "streaming": {
-          "$ref": "#/$defs/turnAnchorSelectors"
-        },
-        "composerLocked": {
-          "$ref": "#/$defs/turnAnchorSelectors"
-        },
-        "assistantMessage": {
-          "$ref": "#/$defs/turnAnchorSelectors"
-        }
-      }
-    }
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "title": "ContextBraid adapter manifest v1",
+ "description": "Declarative agent-site adapter (docs/milestones/M33.md T1, docs/adr/0010-declarative-agent-site-adapters.md). Adapters are data, not code (decision D-07, INV-11): every field below is interpreted structurally by the M34 runtime; the only extension point is the restricted condition expression ($defs/condition).",
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "format",
+  "formatVersion",
+  "id",
+  "name",
+  "urls",
+  "capabilities",
+  "signals",
+  "artifacts",
+  "health",
+  "i18n"
+ ],
+ "properties": {
+  "format": {
+   "const": "context-braid/adapter"
   },
-  "$defs": {
-    "urlRule": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "match"
-      ],
-      "properties": {
-        "match": {
-          "type": "string",
-          "pattern": "^https://[^/]+/.*$",
-          "maxLength": 200,
-          "description": "https-only Chrome match pattern; host wildcard must be the leftmost label."
+  "formatVersion": {
+   "const": 1
+  },
+  "id": {
+   "type": "string",
+   "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+   "maxLength": 32,
+   "description": "Canonical platform id (zai, qwen, gemini, google, google-fr, deepseek, ...)."
+  },
+  "name": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 120
+  },
+  "urls": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 16,
+   "items": {
+    "$ref": "#/$defs/urlRule"
+   }
+  },
+  "capabilities": {
+   "type": "array",
+   "minItems": 1,
+   "uniqueItems": true,
+   "items": {
+    "enum": [
+     "dom-state",
+     "zip-download",
+     "network-signals",
+     "conversation-id",
+     "streaming",
+     "long-running-task"
+    ]
+   }
+  },
+  "signals": {
+   "type": "array",
+   "minItems": 1,
+   "maxItems": 64,
+   "items": {
+    "$ref": "#/$defs/signal"
+   }
+  },
+  "conversation": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "id": {
+     "oneOf": [
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "from",
+        "pattern"
+       ],
+       "properties": {
+        "from": {
+         "const": "url-path"
         },
-        "pathRules": {
-          "type": "array",
-          "maxItems": 8,
-          "items": {
-            "type": "string",
-            "maxLength": 200
-          }
+        "pattern": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "group": {
+         "type": "integer",
+         "minimum": 1
         }
-      }
-    },
-    "selector": {
-      "type": "string",
-      "minLength": 1,
-      "maxLength": 300,
-      "description": "CSS selector; the linter rejects universal and bare-element selectors (M33 A2)."
-    },
-    "signal": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "id",
-        "priority",
-        "when"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-          "maxLength": 64
-        },
-        "priority": {
-          "type": "integer",
-          "minimum": 0,
-          "maximum": 1000
-        },
-        "status": {
-          "enum": [
-            "idle",
-            "working",
-            "needs_attention",
-            "completed"
-          ]
-        },
-        "when": {
-          "$ref": "#/$defs/condition"
-        }
-      }
-    },
-    "healthCheck": {
-      "type": "object",
-      "additionalProperties": false,
-      "required": [
-        "id",
+       }
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "from",
         "selector"
-      ],
-      "properties": {
-        "id": {
-          "type": "string",
-          "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+       ],
+       "properties": {
+        "from": {
+         "const": "dom"
         },
         "selector": {
-          "$ref": "#/$defs/selector"
+         "$ref": "#/$defs/selector"
         },
-        "expect": {
-          "enum": [
-            "present",
-            "missing"
-          ]
-        },
-        "description": {
-          "type": "string",
-          "maxLength": 200
+        "attribute": {
+         "type": "string",
+         "maxLength": 64
         }
+       }
       }
+     ]
     },
-    "hook": {
+    "title": {
+     "oneOf": [
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "from"
+       ],
+       "properties": {
+        "from": {
+         "const": "title"
+        }
+       }
+      },
+      {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "from",
+        "selector"
+       ],
+       "properties": {
+        "from": {
+         "const": "dom"
+        },
+        "selector": {
+         "$ref": "#/$defs/selector"
+        },
+        "attribute": {
+         "type": "string",
+         "maxLength": 64
+        }
+       }
+      }
+     ]
+    },
+    "promptSelectors": {
+     "type": "array",
+     "maxItems": 16,
+     "items": {
+      "$ref": "#/$defs/selector"
+     }
+    }
+   }
+  },
+  "artifacts": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "allowedDownloadHosts"
+   ],
+   "properties": {
+    "downloadSelectors": {
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "$ref": "#/$defs/selector"
+     }
+    },
+    "urlRules": {
+     "type": "array",
+     "maxItems": 16,
+     "items": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+       "hostSuffix": {
+        "type": "string",
+        "maxLength": 255
+       },
+       "pathPattern": {
+        "type": "string",
+        "maxLength": 200
+       }
+      }
+     }
+    },
+    "allowedDownloadHosts": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 16,
+     "items": {
+      "type": "string",
+      "maxLength": 255
+     }
+    },
+    "pathDenyPrefixes": {
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "type": "string",
+      "pattern": "^/",
+      "maxLength": 200
+     }
+    }
+   }
+  },
+  "health": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "checks"
+   ],
+   "properties": {
+    "checks": {
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "$ref": "#/$defs/healthCheck"
+     }
+    }
+   }
+  },
+  "permissions": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "hostPermissions": {
+     "type": "array",
+     "maxItems": 32,
+     "items": {
+      "$ref": "#/$defs/urlRule/properties/match"
+     }
+    },
+    "privateApi": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "used"
+     ],
+     "properties": {
+      "used": {
+       "type": "boolean"
+      },
+      "justification": {
+       "type": "string",
+       "maxLength": 1000
+      }
+     }
+    }
+   }
+  },
+  "hooks": {
+   "type": "array",
+   "maxItems": 8,
+   "items": {
+    "$ref": "#/$defs/hook"
+   }
+  },
+  "i18n": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "displayName"
+   ],
+   "properties": {
+    "displayName": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 80
+    },
+    "displayNameNote": {
+     "type": "string",
+     "maxLength": 200
+    }
+   }
+  },
+  "turn": {
+   "type": "object",
+   "description": "Turn-tracking anchors (M40 T1): adapter-declared DOM anchors from which the turn tracker derives turn start/stop.",
+   "additionalProperties": false,
+   "properties": {
+    "streaming": {
+     "$ref": "#/$defs/turnAnchorSelectors"
+    },
+    "composerLocked": {
+     "$ref": "#/$defs/turnAnchorSelectors"
+    },
+    "assistantMessage": {
+     "$ref": "#/$defs/turnAnchorSelectors"
+    }
+   }
+  },
+  "task": {
+   "type": "object",
+   "description": "Long-running task surface (M43 T1): declarative phase signals, task/repo/branch extraction, the PR deep link and title markers for the polling fallback.",
+   "additionalProperties": false,
+   "properties": {
+    "phases": {
+     "type": "array",
+     "minItems": 1,
+     "maxItems": 16,
+     "items": {
       "type": "object",
       "additionalProperties": false,
       "required": [
-        "module",
-        "sha256",
-        "reason"
+       "id",
+       "phase",
+       "priority",
+       "when"
       ],
-      "description": "Signed TypeScript hook escape hatch (M33 T2); the M34 runtime verifies sha256 before loading. Data-only adapters never declare hooks.",
       "properties": {
-        "module": {
-          "type": "string",
-          "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
-        },
-        "sha256": {
-          "type": "string",
-          "pattern": "^[0-9a-f]{64}$"
-        },
-        "reason": {
+       "id": {
+        "type": "string",
+        "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+        "maxLength": 64
+       },
+       "phase": {
+        "enum": [
+         "queued",
+         "running",
+         "waiting_review",
+         "pr_opened",
+         "failed"
+        ]
+       },
+       "priority": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000
+       },
+       "when": {
+        "$ref": "#/$defs/condition"
+       }
+      }
+     }
+    },
+    "taskId": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "from",
+      "pattern"
+     ],
+     "properties": {
+      "from": {
+       "enum": [
+        "url-path"
+       ]
+      },
+      "pattern": {
+       "type": "string",
+       "maxLength": 200
+      },
+      "group": {
+       "type": "integer",
+       "minimum": 1
+      }
+     }
+    },
+    "repo": {
+     "$ref": "#/$defs/taskExtraction"
+    },
+    "branch": {
+     "$ref": "#/$defs/taskExtraction"
+    },
+    "prLink": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "selector"
+     ],
+     "properties": {
+      "selector": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 300
+      },
+      "attribute": {
+       "type": "string"
+      }
+     }
+    },
+    "progress": {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "selector"
+     ],
+     "properties": {
+      "selector": {
+       "type": "string",
+       "minLength": 1,
+       "maxLength": 300
+      }
+     }
+    },
+    "poll": {
+     "type": "object",
+     "additionalProperties": false,
+     "properties": {
+      "titleMarkers": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 32,
+       "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+         "contains",
+         "phase"
+        ],
+        "properties": {
+         "contains": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 500
+          "maxLength": 120
+         },
+         "phase": {
+          "enum": [
+           "queued",
+           "running",
+           "waiting_review",
+           "pr_opened",
+           "failed"
+          ]
+         }
         }
+       }
       }
-    },
-    "condition": {
-      "$anchor": "condition",
-      "oneOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "all"
-          ],
-          "properties": {
-            "all": {
-              "type": "array",
-              "minItems": 1,
-              "maxItems": 32,
-              "items": {
-                "$ref": "#/$defs/condition"
-              }
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "any"
-          ],
-          "properties": {
-            "any": {
-              "type": "array",
-              "minItems": 1,
-              "maxItems": 32,
-              "items": {
-                "$ref": "#/$defs/condition"
-              }
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "not"
-          ],
-          "properties": {
-            "not": {
-              "$ref": "#/$defs/condition"
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "dom"
-          ],
-          "properties": {
-            "dom": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "selector"
-              ],
-              "properties": {
-                "selector": {
-                  "$ref": "#/$defs/selector"
-                },
-                "state": {
-                  "enum": [
-                    "exists",
-                    "visible",
-                    "missing"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "url"
-          ],
-          "properties": {
-            "url": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "matches"
-              ],
-              "properties": {
-                "part": {
-                  "enum": [
-                    "href",
-                    "host",
-                    "path"
-                  ]
-                },
-                "matches": {
-                  "type": "string",
-                  "maxLength": 200
-                }
-              }
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "title"
-          ],
-          "properties": {
-            "title": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "contains"
-              ],
-              "properties": {
-                "contains": {
-                  "type": "string",
-                  "maxLength": 200
-                }
-              }
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "network"
-          ],
-          "properties": {
-            "network": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "urlContains"
-              ],
-              "properties": {
-                "urlContains": {
-                  "type": "string",
-                  "maxLength": 200
-                },
-                "method": {
-                  "enum": [
-                    "GET",
-                    "POST"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "visibility"
-          ],
-          "properties": {
-            "visibility": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "state"
-              ],
-              "properties": {
-                "state": {
-                  "enum": [
-                    "hidden",
-                    "background",
-                    "visible"
-                  ]
-                }
-              }
-            }
-          }
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "text"
-          ],
-          "properties": {
-            "text": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "selector",
-                "contains"
-              ],
-              "properties": {
-                "selector": {
-                  "$ref": "#/$defs/selector"
-                },
-                "contains": {
-                  "type": "string",
-                  "maxLength": 200
-                }
-              }
-            }
-          }
-        }
-      ]
-    },
-    "turnAnchorSelectors": {
-      "type": "array",
-      "items": {
-        "type": "string",
-        "minLength": 1,
-        "maxLength": 256
-      },
-      "minItems": 1,
-      "maxItems": 8
+     }
     }
+   }
   }
+ },
+ "$defs": {
+  "urlRule": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "match"
+   ],
+   "properties": {
+    "match": {
+     "type": "string",
+     "pattern": "^https://[^/]+/.*$",
+     "maxLength": 200,
+     "description": "https-only Chrome match pattern; host wildcard must be the leftmost label."
+    },
+    "pathRules": {
+     "type": "array",
+     "maxItems": 8,
+     "items": {
+      "type": "string",
+      "maxLength": 200
+     }
+    }
+   }
+  },
+  "selector": {
+   "type": "string",
+   "minLength": 1,
+   "maxLength": 300,
+   "description": "CSS selector; the linter rejects universal and bare-element selectors (M33 A2)."
+  },
+  "signal": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "priority",
+    "when"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+     "maxLength": 64
+    },
+    "priority": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 1000
+    },
+    "status": {
+     "enum": [
+      "idle",
+      "working",
+      "needs_attention",
+      "completed"
+     ]
+    },
+    "when": {
+     "$ref": "#/$defs/condition"
+    }
+   }
+  },
+  "healthCheck": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "id",
+    "selector"
+   ],
+   "properties": {
+    "id": {
+     "type": "string",
+     "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$"
+    },
+    "selector": {
+     "$ref": "#/$defs/selector"
+    },
+    "expect": {
+     "enum": [
+      "present",
+      "missing"
+     ]
+    },
+    "description": {
+     "type": "string",
+     "maxLength": 200
+    }
+   }
+  },
+  "hook": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "module",
+    "sha256",
+    "reason"
+   ],
+   "description": "Signed TypeScript hook escape hatch (M33 T2); the M34 runtime verifies sha256 before loading. Data-only adapters never declare hooks.",
+   "properties": {
+    "module": {
+     "type": "string",
+     "pattern": "^[a-z0-9][a-z0-9._-]{0,63}$"
+    },
+    "sha256": {
+     "type": "string",
+     "pattern": "^[0-9a-f]{64}$"
+    },
+    "reason": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 500
+    }
+   }
+  },
+  "condition": {
+   "$anchor": "condition",
+   "oneOf": [
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "all"
+     ],
+     "properties": {
+      "all": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 32,
+       "items": {
+        "$ref": "#/$defs/condition"
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "any"
+     ],
+     "properties": {
+      "any": {
+       "type": "array",
+       "minItems": 1,
+       "maxItems": 32,
+       "items": {
+        "$ref": "#/$defs/condition"
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "not"
+     ],
+     "properties": {
+      "not": {
+       "$ref": "#/$defs/condition"
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "dom"
+     ],
+     "properties": {
+      "dom": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "selector"
+       ],
+       "properties": {
+        "selector": {
+         "$ref": "#/$defs/selector"
+        },
+        "state": {
+         "enum": [
+          "exists",
+          "visible",
+          "missing"
+         ]
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "url"
+     ],
+     "properties": {
+      "url": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "matches"
+       ],
+       "properties": {
+        "part": {
+         "enum": [
+          "href",
+          "host",
+          "path"
+         ]
+        },
+        "matches": {
+         "type": "string",
+         "maxLength": 200
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "title"
+     ],
+     "properties": {
+      "title": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "contains"
+       ],
+       "properties": {
+        "contains": {
+         "type": "string",
+         "maxLength": 200
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "network"
+     ],
+     "properties": {
+      "network": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "urlContains"
+       ],
+       "properties": {
+        "urlContains": {
+         "type": "string",
+         "maxLength": 200
+        },
+        "method": {
+         "enum": [
+          "GET",
+          "POST"
+         ]
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "visibility"
+     ],
+     "properties": {
+      "visibility": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "state"
+       ],
+       "properties": {
+        "state": {
+         "enum": [
+          "hidden",
+          "background",
+          "visible"
+         ]
+        }
+       }
+      }
+     }
+    },
+    {
+     "type": "object",
+     "additionalProperties": false,
+     "required": [
+      "text"
+     ],
+     "properties": {
+      "text": {
+       "type": "object",
+       "additionalProperties": false,
+       "required": [
+        "selector",
+        "contains"
+       ],
+       "properties": {
+        "selector": {
+         "$ref": "#/$defs/selector"
+        },
+        "contains": {
+         "type": "string",
+         "maxLength": 200
+        }
+       }
+      }
+     }
+    }
+   ]
+  },
+  "turnAnchorSelectors": {
+   "type": "array",
+   "items": {
+    "type": "string",
+    "minLength": 1,
+    "maxLength": 256
+   },
+   "minItems": 1,
+   "maxItems": 8
+  },
+  "taskExtraction": {
+   "type": "object",
+   "description": "M43 T2: one task string extraction (url-path/title regex or DOM attribute).",
+   "additionalProperties": false,
+   "properties": {
+    "from": {
+     "enum": [
+      "url-path",
+      "dom",
+      "title"
+     ]
+    },
+    "pattern": {
+     "type": "string",
+     "maxLength": 200
+    },
+    "group": {
+     "type": "integer",
+     "minimum": 1
+    },
+    "selector": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 300
+    },
+    "attribute": {
+     "type": "string"
+    }
+   }
+  }
+ }
 }
