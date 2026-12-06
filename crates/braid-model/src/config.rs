@@ -16,7 +16,34 @@ pub struct ReposConfig {
     /// Defaults so a v2 document (`repos.roots[]`, M14) re-parses as v1.
     #[serde(default = "default_root_dir")]
     pub root_dir: String,
+    /// Additional discovery roots (M66 T1, `docs/milestones/M66.md`):
+    /// `repos.roots[]`; empty keeps the v1 single-`root_dir` behaviour.
+    #[serde(default)]
+    pub roots: Vec<String>,
+    /// Explicitly pinned repositories (M66 T1): listed even outside any
+    /// root, deduplicated against discovery.
+    #[serde(default)]
+    pub pinned: Vec<String>,
+    /// Per-root depth and ignore-glob options (M66 T1), matched by the
+    /// root's configured path string.
+    #[serde(default)]
+    pub root_options: Vec<RootOption>,
     #[serde(default = "default_ignore")]
+    pub ignore: Vec<String>,
+}
+
+/// Per-root discovery options (M66 T1): a walk depth (levels below the
+/// root; `None` unbounded) and `.gitignore`-style ignore globs.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RootOption {
+    /// The configured root path this option applies to.
+    #[serde(default)]
+    pub path: String,
+    /// Maximum walk depth below the root; absent = unbounded.
+    #[serde(default)]
+    pub depth: Option<u32>,
+    /// `.gitignore`-style ignore glob patterns for this root.
+    #[serde(default)]
     pub ignore: Vec<String>,
 }
 
@@ -279,6 +306,9 @@ impl Default for BraidConfig {
         Self {
             repos: ReposConfig {
                 root_dir: "~/Documents/Repos".into(),
+                roots: Vec::new(),
+                pinned: Vec::new(),
+                root_options: Vec::new(),
                 ignore: default_ignore(),
             },
             daemon: DaemonConfig {
@@ -404,6 +434,58 @@ impl BraidConfig {
         }
         PathBuf::from(&self.repos.root_dir)
     }
+
+    /// The expanded discovery roots (M66 T1): `repos.roots[]` when set,
+    /// falling back to the single v1 `root_dir`; each root's `RootOption`
+    /// (matched by configured path string) contributes its depth and ignore
+    /// globs.
+    #[must_use]
+    pub fn resolved_roots(&self) -> Vec<RepoRootSpec> {
+        let raw: Vec<String> = if self.repos.roots.is_empty() {
+            vec![self.repos.root_dir.clone()]
+        } else {
+            self.repos.roots.clone()
+        };
+        raw.into_iter()
+            .map(|root| {
+                let option = self.repos.root_options.iter().find(|opt| opt.path == root);
+                RepoRootSpec {
+                    path: expand_tilde(&root),
+                    depth: option.and_then(|opt| opt.depth),
+                    ignore: option.map_or_else(Vec::new, |opt| opt.ignore.clone()),
+                }
+            })
+            .collect()
+    }
+
+    /// The expanded pinned repository paths (M66 T1).
+    #[must_use]
+    pub fn resolved_pinned(&self) -> Vec<PathBuf> {
+        self.repos.pinned.iter().map(|p| expand_tilde(p)).collect()
+    }
+}
+
+/// One expanded repository root for the discovery engine (M66 T1). The
+/// daemon maps this onto the `braid-git` discovery engine's `RepoRoot`
+/// (`braid-model` never depends on `braid-git`, M1 A4 direction).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepoRootSpec {
+    /// Expanded root path (`~` resolved).
+    pub path: PathBuf,
+    /// Walk depth below the root; `None` = unbounded.
+    pub depth: Option<u32>,
+    /// `.gitignore`-style ignore globs for this root.
+    pub ignore: Vec<String>,
+}
+
+/// Expands a leading `~/` against the user's home directory.
+fn expand_tilde(path: &str) -> PathBuf {
+    if let Some(rest) = path.strip_prefix("~/")
+        && let Some(home) = dirs::home_dir()
+    {
+        return home.join(rest);
+    }
+    PathBuf::from(path)
 }
 
 /// Parses a raw v1-shaped configuration document (M14 migration seam).
