@@ -46,3 +46,9 @@ budget = 1.0
 tolerance = 0.10
 enforce = false
 baseline = "ROADMAP §6 target (≤ 1 % of one core while streaming); measured by the M128 extension perf harness"
+
+[budgets.repo_scan_5000_dirs_warm_ms]
+budget = 300.0
+tolerance = 0.10
+enforce = false
+baseline = "M66 A3/T4 target (5,000-directory tree < 300 ms warm); measured by repo_discovery_criterion"
