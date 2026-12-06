@@ -43,6 +43,17 @@ export interface TabSignalArtifactTarget {
   element?: HTMLElement;
 }
 
+/** M40 T1: the adapter's turn-anchor snapshot; present when the adapter
+ * declares `turn` (`docs/milestones/M40.md`). */
+export interface TabSignalTurnAnchors {
+  /** Any declared streaming anchor (stop button, thinking marker) is live. */
+  streaming: boolean;
+  /** Any declared composer-locked anchor is present. */
+  composerLocked: boolean;
+  /** Count of declared assistant message containers. */
+  assistantCount: number;
+}
+
 /** Per-tick cost profile (M34 T4, `?cb_profile=1`). */
 export interface TabSignalProfile {
   event: 'tick';
@@ -91,4 +102,6 @@ export interface TabSignal {
   profile?: TabSignalProfile;
   /** Present when an adapter is active and its canaries were evaluated. */
   adapterHealth?: TabSignalAdapterHealth;
+  /** Present when the active adapter declares turn anchors (M40 T1). */
+  turnAnchors?: TabSignalTurnAnchors;
 }
