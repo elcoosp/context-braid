@@ -474,6 +474,18 @@
               "format": "int64",
               "type": "integer"
             },
+            "task": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TaskHints"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "M43 T1: the long-running task hints, `None` for chat tabs and v0.2\nclients that never computed one."
+            },
             "title": {
               "type": "string"
             },
@@ -512,6 +524,67 @@
             "updated_at_ms"
           ],
           "type": "object"
+        },
+        "TaskHints": {
+          "description": "M43 T1/T2 — the task hints the wave-3 adapters extract from a coding\nagent's page: the lifecycle phase claim, the `owner/repo` reference the\nmatcher consumes (A2), the branch hint, the PR deep link (A1) and the\nprogress line. `None` on the payload for chat tabs and v0.2 clients.",
+          "properties": {
+            "branch": {
+              "default": null,
+              "description": "The extracted branch hint, when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "phase": {
+              "$ref": "#/$defs/TaskPhase",
+              "description": "The claimed lifecycle phase (the daemon revalidates through\n`braid_model::task_machine`, mirroring the extension twin)."
+            },
+            "pr_url": {
+              "default": null,
+              "description": "The extracted PR deep link (M43 A1), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "progress": {
+              "default": null,
+              "description": "The extracted progress line (M43 T2), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "repo_ref": {
+              "default": null,
+              "description": "The extracted `owner/repo` reference (M43 A2), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "task_id": {
+              "description": "The task/session id the page carries.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "task_id",
+            "phase"
+          ],
+          "type": "object"
+        },
+        "TaskPhase": {
+          "description": "M43 T1 — the long-running task lifecycle phase of a browser coding agent\n(`docs/milestones/M43.md`). The wire grammar stays v1-stable by design:\nthis rides *alongside* `status` on the tab payload, never instead of it.",
+          "enum": [
+            "queued",
+            "running",
+            "waiting_review",
+            "pr_opened",
+            "failed"
+          ],
+          "type": "string"
         },
         "WindowBounds": {
           "properties": {
@@ -774,6 +847,18 @@
               "format": "int64",
               "type": "integer"
             },
+            "task": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TaskHints"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "M43 T1: the long-running task hints, `None` for chat tabs and v0.2\nclients that never computed one."
+            },
             "title": {
               "type": "string"
             },
@@ -812,6 +897,67 @@
             "updated_at_ms"
           ],
           "type": "object"
+        },
+        "TaskHints": {
+          "description": "M43 T1/T2 — the task hints the wave-3 adapters extract from a coding\nagent's page: the lifecycle phase claim, the `owner/repo` reference the\nmatcher consumes (A2), the branch hint, the PR deep link (A1) and the\nprogress line. `None` on the payload for chat tabs and v0.2 clients.",
+          "properties": {
+            "branch": {
+              "default": null,
+              "description": "The extracted branch hint, when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "phase": {
+              "$ref": "#/$defs/TaskPhase",
+              "description": "The claimed lifecycle phase (the daemon revalidates through\n`braid_model::task_machine`, mirroring the extension twin)."
+            },
+            "pr_url": {
+              "default": null,
+              "description": "The extracted PR deep link (M43 A1), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "progress": {
+              "default": null,
+              "description": "The extracted progress line (M43 T2), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "repo_ref": {
+              "default": null,
+              "description": "The extracted `owner/repo` reference (M43 A2), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "task_id": {
+              "description": "The task/session id the page carries.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "task_id",
+            "phase"
+          ],
+          "type": "object"
+        },
+        "TaskPhase": {
+          "description": "M43 T1 — the long-running task lifecycle phase of a browser coding agent\n(`docs/milestones/M43.md`). The wire grammar stays v1-stable by design:\nthis rides *alongside* `status` on the tab payload, never instead of it.",
+          "enum": [
+            "queued",
+            "running",
+            "waiting_review",
+            "pr_opened",
+            "failed"
+          ],
+          "type": "string"
         },
         "WindowBounds": {
           "properties": {
@@ -1082,6 +1228,18 @@
               "format": "int64",
               "type": "integer"
             },
+            "task": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TaskHints"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "M43 T1: the long-running task hints, `None` for chat tabs and v0.2\nclients that never computed one."
+            },
             "title": {
               "type": "string"
             },
@@ -1120,6 +1278,67 @@
             "updated_at_ms"
           ],
           "type": "object"
+        },
+        "TaskHints": {
+          "description": "M43 T1/T2 — the task hints the wave-3 adapters extract from a coding\nagent's page: the lifecycle phase claim, the `owner/repo` reference the\nmatcher consumes (A2), the branch hint, the PR deep link (A1) and the\nprogress line. `None` on the payload for chat tabs and v0.2 clients.",
+          "properties": {
+            "branch": {
+              "default": null,
+              "description": "The extracted branch hint, when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "phase": {
+              "$ref": "#/$defs/TaskPhase",
+              "description": "The claimed lifecycle phase (the daemon revalidates through\n`braid_model::task_machine`, mirroring the extension twin)."
+            },
+            "pr_url": {
+              "default": null,
+              "description": "The extracted PR deep link (M43 A1), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "progress": {
+              "default": null,
+              "description": "The extracted progress line (M43 T2), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "repo_ref": {
+              "default": null,
+              "description": "The extracted `owner/repo` reference (M43 A2), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "task_id": {
+              "description": "The task/session id the page carries.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "task_id",
+            "phase"
+          ],
+          "type": "object"
+        },
+        "TaskPhase": {
+          "description": "M43 T1 — the long-running task lifecycle phase of a browser coding agent\n(`docs/milestones/M43.md`). The wire grammar stays v1-stable by design:\nthis rides *alongside* `status` on the tab payload, never instead of it.",
+          "enum": [
+            "queued",
+            "running",
+            "waiting_review",
+            "pr_opened",
+            "failed"
+          ],
+          "type": "string"
         },
         "WindowBounds": {
           "properties": {
@@ -1431,6 +1650,18 @@
               "format": "int64",
               "type": "integer"
             },
+            "task": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TaskHints"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "M43 T1: the long-running task hints, `None` for chat tabs and v0.2\nclients that never computed one."
+            },
             "title": {
               "type": "string"
             },
@@ -1469,6 +1700,67 @@
             "updated_at_ms"
           ],
           "type": "object"
+        },
+        "TaskHints": {
+          "description": "M43 T1/T2 — the task hints the wave-3 adapters extract from a coding\nagent's page: the lifecycle phase claim, the `owner/repo` reference the\nmatcher consumes (A2), the branch hint, the PR deep link (A1) and the\nprogress line. `None` on the payload for chat tabs and v0.2 clients.",
+          "properties": {
+            "branch": {
+              "default": null,
+              "description": "The extracted branch hint, when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "phase": {
+              "$ref": "#/$defs/TaskPhase",
+              "description": "The claimed lifecycle phase (the daemon revalidates through\n`braid_model::task_machine`, mirroring the extension twin)."
+            },
+            "pr_url": {
+              "default": null,
+              "description": "The extracted PR deep link (M43 A1), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "progress": {
+              "default": null,
+              "description": "The extracted progress line (M43 T2), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "repo_ref": {
+              "default": null,
+              "description": "The extracted `owner/repo` reference (M43 A2), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "task_id": {
+              "description": "The task/session id the page carries.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "task_id",
+            "phase"
+          ],
+          "type": "object"
+        },
+        "TaskPhase": {
+          "description": "M43 T1 — the long-running task lifecycle phase of a browser coding agent\n(`docs/milestones/M43.md`). The wire grammar stays v1-stable by design:\nthis rides *alongside* `status` on the tab payload, never instead of it.",
+          "enum": [
+            "queued",
+            "running",
+            "waiting_review",
+            "pr_opened",
+            "failed"
+          ],
+          "type": "string"
         },
         "WindowBounds": {
           "properties": {
@@ -2276,6 +2568,18 @@
               "format": "int64",
               "type": "integer"
             },
+            "task": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/TaskHints"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "description": "M43 T1: the long-running task hints, `None` for chat tabs and v0.2\nclients that never computed one."
+            },
             "title": {
               "type": "string"
             },
@@ -2314,6 +2618,67 @@
             "updated_at_ms"
           ],
           "type": "object"
+        },
+        "TaskHints": {
+          "description": "M43 T1/T2 — the task hints the wave-3 adapters extract from a coding\nagent's page: the lifecycle phase claim, the `owner/repo` reference the\nmatcher consumes (A2), the branch hint, the PR deep link (A1) and the\nprogress line. `None` on the payload for chat tabs and v0.2 clients.",
+          "properties": {
+            "branch": {
+              "default": null,
+              "description": "The extracted branch hint, when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "phase": {
+              "$ref": "#/$defs/TaskPhase",
+              "description": "The claimed lifecycle phase (the daemon revalidates through\n`braid_model::task_machine`, mirroring the extension twin)."
+            },
+            "pr_url": {
+              "default": null,
+              "description": "The extracted PR deep link (M43 A1), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "progress": {
+              "default": null,
+              "description": "The extracted progress line (M43 T2), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "repo_ref": {
+              "default": null,
+              "description": "The extracted `owner/repo` reference (M43 A2), when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "task_id": {
+              "description": "The task/session id the page carries.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "task_id",
+            "phase"
+          ],
+          "type": "object"
+        },
+        "TaskPhase": {
+          "description": "M43 T1 — the long-running task lifecycle phase of a browser coding agent\n(`docs/milestones/M43.md`). The wire grammar stays v1-stable by design:\nthis rides *alongside* `status` on the tab payload, never instead of it.",
+          "enum": [
+            "queued",
+            "running",
+            "waiting_review",
+            "pr_opened",
+            "failed"
+          ],
+          "type": "string"
         },
         "WindowBounds": {
           "properties": {
