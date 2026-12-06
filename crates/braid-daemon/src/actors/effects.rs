@@ -31,9 +31,11 @@ pub enum Effect {
     /// Broadcast a legacy JSON payload to push subscribers.
     PushJson(String),
     /// Atomically persist the daemon configuration, then answer the caller
-    /// with the changed keys (empty for plain persists).
+    /// with the changed keys (empty for plain persists). The config is
+    /// boxed: M66's multi-root catalogue fields pushed the payload past the
+    /// `large_enum_variants` threshold.
     PersistConfig {
-        config: BraidConfig,
+        config: Box<BraidConfig>,
         path: Option<PathBuf>,
         keys: Vec<String>,
         reply: oneshot::Sender<Result<Vec<String>, String>>,
@@ -118,6 +120,7 @@ pub(crate) async fn effects_executor(
                 keys,
                 reply,
             } => {
+                let config = *config;
                 // M14 T2/T3: the daemon owns the canonical file and writes
                 // the v2 format — comment-preserving per-key edits when the
                 // changed keys are known, a whole v2 document otherwise.
