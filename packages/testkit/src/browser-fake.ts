@@ -47,9 +47,13 @@ export class FakeEvent {
   }
 }
 
-/** One `storage.<area>`: async polyfill API over a plain record. */
+/** One `storage.<area>`: async polyfill API over a plain record. The area
+ * fires its `onChanged` event on every mutation, like the real
+ * `storage.<area>.onChanged` (the background worker's M42 settings cache
+ * listens on it), so tests drive setting flips through the normal `set`. */
 export class FakeStorageArea {
   private data = new Map<string, unknown>();
+  readonly onChanged = new FakeEvent();
 
   constructor(private readonly onChange: () => void = () => undefined) {}
 
@@ -66,18 +70,30 @@ export class FakeStorageArea {
   }
 
   async set(items: Record<string, unknown>): Promise<void> {
-    for (const [key, value] of Object.entries(items)) this.data.set(key, value);
+    const changes: Record<string, { oldValue: unknown; newValue: unknown }> = {};
+    for (const [key, value] of Object.entries(items)) {
+      changes[key] = { oldValue: this.data.get(key) ?? null, newValue: value };
+      this.data.set(key, value);
+    }
     this.onChange();
+    await this.onChanged.fire(changes, 'local');
   }
 
   async remove(keys: string | Array<string>): Promise<void> {
-    for (const key of Array.isArray(keys) ? keys : [keys]) this.data.delete(key);
+    const wanted = Array.isArray(keys) ? keys : [keys];
+    const changes: Record<string, { oldValue: unknown; newValue: unknown }> = {};
+    for (const key of wanted) {
+      changes[key] = { oldValue: this.data.get(key) ?? null, newValue: null };
+      this.data.delete(key);
+    }
     this.onChange();
+    await this.onChanged.fire(changes, 'local');
   }
 
   async clear(): Promise<void> {
     this.data.clear();
     this.onChange();
+    await this.onChanged.fire({}, 'local');
   }
 
   /** Test seam: mutate the area synchronously before a worker runs. */
