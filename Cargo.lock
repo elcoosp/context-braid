@@ -226,6 +226,7 @@ dependencies = [
  "clap_complete",
  "criterion",
  "dirs",
+ "gix",
  "image",
  "rust-i18n",
  "serde",
@@ -258,6 +259,7 @@ dependencies = [
  "braid-store",
  "criterion",
  "dirs",
+ "gix",
  "insta",
  "proptest",
  "rust-i18n",
@@ -279,6 +281,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "braid-model",
+ "bstr",
  "criterion",
  "dirs",
  "gix",
@@ -1511,13 +1514,16 @@ version = "0.53.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "95fc3aab116a365eda6ceca976933f6883bed16ea6c578c367b7699dbb8a63b3"
 dependencies = [
+ "bitflags 2.13.2",
  "bstr",
  "gix-commitgraph",
  "gix-date",
  "gix-error",
  "gix-hash",
+ "gix-hashtable",
  "gix-object",
  "gix-revwalk",
+ "gix-trace",
  "nonempty",
 ]
 
