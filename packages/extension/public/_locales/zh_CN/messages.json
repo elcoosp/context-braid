@@ -4,5 +4,17 @@
   },
   "extDesc": {
     "message": "在 Raycast 中将 AI 浏览器标签页和编程会话与本地 Git 仓库自动关联。"
+  },
+  "googleAiModeTitle": {
+    "message": "在我所在国家/地区启用 Google AI Mode"
+  },
+  "googleAiModeDescription": {
+    "message": "跟踪贵国 Google 域名上的 Google AI Mode 会话。安装时不会请求任何权限，普通 Google 搜索也不会被跟踪。"
+  },
+  "googleAiModeStatusOn": {
+    "message": "已在贵国 Google 域名上启用 Google AI Mode。"
+  },
+  "googleAiModeStatusOff": {
+    "message": "已在贵国 Google 域名上停用 Google AI Mode。"
   }
 }
