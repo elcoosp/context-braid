@@ -4,5 +4,17 @@
   },
   "extDesc": {
     "message": "Vincula tus pestañas de IA y sesiones de código con tus repositorios Git locales en Raycast."
+  },
+  "googleAiModeTitle": {
+    "message": "Google AI Mode en mi país"
+  },
+  "googleAiModeDescription": {
+    "message": "Sigue las conversaciones de Google AI Mode en el dominio de Google de tu país. No se solicita nada durante la instalación y las búsquedas normales de Google no se rastrean."
+  },
+  "googleAiModeStatusOn": {
+    "message": "Google AI Mode está activado en el dominio de Google de tu país."
+  },
+  "googleAiModeStatusOff": {
+    "message": "Google AI Mode está desactivado en el dominio de Google de tu país."
   }
 }
