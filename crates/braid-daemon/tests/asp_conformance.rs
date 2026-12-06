@@ -58,7 +58,8 @@ async fn harness(tag: &str) -> anyhow::Result<Harness> {
     let platform = FakePlatform::new();
     let repo_root = temp_dir(tag)?;
     let repo_path = repo_root.join(REPO);
-    std::fs::create_dir_all(repo_path.join(".git"))?;
+    std::fs::create_dir_all(&repo_path)?;
+    gix::init(&repo_path)?;
     let mut cfg = BraidConfig::default();
     cfg.repos.root_dir = repo_root.to_string_lossy().into_owned();
     // The A1 script holds each state for one report; the working-window
