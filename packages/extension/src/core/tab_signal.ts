@@ -83,6 +83,32 @@ export interface TabSignalConversation {
   snippet: string;
 }
 
+/**
+ * The long-running task lifecycle of a browser coding agent (M43 T1,
+ * `docs/milestones/M43.md`): the phase grammar the task state machine
+ * consumes, with the repo/branch hints and PR deep link the adapters
+ * extract (T2).
+ */
+export type TaskPhase = 'queued' | 'running' | 'waiting_review' | 'pr_opened' | 'failed';
+
+/** The adapter-extracted task profile one tick carries (M43 T2). */
+export interface TabSignalTask {
+  /** The lifecycle phase this tick observed. */
+  phase: TaskPhase;
+  /** The adapter/phase signal id that raised the phase. */
+  signalId: string;
+  /** The task/session id from the URL, when the adapter extracts one. */
+  taskId: string | null;
+  /** The `owner/repo` reference (M43 A2). */
+  repoRef: string | null;
+  /** The branch hint. */
+  branch: string | null;
+  /** The PR deep link (M43 A1). */
+  prUrl: string | null;
+  /** The progress line text (M43 T2). */
+  progress: string | null;
+}
+
 /** The normalized signal one evaluation tick produces. */
 export interface TabSignal {
   status: AgentStatus;
@@ -104,4 +130,7 @@ export interface TabSignal {
   adapterHealth?: TabSignalAdapterHealth;
   /** Present when the active adapter declares turn anchors (M40 T1). */
   turnAnchors?: TabSignalTurnAnchors;
+  /** Present when the active adapter declares a task surface and one of its
+   * phase conditions held (M43 T1). */
+  task?: TabSignalTask;
 }
