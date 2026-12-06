@@ -111,7 +111,6 @@ fn url_path(url: &str) -> String {
 #[cfg(test)]
 mod platform_detection_tests {
     use super::detect_platform_label;
-    use crate::platform_registry::PLATFORMS;
 
     /// M0 test list: "`detect_platform_label` rejects `buzz.ai` and
     /// `z.ai.evil.com`, accepts `chat.z.ai` and `google.ca` AI-mode URLs
@@ -195,7 +194,11 @@ mod platform_detection_tests {
             .iter()
             .filter(|entry| entry.adapter.is_some())
             .collect();
-        assert_eq!(adapter_entries.len(), 6, "bundled adapter corpus");
+        assert_eq!(
+            adapter_entries.len(),
+            8,
+            "bundled adapter corpus (M41 wave 1: + claude, chatgpt)"
+        );
         for entry in adapter_entries {
             let host = entry.hosts.first().copied().unwrap_or("");
             // AI-mode platforms need their deep link to count as agent pages.
