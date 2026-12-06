@@ -1,0 +1,10 @@
+{
+  "type": "agent-turn-complete",
+  "thread-id": "th_9f2c1a44",
+  "turn-id": "turn_0187",
+  "cwd": "/Users/me/Repos/demo",
+  "input-messages": [
+    "Rename `foo` to `bar` and update the callsites."
+  ],
+  "last-assistant-message": "Renamed foo to bar across three callsites and ran the tests."
+}
