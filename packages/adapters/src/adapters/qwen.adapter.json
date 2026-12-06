@@ -4,15 +4,25 @@
   "id": "qwen",
   "name": "Qwen",
   "urls": [
-    { "match": "https://*.qwen.ai/*" }
+    {
+      "match": "https://*.qwen.ai/*"
+    }
   ],
-  "capabilities": ["dom-state", "zip-download", "network-signals"],
+  "capabilities": [
+    "dom-state",
+    "zip-download",
+    "network-signals"
+  ],
   "signals": [
     {
       "id": "captcha-challenge",
       "priority": 900,
       "status": "needs_attention",
-      "when": { "dom": { "selector": "[data-captcha]" } }
+      "when": {
+        "dom": {
+          "selector": "[data-captcha]"
+        }
+      }
     },
     {
       "id": "agent-thinking",
@@ -20,8 +30,16 @@
       "status": "working",
       "when": {
         "any": [
-          { "dom": { "selector": "[data-slot='agent-thinking']" } },
-          { "dom": { "selector": "button[aria-label*='Stop' i]" } }
+          {
+            "dom": {
+              "selector": "[data-slot='agent-thinking']"
+            }
+          },
+          {
+            "dom": {
+              "selector": "button[aria-label*='Stop' i]"
+            }
+          }
         ]
       }
     },
@@ -29,12 +47,21 @@
       "id": "generation-request",
       "priority": 600,
       "status": "working",
-      "when": { "network": { "urlContains": "/api/v2/chat/completions", "method": "POST" } }
+      "when": {
+        "network": {
+          "urlContains": "/api/v2/chat/completions",
+          "method": "POST"
+        }
+      }
     }
   ],
   "conversation": {
-    "title": { "from": "title" },
-    "promptSelectors": ["[data-message-author-role='user']"]
+    "title": {
+      "from": "title"
+    },
+    "promptSelectors": [
+      "[data-message-author-role='user']"
+    ]
   },
   "artifacts": {
     "downloadSelectors": [
@@ -42,9 +69,20 @@
       "a[href*='.zip']",
       "button[data-testid='download-zip']"
     ],
-    "urlRules": [{ "hostSuffix": "qwen.ai", "pathPattern": "^/api/.*\\.zip$" }],
-    "allowedDownloadHosts": ["qwen.ai"],
-    "pathDenyPrefixes": ["/home/", "/workspace/", "/c/"]
+    "urlRules": [
+      {
+        "hostSuffix": "qwen.ai",
+        "pathPattern": "^/api/.*\\.zip$"
+      }
+    ],
+    "allowedDownloadHosts": [
+      "qwen.ai"
+    ],
+    "pathDenyPrefixes": [
+      "/home/",
+      "/workspace/",
+      "/c/"
+    ]
   },
   "health": {
     "checks": [
@@ -57,10 +95,18 @@
     ]
   },
   "permissions": {
-    "hostPermissions": ["https://*.qwen.ai/*"]
+    "hostPermissions": [
+      "https://*.qwen.ai/*"
+    ]
   },
   "i18n": {
     "displayName": "Qwen",
     "displayNameNote": "brand name; not translated"
+  },
+  "turn": {
+    "streaming": [
+      "[data-slot='agent-thinking']",
+      "button[aria-label*='Stop' i]"
+    ]
   }
 }
