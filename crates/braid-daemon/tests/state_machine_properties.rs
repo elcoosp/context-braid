@@ -39,6 +39,7 @@ fn payload(status: Status, is_focused: bool, at: u64) -> TabContextPayload {
         window_bounds: None,
         updated_at_ms: at,
         adapter_health: None,
+        task: None,
     }
 }
 
