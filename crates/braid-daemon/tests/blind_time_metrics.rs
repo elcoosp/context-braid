@@ -57,6 +57,7 @@ fn payload(now: u64, health: Option<AdapterHealth>) -> TabContextPayload {
         window_bounds: None,
         updated_at_ms: now,
         adapter_health: health,
+        task: None,
     }
 }
 
