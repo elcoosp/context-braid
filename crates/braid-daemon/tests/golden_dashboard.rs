@@ -26,6 +26,7 @@ fn tab(url: &str, title: &str, at_ms: u64) -> TabContextPayload {
         window_bounds: None,
         updated_at_ms: at_ms,
         adapter_health: None,
+        task: None,
     }
 }
 
