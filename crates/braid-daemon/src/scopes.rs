@@ -33,6 +33,10 @@ pub enum Capability {
     /// Operator diagnostics: `metrics.get` (M17 T2 hidden debug endpoint —
     /// held by the local operator roles only, never by extensions/plugins).
     Debug,
+    /// Agent status reporting: `asp.report` (M54 T3 — held by the roles a
+    /// CLI agent or script speaks with; browser-facing cockpit roles only
+    /// read, they never fabricate agent states).
+    Report,
 }
 
 /// The capabilities each role holds (M9 T3):
@@ -61,6 +65,7 @@ pub fn role_capabilities(role: ClientRole) -> &'static [Capability] {
         Capability::Act,
         Capability::Configure,
         Capability::Debug,
+        Capability::Report,
     ];
     match role {
         ClientRole::Extension => &[Capability::Sense],
@@ -82,6 +87,9 @@ fn required_capability(method: &str) -> Option<Capability> {
         "tab.focus" | "repo.open" | "repo.mute" | "repo.set_root" => Some(Capability::Act),
         "config.set" => Some(Capability::Configure),
         "metrics.get" => Some(Capability::Debug),
+        // M54 T3: only the operator roles (cli/app) report agent states —
+        // `docs/asp.md` §5.
+        "asp.report" => Some(Capability::Report),
         _ => None,
     }
 }
@@ -186,6 +194,23 @@ mod tests {
             !role_capabilities(ClientRole::Raycast).contains(&Capability::Debug),
             "raycast stays off the debug endpoint"
         );
+        // M54 T3: reporting is an operator capability — cockpit roles never
+        // fabricate agent states.
+        assert!(
+            role_capabilities(ClientRole::Cli).contains(&Capability::Report)
+                && role_capabilities(ClientRole::App).contains(&Capability::Report),
+            "cli/app hold the reporter capability"
+        );
+        for role in [
+            ClientRole::Raycast,
+            ClientRole::Extension,
+            ClientRole::Plugin,
+        ] {
+            assert!(
+                !role_capabilities(role).contains(&Capability::Report),
+                "{role:?} never reports agent states"
+            );
+        }
         let plugin = role_capabilities(ClientRole::Plugin);
         assert!(
             plugin.contains(&Capability::Read) && plugin.contains(&Capability::Subscribe),
@@ -218,6 +243,8 @@ mod tests {
             "repo.set_root",
             "config.set",
             "metrics.get",
+            // M54 T2: the ASP method joins the catalogue.
+            "asp.report",
         ] {
             assert!(
                 required_capability(method).is_some(),
@@ -247,6 +274,8 @@ mod tests {
             "config.get",
             "dashboard.subscribe",
             "metrics.get",
+            // M54 T3: the extension never fabricates agent states.
+            "asp.report",
         ] {
             assert!(
                 !role_allows(Some(ClientRole::Extension), method),
