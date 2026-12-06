@@ -173,19 +173,64 @@ platforms:
       - 'https://openai.com/*'
     hostPermissionsOptional: true
 
+  # M42 wave 2 (`docs/milestones/M42.md`): `perplexity` and `mistral`
+  # graduate from Raycast-only identities to adapter-backed extension
+  # platforms, and `grok` / `microsoft-copilot` join the registry the same
+  # way. All four declare their host permissions OPTIONAL
+  # (hostPermissionsOptional) and request them only when the user enables
+  # the platform (INV-09; the M45 consent flow owns the request), so the
+  # install-time manifest never grows.
   - id: perplexity
     displayName: Perplexity
-    raycastOnly: true
+    adapter: perplexity
+    titleToken: perplexity
     raycastIcon: builtin:MagnifyingGlass
     hosts:
       - perplexity.ai
+    matchPatterns:
+      - 'https://www.perplexity.ai/*'
+    hostPermissions:
+      - 'https://www.perplexity.ai/*'
+    hostPermissionsOptional: true
 
   - id: mistral
     displayName: Mistral
-    raycastOnly: true
+    adapter: mistral
+    titleToken: mistral
     raycastIcon: builtin:Bolt
     hosts:
       - mistral.ai
+    matchPatterns:
+      - 'https://chat.mistral.ai/*'
+    hostPermissions:
+      - 'https://chat.mistral.ai/*'
+    hostPermissionsOptional: true
+
+  - id: grok
+    displayName: Grok
+    adapter: grok
+    titleToken: grok
+    raycastIcon: builtin:Bubble
+    hosts:
+      - grok.com
+    matchPatterns:
+      - 'https://grok.com/*'
+    hostPermissions:
+      - 'https://grok.com/*'
+    hostPermissionsOptional: true
+
+  - id: microsoft-copilot
+    displayName: Microsoft Copilot
+    adapter: microsoft-copilot
+    titleToken: copilot
+    raycastIcon: builtin:Code
+    hosts:
+      - copilot.microsoft.com
+    matchPatterns:
+      - 'https://copilot.microsoft.com/*'
+    hostPermissions:
+      - 'https://copilot.microsoft.com/*'
+    hostPermissionsOptional: true
 
   - id: v0
     displayName: v0
