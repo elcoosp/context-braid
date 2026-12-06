@@ -25,7 +25,8 @@ fn main() -> anyhow::Result<()> {
     std::fs::create_dir_all(&root)?;
     let repos_root = root.join("Repos");
     let repo_dir = repos_root.join("context-braid");
-    std::fs::create_dir_all(repo_dir.join(".git"))?;
+    std::fs::create_dir_all(&repo_dir)?;
+    gix::init(&repo_dir)?;
 
     let mut config = braid_model::BraidConfig::default();
     let socket = root.join("braid.sock");
