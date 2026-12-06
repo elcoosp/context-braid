@@ -11,6 +11,7 @@
 //! and bindings mirror into the durable store (T2) and a detected browser
 //! restart bumps the session epoch so reused tab ids start clean (A3).
 
+use crate::alert_delivery::{AlertSink, deliver_status_alert, deliver_task_alert};
 use crate::drop_inbox;
 use crate::metrics;
 use crate::metrics::ADAPTER_BLIND_TIME_MS;
@@ -249,6 +250,67 @@ fn revalidate_claim(
     (effective, streak_start_before)
 }
 
+/// Everything the shared delivery tail needs (M13 T2; M43 T3). Bundled so
+/// the helper stays under the pedantic arity limit and the burst reads the
+/// clock exactly once.
+pub(crate) struct AlertContext<'a> {
+    pub(crate) key: &'a TabKey,
+    pub(crate) tab: &'a TabContextPayload,
+    pub(crate) alert: braid_platform::AlertKind,
+    /// The tab URL for status alerts; the PR deep link for task alerts
+    /// (M43 A1).
+    pub(crate) notify_url: String,
+    pub(crate) now: u64,
+}
+
+/// The shared notification-delivery tail: repo label via the matcher (the
+/// M43 task hints decide first, A2), mute and focused-tab suppression, then
+/// the platform notification. Pure state reads + one notify call; the clock
+/// was already read once per burst by the caller.
+pub(crate) fn deliver_alert(
+    st: &mut DaemonState,
+    ctx: AlertContext<'_>,
+    cached_repos: &mut Option<Vec<(String, std::path::PathBuf)>>,
+) {
+    let repos = cached_repos.get_or_insert_with(|| {
+        // M66: the sync-path prefilter uses the same discovery engine
+        // and roots as the dashboard assembly.
+        (st.discovery)(
+            &crate::catalogue::config_roots(&st.config),
+            &st.config.resolved_pinned(),
+        )
+        .unwrap_or_default()
+    });
+    let repo_label = match_tab_to_repo(ctx.tab, repos, &st.bindings.flat_map())
+        .or_else(|| st.bindings.lookup(ctx.key).map(str::to_string))
+        .unwrap_or_else(|| "Workspace".into());
+    let is_muted = st
+        .muted_until_ms
+        .get(&repo_label)
+        .copied()
+        .is_some_and(|u| u > ctx.now);
+    // The user is already looking at the tab: suppress the alert unless
+    // they opted into focused-tab notifications. The check is
+    // O(window stack) and never blocks.
+    let suppress = !st.config.notifications.notify_when_focused
+        && ctx.tab.is_focused
+        && st
+            .platform
+            .windows
+            .is_window_unobstructed_on_screen(&ctx.tab.browser, ctx.tab.window_bounds);
+    if !is_muted && !suppress {
+        st.platform.notifier.notify(&NotificationPayload {
+            repo_name: repo_label,
+            browser: ctx.tab.browser.clone(),
+            window_id: ctx.tab.window_id,
+            tab_id: ctx.tab.tab_id,
+            url: ctx.notify_url,
+            kind: ctx.alert,
+            raw_title: ctx.tab.title.clone(),
+        });
+    }
+}
+
 /// M13 A3 + T2 per-tab half of [`process_sync_tabs`]: session bookkeeping,
 /// the alert decision, durable mirror ops and the notification. Split out to
 /// keep both functions under the M1 A3 line budget.
@@ -286,6 +348,36 @@ fn sync_one_tab(
         });
     }
     track_blind_streak(session, t.adapter_health.as_ref(), now);
+    // M43 T1/T3: the task claim revalidates through the per-tab task
+    // machine (shared spec + vectors with the extension twin). A phase ENTRY
+    // of `waiting_review`/`failed` raises the task alert with the PR deep
+    // link (A1); repeats and sticky terminals never re-alert (INV-14).
+    let task_alert: Option<(u8, braid_platform::AlertKind, String)> =
+        t.task.as_ref().and_then(|task| {
+            let outcome =
+                session
+                    .task_machine
+                    .observe(&braid_model::task_machine::TaskObservation {
+                        at_ms: now,
+                        task_id: task.task_id.clone(),
+                        phase: crate::session::task_phase_from_wire(task.phase),
+                        pr_url: task.pr_url.clone(),
+                        repo_ref: task.repo_ref.clone(),
+                    });
+            if !outcome.changed {
+                return None;
+            }
+            let pr_link = || task.pr_url.clone().unwrap_or_else(|| t.url.clone());
+            match outcome.current {
+                Some(braid_model::task_machine::TaskPhase::WaitingReview) => {
+                    Some((4u8, braid_platform::AlertKind::TaskReview, pr_link()))
+                }
+                Some(braid_model::task_machine::TaskPhase::Failed) => {
+                    Some((5u8, braid_platform::AlertKind::TaskFailed, pr_link()))
+                }
+                _ => None,
+            }
+        });
     let was_confirmed_working = session.confirmed_working;
     let current_epoch = session.turn_epoch;
     let decision = decide_alerts(effective, was_confirmed_working, current_epoch);
@@ -313,60 +405,32 @@ fn sync_one_tab(
         // inserted before notifying, so a title change inside the same
         // turn cannot re-notify (H-047/H-071). M13 T2/A2: the id is
         // mirrored into the store so a restart suppresses re-notify.
-        let dedup_id = key.alert_dedup_id(decision.turn_epoch, decision.kind);
-        if st.alert_dedup.insert(dedup_id.clone(), now) && !is_first_seen {
-            ops.push(WriteOp::RecordNotification {
-                dedup_key: dedup_id,
-                kind: i64::from(decision.kind),
-                at_ms: now,
-            });
-            let repos = cached_repos.get_or_insert_with(|| {
-                // M66: the sync-path prefilter uses the same discovery engine
-                // and roots as the dashboard assembly.
-                (st.discovery)(
-                    &crate::catalogue::config_roots(&st.config),
-                    &st.config.resolved_pinned(),
-                )
-                .unwrap_or_default()
-            });
-            let repo_label = match_tab_to_repo(&t, repos, &st.bindings.flat_map())
-                .or_else(|| {
-                    let key = TabKey::new(
-                        &t.browser,
-                        t.window_id,
-                        t.tab_id,
-                        st.browser_epoch(&t.browser),
-                    );
-                    st.bindings.lookup(&key).map(str::to_string)
-                })
-                .unwrap_or_else(|| "Workspace".into());
-            let is_muted = st
-                .muted_until_ms
-                .get(&repo_label)
-                .copied()
-                .is_some_and(|u| u > now);
-            // The user is already looking at the tab: suppress the alert
-            // unless they opted into focused-tab notifications. The check
-            // is O(window stack) and never blocks.
-            let suppress = !st.config.notifications.notify_when_focused
-                && t.is_focused
-                && st
-                    .platform
-                    .windows
-                    .is_window_unobstructed_on_screen(&t.browser, t.window_bounds);
-            if !is_muted && !suppress {
-                st.platform.notifier.notify(&NotificationPayload {
-                    repo_name: repo_label,
-                    browser: t.browser.clone(),
-                    window_id: t.window_id,
-                    tab_id: t.tab_id,
-                    url: t.url.clone(),
-                    kind: decision.alert,
-                    raw_title: t.title.clone(),
-                });
-            }
-        }
+        deliver_status_alert(
+            st,
+            AlertSink {
+                key: &key,
+                tab: &t,
+                now,
+                is_first_seen,
+                cached_repos,
+            },
+            *decision,
+            &mut ops,
+        );
     }
+    // M43 T3: task alerts ride the same dedup/suppression discipline.
+    deliver_task_alert(
+        st,
+        AlertSink {
+            key: &key,
+            tab: &t,
+            now,
+            is_first_seen,
+            cached_repos,
+        },
+        task_alert,
+        &mut ops,
+    );
     // The stored payload carries the revalidated status (M38 T2): the
     // dashboard, the snapshot store and the subscription deltas all see the
     // machine's view, never a raw flap.
