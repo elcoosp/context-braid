@@ -70,6 +70,23 @@ impl TabKey {
         )
     }
 
+    /// The durable notification-dedup id for one coding-agent task alert
+    /// (M43 T3): `(tab, session, task, kind)` — the sticky lifecycle alerts
+    /// at most once per phase entry (INV-14), like the turn-scoped id.
+    #[must_use]
+    pub fn task_alert_dedup_id(&self, task_id: &str, kind: u8) -> String {
+        format!(
+            "{}|{}|{}|{}|{}|{}|{}",
+            self.browser,
+            self.profile,
+            self.window_id,
+            self.tab_id,
+            self.session_epoch,
+            task_id,
+            kind
+        )
+    }
+
     /// The stable turn id for one turn epoch (M40 T3): the alert-dedup
     /// tuple minus the kind, so analytics can join turns to alerts (H-071)
     /// and a rehydrated daemon keeps ids stable across restarts.
@@ -106,6 +123,25 @@ pub struct TabSession {
     /// daemon stores and decides on. Lives inside the bounded session cache
     /// so eviction bounds the machine set too (INV-13).
     pub machine: braid_model::status_machine::StatusMachineV2,
+    /// M43 T1/T3: the per-tab long-running task machine (shared spec +
+    /// vectors with the extension twin); its phase entries raise the task
+    /// alerts. Bounded by the same session cache (INV-13).
+    pub task_machine: braid_model::task_machine::TaskMachineV1,
+}
+
+/// Maps the wire task phase (M43 T1) onto the task machine's grammar — the
+/// daemon-side twin of the extension's wire projection.
+#[must_use]
+pub fn task_phase_from_wire(phase: braid_model::TaskPhase) -> braid_model::task_machine::TaskPhase {
+    match phase {
+        braid_model::TaskPhase::Queued => braid_model::task_machine::TaskPhase::Queued,
+        braid_model::TaskPhase::Running => braid_model::task_machine::TaskPhase::Running,
+        braid_model::TaskPhase::WaitingReview => {
+            braid_model::task_machine::TaskPhase::WaitingReview
+        }
+        braid_model::TaskPhase::PrOpened => braid_model::task_machine::TaskPhase::PrOpened,
+        braid_model::TaskPhase::Failed => braid_model::task_machine::TaskPhase::Failed,
+    }
 }
 
 /// Maps a wire (v1) status onto the machine's observation grammar.
@@ -271,6 +307,7 @@ impl TabSessionCache {
                 turn_epoch: 0,
                 blind_streak: None,
                 machine: braid_model::status_machine::StatusMachineV2::new(),
+                task_machine: braid_model::task_machine::TaskMachineV1::new(),
             },
             |(session, _)| {
                 let mut session = session.clone();
