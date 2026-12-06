@@ -380,6 +380,25 @@ registry:
     remedy_ko: `braid doctor`를 실행해 수정을 적용한 뒤 데몬을 재시작하세요.
     title_zh-CN: 崩溃循环安全模式
     remedy_zh-CN: 请运行 `braid doctor` 修复问题，然后重启守护进程以退出安全模式。
+  - code: E4005
+    variant: AspRateLimited
+    range: state
+    title: Agent report rate limited
+    explanation: The reporter exceeded the ASP burst budget, so this report was refused to protect the daemon.
+    remedy: Slow down the reporter (heartbeat per state change, not per tick); the budget refills automatically.
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Rapport d'agent limité en fréquence
+    remedy_fr: Ralentissez le rapporteur (un battement par changement d'état) ; le budget se reconstitue seul.
+    title_de: Agentenmeldung ratenbegrenzt
+    remedy_de: Verlangsamen Sie den Melder (ein Heartbeat pro Statuswechsel); das Budget füllt sich automatisch auf.
+    title_es: Informe de agente limitado por frecuencia
+    remedy_es: Reduzca la frecuencia del informante (un latido por cambio de estado); el presupuesto se repone solo.
+    title_ja: エージェント報告がレート制限されました
+    remedy_ja: 報告の頻度を下げてください（状態変化ごとに1回）。予算は自動的に回復します。
+    title_ko: 에이전트 보고가 속도 제한되었습니다
+    remedy_ko: 보고 빈도를 줄이세요(상태 변경마다 한 번). 예산은 자동으로 복구됩니다.
+    title_zh-CN: 智能体上报被限流
+    remedy_zh-CN: 请降低上报频率（每次状态变化一次心跳）；配额会自动恢复。
   - code: E5000
     variant: EditorLaunchFailed
     range: platform
