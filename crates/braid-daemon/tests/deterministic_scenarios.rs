@@ -71,7 +71,9 @@ fn mute_window_expires_on_the_scripted_clock() -> anyhow::Result<()> {
             .duration_since(std::time::UNIX_EPOCH)
             .map_or(0_u128, |d| d.as_nanos())
     ));
-    std::fs::create_dir_all(repo_root.join("solo-session/.git"))?;
+    let repo_dir = repo_root.join("solo-session");
+    std::fs::create_dir_all(&repo_dir)?;
+    gix::init(&repo_dir)?;
     let mut config = braid_model::BraidConfig::default();
     config.repos.root_dir = repo_root.to_string_lossy().into_owned();
     let (push_tx, _) = tokio::sync::broadcast::channel(16);
