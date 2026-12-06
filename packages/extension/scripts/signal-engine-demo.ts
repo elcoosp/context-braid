@@ -29,6 +29,12 @@ const MANIFEST = JSON.parse(
 
 const ACTIVATION: Record<string, string> = {
   zai: 'https://chat.z.ai/c/demo-conversation',
+  claude: 'https://claude.ai/chat/demo-conversation',
+  chatgpt: 'https://chatgpt.com/c/demo-conversation',
+  perplexity: 'https://www.perplexity.ai/search/demo-conversation',
+  mistral: 'https://chat.mistral.ai/chat/demo-conversation',
+  grok: 'https://grok.com/chat/demo-conversation',
+  'microsoft-copilot': 'https://copilot.microsoft.com/chats/demo-conversation',
   google: 'https://www.google.com/search?q=demo+ai+mode&udm=50',
   'google-fr': 'https://www.google.fr/search?q=demo+ai+mode&udm=50',
 };
