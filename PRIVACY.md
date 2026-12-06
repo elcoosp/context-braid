@@ -37,3 +37,14 @@ CLI agents and scripts can report their state to the local daemon through the Ag
 
 ## 4. Contact
 For questions or security reports, open an issue at https://github.com/elcoosp/context-braid/issues.
+
+## Browser extension permissions (M45)
+
+The browser extension requests **no host permissions at install time**: every agent platform's
+host access is optional and granted per platform, only when you enable that platform in the
+extension options (INV-09 — least privilege). Granting is reversible at any time; revoking a
+platform removes its host permission, unregisters its content script and stops all observation
+and network listening for it. The daemon never receives tabs of disabled platforms. The local
+notifications, `tabs`, `downloads`, `scripting`, `alarms`, `webRequest`, `storage` and
+`nativeMessaging` permissions remain install-time required; `webRequest` listens only on the
+platform origins you granted. No data leaves the machine except to the local daemon (INV-08).
