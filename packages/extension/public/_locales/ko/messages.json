@@ -16,5 +16,11 @@
   },
   "googleAiModeStatusOff": {
     "message": "내 국가의 Google 도메인에서 Google AI Mode가 사용 중지되었습니다."
+  },
+  "platformSettingsTitle": {
+    "message": "플랫폼"
+  },
+  "platformSettingsHint": {
+    "message": "플랫폼을 끄면 추적이 중단되고 선택적 권한이 제거됩니다."
   }
 }
