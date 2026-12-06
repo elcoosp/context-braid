@@ -74,7 +74,7 @@ To let sandboxed browser AI agents push `.zip` deliverables straight to `~/Downl
 - **7-language localization**: Ships complete translations for English (`en`), French (`fr`), Simplified Chinese (`zh-CN`), Japanese (`ja`), German (`de`), Spanish (`es`), and Korean (`ko`).
 
 <!-- BEGIN GENERATED:agent-platforms (cargo run -p xtask -- registry) -->
-Supported agent platforms (M35 registry): extension-tracked — Z.ai, Qwen, Gemini, Google AI, DeepSeek. Raycast also tracks Z.ai, Qwen, Gemini, Google AI, DeepSeek, Claude, ChatGPT, Perplexity, Mistral, v0, Copilot.
+Supported agent platforms (M35 registry): extension-tracked — Z.ai, Qwen, Gemini, Google AI, DeepSeek, Claude, ChatGPT. Raycast also tracks Z.ai, Qwen, Gemini, Google AI, DeepSeek, Claude, ChatGPT, Perplexity, Mistral, v0, Copilot.
 <!-- END GENERATED:agent-platforms -->
 
 ## How it works
