@@ -104,6 +104,24 @@ pub struct NotificationsConfig {
     pub notify_when_focused: bool,
     #[serde(default = "default_min_working_ms")]
     pub min_working_ms: u64,
+    /// M38 T2 (`docs/milestones/M38.md`): the daemon-side anti-glitch guard
+    /// is configurable per platform — the working-confirmation window
+    /// overrides the global `min_working_ms` for these browser/platform ids
+    /// (e.g. a provider whose request bursts need a longer window).
+    #[serde(default)]
+    pub min_working_ms_per_platform: std::collections::BTreeMap<String, u64>,
+}
+
+impl NotificationsConfig {
+    /// The working-confirmation window for one platform: the per-platform
+    /// override when present, else the global default.
+    #[must_use]
+    pub fn min_working_ms_for(&self, platform: &str) -> u64 {
+        self.min_working_ms_per_platform
+            .get(platform)
+            .copied()
+            .unwrap_or(self.min_working_ms)
+    }
 }
 
 pub(crate) fn default_min_working_ms() -> u64 {
@@ -239,6 +257,7 @@ impl Default for NotificationsConfig {
         Self {
             notify_when_focused: false,
             min_working_ms: default_min_working_ms(),
+            min_working_ms_per_platform: std::collections::BTreeMap::new(),
         }
     }
 }
