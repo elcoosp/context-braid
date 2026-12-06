@@ -169,7 +169,9 @@ fn agent_identity_resolves_through_the_signature_db() {
 async fn run_wrapper_reports_to_the_cockpit() -> anyhow::Result<()> {
     let root = tempfile::tempdir()?;
     let repos_root = root.path().join("Repos");
-    std::fs::create_dir_all(repos_root.join("runrepo").join(".git"))?;
+    let repo_dir = repos_root.join("runrepo");
+    std::fs::create_dir_all(&repo_dir)?;
+    gix::init(&repo_dir)?;
     let socket = root.path().join("braid.sock");
     let mut config = braid_model::BraidConfig::default();
     config.daemon.socket_path = socket.to_string_lossy().into_owned();
