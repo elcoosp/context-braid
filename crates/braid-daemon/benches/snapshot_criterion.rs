@@ -69,23 +69,30 @@ fn synthetic_projects(count: usize, drift: usize) -> Vec<ProjectWorkspace> {
 /// The synthetic scanner: no disk walk, pure list — isolates the assembly
 /// cost from the repository scan (the scan is benched separately as
 /// `git_status` in `braid-git`).
-fn scanner(root: &std::path::Path, _ignore: &[String]) -> anyhow::Result<Vec<(String, PathBuf)>> {
-    if root.as_os_str().is_empty() {
-        anyhow::bail!("scan root must be non-empty");
-    }
-    Ok((0..25)
+fn scanner(
+    _roots: &[braid_git::discovery::RepoRoot],
+    _pinned: &[std::path::PathBuf],
+) -> Vec<(String, PathBuf)> {
+    (0..25)
         .map(|i| {
             (
                 format!("repo-{i}"),
                 PathBuf::from(format!("/repos/repo-{i}")),
             )
         })
-        .collect())
+        .collect()
 }
 
 fn inputs_for(tabs: usize) -> DashboardInputs {
     DashboardInputs {
-        config: BraidConfig::default(),
+        config: {
+            let mut cfg = BraidConfig::default();
+            // Point the roots at a scan-friendly temp dir placeholder; the
+            // bench-scanner closure below never calls the engine (H-026
+            // seam), so the expansion result is only structural.
+            cfg.repos.root_dir = std::env::temp_dir().to_string_lossy().into_owned();
+            cfg
+        },
         repos_root: PathBuf::from("/repos"),
         tabs: synthetic_tabs(tabs),
         history: HashMap::new(),
@@ -93,7 +100,16 @@ fn inputs_for(tabs: usize) -> DashboardInputs {
         muted_until_ms: HashMap::new(),
         now_millis: 1_760_000_000_000,
         platform: FakePlatform::new().handles(),
-        scanner: Arc::new(scanner) as braid_daemon::state::RepoScanner,
+        roots: Vec::new(),
+        pinned: Vec::new(),
+        discovery: {
+            let fn_ptr = |roots: &[braid_git::discovery::RepoRoot],
+                          pinned: &[std::path::PathBuf]|
+             -> anyhow::Result<Vec<(String, PathBuf)>> {
+                Ok(scanner(roots, pinned))
+            };
+            Arc::new(fn_ptr) as braid_daemon::state::RepoDiscovery
+        },
     }
 }
 
