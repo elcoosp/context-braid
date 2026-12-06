@@ -12,7 +12,7 @@
 
 use crate::actors::daemon::RegistryHandle;
 use crate::commands::Frontmost;
-use crate::state::{RepoScanner, assemble_dashboard};
+use crate::state::{RepoDiscovery, assemble_dashboard};
 use anyhow::{Result, anyhow};
 use braid_proto::IpcMessage;
 use std::path::{Path, PathBuf};
@@ -29,7 +29,7 @@ use std::path::{Path, PathBuf};
 /// set, cannot be canonicalized, or is not a directory.
 pub fn validate_repo_path(
     config: &braid_model::BraidConfig,
-    scanner: &RepoScanner,
+    discovery: &RepoDiscovery,
     repo_path: &str,
 ) -> Result<PathBuf> {
     let candidate = Path::new(repo_path);
@@ -58,8 +58,10 @@ pub fn validate_repo_path(
             ),
         ));
     }
-    let root = config.resolved_repos_root();
-    let repos = (scanner)(&root, &config.repos.ignore)?;
+    let repos = (discovery)(
+        &crate::catalogue::config_roots(config),
+        &config.resolved_pinned(),
+    )?;
     if repos.iter().any(|(_, path)| path == &canonical) {
         return Ok(canonical);
     }
@@ -69,6 +71,49 @@ pub fn validate_repo_path(
             format!("repo_path {repo_path} is not one of the discovered repositories"),
         ),
     ))
+}
+
+/// M66 T3: validates a `repo.add` candidate — it must exist, canonicalize
+/// and be a non-bare repository (`gix::discover`, the same validation the
+/// discovery engine applies). Returns the canonical path and display name.
+///
+/// Blocking (gix work); the caller runs it inside `spawn_blocking` (INV-01).
+///
+/// # Errors
+///
+/// Returns a coded error (`E3001`) when the path is missing, not a
+/// directory, a bare repository, or not a valid git repository.
+pub fn validate_pinnable_repo(repo_path: &Path) -> Result<(PathBuf, String)> {
+    let coded = |detail: String| {
+        anyhow::Error::new(braid_proto::error_codes::CodedError::new(
+            braid_proto::error_codes::ErrorCode::InvalidRepoPath,
+            detail,
+        ))
+    };
+    let candidate = Path::new(repo_path);
+    if candidate.as_os_str().is_empty() {
+        return Err(coded("repo.add path must not be empty".to_string()));
+    }
+    let canonical = candidate
+        .canonicalize()
+        .map_err(|err| coded(format!("repo.add path does not exist ({err})")))?;
+    if !canonical.is_dir() {
+        return Err(coded("repo.add path is not a directory".to_string()));
+    }
+    match gix::discover(&canonical) {
+        Err(err) => Err(coded(format!(
+            "repo.add path is not a valid git repository ({err})"
+        ))),
+        Ok(repo) if repo.is_bare() => Err(coded(
+            "repo.add path is a bare repository (bare repos are not tracked)".to_string(),
+        )),
+        Ok(_) => {
+            let name = canonical
+                .file_name()
+                .map_or_else(|| "repo".to_string(), |n| n.to_string_lossy().into_owned());
+            Ok((canonical, name))
+        }
+    }
 }
 
 /// Opens a validated repository path in the favorite editor or the terminal
@@ -245,16 +290,16 @@ async fn dispatch_config_msg(msg: IpcMessage, registry: &RegistryHandle) -> Resu
 #[cfg(test)]
 mod tests {
     use super::validate_repo_path;
-    use crate::state::RepoScanner;
-    use braid_model::{BraidConfig, scan_repos};
+    use crate::catalogue::{RepoDiscovery, discover_pairs};
+    use braid_model::BraidConfig;
     use std::fs;
     use std::path::{Path, PathBuf};
     use std::sync::Arc;
 
-    fn deps_with_repo_root(root: &Path) -> (BraidConfig, RepoScanner) {
+    fn deps_with_repo_root(root: &Path) -> (BraidConfig, RepoDiscovery) {
         let mut cfg = BraidConfig::default();
         cfg.repos.root_dir = root.to_string_lossy().into_owned();
-        (cfg, Arc::new(scan_repos))
+        (cfg, Arc::new(discover_pairs) as RepoDiscovery)
     }
 
     fn temp_root(tag: &str) -> anyhow::Result<PathBuf> {
@@ -285,8 +330,16 @@ mod tests {
     /// H-006: only canonicalized members of the discovered repo set pass.
     #[test]
     fn repo_path_validation_requires_discovered_repo() -> anyhow::Result<()> {
+        // M66 T1: discovery validates `.git` via `gix::discover`, so the
+        // fixture uses a real `git init` repository.
         let dir = temp_root("disc")?;
-        fs::create_dir_all(dir.join("real/.git"))?;
+        let real = dir.join("real");
+        fs::create_dir_all(&real)?;
+        let init = std::process::Command::new("git")
+            .args(["init", "-b", "main"])
+            .current_dir(&real)
+            .output()?;
+        assert!(init.status.success(), "git init fixture failed");
         fs::create_dir_all(dir.join("outside"))?;
         let (cfg, scanner) = deps_with_repo_root(&dir);
 
