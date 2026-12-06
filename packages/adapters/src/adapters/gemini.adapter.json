@@ -4,22 +4,34 @@
   "id": "gemini",
   "name": "Gemini",
   "urls": [
-    { "match": "https://gemini.google.com/*" }
+    {
+      "match": "https://gemini.google.com/*"
+    }
   ],
-  "capabilities": ["dom-state"],
+  "capabilities": [
+    "dom-state"
+  ],
   "signals": [
     {
       "id": "agent-thinking",
       "priority": 700,
       "status": "working",
-      "when": { "dom": { "selector": "button[aria-label*='Stop' i]" } }
+      "when": {
+        "dom": {
+          "selector": "button[aria-label*='Stop' i]"
+        }
+      }
     }
   ],
   "conversation": {
-    "title": { "from": "title" }
+    "title": {
+      "from": "title"
+    }
   },
   "artifacts": {
-    "allowedDownloadHosts": ["gemini.google.com"]
+    "allowedDownloadHosts": [
+      "gemini.google.com"
+    ]
   },
   "health": {
     "checks": [
@@ -32,10 +44,17 @@
     ]
   },
   "permissions": {
-    "hostPermissions": ["https://gemini.google.com/*"]
+    "hostPermissions": [
+      "https://gemini.google.com/*"
+    ]
   },
   "i18n": {
     "displayName": "Gemini",
     "displayNameNote": "brand name; not translated"
+  },
+  "turn": {
+    "streaming": [
+      "button[aria-label*='Stop' i]"
+    ]
   }
 }
