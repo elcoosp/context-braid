@@ -70,6 +70,7 @@ fn synthetic_tab(client: usize, op: usize) -> TabContextPayload {
         window_bounds: None,
         updated_at_ms: 1_760_000_000_000,
         adapter_health: None,
+        task: None,
     }
 }
 
