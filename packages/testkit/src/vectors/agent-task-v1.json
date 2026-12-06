@@ -1,0 +1,153 @@
+{
+  "meta": {
+    "spec": "context-braid/task-machine-v1",
+    "milestone": "M43",
+    "source": "docs/milestones/M43.md T1 — long-running task states for browser coding agents",
+    "constants": {
+      "task_active_ttl_ms": 1800000,
+      "task_poll_throttle_ms": 60000
+    },
+    "count": 16
+  },
+  "vectors": [
+    {
+      "id": "first-evidence-enters-queued",
+      "events": [{ "atMs": 0, "taskId": "t1", "phase": "queued" }],
+      "expect": { "phase": "queued", "taskId": "t1" },
+      "why": "the first observation of a task enters its declared phase"
+    },
+    {
+      "id": "queued-to-running",
+      "events": [
+        { "atMs": 0, "taskId": "t1", "phase": "queued" },
+        { "atMs": 4000, "taskId": "t1", "phase": "running" }
+      ],
+      "expect": { "phase": "running", "taskId": "t1" },
+      "why": "a task picks up work: queued advances to running"
+    },
+    {
+      "id": "running-to-waiting-review",
+      "events": [
+        { "atMs": 0, "taskId": "t1", "phase": "running" },
+        { "atMs": 60000, "taskId": "t1", "phase": "waiting_review" }
+      ],
+      "expect": { "phase": "waiting_review", "taskId": "t1" },
+      "why": "M43 A1: the PR-ready-for-review state is a first-class phase"
+    },
+    {
+      "id": "waiting-review-carries-pr-url",
+      "events": [
+        { "atMs": 0, "taskId": "t1", "phase": "waiting_review" },
+        { "atMs": 1000, "taskId": "t1", "phase": "waiting_review", "prUrl": "https://github.com/acme/widgets/pull/42" }
+      ],
+      "expect": { "phase": "waiting_review", "taskId": "t1", "prUrl": "https://github.com/acme/widgets/pull/42" },
+      "why": "the deep link rides on the state so the alert can carry it"
+    },
+    {
+      "id": "waiting-review-to-pr-opened",
+      "events": [
+        { "atMs": 0, "taskId": "t1", "phase": "waiting_review", "prUrl": "https://github.com/acme/widgets/pull/42" },
+        { "atMs": 300000, "taskId": "t1", "phase": "pr_opened", "prUrl": "https://github.com/acme/widgets/pull/42" }
+      ],
+      "expect": { "phase": "pr_opened", "taskId": "t1", "prUrl": "https://github.com/acme/widgets/pull/42" },
+      "why": "review approval completes the task lifecycle"
+    },
+    {
+      "id": "pr-opened-is-sticky",
+      "events": [
+        { "atMs": 0, "taskId": "t1", "phase": "pr_opened", "prUrl": "https://github.com/acme/widgets/pull/42" },
+        { "atMs": 60000, "taskId": "t1", "phase": "running" },
+        { "atMs": 120000, "taskId": "t1", "phase": "failed" }
+      ],
+      "expect": { "phase": "pr_opened", "taskId": "t1", "prUrl": "https://github.com/acme/widgets/pull/42" },
+      "why": "a terminal phase survives stale late evidence (exactly-once alert support, INV-14)"
+    },
+    {
+      "id": "failed-is-sticky",
+      "events": [
+        { "atMs": 0, "taskId": "t1", "phase": "running" },
+        { "atMs": 30000, "taskId": "t1", "phase": "failed" },
+        { "atMs": 60000, "taskId": "t1", "phase": "running" },
+        { "atMs": 90000, "taskId": "t1", "phase": "pr_opened" }
+      ],
+      "expect": { "phase": "failed", "taskId": "t1" },
+      "why": "a failed task never flips back while the task id is unchanged"
+    },
+    {
+      "id": "failed-after-review",
+      "events": [
+        { "atMs": 0, "taskId": "t1", "phase": "waiting_review" },
+        { "atMs": 50000, "taskId": "t1", "phase": "failed" }
+      ],
+      "expect": { "phase": "failed", "taskId": "t1" },
+      "why": "M43 T3: a review-requested task can still fail and must alert once"
+    },
+    {
+      "id": "new-task-id-resets",
+      "events": [
+        { "atMs": 0, "taskId": "t1", "phase": "pr_opened", "prUrl": "https://github.com/acme/widgets/pull/42" },
+        { "atMs": 60000, "taskId": "t2", "phase": "queued" }
+      ],
+      "expect": { "phase": "queued", "taskId": "t2" },
+      "why": "a new task id starts a fresh lifecycle (terminal states bind to one task)"
+    },
+    {
+      "id": "running-decays-to-unknown",
+      "events": [{ "atMs": 0, "taskId": "t1", "phase": "running" }],
+      "tickAtMs": 1800000,
+      "expect": { "phase": "unknown" },
+      "why": "an active task without fresh evidence for one TTL decays to explicit unknown (INV-15)"
+    },
+    {
+      "id": "queued-decays-to-unknown",
+      "events": [{ "atMs": 0, "taskId": "t1", "phase": "queued" }],
+      "tickAtMs": 1800001,
+      "expect": { "phase": "unknown" },
+      "why": "queued tasks use the same active TTL as running ones"
+    },
+    {
+      "id": "fresh-evidence-resets-the-ttl",
+      "events": [
+        { "atMs": 0, "taskId": "t1", "phase": "running" },
+        { "atMs": 1700000, "taskId": "t1", "phase": "running" }
+      ],
+      "tickAtMs": 3500000,
+      "expect": { "phase": "unknown" },
+      "why": "the TTL anchors to the latest evidence, not the task start"
+    },
+    {
+      "id": "waiting-review-does-not-decay",
+      "events": [{ "atMs": 0, "taskId": "t1", "phase": "waiting_review" }],
+      "tickAtMs": 7200000,
+      "expect": { "phase": "waiting_review", "taskId": "t1" },
+      "why": "review-pending tasks last hours: decaying them to unknown would hide needed work (INV-15)"
+    },
+    {
+      "id": "evidence-after-decay-reenters",
+      "events": [
+        { "atMs": 0, "taskId": "t1", "phase": "running" },
+        { "atMs": 1800000, "taskId": "t1", "phase": "waiting_review" }
+      ],
+      "expect": { "phase": "waiting_review", "taskId": "t1" },
+      "why": "the poller's late evidence revives a decayed task honestly"
+    },
+    {
+      "id": "phase-can-step-back-to-running",
+      "events": [
+        { "atMs": 0, "taskId": "t1", "phase": "waiting_review" },
+        { "atMs": 30000, "taskId": "t1", "phase": "running" }
+      ],
+      "expect": { "phase": "running", "taskId": "t1" },
+      "why": "the agent may resume work after review feedback; only terminal phases are sticky"
+    },
+    {
+      "id": "repo-ref-rides-without-changing-phase",
+      "events": [
+        { "atMs": 0, "taskId": "t1", "phase": "running", "repoRef": "acme/widgets" },
+        { "atMs": 1000, "taskId": "t1", "phase": "running", "repoRef": "acme/widgets" }
+      ],
+      "expect": { "phase": "running", "taskId": "t1", "repoRef": "acme/widgets" },
+      "why": "M43 A2: the owner/repo hint persists on the state for the matcher"
+    }
+  ]
+}
