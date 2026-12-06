@@ -235,7 +235,9 @@ async fn concurrent_sessions_across_repos_are_tracked_separately() -> anyhow::Re
     let root = tempfile::tempdir()?;
     let repos_root = root.path().join("Repos");
     for name in ["alpharepo", "betarepo"] {
-        std::fs::create_dir_all(repos_root.join(name).join(".git"))?;
+        let repo_dir = repos_root.join(name);
+        std::fs::create_dir_all(&repo_dir)?;
+        gix::init(&repo_dir)?;
     }
     let socket = root.path().join("braid.sock");
     let mut config = braid_model::BraidConfig::default();
