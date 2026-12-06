@@ -29,6 +29,7 @@ fn bench_tab(i: u64) -> TabContextPayload {
         window_bounds: None,
         updated_at_ms: 1,
         adapter_health: None,
+        task: None,
     }
 }
 
