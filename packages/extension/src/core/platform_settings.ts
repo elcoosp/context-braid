@@ -99,25 +99,37 @@ export function platformOptionalOrigins(platformId: string): string[] {
 }
 
 /**
- * Flips a platform's enabled state and, when disabling, revokes the
- * platform's optional host permissions (M42 A2, INV-09). The permission
- * revoke is best-effort: it only removes origins the browser reports as
- * granted, and a permissions failure still persists the enabled flip (the
- * runtime gates stop using the platform regardless of the grant state).
+ * Flips a platform's enabled state and keeps the granted origins in sync
+ * (M45 T1, INV-09): enabling *requests* exactly the platform's host
+ * permissions (A1) and persists the enabled flag only when the user grants
+ * them; disabling revokes them (M42 A2). Both permission steps are
+ * best-effort: a permissions failure still persists the disable flip (the
+ * runtime gates stop using the platform regardless of the grant state),
+ * while a declined enable request leaves the platform off rather than
+ * enabled-but-blind (INV-15: honest state).
  */
 export async function setPlatformEnabled(
   storage: { get: (keys?: string | string[] | null) => Promise<Record<string, unknown>>; set: (items: Record<string, unknown>) => Promise<void> },
   permissions: {
     contains: (spec: { origins?: string[] }) => Promise<boolean>;
     remove: (spec: { origins?: string[] }) => Promise<unknown>;
+    request?: (spec: { origins?: string[] }) => Promise<boolean>;
   },
   platformId: string,
   enabled: boolean,
-): Promise<void> {
-  await savePlatformSettings(storage, platformId, { ...defaultPlatformSettings(), enabled });
-  if (enabled) return;
+): Promise<boolean> {
+  if (enabled) {
+    const origins = platformOptionalOrigins(platformId);
+    if (origins.length > 0 && permissions.request) {
+      const granted = await permissions.request({ origins });
+      if (!granted) return false;
+    }
+    await savePlatformSettings(storage, platformId, { ...defaultPlatformSettings(), enabled: true });
+    return true;
+  }
+  await savePlatformSettings(storage, platformId, { ...defaultPlatformSettings(), enabled: false });
   const origins = platformOptionalOrigins(platformId);
-  if (origins.length === 0) return;
+  if (origins.length === 0) return true;
   try {
     if (await permissions.contains({ origins })) {
       await permissions.remove({ origins });
@@ -126,4 +138,5 @@ export async function setPlatformEnabled(
     // Without the `permissions` API (or with an engine quirk) the flip
     // still stands; the runtime gates no longer use the platform.
   }
+  return true;
 }
