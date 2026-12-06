@@ -736,6 +736,7 @@ fn extension_ts_module(registry: &Registry) -> String {
          \x20 paths: string[];\n\
          \x20 matchPatterns: string[];\n\
          \x20 hostPermissions: string[];\n\
+         \x20 hostPermissionsOptional: boolean;\n\
          \x20 iconKey: string;\n\
          \x20 aiMode?: { additionalHosts: string[]; optionalPermissions: string[]; paths: string[]; searchPath: string; deepLinkParam: string };\n\
          }\n\n\
@@ -839,6 +840,7 @@ fn raycast_ts_module(registry: &Registry) -> String {
          \x20 paths: string[];\n\
          \x20 matchPatterns: string[];\n\
          \x20 hostPermissions: string[];\n\
+         \x20 hostPermissionsOptional: boolean;\n\
          \x20 iconKey: string;\n\
          \x20 aiMode?: { additionalHosts: string[]; optionalPermissions: string[]; paths: string[]; searchPath: string; deepLinkParam: string };\n\
          }\n\n\
