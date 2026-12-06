@@ -39,6 +39,9 @@ pub enum CliError {
     Operation(anyhow::Error),
     /// The invocation was malformed (exit 2).
     Usage(anyhow::Error),
+    /// The wrapped command's non-zero exit code (M56 T2: `braid run`
+    /// propagates it so scripts keep their semantics; 0 returns normally).
+    ChildExit(i32),
 }
 
 impl CliError {
@@ -46,7 +49,7 @@ impl CliError {
     #[must_use]
     pub fn exit_code(&self) -> ExitCode {
         match self {
-            Self::Operation(_) => ExitCode::Operation,
+            Self::Operation(_) | Self::ChildExit(_) => ExitCode::Operation,
             Self::Usage(_) => ExitCode::Usage,
         }
     }
@@ -56,6 +59,7 @@ impl std::fmt::Display for CliError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         match self {
             Self::Operation(err) | Self::Usage(err) => write!(f, "{err:#}"),
+            Self::ChildExit(code) => write!(f, "wrapped command exited with {code}"),
         }
     }
 }
@@ -64,6 +68,7 @@ impl std::error::Error for CliError {
     fn source(&self) -> Option<&(dyn std::error::Error + 'static)> {
         match self {
             Self::Operation(err) | Self::Usage(err) => err.source(),
+            Self::ChildExit(_) => None,
         }
     }
 }
@@ -229,6 +234,14 @@ pub enum Command {
     },
     /// Print the version.
     Version,
+    /// Run a command and report working/completed/failed with duration
+    /// (M56 T2). The wrapped tool's terminal output is inherited, never
+    /// captured; its exit code is propagated.
+    Run {
+        /// The command to run, after `--`.
+        #[arg(trailing_var_arg = true, value_name = "COMMAND")]
+        command: Vec<String>,
+    },
     /// Run the daemon (the default when no subcommand is given).
     Daemon {
         /// Redact nothing (M15 T2: the explicit log-redaction bypass).
@@ -280,6 +293,15 @@ impl From<CompletionShellArg> for CompletionShell {
 
 /// The ASP state the reporter claims (M54 T1, `docs/asp.md` §3): the same
 /// grammar the cockpit's status uses, spelled as the spec spells it.
+/// The agents with a hook entry point (`braid agent hook <agent>`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum HookAgentArg {
+    /// Claude Code hook payloads (stdin JSON, M55).
+    ClaudeCode,
+    /// Codex CLI `notify` payloads (one JSON argument, M56).
+    CodexCli,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
 pub enum AspStateArg {
     /// The agent is working.
@@ -342,7 +364,15 @@ pub enum AgentCommand {
     /// Hook entry point installed by `braid integrate claude-code` (M55
     /// T1/T4): reads the hook payload JSON from stdin and reports it.
     /// Always exits 0 — hooks must never block the agent.
-    Hook {},
+    Hook {
+        /// The agent id the hook reports under (`claude-code`, `codex-cli`).
+        #[arg(value_enum, value_name = "AGENT")]
+        agent: Option<HookAgentArg>,
+        /// The payload JSON (Codex CLI passes it as the last argv element);
+        /// stdin is read when absent.
+        #[arg(value_name = "PAYLOAD")]
+        payload: Option<String>,
+    },
 }
 
 /// The `braid integrate` subcommands (M55 T1).
@@ -358,6 +388,35 @@ pub enum IntegrateCommand {
         #[arg(long, value_name = "PATH", value_hint = clap::ValueHint::AnyPath)]
         settings: Option<PathBuf>,
     },
+    /// Install, preview or remove the Codex CLI `notify` integration.
+    CodexCli {
+        /// What to do: install (set `notify` + backup), preview (the argv
+        /// install would set) or uninstall (restore the backup).
+        action: IntegrateAction,
+        /// Override the Codex config path (defaults to
+        /// `~/.codex/config.toml`).
+        #[arg(long, value_name = "PATH", value_hint = clap::ValueHint::AnyPath)]
+        config: Option<PathBuf>,
+    },
+    /// Install, preview or remove the opencode status plugin.
+    Opencode {
+        /// What to do: install (write the plugin file + backup), preview
+        /// (the file install would write) or uninstall (restore/remove).
+        action: IntegrateAction,
+        /// Override the plugin path (defaults to
+        /// `$XDG_CONFIG_HOME/opencode/plugin/context-braid.mjs`).
+        #[arg(long, value_name = "PATH", value_hint = clap::ValueHint::AnyPath)]
+        plugin: Option<PathBuf>,
+    },
+    /// Gemini CLI has no documented hook mechanism: print the `braid run`
+    /// wrapper guidance (M56 T1 fallback).
+    GeminiCli,
+    /// aider has no documented hook mechanism: print the `braid run`
+    /// wrapper guidance (M56 T1 fallback).
+    Aider,
+    /// goose has no documented hook mechanism: print the `braid run`
+    /// wrapper guidance (M56 T1 fallback).
+    Goose,
 }
 
 /// The `braid integrate claude-code` actions (M55 T1).
@@ -436,16 +495,42 @@ fn run_agent_command(command: &AgentCommand, socket: &std::path::Path) -> Result
         ),
         // M55 T4: the hook entry always exits 0 — every failure path is a
         // silent skip so the hook never blocks Claude Code.
-        AgentCommand::Hook {} => Ok(crate::claude_hooks::run_hook_command()),
+        AgentCommand::Hook { agent, payload } => {
+            let agent = agent.map(crate::cli_agents::hook_agent_id);
+            crate::cli_agents::run_hook_command(agent, payload.as_deref());
+            Ok(())
+        }
     }
 }
 
-/// The `braid integrate` arm (M55 T1).
+/// The `braid integrate` arm (M55 T1, M56 T1).
 fn run_integrate_command(command: &IntegrateCommand) -> Result<(), CliError> {
     match command {
         IntegrateCommand::ClaudeCode { action, settings } => {
             crate::claude_hooks::run_integrate_command(*action, settings.as_deref())
                 .map_err(CliError::Operation)
+        }
+        IntegrateCommand::CodexCli { action, config } => {
+            crate::cli_agents::run_codex_integrate(*action, config.as_deref())
+                .map_err(CliError::Operation)
+        }
+        IntegrateCommand::Opencode { action, plugin } => {
+            crate::cli_agents::run_opencode_integrate(*action, plugin.as_deref())
+                .map_err(CliError::Operation)
+        }
+        // No documented hook mechanism (M56 T1): the uniform `braid run`
+        // wrapper is the integration; print its guidance and exit 0.
+        IntegrateCommand::GeminiCli => {
+            println!("{}", crate::cli_agents::wrapper_guidance("gemini-cli"));
+            Ok(())
+        }
+        IntegrateCommand::Aider => {
+            println!("{}", crate::cli_agents::wrapper_guidance("aider"));
+            Ok(())
+        }
+        IntegrateCommand::Goose => {
+            println!("{}", crate::cli_agents::wrapper_guidance("goose"));
+            Ok(())
         }
     }
 }
@@ -504,11 +589,16 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::Unmute { repo } => {
             run_unmute_command(&socket_override()?, repo)?;
         }
-        Command::JumpAlert => {
-            query::jump_alert(&socket_override()?)?;
+        Command::JumpAlert => query::jump_alert(&socket_override()?)?,
+        Command::Cycle { repo } => query::cycle(&socket_override()?, repo.as_deref())?,
+        Command::Install {
+            ext_ids,
+            completions: completions_shell,
+        } => {
+            run_install_command(ext_ids, *completions_shell)?;
         }
-        Command::Cycle { repo } => {
-            query::cycle(&socket_override()?, repo.as_deref())?;
+        Command::Uninstall { purge } => {
+            crate::installer::uninstall_self(*purge).map_err(CliError::Operation)?;
         }
         Command::Config { args } => {
             delegated(crate::config_cmd::run_config_command, args)?;
@@ -522,17 +612,15 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::Doctor { args } => {
             delegated(braid_daemon::doctor::run_cli_command, args)?;
         }
-        Command::Install {
-            ext_ids,
-            completions: completions_shell,
-        } => {
-            run_install_command(ext_ids, *completions_shell)?;
-        }
-        Command::Uninstall { purge } => {
-            crate::installer::uninstall_self(*purge).map_err(CliError::Operation)?;
-        }
         Command::Db { args } => delegated(braid_store::cli::run_db_command, args)?,
         Command::Agent { command } => run_agent_command(command, &socket_override()?)?,
+        Command::Run { command } => {
+            let code = crate::cli_agents::run_wrapped(command, &socket_override()?)
+                .map_err(CliError::Operation)?;
+            if code != 0 {
+                return Err(CliError::ChildExit(code));
+            }
+        }
         Command::Integrate { command } => run_integrate_command(command)?,
         Command::Crash { args } => {
             delegated(braid_daemon::crash::cli::run_crash_command, args)?;
@@ -541,21 +629,11 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
             let script = completions::generate((*shell).into()).map_err(CliError::Operation)?;
             print!("{script}");
         }
-        Command::Version => {
-            println!("braid {}", env!("CARGO_PKG_VERSION"));
-        }
-        Command::Daemon { debug_unsafe } => {
-            run_daemon(*debug_unsafe)?;
-        }
-        Command::Host { args } => {
-            run_host_command(args)?;
-        }
-        Command::Notify { args } => {
-            run_notify(args);
-        }
-        Command::NotifyAgent { args } => {
-            run_notify_agent(args.first().map(String::as_str))?;
-        }
+        Command::Version => println!("braid {}", env!("CARGO_PKG_VERSION")),
+        Command::Daemon { debug_unsafe } => run_daemon(*debug_unsafe)?,
+        Command::Host { args } => run_host_command(args)?,
+        Command::Notify { args } => run_notify(args),
+        Command::NotifyAgent { args } => run_notify_agent(args.first().map(String::as_str))?,
     }
     Ok(())
 }
@@ -686,6 +764,11 @@ pub fn run() -> Result<()> {
     match parse_from(&argv) {
         Ok(cli) => {
             if let Err(err) = dispatch(&cli) {
+                // M56 T2: `braid run` re-raises the wrapped command's own
+                // exit code instead of braid's error taxonomy.
+                if let CliError::ChildExit(code) = &err {
+                    std::process::exit(*code);
+                }
                 eprintln!("braid: {err}");
                 std::process::exit(err.exit_code() as i32);
             }
