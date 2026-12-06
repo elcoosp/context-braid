@@ -203,6 +203,18 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// Report agent state to the daemon (Agent Status Protocol, M54).
+    Agent {
+        /// The agent subcommand.
+        #[command(subcommand)]
+        command: AgentCommand,
+    },
+    /// Install and remove tool integrations (M55).
+    Integrate {
+        /// The integration to manage.
+        #[command(subcommand)]
+        command: IntegrateCommand,
+    },
     /// Local crash-report inventory and the explicit share link (list|share).
     Crash {
         /// Arguments passed through to the crash CLI.
@@ -266,6 +278,99 @@ impl From<CompletionShellArg> for CompletionShell {
     }
 }
 
+/// The ASP state the reporter claims (M54 T1, `docs/asp.md` §3): the same
+/// grammar the cockpit's status uses, spelled as the spec spells it.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum AspStateArg {
+    /// The agent is working.
+    Working,
+    /// The agent needs the user's attention (permission prompt, question).
+    #[value(name = "needs_attention", alias = "needs-attention")]
+    NeedsAttention,
+    /// The agent finished its task.
+    Completed,
+    /// The agent is idle.
+    Idle,
+}
+
+impl From<AspStateArg> for braid_proto::v2::AspState {
+    fn from(value: AspStateArg) -> Self {
+        match value {
+            AspStateArg::Working => Self::Working,
+            AspStateArg::NeedsAttention => Self::NeedsAttention,
+            AspStateArg::Completed => Self::Completed,
+            AspStateArg::Idle => Self::Idle,
+        }
+    }
+}
+
+/// The `braid agent` subcommands (M54 T2): the CLI reporter the shell
+/// helpers and the M55 hook mapper call.
+#[derive(Subcommand)]
+pub enum AgentCommand {
+    /// Report one agent session's state (`asp.report`).
+    Report {
+        /// The state to report (`working` | `needs_attention` | `completed` | `idle`).
+        #[arg(long, value_enum, value_name = "STATE")]
+        state: AspStateArg,
+        /// Reporter identity, e.g. `claude-code`.
+        #[arg(long, value_name = "ID")]
+        agent: String,
+        /// Stable session id the reporter owns; repeated reports refresh
+        /// the same session.
+        #[arg(long, value_name = "ID")]
+        session: String,
+        /// Absolute repository path hint.
+        #[arg(long, value_name = "PATH")]
+        repo: Option<String>,
+        /// Working-directory hint (resolved through the nearest git root).
+        #[arg(long, value_name = "PATH")]
+        cwd: Option<String>,
+        /// Human title shown in the cockpit and notifications.
+        #[arg(long, value_name = "TEXT")]
+        title: Option<String>,
+        /// Optional progress readout as `done/total`.
+        #[arg(long, value_name = "DONE/TOTAL")]
+        progress: Option<String>,
+        /// Optional progress label shown as the tab snippet.
+        #[arg(long, value_name = "TEXT")]
+        label: Option<String>,
+        /// Optional URL the session works on.
+        #[arg(long, value_name = "URL")]
+        url: Option<String>,
+    },
+    /// Hook entry point installed by `braid integrate claude-code` (M55
+    /// T1/T4): reads the hook payload JSON from stdin and reports it.
+    /// Always exits 0 — hooks must never block the agent.
+    Hook {},
+}
+
+/// The `braid integrate` subcommands (M55 T1).
+#[derive(Subcommand)]
+pub enum IntegrateCommand {
+    /// Install, preview or remove the Claude Code hooks integration.
+    ClaudeCode {
+        /// What to do: install (merge hooks + backup), preview (diff of the
+        /// entries install would add) or uninstall (restore the backup).
+        action: IntegrateAction,
+        /// Override the Claude Code settings path (defaults to
+        /// `~/.claude/settings.json`).
+        #[arg(long, value_name = "PATH", value_hint = clap::ValueHint::AnyPath)]
+        settings: Option<PathBuf>,
+    },
+}
+
+/// The `braid integrate claude-code` actions (M55 T1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum IntegrateAction {
+    /// Merge the hook entries and back up the original settings.
+    Install,
+    /// Print the entries install would add.
+    Preview,
+    /// Remove the integration (byte-for-byte restore from the backup).
+    Uninstall,
+}
+
 /// Builds the full command with localized help strings (M19 T3): the
 /// derivation supplies the structure, the i18n catalogs supply the visible
 /// text.
@@ -300,6 +405,49 @@ pub fn parse_from(argv: &[String]) -> Result<Cli, clap::Error> {
     let mut cmd = build_cli();
     let matches = cmd.try_get_matches_from_mut(argv)?;
     Cli::from_arg_matches(&matches)
+}
+
+/// The `braid agent` arm (M54/M55): the reporter and the hook entry.
+fn run_agent_command(command: &AgentCommand, socket: &std::path::Path) -> Result<(), CliError> {
+    match command {
+        AgentCommand::Report {
+            state,
+            agent,
+            session,
+            repo,
+            cwd,
+            title,
+            progress,
+            label,
+            url,
+        } => query::agent_report(
+            socket,
+            query::AgentReport {
+                state: (*state).into(),
+                agent,
+                session,
+                repo: repo.as_deref(),
+                cwd: cwd.as_deref(),
+                title: title.as_deref(),
+                progress: progress.as_deref(),
+                label: label.as_deref(),
+                url: url.as_deref(),
+            },
+        ),
+        // M55 T4: the hook entry always exits 0 — every failure path is a
+        // silent skip so the hook never blocks Claude Code.
+        AgentCommand::Hook {} => Ok(crate::claude_hooks::run_hook_command()),
+    }
+}
+
+/// The `braid integrate` arm (M55 T1).
+fn run_integrate_command(command: &IntegrateCommand) -> Result<(), CliError> {
+    match command {
+        IntegrateCommand::ClaudeCode { action, settings } => {
+            crate::claude_hooks::run_integrate_command(*action, settings.as_deref())
+                .map_err(CliError::Operation)
+        }
+    }
 }
 
 /// Runs one parsed invocation; the binary maps the result to exit codes.
@@ -384,6 +532,8 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
             crate::installer::uninstall_self(*purge).map_err(CliError::Operation)?;
         }
         Command::Db { args } => delegated(braid_store::cli::run_db_command, args)?,
+        Command::Agent { command } => run_agent_command(command, &socket_override()?)?,
+        Command::Integrate { command } => run_integrate_command(command)?,
         Command::Crash { args } => {
             delegated(braid_daemon::crash::cli::run_crash_command, args)?;
         }
@@ -577,6 +727,11 @@ mod tests {
             "cli.uninstall.about",
             "cli.db.about",
             "cli.crash.about",
+            "cli.agent.about",
+            "cli.agent.report.about",
+            "cli.agent.hook.about",
+            "cli.integrate.about",
+            "cli.integrate.claude-code.about",
             "cli.completions.about",
             "cli.version.about",
             "cli.daemon.about",
