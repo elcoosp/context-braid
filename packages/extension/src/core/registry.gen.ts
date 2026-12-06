@@ -13,6 +13,7 @@ export interface PlatformInfo {
   paths: string[];
   matchPatterns: string[];
   hostPermissions: string[];
+  hostPermissionsOptional: boolean;
   iconKey: string;
   aiMode?: { additionalHosts: string[]; optionalPermissions: string[]; paths: string[]; searchPath: string; deepLinkParam: string };
 }
@@ -150,27 +151,53 @@ export const PLATFORMS: PlatformInfo[] = [
   {
     id: "perplexity",
     displayName: "Perplexity",
-    
-    raycastOnly: true,
+    adapterId: "perplexity",
+    raycastOnly: false,
     iconKey: "builtin:MagnifyingGlass",
     hosts: ["perplexity.ai"],
     paths: [],
-    matchPatterns: [],
-    hostPermissions: [],
-    hostPermissionsOptional: false,
+    matchPatterns: ["https://www.perplexity.ai/*"],
+    hostPermissions: ["https://www.perplexity.ai/*"],
+    hostPermissionsOptional: true,
     
   },
   {
     id: "mistral",
     displayName: "Mistral",
-    
-    raycastOnly: true,
+    adapterId: "mistral",
+    raycastOnly: false,
     iconKey: "builtin:Bolt",
     hosts: ["mistral.ai"],
     paths: [],
-    matchPatterns: [],
-    hostPermissions: [],
-    hostPermissionsOptional: false,
+    matchPatterns: ["https://chat.mistral.ai/*"],
+    hostPermissions: ["https://chat.mistral.ai/*"],
+    hostPermissionsOptional: true,
+    
+  },
+  {
+    id: "grok",
+    displayName: "Grok",
+    adapterId: "grok",
+    raycastOnly: false,
+    iconKey: "builtin:Bubble",
+    hosts: ["grok.com"],
+    paths: [],
+    matchPatterns: ["https://grok.com/*"],
+    hostPermissions: ["https://grok.com/*"],
+    hostPermissionsOptional: true,
+    
+  },
+  {
+    id: "microsoft-copilot",
+    displayName: "Microsoft Copilot",
+    adapterId: "microsoft-copilot",
+    raycastOnly: false,
+    iconKey: "builtin:Code",
+    hosts: ["copilot.microsoft.com"],
+    paths: [],
+    matchPatterns: ["https://copilot.microsoft.com/*"],
+    hostPermissions: ["https://copilot.microsoft.com/*"],
+    hostPermissionsOptional: true,
     
   },
   {
