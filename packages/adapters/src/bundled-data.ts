@@ -10,20 +10,32 @@
  * dropped (with a console error) instead of evaluated (INV-11: adapters are
  * data, and bad data never runs).
  */
+import chatgptJson from './adapters/chatgpt.adapter.json';
+import claudeJson from './adapters/claude.adapter.json';
 import deepseekJson from './adapters/deepseek.adapter.json';
 import geminiJson from './adapters/gemini.adapter.json';
 import googleFrJson from './adapters/google-fr.adapter.json';
 import googleJson from './adapters/google.adapter.json';
+import grokJson from './adapters/grok.adapter.json';
+import microsoftCopilotJson from './adapters/microsoft-copilot.adapter.json';
+import mistralJson from './adapters/mistral.adapter.json';
+import perplexityJson from './adapters/perplexity.adapter.json';
 import qwenJson from './adapters/qwen.adapter.json';
 import zaiJson from './adapters/zai.adapter.json';
 import { validateAdapter } from './validate.ts';
 import type { AdapterManifest } from './types.ts';
 
 const RAW_BUNDLED: AdapterManifest[] = [
+  chatgptJson as unknown as AdapterManifest,
+  claudeJson as unknown as AdapterManifest,
   deepseekJson as unknown as AdapterManifest,
   geminiJson as unknown as AdapterManifest,
   googleFrJson as unknown as AdapterManifest,
   googleJson as unknown as AdapterManifest,
+  grokJson as unknown as AdapterManifest,
+  microsoftCopilotJson as unknown as AdapterManifest,
+  mistralJson as unknown as AdapterManifest,
+  perplexityJson as unknown as AdapterManifest,
   qwenJson as unknown as AdapterManifest,
   zaiJson as unknown as AdapterManifest,
 ];
