@@ -23,7 +23,7 @@ use braid_cli::cli_agents::{
     map_opencode_event, preview_codex_config, run_wrapped, uninstall_codex_config,
     uninstall_opencode_plugin,
 };
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 fn fixture(name: &str) -> anyhow::Result<String> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -161,11 +161,6 @@ fn agent_identity_resolves_through_the_signature_db() {
     assert_eq!(agent_id_for_command("my-long-task"), "shell");
 }
 
-/// A fake `~` environment pair keeping the tempdir alive for the test.
-fn home_fixture() -> anyhow::Result<(tempfile::TempDir, PathBuf)> {
-    Ok((tempfile::tempdir()?, PathBuf::new()))
-}
-
 /// M56 A1/A2 — the run-wrapper report path surfaces in the cockpit and
 /// never persists the wrapped tool's terminal output (A2). The wrapper's
 /// delivery seam ([`braid_cli::cli_agents::SessionReport::deliver`]) is
@@ -226,7 +221,7 @@ async fn run_wrapper_reports_to_the_cockpit() -> anyhow::Result<()> {
             session_id: "run-test-1".into(),
             repo: None,
             cwd: Some(cwd.to_string_lossy().into_owned()),
-            title: title.clone(),
+            title: title.map(str::to_owned),
             progress: None,
             url: None,
         };
