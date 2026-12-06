@@ -10,7 +10,7 @@ use crate::actors::supervisor::{
     ActorHealth, RestartPolicy, SupervisedActor, shutdown_signal, spawn_supervised,
 };
 use crate::agents::AgentEventsHandle;
-use crate::state::{DaemonState, DashboardInputs, RepoMatch, RepoScanner};
+use crate::state::{DaemonState, DashboardInputs, RepoDiscovery, RepoMatch};
 use anyhow::Result;
 use braid_model::{BraidConfig, ProjectWorkspace, TabContextPayload};
 use braid_platform::PlatformHandles;
@@ -251,13 +251,13 @@ impl RegistryHandle {
         let _ = self.tx.send(RegistryMsg::LearnMatches { matches });
     }
 
-    /// Configuration + scanner for the blocking path validation (H-006).
+    /// Configuration + discovery seam for the blocking path validation (H-006).
     ///
     /// # Errors
     ///
     /// Returns an error when the registry actor is unavailable or the handler
     /// rejected the request.
-    pub async fn validation_deps(&self) -> Result<(BraidConfig, RepoScanner)> {
+    pub async fn validation_deps(&self) -> Result<(BraidConfig, RepoDiscovery)> {
         self.call(|reply| RegistryMsg::ValidationDeps { reply })
             .await
     }
