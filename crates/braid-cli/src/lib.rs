@@ -26,12 +26,15 @@ pub mod cli;
 /// The M56 CLI-agent integrations (`docs/milestones/M56.md`) — Codex CLI,
 /// opencode and the `braid run` wrapper.
 pub mod cli_agents;
+mod cli_agents_integrate;
+mod cli_run;
 pub mod completions;
 /// The `braid config` manager (M14 T3) — shared by the binary dispatch.
 pub mod config_cmd;
 /// The installer (`braid install`/`uninstall`) — shared by the binary dispatch.
 pub mod installer;
 pub mod query;
+mod query_report;
 /// Human-facing renderers (`render_status`, `render_repos`,
 /// `render_sessions`) — split out of [`query`] for the M1 A3 line budget;
 /// re-exported from [`query`] for import compatibility.
