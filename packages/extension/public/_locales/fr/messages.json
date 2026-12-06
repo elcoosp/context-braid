@@ -4,5 +4,17 @@
   },
   "extDesc": {
     "message": "Reliez vos onglets IA et sessions de code à vos dépôts Git locaux dans Raycast."
+  },
+  "googleAiModeTitle": {
+    "message": "Google AI Mode dans mon pays"
+  },
+  "googleAiModeDescription": {
+    "message": "Suivre les conversations Google AI Mode sur le domaine Google de votre pays. Rien n'est demandé à l'installation et les recherches Google ordinaires restent non suivies."
+  },
+  "googleAiModeStatusOn": {
+    "message": "Google AI Mode est activé sur le domaine Google de votre pays."
+  },
+  "googleAiModeStatusOff": {
+    "message": "Google AI Mode est désactivé sur le domaine Google de votre pays."
   }
 }
