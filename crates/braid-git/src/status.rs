@@ -2,13 +2,14 @@
 //! rendered sparkline path.
 
 use crate::chart_png::render_velocity_chart_png;
+use crate::engine::repo_fingerprint;
 use crate::forge_stub::{cached_pr_receipts, remote_to_github_url, trigger_async_pr_fetch};
 use crate::sparkline::compute_repo_sparkline;
 use braid_model::MergedPr;
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
-use std::time::{Instant, SystemTime, UNIX_EPOCH};
+use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Everything the dashboard needs to know about one repository right now.
 #[derive(Clone)]
@@ -25,7 +26,10 @@ pub struct GitRepoMeta {
     pub main_ci_status: String,
 }
 
-type GitStatsCacheEntry = (Instant, GitRepoMeta);
+/// Cache entry: the fingerprint the meta was computed for (M67 T1)
+/// plus the meta itself. A matching fingerprint is a cache hit with no
+/// status walk (A1); any edit changes the fingerprint (A2).
+type GitStatsCacheEntry = (Option<crate::engine::RepoFingerprint>, GitRepoMeta);
 
 fn git_stats_cache() -> &'static Mutex<HashMap<String, GitStatsCacheEntry>> {
     static CACHE: OnceLock<Mutex<HashMap<String, GitStatsCacheEntry>>> = OnceLock::new();
@@ -36,17 +40,19 @@ fn git_stats_cache() -> &'static Mutex<HashMap<String, GitStatsCacheEntry>> {
 #[must_use]
 pub fn git_repo_stats(repo_path: &Path) -> GitRepoMeta {
     let cache_lookup_key = repo_path.to_string_lossy().into_owned();
-    if let Some((_, cached)) = git_stats_cache()
+    let fingerprint = repo_fingerprint(repo_path);
+    if let Some(cached) = git_stats_cache()
         .lock()
         .ok()
         .and_then(|g| g.get(&cache_lookup_key).cloned())
-        .filter(|(ts, _)| ts.elapsed() < std::time::Duration::from_secs(4))
+        .filter(|(fp, _)| fp.as_ref() == Some(&fingerprint))
+        .map(|(_, cached)| cached)
     {
         return cached;
     }
     let meta = compute_git_repo_stats_uncached(repo_path);
     if let Ok(mut g) = git_stats_cache().lock() {
-        g.insert(cache_lookup_key, (Instant::now(), meta.clone()));
+        g.insert(cache_lookup_key, (Some(fingerprint), meta.clone()));
     }
     meta
 }
