@@ -38,6 +38,7 @@ fn arbitrary_sync_tabs(browser: String, url: String, title: String, snippet: Str
             window_bounds: None,
             updated_at_ms: 1_760_000_000_000,
             adapter_health: None,
+            task: None,
         }],
     }
 }
