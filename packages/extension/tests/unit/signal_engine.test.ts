@@ -51,11 +51,26 @@ function readFixture(relative: string): string {
   return readFileSync(new URL(`../fixtures/${relative}`, import.meta.url), 'utf8');
 }
 
-/** Activation URL per platform: the URL the runtime sees for that page. */
+/** Activation URL per platform: the URL the runtime sees for that page.
+ * Adapters whose `urls` narrow activation with path rules get a
+ * conversation-shaped URL — the M34 runtime evaluates signals only on pages
+ * the adapter actually describes, so home pages stay near-zero cost. */
 function activationUrl(platformId: string): string {
   switch (platformId) {
     case 'zai':
       return 'https://chat.z.ai/c/fixture-conv';
+    case 'claude':
+      return 'https://claude.ai/chat/fixture-conv';
+    case 'chatgpt':
+      return 'https://chatgpt.com/c/fixture-conv';
+    case 'perplexity':
+      return 'https://www.perplexity.ai/search/fixture-conv';
+    case 'mistral':
+      return 'https://chat.mistral.ai/chat/fixture-conv';
+    case 'grok':
+      return 'https://grok.com/chat/fixture-conv';
+    case 'microsoft-copilot':
+      return 'https://copilot.microsoft.com/chats/fixture-conv';
     case 'google':
       return 'https://www.google.com/search?q=fixture+ai+mode&udm=50';
     case 'google-fr':
@@ -519,12 +534,18 @@ describe('M34 — send-dedup parity with the legacy content script', () => {
 });
 
 describe('M34 — the bundled adapter corpus validates before use (INV-11)', () => {
-  it('loads all six bundled adapters through the browser-safe loader', () => {
+  it('loads every bundled adapter through the browser-safe loader', () => {
     expect(loadBundledAdaptersData().map((adapter) => adapter.id).sort()).toEqual([
+      'chatgpt',
+      'claude',
       'deepseek',
       'gemini',
       'google',
       'google-fr',
+      'grok',
+      'microsoft-copilot',
+      'mistral',
+      'perplexity',
       'qwen',
       'zai',
     ]);
