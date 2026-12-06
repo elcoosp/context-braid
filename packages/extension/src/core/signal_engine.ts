@@ -31,6 +31,7 @@ import type {
   TabSignalArtifactTarget,
   TabSignalCandidate,
   TabSignalProfile,
+  TabSignalTurnAnchors,
 } from './tab_signal.ts';
 
 /** Deterministic clock seam (M24 T2): `ScriptedClock` satisfies this. */
@@ -72,6 +73,10 @@ export interface SignalEngineOptions {
 
 const DEFAULT_BUDGET_MS = 2;
 const DEFAULT_TICK_DELAY_MS = 900;
+/** M40 T1: while a turn is streaming, mutations arrive per token — the tick
+ * loop throttles to this floor so per-mutation content-script cost stays
+ * inside the M27 budget (fewer evaluations, same per-tick work). */
+const STREAMING_EVAL_THROTTLE_MS = 2_500;
 const DEFAULT_RESEND_WINDOW_MS = 5000;
 /** INV-13: the back-off doubles but never runs away. */
 const MAX_TICK_DELAY_MS = 30_000;
@@ -324,6 +329,8 @@ export class SignalEngine {
   private lastSentAtMs = 0;
   private engineState: 'inactive' | 'active' = 'inactive';
   private activeId: string | null = null;
+  /** M40 T1: whether the last anchor snapshot saw a streaming turn. */
+  private lastTurnStreaming = false;
 
   constructor(options: SignalEngineOptions) {
     this.adapters = options.adapters;
@@ -390,6 +397,27 @@ export class SignalEngine {
       if (scope.fallback) reasons.push('observer-scope:body-fallback');
     }
 
+    // M40 T1: the adapter's turn anchors — one existence check per declared
+    // selector, inside the same tick pass so the M27 per-tick budget covers
+    // the whole pass.
+    let turnAnchors: TabSignalTurnAnchors | undefined;
+    if (adapter?.turn) {
+      turnAnchors = {
+        streaming: (adapter.turn.streaming ?? []).some((selector) => {
+          const element = doc.querySelector(selector);
+          return element != null && isVisible(element);
+        }),
+        composerLocked: (adapter.turn.composerLocked ?? []).some(
+          (selector) => doc.querySelector(selector) != null,
+        ),
+        assistantCount: (adapter.turn.assistantMessage ?? []).reduce(
+          (count, selector) => count + doc.querySelectorAll(selector).length,
+          0,
+        ),
+      };
+    }
+    this.lastTurnStreaming = turnAnchors?.streaming ?? false;
+
     const perSignalCosts: Array<{ signalId: string; costMs: number }> = [];
     const candidates: TabSignalCandidate[] = [];
     let health: TabSignalAdapterHealth | undefined;
@@ -440,6 +468,7 @@ export class SignalEngine {
       reasons,
       ...(this.profileEnabled ? { profile } : {}),
       ...(health ? { adapterHealth: health } : {}),
+      ...(turnAnchors ? { turnAnchors } : {}),
     };
 
     if (this.profileEnabled) this.profileSink?.({ ...profile, signals: [...perSignalCosts] });
@@ -482,14 +511,18 @@ export class SignalEngine {
     if (adapter) this.activateFor(url, this.lastDocument);
   }
 
-  /** Debounced tick entry: a mutation reschedules the tick (T1). */
+  /** Debounced tick entry: a mutation reschedules the tick (T1). While the
+   * turn is streaming the tick throttles (M40 T1, M27 budget). */
   handleMutation(): void {
     if (this.engineState !== 'active' || !this.lastDocument || !this.lastEnv) return;
     if (this.pendingTick !== undefined) this.clock.clearTimeout(this.pendingTick);
+    const delayMs = this.lastTurnStreaming
+      ? Math.max(this.currentDelayMs, STREAMING_EVAL_THROTTLE_MS)
+      : this.currentDelayMs;
     this.pendingTick = this.clock.setTimeout(() => {
       this.pendingTick = undefined;
       this.requestIdle(() => this.runScheduledTick());
-    }, this.currentDelayMs);
+    }, delayMs);
   }
 
   private runScheduledTick(): void {
@@ -625,6 +658,11 @@ export class SignalEngine {
       signalId: 'page-state-baseline',
       source: 'extractor',
     };
+  }
+
+  /** M40 T1 test/tail seam: whether the last anchor snapshot was streaming. */
+  get turnStreaming(): boolean {
+    return this.lastTurnStreaming;
   }
 
   private applyBudgetOutcome(overBudget: boolean): void {
