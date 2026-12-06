@@ -52,6 +52,76 @@
           "expectedStatus": "needs_attention",
           "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for zai"
+        },
+        "task_queued": {
+          "file": "zai/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for zai",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "zai/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for zai",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "zai/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for zai",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "zai/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for zai",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "zai/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for zai",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
         }
       }
     },
@@ -105,6 +175,76 @@
           "expectedStatus": "needs_attention",
           "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for qwen"
+        },
+        "task_queued": {
+          "file": "qwen/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "qwen/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "qwen/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "qwen/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "qwen/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
         }
       }
     },
@@ -158,6 +298,76 @@
           "expectedStatus": "needs_attention",
           "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for gemini"
+        },
+        "task_queued": {
+          "file": "gemini/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for gemini",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "gemini/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for gemini",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "gemini/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for gemini",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "gemini/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for gemini",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "gemini/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for gemini",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
         }
       }
     },
@@ -211,6 +421,76 @@
           "expectedStatus": "needs_attention",
           "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for google"
+        },
+        "task_queued": {
+          "file": "google/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "google/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "google/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "google/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "google/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
         }
       }
     },
@@ -264,6 +544,76 @@
           "expectedStatus": "needs_attention",
           "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for google-fr"
+        },
+        "task_queued": {
+          "file": "google-fr/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google-fr",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "google-fr/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google-fr",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "google-fr/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google-fr",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "google-fr/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google-fr",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "google-fr/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google-fr",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
         }
       }
     },
@@ -317,6 +667,76 @@
           "expectedStatus": "needs_attention",
           "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for deepseek"
+        },
+        "task_queued": {
+          "file": "deepseek/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "deepseek/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "deepseek/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "deepseek/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "deepseek/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
         }
       }
     },
@@ -370,6 +790,76 @@
           "expectedStatus": "needs_attention",
           "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for claude"
+        },
+        "task_queued": {
+          "file": "claude/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "claude/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "claude/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "claude/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "claude/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
         }
       }
     },
@@ -423,6 +913,76 @@
           "expectedStatus": "needs_attention",
           "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for chatgpt"
+        },
+        "task_queued": {
+          "file": "chatgpt/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "chatgpt/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "chatgpt/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "chatgpt/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "chatgpt/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
         }
       }
     },
@@ -476,6 +1036,76 @@
           "expectedStatus": "needs_attention",
           "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for perplexity"
+        },
+        "task_queued": {
+          "file": "perplexity/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "perplexity/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "perplexity/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "perplexity/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "perplexity/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
         }
       }
     },
@@ -529,6 +1159,76 @@
           "expectedStatus": "needs_attention",
           "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for mistral"
+        },
+        "task_queued": {
+          "file": "mistral/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "mistral/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "mistral/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "mistral/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "mistral/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
         }
       }
     },
@@ -582,6 +1282,76 @@
           "expectedStatus": "needs_attention",
           "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for grok"
+        },
+        "task_queued": {
+          "file": "grok/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "grok/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "grok/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "grok/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "grok/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
         }
       }
     },
@@ -635,6 +1405,568 @@
           "expectedStatus": "needs_attention",
           "expectedZipUrl": null,
           "expectedSnippetContains": "fixture prompt for microsoft-copilot"
+        },
+        "task_queued": {
+          "file": "microsoft-copilot/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "microsoft-copilot/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "microsoft-copilot/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "microsoft-copilot/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "microsoft-copilot/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
+        }
+      }
+    },
+    "codex": {
+      "liveUrl": "https://chatgpt.com/codex/tasks/42",
+      "states": {
+        "idle": {
+          "file": "codex/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex"
+        },
+        "working": {
+          "file": "codex/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex"
+        },
+        "needs_attention": {
+          "file": "codex/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex"
+        },
+        "completed_button_zip": {
+          "file": "codex/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex"
+        },
+        "completed_direct_zip": {
+          "file": "codex/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/codex/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for codex"
+        },
+        "error": {
+          "file": "codex/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex"
+        },
+        "login": {
+          "file": "codex/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex"
+        },
+        "limit": {
+          "file": "codex/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex"
+        },
+        "task_queued": {
+          "file": "codex/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "codex/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "codex/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "codex/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "codex/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
+        }
+      }
+    },
+    "jules": {
+      "liveUrl": "https://jules.google.com/task/42",
+      "states": {
+        "idle": {
+          "file": "jules/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules"
+        },
+        "working": {
+          "file": "jules/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules"
+        },
+        "needs_attention": {
+          "file": "jules/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules"
+        },
+        "completed_button_zip": {
+          "file": "jules/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules"
+        },
+        "completed_direct_zip": {
+          "file": "jules/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/jules/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for jules"
+        },
+        "error": {
+          "file": "jules/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules"
+        },
+        "login": {
+          "file": "jules/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules"
+        },
+        "limit": {
+          "file": "jules/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules"
+        },
+        "task_queued": {
+          "file": "jules/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "jules/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "jules/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "jules/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "jules/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
+        }
+      }
+    },
+    "devin": {
+      "liveUrl": "https://app.devin.ai/sessions/42",
+      "states": {
+        "idle": {
+          "file": "devin/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin"
+        },
+        "working": {
+          "file": "devin/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin"
+        },
+        "needs_attention": {
+          "file": "devin/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin"
+        },
+        "completed_button_zip": {
+          "file": "devin/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin"
+        },
+        "completed_direct_zip": {
+          "file": "devin/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/devin/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for devin"
+        },
+        "error": {
+          "file": "devin/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin"
+        },
+        "login": {
+          "file": "devin/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin"
+        },
+        "limit": {
+          "file": "devin/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin"
+        },
+        "task_queued": {
+          "file": "devin/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "devin/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "devin/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "devin/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "devin/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
+        }
+      }
+    },
+    "github-copilot": {
+      "liveUrl": "https://github.com/copilot/tasks/42",
+      "states": {
+        "idle": {
+          "file": "github-copilot/idle.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot"
+        },
+        "working": {
+          "file": "github-copilot/working.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot"
+        },
+        "needs_attention": {
+          "file": "github-copilot/needs_attention.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot"
+        },
+        "completed_button_zip": {
+          "file": "github-copilot/completed_button_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot"
+        },
+        "completed_direct_zip": {
+          "file": "github-copilot/completed_direct_zip.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": "https://mock.contextbraid.test/api/v1/storage/github-copilot/download/report.zip",
+          "expectedSnippetContains": "fixture prompt for github-copilot"
+        },
+        "error": {
+          "file": "github-copilot/error.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot"
+        },
+        "login": {
+          "file": "github-copilot/login.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot"
+        },
+        "limit": {
+          "file": "github-copilot/limit.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot"
+        },
+        "task_queued": {
+          "file": "github-copilot/task_queued.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot",
+          "expectedTask": {
+            "phase": "queued",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 1 of 7 — waiting for capacity"
+          }
+        },
+        "task_running": {
+          "file": "github-copilot/task_running.html",
+          "expectedStatus": "working",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot",
+          "expectedTask": {
+            "phase": "running",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Step 3 of 7 — running tests"
+          }
+        },
+        "task_waiting_review": {
+          "file": "github-copilot/task_waiting_review.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot",
+          "expectedTask": {
+            "phase": "waiting_review",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Step 7 of 7 — waiting for your review"
+          }
+        },
+        "task_pr_opened": {
+          "file": "github-copilot/task_pr_opened.html",
+          "expectedStatus": "completed",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot",
+          "expectedTask": {
+            "phase": "pr_opened",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": "https://github.com/acme/widgets/pull/42",
+            "progress": "Done — pull request opened"
+          }
+        },
+        "task_failed": {
+          "file": "github-copilot/task_failed.html",
+          "expectedStatus": "needs_attention",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot",
+          "expectedTask": {
+            "phase": "failed",
+            "taskId": "42",
+            "repoRef": "acme/widgets",
+            "branch": "copilot/fix-42",
+            "prUrl": null,
+            "progress": "Failed — environment setup error"
+          }
         }
       }
     }
