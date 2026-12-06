@@ -133,9 +133,10 @@ const INLINE_ERROR_PATTERNS: RegExp[] = [
 
 function isAfterLastUserBubble(el: Element, lastUserBubble: Element | null): boolean {
   if (!lastUserBubble) return true;
-  return Boolean(
-    lastUserBubble.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING,
-  );
+  // `Node.DOCUMENT_POSITION_FOLLOWING` (= 4): `el` comes after the last user
+  // bubble in document order. Spelled as the spec constant so the linkedom
+  // unit environment (which has no `Node` global) behaves like a browser.
+  return Boolean(lastUserBubble.compareDocumentPosition(el) & 4);
 }
 
 export function hasInlineRuntimeError(doc: Document): boolean {
