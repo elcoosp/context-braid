@@ -26,5 +26,14 @@ Everything below is stored **only on your machine**, under your private (0700) l
 - **Crash reports (M18):** when the daemon or an actor crashes, a redacted report (version, message, backtrace, last 200 log lines) is written under `~/Library/Logs/ContextBraid/crashes`. Credential-shaped material (provider tokens, URL userinfo, `token=`/`password=` assignments) is hashed before storage; sharing a report is always an explicit, user-initiated step (`braid crash share` prints a link — nothing uploads itself).
 - **Safe-mode marker (M18):** a `SAFE_MODE` file next to the crash reports while the crash-loop safe mode is active; it is removed when the operator resets it.
 
+## 3b. Agent Status Protocol Reports (M54)
+
+CLI agents and scripts can report their state to the local daemon through the Agent Status Protocol (`docs/asp.md`). Everything below stays **on your machine**, in the daemon's memory only:
+
+- **What a report carries:** the reporting agent's identity (e.g. `claude-code`), a session id the tool chooses, the state (`working` / `needs_attention` / `completed` / `idle`) and optional title, progress counts, repository path and URL the tool itself supplies.
+- **What it never carries:** command lines, environment variables, prompts or agent output. The reporter owns what it shares; the daemon stores no more than the payload fields listed above.
+- **Where it lives:** in-memory only, expires 60 s after the last report of a session, and is visible solely through the local cockpit surfaces (`braid status` / Raycast / notifications). Nothing leaves the machine (INV-08).
+- **Who may report:** only processes running as your user, verified by the socket's peer-credential check; reporters are rate-limited and every payload field is size-bounded.
+
 ## 4. Contact
 For questions or security reports, open an issue at https://github.com/elcoosp/context-braid/issues.
