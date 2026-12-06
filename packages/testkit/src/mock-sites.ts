@@ -29,6 +29,8 @@ export const MOCK_PLATFORMS = [
   'google',
   'google-fr',
   'deepseek',
+  'claude',
+  'chatgpt',
 ] as const;
 
 export const MOCK_STATES = [
@@ -37,6 +39,9 @@ export const MOCK_STATES = [
   'needs_attention',
   'completed_button_zip',
   'completed_direct_zip',
+  'error',
+  'login',
+  'limit',
 ] as const;
 
 export type MockPlatform = (typeof MOCK_PLATFORMS)[number];
@@ -65,6 +70,8 @@ function promptMarkup(platform: MockPlatform): string {
     case 'google-fr':
       return `<nav><span title="${text}">${text}</span></nav>`;
     case 'deepseek':
+    case 'claude':
+    case 'chatgpt':
       return `<div data-message-author-role="user">${text}</div>`;
   }
 }
@@ -102,6 +109,12 @@ function stateMarkup(platform: MockPlatform, state: MockState): string {
       const url = directZipUrl(platform);
       return `<a href="${url}" download="report.zip">report.zip</a>`;
     }
+    case 'error':
+      return '<div role="alert" data-kind="response-error">Something went wrong while running the task. Please try again.</div>';
+    case 'login':
+      return "<iframe src='https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile'></iframe>";
+    case 'limit':
+      return '<div role="alert" data-kind="usage-limit">You have reached your usage limit. Try again later.</div>';
   }
 }
 
@@ -135,7 +148,9 @@ export function buildMockPage(platform: MockPlatform, state: MockState): MockPag
     declaredStatus:
       state === 'completed_button_zip' || state === 'completed_direct_zip'
         ? 'completed'
-        : state,
+        : state === 'error' || state === 'login' || state === 'limit'
+          ? 'needs_attention'
+          : state,
     declaredZipUrl: state === 'completed_direct_zip' ? directZipUrl(platform) : null,
   };
 }
