@@ -2,6 +2,8 @@ import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { SignalEngine } from '../../src/core/signal_engine';
 import { AI_MATCH_PATTERNS } from '../../src/core/origins';
 import { expandAdapterAiModeUrls } from '../../src/core/google_ai_mode';
+import { loadPlatformSettings } from '../../src/core/platform_settings';
+import { platformForUrl } from '../../src/core/registry.gen';
 import {
   ConversationBaselines,
   LEGACY_KEY_PREFIX,
@@ -81,7 +83,19 @@ function contentSessionStore(): SessionStore {
 export default defineContentScript({
   matches: AI_MATCH_PATTERNS,
   runAt: 'document_idle',
-  main() {
+  async main() {
+    // M42 T3/A2 (docs/milestones/M42.md): a disabled platform runs inert —
+    // no engine, no listeners, no timers. The background worker drops the
+    // tab from `sync_tabs` and revokes the platform's optional host
+    // permissions; this early return is the content-script half of the
+    // runtime removal, so a disabled platform is fully inactive without a
+    // reinstall.
+    const platform = platformForUrl(window.location.href);
+    if (platform) {
+      const settings = await loadPlatformSettings(browser.storage.local, platform.id);
+      if (!settings.enabled) return;
+    }
+
     // Garantit un seul runtime et un seul timer par onglet, même en cas de ré-injection
     window.__contextBraidCleanup?.();
 
