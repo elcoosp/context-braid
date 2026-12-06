@@ -5,8 +5,10 @@
 //! `registry.rs` imports these helpers from here.
 
 use crate::actors::effects::Effect;
+use crate::actors::registry::RegistryMsg;
 use crate::state::DaemonState;
 use std::path::PathBuf;
+use std::sync::Arc;
 use tokio::sync::{mpsc, oneshot};
 
 /// Emits the M13 durable mirror ops as one fire-and-forget store batch (no
@@ -71,6 +73,205 @@ pub(crate) async fn process_asp_report(
         }
         Err(rejection) => {
             let _ = reply.send(Err(rejection.to_wire_string()));
+        }
+    }
+}
+
+/// Admin/seam message group: off-actor pipeline inputs, scanner and audit
+/// seams, and the shutdown persist.
+pub async fn process_admin_msg(
+    st: &mut DaemonState,
+    msg: RegistryMsg,
+    effects: &mpsc::Sender<Effect>,
+) {
+    match msg {
+        RegistryMsg::DashboardInputs { reply } => {
+            let _ = reply.send(st.dashboard_inputs());
+        }
+        RegistryMsg::LearnMatches { matches } => {
+            let ops = st.learn_repo_matches(&matches, st.platform.clock.now_millis());
+            send_store_batch(st, effects, ops).await;
+        }
+        RegistryMsg::ValidationDeps { reply } => {
+            let _ = reply.send((st.config.clone(), Arc::clone(&st.discovery)));
+        }
+        RegistryMsg::OpenTarget {
+            canonical,
+            as_editor,
+            reply,
+        } => {
+            let effect = if as_editor {
+                Effect::OpenEditor {
+                    favorite: st.config.editor.favorite.clone(),
+                    path: canonical,
+                    reply,
+                }
+            } else {
+                Effect::OpenTerminal {
+                    path: canonical,
+                    reply,
+                }
+            };
+            let _ = effects.send(effect).await;
+        }
+        RegistryMsg::SetScanner { discovery } => {
+            st.discovery = discovery;
+        }
+        RegistryMsg::RecordPeerAudit { audit } => {
+            st.record_peer_audit(audit);
+        }
+        RegistryMsg::PeerAuditRing { reply } => {
+            let _ = reply.send(st.peer_audit_ring());
+        }
+        RegistryMsg::PersistNow { reply } => {
+            persist_now_arm(st, effects, reply).await;
+        }
+        RegistryMsg::TabClosed {
+            browser,
+            window_id,
+            tab_id,
+            reply,
+        } => {
+            let ops = crate::sync::process_tab_closed(st, &browser, window_id, tab_id);
+            send_store_batch(st, effects, ops).await;
+            let _ = reply.send(());
+        }
+        RegistryMsg::BrowserRestarted { browser, reply } => {
+            let mut ops = st.bump_browser_epoch(&browser);
+            ops.push(st.browser_epochs_op());
+            send_store_batch(st, effects, ops).await;
+            let _ = reply.send(());
+        }
+        RegistryMsg::FlushStore { reply } => {
+            let _ = effects.send(Effect::StoreFlush { reply }).await;
+        }
+        RegistryMsg::ApplyReloadedConfig { config, reply } => {
+            // M14 T3/A2: deduplicate self-writes, apply, wake subscribers.
+            let changed = st.config != config;
+            if changed {
+                st.config = config;
+                st.mark_dashboard_changed();
+                let event = serde_json::json!({ "type": "config.changed" });
+                if let Ok(json) = serde_json::to_string(&event) {
+                    let _ = effects.send(Effect::PushJson(json)).await;
+                }
+            }
+            let _ = reply.send(changed);
+        }
+        RegistryMsg::AspReport {
+            params,
+            repo,
+            uid,
+            reply,
+        } => {
+            process_asp_report(st, params, repo, uid, effects, reply).await;
+        }
+        RegistryMsg::CatalogueView { reply } => {
+            let _ = reply.send(st.catalogue.clone());
+        }
+        RegistryMsg::RecordCatalogue { repos, reply } => {
+            let changed = record_catalogue_arm(st, effects, repos).await;
+            let _ = reply.send(changed);
+        }
+        RegistryMsg::DiscoveryInputs { reply } => {
+            let _ = reply.send((
+                crate::catalogue::config_roots(&st.config),
+                st.config.resolved_pinned(),
+            ));
+        }
+        // Unreachable: `process_msg` routes exactly these variants here.
+        _ => {}
+    }
+}
+
+/// `persist_now` arm: queue a plain config persist and forward the result.
+async fn persist_now_arm(
+    st: &DaemonState,
+    effects: &mpsc::Sender<Effect>,
+    reply: oneshot::Sender<Result<Vec<String>, String>>,
+) {
+    let _ = effects
+        .send(Effect::PersistConfig {
+            config: Box::new(st.config.clone()),
+            path: st.config_path.clone(),
+            keys: Vec::new(),
+            reply,
+        })
+        .await;
+}
+
+/// H-054 `set_repos_root` arm: apply the root change (H-026 pure mutation)
+/// and persist through the executor, forwarding the outcome.
+pub async fn set_repos_root_arm(
+    st: &mut DaemonState,
+    effects: &mpsc::Sender<Effect>,
+    root_dir: &str,
+    reply: oneshot::Sender<Result<Vec<String>, String>>,
+) {
+    match crate::commands::apply_set_repos_root(st, root_dir) {
+        Ok(()) => {
+            let (tx, rx) = oneshot::channel();
+            let _ = effects
+                .send(Effect::PersistConfig {
+                    config: Box::new(st.config.clone()),
+                    path: st.config_path.clone(),
+                    keys: Vec::new(),
+                    reply: tx,
+                })
+                .await;
+            let _ = reply.send(match rx.await {
+                Ok(outcome) => outcome,
+                Err(_) => Err("effects executor dropped the persist".to_string()),
+            });
+        }
+        Err(err) => {
+            let _ = reply.send(Err(format!("{err:#}")));
+        }
+    }
+}
+
+/// M66 T2/A2: replace the catalogue and, when it changed, bump the
+/// dashboard version (reflected without a restart) and persist the mirror.
+async fn record_catalogue_arm(
+    st: &mut DaemonState,
+    effects: &mpsc::Sender<Effect>,
+    repos: Vec<braid_git::discovery::DiscoveredRepo>,
+) -> bool {
+    let changed = st.record_catalogue(repos);
+    if changed {
+        st.mark_dashboard_changed();
+        send_store_batch(st, effects, vec![st.catalogue_op()]).await;
+    }
+    changed
+}
+
+/// Runs the executor's `PersistConfig` effect and forwards its outcome to
+/// the caller through `map` (the M66 pin/unpin arms answer with their own
+/// result type once the durable write landed).
+pub async fn persist_and_forward<T>(
+    st: &DaemonState,
+    effects: &mpsc::Sender<Effect>,
+    reply: oneshot::Sender<Result<T, String>>,
+    map: impl Fn(()) -> Result<T, String>,
+) {
+    let (tx, rx) = oneshot::channel();
+    let _ = effects
+        .send(Effect::PersistConfig {
+            config: Box::new(st.config.clone()),
+            path: st.config_path.clone(),
+            keys: Vec::new(),
+            reply: tx,
+        })
+        .await;
+    match rx.await {
+        Ok(Ok(_keys)) => {
+            let _ = reply.send(map(()));
+        }
+        Ok(Err(err)) => {
+            let _ = reply.send(Err(err));
+        }
+        Err(_) => {
+            let _ = reply.send(Err("effects executor dropped the persist".to_string()));
         }
     }
 }
