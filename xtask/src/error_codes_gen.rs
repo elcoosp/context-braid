@@ -433,8 +433,10 @@ impl ErrorCode {{
             .collect::<Vec<_>>()
             .join(" | ");
         // Grouped arms keep clippy::match_same_arms quiet on uniform values.
-        // String writes are infallible (std::fmt::Write on String).
-        let _ = writeln!(out, "            {joined} => {value:?}");
+        // String writes are infallible (std::fmt::Write on String). The
+        // trailing comma is required once the registry carries more than one
+        // distinct doc link (M54: `E4005` points at `docs/asp.md`).
+        let _ = writeln!(out, "            {joined} => {value:?},");
     }
     out.push_str(
         "        }
