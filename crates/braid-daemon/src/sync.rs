@@ -173,12 +173,62 @@ fn track_blind_streak(
     }
 }
 
+/// M38 T2 (`docs/milestones/M38.md`): every claim is revalidated through
+/// the per-tab machine — the shared spec the extension twin also runs,
+/// pinned by the shared vectors. The daemon decides on the machine's view,
+/// not the raw claim. One bypass: a turn the second guard already confirmed
+/// (≥ the per-platform working window) that now reports a lower status is a
+/// genuine turn end (the `anti_glitch.rs` contract, INV-14 alert path),
+/// never flap to be damped. Returns the effective (validated) status and
+/// the working-streak start before this burst.
+fn revalidate_claim(
+    session: &mut crate::session::TabSession,
+    t: &TabContextPayload,
+    now: u64,
+    window_ms: u64,
+) -> (AgentStatus, Option<u64>) {
+    session
+        .machine
+        .observe(&braid_model::status_machine::StatusObservation {
+            at_ms: now,
+            source: braid_model::status_machine::Source::Reported,
+            status: crate::session::observed_from_v1(t.status),
+            kind: None,
+            turn_id: None,
+            hidden: None,
+        });
+    let machine_view = session.machine.status().to_v1();
+    let previous_confirmed = session.confirmed_working;
+    let claimed = t.status;
+    let effective = if previous_confirmed
+        && claimed != AgentStatus::Working
+        && machine_view == AgentStatus::Working
+    {
+        claimed
+    } else {
+        machine_view
+    };
+    let streak_start_before = session.working_since_ms;
+    if effective == AgentStatus::Working {
+        if session.working_since_ms.is_none() {
+            session.working_since_ms = Some(now);
+        }
+        let started_at = session.working_since_ms.unwrap_or(now);
+        if now.saturating_sub(started_at) >= window_ms {
+            session.confirmed_working = true;
+        }
+    } else {
+        session.working_since_ms = None;
+    }
+    (effective, streak_start_before)
+}
+
 /// M13 A3 + T2 per-tab half of [`process_sync_tabs`]: session bookkeeping,
 /// the alert decision, durable mirror ops and the notification. Split out to
 /// keep both functions under the M1 A3 line budget.
 fn sync_one_tab(
     st: &mut DaemonState,
-    t: TabContextPayload,
+    mut t: TabContextPayload,
     now: u64,
     cached_repos: &mut Option<Vec<(String, std::path::PathBuf)>>,
 ) -> Vec<WriteOp> {
@@ -194,23 +244,25 @@ fn sync_one_tab(
     let Some(session) = st.sessions.edit(&key) else {
         return ops;
     };
-    if t.status == AgentStatus::Working {
-        if session.working_since_ms.is_none() {
-            session.working_since_ms = Some(now);
-        }
-        let started_at = session.working_since_ms.unwrap_or(now);
-        if !is_first_seen
-            && now.saturating_sub(started_at) >= st.config.notifications.min_working_ms
-        {
-            session.confirmed_working = true;
-        }
-    } else {
-        session.working_since_ms = None;
+    let (effective, streak_start_before) = revalidate_claim(
+        session,
+        &t,
+        now,
+        st.config.notifications.min_working_ms_for(&t.browser),
+    );
+    if effective == AgentStatus::Working && streak_start_before.is_none() {
+        // M40 T3: the streak opened — the turn starts on the analytics
+        // channel (id correlates with the alert dedup id, H-071).
+        let turn_id = key.turn_id(session.turn_epoch + 1);
+        st.turn_events.publish(braid_model::TurnEvent::TurnStarted {
+            turn_id,
+            at_ms: now,
+        });
     }
     track_blind_streak(session, t.adapter_health.as_ref(), now);
     let was_confirmed_working = session.confirmed_working;
     let current_epoch = session.turn_epoch;
-    let decision = decide_alerts(t.status, was_confirmed_working, current_epoch);
+    let decision = decide_alerts(effective, was_confirmed_working, current_epoch);
     if let Some(decision) = &decision {
         if decision.turn_completed {
             let session = st.sessions.edit(&key);
@@ -219,6 +271,17 @@ fn sync_one_tab(
                 session.turn_epoch = decision.turn_epoch;
             }
             drop_inbox::spawn_sync_drop_inbox(st.platform.notifier.clone());
+            // M40 T3 (`docs/milestones/M40.md`): a confirmed completion
+            // closes the turn on the analytics channel, carrying its
+            // duration (now − streak start).
+            if let Some(started_at) = streak_start_before {
+                st.turn_events
+                    .publish(braid_model::TurnEvent::TurnCompleted {
+                        turn_id: key.turn_id(decision.turn_epoch),
+                        at_ms: now,
+                        duration_ms: now.saturating_sub(started_at),
+                    });
+            }
         }
         // Exactly-once (INV-14): the stable (tab, turn, kind) id is
         // inserted before notifying, so a title change inside the same
@@ -273,6 +336,10 @@ fn sync_one_tab(
             }
         }
     }
+    // The stored payload carries the revalidated status (M38 T2): the
+    // dashboard, the snapshot store and the subscription deltas all see the
+    // machine's view, never a raw flap.
+    t.status = effective;
     st.tabs.insert(key, (t, now));
     ops
 }
