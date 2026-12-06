@@ -127,6 +127,49 @@ describe('M34 A2 — exactly one DOM extraction per evaluation tick', () => {
   });
 });
 
+describe('M40 T1 — turn-anchor snapshot and streaming throttle', () => {
+  it('snapshots the adapter turn anchors on the working fixture', () => {
+    const { document } = parseHTML(readFixture('zai/working.html'));
+    const { buildEngine } = buildHarness();
+    const engine = buildEngine();
+    const signal = engine.evaluate(document, ENV('zai'));
+    expect(signal.turnAnchors, 'zai declares turn anchors').toBeDefined();
+    expect(signal.turnAnchors?.streaming).toBe(true);
+    expect(signal.turnAnchors?.composerLocked).toBe(false);
+    expect(signal.turnAnchors?.assistantCount).toBe(0);
+  });
+
+  it('omits the snapshot when the adapter declares no turn anchors', () => {
+    const { document } = parseHTML(readFixture('google/working.html'));
+    const { buildEngine } = buildHarness();
+    const engine = buildEngine();
+    const signal = engine.evaluate(document, ENV('google'));
+    expect(signal.turnAnchors, 'google declares no turn anchors').toBeUndefined();
+  });
+
+  it('throttles mutation ticks while streaming (M27 per-mutation budget)', () => {
+    const { document } = parseHTML(readFixture('zai/working.html'));
+    const { buildEngine, clock } = buildHarness();
+    let tickRuns = 0;
+    const engine = buildEngine({
+      tickDelayMs: 900,
+      requestIdle: (callback) => {
+        tickRuns += 1;
+        callback();
+      },
+    });
+    engine.start(document, ENV('zai'));
+    engine.evaluate(document, ENV('zai'));
+    expect(engine.turnStreaming).toBe(true);
+
+    engine.handleMutation();
+    clock.advance(900);
+    expect(tickRuns, 'the streaming floor overrides the 900 ms base delay').toBe(0);
+    clock.advance(1_600);
+    expect(tickRuns, 'the tick runs at the 2 500 ms streaming floor').toBe(1);
+  });
+});
+
 describe('M34 T2 — TabSignal normalization', () => {
   it('emits prioritized status candidates with reasons on the zai captcha fixture', () => {
     const { document } = parseHTML(readFixture('zai/needs_attention.html'));
