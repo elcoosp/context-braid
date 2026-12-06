@@ -309,6 +309,7 @@ mod tests {
     fn events_handle_forward_start_events_to_subscribers() {
         let handle = AgentEventsHandle::new();
         let mut rx = handle.subscribe();
+        // Best-effort send: a dropped subscriber must not fail the test.
         let _ = handle.tx.send(AgentProcessEvent::Started {
             pid: 7,
             agent_id: String::from("aider"),
