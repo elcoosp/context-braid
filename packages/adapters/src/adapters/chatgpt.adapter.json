@@ -1,159 +1,164 @@
 {
-  "format": "context-braid/adapter",
-  "formatVersion": 1,
-  "id": "chatgpt",
-  "name": "ChatGPT",
-  "urls": [
-    {
-      "match": "https://chatgpt.com/*",
-      "pathRules": [
-        "^/c/[^/?#]+",
-        "^/g/[^/?#]+/c/[^/?#]+"
-      ]
-    }
-  ],
-  "capabilities": [
-    "dom-state",
-    "zip-download",
-    "network-signals",
-    "conversation-id",
-    "streaming"
-  ],
-  "signals": [
-    {
-      "id": "login-wall",
-      "priority": 900,
-      "status": "needs_attention",
-      "when": {
-        "any": [
-          {
-            "dom": {
-              "selector": "iframe[src*='challenges.cloudflare.com']"
-            }
-          },
-          {
-            "dom": {
-              "selector": "[data-testid='login-cta']"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": "usage-limit",
-      "priority": 900,
-      "status": "needs_attention",
-      "when": {
-        "dom": {
-          "selector": "[data-kind='usage-limit']"
-        }
-      }
-    },
-    {
-      "id": "response-error",
-      "priority": 900,
-      "status": "needs_attention",
-      "when": {
-        "dom": {
-          "selector": "[data-kind='response-error']"
-        }
-      }
-    },
-    {
-      "id": "agent-thinking",
-      "priority": 700,
-      "status": "working",
-      "when": {
-        "any": [
-          {
-            "dom": {
-              "selector": "[data-slot='agent-thinking']"
-            }
-          },
-          {
-            "dom": {
-              "selector": "button[aria-label*='Stop' i]"
-            }
-          },
-          {
-            "dom": {
-              "selector": "[data-message-author-role='assistant'][data-is-streaming='true']"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "id": "generation-request",
-      "priority": 600,
-      "status": "working",
-      "when": {
-        "network": {
-          "urlContains": "/backend-api/conversation",
-          "method": "POST"
-        }
-      }
-    }
-  ],
-  "conversation": {
-    "id": {
-      "from": "url-path",
-      "pattern": "^/c/([^/?#]+)",
-      "group": 1
-    },
-    "title": {
-      "from": "title"
-    },
-    "promptSelectors": [
-      "[data-message-author-role='user']"
-    ]
+ "format": "context-braid/adapter",
+ "formatVersion": 1,
+ "id": "chatgpt",
+ "name": "ChatGPT",
+ "urls": [
+  {
+   "match": "https://chatgpt.com/*",
+   "pathRules": [
+    "^/c/[^/?#]+"
+   ]
   },
-  "artifacts": {
-    "downloadSelectors": [
-      "a[download$='.zip']",
-      "a[href*='.zip']",
-      "[data-sandbox-file$='.zip']"
-    ],
-    "urlRules": [
-      {
-        "hostSuffix": "chatgpt.com",
-        "pathPattern": "^/backend-api/files/.*\\.zip$"
-      }
-    ],
-    "allowedDownloadHosts": [
-      "chatgpt.com"
-    ],
-    "pathDenyPrefixes": [
-      "/home/",
-      "/workspace/",
-      "/c/"
-    ]
-  },
-  "health": {
-    "checks": [
-      {
-        "id": "prompt-bubble",
-        "selector": "[data-message-author-role='user']",
-        "expect": "present",
-        "description": "chatgpt.com user message anchor still renders"
-      }
-    ]
-  },
-  "permissions": {
-    "hostPermissions": [
-      "https://chatgpt.com/*",
-      "https://openai.com/*"
-    ]
-  },
-  "i18n": {
-    "displayName": "ChatGPT",
-    "displayNameNote": "brand name; not translated"
-  },
-  "turn": {
-    "streaming": [
-      "[data-slot='agent-thinking']",
-      "[data-message-author-role='assistant'][data-is-streaming='true']",
-      "button[aria-label*='Stop' i]"
-    ]
+  {
+   "match": "https://chatgpt.com/g/*",
+   "pathRules": [
+    "^/g/[^/?#]+/c/[^/?#]+"
+   ]
   }
+ ],
+ "capabilities": [
+  "dom-state",
+  "zip-download",
+  "network-signals",
+  "conversation-id",
+  "streaming"
+ ],
+ "signals": [
+  {
+   "id": "login-wall",
+   "priority": 900,
+   "status": "needs_attention",
+   "when": {
+    "any": [
+     {
+      "dom": {
+       "selector": "iframe[src*='challenges.cloudflare.com']"
+      }
+     },
+     {
+      "dom": {
+       "selector": "[data-testid='login-cta']"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "usage-limit",
+   "priority": 900,
+   "status": "needs_attention",
+   "when": {
+    "dom": {
+     "selector": "[data-kind='usage-limit']"
+    }
+   }
+  },
+  {
+   "id": "response-error",
+   "priority": 900,
+   "status": "needs_attention",
+   "when": {
+    "dom": {
+     "selector": "[data-kind='response-error']"
+    }
+   }
+  },
+  {
+   "id": "agent-thinking",
+   "priority": 700,
+   "status": "working",
+   "when": {
+    "any": [
+     {
+      "dom": {
+       "selector": "[data-slot='agent-thinking']"
+      }
+     },
+     {
+      "dom": {
+       "selector": "button[aria-label*='Stop' i]"
+      }
+     },
+     {
+      "dom": {
+       "selector": "[data-message-author-role='assistant'][data-is-streaming='true']"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "id": "generation-request",
+   "priority": 600,
+   "status": "working",
+   "when": {
+    "network": {
+     "urlContains": "/backend-api/conversation",
+     "method": "POST"
+    }
+   }
+  }
+ ],
+ "conversation": {
+  "id": {
+   "from": "url-path",
+   "pattern": "^/c/([^/?#]+)",
+   "group": 1
+  },
+  "title": {
+   "from": "title"
+  },
+  "promptSelectors": [
+   "[data-message-author-role='user']"
+  ]
+ },
+ "artifacts": {
+  "downloadSelectors": [
+   "a[download$='.zip']",
+   "a[href*='.zip']",
+   "[data-sandbox-file$='.zip']"
+  ],
+  "urlRules": [
+   {
+    "hostSuffix": "chatgpt.com",
+    "pathPattern": "^/backend-api/files/.*\\.zip$"
+   }
+  ],
+  "allowedDownloadHosts": [
+   "chatgpt.com"
+  ],
+  "pathDenyPrefixes": [
+   "/home/",
+   "/workspace/",
+   "/c/"
+  ]
+ },
+ "health": {
+  "checks": [
+   {
+    "id": "prompt-bubble",
+    "selector": "[data-message-author-role='user']",
+    "expect": "present",
+    "description": "chatgpt.com user message anchor still renders"
+   }
+  ]
+ },
+ "permissions": {
+  "hostPermissions": [
+   "https://chatgpt.com/*",
+   "https://openai.com/*"
+  ]
+ },
+ "i18n": {
+  "displayName": "ChatGPT",
+  "displayNameNote": "brand name; not translated"
+ },
+ "turn": {
+  "streaming": [
+   "[data-slot='agent-thinking']",
+   "[data-message-author-role='assistant'][data-is-streaming='true']",
+   "button[aria-label*='Stop' i]"
+  ]
+ }
 }
