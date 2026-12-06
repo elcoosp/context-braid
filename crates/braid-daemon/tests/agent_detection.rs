@@ -263,7 +263,8 @@ fn a_real_agent_process_in_a_repo_is_detected_within_the_budget() -> anyhow::Res
 
     let workspace = tempfile::tempdir().context("workspace tempdir")?;
     let repo = workspace.path().join("demo-repo");
-    fs::create_dir_all(repo.join(".git")).context("fake repo root")?;
+    fs::create_dir_all(&repo).context("fake repo root")?;
+    gix::init(&repo).context("fake repo root")?;
     let bin_dir = workspace.path().join("bin");
     fs::create_dir_all(&bin_dir).context("bin dir")?;
     let agent_bin = bin_dir.join("aider");
