@@ -148,8 +148,8 @@ mod tests {
         }
         assert_eq!(
             ErrorCode::ALL.len(),
-            23,
-            "M5 §9 base 22 codes + the E1005 append"
+            24,
+            "M5 §9 base 22 codes + the E1005 and E4005 appends"
         );
     }
 
