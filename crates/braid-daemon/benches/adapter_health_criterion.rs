@@ -54,6 +54,7 @@ fn synthetic_tabs(count: usize, now: u64) -> Vec<TabContextPayload> {
                 window_bounds: None,
                 updated_at_ms: now,
                 adapter_health: Some(health_for(state, adapter)),
+                task: None,
             }
         })
         .collect()
