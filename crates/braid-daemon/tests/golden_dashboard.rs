@@ -36,6 +36,7 @@ fn fixture_inputs(platform: &FakePlatform, repo_root: &std::path::Path) -> Dashb
     let mut config = braid_model::BraidConfig::default();
     config.repos.root_dir = repo_root.to_string_lossy().into_owned();
     config.repos.ignore = Vec::new();
+    let roots = braid_daemon::catalogue::config_roots(&config);
     platform.clock.set_millis(1_700_000_000_000);
     DashboardInputs {
         config,
@@ -64,7 +65,9 @@ fn fixture_inputs(platform: &FakePlatform, repo_root: &std::path::Path) -> Dashb
             .collect(),
         now_millis: 1_700_000_000_000,
         platform: platform.handles(),
-        scanner: Arc::new(braid_model::scan_repos),
+        roots,
+        pinned: Vec::new(),
+        discovery: Arc::new(braid_daemon::catalogue::discover_pairs),
     }
 }
 
@@ -81,7 +84,9 @@ fn dashboard_composition_matches_the_golden() -> anyhow::Result<()> {
             .map_or(0_u128, |d| d.as_nanos())
     ));
     for name in ["alpha-session", "bravo", "unreferenced"] {
-        std::fs::create_dir_all(root.join(name).join(".git"))?;
+        let repo_dir = root.join(name);
+        std::fs::create_dir_all(&repo_dir)?;
+        gix::init(&repo_dir)?;
     }
     let platform = FakePlatform::new();
     let inputs = fixture_inputs(&platform, &root);
@@ -93,13 +98,31 @@ fn dashboard_composition_matches_the_golden() -> anyhow::Result<()> {
     // is structure, not the throwaway temp path, so the per-run root is
     // normalized to a fixed placeholder before serialization.
     let root_text = root.to_string_lossy().to_string();
+    // M66: the fixtures are real git repositories now, so the content-
+    // addressed sparkline charts render; the chart path embeds the repo path
+    // hash and the per-user cache prefix, so the golden pins only its
+    // presence (INV-02 content addressing is pinned by the chart_png tests).
     let normalized = serde_json::json!({
         "projects": projects,
         "learned_matches": learned,
     })
     .to_string()
     .replace(&root_text, "<temp-repo-root>");
-    let golden: serde_json::Value = serde_json::from_str(&normalized)?;
+    let mut golden: serde_json::Value = serde_json::from_str(&normalized)?;
+    if let Some(projects) = golden
+        .get_mut("projects")
+        .and_then(serde_json::Value::as_array_mut)
+    {
+        for project in projects {
+            let rendered = project
+                .get("sparkline_png_path")
+                .and_then(serde_json::Value::as_str)
+                .is_some_and(|p| !p.is_empty());
+            if let Some(slot) = project.get_mut("sparkline_png_path") {
+                *slot = serde_json::Value::from(if rendered { "<chart>" } else { "" });
+            }
+        }
+    }
     insta::assert_json_snapshot!("dashboard-composition", golden);
 
     // Composition invariants the golden pins implicitly, stated explicitly
