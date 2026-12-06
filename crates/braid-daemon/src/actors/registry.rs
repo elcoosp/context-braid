@@ -13,14 +13,15 @@
 //! short pause.
 
 use crate::actors::effects::Effect;
-use crate::actors::registry_asp::{process_asp_report, send_store_batch};
+use crate::actors::registry_asp::send_store_batch;
 use crate::actors::supervisor::shutdown_signal;
 use crate::commands::{
-    apply_focus_decision, apply_set_repos_root, apply_update_config, decide_cycle_target,
-    decide_focus_target, decide_jump_alert, handle_toggle_repo_mute,
+    apply_focus_decision, apply_repo_pin, apply_repo_unpin, apply_update_config,
+    decide_cycle_target, decide_focus_target, decide_jump_alert, handle_toggle_repo_mute,
 };
-use crate::state::{DaemonState, DashboardInputs, PeerAudit, RepoMatch, RepoScanner};
+use crate::state::{DaemonState, DashboardInputs, PeerAudit, RepoDiscovery, RepoMatch};
 use anyhow::Result;
+use braid_git::discovery::{DiscoveredRepo, RepoRoot};
 use braid_model::{BraidConfig, ProjectWorkspace, TabContextPayload};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -100,6 +101,32 @@ pub enum RegistryMsg {
     ConfigView {
         reply: oneshot::Sender<ConfigView>,
     },
+    /// M66 T3 (`docs/milestones/M66.md`): pin a validated repository into
+    /// the catalogue (config mutation, persisted via the executor).
+    RepoPin {
+        path: String,
+        name: String,
+        reply: oneshot::Sender<Result<(), String>>,
+    },
+    /// M66 T3: unpin a repository; `Ok(false)` when it was not pinned.
+    RepoUnpin {
+        path: String,
+        reply: oneshot::Sender<Result<bool, String>>,
+    },
+    /// M66 T3: read the current catalogue.
+    CatalogueView {
+        reply: oneshot::Sender<Vec<DiscoveredRepo>>,
+    },
+    /// M66 T2: replace the catalogue (watcher / `repo.list` refresh) and
+    /// persist the durable mirror when it changed.
+    RecordCatalogue {
+        repos: Vec<DiscoveredRepo>,
+        reply: oneshot::Sender<bool>,
+    },
+    /// M66 watcher input: the expanded roots and pinned paths.
+    DiscoveryInputs {
+        reply: oneshot::Sender<(Vec<RepoRoot>, Vec<PathBuf>)>,
+    },
     DashboardInputs {
         reply: oneshot::Sender<DashboardInputs>,
     },
@@ -107,7 +134,7 @@ pub enum RegistryMsg {
         matches: Vec<RepoMatch>,
     },
     ValidationDeps {
-        reply: oneshot::Sender<(BraidConfig, RepoScanner)>,
+        reply: oneshot::Sender<(BraidConfig, RepoDiscovery)>,
     },
     OpenTarget {
         canonical: PathBuf,
@@ -115,7 +142,7 @@ pub enum RegistryMsg {
         reply: oneshot::Sender<Result<(), String>>,
     },
     SetScanner {
-        scanner: RepoScanner,
+        discovery: RepoDiscovery,
     },
     RecordPeerAudit {
         audit: PeerAudit,
@@ -353,7 +380,7 @@ async fn process_config_msg(
                     // The executor persists, then answers the caller.
                     let _ = effects
                         .send(Effect::PersistConfig {
-                            config: st.config.clone(),
+                            config: Box::new(st.config.clone()),
                             path: st.config_path.clone(),
                             keys: changed,
                             reply,
@@ -366,20 +393,27 @@ async fn process_config_msg(
             }
         },
         RegistryMsg::SetReposRoot { root_dir, reply } => {
-            match apply_set_repos_root(st, &root_dir) {
-                Ok(()) => {
-                    let _ = effects
-                        .send(Effect::PersistConfig {
-                            config: st.config.clone(),
-                            path: st.config_path.clone(),
-                            keys: Vec::new(),
-                            reply,
-                        })
-                        .await;
-                }
-                Err(err) => {
-                    let _ = reply.send(Err(format!("{err:#}")));
-                }
+            crate::actors::registry_asp::set_repos_root_arm(st, effects, &root_dir, reply).await;
+        }
+        RegistryMsg::RepoPin {
+            path,
+            name: _,
+            reply,
+        } => {
+            apply_repo_pin(st, &path);
+            st.mark_dashboard_changed();
+            crate::actors::registry_asp::persist_and_forward(st, effects, reply, |()| Ok(())).await;
+        }
+        RegistryMsg::RepoUnpin { path, reply } => {
+            let removed = apply_repo_unpin(st, &path);
+            if removed {
+                st.mark_dashboard_changed();
+                crate::actors::registry_asp::persist_and_forward(st, effects, reply, |()| {
+                    Ok(removed)
+                })
+                .await;
+            } else {
+                let _ = reply.send(Ok(false));
             }
         }
         RegistryMsg::ConfigView { reply } => {
@@ -390,103 +424,6 @@ async fn process_config_msg(
                 min_working_ms: st.config.notifications.min_working_ms,
                 protocol_v1_shim: st.config.daemon.protocol_v1_shim,
             });
-        }
-        // Unreachable: `process_msg` routes exactly these variants here.
-        _ => {}
-    }
-}
-
-/// Admin/seam message group: off-actor pipeline inputs, scanner and audit
-/// seams, and the shutdown persist.
-async fn process_admin_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sender<Effect>) {
-    match msg {
-        RegistryMsg::DashboardInputs { reply } => {
-            let _ = reply.send(st.dashboard_inputs());
-        }
-        RegistryMsg::LearnMatches { matches } => {
-            let ops = st.learn_repo_matches(&matches, st.platform.clock.now_millis());
-            send_store_batch(st, effects, ops).await;
-        }
-        RegistryMsg::ValidationDeps { reply } => {
-            let _ = reply.send((st.config.clone(), Arc::clone(&st.scanner)));
-        }
-        RegistryMsg::OpenTarget {
-            canonical,
-            as_editor,
-            reply,
-        } => {
-            let effect = if as_editor {
-                Effect::OpenEditor {
-                    favorite: st.config.editor.favorite.clone(),
-                    path: canonical,
-                    reply,
-                }
-            } else {
-                Effect::OpenTerminal {
-                    path: canonical,
-                    reply,
-                }
-            };
-            let _ = effects.send(effect).await;
-        }
-        RegistryMsg::SetScanner { scanner } => {
-            st.scanner = scanner;
-        }
-        RegistryMsg::RecordPeerAudit { audit } => {
-            st.record_peer_audit(audit);
-        }
-        RegistryMsg::PeerAuditRing { reply } => {
-            let _ = reply.send(st.peer_audit_ring());
-        }
-        RegistryMsg::PersistNow { reply } => {
-            let _ = effects
-                .send(Effect::PersistConfig {
-                    config: st.config.clone(),
-                    path: st.config_path.clone(),
-                    keys: Vec::new(),
-                    reply,
-                })
-                .await;
-        }
-        RegistryMsg::TabClosed {
-            browser,
-            window_id,
-            tab_id,
-            reply,
-        } => {
-            let ops = crate::sync::process_tab_closed(st, &browser, window_id, tab_id);
-            send_store_batch(st, effects, ops).await;
-            let _ = reply.send(());
-        }
-        RegistryMsg::BrowserRestarted { browser, reply } => {
-            let mut ops = st.bump_browser_epoch(&browser);
-            ops.push(st.browser_epochs_op());
-            send_store_batch(st, effects, ops).await;
-            let _ = reply.send(());
-        }
-        RegistryMsg::FlushStore { reply } => {
-            let _ = effects.send(Effect::StoreFlush { reply }).await;
-        }
-        RegistryMsg::ApplyReloadedConfig { config, reply } => {
-            // M14 T3/A2: deduplicate self-writes, apply, wake subscribers.
-            let changed = st.config != config;
-            if changed {
-                st.config = config;
-                st.mark_dashboard_changed();
-                let event = serde_json::json!({ "type": "config.changed" });
-                if let Ok(json) = serde_json::to_string(&event) {
-                    let _ = effects.send(Effect::PushJson(json)).await;
-                }
-            }
-            let _ = reply.send(changed);
-        }
-        RegistryMsg::AspReport {
-            params,
-            repo,
-            uid,
-            reply,
-        } => {
-            process_asp_report(st, params, repo, uid, effects, reply).await;
         }
         // Unreachable: `process_msg` routes exactly these variants here.
         _ => {}
@@ -507,6 +444,8 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         RegistryMsg::ToggleMute { .. }
         | RegistryMsg::UpdateConfig { .. }
         | RegistryMsg::SetReposRoot { .. }
+        | RegistryMsg::RepoPin { .. }
+        | RegistryMsg::RepoUnpin { .. }
         | RegistryMsg::ConfigView { .. } => process_config_msg(st, msg, effects).await,
         RegistryMsg::DashboardInputs { .. }
         | RegistryMsg::LearnMatches { .. }
@@ -520,7 +459,12 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::BrowserRestarted { .. }
         | RegistryMsg::FlushStore { .. }
         | RegistryMsg::ApplyReloadedConfig { .. }
-        | RegistryMsg::AspReport { .. } => process_admin_msg(st, msg, effects).await,
+        | RegistryMsg::AspReport { .. }
+        | RegistryMsg::CatalogueView { .. }
+        | RegistryMsg::RecordCatalogue { .. }
+        | RegistryMsg::DiscoveryInputs { .. } => {
+            crate::actors::registry_asp::process_admin_msg(st, msg, effects).await;
+        }
     }
 }
 
