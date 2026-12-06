@@ -70,7 +70,7 @@ async fn harness(tag: &str) -> anyhow::Result<Harness> {
     Ok(Harness {
         registry,
         platform,
-        repo_root: repo_root,
+        _repo_root: repo_root,
         repo_path,
     })
 }
