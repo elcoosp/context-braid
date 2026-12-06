@@ -13,7 +13,11 @@
 // Pure type-only import: the adapters index also exports the node loader
 // (`bundled.ts`), which must never reach the browser bundle (INV-11: the
 // content script ships data + the restricted interpreter only).
-import type { AdapterManifest, Condition } from '@context-braid/adapters';
+import type {
+  AdapterManifest,
+  AdapterTaskExtraction,
+  Condition,
+} from '@context-braid/adapters';
 import { compileCachedRegex, urlMatchesAdapter } from '@context-braid/adapters/match';
 import {
   type AgentStatus,
@@ -31,6 +35,7 @@ import type {
   TabSignalArtifactTarget,
   TabSignalCandidate,
   TabSignalProfile,
+  TabSignalTask,
   TabSignalTurnAnchors,
 } from './tab_signal.ts';
 
@@ -260,6 +265,76 @@ function conversationId(
   }
 }
 
+/**
+ * M43 T1/T2: one task string extraction (repo/branch refs) from the URL
+ * path, a DOM node or the document title — the same shapes the conversation
+ * id uses. Returns the trimmed capture, or null when nothing matched.
+ */
+function taskExtraction(
+  rule: AdapterTaskExtraction,
+  env: SignalEnvironment,
+  doc: Document,
+): string | null {
+  try {
+    if (rule.from === 'url-path') {
+      const parsed = new URL(env.url);
+      const match = compileCachedRegex(rule.pattern ?? '').exec(parsed.pathname);
+      return match?.[rule.group ?? 1]?.trim() || null;
+    }
+    if (rule.from === 'title') {
+      const match = compileCachedRegex(rule.pattern ?? '').exec(doc.title || '');
+      return match?.[rule.group ?? 1]?.trim() || null;
+    }
+    const el = doc.querySelector(rule.selector ?? '');
+    if (!el) return null;
+    const raw = rule.attribute ? el.getAttribute(rule.attribute) : (el.textContent || '');
+    return raw?.trim() || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * M43 T1: the task profile of one tick — the highest-priority phase whose
+ * condition holds, plus the declarative repo/branch/PR/progress extractions
+ * (T2). Undefined when the adapter declares no task surface or no phase
+ * condition held (an honest "no task evidence this tick").
+ */
+function extractTaskProfile(
+  adapter: AdapterManifest,
+  doc: Document,
+  env: SignalEnvironment,
+  reasons: string[],
+): TabSignalTask | undefined {
+  const task = adapter.task;
+  if (!task) return undefined;
+  const phases = [...task.phases].sort((a, b) => b.priority - a.priority);
+  for (const phase of phases) {
+    try {
+      if (!evalCondition(phase.when, doc, env)) continue;
+    } catch {
+      // The kill-switch path already recorded the adapter failure in the
+      // status pipeline; a throwing phase condition simply yields nothing.
+      return undefined;
+    }
+    reasons.push(`task:${phase.id}`);
+    return {
+      phase: phase.phase,
+      signalId: phase.id,
+      taskId: task.taskId ? taskExtraction(task.taskId, env, doc) : null,
+      repoRef: task.repo ? taskExtraction(task.repo, env, doc) : null,
+      branch: task.branch ? taskExtraction(task.branch, env, doc) : null,
+      prUrl: task.prLink
+        ? (doc.querySelector(task.prLink.selector)?.getAttribute(task.prLink.attribute ?? 'href') ?? null)
+        : null,
+      progress: task.progress
+        ? (doc.querySelector(task.progress.selector)?.textContent?.trim() || null)
+        : null,
+    };
+  }
+  return undefined;
+}
+
 /** Adapter prompt selectors first (T2), legacy snippet rules as fallback. */
 function adapterSnippet(doc: Document, adapter: AdapterManifest | null, title: string): string {
   const selectors = adapter?.conversation?.promptSelectors ?? [];
@@ -421,9 +496,13 @@ export class SignalEngine {
     const perSignalCosts: Array<{ signalId: string; costMs: number }> = [];
     const candidates: TabSignalCandidate[] = [];
     let health: TabSignalAdapterHealth | undefined;
+    let taskProfile: TabSignalTask | undefined;
     if (adapter) {
       this.evaluateSignals(adapter, doc, env, candidates, perSignalCosts, reasons);
       health = this.evaluateHealth(adapter, doc, reasons);
+      // M43 T1: the task profile rides the same single pass (A2), so the
+      // per-tick budget covers the phase conditions and extractions too.
+      taskProfile = extractTaskProfile(adapter, doc, env, reasons);
     }
 
     const finished = this.perfNow();
@@ -469,6 +548,7 @@ export class SignalEngine {
       ...(this.profileEnabled ? { profile } : {}),
       ...(health ? { adapterHealth: health } : {}),
       ...(turnAnchors ? { turnAnchors } : {}),
+      ...(taskProfile ? { task: taskProfile } : {}),
     };
 
     if (this.profileEnabled) this.profileSink?.({ ...profile, signals: [...perSignalCosts] });
@@ -682,6 +762,7 @@ export class SignalEngine {
       signal.conversation.snippet,
       signal.artifacts.zipDownloadUrl ?? '',
       signal.adapterHealth?.state ?? '',
+      signal.task ? `${signal.task.phase}|${signal.task.taskId ?? ''}|${signal.task.repoRef ?? ''}|${signal.task.prUrl ?? ''}|${signal.task.progress ?? ''}` : '',
     ].join('\u0000');
     if (
       !force &&
