@@ -69,6 +69,8 @@ pub enum ErrorCode {
     SubscriptionUnknown,
     /// E4004 — Crash-loop safe mode (state): The daemon restarted too often and now serves only diagnostics and status reads.
     SafeMode,
+    /// E4005 — Agent report rate limited (state): The reporter exceeded the ASP burst budget, so this report was refused to protect the daemon.
+    AspRateLimited,
     /// E5000 — Editor launch failed (platform): The editor could not be opened for the requested repository.
     EditorLaunchFailed,
     /// E5001 — Terminal launch failed (platform): The terminal could not be opened for the requested repository.
@@ -81,7 +83,8 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Every registry code, in ascending order (M5 §9 + appends).
-    pub const ALL: [ErrorCode; 23] = [
+    pub const ALL: [ErrorCode; 24] = [
+
         Self::FrameLimitExceeded,
         Self::MalformedJson,
         Self::NativeMessagingFrameLimitExceeded,
@@ -101,6 +104,7 @@ impl ErrorCode {
         Self::StateConflict,
         Self::SubscriptionUnknown,
         Self::SafeMode,
+        Self::AspRateLimited,
         Self::EditorLaunchFailed,
         Self::TerminalLaunchFailed,
         Self::NotificationPathUnavailable,
@@ -130,6 +134,7 @@ impl ErrorCode {
             Self::StateConflict => 4002,
             Self::SubscriptionUnknown => 4003,
             Self::SafeMode => 4004,
+            Self::AspRateLimited => 4005,
             Self::EditorLaunchFailed => 5000,
             Self::TerminalLaunchFailed => 5001,
             Self::NotificationPathUnavailable => 5002,
@@ -141,29 +146,11 @@ impl ErrorCode {
     #[must_use]
     pub const fn range(self) -> ErrorRange {
         match self {
-            Self::FrameLimitExceeded
-            | Self::MalformedJson
-            | Self::NativeMessagingFrameLimitExceeded
-            | Self::UnknownEnvelopeKind
-            | Self::DaemonSocketUnavailable => ErrorRange::Transport,
-            Self::PeerCredentialMismatch
-            | Self::HandshakeMissing
-            | Self::RoleForbidden
-            | Self::VersionUnsupported => ErrorRange::Auth,
-            Self::InvalidRepoPath
-            | Self::UnknownMethod
-            | Self::InvalidConfigValue
-            | Self::ParamsInvalid
-            | Self::FieldMismatch => ErrorRange::Validation,
-            Self::HandlerFailed
-            | Self::DashboardBuildFailed
-            | Self::StateConflict
-            | Self::SubscriptionUnknown
-            | Self::SafeMode => ErrorRange::State,
-            Self::EditorLaunchFailed
-            | Self::TerminalLaunchFailed
-            | Self::NotificationPathUnavailable
-            | Self::GitForgeProbeFailed => ErrorRange::Platform,
+            Self::FrameLimitExceeded | Self::MalformedJson | Self::NativeMessagingFrameLimitExceeded | Self::UnknownEnvelopeKind | Self::DaemonSocketUnavailable => ErrorRange::Transport,
+            Self::PeerCredentialMismatch | Self::HandshakeMissing | Self::RoleForbidden | Self::VersionUnsupported => ErrorRange::Auth,
+            Self::InvalidRepoPath | Self::UnknownMethod | Self::InvalidConfigValue | Self::ParamsInvalid | Self::FieldMismatch => ErrorRange::Validation,
+            Self::HandlerFailed | Self::DashboardBuildFailed | Self::StateConflict | Self::SubscriptionUnknown | Self::SafeMode | Self::AspRateLimited => ErrorRange::State,
+            Self::EditorLaunchFailed | Self::TerminalLaunchFailed | Self::NotificationPathUnavailable | Self::GitForgeProbeFailed => ErrorRange::Platform,
         }
     }
 
@@ -190,6 +177,7 @@ impl ErrorCode {
             Self::StateConflict => "State conflict",
             Self::SubscriptionUnknown => "Subscription unknown",
             Self::SafeMode => "Crash-loop safe mode",
+            Self::AspRateLimited => "Agent report rate limited",
             Self::EditorLaunchFailed => "Editor launch failed",
             Self::TerminalLaunchFailed => "Terminal launch failed",
             Self::NotificationPathUnavailable => "Notification path unavailable",
@@ -201,69 +189,30 @@ impl ErrorCode {
     #[must_use]
     pub const fn explanation(self) -> &'static str {
         match self {
-            Self::FrameLimitExceeded => {
-                "A single JSON line on the Unix socket exceeded the 1 MiB frame limit and was drained."
-            }
-            Self::MalformedJson => {
-                "The line could not be parsed as JSON; the connection stays open."
-            }
-            Self::NativeMessagingFrameLimitExceeded => {
-                "An 8 MiB inbound or 1 MiB outbound native-messaging frame limit was exceeded."
-            }
-            Self::UnknownEnvelopeKind => {
-                "The envelope `kind` is not one of request, response, event or error."
-            }
-            Self::DaemonSocketUnavailable => {
-                "The daemon's Unix socket could not be reached, so no IPC exchange is possible."
-            }
-            Self::PeerCredentialMismatch => {
-                "The connecting peer's uid could not be verified as the daemon's owning user."
-            }
-            Self::HandshakeMissing => {
-                "The first v2 request was not `session.open`, so no session exists yet."
-            }
-            Self::RoleForbidden => {
-                "The session's declared role does not hold the capability this method requires."
-            }
-            Self::VersionUnsupported => {
-                "The negotiated protocol major version is not supported by this daemon."
-            }
-            Self::InvalidRepoPath => {
-                "The requested path is not a directory inside a discovered repository root."
-            }
-            Self::UnknownMethod => {
-                "The method is not in the catalogue, or a required field was empty."
-            }
-            Self::InvalidConfigValue => {
-                "A config value failed validation (for example an unknown editor id)."
-            }
+            Self::FrameLimitExceeded => "A single JSON line on the Unix socket exceeded the 1 MiB frame limit and was drained.",
+            Self::MalformedJson => "The line could not be parsed as JSON; the connection stays open.",
+            Self::NativeMessagingFrameLimitExceeded => "An 8 MiB inbound or 1 MiB outbound native-messaging frame limit was exceeded.",
+            Self::UnknownEnvelopeKind => "The envelope `kind` is not one of request, response, event or error.",
+            Self::DaemonSocketUnavailable => "The daemon's Unix socket could not be reached, so no IPC exchange is possible.",
+            Self::PeerCredentialMismatch => "The connecting peer's uid could not be verified as the daemon's owning user.",
+            Self::HandshakeMissing => "The first v2 request was not `session.open`, so no session exists yet.",
+            Self::RoleForbidden => "The session's declared role does not hold the capability this method requires.",
+            Self::VersionUnsupported => "The negotiated protocol major version is not supported by this daemon.",
+            Self::InvalidRepoPath => "The requested path is not a directory inside a discovered repository root.",
+            Self::UnknownMethod => "The method is not in the catalogue, or a required field was empty.",
+            Self::InvalidConfigValue => "A config value failed validation (for example an unknown editor id).",
             Self::ParamsInvalid => "The request params did not match the method's typed schema.",
             Self::FieldMismatch => "A required envelope field had the wrong type or value.",
             Self::HandlerFailed => "The method's handler failed before producing a result.",
-            Self::DashboardBuildFailed => {
-                "The dashboard snapshot could not be assembled from the current state."
-            }
-            Self::StateConflict => {
-                "The operation conflicts with current daemon state (singleton lock, downgrade guard, unconfirmed destructive action)."
-            }
-            Self::SubscriptionUnknown => {
-                "The subscription id does not belong to this connection or was already closed."
-            }
-            Self::SafeMode => {
-                "The daemon restarted too often and now serves only diagnostics and status reads."
-            }
-            Self::EditorLaunchFailed => {
-                "The editor could not be opened for the requested repository."
-            }
-            Self::TerminalLaunchFailed => {
-                "The terminal could not be opened for the requested repository."
-            }
-            Self::NotificationPathUnavailable => {
-                "Notifications could not be delivered (authorization denied or center unavailable)."
-            }
-            Self::GitForgeProbeFailed => {
-                "A git status or forge query failed; the value is served as unknown instead of guessed."
-            }
+            Self::DashboardBuildFailed => "The dashboard snapshot could not be assembled from the current state.",
+            Self::StateConflict => "The operation conflicts with current daemon state (singleton lock, downgrade guard, unconfirmed destructive action).",
+            Self::SubscriptionUnknown => "The subscription id does not belong to this connection or was already closed.",
+            Self::SafeMode => "The daemon restarted too often and now serves only diagnostics and status reads.",
+            Self::AspRateLimited => "The reporter exceeded the ASP burst budget, so this report was refused to protect the daemon.",
+            Self::EditorLaunchFailed => "The editor could not be opened for the requested repository.",
+            Self::TerminalLaunchFailed => "The terminal could not be opened for the requested repository.",
+            Self::NotificationPathUnavailable => "Notifications could not be delivered (authorization denied or center unavailable).",
+            Self::GitForgeProbeFailed => "A git status or forge query failed; the value is served as unknown instead of guessed.",
         }
     }
 
@@ -271,73 +220,30 @@ impl ErrorCode {
     #[must_use]
     pub const fn remedy(self) -> &'static str {
         match self {
-            Self::FrameLimitExceeded => {
-                "Send smaller payloads; split large uploads across several requests."
-            }
-            Self::MalformedJson => {
-                "Send one valid JSON object per line per the protocol v2 envelope."
-            }
-            Self::NativeMessagingFrameLimitExceeded => {
-                "Reduce the tab payload size; large artifact transfers go through the Drop Inbox."
-            }
+            Self::FrameLimitExceeded => "Send smaller payloads; split large uploads across several requests.",
+            Self::MalformedJson => "Send one valid JSON object per line per the protocol v2 envelope.",
+            Self::NativeMessagingFrameLimitExceeded => "Reduce the tab payload size; large artifact transfers go through the Drop Inbox.",
             Self::UnknownEnvelopeKind => "Use the protocol v2 envelope kinds exactly as specified.",
-            Self::DaemonSocketUnavailable => {
-                "Start the daemon with `braid daemon`, then retry; `braid doctor` diagnoses socket paths."
-            }
-            Self::PeerCredentialMismatch => {
-                "Connect from a process running as the same user; check for stale sockets in foreign sessions."
-            }
-            Self::HandshakeMissing => {
-                "Send `session.open` as the first request and retry the call afterwards."
-            }
-            Self::RoleForbidden => {
-                "Reconnect with a role that holds the required capability (see the scope matrix)."
-            }
-            Self::VersionUnsupported => {
-                "Upgrade the client (or the daemon) so both sides speak a common protocol major."
-            }
-            Self::InvalidRepoPath => {
-                "Use a repository shown by `braid repos`, or add its parent to the configured repos root."
-            }
-            Self::UnknownMethod => {
-                "Check the method name and required params against the protocol v2 catalogue."
-            }
-            Self::InvalidConfigValue => {
-                "Use one of the accepted values listed by `braid config get` or the catalogue."
-            }
-            Self::ParamsInvalid => {
-                "Correct the params to match the schema in `schema/protocol.v2.json`."
-            }
-            Self::FieldMismatch => {
-                "Send the envelope exactly as specified in the protocol v2 spec."
-            }
-            Self::HandlerFailed => {
-                "Retry the request; if it persists, run `braid doctor` and attach the report."
-            }
-            Self::DashboardBuildFailed => {
-                "Retry `dashboard.get`; check the daemon log for the underlying scanner error."
-            }
-            Self::StateConflict => {
-                "Resolve the conflicting state (close the other instance, pass the confirmation flag, or match the build version) and retry."
-            }
-            Self::SubscriptionUnknown => {
-                "Re-subscribe with `dashboard.subscribe` and use the returned subscription id."
-            }
-            Self::SafeMode => {
-                "Run `braid doctor`, apply its fixes, then restart the daemon to leave safe mode."
-            }
-            Self::EditorLaunchFailed => {
-                "Verify the favorite editor id in `braid config get` and that the editor is installed."
-            }
-            Self::TerminalLaunchFailed => {
-                "Verify a default terminal emulator is installed and launchable."
-            }
-            Self::NotificationPathUnavailable => {
-                "Grant notification permission in system settings, then retry the action."
-            }
-            Self::GitForgeProbeFailed => {
-                "Check the repository is readable and the forge CLI is authenticated; the probe retries on the next poll."
-            }
+            Self::DaemonSocketUnavailable => "Start the daemon with `braid daemon`, then retry; `braid doctor` diagnoses socket paths.",
+            Self::PeerCredentialMismatch => "Connect from a process running as the same user; check for stale sockets in foreign sessions.",
+            Self::HandshakeMissing => "Send `session.open` as the first request and retry the call afterwards.",
+            Self::RoleForbidden => "Reconnect with a role that holds the required capability (see the scope matrix).",
+            Self::VersionUnsupported => "Upgrade the client (or the daemon) so both sides speak a common protocol major.",
+            Self::InvalidRepoPath => "Use a repository shown by `braid repos`, or add its parent to the configured repos root.",
+            Self::UnknownMethod => "Check the method name and required params against the protocol v2 catalogue.",
+            Self::InvalidConfigValue => "Use one of the accepted values listed by `braid config get` or the catalogue.",
+            Self::ParamsInvalid => "Correct the params to match the schema in `schema/protocol.v2.json`.",
+            Self::FieldMismatch => "Send the envelope exactly as specified in the protocol v2 spec.",
+            Self::HandlerFailed => "Retry the request; if it persists, run `braid doctor` and attach the report.",
+            Self::DashboardBuildFailed => "Retry `dashboard.get`; check the daemon log for the underlying scanner error.",
+            Self::StateConflict => "Resolve the conflicting state (close the other instance, pass the confirmation flag, or match the build version) and retry.",
+            Self::SubscriptionUnknown => "Re-subscribe with `dashboard.subscribe` and use the returned subscription id.",
+            Self::SafeMode => "Run `braid doctor`, apply its fixes, then restart the daemon to leave safe mode.",
+            Self::AspRateLimited => "Slow down the reporter (heartbeat per state change, not per tick); the budget refills automatically.",
+            Self::EditorLaunchFailed => "Verify the favorite editor id in `braid config get` and that the editor is installed.",
+            Self::TerminalLaunchFailed => "Verify a default terminal emulator is installed and launchable.",
+            Self::NotificationPathUnavailable => "Grant notification permission in system settings, then retry the action.",
+            Self::GitForgeProbeFailed => "Check the repository is readable and the forge CLI is authenticated; the probe retries on the next poll.",
         }
     }
 
@@ -345,29 +251,7 @@ impl ErrorCode {
     #[must_use]
     pub const fn doc(self) -> &'static str {
         match self {
-            Self::FrameLimitExceeded
-            | Self::MalformedJson
-            | Self::NativeMessagingFrameLimitExceeded
-            | Self::UnknownEnvelopeKind
-            | Self::DaemonSocketUnavailable
-            | Self::PeerCredentialMismatch
-            | Self::HandshakeMissing
-            | Self::RoleForbidden
-            | Self::VersionUnsupported
-            | Self::InvalidRepoPath
-            | Self::UnknownMethod
-            | Self::InvalidConfigValue
-            | Self::ParamsInvalid
-            | Self::FieldMismatch
-            | Self::HandlerFailed
-            | Self::DashboardBuildFailed
-            | Self::StateConflict
-            | Self::SubscriptionUnknown
-            | Self::SafeMode
-            | Self::EditorLaunchFailed
-            | Self::TerminalLaunchFailed
-            | Self::NotificationPathUnavailable
-            | Self::GitForgeProbeFailed => "docs/protocol/v2.md#9-error-code-registry",
+            Self::FrameLimitExceeded | Self::MalformedJson | Self::NativeMessagingFrameLimitExceeded | Self::UnknownEnvelopeKind | Self::DaemonSocketUnavailable | Self::PeerCredentialMismatch | Self::HandshakeMissing | Self::RoleForbidden | Self::VersionUnsupported | Self::InvalidRepoPath | Self::UnknownMethod | Self::InvalidConfigValue | Self::ParamsInvalid | Self::FieldMismatch | Self::HandlerFailed | Self::DashboardBuildFailed | Self::StateConflict | Self::SubscriptionUnknown | Self::SafeMode | Self::AspRateLimited | Self::EditorLaunchFailed | Self::TerminalLaunchFailed | Self::NotificationPathUnavailable | Self::GitForgeProbeFailed => "docs/protocol/v2.md#9-error-code-registry",
         }
     }
 
@@ -395,6 +279,7 @@ impl ErrorCode {
             4002 => Some(Self::StateConflict),
             4003 => Some(Self::SubscriptionUnknown),
             4004 => Some(Self::SafeMode),
+            4005 => Some(Self::AspRateLimited),
             5000 => Some(Self::EditorLaunchFailed),
             5001 => Some(Self::TerminalLaunchFailed),
             5002 => Some(Self::NotificationPathUnavailable),
@@ -409,9 +294,7 @@ impl ErrorCode {
         match self {
             Self::FrameLimitExceeded => rust_i18n::t!("errors.E1001.title").to_string(),
             Self::MalformedJson => rust_i18n::t!("errors.E1002.title").to_string(),
-            Self::NativeMessagingFrameLimitExceeded => {
-                rust_i18n::t!("errors.E1003.title").to_string()
-            }
+            Self::NativeMessagingFrameLimitExceeded => rust_i18n::t!("errors.E1003.title").to_string(),
             Self::UnknownEnvelopeKind => rust_i18n::t!("errors.E1004.title").to_string(),
             Self::DaemonSocketUnavailable => rust_i18n::t!("errors.E1005.title").to_string(),
             Self::PeerCredentialMismatch => rust_i18n::t!("errors.E2001.title").to_string(),
@@ -428,6 +311,7 @@ impl ErrorCode {
             Self::StateConflict => rust_i18n::t!("errors.E4002.title").to_string(),
             Self::SubscriptionUnknown => rust_i18n::t!("errors.E4003.title").to_string(),
             Self::SafeMode => rust_i18n::t!("errors.E4004.title").to_string(),
+            Self::AspRateLimited => rust_i18n::t!("errors.E4005.title").to_string(),
             Self::EditorLaunchFailed => rust_i18n::t!("errors.E5000.title").to_string(),
             Self::TerminalLaunchFailed => rust_i18n::t!("errors.E5001.title").to_string(),
             Self::NotificationPathUnavailable => rust_i18n::t!("errors.E5002.title").to_string(),
@@ -439,73 +323,30 @@ impl ErrorCode {
     #[must_use]
     pub fn localized_title_in(self, locale: &str) -> String {
         match self {
-            Self::FrameLimitExceeded => {
-                crate::_rust_i18n_translate(locale, "errors.E1001.title").to_string()
-            }
-            Self::MalformedJson => {
-                crate::_rust_i18n_translate(locale, "errors.E1002.title").to_string()
-            }
-            Self::NativeMessagingFrameLimitExceeded => {
-                crate::_rust_i18n_translate(locale, "errors.E1003.title").to_string()
-            }
-            Self::UnknownEnvelopeKind => {
-                crate::_rust_i18n_translate(locale, "errors.E1004.title").to_string()
-            }
-            Self::DaemonSocketUnavailable => {
-                crate::_rust_i18n_translate(locale, "errors.E1005.title").to_string()
-            }
-            Self::PeerCredentialMismatch => {
-                crate::_rust_i18n_translate(locale, "errors.E2001.title").to_string()
-            }
-            Self::HandshakeMissing => {
-                crate::_rust_i18n_translate(locale, "errors.E2002.title").to_string()
-            }
-            Self::RoleForbidden => {
-                crate::_rust_i18n_translate(locale, "errors.E2003.title").to_string()
-            }
-            Self::VersionUnsupported => {
-                crate::_rust_i18n_translate(locale, "errors.E2004.title").to_string()
-            }
-            Self::InvalidRepoPath => {
-                crate::_rust_i18n_translate(locale, "errors.E3001.title").to_string()
-            }
-            Self::UnknownMethod => {
-                crate::_rust_i18n_translate(locale, "errors.E3002.title").to_string()
-            }
-            Self::InvalidConfigValue => {
-                crate::_rust_i18n_translate(locale, "errors.E3003.title").to_string()
-            }
-            Self::ParamsInvalid => {
-                crate::_rust_i18n_translate(locale, "errors.E3004.title").to_string()
-            }
-            Self::FieldMismatch => {
-                crate::_rust_i18n_translate(locale, "errors.E3005.title").to_string()
-            }
-            Self::HandlerFailed => {
-                crate::_rust_i18n_translate(locale, "errors.E4000.title").to_string()
-            }
-            Self::DashboardBuildFailed => {
-                crate::_rust_i18n_translate(locale, "errors.E4001.title").to_string()
-            }
-            Self::StateConflict => {
-                crate::_rust_i18n_translate(locale, "errors.E4002.title").to_string()
-            }
-            Self::SubscriptionUnknown => {
-                crate::_rust_i18n_translate(locale, "errors.E4003.title").to_string()
-            }
+            Self::FrameLimitExceeded => crate::_rust_i18n_translate(locale, "errors.E1001.title").to_string(),
+            Self::MalformedJson => crate::_rust_i18n_translate(locale, "errors.E1002.title").to_string(),
+            Self::NativeMessagingFrameLimitExceeded => crate::_rust_i18n_translate(locale, "errors.E1003.title").to_string(),
+            Self::UnknownEnvelopeKind => crate::_rust_i18n_translate(locale, "errors.E1004.title").to_string(),
+            Self::DaemonSocketUnavailable => crate::_rust_i18n_translate(locale, "errors.E1005.title").to_string(),
+            Self::PeerCredentialMismatch => crate::_rust_i18n_translate(locale, "errors.E2001.title").to_string(),
+            Self::HandshakeMissing => crate::_rust_i18n_translate(locale, "errors.E2002.title").to_string(),
+            Self::RoleForbidden => crate::_rust_i18n_translate(locale, "errors.E2003.title").to_string(),
+            Self::VersionUnsupported => crate::_rust_i18n_translate(locale, "errors.E2004.title").to_string(),
+            Self::InvalidRepoPath => crate::_rust_i18n_translate(locale, "errors.E3001.title").to_string(),
+            Self::UnknownMethod => crate::_rust_i18n_translate(locale, "errors.E3002.title").to_string(),
+            Self::InvalidConfigValue => crate::_rust_i18n_translate(locale, "errors.E3003.title").to_string(),
+            Self::ParamsInvalid => crate::_rust_i18n_translate(locale, "errors.E3004.title").to_string(),
+            Self::FieldMismatch => crate::_rust_i18n_translate(locale, "errors.E3005.title").to_string(),
+            Self::HandlerFailed => crate::_rust_i18n_translate(locale, "errors.E4000.title").to_string(),
+            Self::DashboardBuildFailed => crate::_rust_i18n_translate(locale, "errors.E4001.title").to_string(),
+            Self::StateConflict => crate::_rust_i18n_translate(locale, "errors.E4002.title").to_string(),
+            Self::SubscriptionUnknown => crate::_rust_i18n_translate(locale, "errors.E4003.title").to_string(),
             Self::SafeMode => crate::_rust_i18n_translate(locale, "errors.E4004.title").to_string(),
-            Self::EditorLaunchFailed => {
-                crate::_rust_i18n_translate(locale, "errors.E5000.title").to_string()
-            }
-            Self::TerminalLaunchFailed => {
-                crate::_rust_i18n_translate(locale, "errors.E5001.title").to_string()
-            }
-            Self::NotificationPathUnavailable => {
-                crate::_rust_i18n_translate(locale, "errors.E5002.title").to_string()
-            }
-            Self::GitForgeProbeFailed => {
-                crate::_rust_i18n_translate(locale, "errors.E5003.title").to_string()
-            }
+            Self::AspRateLimited => crate::_rust_i18n_translate(locale, "errors.E4005.title").to_string(),
+            Self::EditorLaunchFailed => crate::_rust_i18n_translate(locale, "errors.E5000.title").to_string(),
+            Self::TerminalLaunchFailed => crate::_rust_i18n_translate(locale, "errors.E5001.title").to_string(),
+            Self::NotificationPathUnavailable => crate::_rust_i18n_translate(locale, "errors.E5002.title").to_string(),
+            Self::GitForgeProbeFailed => crate::_rust_i18n_translate(locale, "errors.E5003.title").to_string(),
         }
     }
 
@@ -515,9 +356,7 @@ impl ErrorCode {
         match self {
             Self::FrameLimitExceeded => rust_i18n::t!("errors.E1001.remedy").to_string(),
             Self::MalformedJson => rust_i18n::t!("errors.E1002.remedy").to_string(),
-            Self::NativeMessagingFrameLimitExceeded => {
-                rust_i18n::t!("errors.E1003.remedy").to_string()
-            }
+            Self::NativeMessagingFrameLimitExceeded => rust_i18n::t!("errors.E1003.remedy").to_string(),
             Self::UnknownEnvelopeKind => rust_i18n::t!("errors.E1004.remedy").to_string(),
             Self::DaemonSocketUnavailable => rust_i18n::t!("errors.E1005.remedy").to_string(),
             Self::PeerCredentialMismatch => rust_i18n::t!("errors.E2001.remedy").to_string(),
@@ -534,6 +373,7 @@ impl ErrorCode {
             Self::StateConflict => rust_i18n::t!("errors.E4002.remedy").to_string(),
             Self::SubscriptionUnknown => rust_i18n::t!("errors.E4003.remedy").to_string(),
             Self::SafeMode => rust_i18n::t!("errors.E4004.remedy").to_string(),
+            Self::AspRateLimited => rust_i18n::t!("errors.E4005.remedy").to_string(),
             Self::EditorLaunchFailed => rust_i18n::t!("errors.E5000.remedy").to_string(),
             Self::TerminalLaunchFailed => rust_i18n::t!("errors.E5001.remedy").to_string(),
             Self::NotificationPathUnavailable => rust_i18n::t!("errors.E5002.remedy").to_string(),
@@ -545,75 +385,30 @@ impl ErrorCode {
     #[must_use]
     pub fn localized_remedy_in(self, locale: &str) -> String {
         match self {
-            Self::FrameLimitExceeded => {
-                crate::_rust_i18n_translate(locale, "errors.E1001.remedy").to_string()
-            }
-            Self::MalformedJson => {
-                crate::_rust_i18n_translate(locale, "errors.E1002.remedy").to_string()
-            }
-            Self::NativeMessagingFrameLimitExceeded => {
-                crate::_rust_i18n_translate(locale, "errors.E1003.remedy").to_string()
-            }
-            Self::UnknownEnvelopeKind => {
-                crate::_rust_i18n_translate(locale, "errors.E1004.remedy").to_string()
-            }
-            Self::DaemonSocketUnavailable => {
-                crate::_rust_i18n_translate(locale, "errors.E1005.remedy").to_string()
-            }
-            Self::PeerCredentialMismatch => {
-                crate::_rust_i18n_translate(locale, "errors.E2001.remedy").to_string()
-            }
-            Self::HandshakeMissing => {
-                crate::_rust_i18n_translate(locale, "errors.E2002.remedy").to_string()
-            }
-            Self::RoleForbidden => {
-                crate::_rust_i18n_translate(locale, "errors.E2003.remedy").to_string()
-            }
-            Self::VersionUnsupported => {
-                crate::_rust_i18n_translate(locale, "errors.E2004.remedy").to_string()
-            }
-            Self::InvalidRepoPath => {
-                crate::_rust_i18n_translate(locale, "errors.E3001.remedy").to_string()
-            }
-            Self::UnknownMethod => {
-                crate::_rust_i18n_translate(locale, "errors.E3002.remedy").to_string()
-            }
-            Self::InvalidConfigValue => {
-                crate::_rust_i18n_translate(locale, "errors.E3003.remedy").to_string()
-            }
-            Self::ParamsInvalid => {
-                crate::_rust_i18n_translate(locale, "errors.E3004.remedy").to_string()
-            }
-            Self::FieldMismatch => {
-                crate::_rust_i18n_translate(locale, "errors.E3005.remedy").to_string()
-            }
-            Self::HandlerFailed => {
-                crate::_rust_i18n_translate(locale, "errors.E4000.remedy").to_string()
-            }
-            Self::DashboardBuildFailed => {
-                crate::_rust_i18n_translate(locale, "errors.E4001.remedy").to_string()
-            }
-            Self::StateConflict => {
-                crate::_rust_i18n_translate(locale, "errors.E4002.remedy").to_string()
-            }
-            Self::SubscriptionUnknown => {
-                crate::_rust_i18n_translate(locale, "errors.E4003.remedy").to_string()
-            }
-            Self::SafeMode => {
-                crate::_rust_i18n_translate(locale, "errors.E4004.remedy").to_string()
-            }
-            Self::EditorLaunchFailed => {
-                crate::_rust_i18n_translate(locale, "errors.E5000.remedy").to_string()
-            }
-            Self::TerminalLaunchFailed => {
-                crate::_rust_i18n_translate(locale, "errors.E5001.remedy").to_string()
-            }
-            Self::NotificationPathUnavailable => {
-                crate::_rust_i18n_translate(locale, "errors.E5002.remedy").to_string()
-            }
-            Self::GitForgeProbeFailed => {
-                crate::_rust_i18n_translate(locale, "errors.E5003.remedy").to_string()
-            }
+            Self::FrameLimitExceeded => crate::_rust_i18n_translate(locale, "errors.E1001.remedy").to_string(),
+            Self::MalformedJson => crate::_rust_i18n_translate(locale, "errors.E1002.remedy").to_string(),
+            Self::NativeMessagingFrameLimitExceeded => crate::_rust_i18n_translate(locale, "errors.E1003.remedy").to_string(),
+            Self::UnknownEnvelopeKind => crate::_rust_i18n_translate(locale, "errors.E1004.remedy").to_string(),
+            Self::DaemonSocketUnavailable => crate::_rust_i18n_translate(locale, "errors.E1005.remedy").to_string(),
+            Self::PeerCredentialMismatch => crate::_rust_i18n_translate(locale, "errors.E2001.remedy").to_string(),
+            Self::HandshakeMissing => crate::_rust_i18n_translate(locale, "errors.E2002.remedy").to_string(),
+            Self::RoleForbidden => crate::_rust_i18n_translate(locale, "errors.E2003.remedy").to_string(),
+            Self::VersionUnsupported => crate::_rust_i18n_translate(locale, "errors.E2004.remedy").to_string(),
+            Self::InvalidRepoPath => crate::_rust_i18n_translate(locale, "errors.E3001.remedy").to_string(),
+            Self::UnknownMethod => crate::_rust_i18n_translate(locale, "errors.E3002.remedy").to_string(),
+            Self::InvalidConfigValue => crate::_rust_i18n_translate(locale, "errors.E3003.remedy").to_string(),
+            Self::ParamsInvalid => crate::_rust_i18n_translate(locale, "errors.E3004.remedy").to_string(),
+            Self::FieldMismatch => crate::_rust_i18n_translate(locale, "errors.E3005.remedy").to_string(),
+            Self::HandlerFailed => crate::_rust_i18n_translate(locale, "errors.E4000.remedy").to_string(),
+            Self::DashboardBuildFailed => crate::_rust_i18n_translate(locale, "errors.E4001.remedy").to_string(),
+            Self::StateConflict => crate::_rust_i18n_translate(locale, "errors.E4002.remedy").to_string(),
+            Self::SubscriptionUnknown => crate::_rust_i18n_translate(locale, "errors.E4003.remedy").to_string(),
+            Self::SafeMode => crate::_rust_i18n_translate(locale, "errors.E4004.remedy").to_string(),
+            Self::AspRateLimited => crate::_rust_i18n_translate(locale, "errors.E4005.remedy").to_string(),
+            Self::EditorLaunchFailed => crate::_rust_i18n_translate(locale, "errors.E5000.remedy").to_string(),
+            Self::TerminalLaunchFailed => crate::_rust_i18n_translate(locale, "errors.E5001.remedy").to_string(),
+            Self::NotificationPathUnavailable => crate::_rust_i18n_translate(locale, "errors.E5002.remedy").to_string(),
+            Self::GitForgeProbeFailed => crate::_rust_i18n_translate(locale, "errors.E5003.remedy").to_string(),
         }
     }
 }
