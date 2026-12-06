@@ -111,8 +111,8 @@ platforms:
 
 # BEGIN GENERATED:agent-platforms (cargo run -p xtask -- registry)
 supportedAgentPlatforms:
-  extension: [Z.ai, Qwen, Gemini, Google AI, DeepSeek, Claude, ChatGPT, Perplexity, Mistral, Grok, Microsoft Copilot]
-  raycast: [Z.ai, Qwen, Gemini, Google AI, DeepSeek, Claude, ChatGPT, Perplexity, Mistral, Grok, Microsoft Copilot, v0, Copilot]
+  extension: [Z.ai, Qwen, Gemini, Google AI, DeepSeek, Codex, Jules, Devin, Copilot, Claude, ChatGPT, Perplexity, Mistral, Grok, Microsoft Copilot]
+  raycast: [Z.ai, Qwen, Gemini, Google AI, DeepSeek, Codex, Jules, Devin, Copilot, Claude, ChatGPT, Perplexity, Mistral, Grok, Microsoft Copilot, v0]
 # END GENERATED:agent-platforms
 
 
