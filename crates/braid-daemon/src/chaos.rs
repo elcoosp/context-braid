@@ -191,7 +191,10 @@ impl ChaosHarness {
         let _ = self
             .daemon
             .registry
-            .sync_tabs(vec![probe_tab(tab_id)])
+            .sync_tabs(
+                vec![probe_tab(tab_id)],
+                braid_proto::DEFAULT_PROFILE_ID.to_string(),
+            )
             .await
             .map_err(|err| anyhow!("sync probe failed: {err:#}"))?;
         Ok(())
