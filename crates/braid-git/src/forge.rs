@@ -238,6 +238,195 @@ pub struct ForgeIssue {
     pub html_url: String,
 }
 
+// ---------------------------------------------------------------------------
+// M76 — pull-request awareness (`docs/milestones/M76.md`)
+// ---------------------------------------------------------------------------
+
+/// The lifecycle state of the branch's pull request (M76 A1 fixtures:
+/// draft/open/merged/closed).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrState {
+    /// Open, still marked draft (not ready for review).
+    Draft,
+    /// Open and ready for review.
+    Open,
+    /// Merged into the base branch (terminal).
+    Merged,
+    /// Closed without merging (terminal).
+    Closed,
+}
+
+impl PrState {
+    /// The dashboard vocabulary (lowercase, M76 T3 payloads).
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            PrState::Draft => "draft",
+            PrState::Open => "open",
+            PrState::Merged => "merged",
+            PrState::Closed => "closed",
+        }
+    }
+}
+
+/// The aggregated review decision (M76 T1). GitHub's documented semantics:
+/// the last non-commented review per user decides, and a dismissed review
+/// removes its author's vote.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrReviewDecision {
+    /// At least one approval stands and no newer changes-requested.
+    Approved,
+    /// The latest decisive review asks for changes.
+    ChangesRequested,
+    /// No decisive review yet (the cockpit nudges the agent's author).
+    ReviewRequired,
+}
+
+impl PrReviewDecision {
+    /// The dashboard vocabulary (lowercase).
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            PrReviewDecision::Approved => "approved",
+            PrReviewDecision::ChangesRequested => "changes_requested",
+            PrReviewDecision::ReviewRequired => "review_required",
+        }
+    }
+}
+
+/// The mergeability answer (M76 T1): `clean`/`dirty` map onto
+/// mergeable/conflicting, everything else stays honestly unknown (INV-15 —
+/// branch protection or an unstable merge queue is not a conflict).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrMergeState {
+    /// The branch merges cleanly.
+    Mergeable,
+    /// The forge reports a conflict with the base branch.
+    Conflicting,
+    /// Everything else (protection rules, unstable checks, unknown).
+    Unknown,
+}
+
+impl PrMergeState {
+    /// The dashboard vocabulary (lowercase).
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            PrMergeState::Mergeable => "mergeable",
+            PrMergeState::Conflicting => "conflicting",
+            PrMergeState::Unknown => "unknown",
+        }
+    }
+}
+
+/// The open pull request for a branch (M76 T1). `review_decision` is `None`
+/// when the provider could not compute it (honest unknown, INV-15);
+/// `unresolved_comment_threads` is `None` when the forge does not expose
+/// thread resolution — a provider that can answer fills the count.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForgePullRequest {
+    pub number: u64,
+    pub title: String,
+    pub html_url: String,
+    pub state: PrState,
+    pub review_decision: Option<PrReviewDecision>,
+    pub requested_reviewers: Vec<String>,
+    pub unresolved_comment_threads: Option<u32>,
+    pub merge_state: PrMergeState,
+    pub labels: Vec<String>,
+    /// The head branch the PR was found for (sanity echo).
+    pub head_branch: String,
+}
+
+/// One review/merge event derived between two PR snapshots (M76 T3). The
+/// `id` is stable per event (A2: "Notifications dedupe per PR event id")
+/// so the daemon's seen-set suppresses repeats — INV-14 exactly-once.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PrEvent {
+    /// Stable event id (`pr:{number}:{kind}` or
+    /// `pr:{number}:review-requested:{login}`).
+    pub id: String,
+    pub kind: PrEventKind,
+}
+
+/// The event vocabulary (M76 T3: "review requested / approved / changes
+/// requested / merged").
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PrEventKind {
+    ReviewRequested,
+    Approved,
+    ChangesRequested,
+    Merged,
+}
+
+impl PrEventKind {
+    /// The notification headline fragment (M76 T3 copy rides the payload).
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            PrEventKind::ReviewRequested => "review requested",
+            PrEventKind::Approved => "approved",
+            PrEventKind::ChangesRequested => "changes requested",
+            PrEventKind::Merged => "merged",
+        }
+    }
+}
+
+/// Derives the PR events between the previous cached snapshot and the fresh
+/// one (M76 T3). Rules:
+/// - First sight (`previous` is `None` or a different PR) is the baseline —
+///   no events, so daemon start-ups never storm the user.
+/// - A transition into [`PrState::Merged`] fires exactly one
+///   [`PrEventKind::Merged`] event (the state is terminal; re-deriving with
+///   the merged snapshot yields nothing).
+/// - A review-decision transition fires one event per new decision.
+/// - Newly requested reviewers each fire a per-login event.
+///
+/// The same snapshot pair always derives the same event ids (pure).
+#[must_use]
+pub fn pr_events(previous: Option<&ForgePullRequest>, current: &ForgePullRequest) -> Vec<PrEvent> {
+    let Some(previous) = previous else {
+        return Vec::new();
+    };
+    if previous.number != current.number {
+        return Vec::new();
+    }
+    let mut events: Vec<PrEvent> = Vec::new();
+    let base = format!("pr:{}", current.number);
+    if previous.state != PrState::Merged && current.state == PrState::Merged {
+        events.push(PrEvent {
+            id: format!("{base}:merged"),
+            kind: PrEventKind::Merged,
+        });
+    }
+    if previous.review_decision != current.review_decision {
+        // A reset to `review_required` is the absence of a decision — not an
+        // event.
+        let event = match current.review_decision {
+            Some(PrReviewDecision::Approved) => Some((PrEventKind::Approved, "approved")),
+            Some(PrReviewDecision::ChangesRequested) => {
+                Some((PrEventKind::ChangesRequested, "changes-requested"))
+            }
+            _ => None,
+        };
+        if let Some((kind, id)) = event {
+            events.push(PrEvent {
+                id: format!("{base}:{id}"),
+                kind,
+            });
+        }
+    }
+    for reviewer in &current.requested_reviewers {
+        if !previous.requested_reviewers.contains(reviewer) {
+            events.push(PrEvent {
+                id: format!("{base}:review-requested:{reviewer}"),
+                kind: PrEventKind::ReviewRequested,
+            });
+        }
+    }
+    events
+}
+
 /// The forge data seam (M73 T1). One provider instance per host; every
 /// method is async and may be called from the daemon's runtime (INV-01:
 /// the caller keeps the blocking out of the state lock).
@@ -275,6 +464,17 @@ pub trait Forge: Send + Sync {
         repo: &ForgeRepoRef,
         branch: &str,
     ) -> Result<Vec<braid_model::MergedPr>, ForgeError>;
+    /// The pull request for one head branch (M76 T1): the open/draft PR
+    /// when one exists, else the latest merged/closed one; `Ok(None)` when
+    /// the branch carries no PR (honest absence). The default implementation
+    /// answers `None` — providers opt in.
+    async fn pull_request_for_branch(
+        &self,
+        _repo: &ForgeRepoRef,
+        _branch: &str,
+    ) -> Result<Option<ForgePullRequest>, ForgeError> {
+        Ok(None)
+    }
     /// Recent workflow runs for one branch (M81 groundwork).
     async fn workflow_runs(
         &self,
@@ -283,6 +483,44 @@ pub trait Forge: Send + Sync {
     ) -> Result<Vec<ForgeWorkflowRun>, ForgeError>;
     /// Open issues.
     async fn issues(&self, repo: &ForgeRepoRef) -> Result<Vec<ForgeIssue>, ForgeError>;
+}
+
+/// The PR action verbs (M76 T2: "open PR, copy URL, mark ready, request
+/// review (confirmation), enable auto-merge where permitted"). Open/copy
+/// are client-side (`html_url`) — only the forge-backed mutations live
+/// here. Providers implement the subset they support; the confirmation
+/// prompt is the caller's responsibility (INV-12: reversible-by-default
+/// does not apply to forge-side actions, so they are explicit and scoped).
+#[async_trait::async_trait]
+pub trait ForgePrActions: Send + Sync {
+    /// Marks a draft PR ready for review (`PATCH /pulls/{n}`).
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error when the forge refuses the mutation.
+    async fn mark_pr_ready(&self, repo: &ForgeRepoRef, number: u64) -> Result<(), ForgeError>;
+    /// Requests `reviewer` on the PR (`POST …/requested_reviewers`).
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error when the forge refuses the mutation.
+    async fn request_pr_review(
+        &self,
+        repo: &ForgeRepoRef,
+        number: u64,
+        reviewer: &str,
+    ) -> Result<(), ForgeError>;
+    /// Enables auto-merge with `merge_method` (`PUT …/auto-merge`).
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error when the forge refuses the mutation.
+    async fn enable_pr_auto_merge(
+        &self,
+        repo: &ForgeRepoRef,
+        number: u64,
+        merge_method: &str,
+    ) -> Result<(), ForgeError>;
 }
 
 /// Resolves the GitHub credential the M73 T4 way: the environment first
