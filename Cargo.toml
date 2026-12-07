@@ -64,6 +64,10 @@ reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"
 # M74 (docs/milestones/M74.md): vaulted forge tokens are zeroized in memory
 # when their handles drop (T1: "Keychain wrapper … zeroize in memory").
 zeroize = "1.8"
+# M63 (docs/milestones/M63.md): the JetBrains `recentProjects.xml` parser is
+# total on untrusted input (INV-11); roxmltree is a small, non-panicking XML
+# reader for that untrusted IDE state file.
+roxmltree = "0.20"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
