@@ -75,12 +75,27 @@ proptest! {
     // M25 T2: identity stamping is total and only touches `subscribe_host`;
     // the stamped payload keeps its other fields.
     #[test]
-    fn identity_stamp_is_total_and_scoped(raw in arbitrary_payload(), browser in arbitrary_payload()) {
-        if let Some(stamped) = stamp_subscribe_identity(&raw, &browser) {
+    fn identity_stamp_is_total_and_scoped(
+        raw in arbitrary_payload(),
+        browser in arbitrary_payload(),
+        profile in arbitrary_payload(),
+    ) {
+        // M46 T2: the stamp covers both identity dimensions; the profile
+        // lands verbatim so the daemon can scope pushed commands (A1).
+        let stamped_profile = if profile.trim().is_empty() {
+            braid_proto::DEFAULT_PROFILE_ID
+        } else {
+            profile.as_str()
+        };
+        if let Some(stamped) = stamp_subscribe_identity(&raw, &browser, stamped_profile) {
             let parsed: serde_json::Value = serde_json::from_str(&stamped)
                 .map_err(|_| TestCaseError::Fail("stamped payload must be JSON".into()))?;
             prop_assert_eq!(parsed.get("type").and_then(|t| t.as_str()), Some("subscribe_host"));
             prop_assert_eq!(parsed.get("browser").and_then(|b| b.as_str()), Some(browser.as_str()));
+            prop_assert_eq!(
+                parsed.get("profile_id").and_then(|p| p.as_str()),
+                Some(stamped_profile)
+            );
         }
     }
 
