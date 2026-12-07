@@ -16,6 +16,7 @@ use crate::cli_run::dispatch;
 use crate::completions::CompletionShell;
 use crate::localized_help;
 use anyhow::Result;
+use crate::cli_auth::AuthCommand;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
 use std::io::IsTerminal as _;
 use std::path::PathBuf;
@@ -229,6 +230,12 @@ pub enum Command {
         /// Arguments passed through to the store admin.
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
+    },
+    /// Manage the forge account over the credential vault (M74 T4).
+    Auth {
+        /// The auth subcommand (connect|disconnect|status|test).
+        #[command(subcommand)]
+        command: AuthCommand,
     },
     /// Report agent state to the daemon (Agent Status Protocol, M54).
     Agent {
