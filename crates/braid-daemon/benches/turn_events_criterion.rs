@@ -49,19 +49,35 @@ fn derive_turns(turns: usize) -> usize {
     let mut count = 0usize;
     for _ in 0..turns {
         fake.clock.set_millis(now);
-        process_sync_tabs(&mut st, vec![payload(AgentStatus::Idle, now)]);
+        process_sync_tabs(
+            &mut st,
+            vec![payload(AgentStatus::Idle, now)],
+            braid_daemon::session::DEFAULT_PROFILE,
+        );
         now += 1_000;
         fake.clock.set_millis(now);
-        process_sync_tabs(&mut st, vec![payload(AgentStatus::Working, now)]);
+        process_sync_tabs(
+            &mut st,
+            vec![payload(AgentStatus::Working, now)],
+            braid_daemon::session::DEFAULT_PROFILE,
+        );
         while events.try_recv().is_ok() {
             count += 1;
         }
         now += CYCLE_MS;
         fake.clock.set_millis(now);
-        process_sync_tabs(&mut st, vec![payload(AgentStatus::Working, now)]);
+        process_sync_tabs(
+            &mut st,
+            vec![payload(AgentStatus::Working, now)],
+            braid_daemon::session::DEFAULT_PROFILE,
+        );
         now += 1_500;
         fake.clock.set_millis(now);
-        process_sync_tabs(&mut st, vec![payload(AgentStatus::Idle, now)]);
+        process_sync_tabs(
+            &mut st,
+            vec![payload(AgentStatus::Idle, now)],
+            braid_daemon::session::DEFAULT_PROFILE,
+        );
         while events.try_recv().is_ok() {
             count += 1;
         }
