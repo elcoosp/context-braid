@@ -315,13 +315,15 @@ export const EDITORS: EditorInfo[] = [
 ];
 
 export const TERMINALS: TerminalInfo[] = [
-  { id: "terminal-app", displayName: "Terminal.app", kind: "emulator", bundleId: "com.apple.Terminal", exeNames: [] },
-  { id: "iterm2", displayName: "iTerm2", kind: "emulator", bundleId: "com.googlecode.iterm2", exeNames: [] },
-  { id: "warp", displayName: "Warp", kind: "emulator", bundleId: "dev.warp.Warp-Stable", exeNames: [] },
-  { id: "ghostty", displayName: "Ghostty", kind: "emulator", bundleId: "com.mitchellh.ghostty", exeNames: [] },
-  { id: "kitty", displayName: "Kitty", kind: "emulator", bundleId: "net.kovidgoyal.kitty", exeNames: [] },
-  { id: "alacritty", displayName: "Alacritty", kind: "emulator", bundleId: "org.alacritty", exeNames: [] },
-  { id: "wezterm", displayName: "WezTerm", kind: "emulator", bundleId: "com.github.wez.wezterm", exeNames: [] },
+  { id: "terminal-app", displayName: "Terminal.app", kind: "emulator", bundleId: "com.apple.Terminal", exeNames: ["Terminal"] },
+  { id: "iterm2", displayName: "iTerm2", kind: "emulator", bundleId: "com.googlecode.iterm2", exeNames: ["iTerm2"] },
+  { id: "warp", displayName: "Warp", kind: "emulator", bundleId: "dev.warp.Warp-Stable", exeNames: ["warp"] },
+  { id: "ghostty", displayName: "Ghostty", kind: "emulator", bundleId: "com.mitchellh.ghostty", exeNames: ["ghostty"] },
+  { id: "kitty", displayName: "Kitty", kind: "emulator", bundleId: "net.kovidgoyal.kitty", exeNames: ["kitty"] },
+  { id: "alacritty", displayName: "Alacritty", kind: "emulator", bundleId: "org.alacritty", exeNames: ["alacritty"] },
+  { id: "wezterm", displayName: "WezTerm", kind: "emulator", bundleId: "com.github.wez.wezterm", exeNames: ["wezterm", "wezterm-cli"] },
+  { id: "tmux", displayName: "tmux", kind: "multiplexer", exeNames: ["tmux"] },
+  { id: "zellij", displayName: "Zellij", kind: "multiplexer", exeNames: ["zellij"] },
   { id: "neovim", displayName: "Neovim", kind: "editor", exeNames: ["nvim"] },
   { id: "helix", displayName: "Helix", kind: "editor", exeNames: ["hx"] },
   { id: "vim", displayName: "Vim", kind: "editor", exeNames: ["vim", "vi"] },
