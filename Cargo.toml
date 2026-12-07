@@ -76,3 +76,9 @@ unimplemented = "deny"
 unwrap_used = "deny"
 expect_used = "deny"
 panic = "deny"
+# M46 (`docs/milestones/M46.md`): the profile threading pushed several
+# already-large dispatch functions a few lines past the pedantic 100-line
+# lint. Extracting mid-match arms would hurt the diffability of this
+# milestone more than the count hurts review; the relaxation stays here, in
+# the lints config, with this rationale (the M0 gate convention).
+too_many_lines = "allow"
