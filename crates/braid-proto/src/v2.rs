@@ -126,6 +126,9 @@ pub struct SessionPingResult {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct TabSyncParams {
     pub browser: String,
+    /// M46 T1: the browser profile the tabs belong to.
+    #[serde(default = "crate::default_profile_id")]
+    pub profile_id: String,
     pub tabs: Vec<TabContextPayload>,
 }
 
@@ -140,6 +143,9 @@ pub struct TabSyncResult {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct TabFocusParams {
     pub browser: String,
+    /// M46 T1: the profile the focus applies to.
+    #[serde(default = "crate::default_profile_id")]
+    pub profile_id: String,
     pub window_id: i64,
     pub tab_id: i64,
 }
@@ -356,16 +362,23 @@ pub struct MetricsGetResult {
     pub safe_mode: bool,
 }
 
-/// Focus command pushed to matching subscribers (REQ-035, H-019 routing).
+/// Focus command pushed to matching subscribers (REQ-035, H-019 routing;
+/// M46 A1 adds the profile dimension to the routing key).
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct TabFocusEvent {
     pub browser: String,
+    /// M46 T2: the profile the event targets.
+    #[serde(default = "crate::default_profile_id")]
+    pub profile_id: String,
     pub commands: Vec<FocusCommand>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct FocusCommand {
     pub action: String,
+    /// M46 T2: the profile the command targets.
+    #[serde(default = "crate::default_profile_id")]
+    pub profile_id: String,
     pub window_id: i64,
     pub tab_id: i64,
 }
