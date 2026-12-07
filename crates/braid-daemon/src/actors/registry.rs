@@ -17,7 +17,8 @@ use crate::actors::registry_asp::send_store_batch;
 use crate::actors::supervisor::shutdown_signal;
 use crate::commands::{
     apply_focus_decision, apply_repo_pin, apply_repo_unpin, apply_update_config,
-    decide_cycle_target, decide_focus_target, decide_jump_alert, handle_toggle_repo_mute,
+    decide_cycle_target, decide_focus_target, decide_jump_alert, editor_catalogue,
+    handle_toggle_repo_mute,
 };
 use crate::state::{DaemonState, DashboardInputs, PeerAudit, RepoDiscovery, RepoMatch};
 use anyhow::Result;
@@ -45,6 +46,10 @@ pub struct ConfigView {
     pub notify_when_focused: bool,
     pub min_working_ms: u64,
     pub protocol_v1_shim: bool,
+    /// The editor catalogue for the settings UIs (M59 T2): registry
+    /// entries plus the user-defined editors, each with the installed flag
+    /// the platform probe answers.
+    pub editors: Vec<braid_proto::v2::EditorCatalogEntry>,
 }
 
 /// Typed messages driving the registry actor. Every variant carries its own
@@ -452,6 +457,7 @@ async fn process_config_msg(
                 notify_when_focused: st.config.notifications.notify_when_focused,
                 min_working_ms: st.config.notifications.min_working_ms,
                 protocol_v1_shim: st.config.daemon.protocol_v1_shim,
+                editors: editor_catalogue(st),
             });
         }
         // Unreachable: `process_msg` routes exactly these variants here.
