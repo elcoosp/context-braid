@@ -38,10 +38,7 @@ use tokio::sync::Mutex;
 /// [`SessionConfig`].
 pub const HEARTBEAT_MS: u64 = 15_000;
 
-/// Error codes from the M5 registry (`docs/protocol/v2.md` §9). M29 T1:
-/// the constants derive from the generated `braid_proto::error_codes`
-/// taxonomy (`schema/error_codes.yaml` is the single source of truth);
-/// codes are never reused, new codes append within their class (REQ-046).
+/// Error codes from the M5 registry (`docs/protocol/v2.md` §9). M29 T1: the constants derive from the generated `braid_proto::error_codes` taxonomy (`schema/error_codes.yaml` is the single source of truth); codes are never reused, new codes append within their class (REQ-046).
 pub mod codes {
     use braid_proto::error_codes::ErrorCode;
 
@@ -79,9 +76,7 @@ pub mod codes {
     pub const STATE_CONFLICT: u16 = ErrorCode::StateConflict.code();
     /// Subscription unknown / not found.
     pub const SUBSCRIPTION_UNKNOWN: u16 = ErrorCode::SubscriptionUnknown.code();
-    /// M18 T2: the daemon is in crash-loop safe mode (no sensors, minimal
-    /// IPC) — only protocol-level, status-read and diagnostic methods are
-    /// served.
+    /// M18 T2: the daemon is in crash-loop safe mode (no sensors, minimal IPC) — only protocol-level, status-read and diagnostic methods are served.
     pub const SAFE_MODE: u16 = ErrorCode::SafeMode.code();
 }
 
@@ -153,15 +148,20 @@ impl Default for SessionConfig {
     }
 }
 
-/// Per-connection v2 session state: handshake progress (REQ-014), the
-/// declared role (REQ-012), the browser declared via `tab.sync` (§7 routing
-/// registry) and the M8 dashboard subscriptions of this connection.
+/// M46 T2: the push identity a connection declares via `tab.sync` (§7, A1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct PushIdentity {
+    pub browser: String,
+    pub profile_id: String,
+}
+
+/// Per-connection v2 session state: handshake (REQ-014), role (REQ-012),
+/// the push identity declared via `tab.sync` (§7/M46) and subscriptions.
 pub(crate) struct V2Session {
     pub open: bool,
     pub role: Option<ClientRole>,
-    /// Browser declared by the latest `tab.sync` on this connection; shared
-    /// with the push pump so `tab.focus` events route per §7 (REQ-035).
-    pub browser: Arc<Mutex<Option<String>>>,
+    /// Push identity declared by the latest `tab.sync` (§7 REQ-035, M46 A1).
+    pub identity: Arc<Mutex<Option<PushIdentity>>>,
     /// Live dashboard subscriptions (M8): id → task handle, dropped/aborted
     /// on unsubscribe and on connection close (REQ-036).
     pub subs: Arc<Mutex<std::collections::HashMap<String, tokio::task::JoinHandle<()>>>>,
@@ -174,7 +174,7 @@ impl Default for V2Session {
         Self {
             open: false,
             role: None,
-            browser: Arc::new(Mutex::new(None)),
+            identity: Arc::new(Mutex::new(None)),
             subs: Arc::new(Mutex::new(std::collections::HashMap::new())),
             sub_counter: 0,
         }
@@ -431,7 +431,10 @@ async fn route_method(
         "tab.sync" => {
             let p: TabSyncParams = params(raw_params)?;
             let result = methods::handle_tab_sync(&conn.registry, &p).await?;
-            *session.browser.lock().await = Some(p.browser);
+            *session.identity.lock().await = Some(PushIdentity {
+                browser: p.browser.clone(),
+                profile_id: p.profile_id.clone(),
+            });
             result_envelope(v, id, &result)
         }
         "tab.focus" | "tab.notify_focused" => {
@@ -441,12 +444,14 @@ async fn route_method(
             let legacy = if method == "tab.focus" {
                 braid_proto::IpcMessage::FocusTarget {
                     browser: p.browser,
+                    profile_id: p.profile_id,
                     window_id: p.window_id,
                     tab_id: p.tab_id,
                 }
             } else {
                 braid_proto::IpcMessage::NotifyTabFocused {
                     browser: p.browser,
+                    profile_id: p.profile_id,
                     window_id: p.window_id,
                     tab_id: p.tab_id,
                 }
