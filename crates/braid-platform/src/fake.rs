@@ -5,12 +5,12 @@
 use crate::notify::{AlertKind, NotificationPayload};
 use crate::occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
 use crate::traits::{
-    AppActivator, AxProbe, Clock, FsEvent, FsWatcher, Notifier, PlatformHandles, ProcessSample,
-    ProcessTable, SoundPlayer, WatcherHandle, WindowSystem,
+    AppActivator, AppInstallationProbe, AxProbe, Clock, FsEvent, FsWatcher, Notifier,
+    PlatformHandles, ProcessSample, ProcessTable, SoundPlayer, WatcherHandle, WindowSystem,
 };
 use anyhow::{Result, anyhow};
 use braid_model::WindowBounds;
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -26,6 +26,7 @@ pub struct FakePlatform {
     pub processes: Arc<FakeProcessTable>,
     pub fs_watcher: Arc<FakeFsWatcher>,
     pub clock: Arc<FakeClock>,
+    pub apps: Arc<FakeAppInstallation>,
 }
 
 impl FakePlatform {
@@ -41,6 +42,7 @@ impl FakePlatform {
             processes: Arc::new(FakeProcessTable::default()),
             fs_watcher: Arc::new(FakeFsWatcher::default()),
             clock: Arc::new(FakeClock::default()),
+            apps: Arc::new(FakeAppInstallation::default()),
         }
     }
 
@@ -56,6 +58,7 @@ impl FakePlatform {
             processes: self.processes.clone(),
             fs_watcher: self.fs_watcher.clone(),
             clock: self.clock.clone(),
+            apps: self.apps.clone(),
         }
     }
 }
@@ -138,6 +141,8 @@ pub struct FakeAppActivator {
     opened_urls: Mutex<Vec<String>>,
     activated_browsers: Mutex<Vec<String>>,
     focused_editor_windows: Mutex<Vec<(String, String)>>,
+    opened_editors: Mutex<Vec<(String, PathBuf)>>,
+    opened_editor_commands: Mutex<Vec<(Vec<String>, PathBuf)>>,
     open_editor_error: Mutex<Option<String>>,
 }
 
@@ -160,8 +165,27 @@ impl FakeAppActivator {
         }
     }
 
-    /// Makes the next [`AppActivator::open_in_favorite_editor`] fail with the
-    /// given message.
+    /// The favorite-editor opens recorded so far (M59 A2 contract tests):
+    /// `(favorite, repo_path)` pairs.
+    #[must_use]
+    pub fn opened_editors(&self) -> Vec<(String, PathBuf)> {
+        match self.opened_editors.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// The editor-command launches (M59 T3): `(argv, repo_path)` pairs.
+    #[must_use]
+    pub fn opened_editor_commands(&self) -> Vec<(Vec<String>, PathBuf)> {
+        match self.opened_editor_commands.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// Makes the next [`AppActivator::open_in_favorite_editor`] or
+    /// [`AppActivator::open_editor_command`] fail with the given message.
     pub fn fail_open_editor(&self, message: &str) {
         if let Ok(mut guard) = self.open_editor_error.lock() {
             *guard = Some(message.to_string());
@@ -182,7 +206,24 @@ impl AppActivator for FakeAppActivator {
         }
     }
 
-    fn open_in_favorite_editor(&self, _favorite: &str, _repo_path: &Path) -> Result<()> {
+    fn open_in_favorite_editor(&self, favorite: &str, repo_path: &Path) -> Result<()> {
+        if let Ok(mut guard) = self.opened_editors.lock() {
+            guard.push((favorite.to_string(), repo_path.to_path_buf()));
+        }
+        let err = match self.open_editor_error.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => None,
+        };
+        match err {
+            Some(message) => Err(anyhow!(message)),
+            None => Ok(()),
+        }
+    }
+
+    fn open_editor_command(&self, argv: &[String], repo_path: &Path) -> Result<()> {
+        if let Ok(mut guard) = self.opened_editor_commands.lock() {
+            guard.push((argv.to_vec(), repo_path.to_path_buf()));
+        }
         let err = match self.open_editor_error.lock() {
             Ok(guard) => guard.clone(),
             Err(_) => None,
@@ -439,6 +480,54 @@ impl FsWatcher for FakeFsWatcher {
             .ok()
             .and_then(|mut g| g.remove(&handle.id()))
             .unwrap_or_default()
+    }
+}
+
+/// Scriptable installed-application table (M47 T1): the test's answer to
+/// "which of these bundle ids / executables exist on this machine".
+#[derive(Default)]
+pub struct FakeAppInstallation {
+    installed: Mutex<BTreeSet<String>>,
+    on_path: Mutex<BTreeSet<String>>,
+}
+
+impl FakeAppInstallation {
+    /// Replaces the scripted installed-application bundle-id set.
+    pub fn set_installed(&self, bundle_ids: &[&str]) {
+        if let Ok(mut guard) = self.installed.lock() {
+            *guard = bundle_ids.iter().map(|id| (*id).to_string()).collect();
+        }
+    }
+
+    /// Replaces the scripted executable basenames found on the search path.
+    pub fn set_executables_on_path(&self, names: &[&str]) {
+        if let Ok(mut guard) = self.on_path.lock() {
+            *guard = names.iter().map(|name| (*name).to_string()).collect();
+        }
+    }
+}
+
+impl AppInstallationProbe for FakeAppInstallation {
+    fn installed_apps(&self, bundle_ids: &[&str]) -> Vec<String> {
+        match self.installed.lock() {
+            Ok(guard) => bundle_ids
+                .iter()
+                .filter(|id| guard.contains(**id))
+                .map(|id| (*id).to_string())
+                .collect(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    fn executables_on_path(&self, names: &[&str]) -> Vec<String> {
+        match self.on_path.lock() {
+            Ok(guard) => names
+                .iter()
+                .filter(|name| guard.contains(**name))
+                .map(|name| (*name).to_string())
+                .collect(),
+            Err(_) => Vec::new(),
+        }
     }
 }
 
