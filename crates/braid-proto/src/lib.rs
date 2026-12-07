@@ -16,6 +16,9 @@ rust_i18n::i18n!();
 
 pub mod error_codes;
 pub mod v2;
+/// The M77 receipts methods (re-exported through `v2`; own file for the
+/// M1 A3 source budget).
+pub mod v2_receipts;
 
 use braid_model::domain::{ProjectWorkspace, TabContextPayload};
 use schemars::JsonSchema;
