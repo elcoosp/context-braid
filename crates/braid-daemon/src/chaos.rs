@@ -212,6 +212,8 @@ impl ChaosHarness {
             now_ms: i64::try_from(self.platform.clock.now_millis()).unwrap_or(0),
             config_path: None,
             secrets_to_scrub: Vec::new(),
+            drop_config_path: None,
+            secret_store: None,
         }
     }
 
