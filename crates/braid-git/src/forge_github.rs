@@ -14,9 +14,8 @@
 mod pr;
 
 use crate::forge::{
-    BranchCi, ChecksSummary, CiState, FailingCheck, Forge, ForgeError, ForgeIssue, ForgePrActions,
-    ForgePullRequest, ForgeRepoInfo, ForgeRepoRef, ForgeWorkflowRun, PrMergeState,
-    PrReviewDecision, PrState,
+    BranchCi, ChecksSummary, CiState, FailingCheck, Forge, ForgeError, ForgeIssue,
+    ForgePullRequest, ForgeRepoInfo, ForgeRepoRef, ForgeWorkflowRun,
 };
 use anyhow::Result;
 use reqwest::{Client, StatusCode};
@@ -43,8 +42,9 @@ const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
 const DEFAULT_BACKOFF: Duration = Duration::from_secs(2);
 /// Page size for list endpoints (bounded payloads, INV-13).
 const PAGE_SIZE: u32 = 10;
-/// Receipt cap: the old rollup served the three latest merged PRs.
-const RECEIPT_CAP: usize = 3;
+/// M77 T2: the default receipt count (the M77 plan replaces the M0-era
+/// cap of three).
+const DEFAULT_RECEIPTS_LIMIT: usize = 10;
 
 /// Tunable knobs (tests shrink the deadlines and the budget).
 #[derive(Debug, Clone)]
@@ -54,6 +54,9 @@ pub struct ForgeConfig {
     pub budget_per_hour: u32,
     pub max_concurrency: usize,
     pub backoff: Duration,
+    /// M77 T2: how many merged receipts one refresh carries ("configurable
+    /// count" — the old rollup was hard-wired to three).
+    pub receipts_limit: usize,
 }
 
 impl Default for ForgeConfig {
@@ -64,6 +67,7 @@ impl Default for ForgeConfig {
             budget_per_hour: DEFAULT_BUDGET_PER_HOUR,
             max_concurrency: DEFAULT_MAX_CONCURRENCY,
             backoff: DEFAULT_BACKOFF,
+            receipts_limit: DEFAULT_RECEIPTS_LIMIT,
         }
     }
 }
@@ -89,6 +93,8 @@ pub struct GithubForge {
     budget_per_hour: u32,
     budget_window_len: Duration,
     backoff: Duration,
+    /// M77 T2: the receipts count this provider serves.
+    receipts_limit: usize,
     permits: Arc<Semaphore>,
 }
 
@@ -153,6 +159,7 @@ impl GithubForge {
             budget_per_hour: config.budget_per_hour,
             budget_window_len: Duration::from_secs(3600),
             backoff: config.backoff,
+            receipts_limit: config.receipts_limit,
             permits,
         }
     }
@@ -305,18 +312,40 @@ impl GithubForge {
         outcome.ok_or_else(|| ForgeError::Protocol("200 without a body".into()))
     }
 
-    /// Pulls mapped onto the dashboard receipt shape (merged only, capped
-    /// like the old rollup).
-    fn map_pull_requests(body: &Value) -> Vec<braid_model::MergedPr> {
+    /// Pulls mapped onto the dashboard receipt shape (merged only, the
+    /// configured count — M77 T2 replaces the M0-era cap of three with the
+    /// [`ForgeConfig::receipts_limit`] knob).
+    fn map_pull_requests(body: &Value, receipts_limit: usize) -> Vec<braid_model::MergedPr> {
         body.as_array().map_or_else(Vec::new, |prs| {
             prs.iter()
                 .filter(|pr| pr.get("merged_at").and_then(Value::as_str).is_some())
-                .take(RECEIPT_CAP)
+                .take(receipts_limit)
                 .filter_map(|pr| {
                     Some(braid_model::MergedPr {
                         number: u64::try_from(pr.get("number")?.as_i64()?).ok()?,
                         title: pr.get("title")?.as_str()?.to_string(),
                         url: pr.get("html_url")?.as_str()?.to_string(),
+                        // M77 T2: merge time, author and base branch ride
+                        // every receipt (absent fields stay honestly empty
+                        // — never a fabricated zero-author).
+                        merged_at_ms: pr
+                            .get("merged_at")
+                            .and_then(Value::as_str)
+                            .and_then(parse_rfc3339_utc_ms)
+                            .unwrap_or(0),
+                        author: pr
+                            .get("user")
+                            .and_then(|user| user.get("login"))
+                            .and_then(Value::as_str)
+                            .unwrap_or_default()
+                            .to_string(),
+                        base_branch: pr
+                            .get("base")
+                            .and_then(|base| base.get("ref"))
+                            .and_then(Value::as_str)
+                            .unwrap_or_default()
+                            .to_string(),
+                        is_new: false, // the daemon marks it at assembly (T3)
                     })
                 })
                 .collect()
@@ -525,11 +554,11 @@ impl Forge for GithubForge {
     ) -> Result<Vec<braid_model::MergedPr>, ForgeError> {
         let body = self
             .get(&format!(
-                "/repos/{}/{}/pulls?state=closed&sort=updated&direction=desc&per_page={PAGE_SIZE}&base={branch}",
-                repo.owner, repo.repo
+                "/repos/{}/{}/pulls?state=closed&sort=updated&direction=desc&per_page={}&base={branch}",
+                repo.owner, repo.repo, self.receipts_limit
             ))
             .await?;
-        Ok(Self::map_pull_requests(&body))
+        Ok(Self::map_pull_requests(&body, self.receipts_limit))
     }
 
     async fn pull_request_for_branch(
@@ -563,4 +592,52 @@ impl Forge for GithubForge {
             .await?;
         Ok(Self::map_issues(&body))
     }
+}
+
+/// Parses an RFC 3339 UTC timestamp (`2026-12-07T09:30:00Z`) into epoch
+/// milliseconds (M77 T2): the pure days-from-civil conversion, no
+/// dependencies, total on input — `None` for anything the forge answers
+/// that is not a well-formed UTC timestamp.
+#[must_use]
+pub fn parse_rfc3339_utc_ms(raw: &str) -> Option<i64> {
+    let rest = raw.strip_suffix('Z').or_else(|| raw.strip_suffix('z'))?;
+    let (date, time) = rest.split_once('T')?;
+    let (year, month_day) = date.split_once('-')?;
+    let (month, day) = month_day.split_once('-')?;
+    let (hour, minute_second) = time.split_once(':')?;
+    let (minute, second) = minute_second.split_once(':')?;
+    let (second, millis) = match second.split_once('.') {
+        Some((secs, fraction)) => {
+            let fraction = fraction.trim_end_matches('Z');
+            let millis_text = format!("{fraction:0<3}");
+            let millis: i64 = millis_text.get(0..3)?.parse().ok()?;
+            (secs, millis)
+        }
+        None => (second, 0),
+    };
+    let year: i64 = year.parse().ok()?;
+    let month: u32 = month.parse().ok()?;
+    let day: u32 = day.parse().ok()?;
+    let hour: i64 = hour.parse().ok()?;
+    let minute: i64 = minute.parse().ok()?;
+    let second: i64 = second.parse().ok()?;
+    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
+        return None;
+    }
+    // Days-from-civil (Howard Hinnant's algorithm): valid for the whole
+    // RFC 3339 range, leap years included.
+    let y = year - i64::from(month <= 2);
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + {
+        // The day-of-era offset for the month, March = 0.
+        let m = i64::from(month);
+        let adjusted = if m > 2 { m - 3 } else { m + 9 };
+        (153 * adjusted + 2) / 5
+    };
+    let days = era * 146_097 + doe + i64::from(day) - 1;
+    // The civil-epoch → Unix-epoch offset (1970-01-01 = civil day 719 468).
+    let unix_days = days - 719_468;
+    let seconds = unix_days * 86_400 + hour * 3_600 + minute * 60 + second;
+    Some(seconds * 1_000 + millis)
 }
