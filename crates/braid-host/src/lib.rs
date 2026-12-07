@@ -261,6 +261,7 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
                 .unwrap_or_default();
                 let _ = writeln!(sub, "{subscribe}"); // String writes are infallible (std::fmt::Write on String).
                 let _ = sub.flush(); // best-effort write to a dying peer.
+                // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
                 let _ = sub.set_read_timeout(Some(PUSH_REDECLARE_TICK));
                 let mut reader = BufReader::new(sub);
                 let mut line = String::new();
