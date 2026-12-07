@@ -712,6 +712,7 @@ fn rust_module(registry: &Registry) -> String {
                 ai.deep_link_param,
             ),
         };
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = write!(
             out,
             "    PlatformEntry {{\n\
@@ -745,6 +746,7 @@ fn rust_module(registry: &Registry) -> String {
     out.push_str("/// The browser identities, in registry declaration order (M35 T1).\n");
     out.push_str("pub const BROWSERS: &[BrowserEntry] = &[\n");
     for browser in &registry.browsers {
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = writeln!(
             out,
             "    BrowserEntry {{\n\
@@ -778,6 +780,7 @@ fn rust_module(registry: &Registry) -> String {
                 rust_inline_list(&plan.markers),
             ),
         };
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = write!(
             out,
             "    EditorEntry {{\n\
@@ -807,6 +810,7 @@ fn rust_module(registry: &Registry) -> String {
     out.push_str("/// The terminal identities, in registry declaration order (M35 T1).\n");
     out.push_str("pub const TERMINALS: &[TerminalEntry] = &[\n");
     for terminal in &registry.terminals {
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = write!(
             out,
             "    TerminalEntry {{\n\
@@ -847,6 +851,7 @@ fn rustfmt_pass(code: &str) -> String {
     if let Some(stdin) = child.stdin.as_mut()
         && stdin.write_all(code.as_bytes()).is_err()
     {
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = child.kill();
         return code.to_owned();
     }
@@ -1138,6 +1143,7 @@ fn push_platforms_ts(out: &mut String, registry: &Registry) {
             .map(|pattern| format!("{pattern:?}"))
             .collect::<Vec<_>>()
             .join(", ");
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = write!(
             out,
             "  {{\n\
@@ -1168,8 +1174,10 @@ fn push_platforms_ts(out: &mut String, registry: &Registry) {
 }
 
 fn push_browsers_editors_terminals_ts(out: &mut String, registry: &Registry) {
+    // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
     let _ = writeln!(out, "export const BROWSERS: BrowserInfo[] = [");
     for browser in &registry.browsers {
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = write!(
             out,
             "  {{ id: {:?}, displayName: {:?}, iconKey: {:?}, uaBrands: [{}], ",
@@ -1184,17 +1192,22 @@ fn push_browsers_editors_terminals_ts(out: &mut String, registry: &Registry) {
                 .join(", "),
         );
         if let Some(bundle) = &browser.bundle_id {
+            // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
             let _ = write!(out, "bundleId: {bundle:?}, ");
         }
         if let Some(token) = &browser.ua_token {
+            // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
             let _ = write!(out, "uaToken: {token:?}, ");
         }
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = writeln!(out, "}},");
     }
     out.push_str("];\n\n");
 
+    // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
     let _ = writeln!(out, "export const EDITORS: EditorInfo[] = [");
     for editor in &registry.editors {
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = write!(
             out,
             "  {{ id: {:?}, displayName: {:?}, aliases: [{}], ",
@@ -1208,11 +1221,14 @@ fn push_browsers_editors_terminals_ts(out: &mut String, registry: &Registry) {
                 .join(", "),
         );
         if let Some(bundle) = &editor.bundle_id {
+            // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
             let _ = write!(out, "bundleId: {bundle:?}, ");
         }
         if let Some(cli) = &editor.cli_app {
+            // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
             let _ = write!(out, "cliApp: {cli:?}, ");
         }
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = write!(
             out,
             "iconKey: {:?}, isDefault: {}, ",
@@ -1226,6 +1242,7 @@ fn push_browsers_editors_terminals_ts(out: &mut String, registry: &Registry) {
                     .collect::<Vec<_>>()
                     .join(", ")
             };
+            // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
             let _ = write!(
                 out,
                 "projectDiscovery: {{ kind: {:?}, roots: [{}], products: [{}], markers: [{}] }}, ",
@@ -1235,20 +1252,25 @@ fn push_browsers_editors_terminals_ts(out: &mut String, registry: &Registry) {
                 list(&plan.markers),
             );
         }
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = writeln!(out, "}},");
     }
     out.push_str("];\n\n");
 
+    // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
     let _ = writeln!(out, "export const TERMINALS: TerminalInfo[] = [");
     for terminal in &registry.terminals {
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = write!(
             out,
             "  {{ id: {:?}, displayName: {:?}, kind: {:?}, ",
             terminal.id, terminal.display_name, terminal.kind,
         );
         if let Some(bundle) = &terminal.bundle_id {
+            // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
             let _ = write!(out, "bundleId: {bundle:?}, ");
         }
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = writeln!(
             out,
             "exeNames: [{}] }},",
@@ -1463,6 +1485,7 @@ mod tests {
     #[test]
     fn markers_replace_content() {
         let dir = std::env::temp_dir().join("xtask-registry-markers");
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = std::fs::create_dir_all(&dir);
         let path = dir.join("block.txt");
         std::fs::write(&path, "a\nBEGIN\nold\nEND\nb\n")
@@ -1471,6 +1494,7 @@ mod tests {
         let updated = replace_between_markers(&path, "BEGIN", "END", "new\n");
         assert!(updated.is_ok());
         assert_eq!(updated.unwrap_or_default(), "a\nBEGIN\nnew\nEND\nb\n");
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = std::fs::remove_file(&path); // best-effort test cleanup: a leftover file changes nothing.
     }
 
