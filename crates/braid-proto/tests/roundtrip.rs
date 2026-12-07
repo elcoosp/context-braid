@@ -26,6 +26,7 @@ fn snake_case_type_tags_survive_a_json_round_trip() -> Result<(), Box<dyn Error>
 
     let v = roundtrip(&IpcMessage::SyncTabs {
         browser: "brave".into(),
+        profile_id: braid_proto::DEFAULT_PROFILE_ID.to_string(),
         tabs: Vec::new(),
     })?;
     assert_eq!(v["type"], "sync_tabs");
@@ -39,6 +40,7 @@ fn snake_case_type_tags_survive_a_json_round_trip() -> Result<(), Box<dyn Error>
     let v = roundtrip(&IpcMessage::BrowserCommand {
         commands: vec![braid_proto::BrowserCommand {
             action: "focus_tab".into(),
+            profile_id: braid_proto::DEFAULT_PROFILE_ID.to_string(),
             window_id: 1,
             tab_id: 42,
         }],
