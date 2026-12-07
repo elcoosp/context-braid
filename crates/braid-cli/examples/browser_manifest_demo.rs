@@ -82,10 +82,9 @@ fn main() -> anyhow::Result<()> {
         secrets_to_scrub: Vec::new(),
     };
     let results = run_doctor(&context, &DoctorOptions::default())?;
-    let check = results
-        .iter()
-        .find(|r| r.id == "host.manifests")
-        .expect("check present");
+    let Some(check) = results.iter().find(|r| r.id == "host.manifests") else {
+        anyhow::bail!("doctor no longer reports the host.manifests check");
+    };
     println!("3. host.manifests: {:?} — {}", check.status, check.evidence);
 
     // A2 — repoint Chrome's manifest at a deleted binary; the doctor fails
@@ -99,10 +98,9 @@ fn main() -> anyhow::Result<()> {
     value["path"] = serde_json::json!(dir.path().join("deleted/bin/braid-host"));
     fs::write(&chrome_manifest, serde_json::to_string_pretty(&value)?)?;
     let results = run_doctor(&context, &DoctorOptions::default())?;
-    let check = results
-        .iter()
-        .find(|r| r.id == "host.manifests")
-        .expect("check present");
+    let Some(check) = results.iter().find(|r| r.id == "host.manifests") else {
+        anyhow::bail!("doctor no longer reports the host.manifests check");
+    };
     println!(
         "4. after the binary moved away: {:?} — {}",
         check.status, check.evidence
@@ -115,10 +113,9 @@ fn main() -> anyhow::Result<()> {
             ..DoctorOptions::default()
         },
     )?;
-    let check = results
-        .iter()
-        .find(|r| r.id == "host.manifests")
-        .expect("check present");
+    let Some(check) = results.iter().find(|r| r.id == "host.manifests") else {
+        anyhow::bail!("doctor no longer reports the host.manifests check");
+    };
     let repaired: serde_json::Value = serde_json::from_str(&fs::read_to_string(&chrome_manifest)?)?;
     println!(
         "5. after doctor --fix: {:?} — manifest path back to {} (matches current link: {})",
@@ -126,6 +123,6 @@ fn main() -> anyhow::Result<()> {
         repaired["path"].as_str().unwrap_or_default(),
         repaired["path"].as_str() == Some(host.to_string_lossy().as_ref()),
     );
-    debug_assert!(check.status == CheckStatus::Pass);
+    debug_assert_eq!(check.status, CheckStatus::Pass);
     Ok(())
 }
