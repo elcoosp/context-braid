@@ -79,6 +79,7 @@ async fn main() -> anyhow::Result<()> {
         updated_at_ms: 1,
         adapter_health: None,
         task: None,
+        tty: None,
     };
 
     for profile in ["work", "personal"] {
