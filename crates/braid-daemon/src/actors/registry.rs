@@ -101,6 +101,12 @@ pub enum RegistryMsg {
         duration_ms: u64,
         reply: oneshot::Sender<Result<u64, String>>,
     },
+    /// M77 T3 (`docs/milestones/M77.md`): the user has seen the
+    /// repository's merged receipts — the "since last visit" marker.
+    ReceiptsSeen {
+        repo: String,
+        reply: oneshot::Sender<Result<braid_proto::v2::ReceiptsSeenResult, String>>,
+    },
     UpdateConfig {
         auto_download_zip: Option<bool>,
         favorite_editor: Option<String>,
@@ -514,6 +520,7 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::FlushStore { .. }
         | RegistryMsg::ApplyReloadedConfig { .. }
         | RegistryMsg::AspReport { .. }
+        | RegistryMsg::ReceiptsSeen { .. }
         | RegistryMsg::CatalogueView { .. }
         | RegistryMsg::RecordCatalogue { .. }
         | RegistryMsg::DiscoveryInputs { .. } => {
