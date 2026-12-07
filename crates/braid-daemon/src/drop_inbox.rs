@@ -118,6 +118,7 @@ pub fn migrate_drop_token(raw: &str, store: &dyn SecretStore) -> MigrationOutcom
         if let Ok(json) = serde_json::to_string(&scrubbed)
             && let Some(path) = drop_config_path()
         {
+            // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
             let _ = fs::write(&path, json);
         }
     }
