@@ -27,7 +27,9 @@ pub use engine::{
     DirtyBreakdown, GitEngine, InProgressOp, RepoGitState, compute_git_state, repo_fingerprint,
 };
 pub use forge::{ForgeError, ForgeRepoRef, parse_remote, remote_to_github_url};
-pub use forge_worker::{MergedPrReceipt, cached_pr_receipts, trigger_async_pr_fetch};
+pub use forge_worker::{
+    MergedPrReceipt, cached_branch_ci, cached_pr_receipts, trigger_async_pr_fetch,
+};
 pub use status::{GitRepoMeta, git_repo_stats};
 pub use vault::{CredentialSource, ForgeVault, ResolvedCredential, StoredGithubToken, VaultError};
 pub use worktrees::{
