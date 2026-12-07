@@ -1,15 +1,4 @@
-//! M7 conformance tests — protocol v2 server implementation and v1 shim
-//! (`docs/milestones/M7.md`).
-//!
-//! Test oracle: the numbered requirements (REQ-xxx) of the M5 spec, §10 of
-//! `docs/protocol/v2.md`. Milestone acceptance criteria pinned here:
-//! - **M7 A2** — "Malformed input yields an `error` envelope and the
-//!   connection stays usable." (see `malformed_input_yields_error_envelope…`)
-//! - **M7 A3** — "Legacy Raycast build (v0.2.0) can still fetch the dashboard
-//!   through the shim." (see `legacy_v1_client_fetches_dashboard_through_shim`)
-//!
-//! Each test name/doc cites the REQ ids it exercises so reviewers can verify
-//! plan-fidelity against `docs/protocol/v2.md` §10.
+//! M7 conformance tests — protocol v2 server implementation and v1 shim ! (`docs/milestones/M7.md`). ! ! Test oracle: the numbered requirements (REQ-xxx) of the M5 spec, §10 of ! `docs/protocol/v2.md`. Milestone acceptance criteria pinned here: ! - **M7 A2** — "Malformed input yields an `error` envelope and the !   connection stays usable." (see `malformed_input_yields_error_envelope…`) ! - **M7 A3** — "Legacy Raycast build (v0.2.0) can still fetch the dashboard !   through the shim." (see `legacy_v1_client_fetches_dashboard_through_shim`) ! ! Each test name/doc cites the REQ ids it exercises so reviewers can verify ! plan-fidelity against `docs/protocol/v2.md` §10.
 
 use braid_daemon::{Daemon, RegistryHandle, SessionConfig, server::serve_with_session_config};
 use braid_model::BraidConfig;
@@ -108,9 +97,7 @@ fn dashboard_get(id: &str) -> Value {
     json!({"v": 2, "id": id, "kind": "request", "method": "dashboard.get", "params": {}})
 }
 
-/// REQ-001/REQ-002/REQ-013 (M7 T3 `hello` handshake): `session.open` returns
-/// the negotiated capabilities — `protocol`, `heartbeat_ms`, `max_frame`, `events`,
-/// features — and the response echoes the request's `v` and correlation `id`.
+/// REQ-001/REQ-002/REQ-013 (M7 T3 `hello` handshake): `session.open` returns the negotiated capabilities — `protocol`, `heartbeat_ms`, `max_frame`, `events`, features — and the response echoes the request's `v` and correlation `id`.
 #[tokio::test]
 async fn session_open_returns_capabilities_and_echoes_correlation() -> anyhow::Result<()> {
     let sock = spawn_server("handshake", state_with().await?)?;
@@ -198,14 +185,7 @@ async fn malformed_input_yields_error_envelope_and_connection_stays_usable() -> 
     Ok(())
 }
 
-/// M29 A1 (`docs/milestones/M29.md` — Error taxonomy and user-facing error
-/// catalogue, ROADMAP.md §7 Phase A, M29 `UX` S):
-///
-/// > **A1.** Every user-visible error shows code + remedy; no raw `Error: …`
-/// > strings reach UI.
-///
-/// Every error envelope carries the registry title, remedy and doc link
-/// generated from `schema/error_codes.yaml`.
+/// M29 A1 (`docs/milestones/M29.md` — Error taxonomy and user-facing error catalogue, ROADMAP.md §7 Phase A, M29 `UX` S): > **A1.** Every user-visible error shows code + remedy; no raw `Error: …` > strings reach UI. Every error envelope carries the registry title, remedy and doc link generated from `schema/error_codes.yaml`.
 #[tokio::test]
 async fn error_envelopes_carry_registry_remedy_m29_a1() -> anyhow::Result<()> {
     let sock = spawn_server("m29-remedy", state_with().await?)?;
@@ -348,9 +328,7 @@ async fn legacy_v1_client_fetches_dashboard_through_shim() -> anyhow::Result<()>
     Ok(())
 }
 
-/// REQ-040 + REQ-010 (shim clause): an unknown legacy `type` is an explicit
-/// `E3002`-coded `{"type":"error"}` reply — never a silent ack, never a
-/// generic malformed-JSON answer.
+/// REQ-040 + REQ-010 (shim clause): an unknown legacy `type` is an explicit `E3002`-coded `{"type":"error"}` reply — never a silent ack, never a generic malformed-JSON answer.
 #[tokio::test]
 async fn shim_unknown_legacy_type_is_explicit_e3002_error() -> anyhow::Result<()> {
     let sock = spawn_server("shim-unknown", state_with().await?)?;
@@ -373,9 +351,7 @@ async fn shim_unknown_legacy_type_is_explicit_e3002_error() -> anyhow::Result<()
     Ok(())
 }
 
-/// REQ-039: the v1 shim can be disabled by configuration
-/// (`daemon.protocol_v1_shim = false`); legacy clients then get an explicit
-/// error instead of a served shim session.
+/// REQ-039: the v1 shim can be disabled by configuration (`daemon.protocol_v1_shim = false`); legacy clients then get an explicit error instead of a served shim session.
 #[tokio::test]
 async fn shim_disabled_by_config_rejects_legacy_first_line() -> anyhow::Result<()> {
     let dir = temp_dir("shim-off")?;
@@ -396,9 +372,7 @@ async fn shim_disabled_by_config_rejects_legacy_first_line() -> anyhow::Result<(
     Ok(())
 }
 
-/// REQ-035 (`docs/protocol/v2.md` §7): a v2 connection that declared a browser
-/// via `tab.sync` receives `tab.focus` events only for that browser; a
-/// connection for another browser stays silent.
+/// REQ-035 (`docs/protocol/v2.md` §7): a v2 connection that declared a browser via `tab.sync` receives `tab.focus` events only for that browser; a connection for another browser stays silent.
 #[tokio::test]
 async fn tab_focus_events_route_by_declared_browser() -> anyhow::Result<()> {
     let daemon = state_with().await?;
@@ -438,22 +412,25 @@ async fn tab_focus_events_route_by_declared_browser() -> anyhow::Result<()> {
     tokio::time::sleep(std::time::Duration::from_millis(150)).await;
     // M10: the focus effect flows registry actor → effects executor → push.
     daemon
-        .focus_tab(braid_model::TabContextPayload {
-            browser: "brave".into(),
-            window_id: 3,
-            tab_id: 9,
-            opener_tab_id: None,
-            incognito: false,
-            url: "https://chat.z.ai".into(),
-            title: "t".into(),
-            context_snippet: String::new(),
-            status: braid_model::AgentStatus::Idle,
-            is_focused: false,
-            window_bounds: None,
-            updated_at_ms: 1,
-            adapter_health: None,
-            task: None,
-        })
+        .focus_tab(
+            braid_model::TabContextPayload {
+                browser: "brave".into(),
+                window_id: 3,
+                tab_id: 9,
+                opener_tab_id: None,
+                incognito: false,
+                url: "https://chat.z.ai".into(),
+                title: "t".into(),
+                context_snippet: String::new(),
+                status: braid_model::AgentStatus::Idle,
+                is_focused: false,
+                window_bounds: None,
+                updated_at_ms: 1,
+                adapter_health: None,
+                task: None,
+            },
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
         .await;
 
     let brave_event = tokio::time::timeout(
@@ -512,9 +489,7 @@ async fn plugin_role_is_refused_repo_mutations_with_e2003() -> anyhow::Result<()
     Ok(())
 }
 
-/// REQ-015 (server half): the daemon emits `session.heartbeat` events on the
-/// configured interval; `session.ping` answers with `server_time_ms`
-/// (REQ-023: idempotent).
+/// REQ-015 (server half): the daemon emits `session.heartbeat` events on the configured interval; `session.ping` answers with `server_time_ms` (REQ-023: idempotent).
 #[tokio::test]
 async fn heartbeat_events_arrive_and_session_ping_answers() -> anyhow::Result<()> {
     // REQ-015 seam: a 300 ms heartbeat keeps the test deterministic and fast.
