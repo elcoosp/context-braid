@@ -183,7 +183,13 @@ pub fn decide_cycle_target(
 
 /// Applies a pure focus decision to the registry state and returns the effect
 /// for the effects executor (M10 T2/T4: the I/O lives outside the actor).
-pub fn apply_focus_decision(st: &mut DaemonState, decision: &FocusDecision) -> Effect {
+/// `profile_id` is the profile the originating request targets (M46 T2); the
+/// pushed browser command carries it so only that profile's host reacts.
+pub fn apply_focus_decision(
+    st: &mut DaemonState,
+    decision: &FocusDecision,
+    profile_id: &str,
+) -> Effect {
     st.active_repo = Some(decision.repo.clone());
     st.cycle_cursor = decision.cursor;
     let tab = &decision.tab;
@@ -196,6 +202,7 @@ pub fn apply_focus_decision(st: &mut DaemonState, decision: &FocusDecision) -> E
     } else {
         Effect::FocusBrowser {
             browser: tab.browser.clone(),
+            profile_id: profile_id.to_string(),
             window_id: tab.window_id,
             tab_id: tab.tab_id,
         }
