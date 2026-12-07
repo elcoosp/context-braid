@@ -47,6 +47,7 @@ impl Harness {
             updated_at_ms: now,
             adapter_health: None,
             task: None,
+            tty: None,
         };
         process_sync_tabs(
             &mut self.st,
