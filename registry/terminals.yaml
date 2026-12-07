@@ -4,8 +4,17 @@ schemaVersion: 1
 # M35 T1: terminal identities — the macOS terminal emulators and the
 # terminal-based editors the roadmap tracks (M57 terminal focus integration,
 # M64 terminal editors: Neovim, Helix, Vim, Emacs). The registry compiles
-# this into the Rust and TS tables; the detectors that consume it land with
-# M57/M64.
+# this into the Rust and TS tables; the detectors consume it (M57/M64).
+#
+# M57 T1 (`docs/milestones/M57.md`): every emulator declares the focus
+# driver used to raise the tab/pane hosting a session:
+#   applescript-tty — Terminal.app / iTerm2 (AppleScript `tty` property)
+#   remote-control  — kitty remote control (`kitty @ ls` / `kitty @ focus-window`)
+#   cli             — WezTerm (`wezterm cli list` / `activate-pane`), tmux, zellij
+#   title-ax        — window-title + AX best effort (Ghostty, Alacritty, Warp)
+# Multiplexers (M57 T2) are `kind: multiplexer`: they host panes inside any
+# emulator and are driven through their CLI. `exeNames` backs the M57 CLI
+# probes and the M64 host-terminal resolution (pid/ppid walk).
 
 terminals:
 
@@ -13,36 +22,72 @@ terminals:
     displayName: Terminal.app
     kind: emulator
     bundleId: com.apple.Terminal
+    focusDriver: applescript-tty
+    exeNames:
+      - Terminal
 
   - id: iterm2
     displayName: iTerm2
     kind: emulator
     bundleId: com.googlecode.iterm2
+    focusDriver: applescript-tty
+    exeNames:
+      - iTerm2
 
   - id: warp
     displayName: Warp
     kind: emulator
     bundleId: dev.warp.Warp-Stable
+    focusDriver: title-ax
+    exeNames:
+      - warp
 
   - id: ghostty
     displayName: Ghostty
     kind: emulator
     bundleId: com.mitchellh.ghostty
+    focusDriver: title-ax
+    exeNames:
+      - ghostty
 
   - id: kitty
     displayName: Kitty
     kind: emulator
     bundleId: net.kovidgoyal.kitty
+    focusDriver: remote-control
+    exeNames:
+      - kitty
 
   - id: alacritty
     displayName: Alacritty
     kind: emulator
     bundleId: org.alacritty
+    focusDriver: title-ax
+    exeNames:
+      - alacritty
 
   - id: wezterm
     displayName: WezTerm
     kind: emulator
     bundleId: com.github.wez.wezterm
+    focusDriver: cli
+    exeNames:
+      - wezterm
+      - wezterm-cli
+
+  - id: tmux
+    displayName: tmux
+    kind: multiplexer
+    focusDriver: cli
+    exeNames:
+      - tmux
+
+  - id: zellij
+    displayName: Zellij
+    kind: multiplexer
+    focusDriver: cli
+    exeNames:
+      - zellij
 
   - id: neovim
     displayName: Neovim
