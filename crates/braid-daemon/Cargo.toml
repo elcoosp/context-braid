@@ -98,3 +98,8 @@ harness = false
 [[bench]]
 name = "asp_criterion"
 harness = false
+
+# M58: the editor-agent ingest path (companion reports + title fallback).
+[[bench]]
+name = "editor_agents_criterion"
+harness = false
