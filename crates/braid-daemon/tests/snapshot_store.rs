@@ -131,6 +131,7 @@ fn project(name: &str) -> ProjectWorkspace {
         worktree_of: None,
         worktree_branch: None,
         branch_ci: None,
+        pull_request: None,
     }
 }
 
