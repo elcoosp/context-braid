@@ -61,6 +61,9 @@ criterion = { version = "0.8", default-features = false, features = ["cargo_benc
 # process spawning for forge data (A1).
 async-trait = "0.1"
 reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+# M74 (docs/milestones/M74.md): vaulted forge tokens are zeroized in memory
+# when their handles drop (T1: "Keychain wrapper … zeroize in memory").
+zeroize = "1.8"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
