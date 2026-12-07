@@ -47,7 +47,8 @@ pub struct AiModeEntry {
     pub deep_link_param: &'static str,
 }
 
-/// One browser identity (M35 T1).
+/// One browser identity (M35 T1; M46 T1/T3 adds the activation and
+/// user-agent hints).
 pub struct BrowserEntry {
     /// Stable registry id.
     pub id: &'static str,
@@ -55,6 +56,12 @@ pub struct BrowserEntry {
     pub display_name: &'static str,
     /// Icon key (`brand:chrome`, `builtin:Globe`).
     pub raycast_icon: &'static str,
+    /// macOS bundle identifier for `activate_browser_app` (M46 T3).
+    pub bundle_id: Option<&'static str>,
+    /// Case-sensitive `navigator.userAgent` substring (M46 T1).
+    pub ua_token: Option<&'static str>,
+    /// `navigator.userAgentData.brands` brand names.
+    pub ua_brands: &'static [&'static str],
 }
 
 /// One editor identity (M35 T1; consumed by `editor.rs` and Raycast).
@@ -436,21 +443,177 @@ pub const BROWSERS: &[BrowserEntry] = &[
         id: "chrome",
         display_name: "Chrome",
         raycast_icon: "brand:chrome",
+        bundle_id: Some("com.google.Chrome"),
+        ua_token: None,
+        ua_brands: &["Google Chrome"],
+    },
+    BrowserEntry {
+        id: "chrome-beta",
+        display_name: "Chrome Beta",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("com.google.Chrome.beta"),
+        ua_token: None,
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "chrome-dev",
+        display_name: "Chrome Dev",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("com.google.Chrome.dev"),
+        ua_token: None,
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "chrome-canary",
+        display_name: "Chrome Canary",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("com.google.Chrome.canary"),
+        ua_token: None,
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "chromium",
+        display_name: "Chromium",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("org.chromium.Chromium"),
+        ua_token: None,
+        ua_brands: &["Chromium"],
     },
     BrowserEntry {
         id: "brave",
         display_name: "Brave",
         raycast_icon: "brand:brave",
+        bundle_id: Some("com.brave.Browser"),
+        ua_token: None,
+        ua_brands: &["Brave"],
+    },
+    BrowserEntry {
+        id: "brave-beta",
+        display_name: "Brave Beta",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("com.brave.Browser.beta"),
+        ua_token: None,
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "brave-nightly",
+        display_name: "Brave Nightly",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("com.brave.Browser.nightly"),
+        ua_token: None,
+        ua_brands: &[],
     },
     BrowserEntry {
         id: "edge",
         display_name: "Edge",
         raycast_icon: "builtin:Globe",
+        bundle_id: Some("com.microsoft.edgemac"),
+        ua_token: Some("Edg/"),
+        ua_brands: &["Microsoft Edge"],
+    },
+    BrowserEntry {
+        id: "edge-beta",
+        display_name: "Edge Beta",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("com.microsoft.edgemac.Beta"),
+        ua_token: None,
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "edge-dev",
+        display_name: "Edge Dev",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("com.microsoft.edgemac.Dev"),
+        ua_token: None,
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "edge-canary",
+        display_name: "Edge Canary",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("com.microsoft.edgemac.Canary"),
+        ua_token: None,
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "arc",
+        display_name: "Arc",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("company.thebrowser.Browser"),
+        ua_token: Some("Arc"),
+        ua_brands: &["Arc"],
+    },
+    BrowserEntry {
+        id: "vivaldi",
+        display_name: "Vivaldi",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("com.vivaldi.Vivaldi"),
+        ua_token: Some("Vivaldi"),
+        ua_brands: &["Vivaldi"],
+    },
+    BrowserEntry {
+        id: "opera",
+        display_name: "Opera",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("com.operasoftware.Opera"),
+        ua_token: Some("OPR/"),
+        ua_brands: &["Opera"],
     },
     BrowserEntry {
         id: "firefox",
         display_name: "Firefox",
         raycast_icon: "brand:firefox",
+        bundle_id: Some("org.mozilla.firefox"),
+        ua_token: None,
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "firefox-esr",
+        display_name: "Firefox ESR",
+        raycast_icon: "brand:firefox",
+        bundle_id: Some("org.mozilla.firefox"),
+        ua_token: None,
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "firefox-developer",
+        display_name: "Firefox Developer Edition",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("org.mozilla.firefoxdeveloperedition"),
+        ua_token: None,
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "firefox-nightly",
+        display_name: "Firefox Nightly",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("org.mozilla.nightly"),
+        ua_token: None,
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "zen",
+        display_name: "Zen",
+        raycast_icon: "builtin:Globe",
+        bundle_id: None,
+        ua_token: None,
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "librewolf",
+        display_name: "LibreWolf",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("io.gitlab.librewolf-community"),
+        ua_token: Some("LibreWolf"),
+        ua_brands: &[],
+    },
+    BrowserEntry {
+        id: "waterfox",
+        display_name: "Waterfox",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("net.waterfox.current"),
+        ua_token: Some("Waterfox"),
+        ua_brands: &[],
     },
 ];
 
