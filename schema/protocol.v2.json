@@ -433,6 +433,66 @@
           ],
           "type": "object"
         },
+        "PrPayload": {
+          "description": "The M76 T1 PR payload: the open PR for the branch with the review state\nthe cockpit renders (`state`: draft/open/merged/closed;\n`review_decision`: approved/changes_requested/review_required/unknown;\n`merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is\nabsent when the forge does not expose thread resolution (INV-15).",
+          "properties": {
+            "head_branch": {
+              "type": "string"
+            },
+            "labels": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "merge_state": {
+              "default": "",
+              "type": "string"
+            },
+            "number": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "requested_reviewers": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "review_decision": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "unresolved_threads": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "number",
+            "title",
+            "url",
+            "state",
+            "review_decision",
+            "head_branch"
+          ],
+          "type": "object"
+        },
         "ProjectWorkspace": {
           "properties": {
             "branch_ci": {
@@ -494,6 +554,17 @@
               "format": "uint64",
               "minimum": 0,
               "type": "integer"
+            },
+            "pull_request": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PrPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M76 T1/T3 (`docs/milestones/M76.md`): the pull request for the\nbranch — the cockpit renders \"my agent's branch → PR #123 →\napproved, CI green\" from it; `None` when the branch carries no PR\n(honest absence, INV-15) or the forge answered nothing yet —\nadditive like `worktree_of`/`worktree_branch`."
             },
             "recent_prs": {
               "default": [],
@@ -883,6 +954,66 @@
           ],
           "type": "object"
         },
+        "PrPayload": {
+          "description": "The M76 T1 PR payload: the open PR for the branch with the review state\nthe cockpit renders (`state`: draft/open/merged/closed;\n`review_decision`: approved/changes_requested/review_required/unknown;\n`merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is\nabsent when the forge does not expose thread resolution (INV-15).",
+          "properties": {
+            "head_branch": {
+              "type": "string"
+            },
+            "labels": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "merge_state": {
+              "default": "",
+              "type": "string"
+            },
+            "number": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "requested_reviewers": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "review_decision": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "unresolved_threads": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "number",
+            "title",
+            "url",
+            "state",
+            "review_decision",
+            "head_branch"
+          ],
+          "type": "object"
+        },
         "ProjectWorkspace": {
           "properties": {
             "branch_ci": {
@@ -944,6 +1075,17 @@
               "format": "uint64",
               "minimum": 0,
               "type": "integer"
+            },
+            "pull_request": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PrPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M76 T1/T3 (`docs/milestones/M76.md`): the pull request for the\nbranch — the cockpit renders \"my agent's branch → PR #123 →\napproved, CI green\" from it; `None` when the branch carries no PR\n(honest absence, INV-15) or the forge answered nothing yet —\nadditive like `worktree_of`/`worktree_branch`."
             },
             "recent_prs": {
               "default": [],
@@ -1341,6 +1483,66 @@
           ],
           "type": "object"
         },
+        "PrPayload": {
+          "description": "The M76 T1 PR payload: the open PR for the branch with the review state\nthe cockpit renders (`state`: draft/open/merged/closed;\n`review_decision`: approved/changes_requested/review_required/unknown;\n`merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is\nabsent when the forge does not expose thread resolution (INV-15).",
+          "properties": {
+            "head_branch": {
+              "type": "string"
+            },
+            "labels": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "merge_state": {
+              "default": "",
+              "type": "string"
+            },
+            "number": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "requested_reviewers": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "review_decision": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "unresolved_threads": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "number",
+            "title",
+            "url",
+            "state",
+            "review_decision",
+            "head_branch"
+          ],
+          "type": "object"
+        },
         "ProjectWorkspace": {
           "properties": {
             "branch_ci": {
@@ -1402,6 +1604,17 @@
               "format": "uint64",
               "minimum": 0,
               "type": "integer"
+            },
+            "pull_request": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PrPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M76 T1/T3 (`docs/milestones/M76.md`): the pull request for the\nbranch — the cockpit renders \"my agent's branch → PR #123 →\napproved, CI green\" from it; `None` when the branch carries no PR\n(honest absence, INV-15) or the forge answered nothing yet —\nadditive like `worktree_of`/`worktree_branch`."
             },
             "recent_prs": {
               "default": [],
@@ -1840,6 +2053,66 @@
           ],
           "type": "object"
         },
+        "PrPayload": {
+          "description": "The M76 T1 PR payload: the open PR for the branch with the review state\nthe cockpit renders (`state`: draft/open/merged/closed;\n`review_decision`: approved/changes_requested/review_required/unknown;\n`merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is\nabsent when the forge does not expose thread resolution (INV-15).",
+          "properties": {
+            "head_branch": {
+              "type": "string"
+            },
+            "labels": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "merge_state": {
+              "default": "",
+              "type": "string"
+            },
+            "number": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "requested_reviewers": {
+              "default": [],
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "review_decision": {
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            },
+            "title": {
+              "type": "string"
+            },
+            "unresolved_threads": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "number",
+            "title",
+            "url",
+            "state",
+            "review_decision",
+            "head_branch"
+          ],
+          "type": "object"
+        },
         "ProjectWorkspace": {
           "properties": {
             "branch_ci": {
@@ -1901,6 +2174,17 @@
               "format": "uint64",
               "minimum": 0,
               "type": "integer"
+            },
+            "pull_request": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/PrPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M76 T1/T3 (`docs/milestones/M76.md`): the pull request for the\nbranch — the cockpit renders \"my agent's branch → PR #123 →\napproved, CI green\" from it; `None` when the branch carries no PR\n(honest absence, INV-15) or the forge answered nothing yet —\nadditive like `worktree_of`/`worktree_branch`."
             },
             "recent_prs": {
               "default": [],
