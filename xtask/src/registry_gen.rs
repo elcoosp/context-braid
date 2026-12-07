@@ -99,14 +99,27 @@ struct Editor {
     is_default: bool,
 }
 
-/// One terminal identity (M57/M64 seam: emulators and terminal editors).
+/// One terminal identity (M57/M64 seam: emulators, terminal editors and
+/// multiplexers). `focus_driver` declares the M57 automation surface used
+/// to raise a hosted session (see `registry/terminals.yaml`).
 struct Terminal {
     id: String,
     display_name: String,
     kind: String,
     bundle_id: Option<String>,
+    focus_driver: Option<String>,
     exe_names: Vec<String>,
 }
+
+/// The M57 focus-driver vocabulary (`registry/terminals.yaml`); the codegen
+/// rejects unknown values so the generated tables stay exhaustive.
+const FOCUS_DRIVERS: &[&str] = &[
+    "applescript-tty",
+    "remote-control",
+    "cli",
+    "title-ax",
+    "none",
+];
 
 struct Registry {
     platforms: Vec<Platform>,
@@ -270,6 +283,7 @@ impl Registry {
                 display_name: required_str(&item, file, "displayName")?,
                 kind: required_str(&item, file, "kind")?,
                 bundle_id: optional_str(&item, file, "bundleId")?,
+                focus_driver: optional_str(&item, file, "focusDriver")?,
                 exe_names: str_list(item.get("exeNames"), file, "exeNames")?,
             });
         }
@@ -340,11 +354,44 @@ impl Registry {
             if !seen_terminals.insert(terminal.id.as_str()) {
                 bail!("duplicate terminal id `{}`", terminal.id);
             }
-            if terminal.kind != "emulator" && terminal.kind != "editor" {
+            if terminal.kind != "emulator"
+                && terminal.kind != "editor"
+                && terminal.kind != "multiplexer"
+            {
                 bail!(
-                    "terminal `{}`: kind must be `emulator` or `editor`",
+                    "terminal `{}`: kind must be `emulator`, `editor` or `multiplexer`",
                     terminal.id
                 );
+            }
+            // M57 T1: the focus driver is the automation surface for
+            // emulators and multiplexers; terminal editors are focused
+            // through their hosting terminal (M64), never their own driver.
+            if terminal.kind == "editor" && terminal.focus_driver.is_some() {
+                bail!(
+                    "terminal `{}`: terminal editors must not declare a focusDriver",
+                    terminal.id
+                );
+            }
+            if terminal.kind != "editor" {
+                let Some(driver) = &terminal.focus_driver else {
+                    bail!(
+                        "terminal `{}`: emulators and multiplexers must declare a focusDriver",
+                        terminal.id
+                    );
+                };
+                if !FOCUS_DRIVERS.contains(&driver.as_str()) {
+                    bail!(
+                        "terminal `{}`: focusDriver must be one of {}",
+                        terminal.id,
+                        FOCUS_DRIVERS.join(", ")
+                    );
+                }
+                if terminal.kind == "multiplexer" && terminal.bundle_id.is_some() {
+                    bail!(
+                        "terminal `{}`: multiplexers are CLI-driven and must not declare a bundleId",
+                        terminal.id
+                    );
+                }
             }
         }
         // Adapter references must exist in the bundled corpus (M33).
@@ -547,12 +594,15 @@ fn rust_module(registry: &Registry) -> String {
          \x20   pub id: &'static str,\n\
          \x20   /// User-facing display name.\n\
          \x20   pub display_name: &'static str,\n\
-         \x20   /// `emulator` or `editor`.\n\
+         \x20   /// `emulator`, `editor` or `multiplexer`.\n\
          \x20   pub kind: &'static str,\n\
          \x20   /// macOS bundle identifier, when the terminal is an app.\n\
          \x20   pub bundle_id: Option<&'static str>,\n\
          \x20   /// Executable basenames for terminal-based editors.\n\
          \x20   pub exe_names: &'static [&'static str],\n\
+         \x20   /// M57 focus driver id (`applescript-tty`, `remote-control`,\n\
+         \x20   /// `cli`, `title-ax`, `none`); `None` for terminal editors.\n\
+         \x20   pub focus_driver: Option<&'static str>,\n\
          }}\n\n"
     );
 
@@ -661,12 +711,14 @@ fn rust_module(registry: &Registry) -> String {
              \x20       kind: {:?},\n\
              \x20       bundle_id: {},\n\
              \x20       exe_names: {},\n\
+             \x20       focus_driver: {},\n\
              \x20   }},\n",
             terminal.id,
             terminal.display_name,
             terminal.kind,
             rust_option(terminal.bundle_id.as_ref()),
             rust_inline_list(&terminal.exe_names),
+            rust_option(terminal.focus_driver.as_ref()),
         );
     }
     out.push_str("];\n");
