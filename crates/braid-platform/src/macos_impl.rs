@@ -5,7 +5,8 @@ use crate::macos::{appkit, ax, cg, libproc, notify, workspace};
 use crate::notify::{AlertKind, NotificationPayload};
 use crate::occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
 use crate::traits::{
-    AppActivator, AxProbe, Clock, PlatformHandles, ProcessTable, SoundPlayer, WindowSystem,
+    AppActivator, AppInstallationProbe, AxProbe, Clock, PlatformHandles, ProcessTable, SoundPlayer,
+    WindowSystem,
 };
 use anyhow::Result;
 use braid_model::WindowBounds;
@@ -131,6 +132,10 @@ impl AppActivator for MacAppActivator {
         workspace::open_in_favorite_editor(favorite, repo_path)
     }
 
+    fn open_editor_command(&self, argv: &[String], repo_path: &Path) -> Result<()> {
+        appkit::open_editor_command(argv, repo_path)
+    }
+
     fn open_in_terminal(&self, repo_path: &str) {
         workspace::open_in_terminal(repo_path);
     }
@@ -139,6 +144,20 @@ impl AppActivator for MacAppActivator {
         let mut cmd = std::process::Command::new("open");
         cmd.arg("-g").arg(url);
         appkit::spawn_and_reap(cmd);
+    }
+}
+
+/// Installed-application lookup through LaunchServices (`NSWorkspace`,
+/// M47 T1 `docs/milestones/M47.md`).
+pub struct MacAppInstallation;
+
+impl AppInstallationProbe for MacAppInstallation {
+    fn installed_apps(&self, bundle_ids: &[&str]) -> Vec<String> {
+        workspace::installed_apps(bundle_ids)
+    }
+
+    fn executables_on_path(&self, names: &[&str]) -> Vec<String> {
+        workspace::executables_on_path(names)
     }
 }
 
@@ -156,6 +175,7 @@ pub fn macos_platform() -> PlatformHandles {
         processes: std::sync::Arc::new(MacProcessTable),
         clock: std::sync::Arc::new(MacClock),
         fs_watcher: std::sync::Arc::new(MacFsWatcher),
+        apps: std::sync::Arc::new(MacAppInstallation),
     }
 }
 
