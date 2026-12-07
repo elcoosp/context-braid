@@ -53,6 +53,8 @@ fn synthetic_dashboard() -> DashboardPayload {
                 tabs,
                 has_alert: repo_index % 5 == 0,
                 muted_until_ms: 0,
+                worktree_of: None,
+                worktree_branch: None,
             }
         })
         .collect();
