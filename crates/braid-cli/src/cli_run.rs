@@ -154,6 +154,9 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
             delegated(braid_daemon::doctor::run_cli_command, args)?;
         }
         Command::Db { args } => delegated(braid_store::cli::run_db_command, args)?,
+        Command::Auth { command } => {
+            crate::cli_auth::run_auth_command(command).map_err(CliError::Operation)?;
+        }
         Command::Agent { command } => run_agent_command(command, &socket_override()?)?,
         Command::Run { command } => {
             let code = crate::cli_agents::run_wrapped(command, &socket_override()?)
