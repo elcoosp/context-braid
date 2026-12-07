@@ -33,6 +33,7 @@ fn synthetic_dashboard() -> DashboardPayload {
                         + u64::from(u32::try_from(tab_index).unwrap_or(0)),
                     adapter_health: None,
                     task: None,
+                    tty: None,
                 })
                 .collect();
             braid_model::domain::ProjectWorkspace {
