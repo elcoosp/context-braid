@@ -44,6 +44,12 @@ load-path = "locales"
 [lints]
 workspace = true
 
+# M60: the permission-manager refresh and the privilege-ordered discovery
+# engine (INV-16).
+[[bench]]
+name = "permission_discovery_bench"
+harness = false
+
 [[bench]]
 name = "fake_platform_bench"
 harness = false
