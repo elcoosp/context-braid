@@ -4,10 +4,13 @@
 //! — so the suite is deterministic under test.
 
 use super::{CheckResult, CheckStatus, DoctorContext, remedy_for};
-use braid_platform::{nm, unix};
+use braid_platform::{
+    PermissionKind, PermissionManager, PermissionProbe, PermissionState, nm, unix,
+};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 /// Free-space threshold for the disk check: 1 GiB.
 const DISK_WARN_BYTES: u64 = 1024 * 1024 * 1024;
@@ -25,13 +28,14 @@ pub fn run_all(context: &DoctorContext) -> Vec<CheckResult> {
         binary_signature(context),
         host_manifests(context),
         tcc_accessibility(context),
-        tcc_screen_capture(),
+        tcc_screen_capture(context),
         repos_root(context),
         tool(context, "tools.git", "git"),
         tool(context, "tools.gh", "gh"),
         disk_space(context),
         clock_skew(context),
         crate::crash::doctor_check(context),
+        forge_credentials(context),
     ]
 }
 
@@ -295,32 +299,38 @@ fn host_manifests(context: &DoctorContext) -> CheckResult {
     }
 }
 
-/// Accessibility permission through the platform probe (real on macOS,
-/// scriptable on the fake).
-fn tcc_accessibility(context: &DoctorContext) -> CheckResult {
-    if context.handles.ax.accessibility_granted() {
-        result(
-            "tcc.accessibility",
-            CheckStatus::Pass,
-            "Accessibility granted",
-        )
-    } else {
-        result(
-            "tcc.accessibility",
+/// TCC permission checks through the M60 [`PermissionProbe`] (M60 T1:
+/// "surface states to UIs and `doctor`"). The probe is real on macOS
+/// (`AXIsProcessTrusted` / `CGPreflightScreenCaptureAccess`) and scriptable
+/// on the fake; `Unknown` stays an honest `Skipped` (INV-15).
+fn tcc_check(kind: PermissionKind, probe: &dyn PermissionProbe) -> CheckResult {
+    let id = kind.check_id();
+    match probe.state(kind) {
+        PermissionState::Granted => result(id, CheckStatus::Pass, format!("{kind:?} granted")),
+        PermissionState::Denied => result(
+            id,
             CheckStatus::Fail,
-            "Accessibility not granted",
-        )
+            format!(
+                "{kind:?} denied — grant it in System Settings ({})",
+                PermissionManager::remediation(kind).deep_link
+            ),
+        ),
+        PermissionState::Unknown => result(
+            id,
+            CheckStatus::Skipped,
+            format!("{kind:?} preflight is not exposed by this platform"),
+        ),
     }
 }
 
-/// Screen Recording preflight has no platform probe yet — the honest answer
-/// is `Skipped` with the remedy, not a guess (INV-15). The `CGPreflight`
-/// probe lands with the macOS-runtime pass of M16 (see PR notes).
-fn tcc_screen_capture() -> CheckResult {
-    result(
-        "tcc.screen_capture",
-        CheckStatus::Skipped,
-        "Screen Recording preflight is not exposed by the platform layer yet",
+fn tcc_accessibility(context: &DoctorContext) -> CheckResult {
+    tcc_check(PermissionKind::Accessibility, &*context.handles.permissions)
+}
+
+fn tcc_screen_capture(context: &DoctorContext) -> CheckResult {
+    tcc_check(
+        PermissionKind::ScreenRecording,
+        &*context.handles.permissions,
     )
 }
 
@@ -449,4 +459,63 @@ pub fn find_program(name: &str, search_path: &str) -> Option<PathBuf> {
         }
     }
     None
+}
+
+/// The M74 A1 credential audit: "No credential is stored in plaintext
+/// config after migration; `doctor` verifies." The check reads the Drop
+/// Inbox document (the one plaintext credential file the v0.2 product
+/// shipped) and consults the secret store: a plaintext token next to a
+/// persistent store is a migration failure (`Fail`); on a session-only
+/// store the honest degraded answer is `Warn` (INV-15); a vault-backed or
+/// absent credential is `Pass`.
+fn forge_credentials(context: &DoctorContext) -> CheckResult {
+    let Some(store) = &context.secret_store else {
+        return result(
+            "forge.credentials",
+            CheckStatus::Skipped,
+            "no secret store available on this platform",
+        );
+    };
+    let vault = braid_git::vault::ForgeVault::new(Arc::clone(store));
+    let vault_holds_token = vault.github_token().is_ok_and(|token| token.is_some());
+
+    let Some(path) = &context.drop_config_path else {
+        // Without a data dir there is nothing to audit and nothing to store.
+        return result(
+            "forge.credentials",
+            CheckStatus::Pass,
+            "no plaintext credential file",
+        );
+    };
+    let raw = fs::read_to_string(path).unwrap_or_default();
+    let plaintext_token = raw.contains("\"token\"") || braid_daemon_audit_has_token(&raw);
+
+    match (plaintext_token, store.persistent()) {
+        (false, _) => result(
+            "forge.credentials",
+            CheckStatus::Pass,
+            if vault_holds_token {
+                "forge credential held in the secret store; drop.json carries no plaintext token"
+            } else {
+                "no plaintext credential found"
+            },
+        ),
+        (true, true) => result(
+            "forge.credentials",
+            CheckStatus::Fail,
+            "drop.json still carries a plaintext token although the secret store persists — restart the daemon to run the M74 migration",
+        ),
+        (true, false) => result(
+            "forge.credentials",
+            CheckStatus::Warn,
+            "drop.json carries a plaintext token and this platform has no persistent secret store (session-only vault)",
+        ),
+    }
+}
+
+/// Whether the JSON document declares a non-empty token field (typed, never
+/// executed — INV-11).
+fn braid_daemon_audit_has_token(raw: &str) -> bool {
+    serde_json::from_str::<crate::drop_inbox::DropConfigFile>(raw)
+        .is_ok_and(|cfg| cfg.token.as_deref().is_some_and(|t| !t.trim().is_empty()))
 }
