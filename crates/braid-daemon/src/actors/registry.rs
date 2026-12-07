@@ -53,20 +53,28 @@ pub struct ConfigView {
 pub enum RegistryMsg {
     NotifyFocused {
         browser: String,
+        /// M46 T1: the profile that observed the focus.
+        profile_id: String,
         window_id: i64,
         tab_id: i64,
         reply: oneshot::Sender<()>,
     },
     SyncTabs {
         tabs: Vec<TabContextPayload>,
+        /// M46 T1: the profile the burst belongs to (session keys, A3).
+        profile: String,
         reply: oneshot::Sender<Result<TabSyncOutcome, String>>,
     },
     FocusTab {
         tab: TabContextPayload,
+        /// M46 T1: the profile the focus command targets.
+        profile: String,
         reply: oneshot::Sender<()>,
     },
     FocusTarget {
         browser: String,
+        /// M46 T1: the profile the focus command targets.
+        profile_id: String,
         window_id: i64,
         tab_id: i64,
         learned: Vec<RepoMatch>,
@@ -156,13 +164,18 @@ pub enum RegistryMsg {
     /// M13 T1: one tab closed — evict its session, payload and binding.
     TabClosed {
         browser: String,
+        /// M46 T1: the profile that owns the closed tab.
+        profile_id: String,
         window_id: i64,
         tab_id: i64,
         reply: oneshot::Sender<()>,
     },
-    /// M13 A3: the browser restarted — bump its session epoch.
+    /// M13 A3: the browser restarted — bump its session epoch. M46 T1: the
+    /// epoch is per `(browser, profile)`; siblings restart independently.
     BrowserRestarted {
         browser: String,
+        /// M46 T1: the restarted profile.
+        profile_id: String,
         reply: oneshot::Sender<()>,
     },
     /// M13 T2 test/operator seam: barrier that completes after every queued
@@ -202,16 +215,21 @@ async fn process_session_msg(
     match msg {
         RegistryMsg::NotifyFocused {
             browser,
+            profile_id,
             window_id,
             tab_id,
             reply,
         } => {
             st.last_focused_tab = Some((browser.clone(), window_id, tab_id));
-            let epoch = st.browser_epoch(&browser);
+            let epoch = st.browser_epoch_in(&browser, &profile_id);
             if let Some(repo) = st
                 .bindings
-                .lookup(&crate::session::TabKey::new(
-                    &browser, window_id, tab_id, epoch,
+                .lookup(&crate::session::TabKey::with_profile(
+                    &browser,
+                    &profile_id,
+                    window_id,
+                    tab_id,
+                    epoch,
                 ))
                 .map(str::to_string)
                 && st.active_repo.as_deref() != Some(&repo)
@@ -221,18 +239,23 @@ async fn process_session_msg(
             }
             let _ = reply.send(());
         }
-        RegistryMsg::SyncTabs { tabs, reply } => {
+        RegistryMsg::SyncTabs {
+            tabs,
+            profile,
+            reply,
+        } => {
             // H-062 / INV-14: payloads already stored verbatim are counted
             // as deduplicated and NOT re-accepted — a byte-identical replay
             // never duplicates the user-visible artifact count.
             let deduplicated = tabs
                 .iter()
                 .filter(|t| {
-                    let key = crate::session::TabKey::new(
+                    let key = crate::session::TabKey::with_profile(
                         &t.browser,
+                        &profile,
                         t.window_id,
                         t.tab_id,
-                        st.browser_epoch(&t.browser),
+                        st.browser_epoch_in(&t.browser, &profile),
                     );
                     st.tabs.get(&key).is_some_and(|(stored, _)| {
                         match (serde_json::to_string(stored), serde_json::to_string(*t)) {
@@ -244,7 +267,7 @@ async fn process_session_msg(
                 .count();
             let total = u32::try_from(tabs.len()).unwrap_or(u32::MAX);
             let accepted = total - u32::try_from(deduplicated).unwrap_or(u32::MAX);
-            let ops = crate::sync::process_sync_tabs(st, tabs);
+            let ops = crate::sync::process_sync_tabs(st, tabs, &profile);
             crate::menubar::maybe_refresh_raycast_menubar(st);
             send_store_batch(st, effects, ops).await;
             let _ = reply.send(Ok(TabSyncOutcome {
@@ -261,7 +284,11 @@ async fn process_session_msg(
 /// through `apply_focus_decision` and emit the focus effect.
 async fn process_focus_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sender<Effect>) {
     match msg {
-        RegistryMsg::FocusTab { tab, reply } => {
+        RegistryMsg::FocusTab {
+            tab,
+            profile,
+            reply,
+        } => {
             // M0 `focus_tab` semantics: the pure part (last-focused bookkeeping
             // and the editor/browser split) stays in the actor; the platform
             // activation and push travel as an effect.
@@ -274,6 +301,7 @@ async fn process_focus_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mps
             } else {
                 Effect::FocusBrowser {
                     browser: tab.browser.clone(),
+                    profile_id: profile,
                     window_id: tab.window_id,
                     tab_id: tab.tab_id,
                 }
@@ -283,6 +311,7 @@ async fn process_focus_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mps
         }
         RegistryMsg::FocusTarget {
             browser,
+            profile_id,
             window_id,
             tab_id,
             learned,
@@ -294,7 +323,7 @@ async fn process_focus_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mps
                 send_store_batch(st, effects, ops).await;
             }
             if let Some(decision) = decide_focus_target(&projects, &browser, window_id, tab_id) {
-                let effect = apply_focus_decision(st, &decision);
+                let effect = apply_focus_decision(st, &decision, &profile_id);
                 let _ = effects.send(effect).await;
             }
             let _ = reply.send(Ok(()));
@@ -314,14 +343,14 @@ async fn process_focus_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mps
                 st.cycle_cursor,
                 repo_name,
             ) {
-                let effect = apply_focus_decision(st, &decision);
+                let effect = apply_focus_decision(st, &decision, braid_proto::DEFAULT_PROFILE_ID);
                 let _ = effects.send(effect).await;
             }
             let _ = reply.send(Ok(()));
         }
         RegistryMsg::JumpNextAlert { projects, reply } => {
             if let Some(decision) = decide_jump_alert(&projects) {
-                let effect = apply_focus_decision(st, &decision);
+                let effect = apply_focus_decision(st, &decision, braid_proto::DEFAULT_PROFILE_ID);
                 let _ = effects.send(effect).await;
             }
             let _ = reply.send(Ok(()));
