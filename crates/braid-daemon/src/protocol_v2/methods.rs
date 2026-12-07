@@ -54,6 +54,7 @@ pub(crate) async fn handle_config_set(
             p.auto_download_zip,
             p.favorite_editor.clone(),
             p.notify_when_focused,
+            p.terminal.clone(),
         )
         .await
         .map_err(V2Error::from)?;
