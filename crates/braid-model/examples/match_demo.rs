@@ -29,6 +29,7 @@ fn main() {
         updated_at_ms: 0,
         adapter_health: None,
         task: None,
+        tty: None,
     };
     let matched = match_tab_to_repo(&tab, &repos, &HashMap::new());
     println!(
