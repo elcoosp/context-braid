@@ -79,6 +79,7 @@ impl Harness {
             adapter_health: None,
             task: None,
             tty: None,
+            branch: None,
         };
         process_sync_tabs(
             &mut self.st,
