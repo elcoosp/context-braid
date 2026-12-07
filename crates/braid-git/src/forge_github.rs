@@ -12,7 +12,8 @@
 //!   cadence).
 
 use crate::forge::{
-    ChecksSummary, Forge, ForgeError, ForgeIssue, ForgeRepoInfo, ForgeRepoRef, ForgeWorkflowRun,
+    BranchCi, ChecksSummary, CiState, FailingCheck, Forge, ForgeError, ForgeIssue, ForgeRepoInfo,
+    ForgeRepoRef, ForgeWorkflowRun,
 };
 use anyhow::Result;
 use reqwest::{Client, StatusCode};
@@ -409,6 +410,109 @@ impl Forge for GithubForge {
             .unwrap_or_default()
             .to_string();
         Ok(ChecksSummary { state })
+    }
+
+    /// M75 T1/T2 (`docs/milestones/M75.md`): the check-runs endpoint for the
+    /// branch's head — the same conditional GET (`ETag`/304) every other
+    /// call rides. Any queued/in-progress run keeps the branch pending; a
+    /// failed conclusion collects its name and URL (A2); a ref with no
+    /// check runs falls back to the legacy combined status before reporting
+    /// unknown (INV-15: honest state).
+    async fn branch_ci(&self, repo: &ForgeRepoRef, branch: &str) -> Result<BranchCi, ForgeError> {
+        let body = self
+            .get(&format!(
+                "/repos/{}/{}/commits/{branch}/check-runs?per_page={PAGE_SIZE}",
+                repo.owner, repo.repo
+            ))
+            .await?;
+        let runs = body
+            .get("check_runs")
+            .and_then(Value::as_array)
+            .map_or_else(Vec::new, Vec::clone);
+        let head_sha = body
+            .get("head_sha")
+            .and_then(Value::as_str)
+            .or_else(|| {
+                runs.first()
+                    .and_then(|run| run.get("head_sha"))
+                    .and_then(Value::as_str)
+            })
+            .unwrap_or_default()
+            .to_string();
+        if runs.is_empty() {
+            // No check runs: the legacy combined status is the honest
+            // fallback (repos on statuses-only CI still report).
+            let status = self
+                .get(&format!(
+                    "/repos/{}/{}/commits/{branch}/status",
+                    repo.owner, repo.repo
+                ))
+                .await?;
+            let state = status
+                .get("state")
+                .and_then(Value::as_str)
+                .map_or(CiState::Unknown, CiState::parse);
+            return Ok(BranchCi {
+                branch: branch.to_string(),
+                state,
+                head_sha: status
+                    .get("sha")
+                    .and_then(Value::as_str)
+                    .unwrap_or_default()
+                    .to_string(),
+                failing_checks: Vec::new(),
+            });
+        }
+        let mut has_pending = false;
+        let mut has_success = false;
+        let mut failing_checks = Vec::new();
+        for run in &runs {
+            let status = run
+                .get("status")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            if status != "completed" {
+                // A queued or in-progress run keeps the whole branch pending
+                // (M75 A1), whatever the completed runs concluded.
+                has_pending = true;
+                continue;
+            }
+            let conclusion = run
+                .get("conclusion")
+                .and_then(Value::as_str)
+                .unwrap_or_default();
+            match CiState::parse(conclusion) {
+                CiState::Failure => failing_checks.push(FailingCheck {
+                    name: run
+                        .get("name")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_string(),
+                    html_url: run
+                        .get("html_url")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default()
+                        .to_string(),
+                }),
+                CiState::Success => has_success = true,
+                _ => {}
+            }
+        }
+        let state = if has_pending {
+            CiState::Pending
+        } else if !failing_checks.is_empty() {
+            CiState::Failure
+        } else if has_success {
+            CiState::Success
+        } else {
+            CiState::Neutral
+        };
+        Ok(BranchCi {
+            branch: branch.to_string(),
+            state,
+            head_sha,
+            failing_checks,
+        })
     }
 
     async fn pull_requests(
