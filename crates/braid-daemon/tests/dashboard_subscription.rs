@@ -396,6 +396,8 @@ async fn typical_delta_stays_under_two_kilobytes() -> anyhow::Result<()> {
         ],
         has_alert: true,
         muted_until_ms: 0,
+        worktree_of: None,
+        worktree_branch: None,
     };
     let old = vec![project.clone()];
     let mut changed = project.clone();
@@ -458,6 +460,8 @@ fn diff_dashboards_emits_only_real_changes() {
         tabs: Vec::new(),
         has_alert: false,
         muted_until_ms: 0,
+        worktree_of: None,
+        worktree_branch: None,
     };
     let mut beta = base.clone();
     beta.repo_name = "beta".into();
