@@ -194,6 +194,18 @@ pub fn apply_focus_decision(
     st.cycle_cursor = decision.cursor;
     let tab = &decision.tab;
     st.last_focused_tab = Some((tab.browser.clone(), tab.window_id, tab.tab_id));
+    if let Some(tty) = &tab.tty {
+        // M57 T1 (`docs/milestones/M57.md`): terminal-backed sessions (CLI
+        // agents, terminal editors) carry their controlling tty — the jump
+        // routes through the configured terminal's driver instead of AX
+        // title matching.
+        return Effect::TerminalFocus {
+            terminal: st.config.terminals.default.clone(),
+            tty: Some(tty.clone()),
+            pid: None,
+            reply: None,
+        };
+    }
     if braid_platform::editor::is_editor_browser(&tab.browser) {
         Effect::FocusEditor {
             favorite: st.config.editor.favorite.clone(),
@@ -217,13 +229,14 @@ pub fn apply_focus_decision(
 ///
 /// # Errors
 ///
-/// Returns a coded error (`E3003`) when `favorite_editor` is empty or
-/// unknown.
+/// Returns a coded error (`E3003`) when `favorite_editor` or `terminal` is
+/// empty or unknown.
 pub fn apply_update_config(
     st: &mut DaemonState,
     auto_download_zip: Option<bool>,
     favorite_editor: Option<String>,
     notify_when_focused: Option<bool>,
+    terminal: Option<String>,
 ) -> Result<Vec<String>> {
     let mut changed = Vec::new();
     if let Some(nf) = notify_when_focused
@@ -257,6 +270,25 @@ pub fn apply_update_config(
         if st.config.editor.favorite != trimmed {
             st.config.editor.favorite = trimmed;
             changed.push("favorite_editor".to_string());
+        }
+    }
+    if let Some(terminal) = terminal {
+        let trimmed = terminal.trim().to_string();
+        // M57 T4 (`docs/milestones/M57.md`): the preferred terminal
+        // validates against the terminal registry; unknown ids are rejected
+        // with the same coded `E3003` as the editor favorite — never a
+        // silent fallback.
+        if let Err(reason) = braid_platform::terminal::resolve_terminal(&trimmed) {
+            return Err(anyhow::Error::new(
+                braid_proto::error_codes::CodedError::new(
+                    braid_proto::error_codes::ErrorCode::InvalidConfigValue,
+                    reason,
+                ),
+            ));
+        }
+        if st.config.terminals.default != trimmed {
+            st.config.terminals.default = trimmed;
+            changed.push("terminals.default".to_string());
         }
     }
     Ok(changed)
@@ -426,6 +458,7 @@ mod tests {
             updated_at_ms: 1,
             adapter_health: None,
             task: None,
+            tty: None,
         }
     }
 
