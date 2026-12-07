@@ -34,29 +34,52 @@ pub fn open_in_favorite_editor(favorite: &str, repo_path: impl AsRef<Path>) -> R
     use crate::editor::resolve_editor_spec;
     let spec = resolve_editor_spec(favorite);
     let path = repo_path.as_ref();
-    let cli_probe = match spec.id {
-        "zed" => ["zed"],
-        "cursor" => ["cursor"],
-        "vscode" => ["code"],
-        "windsurf" => ["windsurf"],
-        "neovim" => ["nvim"],
-        _ => ["zed"],
-    };
-    for cli in cli_probe {
+    // M59 T1 (`docs/milestones/M59.md`): the CLI probe comes from the
+    // registry (`cliNames` in `registry/editors.yaml`) — the hard-coded
+    // five-arm match is gone, so every registry editor is a first-class
+    // open target.
+    for cli in spec.cli_names {
         let mut cmd = std::process::Command::new(cli);
         cmd.arg("--").arg(path);
         if cmd.status().is_ok_and(|st| st.success()) {
             return Ok(());
         }
     }
-    let mut cmd = std::process::Command::new("open");
-    cmd.args(["-a", spec.cli_app, "--", &path.to_string_lossy()]);
-    if cmd.status().is_ok_and(|st| st.success()) {
-        return Ok(());
+    if !spec.cli_app.is_empty() {
+        let mut cmd = std::process::Command::new("open");
+        cmd.args(["-a", spec.cli_app, "--", &path.to_string_lossy()]);
+        if cmd.status().is_ok_and(|st| st.success()) {
+            return Ok(());
+        }
     }
     Err(anyhow::anyhow!(
         "could not open {path:?} in {} (no CLI or app response)",
         spec.label
+    ))
+}
+
+/// Executes a user-defined editor's launch argv directly (M59 T3): a
+/// process spawn — never a shell — with the `{path}` substitution already
+/// applied by the caller.
+///
+/// # Errors
+///
+/// Returns an error when the program cannot be spawned or exits non-zero.
+pub fn open_editor_command(argv: &[String], repo_path: &Path) -> Result<()> {
+    let Some(program) = argv.first() else {
+        anyhow::bail!("editor command template is empty");
+    };
+    let mut cmd = std::process::Command::new(program);
+    // The `{path}` token is already substituted by the caller
+    // (`CustomEditor::launch_argv`): the argv is spawned verbatim.
+    cmd.args(&argv[1..]);
+    let _ = repo_path; // error context only
+    if cmd.status().is_ok_and(|st| st.success()) {
+        return Ok(());
+    }
+    Err(anyhow::anyhow!(
+        "could not open {repo_path:?} via custom editor command {:?}",
+        argv
     ))
 }
 
@@ -156,4 +179,39 @@ pub fn find_running_app_pid(bundle_id: &str) -> Option<i32> {
     let ns_bid = NSString::from_str(bundle_id);
     let apps = NSRunningApplication::runningApplicationsWithBundleIdentifier(&ns_bid);
     apps.firstObject().map(|app| app.processIdentifier())
+}
+
+/// Whether an application with `bundle_id` is installed (M47 T1:
+/// LaunchServices through `NSWorkspace`'s
+/// `URLForApplicationWithBundleIdentifier`). Absent frameworks answer
+/// `false` (the caller treats the target as not installed).
+#[must_use]
+pub fn app_installed(bundle_id: &str) -> bool {
+    type MsgObj0 = unsafe extern "C" fn(*const c_void, *const c_void) -> *const c_void;
+
+    let cls_ws = unsafe { objc_getClass(c"NSWorkspace".as_ptr()) };
+    let cls_ns_str = unsafe { objc_getClass(c"NSString".as_ptr()) };
+    if cls_ws.is_null() || cls_ns_str.is_null() {
+        return false;
+    }
+    let sel_shared = unsafe { sel_registerName(c"sharedWorkspace".as_ptr()) };
+    let sel_str_utf8 = unsafe { sel_registerName(c"stringWithUTF8String:".as_ptr()) };
+    let sel_url_for =
+        unsafe { sel_registerName(c"URLForApplicationWithBundleIdentifier:".as_ptr()) };
+
+    let Ok(c_bundle) = CString::new(bundle_id) else {
+        return false;
+    };
+
+    let fn_shared: MsgObj0 = unsafe { std::mem::transmute(objc_msgSend as *const ()) };
+    let fn_str: MsgStr = unsafe { std::mem::transmute(objc_msgSend as *const ()) };
+    let fn_url: MsgArr = unsafe { std::mem::transmute(objc_msgSend as *const ()) };
+
+    let workspace = unsafe { fn_shared(cls_ws, sel_shared) };
+    if workspace.is_null() {
+        return false;
+    }
+    let ns_bundle = unsafe { fn_str(cls_ns_str, sel_str_utf8, c_bundle.as_ptr()) };
+    // A nil URL means no installed application carries the bundle id.
+    !unsafe { fn_url(workspace, sel_url_for, ns_bundle) }.is_null()
 }
