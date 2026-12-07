@@ -139,7 +139,12 @@ mod tests {
             number: 12,
             url: "https://github.com/acme/widgets/pull/12".into(),
         };
-        notify_pr_events(fake.notifier.as_ref(), "alpha", &[event.clone()], 0);
+        notify_pr_events(
+            fake.notifier.as_ref(),
+            "alpha",
+            std::slice::from_ref(&event),
+            0,
+        );
         notify_pr_events(fake.notifier.as_ref(), "alpha", &[event], 0);
         let sent = fake.notifier.recorded();
         assert_eq!(sent.len(), 1, "the duplicate id never re-notifies");
