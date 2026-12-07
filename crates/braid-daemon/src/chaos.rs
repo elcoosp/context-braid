@@ -281,6 +281,7 @@ pub fn probe_tab(tab_id: i64) -> TabContextPayload {
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
