@@ -21,6 +21,10 @@ pub enum AlertKind {
     /// M75 T3 (`docs/milestones/M75.md`): CI failed on a repository's
     /// checked-out branch; the payload URL deep-links to the failing check.
     CiFailed,
+    /// M76 T3 (`docs/milestones/M76.md`): a pull-request event on the
+    /// branch's PR — review requested / approved / changes requested /
+    /// merged; the payload URL deep-links to the PR.
+    PrUpdate,
 }
 
 /// Everything the notification pipeline needs to render and deliver an alert.
@@ -275,7 +279,8 @@ fn clean_notification_body(raw_title: &str, kind: AlertKind) -> String {
             AlertKind::NeedsAttention
             | AlertKind::TaskReview
             | AlertKind::TaskFailed
-            | AlertKind::CiFailed => rust_i18n::t!("notif.body.fallback_attention").to_string(),
+            | AlertKind::CiFailed
+            | AlertKind::PrUpdate => rust_i18n::t!("notif.body.fallback_attention").to_string(),
             AlertKind::ZipReady | AlertKind::DropInboxZip => {
                 rust_i18n::t!("notif.body.fallback_completed").to_string()
             }
@@ -308,6 +313,7 @@ pub fn render_notification_copy(payload: &NotificationPayload) -> (String, Strin
         AlertKind::TaskReview => rust_i18n::t!("notif.status.task_review").to_string(),
         AlertKind::TaskFailed => rust_i18n::t!("notif.status.task_failed").to_string(),
         AlertKind::CiFailed => rust_i18n::t!("notif.status.ci_failed").to_string(),
+        AlertKind::PrUpdate => rust_i18n::t!("notif.status.pr_update").to_string(),
     };
     let subtitle = if payload.kind == AlertKind::DropInboxZip {
         rust_i18n::t!("notif.subtitle.drop_inbox", status = status_text).to_string()
