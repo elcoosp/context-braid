@@ -78,10 +78,12 @@ impl Default for EditorsV2 {
     }
 }
 
-/// `[terminals]` in v2 — forward-declared for M57/M82.
+/// `[terminals]` in v2 — M57 T4 (`docs/milestones/M57.md`) wires it: the
+/// preferred terminal resolves through the platform registry; unknown ids
+/// are rejected with `E3003`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct TerminalsV2 {
-    /// Terminal emulator id used by open-in-terminal actions.
+    /// Terminal emulator id used by open-in-terminal and focus actions.
     #[serde(default)]
     pub default: String,
 }
@@ -89,7 +91,7 @@ pub struct TerminalsV2 {
 impl Default for TerminalsV2 {
     fn default() -> Self {
         Self {
-            default: "terminal".to_string(),
+            default: "terminal-app".to_string(),
         }
     }
 }
