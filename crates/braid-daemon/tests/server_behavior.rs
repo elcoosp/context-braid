@@ -129,22 +129,25 @@ async fn focus_pushes_reach_only_the_matching_browser_subscriber() -> anyhow::Re
     // M10: the focus effect flows registry actor → effects executor → push.
     daemon
         .registry
-        .focus_tab(TabContextPayload {
-            browser: "brave".into(),
-            window_id: 3,
-            tab_id: 9,
-            opener_tab_id: None,
-            incognito: false,
-            url: "https://chat.z.ai".into(),
-            title: "t".into(),
-            context_snippet: String::new(),
-            status: AgentStatus::Idle,
-            is_focused: false,
-            window_bounds: None,
-            updated_at_ms: 1,
-            adapter_health: None,
-            task: None,
-        })
+        .focus_tab(
+            TabContextPayload {
+                browser: "brave".into(),
+                window_id: 3,
+                tab_id: 9,
+                opener_tab_id: None,
+                incognito: false,
+                url: "https://chat.z.ai".into(),
+                title: "t".into(),
+                context_snippet: String::new(),
+                status: AgentStatus::Idle,
+                is_focused: false,
+                window_bounds: None,
+                updated_at_ms: 1,
+                adapter_health: None,
+                task: None,
+            },
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
         .await;
 
     // Brave receives the browser_command; chrome must not.
@@ -267,7 +270,13 @@ async fn sync_tabs_latency_stays_low_while_dashboard_scans_slowly() -> anyhow::R
         adapter_health: None,
         task: None,
     };
-    daemon.registry.sync_tabs(vec![tab]).await?;
+    daemon
+        .registry
+        .sync_tabs(
+            vec![tab],
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
+        .await?;
     let elapsed = started.elapsed();
     assert!(
         elapsed < Duration::from_millis(10),
@@ -309,7 +318,7 @@ async fn pruning_keeps_maps_bounded() -> anyhow::Result<()> {
             adapter_health: None,
             task: None,
         };
-        process_sync_tabs(&mut st, vec![tab]);
+        process_sync_tabs(&mut st, vec![tab], braid_daemon::session::DEFAULT_PROFILE);
         // Fast-forward the clock past the TTL every 500 cycles so eviction
         // actually engages.
         if cycle % 500 == 499 {
@@ -367,7 +376,11 @@ async fn title_change_does_not_renotify_within_same_turn() -> anyhow::Result<()>
     };
 
     // Confirm a working window (pretend min_working_ms elapsed).
-    process_sync_tabs(&mut st, vec![mk("v1", AgentStatus::Working)]);
+    process_sync_tabs(
+        &mut st,
+        vec![mk("v1", AgentStatus::Working)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     let session_key = TabKey::new("brave", 1, 5, st.browser_epoch("brave"));
     if let Some(session) = st.sessions.edit(&session_key)
         && let Some(ts) = session.working_since_ms
@@ -375,15 +388,31 @@ async fn title_change_does_not_renotify_within_same_turn() -> anyhow::Result<()>
         session.working_since_ms =
             Some(ts.saturating_sub(st.config.notifications.min_working_ms + 1));
     }
-    process_sync_tabs(&mut st, vec![mk("v1", AgentStatus::Working)]);
+    process_sync_tabs(
+        &mut st,
+        vec![mk("v1", AgentStatus::Working)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
 
     // Turn completes: exactly one alert.
-    process_sync_tabs(&mut st, vec![mk("done", AgentStatus::Idle)]);
+    process_sync_tabs(
+        &mut st,
+        vec![mk("done", AgentStatus::Idle)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     assert_eq!(fake.notifier.recorded().len(), 1, "one TurnComplete");
 
     // Same turn, different title: no second alert (H-071).
-    process_sync_tabs(&mut st, vec![mk("done — new title", AgentStatus::Idle)]);
-    process_sync_tabs(&mut st, vec![mk("done — yet another", AgentStatus::Idle)]);
+    process_sync_tabs(
+        &mut st,
+        vec![mk("done — new title", AgentStatus::Idle)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
+    process_sync_tabs(
+        &mut st,
+        vec![mk("done — yet another", AgentStatus::Idle)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     assert_eq!(
         fake.notifier.recorded().len(),
         1,
@@ -391,7 +420,11 @@ async fn title_change_does_not_renotify_within_same_turn() -> anyhow::Result<()>
     );
 
     // A new confirmed working window re-arms the alert.
-    process_sync_tabs(&mut st, vec![mk("v2", AgentStatus::Working)]);
+    process_sync_tabs(
+        &mut st,
+        vec![mk("v2", AgentStatus::Working)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     let session_key = TabKey::new("brave", 1, 5, st.browser_epoch("brave"));
     if let Some(session) = st.sessions.edit(&session_key)
         && let Some(ts) = session.working_since_ms
@@ -399,8 +432,16 @@ async fn title_change_does_not_renotify_within_same_turn() -> anyhow::Result<()>
         session.working_since_ms =
             Some(ts.saturating_sub(st.config.notifications.min_working_ms + 1));
     }
-    process_sync_tabs(&mut st, vec![mk("v2", AgentStatus::Working)]);
-    process_sync_tabs(&mut st, vec![mk("v2 done", AgentStatus::Idle)]);
+    process_sync_tabs(
+        &mut st,
+        vec![mk("v2", AgentStatus::Working)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
+    process_sync_tabs(
+        &mut st,
+        vec![mk("v2 done", AgentStatus::Idle)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     assert_eq!(
         fake.notifier.recorded().len(),
         2,
