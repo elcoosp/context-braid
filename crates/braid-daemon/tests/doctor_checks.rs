@@ -229,6 +229,8 @@ fn tcc_accessibility_check_uses_the_platform_probe() -> anyhow::Result<()> {
 #[test]
 fn launch_agent_and_manifests_distinguish_missing_platform_from_missing_install()
 -> anyhow::Result<()> {
+    use braid_platform::FakeAppInstallation;
+    use braid_platform::nm;
     let scratch = Scratch::new("install")?;
     let socket = scratch.root.join("run/braid.sock");
     let repos = scratch.root.join("repos");
@@ -258,8 +260,6 @@ fn launch_agent_and_manifests_distinguish_missing_platform_from_missing_install(
         launch_agents.join("com.contextbraid.daemon.plist"),
         "<plist><dict><key>Label</key><string>com.contextbraid.daemon</string></dict></plist>",
     )?;
-    use braid_platform::FakeAppInstallation;
-    use braid_platform::nm;
     let probe = Arc::new(FakeAppInstallation::default());
     probe.set_installed(&["com.google.Chrome"]);
     context.handles = PlatformHandles {
@@ -491,7 +491,7 @@ fn m47_stale_manifest_is_detected_and_repaired_by_fix() -> anyhow::Result<()> {
 
     let probe = Arc::new(FakeAppInstallation::default());
     probe.set_installed(&["com.google.Chrome", "company.thebrowser.Browser"]);
-    let mut config = BraidConfig::default();
+    let config = BraidConfig::default();
     let mut context = scratch.context(&config);
     context.handles = PlatformHandles {
         apps: probe.clone(),
