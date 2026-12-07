@@ -14,6 +14,7 @@ rust_i18n::i18n!();
 
 pub mod editor;
 pub mod fake;
+pub mod fake_activator;
 pub mod fsx;
 pub mod locale;
 pub mod nm;
@@ -21,6 +22,8 @@ pub mod notify;
 pub mod occlusion;
 pub mod platform_registry;
 pub mod scenario;
+pub mod terminal;
+pub mod terminal_session;
 pub mod traits;
 pub mod workspace_parse;
 
