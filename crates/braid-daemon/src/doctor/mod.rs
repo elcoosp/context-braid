@@ -70,6 +70,12 @@ pub struct DoctorContext {
     /// Extra literal secret values to scrub from the bundle (drop inbox
     /// tokens etc. are not part of `config.toml`).
     pub secrets_to_scrub: Vec<String>,
+    /// The `drop.json` path the M74 credential audit reads (M74 A1); `None`
+    /// when the data directory is unavailable.
+    pub drop_config_path: Option<PathBuf>,
+    /// The secret store the M74 audit consults (Keychain-backed on macOS,
+    /// session-only elsewhere).
+    pub secret_store: Option<std::sync::Arc<dyn braid_platform::secrets::SecretStore>>,
 }
 
 /// One `braid doctor` invocation's flags.
@@ -188,6 +194,8 @@ fn cli_context() -> Result<DoctorContext> {
         now_ms: crate::logging::now_ms(),
         config_path: Some(config_path),
         secrets_to_scrub: Vec::new(),
+        drop_config_path: crate::drop_inbox::drop_config_path(),
+        secret_store: Some(braid_platform::secrets::default_secret_store()),
     })
 }
 
@@ -238,6 +246,7 @@ pub fn remedy_for(check_id: &str) -> Option<&'static str> {
         "host.manifests" => Some("remedy.manifests.missing"),
         "tcc.accessibility" => Some("remedy.tcc.accessibility"),
         "tcc.screen_capture" => Some("remedy.tcc.screen_capture"),
+        "forge.credentials" => Some("remedy.forge.credentials"),
         "repos.root" => Some("remedy.repos.root"),
         "tools.git" => Some("remedy.tools.git"),
         "tools.gh" => Some("remedy.tools.gh"),
