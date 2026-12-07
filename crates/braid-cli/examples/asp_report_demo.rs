@@ -87,6 +87,8 @@ fn main() -> anyhow::Result<()> {
             title: title.map(str::to_string),
             progress: None,
             url: None,
+            branch: None,
+            focused: None,
         };
         let mut client = DaemonClient::connect(&socket)?;
         let result: AspReportResult = client.request("asp.report", &params)?;
