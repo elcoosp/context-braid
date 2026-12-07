@@ -31,6 +31,7 @@ async fn test_anti_glitch_and_focused_suppression() {
         updated_at_ms: now,
         adapter_health: None,
         task: None,
+        tty: None,
     };
     process_sync_tabs(
         &mut st,
