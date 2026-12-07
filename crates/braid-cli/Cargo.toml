@@ -18,6 +18,8 @@ braid-model = { path = "../braid-model" }
 braid-proto = { path = "../braid-proto" }
 braid-host = { path = "../braid-host" }
 braid-platform = { path = "../braid-platform" }
+# M74 (docs/milestones/M74.md): the `braid auth` vault/device-flow surface.
+braid-git = { path = "../braid-git" }
 braid-store = { path = "../braid-store" }
 clap.workspace = true
 clap_complete.workspace = true
