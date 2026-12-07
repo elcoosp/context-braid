@@ -2,12 +2,12 @@
 //! `state.rs` for the M1 A3 source budget.
 
 use crate::metrics;
-use braid_git::{GitRepoMeta, git_repo_stats};
-use std::path::Path;
+use braid_git::git_repo_stats;
 
 /// M17 T1: per-repo git status time ("git status time per repo", T1); the
 /// `repo` label holds the workspace's own directory name, bounded by the
 /// registry's label cap (INV-13).
+#[must_use]
 pub fn timed_git_repo_stats(
     repo_path: &std::path::Path,
     repo_name: &str,
@@ -23,13 +23,13 @@ pub fn timed_git_repo_stats(
 }
 
 /// under the `ax.call_ms` metric (aggregate — no labels).
-pub fn timed_list_editor_windows(
+pub fn timed_list_editor_details(
     windows: &dyn braid_platform::WindowSystem,
     repos_root: &std::path::Path,
     favorite: &str,
-) -> Vec<std::path::PathBuf> {
+) -> Vec<braid_platform::EditorWindowDetails> {
     let started = std::time::Instant::now();
-    let listed = windows.list_editor_windows(repos_root, favorite);
+    let listed = windows.editor_window_details(repos_root, favorite);
     crate::metrics::record_duration_ms(
         crate::metrics::AX_CALL_MS,
         &[],
