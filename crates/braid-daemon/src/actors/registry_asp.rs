@@ -101,11 +101,33 @@ pub async fn process_admin_msg(
             as_editor,
             reply,
         } => {
+            // M59 T2/T3 (`docs/milestones/M59.md`): the favorite resolves
+            // against the registry *and* the user-defined editors — a
+            // registry editor keeps the `open -a`/CLI-probe path, a custom
+            // editor launches through its validated argv template (direct
+            // spawn, never a shell). An unknown favorite answers the coded
+            // `E3003` instead of silently falling back to Zed.
             let effect = if as_editor {
-                Effect::OpenEditor {
-                    favorite: st.config.editor.favorite.clone(),
-                    path: canonical,
-                    reply,
+                match braid_platform::editor::resolve_editor_choice(
+                    &st.config.editor.favorite,
+                    &st.config.editor.custom,
+                ) {
+                    Ok(braid_platform::editor::EditorChoice::Custom(template)) => {
+                        Effect::OpenEditorCommand {
+                            argv: template.launch_argv(&canonical),
+                            path: canonical,
+                            reply,
+                        }
+                    }
+                    Ok(braid_platform::editor::EditorChoice::Registry(_)) => Effect::OpenEditor {
+                        favorite: st.config.editor.favorite.clone(),
+                        path: canonical,
+                        reply,
+                    },
+                    Err(reason) => {
+                        let _ = reply.send(Err(format!("E3003: {reason}")));
+                        return;
+                    }
                 }
             } else {
                 Effect::OpenTerminal {
