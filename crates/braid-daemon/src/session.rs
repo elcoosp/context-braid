@@ -1,24 +1,12 @@
-//! Bounded session caches keyed by the stable tab identity (M13 T1,
-//! `docs/milestones/M13.md`): every per-tab map is TTL'd, LRU-capped and
-//! keyed by [`TabKey`] = `{browser, profile, window, tab, session_epoch}`, so
-//! tab-id reuse after a browser restart (epoch bump) can never inherit stale
-//! bookkeeping (A3) and 24 h of churn leaves memory flat (A1, INV-13).
-//!
-//! The LRU core is a stamp-ordered queue over a `HashMap` — O(1) amortized
-//! insert/lookup, no `unsafe`, no dependencies — and the caches are pure:
-//! no clock and no I/O, so the policy is unit-testable (M0 H-071 style).
+//! Bounded session caches keyed by the stable tab identity (M13 T1): every ! per-tab map is TTL'd, LRU-capped and keyed by [`TabKey`] (browser, profile, ! per-tab maps are TTL'd, LRU-capped and keyed by ! `(browser, profile, window, tab, session_epoch)`, so tab-id reuse after a ! restart never inherits stale bookkeeping (A3); churn leaves memory flat.
 
 use braid_store::BindingKey;
 use std::collections::{HashMap, VecDeque};
 
-/// Profile placeholder the daemon assigns until per-browser profile
-/// reporting lands (M46 browser identity); part of [`TabKey`] from day one
-/// so the key shape never changes again.
-pub const DEFAULT_PROFILE: &str = "default";
+/// Profile placeholder for pre-M46 peers; canonical in `braid-proto` (M46 T1).
+pub const DEFAULT_PROFILE: &str = braid_proto::DEFAULT_PROFILE_ID;
 
-/// Stable per-tab identity (M13 T1). The `session_epoch` increments on every
-/// detected browser restart, detaching all bookkeeping of the previous
-/// browser session.
+/// Stable per-tab identity (M13 T1); `session_epoch` bumps on restarts.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct TabKey {
     pub browser: String,
@@ -29,12 +17,23 @@ pub struct TabKey {
 }
 
 impl TabKey {
-    /// Builds a tab key for the default profile.
     #[must_use]
     pub fn new(browser: &str, window_id: i64, tab_id: i64, session_epoch: u64) -> Self {
+        Self::with_profile(browser, DEFAULT_PROFILE, window_id, tab_id, session_epoch)
+    }
+
+    /// Builds a tab key for an explicit profile (M46 T2).
+    #[must_use]
+    pub fn with_profile(
+        browser: &str,
+        profile: &str,
+        window_id: i64,
+        tab_id: i64,
+        session_epoch: u64,
+    ) -> Self {
         Self {
             browser: browser.to_string(),
-            profile: DEFAULT_PROFILE.to_string(),
+            profile: profile.to_string(),
             window_id,
             tab_id,
             session_epoch,
@@ -53,9 +52,7 @@ impl TabKey {
         }
     }
 
-    /// The durable notification-dedup id for one alert of this tab
-    /// (H-047/H-071, M13 A2): `(tab, session, turn, kind)` as one string so
-    /// the store can key it and a rehydrated daemon suppresses re-notify.
+    /// The durable alert dedup id: `(tab, session, turn, kind)` (H-047).
     #[must_use]
     pub fn alert_dedup_id(&self, turn_epoch: u64, kind: u8) -> String {
         format!(
@@ -70,9 +67,7 @@ impl TabKey {
         )
     }
 
-    /// The durable notification-dedup id for one coding-agent task alert
-    /// (M43 T3): `(tab, session, task, kind)` — the sticky lifecycle alerts
-    /// at most once per phase entry (INV-14), like the turn-scoped id.
+    /// The durable task-alert dedup id: `(tab, session, task, kind)` (M43).
     #[must_use]
     pub fn task_alert_dedup_id(&self, task_id: &str, kind: u8) -> String {
         format!(
@@ -87,9 +82,7 @@ impl TabKey {
         )
     }
 
-    /// The stable turn id for one turn epoch (M40 T3): the alert-dedup
-    /// tuple minus the kind, so analytics can join turns to alerts (H-071)
-    /// and a rehydrated daemon keeps ids stable across restarts.
+    /// The stable turn id for one turn epoch (M40 T3).
     #[must_use]
     pub fn turn_id(&self, turn_epoch: u64) -> String {
         format!(
@@ -99,8 +92,7 @@ impl TabKey {
     }
 }
 
-/// Per-tab session bookkeeping that used to live in five parallel maps
-/// (`seen_tabs`, `working_since`, `confirmed_working`, `turn_epoch`).
+/// Per-tab session bookkeeping (ex-five parallel maps).
 #[derive(Debug, Clone)]
 pub struct TabSession {
     /// First `sync_tabs` observation of this identity (epoch-scoped).
@@ -113,24 +105,15 @@ pub struct TabSession {
     pub confirmed_working: bool,
     /// Number of confirmed turns completed for this tab (H-071).
     pub turn_epoch: u64,
-    /// M37 T4: the open blind streak — `(adapter_id, anchored_at_ms)` —
-    /// while consecutive reports for the same adapter stay `Blind`.
-    /// `None` whenever a report is healthy or the adapter changes.
+    /// M37 T4: the open blind streak — `(adapter_id, anchored_at_ms)`.
     pub blind_streak: Option<(String, u64)>,
-    /// M38 T2 (`docs/milestones/M38.md`): the per-tab revalidation machine.
-    /// Every `sync_tabs` claim is fed through it as `Reported` evidence;
-    /// its view (shared spec + vectors with the extension twin) is what the
-    /// daemon stores and decides on. Lives inside the bounded session cache
-    /// so eviction bounds the machine set too (INV-13).
+    /// M38 T2: the per-tab revalidation machine (shared spec + vectors;
     pub machine: braid_model::status_machine::StatusMachineV2,
-    /// M43 T1/T3: the per-tab long-running task machine (shared spec +
-    /// vectors with the extension twin); its phase entries raise the task
-    /// alerts. Bounded by the same session cache (INV-13).
+    /// M43 T1/T3: the per-tab task machine (phase entries raise task alerts).
     pub task_machine: braid_model::task_machine::TaskMachineV1,
 }
 
-/// Maps the wire task phase (M43 T1) onto the task machine's grammar — the
-/// daemon-side twin of the extension's wire projection.
+/// Maps the wire task phase (M43 T1) onto the machine grammar.
 #[must_use]
 pub fn task_phase_from_wire(phase: braid_model::TaskPhase) -> braid_model::task_machine::TaskPhase {
     match phase {
@@ -158,10 +141,7 @@ pub fn observed_from_v1(
     }
 }
 
-/// A minimal LRU cache: `HashMap` for storage, a stamp-ordered queue for
-/// eviction order. Stale queue entries (superseded stamps) are skipped and
-/// compacted when the queue grows past `4 × cap`, keeping memory bounded
-/// under churn (INV-13).
+/// A minimal LRU cache: `HashMap` for storage, a stamp-ordered queue for eviction order. Stale queue entries (superseded stamps) are skipped and compacted when the queue grows past `4 × cap`, keeping memory bounded under churn (INV-13).
 struct LruCache<K, V> {
     map: HashMap<K, (V, u64)>,
     order: VecDeque<(K, u64)>,
@@ -179,7 +159,6 @@ impl<K: Clone + Eq + std::hash::Hash, V> LruCache<K, V> {
         }
     }
 
-    /// Inserts (or refreshes) an entry and returns the previous value.
     fn insert(&mut self, key: K, value: V) -> Option<V> {
         let stamp = self.next_stamp;
         self.next_stamp = self.next_stamp.wrapping_add(1);
@@ -195,7 +174,6 @@ impl<K: Clone + Eq + std::hash::Hash, V> LruCache<K, V> {
         self.map.get_mut(key).map(|(value, _)| value)
     }
 
-    /// Refreshes an entry's stamp (present entries only).
     fn refresh(&mut self, key: &K) {
         if let Some((_, stamp)) = self.map.get_mut(key) {
             let fresh = self.next_stamp;
@@ -217,7 +195,6 @@ impl<K: Clone + Eq + std::hash::Hash, V> LruCache<K, V> {
         self.map.is_empty()
     }
 
-    /// Evicts the least-recently-stamped entry once over cap.
     fn compact(&mut self) {
         while self.map.len() > self.cap {
             let evicted = self.order.pop_front().and_then(|(key, stamp)| {
@@ -264,7 +241,6 @@ impl<K: Clone + Eq + std::hash::Hash, V> LruCache<K, V> {
 }
 
 /// How long a tab entry survives without a fresh `sync_tabs` — shared with
-/// the tab map's TTL (INV-13).
 pub const TAB_TTL_MS: u64 = 180_000;
 /// Hard cap for the per-tab session cache (M13 T1).
 pub const SESSIONS_CAP: usize = 1_024;
@@ -273,7 +249,6 @@ pub const ALERTS_CAP: usize = 4_096;
 /// Hard cap for the persisted-binding mirror (H-021, M13 T1).
 pub const BINDINGS_CAP: usize = 1_024;
 /// Retention for durable notification dedup ids: a rehydrated daemon never
-/// re-notifies a turn seen within this window (M13 A2).
 pub const DEDUP_RETENTION_MS: u64 = 24 * 60 * 60 * 1000;
 
 /// TTL + LRU cache of per-tab sessions keyed by [`TabKey`].
@@ -295,8 +270,6 @@ impl TabSessionCache {
         }
     }
 
-    /// Inserts or refreshes a session's `last_seen` (returns nothing; read
-    /// back with [`Self::edit`], which is `Some` immediately after).
     pub fn touch(&mut self, key: &TabKey, now_ms: u64) {
         let session = self.inner.map.get(key).map_or_else(
             || TabSession {
@@ -318,17 +291,14 @@ impl TabSessionCache {
         self.inner.insert(key.clone(), session);
     }
 
-    /// Reads a session without refreshing recency.
     #[must_use]
     pub fn peek(&self, key: &TabKey) -> Option<&TabSession> {
         self.inner.map.get(key).map(|(session, _)| session)
     }
 
-    /// Read-write access that refreshes recency.
     pub fn edit(&mut self, key: &TabKey) -> Option<&mut TabSession> {
         self.inner.get_mut(key)
     }
-    /// Evicts one tab (tab expiry or `tab.closed`).
     pub fn evict(&mut self, key: &TabKey) {
         let _ = self.inner.remove(key); // unconditional eviction; nothing to handle.
     }
@@ -338,7 +308,12 @@ impl TabSessionCache {
         self.inner.retain(|key, _| key.browser != browser);
     }
 
-    /// Drops entries unseen since `now - ttl` and returns the evicted keys.
+    /// Drops every entry of one `(browser, profile)` identity (M46 T2).
+    pub fn evict_browser_profile(&mut self, browser: &str, profile: &str) {
+        self.inner
+            .retain(|key, _| !(key.browser == browser && key.profile == profile));
+    }
+
     pub fn expire(&mut self, now_ms: u64, ttl_ms: u64) -> Vec<TabKey> {
         let cutoff = now_ms.saturating_sub(ttl_ms);
         let expired: Vec<TabKey> = self
@@ -353,7 +328,6 @@ impl TabSessionCache {
         expired
     }
 
-    /// Whether the browser has any live session (seen within `ttl_ms`).
     #[must_use]
     pub fn browser_has_live_sessions(&self, browser: &str, now_ms: u64, ttl_ms: u64) -> bool {
         let cutoff = now_ms.saturating_sub(ttl_ms);
@@ -362,7 +336,6 @@ impl TabSessionCache {
             .any(|(key, session)| key.browser == browser && session.last_seen_ms >= cutoff)
     }
 
-    /// Live `(window_id, tab_id)` pairs of one browser (restart detection).
     #[must_use]
     pub fn browser_live_tab_ids(
         &self,
@@ -370,13 +343,38 @@ impl TabSessionCache {
         now_ms: u64,
         ttl_ms: u64,
     ) -> std::collections::HashSet<(i64, i64)> {
+        self.browser_profile_live_tab_ids(browser, DEFAULT_PROFILE, now_ms, ttl_ms)
+    }
+
+    /// Profile-scoped [`TabSessionCache::browser_has_live_sessions`] (M46 A3).
+    #[must_use]
+    pub fn browser_profile_has_live_sessions(
+        &self,
+        browser: &str,
+        profile: &str,
+        now_ms: u64,
+        ttl_ms: u64,
+    ) -> bool {
+        let cutoff = now_ms.saturating_sub(ttl_ms);
+        self.inner.iter().any(|(key, session)| {
+            key.browser == browser && key.profile == profile && session.last_seen_ms >= cutoff
+        })
+    }
+
+    /// Profile-scoped [`TabSessionCache::browser_live_tab_ids`] (M46 A3).
+    #[must_use]
+    pub fn browser_profile_live_tab_ids(
+        &self,
+        browser: &str,
+        profile: &str,
+        now_ms: u64,
+        ttl_ms: u64,
+    ) -> std::collections::HashSet<(i64, i64)> {
         let cutoff = now_ms.saturating_sub(ttl_ms);
         self.inner
             .iter()
             .filter(|(key, session)| {
-                key.browser == browser
-                    && key.profile == DEFAULT_PROFILE
-                    && session.last_seen_ms >= cutoff
+                key.browser == browser && key.profile == profile && session.last_seen_ms >= cutoff
             })
             .map(|(key, _)| (key.window_id, key.tab_id))
             .collect()
@@ -394,7 +392,6 @@ impl TabSessionCache {
 }
 
 /// Bounded set of notification dedup ids with their first-seen timestamps
-/// (M13 T2: the in-memory half of restart-surviving dedup).
 pub struct AlertDedup {
     inner: LruCache<String, u64>,
 }
@@ -456,10 +453,7 @@ impl BindingCache {
         }
     }
 
-    /// Learns (or refreshes) a binding. A binding under a *new* session epoch
-    /// supersedes any older-epoch entry for the same tab id (M13 A3: the
-    /// flattened view then stays unique and deterministic per
-    /// `(browser, window, tab)`).
+    /// Learns (or refreshes) a binding. A binding under a *new* session epoch supersedes any older-epoch entry for the same tab id (M13 A3: the flattened view then stays unique and deterministic per `(browser, window, tab)`).
     pub fn learn(&mut self, key: TabKey, repo: String, updated_ms: u64) {
         self.inner.map.retain(|existing, _| {
             existing.browser != key.browser
@@ -487,8 +481,13 @@ impl BindingCache {
         self.inner.retain(|key, _| key.browser != browser);
     }
 
+    /// Drops every binding of one `(browser, profile)` identity (M46 T2).
+    pub fn evict_browser_profile(&mut self, browser: &str, profile: &str) {
+        self.inner
+            .retain(|key, _| !(key.browser == browser && key.profile == profile));
+    }
+
     /// The flattened `(browser, window, tab) → repo` view the matching engine
-    /// consumes; old-epoch entries are unreachable by construction.
     #[must_use]
     pub fn flat_map(&self) -> HashMap<(String, i64, i64), String> {
         self.inner
