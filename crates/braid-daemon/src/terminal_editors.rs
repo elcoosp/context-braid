@@ -186,6 +186,7 @@ pub fn editor_tab(hit: &TerminalEditorHit, now_ms: u64) -> TabContextPayload {
         adapter_health: None,
         task: None,
         tty: hit.tty.clone(),
+        branch: None,
     }
 }
 
@@ -457,6 +458,7 @@ mod tests {
             );
             assert_eq!(tty.as_deref(), Some("/dev/ttys901"));
         }
+        // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = FakeProcessTable::default();
     }
 
