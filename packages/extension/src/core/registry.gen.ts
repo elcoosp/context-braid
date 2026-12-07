@@ -22,6 +22,9 @@ export interface BrowserInfo {
   id: string;
   displayName: string;
   iconKey: string;
+  bundleId?: string;
+  uaToken?: string;
+  uaBrands: string[];
 }
 
 export interface EditorInfo {
@@ -268,10 +271,28 @@ export const PLATFORMS: PlatformInfo[] = [
 ];
 
 export const BROWSERS: BrowserInfo[] = [
-  { id: "chrome", displayName: "Chrome", iconKey: "brand:chrome" },
-  { id: "brave", displayName: "Brave", iconKey: "brand:brave" },
-  { id: "edge", displayName: "Edge", iconKey: "builtin:Globe" },
-  { id: "firefox", displayName: "Firefox", iconKey: "brand:firefox" },
+  { id: "chrome", displayName: "Chrome", iconKey: "brand:chrome", uaBrands: ["Google Chrome"], bundleId: "com.google.Chrome", },
+  { id: "chrome-beta", displayName: "Chrome Beta", iconKey: "builtin:Globe", uaBrands: [], bundleId: "com.google.Chrome.beta", },
+  { id: "chrome-dev", displayName: "Chrome Dev", iconKey: "builtin:Globe", uaBrands: [], bundleId: "com.google.Chrome.dev", },
+  { id: "chrome-canary", displayName: "Chrome Canary", iconKey: "builtin:Globe", uaBrands: [], bundleId: "com.google.Chrome.canary", },
+  { id: "chromium", displayName: "Chromium", iconKey: "builtin:Globe", uaBrands: ["Chromium"], bundleId: "org.chromium.Chromium", },
+  { id: "brave", displayName: "Brave", iconKey: "brand:brave", uaBrands: ["Brave"], bundleId: "com.brave.Browser", },
+  { id: "brave-beta", displayName: "Brave Beta", iconKey: "builtin:Globe", uaBrands: [], bundleId: "com.brave.Browser.beta", },
+  { id: "brave-nightly", displayName: "Brave Nightly", iconKey: "builtin:Globe", uaBrands: [], bundleId: "com.brave.Browser.nightly", },
+  { id: "edge", displayName: "Edge", iconKey: "builtin:Globe", uaBrands: ["Microsoft Edge"], bundleId: "com.microsoft.edgemac", uaToken: "Edg/", },
+  { id: "edge-beta", displayName: "Edge Beta", iconKey: "builtin:Globe", uaBrands: [], bundleId: "com.microsoft.edgemac.Beta", },
+  { id: "edge-dev", displayName: "Edge Dev", iconKey: "builtin:Globe", uaBrands: [], bundleId: "com.microsoft.edgemac.Dev", },
+  { id: "edge-canary", displayName: "Edge Canary", iconKey: "builtin:Globe", uaBrands: [], bundleId: "com.microsoft.edgemac.Canary", },
+  { id: "arc", displayName: "Arc", iconKey: "builtin:Globe", uaBrands: ["Arc"], bundleId: "company.thebrowser.Browser", uaToken: "Arc", },
+  { id: "vivaldi", displayName: "Vivaldi", iconKey: "builtin:Globe", uaBrands: ["Vivaldi"], bundleId: "com.vivaldi.Vivaldi", uaToken: "Vivaldi", },
+  { id: "opera", displayName: "Opera", iconKey: "builtin:Globe", uaBrands: ["Opera"], bundleId: "com.operasoftware.Opera", uaToken: "OPR/", },
+  { id: "firefox", displayName: "Firefox", iconKey: "brand:firefox", uaBrands: [], bundleId: "org.mozilla.firefox", },
+  { id: "firefox-esr", displayName: "Firefox ESR", iconKey: "brand:firefox", uaBrands: [], bundleId: "org.mozilla.firefox", },
+  { id: "firefox-developer", displayName: "Firefox Developer Edition", iconKey: "builtin:Globe", uaBrands: [], bundleId: "org.mozilla.firefoxdeveloperedition", },
+  { id: "firefox-nightly", displayName: "Firefox Nightly", iconKey: "builtin:Globe", uaBrands: [], bundleId: "org.mozilla.nightly", },
+  { id: "zen", displayName: "Zen", iconKey: "builtin:Globe", uaBrands: [], },
+  { id: "librewolf", displayName: "LibreWolf", iconKey: "builtin:Globe", uaBrands: [], bundleId: "io.gitlab.librewolf-community", uaToken: "LibreWolf", },
+  { id: "waterfox", displayName: "Waterfox", iconKey: "builtin:Globe", uaBrands: [], bundleId: "net.waterfox.current", uaToken: "Waterfox", },
 ];
 
 export const EDITORS: EditorInfo[] = [
