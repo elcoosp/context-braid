@@ -30,6 +30,7 @@ fn main() {
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     };
     let matched = match_tab_to_repo(&tab, &repos, &HashMap::new());
     println!(
