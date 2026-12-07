@@ -72,12 +72,18 @@ struct AiMode {
     deep_link_param: String,
 }
 
-/// One browser identity (extension `detectBrowserName`, Raycast
-/// `browserBadge`).
+/// One browser identity (M35 T1; extension `detectBrowserName`, Raycast
+/// `browserBadge`; M46 T1/T3 adds the activation and user-agent hints).
 struct Browser {
     id: String,
     display_name: String,
     raycast_icon: String,
+    /// macOS bundle identifier for `activate_browser_app` (M46 T3).
+    bundle_id: Option<String>,
+    /// Case-sensitive `navigator.userAgent` substring (M46 T1).
+    ua_token: Option<String>,
+    /// `navigator.userAgentData.brands` brand names.
+    ua_brands: Vec<String>,
 }
 
 /// One editor identity (`resolve_editor_spec`, Raycast `editorMeta`).
@@ -227,6 +233,9 @@ impl Registry {
                 id: required_str(&item, file, "id")?,
                 display_name: required_str(&item, file, "displayName")?,
                 raycast_icon: required_str(&item, file, "raycastIcon")?,
+                bundle_id: optional_str(&item, file, "bundleId")?,
+                ua_token: optional_str(&item, file, "uaToken")?,
+                ua_brands: str_list(item.get("uaBrands"), file, "uaBrands")?,
             });
         }
         Ok(browsers)
@@ -295,9 +304,18 @@ impl Registry {
             }
         }
         let mut seen_browsers = std::collections::BTreeSet::new();
+        let mut seen_tokens = std::collections::BTreeSet::new();
         for browser in &self.browsers {
             if !seen_browsers.insert(browser.id.as_str()) {
                 bail!("duplicate browser id `{}`", browser.id);
+            }
+            // M46 T1: the UA hints must stay unambiguous — one token maps to
+            // exactly one identity, or detection would be registry-order
+            // dependent.
+            if let Some(token) = &browser.ua_token
+                && !seen_tokens.insert(token.as_str())
+            {
+                bail!("duplicate browser uaToken `{token}`");
             }
         }
         let defaults = self
@@ -477,7 +495,8 @@ fn rust_module(registry: &Registry) -> String {
     // String writes are infallible (fmt::Write on String).
     let _ = write!(
         out,
-        "/// One browser identity (M35 T1).\n\
+        "/// One browser identity (M35 T1; M46 T1/T3 adds the activation and\n\
+         /// user-agent hints).\n\
          pub struct BrowserEntry {{\n\
          \x20   /// Stable registry id.\n\
          \x20   pub id: &'static str,\n\
@@ -485,6 +504,12 @@ fn rust_module(registry: &Registry) -> String {
          \x20   pub display_name: &'static str,\n\
          \x20   /// Icon key (`brand:chrome`, `builtin:Globe`).\n\
          \x20   pub raycast_icon: &'static str,\n\
+         \x20   /// macOS bundle identifier for `activate_browser_app` (M46 T3).\n\
+         \x20   pub bundle_id: Option<&'static str>,\n\
+         \x20   /// Case-sensitive `navigator.userAgent` substring (M46 T1).\n\
+         \x20   pub ua_token: Option<&'static str>,\n\
+         \x20   /// `navigator.userAgentData.brands` brand names.\n\
+         \x20   pub ua_brands: &'static [&'static str],\n\
          }}\n\n"
     );
     // String writes are infallible (fmt::Write on String).
@@ -575,8 +600,20 @@ fn rust_module(registry: &Registry) -> String {
     for browser in &registry.browsers {
         let _ = writeln!(
             out,
-            "    BrowserEntry {{ id: {:?}, display_name: {:?}, raycast_icon: {:?} }},",
-            browser.id, browser.display_name, browser.raycast_icon,
+            "    BrowserEntry {{\n\
+             \x20       id: {:?},\n\
+             \x20       display_name: {:?},\n\
+             \x20       raycast_icon: {:?},\n\
+             \x20       bundle_id: {},\n\
+             \x20       ua_token: {},\n\
+             \x20       ua_brands: {},\n\
+             \x20   }},",
+            browser.id,
+            browser.display_name,
+            browser.raycast_icon,
+            rust_option(browser.bundle_id.as_ref()),
+            rust_option(browser.ua_token.as_ref()),
+            rust_inline_list(&browser.ua_brands),
         );
     }
     out.push_str("];\n\n");
@@ -744,6 +781,9 @@ fn extension_ts_module(registry: &Registry) -> String {
          \x20 id: string;\n\
          \x20 displayName: string;\n\
          \x20 iconKey: string;\n\
+         \x20 bundleId?: string;\n\
+         \x20 uaToken?: string;\n\
+         \x20 uaBrands: string[];\n\
          }\n\n\
          export interface EditorInfo {\n\
          \x20 id: string;\n\
@@ -848,6 +888,9 @@ fn raycast_ts_module(registry: &Registry) -> String {
          \x20 id: string;\n\
          \x20 displayName: string;\n\
          \x20 iconKey: string;\n\
+         \x20 bundleId?: string;\n\
+         \x20 uaToken?: string;\n\
+         \x20 uaBrands: string[];\n\
          }\n\n\
          export interface EditorInfo {\n\
          \x20 id: string;\n\
@@ -960,11 +1003,26 @@ fn push_platforms_ts(out: &mut String, registry: &Registry) {
 fn push_browsers_editors_terminals_ts(out: &mut String, registry: &Registry) {
     let _ = writeln!(out, "export const BROWSERS: BrowserInfo[] = [");
     for browser in &registry.browsers {
-        let _ = writeln!(
+        let _ = write!(
             out,
-            "  {{ id: {:?}, displayName: {:?}, iconKey: {:?} }},",
-            browser.id, browser.display_name, browser.raycast_icon,
+            "  {{ id: {:?}, displayName: {:?}, iconKey: {:?}, uaBrands: [{}], ",
+            browser.id,
+            browser.display_name,
+            browser.raycast_icon,
+            browser
+                .ua_brands
+                .iter()
+                .map(|brand| format!("{brand:?}"))
+                .collect::<Vec<_>>()
+                .join(", "),
         );
+        if let Some(bundle) = &browser.bundle_id {
+            let _ = write!(out, "bundleId: {bundle:?}, ");
+        }
+        if let Some(token) = &browser.ua_token {
+            let _ = write!(out, "uaToken: {token:?}, ");
+        }
+        let _ = writeln!(out, "}},");
     }
     out.push_str("];\n\n");
 
