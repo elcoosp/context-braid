@@ -9,11 +9,11 @@ use crate::protocol_v2::{RouteOutcome, V2Error, params, response_envelope, resul
 use anyhow::Context as _;
 use braid_git::discovery;
 use braid_proto::v2::{
-    ConfigSetParams, RepoAddParams, RepoAddResult, RepoEntry, RepoListResult, RepoMuteParams,
-    RepoMuteResult, RepoOpenTarget, RepoRemoveParams, RepoRemoveResult, TabSyncParams,
-    TabSyncResult, WorktreeCreateParams, WorktreeCreateResult, WorktreeEntry, WorktreeListParams,
-    WorktreeListResult, WorktreeOpenParams, WorktreePruneParams, WorktreePruneResult,
-    WorktreeRemoveParams, WorktreeRemoveResult,
+    ConfigSetParams, ReceiptsSeenParams, ReceiptsSeenResult, RepoAddParams, RepoAddResult,
+    RepoEntry, RepoListResult, RepoMuteParams, RepoMuteResult, RepoOpenTarget, RepoRemoveParams,
+    RepoRemoveResult, TabSyncParams, TabSyncResult, WorktreeCreateParams, WorktreeCreateResult,
+    WorktreeEntry, WorktreeListParams, WorktreeListResult, WorktreeOpenParams, WorktreePruneParams,
+    WorktreePruneResult, WorktreeRemoveParams, WorktreeRemoveResult,
 };
 use std::path::PathBuf;
 
@@ -44,6 +44,19 @@ pub(crate) async fn handle_repo_mute(
         .await
         .map_err(V2Error::from)?;
     Ok(RepoMuteResult { muted_until_ms })
+}
+
+/// `receipts.seen` (M77 T3): records the visit; receipts merged after the
+/// stamp highlight as new on the dashboard.
+pub(crate) async fn handle_receipts_seen(
+    registry: &RegistryHandle,
+    p: &ReceiptsSeenParams,
+) -> Result<ReceiptsSeenResult, V2Error> {
+    let result = registry
+        .receipts_seen(p.repo.clone())
+        .await
+        .map_err(V2Error::from)?;
+    Ok(result)
 }
 
 /// `config.set` validates through the M0 handler (H-025 `E3003`) and reports
