@@ -26,6 +26,7 @@ fn synthetic_tab(idx: usize) -> TabContextPayload {
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
