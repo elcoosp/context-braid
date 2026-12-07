@@ -85,10 +85,24 @@
           "description": "Reporter identity, e.g. `claude-code` (≤ 64 chars).",
           "type": "string"
         },
+        "branch": {
+          "description": "M58 T2 (`docs/milestones/M58.md`): the git branch the reporter's\nworkspace has checked out (≤ 200 chars). The companion editor\nextension publishes it with every report; the registry keeps it as\na sticky session hint like `repo`/`url`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "cwd": {
           "description": "Working-directory hint (≤ 4 096 chars), resolved through the git root.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "focused": {
+          "description": "M58 T2: whether the reporter's editor window is focused. The\ncompanion extension publishes the window focus state; the cockpit\ntab is synthesized with the same `is_focused` flag browser tabs\ncarry.",
+          "type": [
+            "boolean",
             "null"
           ]
         },
