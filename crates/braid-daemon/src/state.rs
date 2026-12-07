@@ -98,7 +98,7 @@ pub struct DaemonState {
     pub last_focused_tab: Option<(String, i64, i64)>,
     pub cycle_cursor: usize,
     pub push_tx: broadcast::Sender<String>,
-    pub last_menubar_sig: (usize, usize, usize, usize),
+    pub last_menubar_sig: (usize, usize, usize, usize, usize),
     /// Bounded peer audit ring (M9 T2): the most recent `PEER_AUDIT_CAP`
     /// connection attempts, oldest dropped first (INV-13).
     pub peer_audit: std::collections::VecDeque<PeerAudit>,
@@ -154,7 +154,7 @@ impl DaemonState {
             last_focused_tab: None,
             cycle_cursor: 0,
             push_tx,
-            last_menubar_sig: (0, 0, 0, 0),
+            last_menubar_sig: (0, 0, 0, 0, 0),
             peer_audit: std::collections::VecDeque::with_capacity(PEER_AUDIT_CAP),
             turn_events: crate::turn::TurnEventsHandle::default(),
             asp: crate::asp::AspRegistry::new(),
@@ -474,6 +474,26 @@ fn group_tabs_by_repo(
     (grouped, learned)
 }
 
+/// The M75 T3 exactly-once set for CI-failure notifications (INV-14): one
+/// notification per `(repo, branch, head_sha)` for as long as the entry
+/// lives. Bounded (INV-13): past `CI_DEDUP_CAP` entries the whole set resets
+/// — the worst case is a re-notification of an old failure, never a lost
+/// one.
+fn ci_failure_dedup_first(repo: &str, branch: &str, head_sha: &str) -> bool {
+    const CI_DEDUP_CAP: usize = 256;
+    static DEDUP: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<String>>> =
+        std::sync::OnceLock::new();
+    let set = DEDUP.get_or_init(|| std::sync::Mutex::new(std::collections::HashSet::new()));
+    // Poisoned lock: stay silent rather than spam.
+    let Ok(mut guard) = set.lock() else {
+        return false;
+    };
+    if guard.len() > CI_DEDUP_CAP {
+        guard.clear();
+    }
+    guard.insert(format!("{repo}\u{1f}{branch}\u{1f}{head_sha}"))
+}
+
 /// Pure, blocking dashboard assembly: scans repos, reads git metadata and
 /// groups tabs. Never touches shared mutable state, so it can run inside
 /// `spawn_blocking` away from the daemon locks (H-026). Returns the projects
@@ -564,6 +584,30 @@ pub fn assemble_dashboard(
                 .copied()
                 .filter(|&until| until > now_millis)
                 .unwrap_or(0);
+            // M75 T3 (`docs/milestones/M75.md`): a CI failure on the
+            // checked-out branch raises one repository-level notification,
+            // deduplicated per (repo, branch, head) for exactly-once effects
+            // (INV-14) and silenced while the repository is muted.
+            if let Some(ci) = &git_meta.branch_ci
+                && ci.state == "failure"
+                && muted_until == 0
+                && ci_failure_dedup_first(&repo_name, &ci.branch, &ci.head_sha)
+            {
+                platform
+                    .notifier
+                    .notify(&braid_platform::NotificationPayload {
+                        repo_name: repo_name.clone(),
+                        browser: "github".into(),
+                        window_id: 0,
+                        tab_id: 0,
+                        url: ci
+                            .failing_checks
+                            .first()
+                            .map_or_else(String::new, |check| check.url.clone()),
+                        kind: braid_platform::AlertKind::CiFailed,
+                        raw_title: format!("CI failed on {}", ci.branch),
+                    });
+            }
             // M68 A1: the worktree → parent relation (grouping data).
             let relation = braid_git::worktrees::classify_worktree(&repo_path);
             Some(ProjectWorkspace {
@@ -585,6 +629,7 @@ pub fn assemble_dashboard(
                 muted_until_ms: muted_until,
                 worktree_of: relation.as_ref().map(|p| p.repo_path.display().to_string()),
                 worktree_branch: relation.map(|p| p.branch),
+                branch_ci: git_meta.branch_ci,
             })
         })
         .collect();
