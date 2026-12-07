@@ -14,8 +14,9 @@
 //! path.
 
 use crate::actors::daemon::RegistryHandle;
-use crate::codec::{LineTooLong, payload_targets_browser, read_line_bounded, send_error_reply};
+use crate::codec::{LineTooLong, payload_targets_profile, read_line_bounded, send_error_reply};
 use crate::dispatch::dispatch_ipc_message;
+use crate::protocol_v2::PushIdentity;
 use crate::protocol_v2::{self, RouteOutcome, SessionConfig, V2Conn, V2Session};
 use crate::state::PeerAudit;
 use anyhow::Result;
@@ -36,12 +37,12 @@ fn next_request_span() -> tracing::Span {
     let id = NEXT_REQUEST_ID.fetch_add(1, Ordering::Relaxed);
     tracing::info_span!("request", request_id = id)
 }
-use tokio::io::{AsyncWriteExt, BufReader};
+use tokio::io::{AsyncRead, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 use tokio::sync::{broadcast, mpsc};
 use tokio::task::JoinHandle;
 use tracing::Instrument as _;
-use tracing::{error, warn};
+use tracing::{debug, error, warn};
 
 /// Serves one accepted client connection until it closes (test seam).
 pub(crate) async fn handle_client(
@@ -187,8 +188,13 @@ async fn serve_v1_shim(
                     send_error_reply(&mut writer, 1002, "malformed JSON request").await;
                     continue;
                 };
-                if let IpcMessage::SubscribeHost { browser } = msg {
-                    serve_subscription(&browser, &mut writer, &registry).await;
+                if let IpcMessage::SubscribeHost {
+                    browser,
+                    profile_id,
+                } = msg
+                {
+                    serve_subscription(&browser, &profile_id, &mut lines, &mut writer, &registry)
+                        .await;
                     return Ok(());
                 }
                 serve_v1_message(&msg, &mut conn, &mut writer).await?;
@@ -294,7 +300,7 @@ async fn serve_v2(
     // REQ-015 heartbeat and the §7 push pump run as sibling tasks feeding the
     // same outbound channel; both are aborted when the loop below exits.
     let heartbeat_task = spawn_heartbeat(&conn, out_tx.clone(), session_config);
-    let pump_task = spawn_push_pump(&conn, Arc::clone(&session.browser));
+    let pump_task = spawn_push_pump(&conn, Arc::clone(&session.identity));
 
     let mut pending = Some(first_line);
     loop {
@@ -399,7 +405,7 @@ fn spawn_heartbeat(
 /// `tab.sync` (REQ-035, H-019). Lag is recovered, never fatal (REQ-034).
 fn spawn_push_pump(
     conn: &V2Conn,
-    browser_guard: Arc<tokio::sync::Mutex<Option<String>>>,
+    identity_guard: Arc<tokio::sync::Mutex<Option<PushIdentity>>>,
 ) -> JoinHandle<()> {
     let push_rx = conn.registry.push_tx.subscribe();
     let pump_conn = V2Conn {
@@ -417,7 +423,7 @@ fn spawn_push_pump(
             match rx.recv().await {
                 Ok(payload) => {
                     if let Some(env) =
-                        protocol_v2::push_payload_to_event(&payload, &browser_guard, &pump_conn)
+                        protocol_v2::push_payload_to_event(&payload, &identity_guard, &pump_conn)
                             .await
                         && pump_conn.out_tx.send(env).await.is_err()
                     {
@@ -461,12 +467,21 @@ async fn write_envelope_stream(
     }
 }
 
-/// Push-subscription loop for one host connection (H-018/H-019).
-async fn serve_subscription(
+/// Push-subscription loop for one host connection (H-018/H-019). M46 T2:
+/// the host declares its full `(browser, profile_id)` identity and only
+/// payloads inside that scope are delivered; a re-declaration line on the
+/// push socket moves the filter to the new identity (M46 T1: the shim
+/// learns the extension-declared profile and re-targets its subscription
+/// without dropping the connection).
+async fn serve_subscription<I>(
     browser: &str,
+    profile_id: &str,
+    lines: &mut BufReader<I>,
     writer: &mut tokio::net::unix::OwnedWriteHalf,
     registry: &RegistryHandle,
-) {
+) where
+    I: AsyncRead + Unpin,
+{
     let mut push_rx = registry.push_tx.subscribe();
     let auto_dl = registry
         .config_view()
@@ -476,31 +491,58 @@ async fn serve_subscription(
     if let Ok(cfg_line) = serde_json::to_string(&cfg_msg) {
         crate::codec::write_line(writer, &cfg_line).await;
     }
+    let mut browser = browser.to_string();
+    let mut profile_id = profile_id.to_string();
     loop {
-        match push_rx.recv().await {
-            Ok(payload) => {
-                // H-019: a payload for another browser is skipped, never
-                // fatal for the subscription.
-                if !payload_targets_browser(&payload, browser) {
-                    continue;
-                }
-                if writer.write_all(payload.as_bytes()).await.is_err() {
-                    return;
-                }
-                if writer.write_all(b"\n").await.is_err() {
-                    return;
-                }
-                if writer.flush().await.is_err() {
-                    return;
+        tokio::select! {
+            payload = push_rx.recv() => {
+                match payload {
+                    Ok(payload) => {
+                        // H-019 + M46 A1: a payload for another browser or another
+                        // profile is skipped, never fatal for the subscription.
+                        if !payload_targets_profile(&payload, &browser, &profile_id) {
+                            continue;
+                        }
+                        if writer.write_all(payload.as_bytes()).await.is_err() {
+                            return;
+                        }
+                        if writer.write_all(b"\n").await.is_err() {
+                            return;
+                        }
+                        if writer.flush().await.is_err() {
+                            return;
+                        }
+                    }
+                    Err(broadcast::error::RecvError::Lagged(n)) => {
+                        // H-018: a slow subscriber must not terminate its own
+                        // subscription; log and continue with the next snapshot.
+                        warn!("push subscriber lagged, {n} messages skipped; continuing");
+                    }
+                    Err(broadcast::error::RecvError::Closed) => {
+                        return;
+                    }
                 }
             }
-            Err(broadcast::error::RecvError::Lagged(n)) => {
-                // H-018: a slow subscriber must not terminate its own
-                // subscription; log and continue with the next snapshot.
-                warn!("push subscriber lagged, {n} messages skipped; continuing");
-            }
-            Err(broadcast::error::RecvError::Closed) => {
-                return;
+            declared = read_line_bounded(lines) => {
+                // M46 T1: identity re-declaration on the push socket; any
+                // other line is ignored (the socket stays write-dominant).
+                match declared {
+                    Ok(Some(line)) => {
+                        if let Ok(IpcMessage::SubscribeHost {
+                            browser: next_browser,
+                            profile_id: next_profile,
+                        }) = serde_json::from_str::<IpcMessage>(&line)
+                        {
+                            debug!("push subscription re-declared: {next_browser}/{next_profile}");
+                            browser = next_browser;
+                            profile_id = next_profile;
+                        }
+                    }
+                    Ok(None) => return,
+                    Err(LineTooLong { discarded }) => {
+                        warn!("push re-declaration too long ({discarded} bytes discarded)");
+                    }
+                }
             }
         }
     }
