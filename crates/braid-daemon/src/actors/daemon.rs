@@ -10,7 +10,7 @@ use crate::actors::supervisor::{
     ActorHealth, RestartPolicy, SupervisedActor, shutdown_signal, spawn_supervised,
 };
 use crate::agents::AgentEventsHandle;
-use crate::state::{DaemonState, DashboardInputs, RepoDiscovery, RepoMatch};
+use crate::state::{DaemonState, DashboardInputs, RepoMatch};
 use anyhow::Result;
 use braid_model::{BraidConfig, ProjectWorkspace, TabContextPayload};
 use braid_platform::PlatformHandles;
@@ -221,11 +221,13 @@ impl RegistryHandle {
         auto_download_zip: Option<bool>,
         favorite_editor: Option<String>,
         notify_when_focused: Option<bool>,
+        terminal: Option<String>,
     ) -> Result<Vec<String>> {
         self.call(|reply| RegistryMsg::UpdateConfig {
             auto_download_zip,
             favorite_editor,
             notify_when_focused,
+            terminal,
             reply,
         })
         .await?
@@ -263,23 +265,6 @@ impl RegistryHandle {
     /// rejected the request.
     pub async fn dashboard_inputs(&self) -> Result<DashboardInputs> {
         self.call(|reply| RegistryMsg::DashboardInputs { reply })
-            .await
-    }
-
-    /// Writes back the tab→repo matches learned by an assembly pass
-    /// (fire-and-forget: the next dashboard build observes them).
-    pub fn learn_matches(&self, matches: Vec<RepoMatch>) {
-        let _ = self.tx.send(RegistryMsg::LearnMatches { matches });
-    }
-
-    /// Configuration + discovery seam for the blocking path validation (H-006).
-    ///
-    /// # Errors
-    ///
-    /// Returns an error when the registry actor is unavailable or the handler
-    /// rejected the request.
-    pub async fn validation_deps(&self) -> Result<(BraidConfig, RepoDiscovery)> {
-        self.call(|reply| RegistryMsg::ValidationDeps { reply })
             .await
     }
 
