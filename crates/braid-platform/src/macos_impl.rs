@@ -1,7 +1,7 @@
 //! The `cfg(target_os = "macos")` implementations of the capability traits,
 //! delegating to the free functions in [`crate::macos`].
 
-use crate::macos::{appkit, ax, cg, libproc, notify, workspace};
+use crate::macos::{appkit, ax, cg, libproc, notify, permissions, workspace};
 use crate::notify::{AlertKind, NotificationPayload};
 use crate::occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
 use crate::traits::{
@@ -98,6 +98,10 @@ impl WindowSystem for MacWindowSystem {
         cg::capture_onscreen_window_stack()
     }
 
+    fn capture_all_window_stack(&self) -> Vec<crate::window_discovery::CgWindow> {
+        cg::capture_all_windows()
+    }
+
     fn is_window_unobstructed_on_screen(
         &self,
         browser: &str,
@@ -169,6 +173,11 @@ impl AppInstallationProbe for MacAppInstallation {
     }
 }
 
+/// Honest tri-state TCC answers (`AXIsProcessTrusted` +
+/// `CGPreflightScreenCaptureAccess`, M60 T1) — the probe lives in
+/// [`crate::macos::permissions`] and slots straight into the bundle.
+pub use crate::macos::permissions::MacPermissionProbe;
+
 /// Assembles the macOS [`PlatformHandles`] bundle.
 #[must_use]
 pub fn macos_platform() -> PlatformHandles {
@@ -184,6 +193,7 @@ pub fn macos_platform() -> PlatformHandles {
         clock: std::sync::Arc::new(MacClock),
         fs_watcher: std::sync::Arc::new(MacFsWatcher),
         apps: std::sync::Arc::new(MacAppInstallation),
+        permissions: std::sync::Arc::new(permissions::MacPermissionProbe),
     }
 }
 
