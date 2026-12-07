@@ -12,11 +12,11 @@
 //! - [`ExitCode::Usage`] `2` — usage error: unknown flag/subcommand (clap's
 //!   parse errors exit 2 too).
 
+use crate::cli_auth::AuthCommand;
 use crate::cli_run::dispatch;
 use crate::completions::CompletionShell;
 use crate::localized_help;
 use anyhow::Result;
-use crate::cli_auth::AuthCommand;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
 use std::io::IsTerminal as _;
 use std::path::PathBuf;
