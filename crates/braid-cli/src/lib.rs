@@ -27,6 +27,8 @@ pub mod cli;
 /// opencode and the `braid run` wrapper.
 pub mod cli_agents;
 mod cli_agents_integrate;
+/// The `braid auth` forge-account manager (M74 T4).
+pub mod cli_auth;
 mod cli_run;
 pub mod completions;
 /// The `braid config` manager (M14 T3) — shared by the binary dispatch.
