@@ -43,6 +43,7 @@ fn tab(
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
