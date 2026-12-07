@@ -527,6 +527,10 @@ async fn refresher_uses_the_default_branch() -> anyhow::Result<()> {
                 number: 1,
                 title: "feat: merged".into(),
                 url: "https://github.com/o/r/1".into(),
+                merged_at_ms: 0,
+                author: String::new(),
+                base_branch: String::new(),
+                is_new: false,
             }])
         }
         async fn workflow_runs(
