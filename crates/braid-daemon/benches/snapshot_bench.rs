@@ -47,6 +47,8 @@ fn bench_project(i: usize) -> ProjectWorkspace {
         tabs: vec![bench_tab(i64::try_from(i).unwrap_or(1))],
         has_alert: i.is_multiple_of(5),
         muted_until_ms: 0,
+        worktree_of: None,
+        worktree_branch: None,
     }
 }
 
