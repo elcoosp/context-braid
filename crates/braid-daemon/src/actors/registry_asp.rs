@@ -130,12 +130,39 @@ pub async fn process_admin_msg(
                     }
                 }
             } else {
-                Effect::OpenTerminal {
-                    path: canonical,
-                    reply,
+                // M57 T4 (`docs/milestones/M57.md`): the configured
+                // preferred terminal replaces the hard-coded Terminal.app —
+                // the registry entry's bundle builds the `open -a` argv; an
+                // unknown configured id answers the coded `E3003`.
+                match braid_platform::terminal::resolve_terminal(&st.config.terminals.default)
+                    .and_then(|entry| {
+                        braid_platform::terminal::open_flow(entry, &canonical.to_string_lossy())
+                            .map(|flow| flow.act_template)
+                    }) {
+                    Ok(argv) => Effect::OpenTerminalCommand {
+                        argv,
+                        path: canonical,
+                        reply,
+                    },
+                    Err(reason) => {
+                        let _ = reply.send(Err(format!("E3003: {reason}")));
+                        return;
+                    }
                 }
             };
             let _ = effects.send(effect).await;
+        }
+        RegistryMsg::FocusTerminal { tty, pid, reply } => {
+            // M57 T1/T2: the spawns (process sweep, query, raise) run on the
+            // effects executor — the actor stays I/O-free (INV-01).
+            let _ = effects
+                .send(Effect::TerminalFocus {
+                    terminal: st.config.terminals.default.clone(),
+                    tty,
+                    pid,
+                    reply: Some(reply),
+                })
+                .await;
         }
         RegistryMsg::SetScanner { discovery } => {
             st.discovery = discovery;
