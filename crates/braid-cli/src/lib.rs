@@ -19,6 +19,10 @@
 //! (unknown flag/subcommand — clap's own parse errors exit 2 too). Colour is
 //! used only on a TTY and always honours `NO_COLOR`.
 
+/// The ACP bridge (M58 T1, `docs/milestones/M58.md`): drives one turn of an
+/// ACP-speaking editor-embedded agent and translates its session updates
+/// onto `asp.report`.
+pub mod acp_bridge;
 /// The Claude Code integration via hooks (M55, `docs/milestones/M55.md`) —
 /// shared by the binary dispatch (`braid integrate` / `braid agent hook`).
 pub mod claude_hooks;
