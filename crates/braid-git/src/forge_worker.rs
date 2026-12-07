@@ -8,9 +8,9 @@
 //! owns a private single-thread runtime so the sync call sites in
 //! [`crate::status`] never block the daemon's Tokio runtime (INV-01).
 
-use crate::forge::{Forge, parse_remote};
+use crate::forge::{BranchCi, CiState, Forge, ForgeRepoRef, parse_remote};
 use crate::forge_github::GithubForge;
-use braid_model::MergedPr;
+use braid_model::{BranchCiPayload, MergedPr};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -27,6 +27,16 @@ const RECEIPT_TTL: Duration = Duration::from_secs(120);
 const MAX_INFLIGHT: usize = 8;
 /// INV-13: the per-host provider cache holds a bounded number of hosts.
 const HOST_CACHE_CAP: usize = 32;
+/// M75 T1: an actively refreshed repository's branch CI stays fresh for
+/// 30 s ("TTL (30 s active, 5 min idle)").
+const CI_ACTIVE_TTL: Duration = Duration::from_secs(30);
+/// M75 T1: an idle repository's branch CI stays fresh for 5 min.
+const CI_IDLE_TTL: Duration = Duration::from_secs(300);
+/// M75 T1: a repository counts as active while refresh triggers arrive
+/// within this window.
+const CI_ACTIVITY_WINDOW: Duration = Duration::from_secs(300);
+/// INV-13: the branch-CI cache holds a bounded number of repositories.
+const CI_CACHE_CAP: usize = 256;
 
 /// Cache entry: `(head_sha, merged_prs, ci_status, fetched_at)`.
 type CacheEntry = (String, Vec<MergedPr>, String, Instant);
@@ -138,6 +148,263 @@ fn store_receipts(repo_key: &str, head_sha: String, prs: Vec<MergedPr>, ci_statu
     }
 }
 
+// ---------------------------------------------------------------------------
+// M75 — branch-level CI status (`docs/milestones/M75.md`)
+// ---------------------------------------------------------------------------
+
+/// One cached branch-CI answer: the value plus the T1 bookkeeping (when it
+/// was fetched, when the repository was last refreshed).
+#[derive(Debug, Clone)]
+struct CiEntry {
+    ci: BranchCi,
+    fetched_at: Instant,
+    last_activity: Instant,
+}
+
+/// The M75 T1 branch-CI cache: entries stay fresh for the *active* TTL while
+/// refresh triggers keep arriving within the activity window, and for the
+/// *idle* TTL otherwise ("TTL (30 s active, 5 min idle)"). Injected TTLs
+/// shrink in tests; production uses the plan constants. The entry set is
+/// bounded (INV-13).
+pub struct CiCache {
+    entries: Mutex<HashMap<String, CiEntry>>,
+    active_ttl: Duration,
+    idle_ttl: Duration,
+    activity_window: Duration,
+}
+
+impl CiCache {
+    /// A cache with explicit TTLs (tests shrink the plan's 30 s / 5 min /
+    /// 5 min trio).
+    #[must_use]
+    pub fn new(active_ttl: Duration, idle_ttl: Duration, activity_window: Duration) -> Self {
+        Self {
+            entries: Mutex::new(HashMap::new()),
+            active_ttl,
+            idle_ttl,
+            activity_window,
+        }
+    }
+
+    /// Returns the cached answer when it is still fresh under the T1 rule.
+    /// `branch` must match the cached answer's branch — a checkout switch
+    /// invalidates the entry rather than serving stale data.
+    #[must_use]
+    pub fn get(&self, repo_key: &str, branch: &str) -> Option<BranchCi> {
+        let entries = self.entries.lock().ok()?;
+        let entry = entries.get(repo_key)?;
+        if entry.ci.branch != branch {
+            return None;
+        }
+        let ttl = if entry.last_activity.elapsed() < self.activity_window {
+            self.active_ttl
+        } else {
+            self.idle_ttl
+        };
+        (entry.fetched_at.elapsed() < ttl).then(|| entry.ci.clone())
+    }
+
+    /// Fetches the branch CI through `forge` and stores it, marking the
+    /// repository active (T1: a refresh trigger re-arms the active TTL).
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error when the forge refuses; the previous
+    /// entry keeps being served (last-good, H-031 contract).
+    pub async fn refresh(
+        &self,
+        repo_key: &str,
+        repo: &ForgeRepoRef,
+        branch: &str,
+        forge: &Arc<dyn Forge>,
+    ) -> anyhow::Result<()> {
+        let ci = forge
+            .branch_ci(repo, branch)
+            .await
+            .map_err(|err| anyhow::anyhow!("{err}"))?;
+        if let Ok(mut entries) = self.entries.lock() {
+            if entries.len() > CI_CACHE_CAP {
+                entries.clear(); // INV-13: bounded cache, full reset is safe
+            }
+            let now = Instant::now();
+            entries.insert(
+                repo_key.to_string(),
+                CiEntry {
+                    ci,
+                    fetched_at: now,
+                    last_activity: now,
+                },
+            );
+        }
+        Ok(())
+    }
+}
+
+/// The production cache (M75 T1 plan TTLs: 30 s active, 5 min idle).
+fn ci_cache() -> &'static CiCache {
+    static CACHE: OnceLock<CiCache> = OnceLock::new();
+    CACHE.get_or_init(|| CiCache::new(CI_ACTIVE_TTL, CI_IDLE_TTL, CI_ACTIVITY_WINDOW))
+}
+
+/// Reads the cached branch CI for `repo_key` (the repository path) when it
+/// is still fresh under the T1 rule — the dashboard's non-blocking read.
+#[must_use]
+pub fn cached_branch_ci(repo_key: &str) -> Option<BranchCi> {
+    let cache = ci_cache();
+    let entries = cache.entries.lock().ok()?;
+    let entry = entries.get(repo_key)?;
+    let ttl = if entry.last_activity.elapsed() < cache.activity_window {
+        cache.active_ttl
+    } else {
+        cache.idle_ttl
+    };
+    (entry.fetched_at.elapsed() < ttl).then(|| entry.ci.clone())
+}
+
+/// Which ref a repository's CI answer describes (M75 T4).
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum BranchSource {
+    /// The checked-out branch has upstream tracking; the forge resolves its
+    /// remote head (pushes flip the status with no local change, A1).
+    CheckedOut(String),
+    /// No upstream (or no forge branch): fall back to the default branch.
+    DefaultBranch,
+    /// A detached HEAD: the honest answer is `unknown` (INV-15).
+    Detached,
+}
+
+/// Resolves which branch the CI query should target (M75 T1/T4): the
+/// checked-out branch when it tracks an upstream, the default branch
+/// otherwise, and `Detached` on a bare HEAD.
+fn resolve_branch_source(repo_path: &Path) -> anyhow::Result<BranchSource> {
+    let repo = gix::discover(repo_path)?;
+    let Some(reference) = repo.head_name().ok().flatten() else {
+        return Ok(BranchSource::Detached);
+    };
+    let branch = reference.shorten().to_string();
+    let has_upstream = repo
+        .config_snapshot()
+        .string_by("branch", branch.as_str(), "merge")
+        .is_some();
+    Ok(if has_upstream {
+        BranchSource::CheckedOut(branch)
+    } else {
+        BranchSource::DefaultBranch
+    })
+}
+
+/// Converts a [`BranchCi`] into the dashboard payload (M75 T3).
+#[must_use]
+pub fn branch_ci_payload(ci: &BranchCi) -> BranchCiPayload {
+    BranchCiPayload {
+        branch: ci.branch.clone(),
+        state: ci.state.as_str().to_string(),
+        head_sha: ci.head_sha.clone(),
+        failing_checks: ci
+            .failing_checks
+            .iter()
+            .map(|check| braid_model::BranchCiCheck {
+                name: check.name.clone(),
+                url: check.html_url.clone(),
+            })
+            .collect(),
+    }
+}
+
+impl ForgeRefresher {
+    /// Refreshes the branch-level CI for `repo_path` (M75 T1/T4) and stores
+    /// it in the production cache. A remote push flips the status without
+    /// any local change (A1) because the forge resolves the branch's remote
+    /// head server-side; a detached HEAD answers `unknown` honestly (T4)
+    /// and a branch without upstream falls back to the default branch.
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error when the forge refuses or the repository
+    /// carries no forge remote.
+    pub async fn refresh_branch_ci(&self, repo_path: &Path) -> anyhow::Result<BranchCi> {
+        let repo = gix::discover(repo_path)?;
+        let Some(raw_url) = crate::status::read_default_remote_url(&repo) else {
+            anyhow::bail!("repository carries no forge remote");
+        };
+        let Some(repo_ref) = parse_remote(&raw_url) else {
+            anyhow::bail!("remote '{raw_url}' is not a forge repository");
+        };
+        let source = resolve_branch_source(repo_path)?;
+        let branch = match source {
+            BranchSource::Detached => {
+                // T4: no resolvable branch — an honest unknown, never a
+                // guess (INV-15); the default branch's CI stays visible
+                // through `main_ci_status`.
+                let ci = BranchCi {
+                    branch: String::new(),
+                    state: CiState::Unknown,
+                    head_sha: String::new(),
+                    failing_checks: Vec::new(),
+                };
+                if let Ok(mut entries) = ci_cache().entries.lock() {
+                    let now = Instant::now();
+                    entries.insert(
+                        repo_path.to_string_lossy().into_owned(),
+                        CiEntry {
+                            ci: ci.clone(),
+                            fetched_at: now,
+                            last_activity: now,
+                        },
+                    );
+                }
+                return Ok(ci);
+            }
+            BranchSource::CheckedOut(branch) => branch,
+            BranchSource::DefaultBranch => self
+                .forge
+                .default_branch(&repo_ref)
+                .await
+                .map_err(|err| anyhow::anyhow!("{err}"))?,
+        };
+        let repo_key = repo_path.to_string_lossy().into_owned();
+        ci_cache()
+            .refresh(&repo_key, &repo_ref, &branch, &self.forge)
+            .await?;
+        Self::cached_after_refresh(&repo_key)
+    }
+
+    /// The dependency-injected variant of [`ForgeRefresher::refresh_branch_ci`]
+    /// (M75): callers that already resolved the [`ForgeRepoRef`] and hold a
+    /// specific [`Forge`] (tests with a mock, the daemon with a per-host
+    /// provider) refresh the same production cache explicitly.
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error when the forge refuses.
+    pub async fn refresh_branch_ci_with(
+        &self,
+        repo_path: &Path,
+        repo_ref: &ForgeRepoRef,
+        branch: &str,
+        forge: &Arc<dyn Forge>,
+    ) -> anyhow::Result<BranchCi> {
+        let repo_key = repo_path.to_string_lossy().into_owned();
+        ci_cache()
+            .refresh(&repo_key, repo_ref, branch, forge)
+            .await?;
+        Self::cached_after_refresh(&repo_key)
+    }
+
+    /// Reads the just-refreshed entry back (the cache refresh and the read
+    /// are one operation from the caller's point of view).
+    fn cached_after_refresh(repo_key: &str) -> anyhow::Result<BranchCi> {
+        let entries = ci_cache()
+            .entries
+            .lock()
+            .map_err(|_| anyhow::anyhow!("branch CI cache lock poisoned after refresh"))?;
+        entries
+            .get(repo_key)
+            .map(|entry| entry.ci.clone())
+            .ok_or_else(|| anyhow::anyhow!("branch CI cache entry vanished after refresh"))
+    }
+}
+
 /// The production provider cache: one [`GithubForge`] per API host (GHES
 /// hosts keep their own base and their own `ETag` store; INV-13 bounded).
 fn forge_for_host(host: &str) -> Arc<dyn Forge> {
@@ -187,6 +454,11 @@ fn worker_loop(receiver: &Receiver<RefreshJob>) {
             if refresher.refresh(&repo_path).await.is_err() {
                 // H-031: a failed refresh keeps the last-good receipts; the
                 // next TTL expiry re-triggers the fetch.
+            }
+            // M75 T1: the branch CI rides the same refresh cycle so a push
+            // flips the status without any local change (A1).
+            if refresher.refresh_branch_ci(&repo_path).await.is_err() {
+                // Same last-good contract for the branch-CI cache.
             }
         });
         if let Ok(mut set) = pr_inflight().lock() {
