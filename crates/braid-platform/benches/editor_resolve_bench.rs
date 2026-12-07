@@ -32,10 +32,13 @@ fn bench_editor_resolution(c: &mut Criterion) {
     c.bench_function("resolve_editor_choice/registry+custom", |b| {
         b.iter(|| {
             for favorite in ["zed", "vscode-insiders", "mycode", "unknown"] {
-                black_box(resolve_editor_choice(
-                    black_box(favorite),
-                    black_box(std::slice::from_ref(&custom)),
-                ));
+                black_box(
+                    resolve_editor_choice(
+                        black_box(favorite),
+                        black_box(std::slice::from_ref(&custom)),
+                    )
+                    .is_ok(),
+                );
             }
         });
     });
