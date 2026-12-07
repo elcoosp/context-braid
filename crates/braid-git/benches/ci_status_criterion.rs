@@ -169,7 +169,12 @@ fn bench_ci_mapping(c: &mut Criterion) {
                     Duration::from_secs(300),
                 );
                 cache
-                    .refresh("bench-repo", &repo, "feature/x", &forge)
+                    .refresh(
+                        "bench-repo",
+                        &repo,
+                        "feature/x",
+                        &(Arc::clone(&forge) as Arc<dyn braid_git::forge::Forge>),
+                    )
                     .await
                     .unwrap_or_else(|_err| std::process::exit(1));
                 cache.get("bench-repo", "feature/x").is_some()
