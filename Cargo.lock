@@ -300,6 +300,7 @@ dependencies = [
  "braid-daemon",
  "braid-model",
  "braid-platform",
+ "braid-proto",
  "proptest",
  "serde_json",
  "tokio",
