@@ -57,3 +57,8 @@ harness = false
 [[bench]]
 name = "editor_resolve_bench"
 harness = false
+
+# M57: the terminal-focus hot path (INV-16).
+[[bench]]
+name = "terminal_focus_bench"
+harness = false
