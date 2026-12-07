@@ -389,6 +389,32 @@ pub enum AgentCommand {
         /// Optional URL the session works on.
         #[arg(long, value_name = "URL")]
         url: Option<String>,
+        /// Optional git branch the workspace has checked out (M58 T2: the
+        /// companion extension publishes it).
+        #[arg(long, value_name = "BRANCH")]
+        branch: Option<String>,
+        /// Whether the reporter's editor window is focused (M58 T2).
+        #[arg(long, value_name = "BOOL", num_args = 0..=1, default_missing_value = "true")]
+        focused: Option<bool>,
+    },
+    /// Drive one turn of an ACP-speaking editor-embedded agent (M58 T1):
+    /// spawn the agent over stdio, translate its session updates onto
+    /// `asp.report`, answer permission requests with a rejection (never an
+    /// auto-allow) and stop when the turn ends.
+    AcPBridge {
+        /// The agent id the reports carry (default `acp-agent`).
+        #[arg(long, value_name = "ID")]
+        agent: Option<String>,
+        /// The repository hint the reports carry.
+        #[arg(long, value_name = "PATH")]
+        repo: Option<String>,
+        /// The working-directory hint the reports carry.
+        #[arg(long, value_name = "PATH")]
+        cwd: Option<String>,
+        /// The ACP agent command (argv) to spawn, e.g.
+        /// `braid agent acp-bridge -- claude-code-acp --stdio`.
+        #[arg(last = true, value_name = "COMMAND...")]
+        command: Vec<String>,
     },
     /// Hook entry point installed by `braid integrate claude-code` (M55
     /// T1/T4): reads the hook payload JSON from stdin and reports it.
