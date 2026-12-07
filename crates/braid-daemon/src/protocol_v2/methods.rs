@@ -21,7 +21,7 @@ pub(crate) async fn handle_tab_sync(
     p: &TabSyncParams,
 ) -> Result<TabSyncResult, V2Error> {
     let outcome = registry
-        .sync_tabs(p.tabs.clone())
+        .sync_tabs(p.tabs.clone(), p.profile_id.clone())
         .await
         .map_err(V2Error::from)?;
     Ok(TabSyncResult {
