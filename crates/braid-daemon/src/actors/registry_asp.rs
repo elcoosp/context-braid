@@ -51,6 +51,7 @@ pub(crate) async fn process_asp_report(
                 let tab_ops = crate::sync::process_tab_closed(
                     st,
                     agent,
+                    braid_proto::DEFAULT_PROFILE_ID,
                     0,
                     crate::asp::stable_tab_id(session_id),
                 );
@@ -128,16 +129,21 @@ pub async fn process_admin_msg(
         }
         RegistryMsg::TabClosed {
             browser,
+            profile_id,
             window_id,
             tab_id,
             reply,
         } => {
-            let ops = crate::sync::process_tab_closed(st, &browser, window_id, tab_id);
+            let ops = crate::sync::process_tab_closed(st, &browser, &profile_id, window_id, tab_id);
             send_store_batch(st, effects, ops).await;
             let _ = reply.send(());
         }
-        RegistryMsg::BrowserRestarted { browser, reply } => {
-            let mut ops = st.bump_browser_epoch(&browser);
+        RegistryMsg::BrowserRestarted {
+            browser,
+            profile_id,
+            reply,
+        } => {
+            let mut ops = st.bump_browser_epoch_in(&browser, &profile_id);
             ops.push(st.browser_epochs_op());
             send_store_batch(st, effects, ops).await;
             let _ = reply.send(());
