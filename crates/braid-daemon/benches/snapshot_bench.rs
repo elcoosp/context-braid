@@ -26,6 +26,7 @@ fn bench_tab(i: i64) -> TabContextPayload {
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
@@ -51,6 +52,7 @@ fn bench_project(i: usize) -> ProjectWorkspace {
         worktree_branch: None,
         branch_ci: None,
         pull_request: None,
+        receipts_stale: false,
     }
 }
 
