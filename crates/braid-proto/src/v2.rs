@@ -229,6 +229,23 @@ pub enum RepoOpenTarget {
     Terminal,
 }
 
+/// `terminal.focus` params (M57 T1/T2, `docs/milestones/M57.md`): raise the
+/// tab/pane hosting a detected session, addressed by its controlling tty
+/// and/or process id. Exactly one of `tty`/`pid` must be present — the
+/// daemon resolves the configured terminal through the registry
+/// (`E3003` when the configured id is unknown) and degrades to app
+/// activation when the driver cannot reach the session (`E5001` only when
+/// even the fallback fails, M57 A2).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct TerminalFocusParams {
+    /// The session's controlling tty (`/dev/ttys001`, `/dev/pts/3`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub tty: Option<String>,
+    /// The session's process id (M53 sweep evidence).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pid: Option<u32>,
+}
+
 /// `repo.mute` params (M0 mute semantics).
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct RepoMuteParams {
@@ -298,6 +315,10 @@ pub struct ConfigSetParams {
     pub favorite_editor: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub notify_when_focused: Option<bool>,
+    /// M57 T4 (`docs/milestones/M57.md`): the preferred terminal id; an
+    /// unknown registry id is rejected with `E3003` like the editor id.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub terminal: Option<String>,
 }
 
 /// `config.set` result: the keys that actually changed.
