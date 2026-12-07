@@ -35,9 +35,9 @@ use braid_proto::v2::{
     ConfigSetParams, ConfigSetResult, DashboardPatch, DashboardPatchOp, DashboardPayload,
     DashboardSubscribeParams, DashboardSubscribeResult, DashboardUnsubscribeParams,
     DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand, MetricSample, MetricsGetResult,
-    ProtocolError, RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams,
-    SessionCapabilities, SessionOpenParams, SessionPingResult, TabFocusEvent, TabFocusParams,
-    TabSyncParams, TabSyncResult,
+    ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult, RepoMuteParams, RepoMuteResult,
+    RepoOpenParams, RepoSetRootParams, SessionCapabilities, SessionOpenParams, SessionPingResult,
+    TabFocusEvent, TabFocusParams, TabSyncParams, TabSyncResult,
 };
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
@@ -108,6 +108,10 @@ fn schema_body() -> Result<String> {
         AspProgress,
         AspReportParams,
         AspReportResult,
+        // M77 T3 (`docs/milestones/M77.md`): the receipts methods join the
+        // schema-first projection.
+        ReceiptsSeenParams,
+        ReceiptsSeenResult,
     );
 
     let meta = serde_json::json!({
