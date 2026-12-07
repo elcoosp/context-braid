@@ -102,3 +102,36 @@ pub fn rehydrate_catalogue(state: &mut DaemonState, store: &dyn BraidStore) -> R
     }
     Ok(())
 }
+
+/// Merges the linked worktrees of every discovered repository into the
+/// workspace list (M68 T1/A1): each worktree becomes its own
+/// `(name, path)` entry so it gets its own alerts and actions. Read errors
+/// and worktree-read failures degrade to the unmerged list (a repository
+/// whose worktrees cannot be read still serves its dashboard entry).
+pub(crate) fn merge_worktrees(repos: Vec<(String, PathBuf)>) -> Vec<(String, PathBuf)> {
+    let mut seen: std::collections::HashSet<PathBuf> = repos
+        .iter()
+        .map(|(_, path)| std::fs::canonicalize(path).unwrap_or_else(|_| path.clone()))
+        .collect();
+    let mut merged = repos;
+    for (_, repo_path) in merged.clone() {
+        let Ok(worktrees) = braid_git::worktrees::list_worktrees(&repo_path) else {
+            continue;
+        };
+        for worktree in worktrees
+            .into_iter()
+            .take(braid_git::worktrees::MAX_WORKTREES)
+        {
+            if worktree.is_main || worktree.prunable {
+                continue;
+            }
+            let canonical =
+                std::fs::canonicalize(&worktree.path).unwrap_or_else(|_| worktree.path.clone());
+            if seen.insert(canonical) {
+                merged.push((worktree.name, worktree.path));
+            }
+        }
+    }
+    merged.sort_by_key(|entry| entry.0.to_lowercase());
+    merged
+}
