@@ -20,11 +20,14 @@ pub mod locale;
 pub mod nm;
 pub mod notify;
 pub mod occlusion;
+pub mod permissions;
 pub mod platform_registry;
 pub mod scenario;
+pub mod secrets;
 pub mod terminal;
 pub mod terminal_session;
 pub mod traits;
+pub mod window_discovery;
 pub mod workspace_parse;
 
 #[cfg(unix)]
@@ -77,16 +80,26 @@ pub use editor::{
 };
 pub use fake::{
     FakeAppActivator, FakeAppInstallation, FakeAxProbe, FakeClock, FakeFsWatcher, FakeNotifier,
-    FakePlatform, FakeProcessTable, FakeSoundPlayer, FakeWindowSystem,
+    FakePermissionProbe, FakePlatform, FakeProcessTable, FakeSoundPlayer, FakeWindowSystem,
 };
 #[cfg(target_os = "linux")]
 pub use linux_proc::LinuxProcTable;
 pub use locale::init_system_locale;
 pub use notify::{AlertKind, NotificationPayload, render_notification_copy};
 pub use occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
+pub use permissions::{
+    PermissionKind, PermissionManager, PermissionObserver, PermissionSnapshot, PermissionState,
+    Remediation,
+};
+pub use secrets::{MemorySecretStore, SecretStore};
 pub use traits::{
     AppActivator, AppInstallationProbe, AxProbe, Clock, FsEvent, FsEventKind, FsWatcher, Notifier,
-    PlatformHandles, ProcessSample, ProcessTable, SoundPlayer, WatcherHandle, WindowSystem,
+    PermissionProbe, PlatformHandles, ProcessSample, ProcessTable, SoundPlayer, WatcherHandle,
+    WindowSystem,
 };
 #[cfg(unix)]
 pub use unix::{process_uid, try_singleton_lock};
+pub use window_discovery::{
+    CgWindow, DiscoveredWindow, DiscoveryReport, SkipReason, SkippedSource, WindowConfidence,
+    WindowDiscovery, WindowSource,
+};
