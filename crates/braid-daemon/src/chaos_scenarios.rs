@@ -133,7 +133,13 @@ impl FillDisk {
             all_running(&daemon.actors),
             "actors unhealthy after failed persist"
         );
-        daemon.registry.sync_tabs(vec![probe_tab(2)]).await?;
+        daemon
+            .registry
+            .sync_tabs(
+                vec![probe_tab(2)],
+                braid_proto::DEFAULT_PROFILE_ID.to_string(),
+            )
+            .await?;
         daemon.shutdown().await?;
         Ok(RecoveryOutcome {
             recovered_within: Some(Duration::ZERO),
@@ -198,7 +204,12 @@ impl ChaosScenario for RevokeAccessibility {
             // wedge), then health returns to all-Running.
             harness
                 .registry()
-                .notify_focused("chrome".to_string(), 1, 4)
+                .notify_focused(
+                    "chrome".to_string(),
+                    braid_proto::DEFAULT_PROFILE_ID.to_string(),
+                    1,
+                    4,
+                )
                 .await;
             // Degraded-mode probe: the error itself is the expected outcome (INV-09).
             let _ = harness
@@ -235,7 +246,10 @@ impl ChaosScenario for RestartBrowser {
             for id in 1..=3 {
                 before.push(probe_tab(id));
             }
-            harness.registry().sync_tabs(before).await?;
+            harness
+                .registry()
+                .sync_tabs(before, braid_proto::DEFAULT_PROFILE_ID.to_string())
+                .await?;
             // The browser restarts: same ids, fresh epoch timestamps.
             let mut after = Vec::new();
             for id in 1..=3 {
@@ -243,7 +257,10 @@ impl ChaosScenario for RestartBrowser {
                 t.updated_at_ms = harness.platform().clock.now_millis() + 1_000;
                 after.push(t);
             }
-            harness.registry().sync_tabs(after).await?;
+            harness
+                .registry()
+                .sync_tabs(after, braid_proto::DEFAULT_PROFILE_ID.to_string())
+                .await?;
             harness.sync_probe(9).await?;
             let within = harness.await_all_actors_running(RECOVERY_BOUND).await?;
             Ok(RecoveryOutcome {
@@ -271,8 +288,14 @@ impl ChaosScenario for ExtensionReload {
     ) -> Pin<Box<dyn Future<Output = Result<RecoveryOutcome>> + Send + 'a>> {
         Box::pin(async move {
             let tabs = vec![probe_tab(5), probe_tab(6)];
-            let _first = harness.registry().sync_tabs(tabs.clone()).await?;
-            let replay = harness.registry().sync_tabs(tabs).await?;
+            let _first = harness
+                .registry()
+                .sync_tabs(tabs.clone(), braid_proto::DEFAULT_PROFILE_ID.to_string())
+                .await?;
+            let replay = harness
+                .registry()
+                .sync_tabs(tabs, braid_proto::DEFAULT_PROFILE_ID.to_string())
+                .await?;
             anyhow::ensure!(
                 replay.deduplicated > 0,
                 "byte-identical replay must be deduplicated (INV-14): {replay:?}"
@@ -345,7 +368,13 @@ impl ChaosScenario for SleepWake {
         harness: &'a mut ChaosHarness,
     ) -> Pin<Box<dyn Future<Output = Result<RecoveryOutcome>> + Send + 'a>> {
         Box::pin(async move {
-            harness.registry().sync_tabs(vec![probe_tab(8)]).await?;
+            harness
+                .registry()
+                .sync_tabs(
+                    vec![probe_tab(8)],
+                    braid_proto::DEFAULT_PROFILE_ID.to_string(),
+                )
+                .await?;
             // Sleep: the clock jumps while nothing runs.
             harness.platform().clock.advance(2 * 3_600_000);
             // Wake: a filesystem event replays on the watcher seam.
@@ -365,7 +394,10 @@ impl ChaosScenario for SleepWake {
             // Resync after wake (fresh timestamps, like the real clients).
             let mut resync = probe_tab(8);
             resync.updated_at_ms = harness.platform().clock.now_millis() + 500;
-            harness.registry().sync_tabs(vec![resync]).await?;
+            harness
+                .registry()
+                .sync_tabs(vec![resync], braid_proto::DEFAULT_PROFILE_ID.to_string())
+                .await?;
             harness.sync_probe(10).await?;
             let within = harness.await_all_actors_running(RECOVERY_BOUND).await?;
             Ok(RecoveryOutcome {
