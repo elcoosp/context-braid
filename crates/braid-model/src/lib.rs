@@ -9,6 +9,7 @@ pub mod agent_registry;
 pub mod config;
 pub mod config_edit;
 pub mod config_layers;
+pub mod config_notify;
 pub mod config_v2;
 pub mod datafile;
 pub mod discovery;
@@ -19,7 +20,7 @@ pub mod task_machine;
 pub mod turn;
 
 pub use agent_registry::{AgentProcessEvent, AgentSignature, AgentSignatureRegistry};
-pub use config::{BraidConfig, CustomEditor, RepoRootSpec, default_run_dir};
+pub use config::{BraidConfig, CustomEditor, RepoRootSpec, TerminalsConfig, default_run_dir};
 pub use discovery::{git_root_containing, scan_repos};
 pub use domain::{
     AdapterHealth, AdapterHealthState, AgentStatus, MergedPr, ProjectWorkspace, TabContextPayload,
