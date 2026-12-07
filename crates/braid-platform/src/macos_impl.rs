@@ -140,6 +140,14 @@ impl AppActivator for MacAppActivator {
         workspace::open_in_terminal(repo_path);
     }
 
+    fn capture_terminal_query(&self, argv: &[String]) -> Result<String> {
+        workspace::capture_terminal_query(argv)
+    }
+
+    fn focus_terminal_session(&self, argv: &[String]) -> Result<()> {
+        workspace::focus_terminal_session(argv)
+    }
+
     fn open_url_background(&self, url: &str) {
         let mut cmd = std::process::Command::new("open");
         cmd.arg("-g").arg(url);
