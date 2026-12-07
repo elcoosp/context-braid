@@ -113,21 +113,36 @@ pub async fn write_line(writer: &mut tokio::net::unix::OwnedWriteHalf, line: &st
 /// `browser` (H-019): commands carry their target `browser`; payloads without
 /// a `browser` field (config sync) go to everyone.
 #[must_use]
-pub fn payload_targets_browser(payload: &str, subscriber_browser: &str) -> bool {
+pub fn payload_targets_profile(
+    payload: &str,
+    subscriber_browser: &str,
+    subscriber_profile: &str,
+) -> bool {
     let Ok(value) = serde_json::from_str::<Value>(payload) else {
         return false;
     };
     match value.get("browser").and_then(|b| b.as_str()) {
         None => true,
         Some(target) => {
-            subscriber_browser == "all" || target.eq_ignore_ascii_case(subscriber_browser)
+            if subscriber_browser == "all" {
+                return true;
+            }
+            // M46 T2 (`docs/milestones/M46.md`): the profile dimension — a
+            // command for browser A/profile 1 never reaches profile 2. The
+            // payload profile defaults to the shared legacy profile, so
+            // pre-M46 payloads keep reaching pre-M46 subscribers.
+            let payload_profile = value
+                .get("profile_id")
+                .and_then(|p| p.as_str())
+                .unwrap_or(braid_proto::DEFAULT_PROFILE_ID);
+            subscriber_profile == payload_profile && target.eq_ignore_ascii_case(subscriber_browser)
         }
     }
 }
 
 #[cfg(test)]
 mod tests {
-    use super::payload_targets_browser;
+    use super::payload_targets_profile;
 
     /// H-019: commands carry their target browser; only matching subscribers
     /// receive them, while payloads without a browser field broadcast.
@@ -139,18 +154,52 @@ mod tests {
             "commands": []
         })
         .to_string();
-        assert!(payload_targets_browser(&cmd, "brave"));
-        assert!(payload_targets_browser(&cmd, "BRAVE"), "case-insensitive");
-        assert!(!payload_targets_browser(&cmd, "chrome"));
+        assert!(payload_targets_profile(&cmd, "brave", "default"));
+        assert!(
+            payload_targets_profile(&cmd, "BRAVE", "default"),
+            "case-insensitive"
+        );
+        assert!(!payload_targets_profile(&cmd, "chrome", "default"));
         let all = serde_json::json!({"type": "sync_config", "auto_download_zip": true}).to_string();
         assert!(
-            payload_targets_browser(&all, "chrome"),
+            payload_targets_profile(&all, "chrome", "default"),
             "no browser field ⇒ broadcast"
         );
         assert!(
-            payload_targets_browser(&cmd, "all"),
+            payload_targets_profile(&cmd, "all", "whatever"),
             "subscriber 'all' sees everything"
         );
-        assert!(!payload_targets_browser("not json", "brave"));
+        assert!(!payload_targets_profile("not json", "brave", "default"));
+    }
+
+    /// M46 A1 (`docs/milestones/M46.md`): "A command for browser A/profile 1
+    /// never reaches browser B or profile 2." Legacy payloads without a
+    /// profile keep reaching the shared default profile.
+    #[test]
+    fn commands_route_by_browser_and_profile() {
+        let scoped = serde_json::json!({
+            "type": "browser_command",
+            "browser": "arc",
+            "profile_id": "work",
+            "commands": []
+        })
+        .to_string();
+        assert!(payload_targets_profile(&scoped, "arc", "work"));
+        assert!(
+            !payload_targets_profile(&scoped, "arc", "personal"),
+            "profile 2 must not receive profile 1's command"
+        );
+        assert!(
+            !payload_targets_profile(&scoped, "firefox", "work"),
+            "browser B must not receive browser A's command"
+        );
+        let legacy = serde_json::json!({
+            "type": "browser_command",
+            "browser": "brave",
+            "commands": []
+        })
+        .to_string();
+        assert!(payload_targets_profile(&legacy, "brave", "default"));
+        assert!(!payload_targets_profile(&legacy, "brave", "work"));
     }
 }
