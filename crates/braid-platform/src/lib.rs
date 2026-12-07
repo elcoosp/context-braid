@@ -16,6 +16,7 @@ pub mod editor;
 pub mod fake;
 pub mod fsx;
 pub mod locale;
+pub mod nm;
 pub mod notify;
 pub mod occlusion;
 pub mod platform_registry;
@@ -51,10 +52,29 @@ pub fn default_handles() -> traits::PlatformHandles {
     }
 }
 
-pub use editor::{EditorSpec, resolve_editor_spec};
+/// The installed-application probe for the running OS (M47 T1): the
+/// LaunchServices-backed probe on macOS; off-macOS the empty fake — the
+/// installer cannot detect app presence there, so only the undetectable
+/// registry targets register (their manifests simply wait).
+#[must_use]
+pub fn default_app_probe() -> std::sync::Arc<dyn traits::AppInstallationProbe> {
+    #[cfg(target_os = "macos")]
+    {
+        std::sync::Arc::new(macos_impl::MacAppInstallation)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        std::sync::Arc::new(fake::FakeAppInstallation::default())
+    }
+}
+
+pub use editor::{
+    EditorChoice, EditorSpec, editor_entry, is_known_editor, is_known_editor_with_custom,
+    resolve_editor_choice, resolve_editor_spec,
+};
 pub use fake::{
-    FakeAppActivator, FakeAxProbe, FakeClock, FakeFsWatcher, FakeNotifier, FakePlatform,
-    FakeProcessTable, FakeSoundPlayer, FakeWindowSystem,
+    FakeAppActivator, FakeAppInstallation, FakeAxProbe, FakeClock, FakeFsWatcher, FakeNotifier,
+    FakePlatform, FakeProcessTable, FakeSoundPlayer, FakeWindowSystem,
 };
 #[cfg(target_os = "linux")]
 pub use linux_proc::LinuxProcTable;
@@ -62,8 +82,8 @@ pub use locale::init_system_locale;
 pub use notify::{AlertKind, NotificationPayload, render_notification_copy};
 pub use occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
 pub use traits::{
-    AppActivator, AxProbe, Clock, FsEvent, FsEventKind, FsWatcher, Notifier, PlatformHandles,
-    ProcessSample, ProcessTable, SoundPlayer, WatcherHandle, WindowSystem,
+    AppActivator, AppInstallationProbe, AxProbe, Clock, FsEvent, FsEventKind, FsWatcher, Notifier,
+    PlatformHandles, ProcessSample, ProcessTable, SoundPlayer, WatcherHandle, WindowSystem,
 };
 #[cfg(unix)]
 pub use unix::{process_uid, try_singleton_lock};
