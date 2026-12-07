@@ -413,35 +413,6 @@ pub struct DashboardInputs {
 }
 
 /// M17 T1: the AX-backed editor-window listing on the dashboard path, timed
-/// under the `ax.call_ms` metric (aggregate — no labels).
-fn timed_list_editor_windows(
-    windows: &dyn braid_platform::WindowSystem,
-    repos_root: &std::path::Path,
-    favorite: &str,
-) -> Vec<std::path::PathBuf> {
-    let started = std::time::Instant::now();
-    let listed = windows.list_editor_windows(repos_root, favorite);
-    crate::metrics::record_duration_ms(
-        crate::metrics::AX_CALL_MS,
-        &[],
-        started.elapsed().as_secs_f64() * 1_000.0,
-    );
-    listed
-}
-
-/// M17 T1: per-repo git status time ("git status time per repo", T1); the
-/// `repo` label holds the workspace's own directory name, bounded by the
-/// registry's label cap (INV-13).
-fn timed_git_repo_stats(repo_path: &std::path::Path, repo_name: &str) -> braid_git::GitRepoMeta {
-    let started = std::time::Instant::now();
-    let meta = git_repo_stats(repo_path);
-    crate::metrics::record_duration_ms(
-        crate::metrics::GIT_STATUS_MS,
-        &[("repo", repo_name)],
-        started.elapsed().as_secs_f64() * 1_000.0,
-    );
-    meta
-}
 
 /// Grouped tabs plus the learned match triples (H-026 assembly output).
 pub type TabGroups = (
@@ -474,26 +445,6 @@ fn group_tabs_by_repo(
     (grouped, learned)
 }
 
-/// The M75 T3 exactly-once set for CI-failure notifications (INV-14): one
-/// notification per `(repo, branch, head_sha)` for as long as the entry
-/// lives. Bounded (INV-13): past `CI_DEDUP_CAP` entries the whole set resets
-/// — the worst case is a re-notification of an old failure, never a lost
-/// one.
-fn ci_failure_dedup_first(repo: &str, branch: &str, head_sha: &str) -> bool {
-    const CI_DEDUP_CAP: usize = 256;
-    static DEDUP: std::sync::OnceLock<std::sync::Mutex<std::collections::HashSet<String>>> =
-        std::sync::OnceLock::new();
-    let set = DEDUP.get_or_init(|| std::sync::Mutex::new(std::collections::HashSet::new()));
-    // Poisoned lock: stay silent rather than spam.
-    let Ok(mut guard) = set.lock() else {
-        return false;
-    };
-    if guard.len() > CI_DEDUP_CAP {
-        guard.clear();
-    }
-    guard.insert(format!("{repo}\u{1f}{branch}\u{1f}{head_sha}"))
-}
-
 /// Pure, blocking dashboard assembly: scans repos, reads git metadata and
 /// groups tabs. Never touches shared mutable state, so it can run inside
 /// `spawn_blocking` away from the daemon locks (H-026). Returns the projects
@@ -524,7 +475,7 @@ pub fn assemble_dashboard(
     // M68 T1/A1: worktrees are first-class workspaces (INV-13 capped).
     let repos = crate::catalogue::merge_worktrees(repos);
     let editor_spec = resolve_editor_spec(&config.editor.favorite);
-    let editor_wins = timed_list_editor_windows(
+    let editor_wins = crate::state_timing::timed_list_editor_windows(
         platform.windows.as_ref(),
         &repos_root,
         &config.editor.favorite,
@@ -578,35 +529,30 @@ pub fn assemble_dashboard(
                     AgentStatus::NeedsAttention | AgentStatus::Completed
                 )
             });
-            let git_meta = timed_git_repo_stats(&repo_path, &repo_name);
+            let git_meta = crate::state_timing::timed_git_repo_stats(&repo_path, &repo_name);
             let muted_until = muted_until_ms
                 .get(&repo_name)
                 .copied()
                 .filter(|&until| until > now_millis)
                 .unwrap_or(0);
-            // M75 T3 (`docs/milestones/M75.md`): a CI failure on the
-            // checked-out branch raises one repository-level notification,
-            // deduplicated per (repo, branch, head) for exactly-once effects
-            // (INV-14) and silenced while the repository is muted.
-            if let Some(ci) = &git_meta.branch_ci
-                && ci.state == "failure"
-                && muted_until == 0
-                && ci_failure_dedup_first(&repo_name, &ci.branch, &ci.head_sha)
-            {
-                platform
-                    .notifier
-                    .notify(&braid_platform::NotificationPayload {
-                        repo_name: repo_name.clone(),
-                        browser: "github".into(),
-                        window_id: 0,
-                        tab_id: 0,
-                        url: ci
-                            .failing_checks
-                            .first()
-                            .map_or_else(String::new, |check| check.url.clone()),
-                        kind: braid_platform::AlertKind::CiFailed,
-                        raw_title: format!("CI failed on {}", ci.branch),
-                    });
+            // M75 T3 + M76 T3: the forge-event seam raises the CI-failure
+            // and PR-event notifications, deduplicated per event id (INV-14)
+            // and silenced while the repository is muted.
+            if let Some(ci) = &git_meta.branch_ci {
+                crate::repo_alerts::notify_ci_failure(
+                    platform.notifier.as_ref(),
+                    &repo_name,
+                    ci,
+                    muted_until,
+                );
+            }
+            if !git_meta.pr_events.is_empty() {
+                crate::repo_alerts::notify_pr_events(
+                    platform.notifier.as_ref(),
+                    &repo_name,
+                    &git_meta.pr_events,
+                    muted_until,
+                );
             }
             // M68 A1: the worktree → parent relation (grouping data).
             let relation = braid_git::worktrees::classify_worktree(&repo_path);
@@ -630,6 +576,7 @@ pub fn assemble_dashboard(
                 worktree_of: relation.as_ref().map(|p| p.repo_path.display().to_string()),
                 worktree_branch: relation.map(|p| p.branch),
                 branch_ci: git_meta.branch_ci,
+                pull_request: git_meta.pull_request,
             })
         })
         .collect();
