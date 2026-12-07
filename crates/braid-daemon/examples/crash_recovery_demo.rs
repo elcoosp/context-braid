@@ -99,6 +99,8 @@ fn main() -> anyhow::Result<()> {
         now_ms: now,
         config_path: None,
         secrets_to_scrub: Vec::new(),
+        drop_config_path: None,
+        secret_store: None,
     };
     let check = doctor_check(&context);
     println!(
