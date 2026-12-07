@@ -441,6 +441,7 @@ mod tests {
             muted_until_ms: 0,
             worktree_of: None,
             worktree_branch: None,
+            branch_ci: None,
         }
     }
 
