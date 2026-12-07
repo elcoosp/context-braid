@@ -6,8 +6,9 @@ use crate::notify::{AlertKind, NotificationPayload};
 use crate::occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
 use crate::permissions::{PermissionKind, PermissionState};
 use crate::traits::{
-    AppInstallationProbe, AxProbe, Clock, FsEvent, FsWatcher, Notifier, PermissionProbe,
-    PlatformHandles, ProcessSample, ProcessTable, SoundPlayer, WatcherHandle, WindowSystem,
+    AppInstallationProbe, AxProbe, Clock, EditorWindowDetails, FsEvent, FsWatcher, Notifier,
+    PermissionProbe, PlatformHandles, ProcessSample, ProcessTable, SoundPlayer, WatcherHandle,
+    WindowSystem,
 };
 use crate::window_discovery::CgWindow;
 use anyhow::Result;
@@ -85,7 +86,7 @@ pub use crate::fake_activator::FakeAppActivator;
 pub struct FakeWindowSystem {
     stack: Mutex<Vec<ScreenWindowRect>>,
     frontmost: Mutex<(String, String)>,
-    editor_windows: Mutex<Vec<PathBuf>>,
+    editor_windows: Mutex<Vec<EditorWindowDetails>>,
     all_windows: Mutex<Vec<CgWindow>>,
 }
 
@@ -112,10 +113,25 @@ impl FakeWindowSystem {
         }
     }
 
-    /// Replaces the scripted editor-open repository list.
+    /// Replaces the scripted editor-open repository list (titles empty —
+    /// the M58 T3 heuristics honestly stay idle without one).
     pub fn set_editor_windows(&self, paths: Vec<PathBuf>) {
+        self.set_editor_window_details(
+            paths
+                .into_iter()
+                .map(|repo_path| EditorWindowDetails {
+                    repo_path,
+                    title: String::new(),
+                })
+                .collect(),
+        );
+    }
+
+    /// Replaces the scripted editor windows with titles (M58 T3: the
+    /// Accessibility-title fallback signal source).
+    pub fn set_editor_window_details(&self, details: Vec<EditorWindowDetails>) {
         if let Ok(mut guard) = self.editor_windows.lock() {
-            *guard = paths;
+            *guard = details;
         }
     }
 }
@@ -151,7 +167,18 @@ impl WindowSystem for FakeWindowSystem {
         }
     }
 
-    fn list_editor_windows(&self, _repos_root: &Path, _favorite: &str) -> Vec<PathBuf> {
+    fn list_editor_windows(&self, repos_root: &Path, favorite: &str) -> Vec<PathBuf> {
+        self.editor_window_details(repos_root, favorite)
+            .into_iter()
+            .map(|details| details.repo_path)
+            .collect()
+    }
+
+    fn editor_window_details(
+        &self,
+        _repos_root: &Path,
+        _favorite: &str,
+    ) -> Vec<EditorWindowDetails> {
         match self.editor_windows.lock() {
             Ok(guard) => guard.clone(),
             Err(_) => Vec::new(),
