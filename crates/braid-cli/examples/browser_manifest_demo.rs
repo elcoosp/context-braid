@@ -80,6 +80,8 @@ fn main() -> anyhow::Result<()> {
         now_ms: 0,
         config_path: None,
         secrets_to_scrub: Vec::new(),
+        drop_config_path: None,
+        secret_store: None,
     };
     let results = run_doctor(&context, &DoctorOptions::default())?;
     let Some(check) = results.iter().find(|r| r.id == "host.manifests") else {
