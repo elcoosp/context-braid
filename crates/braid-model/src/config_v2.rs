@@ -64,12 +64,16 @@ impl Default for ReposV2 {
 pub struct EditorsV2 {
     #[serde(default = "crate::config::default_favorite_editor")]
     pub favorite: String,
+    /// User-defined editors (M59 T3): direct argv templates, no shell.
+    #[serde(default)]
+    pub custom: Vec<crate::config::CustomEditor>,
 }
 
 impl Default for EditorsV2 {
     fn default() -> Self {
         Self {
             favorite: crate::config::default_favorite_editor(),
+            custom: Vec::new(),
         }
     }
 }
