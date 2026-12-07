@@ -32,6 +32,7 @@ async fn test_anti_glitch_and_focused_suppression() {
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     };
     process_sync_tabs(
         &mut st,
