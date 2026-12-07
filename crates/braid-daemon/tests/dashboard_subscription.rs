@@ -118,6 +118,7 @@ fn tab(browser: &str, window: i64, tab_id: i64, title: &str) -> TabContextPayloa
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
@@ -400,6 +401,7 @@ async fn typical_delta_stays_under_two_kilobytes() -> anyhow::Result<()> {
         worktree_branch: None,
         branch_ci: None,
         pull_request: None,
+        receipts_stale: false,
     };
     let old = vec![project.clone()];
     let mut changed = project.clone();
@@ -466,6 +468,7 @@ fn diff_dashboards_emits_only_real_changes() {
         worktree_branch: None,
         branch_ci: None,
         pull_request: None,
+        receipts_stale: false,
     };
     let mut beta = base.clone();
     beta.repo_name = "beta".into();
