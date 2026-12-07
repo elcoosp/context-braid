@@ -6,6 +6,7 @@ license.workspace = true
 
 [dependencies]
 braid-model = { path = "../braid-model" }
+braid-proto = { path = "../braid-proto" }
 anyhow.workspace = true
 
 serde_json.workspace = true
