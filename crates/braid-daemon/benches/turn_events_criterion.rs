@@ -34,6 +34,7 @@ fn payload(status: AgentStatus, at_ms: u64) -> TabContextPayload {
         updated_at_ms: at_ms,
         adapter_health: None,
         task: None,
+        tty: None,
     }
 }
 
