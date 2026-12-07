@@ -62,6 +62,7 @@ fn m37_t1_blind_health_round_trips_snake_case() -> Result<(), serde_json::Error>
         updated_at_ms: 1_760_000_000_000,
         task: None,
         tty: None,
+        branch: None,
         adapter_health: Some(AdapterHealth {
             state: AdapterHealthState::Blind,
             adapter_id: "zai".into(),
