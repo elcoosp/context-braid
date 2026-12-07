@@ -14,6 +14,7 @@ pub mod config_v2;
 pub mod datafile;
 pub mod discovery;
 pub mod domain;
+pub mod match_signals;
 pub mod matching;
 pub mod status_machine;
 pub mod task_machine;
