@@ -124,6 +124,7 @@ fn dashboard_inputs(
         history: std::collections::HashMap::new(),
         editor_favorite: String::new(),
         muted_until_ms: std::collections::HashMap::new(),
+        receipts_last_visit: std::collections::HashMap::new(),
         now_millis: 0,
         platform: FakePlatform::new().handles(),
         discovery: Arc::new(braid_daemon::catalogue::discover_pairs),
@@ -148,6 +149,7 @@ fn tab(browser: &str, id: i64, url: &str, title: &str, status: AgentStatus) -> T
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
