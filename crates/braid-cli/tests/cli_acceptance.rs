@@ -124,6 +124,7 @@ fn one_tab(url_hint: &str) -> TabContextPayload {
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
