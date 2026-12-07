@@ -82,6 +82,26 @@ pub struct EditorEntry {
     pub raycast_icon: &'static str,
     /// The single fallback entry for unknown favorites.
     pub is_default: bool,
+    /// M63 open-project discovery recipe; `None` for the VS Code
+    /// family (the M62 `storage.json` seam).
+    pub project_discovery: Option<ProjectDiscoveryEntry>,
+}
+
+/// The M63 open-project discovery recipe (`registry/editors.yaml`
+/// `projectDiscovery`), consumed by `project_files.rs`.
+pub struct ProjectDiscoveryEntry {
+    /// `jetbrains-xml`, `sublime-session` or `project-markers`.
+    pub kind: &'static str,
+    /// Vendor directories under `~/Library/Application Support`
+    /// (macOS layout) and `~/.config` (XDG layout).
+    pub roots: &'static [&'static str],
+    /// Product-directory prefixes (`IntelliJIdea2024.2` starts with
+    /// `IntelliJIdea`); `jetbrains-xml` only.
+    pub products: &'static [&'static str],
+    /// Repo-local markers: a leading `*.` marks a suffix glob
+    /// (`*.xcodeproj`), anything else a literal directory name
+    /// (`.nova`); `project-markers` only.
+    pub markers: &'static [&'static str],
 }
 
 /// One terminal identity (M35 T1; the M57/M64 seam).
@@ -633,6 +653,7 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &["cursor"],
         raycast_icon: "brand:cursor",
         is_default: false,
+        project_discovery: None,
     },
     EditorEntry {
         id: "vscode",
@@ -643,6 +664,7 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &["code"],
         raycast_icon: "brand:vscode",
         is_default: false,
+        project_discovery: None,
     },
     EditorEntry {
         id: "vscode-insiders",
@@ -653,6 +675,7 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &["code-insiders"],
         raycast_icon: "builtin:Code",
         is_default: false,
+        project_discovery: None,
     },
     EditorEntry {
         id: "vscodium",
@@ -663,6 +686,7 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &["codium"],
         raycast_icon: "builtin:Code",
         is_default: false,
+        project_discovery: None,
     },
     EditorEntry {
         id: "windsurf",
@@ -673,6 +697,7 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &["windsurf"],
         raycast_icon: "builtin:Code",
         is_default: false,
+        project_discovery: None,
     },
     EditorEntry {
         id: "sublime-text",
@@ -683,6 +708,12 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &["subl"],
         raycast_icon: "builtin:Code",
         is_default: false,
+        project_discovery: Some(ProjectDiscoveryEntry {
+            kind: "sublime-session",
+            roots: &["Sublime Text", "sublime-text"],
+            products: &[],
+            markers: &["*.sublime-project"],
+        }),
     },
     EditorEntry {
         id: "nova",
@@ -693,6 +724,12 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &[],
         raycast_icon: "builtin:Code",
         is_default: false,
+        project_discovery: Some(ProjectDiscoveryEntry {
+            kind: "project-markers",
+            roots: &[],
+            products: &[],
+            markers: &[".nova"],
+        }),
     },
     EditorEntry {
         id: "xcode",
@@ -703,6 +740,12 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &[],
         raycast_icon: "builtin:Code",
         is_default: false,
+        project_discovery: Some(ProjectDiscoveryEntry {
+            kind: "project-markers",
+            roots: &[],
+            products: &[],
+            markers: &["*.xcodeproj", "*.xcworkspace"],
+        }),
     },
     EditorEntry {
         id: "intellij-idea",
@@ -713,6 +756,12 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &[],
         raycast_icon: "builtin:Code",
         is_default: false,
+        project_discovery: Some(ProjectDiscoveryEntry {
+            kind: "jetbrains-xml",
+            roots: &["JetBrains"],
+            products: &["IntelliJIdea", "IdeaIC"],
+            markers: &[],
+        }),
     },
     EditorEntry {
         id: "pycharm",
@@ -723,6 +772,12 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &[],
         raycast_icon: "builtin:Code",
         is_default: false,
+        project_discovery: Some(ProjectDiscoveryEntry {
+            kind: "jetbrains-xml",
+            roots: &["JetBrains"],
+            products: &["PyCharm", "PyCharmCE"],
+            markers: &[],
+        }),
     },
     EditorEntry {
         id: "webstorm",
@@ -733,6 +788,28 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &[],
         raycast_icon: "builtin:Code",
         is_default: false,
+        project_discovery: Some(ProjectDiscoveryEntry {
+            kind: "jetbrains-xml",
+            roots: &["JetBrains"],
+            products: &["WebStorm"],
+            markers: &[],
+        }),
+    },
+    EditorEntry {
+        id: "android-studio",
+        display_name: "Android Studio",
+        aliases: &["android-studio", "androidstudio"],
+        bundle_id: Some("com.google.android.studio"),
+        cli_app: Some("Android Studio"),
+        cli_names: &[],
+        raycast_icon: "builtin:Code",
+        is_default: false,
+        project_discovery: Some(ProjectDiscoveryEntry {
+            kind: "jetbrains-xml",
+            roots: &["Google"],
+            products: &["AndroidStudio"],
+            markers: &[],
+        }),
     },
     EditorEntry {
         id: "neovim",
@@ -743,6 +820,7 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &["nvim"],
         raycast_icon: "brand:neovim",
         is_default: false,
+        project_discovery: None,
     },
     EditorEntry {
         id: "helix",
@@ -753,6 +831,7 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &["hx"],
         raycast_icon: "builtin:Code",
         is_default: false,
+        project_discovery: None,
     },
     EditorEntry {
         id: "emacs",
@@ -763,6 +842,7 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &["emacsclient", "emacs"],
         raycast_icon: "builtin:Code",
         is_default: false,
+        project_discovery: None,
     },
     EditorEntry {
         id: "zed",
@@ -773,6 +853,7 @@ pub const EDITORS: &[EditorEntry] = &[
         cli_names: &["zed"],
         raycast_icon: "brand:zed",
         is_default: true,
+        project_discovery: None,
     },
 ];
 
