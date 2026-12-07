@@ -26,9 +26,13 @@ pub use discovery::{DiscoveredRepo, DiscoveryReport, RepoRoot, discover, repo_pa
 pub use engine::{
     DirtyBreakdown, GitEngine, InProgressOp, RepoGitState, compute_git_state, repo_fingerprint,
 };
-pub use forge::{ForgeError, ForgeRepoRef, parse_remote, remote_to_github_url};
+pub use forge::{
+    ForgeError, ForgePrActions, ForgePullRequest, ForgeRepoRef, PrEvent, PrEventKind, PrMergeState,
+    PrReviewDecision, PrState, parse_remote, pr_events, remote_to_github_url,
+};
 pub use forge_worker::{
-    MergedPrReceipt, cached_branch_ci, cached_pr_receipts, trigger_async_pr_fetch,
+    MergedPrReceipt, PrCache, cached_branch_ci, cached_branch_pr, cached_branch_pr_events,
+    cached_pr_receipts, pr_event_payloads, pr_payload, trigger_async_pr_fetch,
 };
 pub use status::{GitRepoMeta, git_repo_stats};
 pub use vault::{CredentialSource, ForgeVault, ResolvedCredential, StoredGithubToken, VaultError};
