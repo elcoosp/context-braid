@@ -34,6 +34,7 @@ fn synthetic_dashboard() -> DashboardPayload {
                     adapter_health: None,
                     task: None,
                     tty: None,
+                    branch: None,
                 })
                 .collect();
             braid_model::domain::ProjectWorkspace {
@@ -57,6 +58,7 @@ fn synthetic_dashboard() -> DashboardPayload {
                 worktree_branch: None,
                 branch_ci: None,
                 pull_request: None,
+                receipts_stale: false,
             }
         })
         .collect();
