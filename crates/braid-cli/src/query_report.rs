@@ -23,6 +23,10 @@ pub struct AgentReport<'a> {
     pub progress: Option<&'a str>,
     pub label: Option<&'a str>,
     pub url: Option<&'a str>,
+    /// M58 T2: the workspace branch the companion publishes.
+    pub branch: Option<&'a str>,
+    /// M58 T2: the editor window focus state.
+    pub focused: Option<bool>,
 }
 
 /// Parses the `done/total` progress flag (`docs/asp.md` §3); counts are
@@ -75,6 +79,8 @@ pub fn agent_report(socket: &Path, report: AgentReport<'_>) -> Result<(), CliErr
             title: report.title.map(str::to_string),
             progress,
             url: report.url.map(str::to_string),
+            branch: report.branch.map(str::to_string),
+            focused: report.focused,
         };
         let mut client = DaemonClient::connect(socket)?;
         let result: AspReportResult = client.request("asp.report", &params)?;
