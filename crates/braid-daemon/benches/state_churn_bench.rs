@@ -33,6 +33,7 @@ fn churn_tab(cycle: u64) -> TabContextPayload {
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
