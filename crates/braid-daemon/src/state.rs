@@ -459,6 +459,13 @@ fn group_tabs_by_repo(
     let mut grouped: HashMap<String, Vec<TabContextPayload>> = HashMap::new();
     let mut learned: Vec<(String, i64, i64, String)> = Vec::new();
     for tab in tabs {
+        // M68 T2 (`docs/milestones/M68.md`): the path/branch signals bind
+        // the tab to the right worktree before the name scorer runs.
+        if let Some(repo) = braid_model::matching::match_tab_by_path(tab, repos) {
+            learned.push((tab.browser.clone(), tab.window_id, tab.tab_id, repo.clone()));
+            grouped.entry(repo).or_default().push(tab.clone());
+            continue;
+        }
         if let Some(repo) = match_tab_to_repo(tab, repos, history) {
             learned.push((tab.browser.clone(), tab.window_id, tab.tab_id, repo.clone()));
             grouped.entry(repo).or_default().push(tab.clone());
@@ -494,6 +501,8 @@ pub fn assemble_dashboard(
     } = inputs;
 
     let repos = (discovery)(&roots, &pinned)?;
+    // M68 T1/A1: worktrees are first-class workspaces (INV-13 capped).
+    let repos = crate::catalogue::merge_worktrees(repos);
     let editor_spec = resolve_editor_spec(&config.editor.favorite);
     let editor_wins = timed_list_editor_windows(
         platform.windows.as_ref(),
@@ -555,6 +564,8 @@ pub fn assemble_dashboard(
                 .copied()
                 .filter(|&until| until > now_millis)
                 .unwrap_or(0);
+            // M68 A1: the worktree → parent relation (grouping data).
+            let relation = braid_git::worktrees::classify_worktree(&repo_path);
             Some(ProjectWorkspace {
                 repo_name,
                 repo_path: repo_path.to_string_lossy().into_owned(),
@@ -572,6 +583,8 @@ pub fn assemble_dashboard(
                 tabs,
                 has_alert: has_alert && muted_until == 0,
                 muted_until_ms: muted_until,
+                worktree_of: relation.as_ref().map(|p| p.repo_path.display().to_string()),
+                worktree_branch: relation.map(|p| p.branch),
             })
         })
         .collect();
