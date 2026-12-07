@@ -117,6 +117,7 @@ fn tab(browser: &str, window: i64, tab_id: i64, title: &str) -> TabContextPayloa
         updated_at_ms: 1,
         adapter_health: None,
         task: None,
+        tty: None,
     }
 }
 
