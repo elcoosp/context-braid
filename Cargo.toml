@@ -56,6 +56,11 @@ proptest = "1.12"
 bstr = { version = "1.14", default-features = false, features = ["std"] }
 # M27 (docs/milestones/M27.md): timing benches for the hot paths (T1).
 criterion = { version = "0.8", default-features = false, features = ["cargo_bench_support"] }
+# M73 (docs/milestones/M73.md): the async forge abstraction replaces the `gh`
+# subprocess with a native reqwest (rustls) client — no native-tls, no
+# process spawning for forge data (A1).
+async-trait = "0.1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
