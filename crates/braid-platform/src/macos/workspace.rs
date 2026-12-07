@@ -103,14 +103,14 @@ pub fn open_in_terminal(repo_path: &str) {
     super::spawn_and_reap(cmd);
 }
 
-/// Activates the browser application by its well-known bundle id.
+/// Activates the browser application by its registry bundle id (M46 T3,
+/// `docs/milestones/M46.md`): the hard-coded four-arm match is gone — every
+/// registry entry with a bundle id (Arc, Vivaldi, Opera, the Chrome/Brave/
+/// Edge channels, ...) is a first-class activation target; identities
+/// without a verified bundle id are a no-op exactly like unknown ids.
 pub fn activate_browser_app(browser: &str) {
-    let bundle = match browser {
-        "brave" => "com.brave.Browser",
-        "chrome" => "com.google.Chrome",
-        "edge" => "com.microsoft.edgemac",
-        "firefox" => "org.mozilla.firefox",
-        _ => return,
+    let Some(bundle) = crate::platform_registry::browser_bundle_id(browser) else {
+        return;
     };
     super::appkit::activate_bundle_id(bundle);
 }
