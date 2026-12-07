@@ -90,6 +90,11 @@ harness = false
 name = "agents_bench"
 harness = false
 
+# M64: the terminal-editor detection hot path (INV-16).
+[[bench]]
+name = "terminal_editors_bench"
+harness = false
+
 [[bench]]
 name = "asp_criterion"
 harness = false
