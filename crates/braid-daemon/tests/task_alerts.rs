@@ -35,6 +35,7 @@ fn tab(at_ms: u64, task: Option<TaskHints>) -> TabContextPayload {
         adapter_health: None,
         task,
         tty: None,
+        branch: None,
     }
 }
 
