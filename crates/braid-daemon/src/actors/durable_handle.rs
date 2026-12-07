@@ -9,10 +9,18 @@ use anyhow::Result;
 
 impl RegistryHandle {
     /// M13 T1: evicts one closed tab's session, payload and binding.
-    pub async fn tab_closed(&self, browser: String, window_id: i64, tab_id: i64) {
+    /// `profile_id` scopes the eviction to the owning profile (M46 T1).
+    pub async fn tab_closed(
+        &self,
+        browser: String,
+        profile_id: String,
+        window_id: i64,
+        tab_id: i64,
+    ) {
         let _ = self
             .call(|reply| RegistryMsg::TabClosed {
                 browser,
+                profile_id,
                 window_id,
                 tab_id,
                 reply,
@@ -21,10 +29,15 @@ impl RegistryHandle {
     }
 
     /// M13 A3: bumps the browser's session epoch after a browser restart so
-    /// reused tab ids cannot inherit stale bindings.
-    pub async fn browser_restarted(&self, browser: String) {
+    /// reused tab ids cannot inherit stale bindings. M46 T1: the epoch is
+    /// per `(browser, profile)`; sibling profiles restart independently.
+    pub async fn browser_restarted(&self, browser: String, profile_id: String) {
         let _ = self
-            .call(|reply| RegistryMsg::BrowserRestarted { browser, reply })
+            .call(|reply| RegistryMsg::BrowserRestarted {
+                browser,
+                profile_id,
+                reply,
+            })
             .await;
     }
 
