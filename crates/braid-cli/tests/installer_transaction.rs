@@ -14,116 +14,11 @@ use braid_cli::installer::registry::{
     remove_native_messaging_manifests,
 };
 use braid_platform::FakeAppInstallation;
-use std::collections::BTreeMap;
 use std::fs;
-use std::os::unix::fs::PermissionsExt;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
-/// The M20-era probe answer: every registry bundle id is installed, so the
-/// manifests cover the whole table exactly like the pre-M47 writer did.
-fn all_detected_probe() -> FakeAppInstallation {
-    let probe = FakeAppInstallation::default();
-    let ids: Vec<&str> = browser_registry()
-        .iter()
-        .flat_map(|target| target.bundle_ids.iter().copied())
-        .collect();
-    probe.set_installed(&ids);
-    probe
-}
-
-/// Creates an isolated fake `~/Library` layout plus a source "binary" whose
-/// bytes identify the version under test.
-struct Fixture {
-    _home_dir: tempfile::TempDir,
-    _exe_dir: tempfile::TempDir,
-    layout: InstallLayout,
-    exe: PathBuf,
-}
-
-const V1: &[u8] = b"contextbraid-fake-binary-v1\n";
-const V2: &[u8] = b"contextbraid-fake-binary-v2\n";
-
-fn fixture(tag: &str) -> anyhow::Result<Fixture> {
-    let home_dir = tempfile::Builder::new()
-        .prefix(&format!("braid-m20-home-{tag}-"))
-        .tempdir()?;
-    let exe_dir = tempfile::Builder::new()
-        .prefix(&format!("braid-m20-src-{tag}-"))
-        .tempdir()?;
-    let home = home_dir.path().to_path_buf();
-    // Mirror the macOS Library layout the milestone's A3 names; the layout
-    // is pure path algebra so the test is deterministic on any host.
-    let layout = InstallLayout::for_roots(
-        home.clone(),
-        home.join("Library/Application Support"),
-        home.join("Library/Caches"),
-        home.join("Library/Logs"),
-    );
-    let exe = exe_dir.path().join("braid");
-    fs::write(&exe, V1)?;
-    fs::set_permissions(&exe, fs::Permissions::from_mode(0o755))?;
-    Ok(Fixture {
-        _home_dir: home_dir,
-        _exe_dir: exe_dir,
-        layout,
-        exe,
-    })
-}
-
-fn app_exec(layout: &InstallLayout) -> PathBuf {
-    layout.app_bundle().join("Contents/MacOS/braid")
-}
-
-/// Asserts the stable paths hold a complete, executable installation.
-fn assert_working_installation(layout: &InstallLayout) -> anyhow::Result<()> {
-    let bin = layout.braid_bin();
-    let exec = app_exec(layout);
-    for path in [&bin, &exec] {
-        anyhow::ensure!(
-            path.exists(),
-            "stable install path missing: {}",
-            path.display()
-        );
-        let mode = fs::metadata(path)?.permissions().mode();
-        anyhow::ensure!(
-            mode & 0o111 != 0,
-            "{} is not executable (mode {mode:o})",
-            path.display()
-        );
-    }
-    let bundle = layout.app_bundle();
-    for required in ["Contents/Info.plist", "Contents/Resources/AppIcon.icns"] {
-        anyhow::ensure!(
-            bundle.join(required).exists(),
-            "bundle is missing {required} — installation would be broken"
-        );
-    }
-    Ok(())
-}
-
-/// Deterministic snapshot of every regular file under `root`, keyed by
-/// relative path. Idempotency compares two of these maps.
-fn snapshot(root: &Path) -> anyhow::Result<BTreeMap<String, Vec<u8>>> {
-    let mut map = BTreeMap::new();
-    let mut stack = vec![root.to_path_buf()];
-    while let Some(dir) = stack.pop() {
-        for entry in fs::read_dir(&dir)? {
-            let entry = entry?;
-            let path = entry.path();
-            if path.is_dir() {
-                stack.push(path);
-            } else if path.is_file() {
-                let rel = path
-                    .strip_prefix(root)
-                    .map_err(|e| anyhow::anyhow!("strip_prefix failed: {e}"))?
-                    .to_string_lossy()
-                    .to_string();
-                map.insert(rel, fs::read(&path)?);
-            }
-        }
-    }
-    Ok(map)
-}
+mod installer_support;
+use installer_support::*;
 
 /// M20 A1 — "Killing the installer at any step leaves a working previous
 /// installation (fault-injection test)."
