@@ -12,8 +12,8 @@
 mod generated;
 
 pub use generated::{
-    AiModeEntry, BROWSERS, BrowserEntry, EDITORS, EditorEntry, PLATFORMS, PlatformEntry, TERMINALS,
-    TerminalEntry,
+    AiModeEntry, BROWSERS, BrowserEntry, EDITORS, EditorEntry, PLATFORMS, PlatformEntry,
+    ProjectDiscoveryEntry, TERMINALS, TerminalEntry,
 };
 
 /// The platform whose host matches `host` (suffix semantics, H-044), or
@@ -54,6 +54,18 @@ pub fn default_editor() -> &'static EditorEntry {
         .iter()
         .find(|editor| editor.is_default)
         .unwrap_or(&EDITORS[0])
+}
+
+/// The M63 open-project discovery recipe for editor `id`, or `None` when the
+/// editor carries none (the VS Code family rides its M62 `storage.json`
+/// seam instead). Lookups compare the stable registry id — favorites resolve
+/// to their id through [`crate::editor::resolve_editor_spec`] first.
+#[must_use]
+pub fn editor_project_discovery(id: &str) -> Option<&'static ProjectDiscoveryEntry> {
+    EDITORS
+        .iter()
+        .find(|editor| editor.id == id)
+        .and_then(|editor| editor.project_discovery.as_ref())
 }
 
 /// The macOS bundle identifier registered for `browser`, or `None` when the
