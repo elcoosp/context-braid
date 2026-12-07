@@ -1,27 +1,151 @@
 schema: context-braid/platform-registry
 schemaVersion: 1
 
-# M35 T1: browser identities the product reports (extension
-# `detectBrowserName`, background `detectRuntimeBrowser`, Raycast
-# `browserBadge`). The detection heuristics stay in code; this file owns the
-# identity list, display names and icon keys.
+# M35 T1 + M46 T1/T3 (`docs/milestones/M46.md`): browser identities the
+# product reports and focuses. The detection heuristics stay in code; this
+# file owns the identity list, display names, icon keys, the macOS bundle
+# ids used by `activate_browser_app` (T3) and the user-agent hints the
+# extension's brand detector consults (T1).
+#
+# `uaToken` — case-sensitive substring of `navigator.userAgent` that
+# identifies the fork (checked after `navigator.userAgentData.brands`).
+# `uaBrands` — `navigator.userAgentData.brands` brand names (Chromium
+# family; Firefox forks have none and fall back to the build target).
+# Channel entries carry bundle ids only when their UA is indistinguishable
+# from the stable release. Bundle ids left unset are pending verification.
 
 browsers:
 
   - id: chrome
     displayName: Chrome
+    bundleId: com.google.Chrome
+    uaBrands:
+      - Google Chrome
     raycastIcon: brand:chrome
+
+  - id: chrome-beta
+    displayName: Chrome Beta
+    bundleId: com.google.Chrome.beta
+    raycastIcon: builtin:Globe
+
+  - id: chrome-dev
+    displayName: Chrome Dev
+    bundleId: com.google.Chrome.dev
+    raycastIcon: builtin:Globe
+
+  - id: chrome-canary
+    displayName: Chrome Canary
+    bundleId: com.google.Chrome.canary
+    raycastIcon: builtin:Globe
+
+  - id: chromium
+    displayName: Chromium
+    bundleId: org.chromium.Chromium
+    uaBrands:
+      - Chromium
+    raycastIcon: builtin:Globe
 
   - id: brave
     displayName: Brave
+    bundleId: com.brave.Browser
+    uaBrands:
+      - Brave
     raycastIcon: brand:brave
+
+  - id: brave-beta
+    displayName: Brave Beta
+    bundleId: com.brave.Browser.beta
+    raycastIcon: builtin:Globe
+
+  - id: brave-nightly
+    displayName: Brave Nightly
+    bundleId: com.brave.Browser.nightly
+    raycastIcon: builtin:Globe
 
   - id: edge
     displayName: Edge
+    bundleId: com.microsoft.edgemac
+    uaBrands:
+      - Microsoft Edge
+    uaToken: Edg/
     # No brand asset ships for Edge today; the Raycast badge keeps the
     # built-in globe (previous fallback behaviour).
     raycastIcon: builtin:Globe
 
+  - id: edge-beta
+    displayName: Edge Beta
+    bundleId: com.microsoft.edgemac.Beta
+    raycastIcon: builtin:Globe
+
+  - id: edge-dev
+    displayName: Edge Dev
+    bundleId: com.microsoft.edgemac.Dev
+    raycastIcon: builtin:Globe
+
+  - id: edge-canary
+    displayName: Edge Canary
+    bundleId: com.microsoft.edgemac.Canary
+    raycastIcon: builtin:Globe
+
+  - id: arc
+    displayName: Arc
+    bundleId: company.thebrowser.Browser
+    uaBrands:
+      - Arc
+    uaToken: Arc
+    raycastIcon: builtin:Globe
+
+  - id: vivaldi
+    displayName: Vivaldi
+    bundleId: com.vivaldi.Vivaldi
+    uaBrands:
+      - Vivaldi
+    uaToken: Vivaldi
+    raycastIcon: builtin:Globe
+
+  - id: opera
+    displayName: Opera
+    bundleId: com.operasoftware.Opera
+    uaBrands:
+      - Opera
+    uaToken: OPR/
+    raycastIcon: builtin:Globe
+
   - id: firefox
     displayName: Firefox
+    bundleId: org.mozilla.firefox
     raycastIcon: brand:firefox
+
+  # Firefox ESR ships the same app bundle as the release channel on macOS.
+  - id: firefox-esr
+    displayName: Firefox ESR
+    bundleId: org.mozilla.firefox
+    raycastIcon: brand:firefox
+
+  - id: firefox-developer
+    displayName: Firefox Developer Edition
+    bundleId: org.mozilla.firefoxdeveloperedition
+    raycastIcon: builtin:Globe
+
+  - id: firefox-nightly
+    displayName: Firefox Nightly
+    bundleId: org.mozilla.nightly
+    raycastIcon: builtin:Globe
+
+  - id: zen
+    displayName: Zen
+    # Bundle id pending verification; the identity labels today and the
+    # activation target lands with the registry entry once confirmed.
+    raycastIcon: builtin:Globe
+
+  - id: librewolf
+    displayName: LibreWolf
+    bundleId: io.gitlab.librewolf-community
+    uaToken: LibreWolf
+    raycastIcon: builtin:Globe
+
+  - id: waterfox
+    displayName: Waterfox
+    bundleId: net.waterfox.current
+    uaToken: Waterfox
+    raycastIcon: builtin:Globe
