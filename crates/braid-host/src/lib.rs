@@ -24,6 +24,9 @@ use std::time::Duration;
 
 /// H-007: a native-messaging inbound frame larger than 8 MiB is refused.
 pub const MAX_INBOUND_FRAME_BYTES: usize = 8 * 1024 * 1024;
+/// M46 T1: how often the push thread wakes to notice a profile
+/// re-declaration from the observed extension traffic.
+const PUSH_REDECLARE_TICK: Duration = Duration::from_millis(200);
 /// H-007: the browser never accepts outbound frames larger than 1 MiB.
 pub const MAX_OUTBOUND_FRAME_BYTES: usize = 1024 * 1024;
 
@@ -84,6 +87,19 @@ pub fn write_frame<W: Write>(w: &mut W, json: &str) -> Result<()> {
     Ok(())
 }
 
+/// Writes one re-declaration line on the push socket (M46 T1); the daemon
+/// moves the routing filter without dropping the connection. `false` keeps
+/// the loop running (best-effort write to a dying peer).
+fn redeclare_identity(push_socket: &mut impl std::io::Write, browser: &str, profile: &str) -> bool {
+    let subscribe = stamp_subscribe_identity(
+        r#"{"type":"subscribe_host","browser":"placeholder"}"#,
+        browser,
+        profile,
+    )
+    .unwrap_or_default();
+    writeln!(push_socket, "{subscribe}").is_ok() && push_socket.flush().is_ok()
+}
+
 /// H-011: whether a browser-sent payload may be forwarded to the daemon, and
 /// with which declared identity. The allow-list keeps `open_editor`-style
 /// commands from reaching the daemon through the browser channel, and
@@ -101,13 +117,16 @@ pub fn forward_allowed(payload: &str) -> bool {
 
 /// H-011: rewrites the declared browser identity on a `subscribe_host`
 /// payload, so the daemon routes pushed commands to the right extension.
+/// M46 T2: the payload also carries the profile declared via
+/// `--browser-profile=` (defaulting to the shared legacy profile).
 #[must_use]
-pub fn stamp_subscribe_identity(payload: &str, browser: &str) -> Option<String> {
+pub fn stamp_subscribe_identity(payload: &str, browser: &str, profile: &str) -> Option<String> {
     let mut value = serde_json::from_str::<serde_json::Value>(payload).ok()?;
     if value.get("type").and_then(|t| t.as_str()) != Some("subscribe_host") {
         return None;
     }
     value["browser"] = serde_json::Value::String(browser.to_string());
+    value["profile_id"] = serde_json::Value::String(profile.to_string());
     serde_json::to_string(&value).ok()
 }
 
@@ -119,6 +138,33 @@ pub fn identity_from_args(args: &[String]) -> String {
         .find_map(|a| a.strip_prefix("--browser="))
         .filter(|b| !b.trim().is_empty())
         .map_or_else(|| "chromium".into(), |b| b.trim().to_lowercase())
+}
+
+/// M46 T1: the browser profile declared on argv (`--browser-profile=<id>`),
+/// authoritatively wired by the native-messaging manifest per browser
+/// variant; defaults to the shared legacy profile.
+#[must_use]
+pub fn profile_from_args(args: &[String]) -> String {
+    args.iter()
+        .find_map(|a| a.strip_prefix("--browser-profile="))
+        .filter(|p| !p.trim().is_empty())
+        .map_or_else(
+            || braid_proto::DEFAULT_PROFILE_ID.to_string(),
+            |p| p.trim().to_string(),
+        )
+}
+
+/// M46 T1: the browser profile a forwarded payload declares (extension
+/// storage, T1). The shim observes these so its push subscription tracks
+/// the profile the extension actually serves, without any host restart.
+#[must_use]
+pub fn declared_profile(payload: &str) -> Option<String> {
+    let value = serde_json::from_str::<serde_json::Value>(payload).ok()?;
+    value
+        .get("profile_id")
+        .and_then(|p| p.as_str())
+        .filter(|p| !p.trim().is_empty())
+        .map(str::to_string)
 }
 
 /// H-011: the refusal frame the host composes when a payload is not on the
@@ -187,41 +233,70 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
     let cfg = BraidConfig::load_or_default()?;
     let sock_path = cfg.daemon.socket_path.clone();
     let browser = identity_from_args(args);
+    let profile = profile_from_args(args);
     let stdout_lock = Arc::new(Mutex::new(io::stdout()));
 
     // Dedicated push subscription stream for instant (< 1ms) focus_tab
-    // commands — with the real browser identity (H-011), so the daemon can
-    // route commands to this extension only (H-019 daemon side).
+    // commands — with the real browser identity (H-011) and profile (M46
+    // T2), so the daemon can route commands to this extension's profile
+    // only (H-019 + M46 A1 daemon side).
     let push_sock_path = sock_path.clone();
     let push_stdout = Arc::clone(&stdout_lock);
     let push_browser = browser.clone();
+    let push_profile = Arc::new(Mutex::new(profile.clone()));
+    let observed_profile = Arc::clone(&push_profile);
     thread::spawn(move || {
         loop {
             if let Ok(mut sub) = connect_with_retry(&push_sock_path) {
+                let current = push_profile.lock().map_or_else(
+                    // The mutex is only poisoned by a panicked process.
+                    |_| braid_proto::DEFAULT_PROFILE_ID.to_string(),
+                    |guard| guard.clone(),
+                );
                 let subscribe = stamp_subscribe_identity(
                     r#"{"type":"subscribe_host","browser":"placeholder"}"#,
                     &push_browser,
+                    &current,
                 )
                 .unwrap_or_default();
                 let _ = writeln!(sub, "{subscribe}"); // String writes are infallible (std::fmt::Write on String).
                 let _ = sub.flush(); // best-effort write to a dying peer.
+                let _ = sub.set_read_timeout(Some(PUSH_REDECLARE_TICK));
                 let mut reader = BufReader::new(sub);
                 let mut line = String::new();
-                while let Ok(n) = reader.read_line(&mut line) {
-                    if n == 0 {
-                        break;
-                    }
-                    let trimmed = line.trim();
-                    if !trimmed.is_empty()
-                        && let Ok(mut out) = push_stdout.lock()
-                    {
-                        // H-007: frames over the browser ceiling are dropped, not
-                        // written into the native-messaging pipe.
-                        if write_frame(&mut *out, trimmed).is_err() {
-                            break;
+                loop {
+                    match reader.read_line(&mut line) {
+                        Ok(0) => break,
+                        Ok(_) => {
+                            let trimmed = line.trim();
+                            if !trimmed.is_empty()
+                                && let Ok(mut out) = push_stdout.lock()
+                            {
+                                // H-007: frames over the browser ceiling are dropped, not
+                                // written into the native-messaging pipe.
+                                if write_frame(&mut *out, trimmed).is_err() {
+                                    break;
+                                }
+                            }
+                            line.clear();
+                        }
+                        // Read tick: re-declare when the extension declared a
+                        // different profile than the one subscribed.
+                        Err(_) => {
+                            let Ok(guard) = push_profile.lock() else {
+                                continue;
+                            };
+                            if *guard != current
+                                && redeclare_identity(
+                                    reader.get_mut(),
+                                    &push_browser,
+                                    &guard.clone(),
+                                )
+                            {
+                                break;
+                            }
                         }
                     }
-                    line.clear();
                 }
             }
             thread::sleep(Duration::from_millis(200));
@@ -246,6 +321,13 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
         // failure instead of a fabricated ack.
         let idempotent = serde_json::from_str::<serde_json::Value>(&trimmed)
             .is_ok_and(|v| v.get("type").and_then(|t| t.as_str()) == Some("sync_tabs"));
+        // M46 T1: observe the extension-declared profile so the push
+        // subscription tracks the profile the extension actually serves.
+        if let Some(observed) = declared_profile(&trimmed)
+            && let Ok(mut guard) = observed_profile.lock()
+        {
+            *guard = observed;
+        }
         let mut resp = request_reply(&mut sock, &trimmed);
         let mut attempt = 0u32;
         while resp.is_none() {
@@ -350,6 +432,7 @@ mod tests {
         let stamped = stamp_subscribe_identity(
             r#"{"type":"subscribe_host","browser":"placeholder"}"#,
             "brave",
+            "work",
         );
         assert!(
             stamped
@@ -357,7 +440,16 @@ mod tests {
                 .is_some_and(|s| s.contains(r#""browser":"brave""#)),
             "subscribe stamped with the real identity"
         );
-        assert!(stamp_subscribe_identity(r#"{"type":"sync_tabs"}"#, "brave").is_none());
+        assert!(
+            stamped
+                .as_deref()
+                .is_some_and(|s| s.contains(r#""profile_id":"work""#)),
+            "M46 T2: subscribe stamped with the declared profile"
+        );
+        assert!(
+            stamp_subscribe_identity(r#"{"type":"sync_tabs"}"#, "brave", "work").is_none(),
+            "only subscribe_host payloads are restamped"
+        );
     }
 
     /// H-011: `--browser=<id>` declares the identity; legacy launches default
@@ -369,5 +461,43 @@ mod tests {
         assert_eq!(identity_from_args(&[]), "chromium");
         let blank = vec!["braid".to_string(), "--browser=".to_string()];
         assert_eq!(identity_from_args(&blank), "chromium");
+    }
+
+    /// M46 T1: `--browser-profile=<id>` declares the profile; the default is
+    /// the shared legacy profile.
+    #[test]
+    fn profile_resolution() {
+        let args = vec![
+            "braid".to_string(),
+            "--browser=arc".to_string(),
+            "--browser-profile=Work".to_string(),
+        ];
+        assert_eq!(profile_from_args(&args), "Work", "profiles are verbatim");
+        assert_eq!(profile_from_args(&[]), braid_proto::DEFAULT_PROFILE_ID);
+        let blank = vec!["braid".to_string(), "--browser-profile=".to_string()];
+        assert_eq!(profile_from_args(&blank), braid_proto::DEFAULT_PROFILE_ID);
+    }
+
+    /// M46 T1: forwarded traffic declares its profile; the shim observes it
+    /// so the push subscription tracks the extension's actual profile.
+    #[test]
+    fn forwarded_profiles_are_observed() {
+        assert_eq!(
+            declared_profile(
+                r#"{"type":"sync_tabs","browser":"arc","profile_id":"work","tabs":[]}"#
+            ),
+            Some("work".to_string())
+        );
+        assert_eq!(
+            declared_profile(r#"{"type":"sync_tabs","browser":"brave","tabs":[]}"#),
+            None,
+            "pre-M46 payloads declare nothing"
+        );
+        assert_eq!(declared_profile("not json"), None);
+        assert_eq!(
+            declared_profile(r#"{"type":"sync_tabs","profile_id":"  ","tabs":[]}"#),
+            None,
+            "blank profiles are ignored"
+        );
     }
 }
