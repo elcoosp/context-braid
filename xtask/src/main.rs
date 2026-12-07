@@ -34,10 +34,10 @@ use braid_proto::v2::{
     AspProgress, AspReportParams, AspReportResult, AspState, ClientRole, ConfigGetResult,
     ConfigSetParams, ConfigSetResult, DashboardPatch, DashboardPatchOp, DashboardPayload,
     DashboardSubscribeParams, DashboardSubscribeResult, DashboardUnsubscribeParams,
-    DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand, MetricSample, MetricsGetResult,
-    ProtocolError, RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams,
-    SessionCapabilities, SessionOpenParams, SessionPingResult, TabFocusEvent, TabFocusParams,
-    TabSyncParams, TabSyncResult,
+    DashboardUpdatedEvent, EditorCatalogEntry, Envelope, EnvelopeKind, FocusCommand, MetricSample,
+    MetricsGetResult, ProtocolError, RepoMuteParams, RepoMuteResult, RepoOpenParams,
+    RepoSetRootParams, SessionCapabilities, SessionOpenParams, SessionPingResult, TabFocusEvent,
+    TabFocusParams, TabSyncParams, TabSyncResult,
 };
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
