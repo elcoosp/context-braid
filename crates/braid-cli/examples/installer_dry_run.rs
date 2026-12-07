@@ -11,6 +11,7 @@
 //! Run with `cargo run -p braid-cli --example installer_dry_run`.
 
 use braid_cli::installer::{InstallLayout, InstallOptions, run_install};
+use braid_platform::FakeAppInstallation;
 use std::fs;
 
 fn main() -> anyhow::Result<()> {
@@ -27,15 +28,25 @@ fn main() -> anyhow::Result<()> {
     let exe = dir.path().join("braid");
     fs::write(&exe, b"contextbraid-dry-run-binary\n")?;
 
+    // M47 T1: the dry run scripts the installation probe — Arc and Vivaldi
+    // are "present", so the manifests register for them (plus Zen, whose
+    // bundle id is unverified and cannot be detected).
+    let apps = FakeAppInstallation::default();
+    apps.set_installed(&["company.thebrowser.Browser", "com.vivaldi.Vivaldi"]);
+
     println!(
         "installing into a synthetic layout rooted at {}",
         home.display()
     );
-    let report = run_install(&layout, &exe, &InstallOptions::default())?;
+    let report = run_install(&layout, &exe, &InstallOptions::default(), &apps)?;
     println!("bin swapped: {}", report.bin_swapped);
     println!("bundle swapped: {}", report.bundle_swapped);
     println!("rollback copy at {}", layout.previous_bundle().display());
     println!("manifests written: {}", report.manifests.len());
+    println!(
+        "registered browsers: {}",
+        report.registered_browsers.join(", ")
+    );
 
     println!("\ninstallation tree:");
     let mut stack = vec![layout.base()];
