@@ -497,6 +497,7 @@ async fn route_method(
                 favorite_editor: view.favorite_editor,
                 notify_when_focused: view.notify_when_focused,
                 min_working_ms: view.min_working_ms,
+                editors: view.editors,
             };
             result_envelope(v, id, &result)
         }
