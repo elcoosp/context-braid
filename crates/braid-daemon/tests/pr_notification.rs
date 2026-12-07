@@ -136,6 +136,7 @@ fn tab_for(repo_name: &str) -> braid_model::TabContextPayload {
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
@@ -160,6 +161,7 @@ fn inputs(
         history: std::collections::HashMap::new(),
         editor_favorite: "cursor".to_string(),
         muted_until_ms,
+        receipts_last_visit: std::collections::HashMap::new(),
         now_millis: 1_700_000_000_000,
         platform: platform.handles(),
         roots,
