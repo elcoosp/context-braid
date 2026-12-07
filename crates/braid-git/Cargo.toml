@@ -19,6 +19,10 @@ num-traits.workspace = true
 async-trait.workspace = true
 reqwest.workspace = true
 tokio.workspace = true
+# M74 (docs/milestones/M74.md): the vault's typed token handles zeroize on
+# drop, and the vault rides the platform secret-store seam.
+braid-platform = { path = "../braid-platform" }
+zeroize.workspace = true
 
 [lints]
 workspace = true
@@ -46,4 +50,10 @@ harness = false
 
 [[bench]]
 name = "forge_criterion"
+harness = false
+
+# M74: the credential chain, the vault round-trip and the redaction scan
+# (INV-16).
+[[bench]]
+name = "vault_bench"
 harness = false
