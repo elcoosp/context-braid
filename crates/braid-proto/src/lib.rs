@@ -21,9 +21,26 @@ use braid_model::domain::{ProjectWorkspace, TabContextPayload};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
+/// M46 T1 (`docs/milestones/M46.md`): the profile placeholder used by every
+/// peer that predates per-profile awareness — the daemon keys sessions per
+/// `(browser, profile_id)` and the default profile keeps the legacy
+/// single-profile behaviour byte-compatible on the wire.
+pub const DEFAULT_PROFILE_ID: &str = "default";
+
+/// Serde default producer for the M46 `profile_id` fields (old payloads
+/// deserialize as [`DEFAULT_PROFILE_ID`]).
+#[must_use]
+pub fn default_profile_id() -> String {
+    DEFAULT_PROFILE_ID.to_string()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct BrowserCommand {
     pub action: String,
+    /// M46 T2: the pushed command names the profile it targets so hosts
+    /// serving several profiles can drop foreign commands client-side too.
+    #[serde(default = "default_profile_id")]
+    pub profile_id: String,
     pub window_id: i64,
     pub tab_id: i64,
 }
@@ -33,14 +50,23 @@ pub struct BrowserCommand {
 pub enum IpcMessage {
     SyncTabs {
         browser: String,
+        /// M46 T1: the browser profile the tabs belong to (session keys, A3).
+        #[serde(default = "default_profile_id")]
+        profile_id: String,
         tabs: Vec<TabContextPayload>,
     },
     GetDashboard,
     SubscribeHost {
         browser: String,
+        /// M46 T1: the per-profile identity of the subscribing host.
+        #[serde(default = "default_profile_id")]
+        profile_id: String,
     },
     NotifyTabFocused {
         browser: String,
+        /// M46 T1: the profile that observed the focus.
+        #[serde(default = "default_profile_id")]
+        profile_id: String,
         window_id: i64,
         tab_id: i64,
     },
@@ -49,6 +75,9 @@ pub enum IpcMessage {
     },
     FocusTarget {
         browser: String,
+        /// M46 T1: the profile the focus command targets.
+        #[serde(default = "default_profile_id")]
+        profile_id: String,
         window_id: i64,
         tab_id: i64,
     },
@@ -82,6 +111,9 @@ pub enum IpcMessage {
     /// immediately instead of waiting for the TTL.
     TabClosed {
         browser: String,
+        /// M46 T1: the profile that owns the closed tab.
+        #[serde(default = "default_profile_id")]
+        profile_id: String,
         window_id: i64,
         tab_id: i64,
     },
@@ -90,6 +122,9 @@ pub enum IpcMessage {
     /// bindings.
     BrowserRestarted {
         browser: String,
+        /// M46 T1: only this profile's session epoch is bumped.
+        #[serde(default = "default_profile_id")]
+        profile_id: String,
     },
     BrowserCommand {
         commands: Vec<BrowserCommand>,
