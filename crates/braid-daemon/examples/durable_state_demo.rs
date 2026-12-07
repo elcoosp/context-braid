@@ -64,11 +64,17 @@ async fn main() -> anyhow::Result<()> {
     println!("daemon1: mute on other-repo armed until {muted}");
     daemon1
         .registry
-        .sync_tabs(vec![tab(AgentStatus::Idle, "v1")])
+        .sync_tabs(
+            vec![tab(AgentStatus::Idle, "v1")],
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
         .await?;
     daemon1
         .registry
-        .sync_tabs(vec![tab(AgentStatus::NeedsAttention, "v1")])
+        .sync_tabs(
+            vec![tab(AgentStatus::NeedsAttention, "v1")],
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
         .await?;
     daemon1.registry.flush_store().await?;
     println!(
@@ -98,7 +104,10 @@ async fn main() -> anyhow::Result<()> {
     );
     daemon2
         .registry
-        .sync_tabs(vec![tab(AgentStatus::NeedsAttention, "v1")])
+        .sync_tabs(
+            vec![tab(AgentStatus::NeedsAttention, "v1")],
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
         .await?;
     daemon2.registry.flush_store().await?;
     println!(
@@ -107,14 +116,20 @@ async fn main() -> anyhow::Result<()> {
     );
 
     // --- A3: browser restart detaches reused tab ids ---------------------
-    daemon2.registry.browser_restarted("brave".into()).await;
+    daemon2
+        .registry
+        .browser_restarted(
+            "brave".into(),
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
+        .await;
     daemon2.registry.flush_store().await?;
     daemon2
         .registry
-        .sync_tabs(vec![tab(
-            AgentStatus::Idle,
-            "fresh conversation, same tab id",
-        )])
+        .sync_tabs(
+            vec![tab(AgentStatus::Idle, "fresh conversation, same tab id")],
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
         .await?;
     let projects = dashboard_offlock(&daemon2.registry).await?;
     let stale = projects
