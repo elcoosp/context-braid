@@ -128,6 +128,8 @@ fn project(name: &str) -> ProjectWorkspace {
         tabs: vec![tab_payload("t", 1)],
         has_alert: false,
         muted_until_ms: 0,
+        worktree_of: None,
+        worktree_branch: None,
     }
 }
 
