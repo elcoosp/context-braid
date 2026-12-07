@@ -195,7 +195,10 @@ mod tests {
         let choice =
             resolve_editor_choice("MyCode", std::slice::from_ref(&ok)).expect("valid custom");
         assert_eq!(choice, EditorChoice::Custom(ok.clone()));
-        assert!(is_known_editor_with_custom("mycode", &[ok.clone()]));
+        assert!(is_known_editor_with_custom(
+            "mycode",
+            std::slice::from_ref(&ok)
+        ));
         assert_eq!(
             ok.launch_argv(std::path::Path::new("/repos/demo")),
             vec!["/opt/bin/mycode".to_string(), "/repos/demo".to_string()]
@@ -254,7 +257,7 @@ mod tests {
                 "exactly one {path}",
             ),
         ] {
-            let reason = resolve_editor_choice(&bad.id, &[bad.clone()])
+            let reason = resolve_editor_choice(&bad.id, std::slice::from_ref(&bad))
                 .expect_err("sandbox violation must fail");
             assert!(
                 reason.contains(fragment),
@@ -328,9 +331,9 @@ mod m59_tests {
     /// with a coded error; the UI lists only installed editors." The
     /// validation is registry-driven — every alias in `registry/editors.yaml`
     /// is known, everything else is rejected by `update_config` (E3003).
-    /// M59 T4 expands the catalogue: Zed, Cursor, VS Code (+Insiders),
-    /// Windsurf, VSCodium, Sublime Text, Nova, Xcode, the JetBrains family
-    /// and Neovim/Helix/Emacs via terminal.
+    /// M59 T4 expands the catalogue: `Zed`, `Cursor`, `VS Code` (+Insiders),
+    /// Windsurf, `VSCodium`, Sublime Text, Nova, `Xcode`, the `JetBrains` family
+    /// and `Neovim`/`Helix`/`Emacs` via terminal.
     #[test]
     fn m59_registry_covers_the_milestone_catalogue() {
         for id in [
