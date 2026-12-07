@@ -18,3 +18,7 @@ packages/extension/.output/
 # Playwright failure reports are local artifacts, never committed
 test-results/
 playwright-report/
+
+# ship ceremony artifacts (generated per delivery, not committed)
+ship.toml
+.github/pr-body.md
