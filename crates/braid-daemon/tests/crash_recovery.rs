@@ -252,6 +252,8 @@ async fn crash_loop_enters_safe_mode_and_surfaces_everywhere() -> anyhow::Result
         now_ms: now,
         config_path: None,
         secrets_to_scrub: Vec::new(),
+        drop_config_path: None,
+        secret_store: None,
     };
     let check = braid_daemon::crash::doctor_check(&context);
     assert_eq!(check.id, "crash.loop");
