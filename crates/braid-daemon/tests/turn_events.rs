@@ -48,7 +48,11 @@ impl Harness {
             adapter_health: None,
             task: None,
         };
-        process_sync_tabs(&mut self.st, vec![payload]);
+        process_sync_tabs(
+            &mut self.st,
+            vec![payload],
+            braid_daemon::session::DEFAULT_PROFILE,
+        );
     }
 }
 
