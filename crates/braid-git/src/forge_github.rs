@@ -76,6 +76,9 @@ pub struct GithubForge {
     http: Client,
     base: String,
     token: Option<String>,
+    /// Where the resolved credential came from (M74 T2 chain evidence for
+    /// `braid auth status` and the doctor).
+    credential_source: Option<crate::vault::CredentialSource>,
     etags: Mutex<HashMap<String, CacheEntry>>,
     budget_used: AtomicU32,
     budget_window: Mutex<Vec<Instant>>,
@@ -94,9 +97,37 @@ impl GithubForge {
         Self::with_config(base, &ForgeConfig::default())
     }
 
-    /// A provider with explicit knobs (tests, GHES deployments).
+    /// A provider with explicit knobs (tests, GHES deployments). The
+    /// credential comes from the M73 chain (env, then gh's hosts.yml).
     #[must_use]
     pub fn with_config(base: &str, config: &ForgeConfig) -> Self {
+        Self::with_credentials(
+            base,
+            config,
+            crate::forge::resolve_github_token().map(|token| crate::vault::ResolvedCredential {
+                token,
+                source: crate::vault::CredentialSource::GhHosts,
+            }),
+        )
+    }
+
+    /// M74 T2/T4 wire-up: a provider whose credential resolves through the
+    /// vault chain first (vault → env → gh hosts.yml) and falls back to the
+    /// bare M73 chain when no vault is supplied.
+    #[must_use]
+    pub fn with_vault(
+        base: &str,
+        config: &ForgeConfig,
+        vault: Option<&crate::vault::ForgeVault>,
+    ) -> Self {
+        Self::with_credentials(base, config, crate::vault::resolve_credential_chain(vault))
+    }
+
+    fn with_credentials(
+        base: &str,
+        config: &ForgeConfig,
+        token: Option<crate::vault::ResolvedCredential>,
+    ) -> Self {
         let http = Client::builder()
             .connect_timeout(config.connect_timeout)
             .timeout(config.request_timeout)
@@ -104,10 +135,14 @@ impl GithubForge {
             .build()
             .unwrap_or_default();
         let permits = Arc::new(Semaphore::new(config.max_concurrency));
+        let (token, credential_source) = token.map_or((None, None), |resolved| {
+            (Some(resolved.token.clone()), Some(resolved.source))
+        });
         Self {
             http,
             base: base.trim_end_matches('/').to_string(),
-            token: crate::forge::resolve_github_token(),
+            token,
+            credential_source,
             etags: Mutex::new(HashMap::new()),
             budget_used: AtomicU32::new(0),
             budget_window: Mutex::new(Vec::new()),
@@ -122,6 +157,20 @@ impl GithubForge {
     #[must_use]
     pub fn budget_used(&self) -> u32 {
         self.budget_used.load(Ordering::Relaxed)
+    }
+
+    /// The credential this provider resolves (M74 T4 `braid auth status`
+    /// evidence): token plus its chain source, or `None`.
+    #[must_use]
+    pub fn resolved_credential(&self) -> Option<crate::vault::ResolvedCredential> {
+        self.token
+            .as_ref()
+            .map(|token| crate::vault::ResolvedCredential {
+                token: token.clone(),
+                source: self
+                    .credential_source
+                    .unwrap_or(crate::vault::CredentialSource::GhHosts),
+            })
     }
 
     /// Pre-send gate (M73 A3): a full window refuses before another
