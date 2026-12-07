@@ -67,3 +67,8 @@ harness = false
 [[bench]]
 name = "pr_criterion"
 harness = false
+
+# M77: the receipts hot paths (last-good cache reads + T3 highlight).
+[[bench]]
+name = "receipts_criterion"
+harness = false
