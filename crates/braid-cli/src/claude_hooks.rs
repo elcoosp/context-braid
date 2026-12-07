@@ -81,6 +81,8 @@ impl HookReport {
             title: self.title.clone(),
             progress: self.progress.clone(),
             url: self.url.clone(),
+            branch: None,
+            focused: None,
         }
     }
 
