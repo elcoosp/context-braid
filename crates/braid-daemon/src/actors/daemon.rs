@@ -81,10 +81,17 @@ impl RegistryHandle {
     }
 
     /// Applies an IPC `notify_tab_focused` (pure registry mutation).
-    pub async fn notify_focused(&self, browser: String, window_id: i64, tab_id: i64) {
+    pub async fn notify_focused(
+        &self,
+        browser: String,
+        profile_id: String,
+        window_id: i64,
+        tab_id: i64,
+    ) {
         let _ = self
             .call(|reply| RegistryMsg::NotifyFocused {
                 browser,
+                profile_id,
                 window_id,
                 tab_id,
                 reply,
@@ -98,16 +105,28 @@ impl RegistryHandle {
     ///
     /// Returns an error when the registry actor is unavailable or the handler
     /// rejected the request.
-    pub async fn sync_tabs(&self, tabs: Vec<TabContextPayload>) -> Result<TabSyncOutcome> {
-        self.call(|reply| RegistryMsg::SyncTabs { tabs, reply })
-            .await?
-            .map_err(|err| anyhow::anyhow!(err))
+    pub async fn sync_tabs(
+        &self,
+        tabs: Vec<TabContextPayload>,
+        profile: String,
+    ) -> Result<TabSyncOutcome> {
+        self.call(|reply| RegistryMsg::SyncTabs {
+            tabs,
+            profile,
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
     }
 
     /// Focuses one tab (M0 `focus_tab` semantics, I/O via the executor).
-    pub async fn focus_tab(&self, tab: TabContextPayload) {
+    pub async fn focus_tab(&self, tab: TabContextPayload, profile: String) {
         let _ = self
-            .call(|reply| RegistryMsg::FocusTab { tab, reply })
+            .call(|reply| RegistryMsg::FocusTab {
+                tab,
+                profile,
+                reply,
+            })
             .await;
     }
 
@@ -121,6 +140,7 @@ impl RegistryHandle {
     pub async fn focus_target(
         &self,
         browser: String,
+        profile_id: String,
         window_id: i64,
         tab_id: i64,
         learned: Vec<RepoMatch>,
@@ -128,6 +148,7 @@ impl RegistryHandle {
     ) -> Result<()> {
         self.call(|reply| RegistryMsg::FocusTarget {
             browser,
+            profile_id,
             window_id,
             tab_id,
             learned,
