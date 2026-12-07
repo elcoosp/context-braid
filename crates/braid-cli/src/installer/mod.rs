@@ -29,8 +29,9 @@ pub use engine::{
 pub use layout::InstallLayout;
 pub use registry::{
     ApprovalLedger, BrowserFamily, BrowserTarget, FIREFOX_ADDON_ID, NM_HOST_NAME, NM_MANIFEST_FILE,
-    SHIPPED_EXTENSION_IDS, browser_registry, is_valid_extension_id,
-    remove_native_messaging_manifests, write_native_messaging_manifests,
+    SHIPPED_EXTENSION_IDS, browser_registry, detected_targets, installed_targets,
+    is_valid_extension_id, remove_native_messaging_manifests, write_native_messaging_manifests,
+    write_native_messaging_manifests_for,
 };
 
 use anyhow::Result;
@@ -38,7 +39,8 @@ use std::path::PathBuf;
 
 /// Installs the running binary into the app-support tree (M20 T1: staged,
 /// verified, atomic swap with rollback), registers the browser manifests
-/// from the registry + approval ledger (T2) and installs the launch agent.
+/// for the detected browsers from the registry + approval ledger (M47
+/// T1/T2) and installs the launch agent.
 ///
 /// # Errors
 ///
@@ -53,12 +55,14 @@ pub fn install_self(ext_ids: &[String]) -> Result<()> {
             ext_ids: ext_ids.to_vec(),
             fault_injection: FaultInjection::Disabled,
         },
+        &*braid_platform::default_app_probe(),
     )?;
     println!(
-        "installed {} ({} manifest{})",
+        "installed {} ({} manifest{} for {})",
         report.app_exec.display(),
         report.manifests.len(),
-        if report.manifests.len() == 1 { "" } else { "s" }
+        if report.manifests.len() == 1 { "" } else { "s" },
+        report.registered_browsers.join(", ")
     );
     println!(
         "binary {} , previous bundle kept at {} for rollback",
@@ -87,7 +91,7 @@ pub fn install_self(ext_ids: &[String]) -> Result<()> {
 pub fn uninstall_with_layout(layout: &InstallLayout, purge: bool) -> Result<Vec<PathBuf>> {
     let mut removed = Vec::new();
     remove_any(&mut removed, layout.launch_agent_plist())?;
-    for manifest in remove_native_messaging_manifests(layout)? {
+    for manifest in remove_native_messaging_manifests(&layout.app_support)? {
         removed.push(manifest);
     }
     remove_any(&mut removed, layout.app_bundle())?;
