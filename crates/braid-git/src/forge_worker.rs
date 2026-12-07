@@ -8,6 +8,12 @@
 //! owns a private single-thread runtime so the sync call sites in
 //! [`crate::status`] never block the daemon's Tokio runtime (INV-01).
 
+mod pr;
+
+pub use self::pr::{
+    PrCache, cached_branch_pr, cached_branch_pr_events, pr_event_payloads, pr_payload,
+};
+
 use crate::forge::{BranchCi, CiState, Forge, ForgeRepoRef, parse_remote};
 use crate::forge_github::GithubForge;
 use braid_model::{BranchCiPayload, MergedPr};
@@ -459,6 +465,11 @@ fn worker_loop(receiver: &Receiver<RefreshJob>) {
             // flips the status without any local change (A1).
             if refresher.refresh_branch_ci(&repo_path).await.is_err() {
                 // Same last-good contract for the branch-CI cache.
+            }
+            // M76 T3: the branch's PR rides the same cycle; the derived
+            // events surface through the dashboard's notification seam.
+            if refresher.refresh_pr(&repo_path).await.is_err() {
+                // Same last-good contract for the PR cache.
             }
         });
         if let Ok(mut set) = pr_inflight().lock() {
