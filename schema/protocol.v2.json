@@ -200,11 +200,47 @@
       "type": "string"
     },
     "ConfigGetResult": {
+      "$defs": {
+        "EditorCatalogEntry": {
+          "description": "One editor of the settings catalogue (M59 T2): a registry entry or a\nuser-defined `[editors.custom]` editor with the probe's installed flag.",
+          "properties": {
+            "custom": {
+              "description": "True for the user-defined editors.",
+              "type": "boolean"
+            },
+            "id": {
+              "description": "Stable id (registry id or custom slug).",
+              "type": "string"
+            },
+            "installed": {
+              "description": "True when the installation probe finds the editor on this machine.",
+              "type": "boolean"
+            },
+            "label": {
+              "description": "User-facing display name.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "installed",
+            "custom"
+          ],
+          "type": "object"
+        }
+      },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "description": "`config.get` result (M5 catalogue §5).",
+      "description": "`config.get` result (M5 catalogue §5). M59 T2 extends it with the\neditor catalogue (`docs/milestones/M59.md`: the settings UIs list the\nregistry editors plus the user-defined ones, each with the installed\nflag the installation probe answers).",
       "properties": {
         "auto_download_zip": {
           "type": "boolean"
+        },
+        "editors": {
+          "items": {
+            "$ref": "#/$defs/EditorCatalogEntry"
+          },
+          "type": "array"
         },
         "favorite_editor": {
           "type": "string"
@@ -222,7 +258,8 @@
         "auto_download_zip",
         "favorite_editor",
         "notify_when_focused",
-        "min_working_ms"
+        "min_working_ms",
+        "editors"
       ],
       "title": "ConfigGetResult",
       "type": "object"
