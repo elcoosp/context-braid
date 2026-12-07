@@ -286,7 +286,12 @@ async fn dispatch_config_msg(msg: IpcMessage, registry: &RegistryHandle) -> Resu
             notify_when_focused,
         } => {
             registry
-                .update_config(auto_download_zip, favorite_editor, notify_when_focused)
+                .update_config(
+                    auto_download_zip,
+                    favorite_editor,
+                    notify_when_focused,
+                    None,
+                )
                 .await?;
         }
         // H-054: the Raycast empty state can point the daemon at a new
