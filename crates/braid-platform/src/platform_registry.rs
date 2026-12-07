@@ -56,9 +56,66 @@ pub fn default_editor() -> &'static EditorEntry {
         .unwrap_or(&EDITORS[0])
 }
 
+/// The macOS bundle identifier registered for `browser`, or `None` when the
+/// entry carries no verified bundle id yet (M46 T3: `activate_browser_app`
+/// resolves through this lookup instead of a hard-coded match arm).
+#[must_use]
+pub fn browser_bundle_id(browser: &str) -> Option<&'static str> {
+    BROWSERS
+        .iter()
+        .find(|entry| entry.id.eq_ignore_ascii_case(browser))
+        .and_then(|entry| entry.bundle_id)
+}
+
+/// The registry browser matching the reported brand list (`navigator.
+/// userAgentData.brands`, M46 T1) or, as the fallback, the user-agent token.
+///
+/// Match order: a specific fork brand (`Microsoft Edge`, `Brave`, ...) wins
+/// over the generic `Chromium` platform brand every Chromium browser
+/// reports, then UA tokens decide (Edge is UA-identifiable through `Edg/`
+/// even when the brand list is unavailable). `false`-positive brand strings
+/// (`Not_A Brand` & friends) never match — the lookup compares against the
+/// registry's exact brand names. Returns `None` when no identity claims the
+/// evidence (the caller falls back to the build target, e.g. `firefox`).
+#[must_use]
+pub fn browser_for_ua(ua: &str, brands: &[&str]) -> Option<&'static BrowserEntry> {
+    let entry_for_brand = |brand: &str| {
+        BROWSERS
+            .iter()
+            .find(|entry| entry.ua_brands.contains(&brand))
+    };
+    // Pass 1: specific fork brands (the shared `Chromium` base brand only
+    // matches when nothing more specific claims the tab — pass 3).
+    if let Some(brand) = brands
+        .iter()
+        .filter(|brand| !brand.eq_ignore_ascii_case("Chromium"))
+        .find(|brand| entry_for_brand(brand).is_some())
+    {
+        return entry_for_brand(brand);
+    }
+    // Pass 2: UA tokens (forks whose brand list is unavailable).
+    if let Some(entry) = BROWSERS.iter().find(|entry| {
+        entry
+            .ua_token
+            .is_some_and(|token| !token.is_empty() && ua.contains(token))
+    }) {
+        return Some(entry);
+    }
+    // Pass 3: the generic Chromium base brand.
+    brands.iter().find_map(|brand| {
+        if brand.eq_ignore_ascii_case("Chromium") {
+            BROWSERS.iter().find(|entry| entry.id == "chromium")
+        } else {
+            None
+        }
+    })
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{default_editor, host_matches_domain, platform_for_host};
+    use super::{
+        browser_bundle_id, browser_for_ua, default_editor, host_matches_domain, platform_for_host,
+    };
 
     /// M35 A2: look-alike hosts never classify.
     #[test]
@@ -88,5 +145,66 @@ mod tests {
     #[test]
     fn default_editor_is_registry_driven() {
         assert_eq!(default_editor().id, "zed");
+    }
+
+    /// M46 T3/A2 (`docs/milestones/M46.md`): "Arc/Vivaldi/Opera tabs are
+    /// labelled and focused correctly" — activation bundle ids resolve
+    /// through the registry; channels are first-class focus targets.
+    #[test]
+    fn browser_bundle_ids_resolve_through_the_registry() {
+        assert_eq!(browser_bundle_id("arc"), Some("company.thebrowser.Browser"));
+        assert_eq!(browser_bundle_id("vivaldi"), Some("com.vivaldi.Vivaldi"));
+        assert_eq!(browser_bundle_id("opera"), Some("com.operasoftware.Opera"));
+        assert_eq!(browser_bundle_id("chrome"), Some("com.google.Chrome"));
+        assert_eq!(browser_bundle_id("brave"), Some("com.brave.Browser"));
+        assert_eq!(browser_bundle_id("edge"), Some("com.microsoft.edgemac"));
+        assert_eq!(browser_bundle_id("firefox"), Some("org.mozilla.firefox"));
+        assert_eq!(
+            browser_bundle_id("chrome-canary"),
+            Some("com.google.Chrome.canary")
+        );
+        assert_eq!(
+            browser_bundle_id("zen"),
+            None,
+            "labelling-only until verified"
+        );
+        assert_eq!(browser_bundle_id("not-a-browser"), None);
+    }
+
+    /// M46 T1: brand evidence wins over UA tokens; look-alike brand strings
+    /// never classify; a UA token identifies a fork exactly; no evidence at
+    /// all falls back to `None` (the caller uses the build target).
+    #[test]
+    fn browser_ua_detection_matches_brands_then_tokens() {
+        let chrome_brands = ["Not_A Brand", "Google Chrome", "Chromium"];
+        assert_eq!(
+            browser_for_ua("Mozilla/5.0 Chrome/120", &chrome_brands).map(|entry| entry.id),
+            Some("chrome")
+        );
+        let brave_brands = ["Not:A-Brand", "Brave", "Chromium"];
+        assert_eq!(
+            browser_for_ua("anything", &brave_brands).map(|entry| entry.id),
+            Some("brave")
+        );
+        assert_eq!(
+            browser_for_ua(
+                "Mozilla/5.0 (Macintosh) AppleWebKit/537.36 Chrome/120 Safari/537.36 Edg/120",
+                &["Not_A Brand", "Chromium"],
+            )
+            .map(|entry| entry.id),
+            Some("edge")
+        );
+        assert_eq!(
+            browser_for_ua("Mozilla/5.0 Vivaldi/6.0", &[]).map(|entry| entry.id),
+            Some("vivaldi")
+        );
+        assert_eq!(
+            browser_for_ua("Mozilla/5.0 OPR/60.0", &[]).map(|entry| entry.id),
+            Some("opera")
+        );
+        assert!(
+            browser_for_ua("Mozilla/5.0 Chrome/120", &[]).is_none(),
+            "no claimable evidence ⇒ the caller falls back to the build target"
+        );
     }
 }
