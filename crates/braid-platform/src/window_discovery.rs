@@ -19,6 +19,7 @@
 
 use crate::editor::resolve_editor_spec;
 use crate::permissions::{PermissionKind, PermissionState};
+use crate::project_files::ProjectFilesCache;
 use crate::traits::{AxProbe, PermissionProbe, PlatformHandles, ProcessTable, WindowSystem};
 use crate::workspace_parse::{RemoteWorkspace, WorkspaceFileCache};
 use std::collections::BTreeSet;
@@ -53,6 +54,10 @@ pub enum WindowSource {
     /// Editor workspace/storage files (VS Code family `storage.json`) — no
     /// TCC permission needed.
     WorkspaceFiles,
+    /// Editor project state beyond the VS Code family (M63): registry-
+    /// configured `recentProjects.xml` / Sublime session parses and
+    /// repo-local project markers — also no TCC permission needed.
+    ProjectFiles,
     /// Accessibility window titles of the editor's processes.
     Accessibility,
     /// CoreGraphics list restricted to on-screen windows.
@@ -159,6 +164,9 @@ pub struct WindowDiscovery {
     permissions: Arc<dyn PermissionProbe>,
     ax_timeout: Duration,
     workspace_cache: Mutex<WorkspaceFileCache>,
+    /// M63: the mtime-keyed parse cache for the registry-configured
+    /// `JetBrains`/Sublime state files.
+    project_cache: Mutex<ProjectFilesCache>,
 }
 
 impl WindowDiscovery {
@@ -181,6 +189,7 @@ impl WindowDiscovery {
             permissions: Arc::clone(&handles.permissions),
             ax_timeout,
             workspace_cache: Mutex::new(WorkspaceFileCache::new()),
+            project_cache: Mutex::new(ProjectFilesCache::new()),
         }
     }
 
@@ -198,10 +207,11 @@ impl WindowDiscovery {
         let mut report = DiscoveryReport::default();
         let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
 
-        // Strategy 1 — workspace/storage files (no TCC permission). The
-        // mtime cache (M62 A3) keeps an unchanged editor state at stat-only
-        // cost; local folders fill `windows`, remote authorities fill
-        // `report.remote` (M62 T1).
+        // Strategy 1 — editor state files (no TCC permission). The
+        // mtime caches (M62 A3, M63) keep an unchanged editor state at
+        // stat-only cost; the VS Code family fills `windows` (High) and
+        // `report.remote` (M62 T1) from `storage.json`, the M63 editors
+        // from their registry-configured project state.
         if let Some((paths, remote)) = self.storage_file_windows(repos_root, favorite) {
             for path in paths {
                 if seen.insert(path.clone()) {
@@ -216,6 +226,18 @@ impl WindowDiscovery {
             for session in remote {
                 if !report.remote.contains(&session) {
                     report.remote.push(session);
+                }
+            }
+        }
+        if let Some(matches) = self.project_state_windows(repos_root, favorite) {
+            for (path, confidence) in matches {
+                if seen.insert(path.clone()) {
+                    report.windows.push(DiscoveredWindow {
+                        repo_path: path,
+                        title: "editor project state".to_string(),
+                        source: WindowSource::ProjectFiles,
+                        confidence,
+                    });
                 }
             }
         }
@@ -358,6 +380,114 @@ impl WindowDiscovery {
         Some((Vec::new(), Vec::new()))
     }
 
+    /// Registry-configured project-state discovery for the editors beyond
+    /// the VS Code family (M63 T1, `docs/milestones/M63.md`): `JetBrains`
+    /// `recentProjects.xml` parses and Sublime session parses per vendor
+    /// root (both the macOS and XDG layouts), plus the repo-local
+    /// project-marker scan — every recipe comes from the editor's
+    /// `projectDiscovery` registry entry (A2: no editor-specific arms
+    /// here). Returns `None` when the favorite declares no plan (the VS
+    /// Code family rides [`Self::storage_file_windows`]); an empty list
+    /// means the plan ran and found nothing.
+    fn project_state_windows(
+        &self,
+        repos_root: &Path,
+        favorite: &str,
+    ) -> Option<Vec<(PathBuf, WindowConfidence)>> {
+        let spec = resolve_editor_spec(favorite);
+        let plan = crate::platform_registry::editor_project_discovery(spec.id)?;
+        let mut out: Vec<(PathBuf, WindowConfidence)> = Vec::new();
+        let bases = [
+            self.home.join("Library/Application Support"),
+            self.home.join(".config"),
+        ];
+        match plan.kind {
+            // JetBrains/Android Studio: `options/recentProjects.xml` under
+            // every product directory of the vendor roots. Only entries the
+            // IDE itself flags `opened="true"` become windows — the legacy
+            // recents list never masquerades as live state (INV-15).
+            "jetbrains-xml" => {
+                for base in &bases {
+                    for root in plan.roots {
+                        let vendor = base.join(root);
+                        let Ok(products) = std::fs::read_dir(&vendor) else {
+                            continue;
+                        };
+                        let mut dirs: Vec<PathBuf> = products
+                            .flatten()
+                            .map(|entry| entry.path())
+                            .filter(|path| path.is_dir())
+                            .filter(|path| {
+                                path.file_name().is_some_and(|name| {
+                                    let name = name.to_string_lossy();
+                                    plan.products.iter().any(|prefix| name.starts_with(prefix))
+                                })
+                            })
+                            .collect();
+                        dirs.sort();
+                        for dir in dirs {
+                            let file = dir.join("options").join("recentProjects.xml");
+                            let mut cache = self
+                                .project_cache
+                                .lock()
+                                .unwrap_or_else(std::sync::PoisonError::into_inner);
+                            for project in cache.recent_projects_for(&file, &self.home) {
+                                if project.opened && in_repos_root(&project.path, repos_root) {
+                                    out.push((project.path, WindowConfidence::High));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // Sublime Text: the session documents under `Local/` name the
+            // project files of the open windows. A `.sublime-workspace` /
+            // `.sublime-project` reference names a file *inside* the
+            // project directory, so the discovered repo is its parent.
+            "sublime-session" => {
+                for base in &bases {
+                    for root in plan.roots {
+                        let local = base.join(root).join("Local");
+                        for session in [
+                            "Session.sublime_session",
+                            "Auto Save Session.sublime_session",
+                        ] {
+                            let file = local.join(session);
+                            let mut cache = self
+                                .project_cache
+                                .lock()
+                                .unwrap_or_else(std::sync::PoisonError::into_inner);
+                            for path in cache.session_workspaces_for(&file, &self.home) {
+                                let dir = if path.extension().is_some_and(|ext| {
+                                    ext == "sublime-workspace" || ext == "sublime-project"
+                                }) {
+                                    path.parent().map(Path::to_path_buf)
+                                } else {
+                                    Some(path.clone())
+                                };
+                                if let Some(dir) = dir
+                                    && in_repos_root(&dir, repos_root)
+                                {
+                                    out.push((dir, WindowConfidence::High));
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // Xcode / Nova: the project files themselves mark recently used
+            // repos — presence, not liveness, so the honest confidence is
+            // Medium (INV-15).
+            "project-markers" => {
+                for path in crate::project_files::scan_project_markers(repos_root, plan.markers) {
+                    out.push((path, WindowConfidence::Medium));
+                }
+            }
+            _ => {}
+        }
+        Some(out)
+    }
+
     /// Runs the AX sweep for `pids` behind the engine bound (M60 A3): the
     /// probe thread's answer arrives over a channel that is polled with
     /// `recv_timeout`, so a wedged probe costs at most the bound. The thread
@@ -405,4 +535,11 @@ impl WindowDiscovery {
         }
         out
     }
+}
+
+/// Whether `path` is a declared project strictly inside `repos_root` (the
+/// M62 storage parser's containment rule — the repos root itself never
+/// counts).
+fn in_repos_root(path: &Path, repos_root: &Path) -> bool {
+    path.starts_with(repos_root) && path != repos_root
 }
