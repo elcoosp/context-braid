@@ -67,6 +67,7 @@ fn synthetic_projects(count: usize, drift: usize) -> Vec<ProjectWorkspace> {
             worktree_of: None,
             worktree_branch: None,
             branch_ci: None,
+            pull_request: None,
         })
         .collect()
 }
