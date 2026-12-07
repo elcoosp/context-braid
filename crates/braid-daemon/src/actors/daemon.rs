@@ -209,6 +209,19 @@ impl RegistryHandle {
         .map_err(|err| anyhow::anyhow!(err))
     }
 
+    /// M77 T3 (`docs/milestones/M77.md`): records the receipts visit for
+    /// one repository and reports the stamp the highlight marks from.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unavailable or the
+    /// handler rejected the request.
+    pub async fn receipts_seen(&self, repo: String) -> Result<braid_proto::v2::ReceiptsSeenResult> {
+        self.call(|reply| RegistryMsg::ReceiptsSeen { repo, reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
     /// Validates and applies `update_config`; persists through the executor
     /// and reports the changed keys.
     ///
