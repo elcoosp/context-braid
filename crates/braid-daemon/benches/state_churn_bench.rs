@@ -45,7 +45,11 @@ fn main() {
 
         // Warm-up churn so allocator pools settle.
         for cycle in 0..1_000u64 {
-            let _ = braid_daemon::process_sync_tabs(&mut st, vec![churn_tab(cycle)]);
+            let _ = braid_daemon::process_sync_tabs(
+                &mut st,
+                vec![churn_tab(cycle)],
+                braid_daemon::session::DEFAULT_PROFILE,
+            );
         }
         st.tabs.clear();
         st.sessions = braid_daemon::session::TabSessionCache::default();
@@ -58,7 +62,11 @@ fn main() {
         for cycle in 0..cycles {
             batch.push(churn_tab(cycle));
             if batch.len() == 10 {
-                let _ = braid_daemon::process_sync_tabs(&mut st, std::mem::take(&mut batch));
+                let _ = braid_daemon::process_sync_tabs(
+                    &mut st,
+                    std::mem::take(&mut batch),
+                    braid_daemon::session::DEFAULT_PROFILE,
+                );
             }
             // Fast-forward past the TTL every 500 cycles so eviction engages.
             if cycle.is_multiple_of(500) && cycle % 500 == 499 {
