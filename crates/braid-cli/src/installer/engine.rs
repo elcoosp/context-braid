@@ -32,6 +32,7 @@
 use crate::installer::layout::InstallLayout;
 use crate::installer::registry::{self, ApprovalLedger};
 use anyhow::{Context, Result};
+use braid_platform::AppInstallationProbe;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
@@ -85,8 +86,11 @@ pub struct InstallReport {
     pub bundle_swapped: bool,
     /// The previous bundle is kept at `ContextBraid.app.prev` for rollback.
     pub kept_previous: bool,
-    /// The native-messaging manifests written (one per registry target).
+    /// The native-messaging manifests written (one per registered target).
     pub manifests: Vec<std::path::PathBuf>,
+    /// The registry targets whose manifests were registered — the browsers
+    /// the installation probe detected plus the undetectable ones (M47 T1).
+    pub registered_browsers: Vec<String>,
     /// The bundle executable the launchd agent now runs.
     pub app_exec: std::path::PathBuf,
 }
@@ -101,6 +105,10 @@ fn codesign_identity() -> String {
 
 /// Runs the full install pipeline into `layout` from `current_exe`.
 ///
+/// `apps` is the installed-application probe (M47 T1): the manifests are
+/// registered for the browsers it detects plus the registry targets whose
+/// bundle id is not verified yet (undetectable ⇒ the manifest waits).
+///
 /// # Errors
 ///
 /// Returns an error when any step fails or fault injection fires; in both
@@ -109,6 +117,7 @@ pub fn run_install(
     layout: &InstallLayout,
     current_exe: &Path,
     options: &InstallOptions,
+    apps: &dyn AppInstallationProbe,
 ) -> Result<InstallReport> {
     recover_interrupted_install(layout)?;
     layout.ensure_dirs()?;
@@ -145,9 +154,10 @@ pub fn run_install(
     swap_bundles(&app_dir, &staged, &prev_dir)?;
     let app_exec = app_dir.join("Contents/MacOS/braid");
 
-    // 5. Manifests from registry + ledger (M20 T2).
+    // 5. Manifests from registry + ledger, scoped to the detected browsers
+    //    (M47 T1/T2).
     abort_if_fault(options, InstallStep::WriteManifests)?;
-    let manifests = write_manifests(layout, &options.ext_ids)?;
+    let (manifests, registered_browsers) = write_manifests(layout, &options.ext_ids, apps)?;
 
     // 6. Launch agent (idempotent bytes; launchctl degrades off-macOS).
     abort_if_fault(options, InstallStep::InstallAgent)?;
@@ -165,16 +175,22 @@ pub fn run_install(
         bundle_swapped: true,
         kept_previous: true,
         manifests,
+        registered_browsers,
         app_exec,
     })
 }
 
-/// Step 5 body: load the ledger, migrate valid pre-existing origins, approve
-/// the shipped store IDs plus the explicitly passed IDs and regenerate the
-/// native-messaging manifests from the registry (M20 T2).
-fn write_manifests(layout: &InstallLayout, ext_ids: &[String]) -> Result<Vec<std::path::PathBuf>> {
+/// Step 5 body: load the ledger, approve the shipped store IDs plus the
+/// explicitly passed IDs (M47 T2: explicit pairing only — the implicit
+/// merge of pre-existing manifest origins is gone) and regenerate the
+/// native-messaging manifests for the browsers `apps` detects (M47 T1),
+/// returning the written paths and the registered target names.
+fn write_manifests(
+    layout: &InstallLayout,
+    ext_ids: &[String],
+    apps: &dyn AppInstallationProbe,
+) -> Result<(Vec<std::path::PathBuf>, Vec<String>)> {
     let mut ledger = ApprovalLedger::load(&layout.ledger_path());
-    ledger.migrate_from_existing_manifests(&layout.app_support);
     let mut to_approve = registry::SHIPPED_EXTENSION_IDS
         .iter()
         .map(|id| (*id).to_string())
@@ -182,7 +198,18 @@ fn write_manifests(layout: &InstallLayout, ext_ids: &[String]) -> Result<Vec<std
     to_approve.extend(ext_ids.iter().cloned());
     ledger.approve(to_approve)?;
     ledger.save(&layout.ledger_path())?;
-    registry::write_native_messaging_manifests(&layout.app_support, &layout.host_link(), &ledger)
+    let targets = braid_platform::nm::installed_targets(apps);
+    let registered = targets
+        .iter()
+        .map(|target| target.name.to_string())
+        .collect();
+    let manifests = registry::write_native_messaging_manifests_for(
+        &layout.app_support,
+        &layout.host_link(),
+        &ledger,
+        &targets,
+    )?;
+    Ok((manifests, registered))
 }
 
 /// Detects an install killed inside the non-atomic fallback swap and
