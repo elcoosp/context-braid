@@ -234,17 +234,13 @@ fn launch_agent_and_manifests_distinguish_missing_platform_from_missing_install(
     let repos = scratch.root.join("repos");
 
     // No `~/Library` at all → Skipped (not a launchd installation).
-    let context = scratch.context(&config_with_socket(&socket, &repos));
+    let mut context = scratch.context(&config_with_socket(&socket, &repos));
     let results = run_doctor(&context, &DoctorOptions::default())?;
     assert_eq!(status_of(&results, "launch.agent"), CheckStatus::Skipped);
 
     // LaunchAgents exists but no plist → Warn with the install remedy.
     let launch_agents = scratch.root.join("home/Library/LaunchAgents");
     fs::create_dir_all(&launch_agents)?;
-    let manifests_dir = scratch
-        .root
-        .join("home/Library/Application Support/Google/Chrome/NativeMessagingHosts");
-    fs::create_dir_all(&manifests_dir)?;
     let results = run_doctor(&context, &DoctorOptions::default())?;
     assert_eq!(status_of(&results, "launch.agent"), CheckStatus::Warn);
     assert_eq!(
@@ -255,18 +251,44 @@ fn launch_agent_and_manifests_distinguish_missing_platform_from_missing_install(
         Some("remedy.launch.agent".to_string())
     );
 
-    // A plist with the expected label → Pass; a manifest json → Pass.
+    // A plist with the expected label → Pass; a manifest for a detected
+    // browser (M47 T1: the check is registry- and detection-scoped) that
+    // points at the current host link → Pass.
     fs::write(
         launch_agents.join("com.contextbraid.daemon.plist"),
         "<plist><dict><key>Label</key><string>com.contextbraid.daemon</string></dict></plist>",
     )?;
+    use braid_platform::FakeAppInstallation;
+    use braid_platform::nm;
+    let probe = Arc::new(FakeAppInstallation::default());
+    probe.set_installed(&["com.google.Chrome"]);
+    context.handles = PlatformHandles {
+        apps: probe,
+        ..braid_platform::FakePlatform::new().handles()
+    };
+    let app_support = nm::app_support_root(&context.home_dir);
+    let host = nm::host_link(&app_support);
+    fs::create_dir_all(&host)?;
+    let manifests_dir = app_support.join("Google/Chrome/NativeMessagingHosts");
+    fs::create_dir_all(&manifests_dir)?;
     fs::write(
         manifests_dir.join("com.contextbraid.host.json"),
-        "{\"name\":\"com.contextbraid.host\",\"path\":\"/usr/local/bin/braid\"}",
+        format!(
+            "{{\"name\":\"com.contextbraid.host\",\"path\":\"{}\"}}",
+            host.display()
+        ),
     )?;
     let results = run_doctor(&context, &DoctorOptions::default())?;
     assert_eq!(status_of(&results, "launch.agent"), CheckStatus::Pass);
-    assert_eq!(status_of(&results, "host.manifests"), CheckStatus::Pass);
+    assert_eq!(
+        status_of(&results, "host.manifests"),
+        CheckStatus::Pass,
+        "evidence: {:?}",
+        results
+            .iter()
+            .find(|r| r.id == "host.manifests")
+            .map(|r| r.evidence.clone())
+    );
     fs::remove_dir_all(&scratch.root)?;
     Ok(())
 }
@@ -441,10 +463,95 @@ fn bundle_contains_no_secrets_queries_prompts_or_home_paths() -> anyhow::Result<
 
 #[test]
 fn fixable_remedies_are_classified_exactly() {
-    // Only permission remedies are auto-fixable today (M16 T2: executable
-    // where safe); everything else links to a manual remedy.
+    // Permission remedies (M16 T2) and the manifest regeneration (M47
+    // T3/A2, byte-deterministic) are auto-fixable; everything else links
+    // to a manual remedy.
     assert!(remedy_is_fixable("remedy.perms.run_dir"));
     assert!(remedy_is_fixable("remedy.perms.logs"));
+    assert!(remedy_is_fixable("remedy.manifests.missing"));
     assert!(!remedy_is_fixable("remedy.daemon.not_running"));
     assert!(!remedy_is_fixable("remedy.tcc.accessibility"));
+}
+
+#[test]
+fn m47_stale_manifest_is_detected_and_repaired_by_fix() -> anyhow::Result<()> {
+    // M47 A2 (`docs/milestones/M47.md`): "A manifest pointing at a deleted
+    // binary is detected and repaired by `doctor --fix`." The manifest set
+    // is registry-driven and scoped to the browsers the installation probe
+    // detects (M47 T1/T3), and the repair regenerates the manifests from
+    // the approval ledger against the current host link.
+    use braid_platform::FakeAppInstallation;
+    use braid_platform::nm;
+
+    let scratch = Scratch::new("m47")?;
+    let home = scratch.root.join("home");
+    let app_support = home.join(".local/share");
+    let host = nm::host_link(&app_support);
+    fs::create_dir_all(&host)?;
+
+    let probe = Arc::new(FakeAppInstallation::default());
+    probe.set_installed(&["com.google.Chrome", "company.thebrowser.Browser"]);
+    let mut config = BraidConfig::default();
+    let mut context = scratch.context(&config);
+    context.handles = PlatformHandles {
+        apps: probe.clone(),
+        ..braid_platform::FakePlatform::new().handles()
+    };
+    context.home_dir = home.clone();
+
+    // Fresh manifests for the detected browsers → Pass.
+    let targets = nm::installed_targets(probe.as_ref());
+    let ledger = nm::ApprovalLedger::shipped_only();
+    nm::write_native_messaging_manifests_for(&app_support, &host, &ledger, &targets)?;
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&results, "host.manifests"), CheckStatus::Pass);
+
+    // Repoint Chrome's manifest at a deleted binary → Fail (stale).
+    let chrome_manifest = app_support
+        .join("Google/Chrome/NativeMessagingHosts")
+        .join(nm::NM_MANIFEST_FILE);
+    let mut value: serde_json::Value =
+        serde_json::from_str(&fs::read_to_string(&chrome_manifest)?)?;
+    value["path"] = serde_json::json!(scratch.root.join("deleted/bin/braid-host"));
+    fs::write(&chrome_manifest, serde_json::to_string_pretty(&value)?)?;
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&results, "host.manifests"), CheckStatus::Fail);
+
+    // `doctor --fix` repairs the stale manifest (A2) and re-checks green.
+    let results = run_doctor(
+        &context,
+        &DoctorOptions {
+            fix: true,
+            ..DoctorOptions::default()
+        },
+    )?;
+    assert_eq!(
+        status_of(&results, "host.manifests"),
+        CheckStatus::Pass,
+        "evidence: {:?}",
+        results
+            .iter()
+            .find(|r| r.id == "host.manifests")
+            .map(|r| r.evidence.clone())
+    );
+    let repaired: serde_json::Value = serde_json::from_str(&fs::read_to_string(&chrome_manifest)?)?;
+    assert_eq!(
+        repaired["path"].as_str(),
+        Some(host.to_string_lossy().as_ref()),
+        "the manifest points at the current host link again"
+    );
+
+    // A3: running --fix again is idempotent (still Pass, same bytes).
+    let before = fs::read_to_string(&chrome_manifest)?;
+    run_doctor(
+        &context,
+        &DoctorOptions {
+            fix: true,
+            ..DoctorOptions::default()
+        },
+    )?;
+    assert_eq!(before, fs::read_to_string(&chrome_manifest)?);
+
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
 }
