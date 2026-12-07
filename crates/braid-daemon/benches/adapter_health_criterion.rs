@@ -79,8 +79,16 @@ fn bench_health_aware_sync(c: &mut Criterion) {
                 |(mut state, tabs)| {
                     // Two consecutive bursts: the second one accumulates blind
                     // time per adapter (the streak code path).
-                    process_sync_tabs(black_box(&mut state), black_box(tabs.clone()));
-                    process_sync_tabs(black_box(&mut state), black_box(tabs));
+                    process_sync_tabs(
+                        black_box(&mut state),
+                        black_box(tabs.clone()),
+                        braid_daemon::session::DEFAULT_PROFILE,
+                    );
+                    process_sync_tabs(
+                        black_box(&mut state),
+                        black_box(tabs),
+                        braid_daemon::session::DEFAULT_PROFILE,
+                    );
                 },
                 criterion::BatchSize::SmallInput,
             );
