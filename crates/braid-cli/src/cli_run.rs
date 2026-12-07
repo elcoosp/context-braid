@@ -24,6 +24,8 @@ fn run_agent_command(command: &AgentCommand, socket: &std::path::Path) -> Result
             progress,
             label,
             url,
+            branch,
+            focused,
         } => query::agent_report(
             socket,
             query::AgentReport {
@@ -36,8 +38,41 @@ fn run_agent_command(command: &AgentCommand, socket: &std::path::Path) -> Result
                 progress: progress.as_deref(),
                 label: label.as_deref(),
                 url: url.as_deref(),
+                branch: branch.as_deref(),
+                focused: *focused,
             },
         ),
+        // M58 T1: the bridge drives one ACP turn; the agent id falls back
+        // to the documented default so the cockpit reads a stable identity.
+        AgentCommand::AcPBridge {
+            agent,
+            repo,
+            cwd,
+            command,
+        } => {
+            let turns = tokio::runtime::Builder::new_current_thread()
+                .enable_all()
+                .build()
+                .map_err(|err| CliError::Operation(anyhow::anyhow!(err)))?
+                .block_on(crate::acp_bridge::run_bridge(
+                    crate::acp_bridge::BridgeConfig {
+                        agent_id: agent.clone().unwrap_or_else(|| "acp-agent".to_string()),
+                        repo: repo.clone(),
+                        cwd: cwd.clone(),
+                        socket: socket.to_path_buf(),
+                        command: command.clone(),
+                    },
+                ))
+                .map_err(CliError::Operation)?;
+            match turns.session_id {
+                Some(session) => println!(
+                    "acp turn complete: session {session}, {} report(s) delivered",
+                    turns.reports
+                ),
+                None => println!("acp turn complete: the agent answered no session"),
+            }
+            Ok(())
+        }
         // M55 T4: the hook entry always exits 0 — every failure path is a
         // silent skip so the hook never blocks Claude Code.
         AgentCommand::Hook { agent, payload } => {
