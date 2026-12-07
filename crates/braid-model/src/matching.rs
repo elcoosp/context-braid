@@ -424,6 +424,7 @@ mod tests {
             updated_at_ms: 100,
             adapter_health: None,
             task: None,
+            tty: None,
         }
     }
 
