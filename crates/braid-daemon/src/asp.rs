@@ -446,6 +446,7 @@ impl AspRegistry {
             updated_at_ms: now_ms,
             adapter_health: None,
             task: None,
+            tty: None,
         };
         Ok(AspApplied {
             result: AspReportResult {
