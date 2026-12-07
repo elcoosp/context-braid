@@ -132,14 +132,18 @@ describe('M35 T3 — platformForUrl drives the Raycast-style detectors', () => {
 });
 
 describe('M35 T1 — browsers, editors and terminals are registry data', () => {
-  it('declares the four shipped browsers', () => {
-    expect(BROWSERS.map((browser) => browser.id)).toEqual(['chrome', 'brave', 'edge', 'firefox']);
-    expect(BROWSERS.map((browser) => browser.displayName)).toEqual([
-      'Chrome',
-      'Brave',
-      'Edge',
-      'Firefox',
-    ]);
+  it('declares the shipped browsers (M46: the identity list grew to the supported matrix)', () => {
+    const ids = BROWSERS.map((browser) => browser.id);
+    for (const legacy of ['chrome', 'brave', 'edge', 'firefox']) {
+      expect(ids, `${legacy} is still declared`).toContain(legacy);
+    }
+    // M46 T3: the forks and channels are first-class identities.
+    for (const added of ['arc', 'vivaldi', 'opera', 'chromium', 'firefox-developer', 'firefox-nightly', 'librewolf', 'waterfox', 'zen']) {
+      expect(ids, `${added} declared`).toContain(added);
+    }
+    expect(BROWSERS.find((browser) => browser.id === 'arc')?.displayName).toBe('Arc');
+    expect(BROWSERS.find((browser) => browser.id === 'vivaldi')?.displayName).toBe('Vivaldi');
+    expect(BROWSERS.find((browser) => browser.id === 'opera')?.displayName).toBe('Opera');
   });
 
   it('keeps the editor aliases and the Zed fallback', () => {
