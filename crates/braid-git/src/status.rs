@@ -4,9 +4,11 @@
 use crate::chart_png::render_velocity_chart_png;
 use crate::engine::repo_fingerprint;
 use crate::forge::remote_to_github_url;
-use crate::forge_worker::{cached_pr_receipts, trigger_async_pr_fetch};
+use crate::forge_worker::{
+    branch_ci_payload, cached_branch_ci, cached_pr_receipts, trigger_async_pr_fetch,
+};
 use crate::sparkline::compute_repo_sparkline;
-use braid_model::MergedPr;
+use braid_model::{BranchCiPayload, MergedPr};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
@@ -25,6 +27,9 @@ pub struct GitRepoMeta {
     pub repo_url: String,
     pub recent_prs: Vec<MergedPr>,
     pub main_ci_status: String,
+    /// M75 T3: the checked-out branch's structured CI (remote head), served
+    /// from the forge worker's M75 cache; `None` before the first fetch.
+    pub branch_ci: Option<BranchCiPayload>,
 }
 
 /// Cache entry: the fingerprint the meta was computed for (M67 T1)
@@ -71,6 +76,7 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
             repo_url: String::new(),
             recent_prs: Vec::new(),
             main_ci_status: String::new(),
+            branch_ci: None,
         };
     };
 
@@ -140,6 +146,9 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
     };
     let sparkline_png_path =
         render_velocity_chart_png(repo_path, repo_label, &sparkline, accent).unwrap_or_default();
+    // M75 T3: the checked-out branch's CI rides the same non-blocking cache
+    // read as the receipts (INV-01: the fetch happens on the forge worker).
+    let branch_ci = cached_branch_ci(&repo_path.to_string_lossy()).map(|ci| branch_ci_payload(&ci));
     GitRepoMeta {
         branch,
         dirty,
@@ -151,6 +160,7 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         repo_url,
         recent_prs,
         main_ci_status,
+        branch_ci,
     }
 }
 
