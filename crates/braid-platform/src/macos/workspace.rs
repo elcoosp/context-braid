@@ -103,6 +103,49 @@ pub fn open_in_terminal(repo_path: &str) {
     super::spawn_and_reap(cmd);
 }
 
+/// Captures the stdout of one terminal-tool query (M57 T1/T2,
+/// `docs/milestones/M57.md`: `kitty @ ls`, `wezterm cli list`, `tmux
+/// list-panes`). The argv is the plan builders' — spawned directly, never
+/// through a shell. The bounded spawn runs on the effects executor's
+/// schedule (INV-01: never on the actor loop).
+///
+/// # Errors
+///
+/// Returns an error when the program cannot be spawned or exits non-zero.
+pub fn capture_terminal_query(argv: &[String]) -> Result<String> {
+    let Some(program) = argv.first() else {
+        anyhow::bail!("terminal query argv is empty");
+    };
+    let output = std::process::Command::new(program)
+        .args(&argv[1..])
+        .stdin(std::process::Stdio::null())
+        .output()?;
+    if output.status.success() {
+        Ok(String::from_utf8_lossy(&output.stdout).into_owned())
+    } else {
+        anyhow::bail!("terminal query {:?} exited with {}", argv, output.status);
+    }
+}
+
+/// Spawns one terminal focus/open argv and waits for the tool to exit
+/// (M57 T1: the osascript / kitty / wezterm / tmux / zellij raises are
+/// fast CLI calls; direct spawn, never a shell).
+///
+/// # Errors
+///
+/// Returns an error when the program cannot be spawned or exits non-zero.
+pub fn focus_terminal_session(argv: &[String]) -> Result<()> {
+    let Some(program) = argv.first() else {
+        anyhow::bail!("terminal focus argv is empty");
+    };
+    let mut cmd = std::process::Command::new(program);
+    cmd.args(&argv[1..]);
+    if cmd.status().is_ok_and(|st| st.success()) {
+        return Ok(());
+    }
+    anyhow::bail!("terminal focus {:?} failed", argv);
+}
+
 /// Activates the browser application by its registry bundle id (M46 T3,
 /// `docs/milestones/M46.md`): the hard-coded four-arm match is gone — every
 /// registry entry with a bundle id (Arc, Vivaldi, Opera, the Chrome/Brave/
