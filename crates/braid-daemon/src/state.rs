@@ -15,7 +15,6 @@
 
 use anyhow::Result;
 use braid_git::discovery::{DiscoveredRepo, RepoRoot};
-use braid_git::git_repo_stats;
 use braid_model::{
     AgentStatus, BraidConfig, ProjectWorkspace, TabContextPayload, match_tab_to_repo,
 };
@@ -91,6 +90,9 @@ pub struct DaemonState {
     pub browser_epochs: HashMap<(String, String), u64>,
     /// Repo → mute window end (epoch-ms); persisted through the store (T2).
     pub muted_until_ms: HashMap<String, u64>,
+    /// Repo → last receipts visit (epoch-ms); persisted through the store
+    /// (M77 T3: the "since last visit" receipts highlight).
+    pub receipts_last_visit: HashMap<String, u64>,
     /// Optional durable store (M13 T2): production wires the SQLite store,
     /// tests run store-less or with the in-memory store.
     pub store: Option<Arc<dyn BraidStore>>,
@@ -149,6 +151,7 @@ impl DaemonState {
             bindings: BindingCache::new(),
             browser_epochs: HashMap::new(),
             muted_until_ms: HashMap::new(),
+            receipts_last_visit: HashMap::new(),
             store: None,
             active_repo: None,
             last_focused_tab: None,
@@ -275,6 +278,9 @@ impl DaemonState {
         for (repo, until_ms) in store.active_mutes(now)? {
             self.muted_until_ms.insert(repo, until_ms);
         }
+        if let Some(raw) = store.get_setting(crate::receipts::RECEIPTS_LAST_VISIT_KEY)? {
+            self.receipts_last_visit = crate::receipts::parse_visits(&raw);
+        }
         for binding in store.recent_bindings(crate::session::BINDINGS_CAP)? {
             self.bindings.learn(
                 TabKey {
@@ -310,34 +316,6 @@ impl DaemonState {
         store.prune_bindings(30 * 24 * 60 * 60 * 1000, now)?;
         Ok(())
     }
-
-    /// The epoch-map write op for the current epochs (persisted on bump).
-    #[must_use]
-    pub fn browser_epochs_op(&self) -> WriteOp {
-        let map: HashMap<String, u64> = self
-            .browser_epochs
-            .iter()
-            .map(|((browser, profile), epoch)| (format!("{browser}|{profile}"), *epoch))
-            .collect();
-        WriteOp::SetSetting {
-            key: BROWSER_EPOCHS_KEY.to_string(),
-            value: serde_json::to_string(&map).unwrap_or_else(|_| "{}".to_string()),
-        }
-    }
-
-    /// The durable mirror ops for a mute toggle (M13 T2).
-    #[must_use]
-    pub fn mute_ops(&self, repo: &str, now: u64) -> Vec<WriteOp> {
-        match self.muted_until_ms.get(repo) {
-            Some(&until) if until > now => vec![WriteOp::SetMute {
-                repo: repo.to_string(),
-                until_ms: until,
-            }],
-            _ => vec![WriteOp::ClearMute {
-                repo: repo.to_string(),
-            }],
-        }
-    }
 }
 
 impl DaemonState {
@@ -352,6 +330,7 @@ impl DaemonState {
             history: self.bindings.flat_map(),
             editor_favorite: self.config.editor.favorite.clone(),
             muted_until_ms: self.muted_until_ms.clone(),
+            receipts_last_visit: self.receipts_last_visit.clone(),
             now_millis: self.platform.clock.now_millis(),
             platform: self.platform.clone(),
             roots: crate::catalogue::config_roots(&self.config),
@@ -407,12 +386,12 @@ pub struct DashboardInputs {
     pub history: HashMap<(String, i64, i64), String>,
     pub editor_favorite: String,
     pub muted_until_ms: HashMap<String, u64>,
+    /// M77 T3: repo → last receipts visit (the since-last-visit marker).
+    pub receipts_last_visit: HashMap<String, u64>,
     pub now_millis: u64,
     pub platform: PlatformHandles,
     pub discovery: RepoDiscovery,
 }
-
-/// M17 T1: the AX-backed editor-window listing on the dashboard path, timed
 
 /// Grouped tabs plus the learned match triples (H-026 assembly output).
 pub type TabGroups = (
@@ -465,6 +444,7 @@ pub fn assemble_dashboard(
         tabs,
         history,
         muted_until_ms,
+        receipts_last_visit,
         now_millis,
         platform,
         discovery,
@@ -475,7 +455,7 @@ pub fn assemble_dashboard(
     // M68 T1/A1: worktrees are first-class workspaces (INV-13 capped).
     let repos = crate::catalogue::merge_worktrees(repos);
     let editor_spec = resolve_editor_spec(&config.editor.favorite);
-    let editor_wins = crate::state_timing::timed_list_editor_windows(
+    let editor_details = crate::state_timing::timed_list_editor_details(
         platform.windows.as_ref(),
         &repos_root,
         &config.editor.favorite,
@@ -494,13 +474,15 @@ pub fn assemble_dashboard(
                     .then(a.tab_id.cmp(&b.tab_id))
             });
 
-            let has_editor = editor_wins
-                .iter()
-                .any(|w| w == &repo_path || w.starts_with(&repo_path));
-            if tabs.is_empty() && !has_editor {
+            // M58 T3 (`docs/milestones/M58.md`): the window titles are the
+            // fallback agent signal when no companion reports — the status
+            // degrades to `Idle` exactly like the pre-M58 shape otherwise.
+            let editor_fallback =
+                crate::editor_agents::editor_fallback(&editor_details, &repo_path);
+            if tabs.is_empty() && !editor_fallback.present {
                 return None;
             }
-            if has_editor {
+            if editor_fallback.present {
                 tabs.insert(
                     0,
                     TabContextPayload {
@@ -512,13 +494,14 @@ pub fn assemble_dashboard(
                         url: format!("file://{}", repo_path.display()),
                         title: format!("{} — {}", editor_spec.label, repo_name),
                         context_snippet: repo_name.clone(),
-                        status: AgentStatus::Idle,
+                        status: editor_fallback.status,
                         is_focused: false,
                         window_bounds: None,
                         updated_at_ms: 0,
                         adapter_health: None,
                         task: None,
                         tty: None,
+                        branch: None,
                     },
                 );
             }
@@ -554,6 +537,9 @@ pub fn assemble_dashboard(
                     muted_until,
                 );
             }
+            // M77 T3: the visit marker read before `repo_name` moves into
+            // the payload.
+            let last_visit = receipts_last_visit.get(&repo_name).copied().unwrap_or(0);
             // M68 A1: the worktree → parent relation (grouping data).
             let relation = braid_git::worktrees::classify_worktree(&repo_path);
             Some(ProjectWorkspace {
@@ -568,7 +554,7 @@ pub fn assemble_dashboard(
                 commit_sparkline: git_meta.sparkline,
                 sparkline_png_path: git_meta.sparkline_png_path,
                 repo_url: git_meta.repo_url,
-                recent_prs: git_meta.recent_prs,
+                recent_prs: crate::receipts::mark_new_receipts(git_meta.recent_prs, last_visit),
                 main_ci_status: git_meta.main_ci_status,
                 tabs,
                 has_alert: has_alert && muted_until == 0,
@@ -577,6 +563,7 @@ pub fn assemble_dashboard(
                 worktree_branch: relation.map(|p| p.branch),
                 branch_ci: git_meta.branch_ci,
                 pull_request: git_meta.pull_request,
+                receipts_stale: git_meta.receipts_stale,
             })
         })
         .collect();
