@@ -32,6 +32,7 @@ fn churn_tab(cycle: u64) -> TabContextPayload {
         updated_at_ms: cycle,
         adapter_health: None,
         task: None,
+        tty: None,
     }
 }
 
