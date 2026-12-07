@@ -221,6 +221,17 @@ pub async fn process_admin_msg(
         } => {
             process_asp_report(st, params, repo, uid, effects, reply).await;
         }
+        RegistryMsg::ReceiptsSeen { repo, reply } => {
+            // M77 T3: record the visit and persist the bounded mirror (the
+            // browser-epochs pattern — one JSON setting).
+            let now = st.platform.clock.now_millis();
+            let ops = st.mark_receipts_seen(&repo, now);
+            send_store_batch(st, effects, ops).await;
+            let _ = reply.send(Ok(braid_proto::v2::ReceiptsSeenResult {
+                repo,
+                seen_at_ms: now,
+            }));
+        }
         RegistryMsg::CatalogueView { reply } => {
             let _ = reply.send(st.catalogue.clone());
         }
