@@ -33,6 +33,7 @@ export interface EditorInfo {
   aliases: string[];
   bundleId?: string;
   cliApp?: string;
+  cliNames?: string[];
   iconKey: string;
   isDefault: boolean;
 }
@@ -298,8 +299,18 @@ export const BROWSERS: BrowserInfo[] = [
 export const EDITORS: EditorInfo[] = [
   { id: "cursor", displayName: "Cursor", aliases: ["cursor"], bundleId: "com.todesktop.230313mzl4w4u92", cliApp: "Cursor", iconKey: "brand:cursor", isDefault: false },
   { id: "vscode", displayName: "VS Code", aliases: ["vscode", "code", "visual studio code"], bundleId: "com.microsoft.VSCode", cliApp: "Visual Studio Code", iconKey: "brand:vscode", isDefault: false },
+  { id: "vscode-insiders", displayName: "VS Code Insiders", aliases: ["vscode-insiders", "insiders", "visual studio code insiders"], bundleId: "com.microsoft.VSCode-Insiders", cliApp: "Visual Studio Code - Insiders", iconKey: "builtin:Code", isDefault: false },
+  { id: "vscodium", displayName: "VSCodium", aliases: ["vscodium", "codium"], bundleId: "com.visualstudio.code.oss", cliApp: "VSCodium", iconKey: "builtin:Code", isDefault: false },
   { id: "windsurf", displayName: "Windsurf", aliases: ["windsurf"], bundleId: "com.exafunction.windsurf", cliApp: "Windsurf", iconKey: "builtin:Code", isDefault: false },
+  { id: "sublime-text", displayName: "Sublime Text", aliases: ["sublime-text", "sublime"], bundleId: "com.sublimetext.4", cliApp: "Sublime Text", iconKey: "builtin:Code", isDefault: false },
+  { id: "nova", displayName: "Nova", aliases: ["nova"], bundleId: "com.panic.Nova", cliApp: "Nova", iconKey: "builtin:Code", isDefault: false },
+  { id: "xcode", displayName: "Xcode", aliases: ["xcode"], bundleId: "com.apple.dt.Xcode", cliApp: "Xcode", iconKey: "builtin:Code", isDefault: false },
+  { id: "intellij-idea", displayName: "IntelliJ IDEA", aliases: ["intellij-idea", "intellij", "idea"], bundleId: "com.jetbrains.intellij", cliApp: "IntelliJ IDEA", iconKey: "builtin:Code", isDefault: false },
+  { id: "pycharm", displayName: "PyCharm", aliases: ["pycharm"], bundleId: "com.jetbrains.pycharm", cliApp: "PyCharm", iconKey: "builtin:Code", isDefault: false },
+  { id: "webstorm", displayName: "WebStorm", aliases: ["webstorm"], bundleId: "com.jetbrains.webstorm", cliApp: "WebStorm", iconKey: "builtin:Code", isDefault: false },
   { id: "neovim", displayName: "Neovim", aliases: ["neovim", "nvim"], bundleId: "com.mitchellh.ghostty", cliApp: "Ghostty", iconKey: "brand:neovim", isDefault: false },
+  { id: "helix", displayName: "Helix", aliases: ["helix"], iconKey: "builtin:Code", isDefault: false },
+  { id: "emacs", displayName: "Emacs", aliases: ["emacs"], iconKey: "builtin:Code", isDefault: false },
   { id: "zed", displayName: "Zed", aliases: ["zed"], bundleId: "dev.zed.Zed", cliApp: "Zed", iconKey: "brand:zed", isDefault: true },
 ];
 
