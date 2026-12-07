@@ -51,26 +51,32 @@ pub fn looks_like_v1(line: &str) -> bool {
 #[must_use]
 pub fn map_v1_to_v2(msg: &IpcMessage) -> Option<(String, Value)> {
     match msg {
-        IpcMessage::SyncTabs { browser, tabs } => Some((
+        IpcMessage::SyncTabs {
+            browser,
+            profile_id,
+            tabs,
+        } => Some((
             "tab.sync".to_string(),
-            json!({"browser": browser, "tabs": tabs}),
+            json!({"browser": browser, "profile_id": profile_id, "tabs": tabs}),
         )),
         IpcMessage::GetDashboard => Some(("dashboard.get".to_string(), json!({}))),
         IpcMessage::NotifyTabFocused {
             browser,
+            profile_id,
             window_id,
             tab_id,
         } => Some((
             "tab.notify_focused".to_string(),
-            json!({"browser": browser, "window_id": window_id, "tab_id": tab_id}),
+            json!({"browser": browser, "profile_id": profile_id, "window_id": window_id, "tab_id": tab_id}),
         )),
         IpcMessage::FocusTarget {
             browser,
+            profile_id,
             window_id,
             tab_id,
         } => Some((
             "tab.focus".to_string(),
-            json!({"browser": browser, "window_id": window_id, "tab_id": tab_id}),
+            json!({"browser": browser, "profile_id": profile_id, "window_id": window_id, "tab_id": tab_id}),
         )),
         IpcMessage::OpenEditor { repo_path } => Some((
             "repo.open".to_string(),
@@ -141,20 +147,27 @@ pub fn map_v2_reply_to_v1(method: &str, reply: &Envelope) -> Option<IpcMessage> 
 /// the connection's declared browser, updated by `tab.sync`.
 pub(crate) async fn push_payload_to_event(
     payload: &str,
-    browser_guard: &Arc<Mutex<Option<String>>>,
+    identity_guard: &Arc<Mutex<Option<super::PushIdentity>>>,
     conn: &V2Conn,
 ) -> Option<Envelope> {
     let value: Value = serde_json::from_str(payload).ok()?;
     let kind = value.get("type").and_then(Value::as_str)?;
     match kind {
         "browser_command" => {
-            // §7: deliver only to the subscriber whose declared browser
-            // matches (case-insensitive) or that declared `all`.
+            // §7 + M46 A1: deliver only to the subscriber whose declared
+            // (browser, profile) identity matches; `all` keeps the legacy
+            // see-everything shape (pinned by the H-019 tests).
             let target = value.get("browser").and_then(Value::as_str)?;
-            let declared = browser_guard.lock().await;
-            let matches = declared
-                .as_deref()
-                .is_some_and(|b| b == "all" || target.eq_ignore_ascii_case(b));
+            let payload_profile = value
+                .get("profile_id")
+                .and_then(Value::as_str)
+                .unwrap_or(braid_proto::DEFAULT_PROFILE_ID);
+            let declared = identity_guard.lock().await;
+            let matches = declared.as_ref().is_some_and(|identity| {
+                identity.browser == "all"
+                    || (identity.profile_id == payload_profile
+                        && target.eq_ignore_ascii_case(&identity.browser))
+            });
             if !matches {
                 return None;
             }
@@ -163,6 +176,7 @@ pub(crate) async fn push_payload_to_event(
                 "tab.focus",
                 json!({
                     "browser": target,
+                    "profile_id": payload_profile,
                     "commands": value.get("commands").cloned().unwrap_or_default()
                 }),
             ))
