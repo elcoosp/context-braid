@@ -61,7 +61,11 @@ fn main() {
     for (status, delta) in steps {
         let now = T0 + delta;
         fake.clock.set_millis(now);
-        process_sync_tabs(&mut st, vec![payload(status, now)]);
+        process_sync_tabs(
+            &mut st,
+            vec![payload(status, now)],
+            braid_daemon::session::DEFAULT_PROFILE,
+        );
     }
     while let Ok(event) = events.try_recv() {
         match event {
