@@ -11,6 +11,8 @@ use std::sync::Arc;
 
 use crate::notify::{AlertKind, NotificationPayload};
 use crate::occlusion::ScreenWindowRect;
+use crate::permissions::{PermissionKind, PermissionState};
+use crate::window_discovery::CgWindow;
 
 /// Monotonic wall clock in epoch milliseconds (INV-01: no sleeps in tests).
 pub trait Clock: Send + Sync {
@@ -40,6 +42,16 @@ pub trait AxProbe: Send + Sync {
 
     /// Whether the process currently holds Accessibility permission.
     fn accessibility_granted(&self) -> bool;
+}
+
+/// Honest tri-state permission answers for the TCC-gated capabilities
+/// (M60 T1): the macOS probe answers `AXIsProcessTrusted` and
+/// `CGPreflightScreenCaptureAccess`; the fake scripts any combination. A
+/// probe that cannot answer reports [`PermissionState::Unknown`] — never a
+/// guess (INV-15).
+pub trait PermissionProbe: Send + Sync {
+    /// The current state of `kind`.
+    fn state(&self, kind: PermissionKind) -> PermissionState;
 }
 
 /// One process as reported by a [`ProcessTable`] sweep (`docs/milestones/M53.md`
@@ -95,6 +107,11 @@ pub trait ProcessTable: Send + Sync {
 pub trait WindowSystem: Send + Sync {
     /// Captures the on-screen layer-0 window stack, front to back.
     fn capture_onscreen_window_stack(&self) -> Vec<ScreenWindowRect>;
+
+    /// Captures the full layer-0 window list — minimized and other-Space
+    /// windows included (`kCGWindowListOptionAll` on macOS; M60 T3's typed
+    /// wrapper, and the M60 A2 discovery source).
+    fn capture_all_window_stack(&self) -> Vec<CgWindow>;
 
     /// Whether the browser window described by `bounds` is visible enough to
     /// skip a notification (the daemon suppresses alerts for visible tabs).
@@ -242,4 +259,6 @@ pub struct PlatformHandles {
     /// Installed-application lookup (M47 T1): which registry browsers and
     /// editors are present on this machine.
     pub apps: Arc<dyn AppInstallationProbe>,
+    /// Honest tri-state TCC permission answers (M60 T1).
+    pub permissions: Arc<dyn PermissionProbe>,
 }
