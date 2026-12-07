@@ -4,7 +4,7 @@
 //! — so the suite is deterministic under test.
 
 use super::{CheckResult, CheckStatus, DoctorContext, remedy_for};
-use braid_platform::unix;
+use braid_platform::{nm, unix};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -13,16 +13,6 @@ use std::path::{Path, PathBuf};
 const DISK_WARN_BYTES: u64 = 1024 * 1024 * 1024;
 /// Clock-skew tolerance: file mtimes more than 5 minutes in the future.
 const SKEW_TOLERANCE_MS: i64 = 5 * 60 * 1000;
-
-/// The known native-messaging manifest locations (macOS layout, relative to
-/// the user's home; M16 T1 "native messaging manifests per browser").
-const MANIFEST_DIRS: [&str; 5] = [
-    "Library/Application Support/Google/Chrome/NativeMessagingHosts",
-    "Library/Application Support/Chromium/NativeMessagingHosts",
-    "Library/Application Support/BraveSoftware/Brave-Browser/NativeMessagingHosts",
-    "Library/Application Support/Microsoft Edge/NativeMessagingHosts",
-    "Library/Application Support/Mozilla/NativeMessagingHosts",
-];
 
 /// Runs every check in catalogue order.
 #[must_use]
@@ -228,59 +218,81 @@ fn binary_signature(context: &DoctorContext) -> CheckResult {
     }
 }
 
-/// Browser native-messaging manifests: `Skipped` where no browser support
-/// directory tree exists, `Warn` when none carry the `ContextBraid` manifest.
+/// Browser native-messaging manifests (M47 T3, `docs/milestones/M47.md`):
+/// the check is registry-driven and scoped to the browsers the installation
+/// probe detects — for every installed browser the manifest must exist,
+/// parse, and point at the current host link. A manifest pointing at a
+/// deleted binary is a `Fail`; a missing or malformed one is a `Warn`
+/// (both are repaired by `--fix`, M47 A2). No detected browser answers an
+/// honest `Skipped` (INV-15) instead of a guessed verdict.
 fn host_manifests(context: &DoctorContext) -> CheckResult {
-    let library = context.home_dir.join("Library/Application Support");
-    let mut found: Vec<PathBuf> = Vec::new();
-    for relative in MANIFEST_DIRS {
-        let dir = context.home_dir.join(relative);
-        if let Ok(entries) = fs::read_dir(&dir) {
-            found.extend(
-                entries
-                    .filter_map(Result::ok)
-                    .map(|entry| entry.path())
-                    .filter(|p| {
-                        p.file_name()
-                            .is_some_and(|n| n == "com.contextbraid.host.json")
-                    }),
-            );
-        }
-    }
-    if !library.is_dir() && found.is_empty() {
+    let app_support = nm::app_support_root(&context.home_dir);
+    let targets = nm::detected_targets(context.handles.apps.as_ref());
+    if targets.is_empty() {
         return result(
             "host.manifests",
             CheckStatus::Skipped,
-            "no browser support directory on this machine (not a macOS install)",
+            "no supported browser detected on this machine (nothing to verify)",
         );
     }
-    if found.is_empty() {
-        return result(
+    let expected_host = nm::host_link(&app_support);
+    let audits = nm::audit_manifests(&app_support, &expected_host, &targets);
+    let total = audits.len();
+    let mut names = Vec::new();
+    for audit in &audits {
+        names.push(audit.target);
+    }
+    let stale: Vec<String> = audits
+        .iter()
+        .filter_map(|audit| {
+            audit.problem.as_ref().map(|problem| match problem {
+                nm::ManifestProblem::StaleBinary { found } => {
+                    format!("{} → stale binary {}", audit.target, found)
+                }
+                _ => format!("{} → {}", audit.target, audit.manifest.display()),
+            })
+        })
+        .collect();
+    let missing = audits
+        .iter()
+        .filter(|audit| {
+            matches!(
+                audit.problem,
+                Some(nm::ManifestProblem::Missing | nm::ManifestProblem::Malformed)
+            )
+        })
+        .count();
+    let broken = audits
+        .iter()
+        .filter(|audit| audit.problem.is_some())
+        .count();
+    if audits
+        .iter()
+        .any(|audit| matches!(audit.problem, Some(nm::ManifestProblem::StaleBinary { .. })))
+    {
+        result(
+            "host.manifests",
+            CheckStatus::Fail,
+            format!(
+                "{broken}/{total} installed browser manifest(s) broken ({names:?}): {}",
+                stale.join("; ")
+            ),
+        )
+    } else if broken > 0 {
+        result(
             "host.manifests",
             CheckStatus::Warn,
-            "no com.contextbraid.host.json manifest found in any supported browser",
-        );
+            format!(
+                "{missing}/{total} installed browser manifest(s) missing or malformed ({names:?})"
+            ),
+        )
+    } else {
+        result(
+            "host.manifests",
+            CheckStatus::Pass,
+            format!("{total}/{total} installed browser manifest(s) verified ({names:?})"),
+        )
     }
-    for manifest in &found {
-        let parseable = fs::read_to_string(manifest).is_ok_and(|body| {
-            serde_json::from_str::<serde_json::Value>(&body)
-                .ok()
-                .and_then(|value| value["name"].as_str().map(str::to_owned))
-                .is_some_and(|name| name == "com.contextbraid.host")
-        });
-        if !parseable {
-            return result(
-                "host.manifests",
-                CheckStatus::Warn,
-                format!("{} is malformed", manifest.display()),
-            );
-        }
-    }
-    result(
-        "host.manifests",
-        CheckStatus::Pass,
-        format!("{} manifest(s) registered", found.len()),
-    )
 }
 
 /// Accessibility permission through the platform probe (real on macOS,
