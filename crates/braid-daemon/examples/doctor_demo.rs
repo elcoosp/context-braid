@@ -42,6 +42,8 @@ fn main() -> anyhow::Result<()> {
         now_ms: crate_now_ms(),
         config_path: None,
         secrets_to_scrub: Vec::new(),
+        drop_config_path: None,
+        secret_store: None,
     };
 
     let options = DoctorOptions {
