@@ -15,6 +15,9 @@ sys-locale.workspace = true
 # percent-decoder it uses moved out of the macOS-only dependency block.
 percent-encoding = "2"
 serde_json.workspace = true
+# M63: the JetBrains recentProjects.xml parser reads untrusted IDE state
+# (INV-11) — a total, non-panicking XML reader.
+roxmltree.workspace = true
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
@@ -62,6 +65,11 @@ harness = false
 # M59: the editor-resolution hot path (INV-16).
 [[bench]]
 name = "editor_resolve_bench"
+harness = false
+
+# M63: the project-state discovery hot path (INV-16).
+[[bench]]
+name = "project_files_criterion"
 harness = false
 
 # M57: the terminal-focus hot path (INV-16).
