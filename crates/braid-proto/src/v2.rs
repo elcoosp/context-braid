@@ -564,7 +564,23 @@ pub struct AspReportParams {
     /// Optional URL the session works on (≤ 2 048 chars).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub url: Option<String>,
+    /// M58 T2 (`docs/milestones/M58.md`): the git branch the reporter's
+    /// workspace has checked out (≤ 200 chars). The companion editor
+    /// extension publishes it with every report; the registry keeps it as
+    /// a sticky session hint like `repo`/`url`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    /// M58 T2: whether the reporter's editor window is focused. The
+    /// companion extension publishes the window focus state; the cockpit
+    /// tab is synthesized with the same `is_focused` flag browser tabs
+    /// carry.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focused: Option<bool>,
 }
+
+// M77 T3 (`docs/milestones/M77.md`): the receipts methods live in their
+// own file for the source budget; the wire namespace stays one.
+pub use crate::v2_receipts::{ReceiptsSeenParams, ReceiptsSeenResult};
 
 /// `asp.report` result (M54 T2): the session's effective expiry — the TTL
 /// window the reporter should heartbeat within (`docs/asp.md` §6).
