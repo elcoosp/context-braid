@@ -98,9 +98,9 @@ pub use project_files::{
 };
 pub use secrets::{MemorySecretStore, SecretStore};
 pub use traits::{
-    AppActivator, AppInstallationProbe, AxProbe, Clock, FsEvent, FsEventKind, FsWatcher, Notifier,
-    PermissionProbe, PlatformHandles, ProcessSample, ProcessTable, SoundPlayer, WatcherHandle,
-    WindowSystem,
+    AppActivator, AppInstallationProbe, AxProbe, Clock, EditorWindowDetails, FsEvent, FsEventKind,
+    FsWatcher, Notifier, PermissionProbe, PlatformHandles, ProcessSample, ProcessTable,
+    SoundPlayer, WatcherHandle, WindowSystem,
 };
 #[cfg(unix)]
 pub use unix::{process_uid, try_singleton_lock};
