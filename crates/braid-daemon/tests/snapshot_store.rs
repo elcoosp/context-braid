@@ -81,6 +81,7 @@ fn tab_payload(title: &str, tab_id: i64) -> TabContextPayload {
         updated_at_ms: 1,
         adapter_health: None,
         task: None,
+        tty: None,
     }
 }
 
