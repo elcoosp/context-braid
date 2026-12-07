@@ -196,6 +196,7 @@ impl DaemonClient {
             "tab.sync",
             &TabSyncParams {
                 browser: browser.to_string(),
+                profile_id: braid_proto::DEFAULT_PROFILE_ID.to_string(),
                 tabs,
             },
         )
@@ -211,6 +212,7 @@ impl DaemonClient {
             "tab.focus",
             &TabFocusParams {
                 browser: browser.to_string(),
+                profile_id: braid_proto::DEFAULT_PROFILE_ID.to_string(),
                 window_id,
                 tab_id,
             },
