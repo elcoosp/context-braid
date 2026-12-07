@@ -64,6 +64,8 @@ Result:
 | `title` | string ≤ 200 | no | human title; defaults to `<agent> — <state>`; shown in cockpit and notifications |
 | `progress` | `{done, total, label?}` | no | `done ≤ total`, `total ≤ 10 000`, `label ≤ 120` |
 | `url` | string ≤ 2 048 | no | what the session works on; else the resolved repo as `file://…` |
+| `branch` | string ≤ 200 | no | M58 T2: the git branch the workspace has checked out; sticky per session like `repo`/`url`, rides the cockpit tab (`branch`) |
+| `focused` | boolean | no | M58 T2: whether the reporter's editor window is focused; rides the cockpit tab (`is_focused`); absent ⇒ unfocused, never a guess |
 
 Errors (M29 registry): bounds and path violations → `E3004` (params invalid, title/remedy attached); over-budget reports → `E4005` (rate limited); wrong role → `E2003`; missing handshake → `E2002`.
 
@@ -81,6 +83,7 @@ The four ASP states are the cockpit's own status grammar — a report maps one-t
 - Dwell ≥ 1.2 s per state — real sessions do anyway; same-instant flapping is damped.
 - Attention clears through `working`/`idle` evidence after the hold window; completion evidence never displaces `needs_attention` (a completed report right after an attention prompt is recorded as resolved-by-resumption, not silently dropped).
 - **Location is sticky per session:** a report that omits `repo`/`cwd`/`url` keeps the session's last known location, so intermittent reporters never fall out of the cockpit grouping.
+- **The branch hint is sticky too (M58 T2):** a report that omits `branch` keeps the workspace's last known branch.
 
 **Expiry (T3):** a session expires when no report arrives within 60 s (`expires_in_ms` in the result is the window). Its cockpit tab is closed; a later report with the same id starts a fresh session.
 
