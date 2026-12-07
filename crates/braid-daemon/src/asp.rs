@@ -57,6 +57,9 @@ const LIMIT_TITLE: usize = 200;
 const LIMIT_URL: usize = 2_048;
 const LIMIT_PATH: usize = 4_096;
 const LIMIT_LABEL: usize = 120;
+/// M58 T2 (`docs/milestones/M58.md`): the branch name the companion
+/// extension publishes (≤ 200 chars — git allows long branch names).
+const LIMIT_BRANCH: usize = 200;
 const LIMIT_PROGRESS_TOTAL: u32 = 10_000;
 
 /// Registry code for a rejected payload (`E3004` params violation).
@@ -148,6 +151,9 @@ pub fn validate_report(params: &AspReportParams) -> Result<(), AspRejection> {
     }
     if let Some(cwd) = &params.cwd {
         bounded_str(cwd, "cwd", LIMIT_PATH)?;
+    }
+    if let Some(branch) = &params.branch {
+        bounded_str(branch, "branch", LIMIT_BRANCH)?;
     }
     if let Some(progress) = &params.progress {
         validate_progress(progress)?;
@@ -271,6 +277,9 @@ struct AspSession {
     last_seen_ms: u64,
     repo: Option<std::path::PathBuf>,
     url: Option<String>,
+    /// M58 T2: the workspace branch the reporter published (sticky like the
+    /// location hints — an intermittent reporter keeps its last branch).
+    branch: Option<String>,
 }
 
 /// The bounded ASP session map (INV-13): TTL'd by [`ASP_SESSION_TTL_MS`] and
@@ -281,14 +290,21 @@ struct AspSessionStore {
 }
 
 impl AspSessionStore {
-    /// The session's sticky location hints (`(repo, url)`), empty when the
+    /// The session's sticky hints (`(repo, url, branch)`), empty when the
     /// session is unknown.
     #[must_use]
-    fn hints(&self, session_id: &str) -> (Option<std::path::PathBuf>, Option<String>) {
+    fn hints(
+        &self,
+        session_id: &str,
+    ) -> (Option<std::path::PathBuf>, Option<String>, Option<String>) {
         self.sessions
             .get(session_id)
-            .map_or((None, None), |session| {
-                (session.repo.clone(), session.url.clone())
+            .map_or((None, None, None), |session| {
+                (
+                    session.repo.clone(),
+                    session.url.clone(),
+                    session.branch.clone(),
+                )
             })
     }
 
@@ -301,6 +317,7 @@ impl AspSessionStore {
         now_ms: u64,
         repo: Option<std::path::PathBuf>,
         url: Option<String>,
+        branch: Option<String>,
     ) {
         if self.sessions.len() >= ASP_MAX_SESSIONS
             && !self.sessions.contains_key(session_id)
@@ -319,6 +336,7 @@ impl AspSessionStore {
                 last_seen_ms: now_ms,
                 repo,
                 url,
+                branch,
             },
         );
     }
@@ -398,7 +416,8 @@ impl AspRegistry {
         // Sticky location (M54 T1): a report that omits the hints keeps the
         // session's last known location so the cockpit grouping never
         // flickers between reports of one session.
-        let (previous_repo, previous_url) = self.sessions.hints(&params.session_id);
+        let (previous_repo, previous_url, previous_branch) =
+            self.sessions.hints(&params.session_id);
         let effective_repo = repo.map(std::path::Path::to_path_buf).or(previous_repo);
         let effective_url = url.map_or(previous_url, |raw| {
             if raw.is_empty() {
@@ -407,12 +426,21 @@ impl AspRegistry {
                 Some(raw.to_string())
             }
         });
+        // M58 T2: the branch is sticky like the location hints — a report
+        // that omits it keeps the workspace's last known branch so the
+        // cockpit never flickers between reports of one session.
+        let effective_branch = params
+            .branch
+            .clone()
+            .filter(|branch| !branch.is_empty())
+            .or(previous_branch);
         self.sessions.upsert(
             &params.session_id,
             &params.agent,
             now_ms,
             effective_repo.clone(),
             effective_url.clone(),
+            effective_branch.clone(),
         );
         let status = asp_state_to_status(params.state);
         let title = params
@@ -441,12 +469,16 @@ impl AspRegistry {
                 .and_then(|progress| progress.label.clone())
                 .unwrap_or_default(),
             status,
-            is_focused: false,
+            // M58 T2: the companion extension publishes the editor window
+            // focus state; an absent flag keeps the honest default (the
+            // browser tab convention treats unknown as unfocused).
+            is_focused: params.focused.unwrap_or(false),
             window_bounds: None,
             updated_at_ms: now_ms,
             adapter_health: None,
             task: None,
             tty: None,
+            branch: effective_branch,
         };
         Ok(AspApplied {
             result: AspReportResult {
