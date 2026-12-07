@@ -127,6 +127,7 @@ fn sample_tab(window: i64, tab: i64) -> TabContextPayload {
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
