@@ -32,27 +32,55 @@ async fn test_anti_glitch_and_focused_suppression() {
         adapter_health: None,
         task: None,
     };
-    process_sync_tabs(&mut st, vec![mk(AgentStatus::Idle, false)]);
+    process_sync_tabs(
+        &mut st,
+        vec![mk(AgentStatus::Idle, false)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     assert_eq!(fake.notifier.recorded().len(), 0);
-    process_sync_tabs(&mut st, vec![mk(AgentStatus::Working, true)]);
+    process_sync_tabs(
+        &mut st,
+        vec![mk(AgentStatus::Working, true)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     let session_key = TabKey::new("Brave", 301, 402, st.browser_epoch("Brave"));
     if let Some(session) = st.sessions.edit(&session_key)
         && let Some(ts) = session.working_since_ms
     {
         session.working_since_ms = Some(ts.saturating_sub(1_500));
     }
-    process_sync_tabs(&mut st, vec![mk(AgentStatus::Working, true)]);
-    process_sync_tabs(&mut st, vec![mk(AgentStatus::Idle, true)]);
+    process_sync_tabs(
+        &mut st,
+        vec![mk(AgentStatus::Working, true)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
+    process_sync_tabs(
+        &mut st,
+        vec![mk(AgentStatus::Idle, true)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     assert_eq!(fake.notifier.recorded().len(), 0);
-    process_sync_tabs(&mut st, vec![mk(AgentStatus::Working, false)]);
+    process_sync_tabs(
+        &mut st,
+        vec![mk(AgentStatus::Working, false)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     let session_key = TabKey::new("Brave", 301, 402, st.browser_epoch("Brave"));
     if let Some(session) = st.sessions.edit(&session_key)
         && let Some(ts) = session.working_since_ms
     {
         session.working_since_ms = Some(ts.saturating_sub(1_500));
     }
-    process_sync_tabs(&mut st, vec![mk(AgentStatus::Working, false)]);
-    process_sync_tabs(&mut st, vec![mk(AgentStatus::Idle, false)]);
+    process_sync_tabs(
+        &mut st,
+        vec![mk(AgentStatus::Working, false)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
+    process_sync_tabs(
+        &mut st,
+        vec![mk(AgentStatus::Idle, false)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     let recorded = fake.notifier.recorded();
     assert_eq!(recorded.len(), 1, "exactly one TurnComplete alert expected");
     assert_eq!(recorded[0].repo_name, "Workspace");
