@@ -428,6 +428,7 @@ async fn tab_focus_events_route_by_declared_browser() -> anyhow::Result<()> {
                 updated_at_ms: 1,
                 adapter_health: None,
                 task: None,
+                tty: None,
             },
             braid_daemon::session::DEFAULT_PROFILE.to_string(),
         )
