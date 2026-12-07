@@ -148,6 +148,77 @@ pub struct ChecksSummary {
     pub state: String,
 }
 
+/// The typed CI state of one branch (M75 T2: "Model
+/// `CiState{pending, success, failure, neutral, unknown}`"). `Unknown` is the
+/// honest answer when the forge carries no checks for the ref — never a
+/// silent guess (INV-15).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CiState {
+    /// At least one check is queued or in progress.
+    Pending,
+    /// Every completed check succeeded.
+    Success,
+    /// At least one check failed (see [`BranchCi::failing_checks`]).
+    Failure,
+    /// Checks exist but none is pass/fail (skipped or neutral conclusions).
+    Neutral,
+    /// The forge carries no checks for the ref (or the ref cannot be
+    /// resolved — a detached HEAD, M75 T4).
+    Unknown,
+}
+
+impl CiState {
+    /// The wire/dashboard vocabulary (lowercase, M75 T2).
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            CiState::Pending => "pending",
+            CiState::Success => "success",
+            CiState::Failure => "failure",
+            CiState::Neutral => "neutral",
+            CiState::Unknown => "unknown",
+        }
+    }
+
+    /// Parses the forge's rollup vocabulary (combined status: `success`,
+    /// `failure`, `pending`, `error`; check conclusions) onto [`CiState`].
+    #[must_use]
+    pub fn parse(raw: &str) -> CiState {
+        match raw {
+            "success" => CiState::Success,
+            "failure" | "error" | "timed_out" | "action_required" | "cancelled" => CiState::Failure,
+            "pending" => CiState::Pending,
+            "neutral" => CiState::Neutral,
+            _ => CiState::Unknown,
+        }
+    }
+}
+
+/// One failed check on the branch (M75 A2: "Failing check names are
+/// available to rules and context packs").
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FailingCheck {
+    /// The check's display name (`lint`, `tests`, …).
+    pub name: String,
+    /// The check run's URL (deep link for the cockpit and context packs).
+    pub html_url: String,
+}
+
+/// The full branch-level CI answer (M75 T1/T2): the checked-out branch's
+/// state at its remote head, with the failing checks and their URLs.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BranchCi {
+    /// The branch the answer describes (checked-out branch or the default
+    /// branch fallback, M75 T4).
+    pub branch: String,
+    /// The rollup state (M75 T2).
+    pub state: CiState,
+    /// The head commit the forge reported (`head_sha`), empty when unknown.
+    pub head_sha: String,
+    /// The failed checks with names and URLs (M75 A2).
+    pub failing_checks: Vec<FailingCheck>,
+}
+
 /// One workflow run (M73 T1 `workflow_runs`), bounded by the provider's
 /// page size.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -185,6 +256,19 @@ pub trait Forge: Send + Sync {
         repo: &ForgeRepoRef,
         branch: &str,
     ) -> Result<ChecksSummary, ForgeError>;
+    /// The typed branch-level CI (M75 T1/T2): check runs and statuses for
+    /// the branch's remote head, with failing check names and URLs. The
+    /// default implementation degrades to the M73 rollup vocabulary — a
+    /// provider may override it with its check-runs endpoint.
+    async fn branch_ci(&self, repo: &ForgeRepoRef, branch: &str) -> Result<BranchCi, ForgeError> {
+        let summary = self.branch_checks(repo, branch).await?;
+        Ok(BranchCi {
+            branch: branch.to_string(),
+            state: CiState::parse(&summary.state),
+            head_sha: String::new(),
+            failing_checks: Vec::new(),
+        })
+    }
     /// Recent merged pull requests for one branch (dashboard receipts).
     async fn pull_requests(
         &self,
