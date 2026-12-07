@@ -84,6 +84,7 @@ fn random_tab(rng: &mut Rng, i: u64) -> TabContextPayload {
         updated_at_ms: 1_760_000_000_000u64 + rng.below(100_000),
         adapter_health: None,
         task: None,
+        tty: None,
     }
 }
 
@@ -161,6 +162,7 @@ fn random_params(rng: &mut Rng, method: &str, i: u64) -> serde_json::Value {
         .unwrap_or_default(),
         "config.set" => serde_json::to_value(ConfigSetParams {
             auto_download_zip: Some(rng.below(2) == 0),
+            terminal: None,
             favorite_editor: Some(
                 ["zed", "cursor", "vscode"][usize::try_from(rng.below(3)).unwrap_or(0)].into(),
             ),
