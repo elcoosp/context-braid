@@ -360,6 +360,50 @@
           ],
           "type": "string"
         },
+        "BranchCiCheck": {
+          "description": "One failed check on the branch (M75 A2: \"Failing check names are\navailable to rules and context packs (M145)\").",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "type": "object"
+        },
+        "BranchCiPayload": {
+          "description": "The M75 T2 branch-CI payload: `state` keeps the T2 vocabulary\n(`pending` / `success` / `failure` / `neutral` / `unknown`).",
+          "properties": {
+            "branch": {
+              "type": "string"
+            },
+            "failing_checks": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/BranchCiCheck"
+              },
+              "type": "array"
+            },
+            "head_sha": {
+              "default": "",
+              "description": "The remote head the forge reported (empty when unknown); the\nexactly-once notification key rides it (INV-14).",
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "branch",
+            "state"
+          ],
+          "type": "object"
+        },
         "DashboardPatchOp": {
           "description": "Patch operation of a `dashboard.updated` delta (M8 T1: custom keyed\npatches per project, carried on the containing project payload). `upsert`\ncarries the full workspace on the patch; `remove` names a project that\nleft the dashboard. Variant docs are omitted so schemars projects a flat\n`enum` (the M6 drift test's enum branch).",
           "enum": [
@@ -391,6 +435,17 @@
         },
         "ProjectWorkspace": {
           "properties": {
+            "branch_ci": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/BranchCiPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M75 T3 (`docs/milestones/M75.md`): the structured CI status of the\nchecked-out branch (remote head), `None` when the forge answered\nnothing yet or the client predates the field — additive like\n`worktree_of`/`worktree_branch`."
+            },
             "commit_sparkline": {
               "default": [],
               "items": {
@@ -763,6 +818,50 @@
           ],
           "type": "string"
         },
+        "BranchCiCheck": {
+          "description": "One failed check on the branch (M75 A2: \"Failing check names are\navailable to rules and context packs (M145)\").",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "type": "object"
+        },
+        "BranchCiPayload": {
+          "description": "The M75 T2 branch-CI payload: `state` keeps the T2 vocabulary\n(`pending` / `success` / `failure` / `neutral` / `unknown`).",
+          "properties": {
+            "branch": {
+              "type": "string"
+            },
+            "failing_checks": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/BranchCiCheck"
+              },
+              "type": "array"
+            },
+            "head_sha": {
+              "default": "",
+              "description": "The remote head the forge reported (empty when unknown); the\nexactly-once notification key rides it (INV-14).",
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "branch",
+            "state"
+          ],
+          "type": "object"
+        },
         "MergedPr": {
           "properties": {
             "number": {
@@ -786,6 +885,17 @@
         },
         "ProjectWorkspace": {
           "properties": {
+            "branch_ci": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/BranchCiPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M75 T3 (`docs/milestones/M75.md`): the structured CI status of the\nchecked-out branch (remote head), `None` when the forge answered\nnothing yet or the client predates the field — additive like\n`worktree_of`/`worktree_branch`."
+            },
             "commit_sparkline": {
               "default": [],
               "items": {
@@ -1151,6 +1261,50 @@
           ],
           "type": "string"
         },
+        "BranchCiCheck": {
+          "description": "One failed check on the branch (M75 A2: \"Failing check names are\navailable to rules and context packs (M145)\").",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "type": "object"
+        },
+        "BranchCiPayload": {
+          "description": "The M75 T2 branch-CI payload: `state` keeps the T2 vocabulary\n(`pending` / `success` / `failure` / `neutral` / `unknown`).",
+          "properties": {
+            "branch": {
+              "type": "string"
+            },
+            "failing_checks": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/BranchCiCheck"
+              },
+              "type": "array"
+            },
+            "head_sha": {
+              "default": "",
+              "description": "The remote head the forge reported (empty when unknown); the\nexactly-once notification key rides it (INV-14).",
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "branch",
+            "state"
+          ],
+          "type": "object"
+        },
         "DashboardPayload": {
           "description": "`dashboard.get` / `dashboard.updated` payload.",
           "properties": {
@@ -1189,6 +1343,17 @@
         },
         "ProjectWorkspace": {
           "properties": {
+            "branch_ci": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/BranchCiPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M75 T3 (`docs/milestones/M75.md`): the structured CI status of the\nchecked-out branch (remote head), `None` when the forge answered\nnothing yet or the client predates the field — additive like\n`worktree_of`/`worktree_branch`."
+            },
             "commit_sparkline": {
               "default": [],
               "items": {
@@ -1561,6 +1726,50 @@
           ],
           "type": "string"
         },
+        "BranchCiCheck": {
+          "description": "One failed check on the branch (M75 A2: \"Failing check names are\navailable to rules and context packs (M145)\").",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "url": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "url"
+          ],
+          "type": "object"
+        },
+        "BranchCiPayload": {
+          "description": "The M75 T2 branch-CI payload: `state` keeps the T2 vocabulary\n(`pending` / `success` / `failure` / `neutral` / `unknown`).",
+          "properties": {
+            "branch": {
+              "type": "string"
+            },
+            "failing_checks": {
+              "default": [],
+              "items": {
+                "$ref": "#/$defs/BranchCiCheck"
+              },
+              "type": "array"
+            },
+            "head_sha": {
+              "default": "",
+              "description": "The remote head the forge reported (empty when unknown); the\nexactly-once notification key rides it (INV-14).",
+              "type": "string"
+            },
+            "state": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "branch",
+            "state"
+          ],
+          "type": "object"
+        },
         "DashboardPatch": {
           "description": "One keyed patch: identified by `repo_name`, carrying the project state for\nupserts (M8 T1).",
           "properties": {
@@ -1633,6 +1842,17 @@
         },
         "ProjectWorkspace": {
           "properties": {
+            "branch_ci": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/BranchCiPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M75 T3 (`docs/milestones/M75.md`): the structured CI status of the\nchecked-out branch (remote head), `None` when the forge answered\nnothing yet or the client predates the field — additive like\n`worktree_of`/`worktree_branch`."
+            },
             "commit_sparkline": {
               "default": [],
               "items": {
