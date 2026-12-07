@@ -306,6 +306,95 @@ pub struct RepoListResult {
     pub repos: Vec<RepoEntry>,
 }
 
+/// `worktree.list` params (M68 T1, `docs/milestones/M68.md`): the
+/// repository whose main + linked worktrees are listed.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct WorktreeListParams {
+    pub repo_path: String,
+}
+
+/// One worktree entry (M68 T1): the main working tree or a linked worktree
+/// with its branch and HEAD.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct WorktreeEntry {
+    /// Directory name of the worktree.
+    pub name: String,
+    /// Absolute path of the working tree.
+    pub path: String,
+    /// Short branch name; empty when `detached`.
+    pub branch: String,
+    /// Abbreviated (7-char) HEAD commit.
+    pub head_sha: String,
+    /// True for the repository's main working tree.
+    pub is_main: bool,
+    /// True when the working tree vanished while the metadata lingers
+    /// (honest state, INV-15; `worktree.prune` cleans these).
+    pub prunable: bool,
+    /// True when the worktree is on a detached HEAD.
+    pub detached: bool,
+}
+
+/// `worktree.list` result: the main working tree first, linked worktrees
+/// sorted by path (M68 T1).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct WorktreeListResult {
+    pub worktrees: Vec<WorktreeEntry>,
+}
+
+/// `worktree.create` params (M68 T1): create a worktree on `branch`
+/// (created from HEAD when missing) named `<repo>-<branch>` in
+/// `parent_dir`, or beside the repository when omitted.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct WorktreeCreateParams {
+    pub repo_path: String,
+    pub branch: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub parent_dir: Option<String>,
+}
+
+/// `worktree.create` result: the created entry.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct WorktreeCreateResult {
+    pub worktree: WorktreeEntry,
+}
+
+/// `worktree.remove` params (M68 T4): the confirmation flag is required
+/// for dirty worktrees ("refuse deleting dirty worktrees; show
+/// confirmations") — the refusal is the coded `E4002` state conflict.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct WorktreeRemoveParams {
+    pub worktree_path: String,
+    #[serde(default)]
+    pub confirm_dirty: bool,
+}
+
+/// `worktree.remove` result.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct WorktreeRemoveResult {
+    pub removed: bool,
+}
+
+/// `worktree.prune` params (M68 T1/A2): clean metadata whose working tree
+/// vanished.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct WorktreePruneParams {
+    pub repo_path: String,
+}
+
+/// `worktree.prune` result: how many stale entries were cleaned.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct WorktreePruneResult {
+    pub pruned: u32,
+}
+
+/// `worktree.open` params (M68 T1): open a worktree like any repository
+/// target — reuses the `repo.open` target grammar (REQ-048).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct WorktreeOpenParams {
+    pub worktree_path: String,
+    pub target: RepoOpenTarget,
+}
+
 /// `config.set` params (REQ-049: unknown editor ids are `E3003`).
 #[derive(Debug, Clone, Serialize, Deserialize, Default, JsonSchema)]
 pub struct ConfigSetParams {
