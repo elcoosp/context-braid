@@ -37,6 +37,7 @@ fn synthetic_tabs(count: usize) -> Vec<TabContextPayload> {
             adapter_health: None,
             task: None,
             tty: None,
+            branch: None,
         })
         .collect()
 }
@@ -68,6 +69,7 @@ fn synthetic_projects(count: usize, drift: usize) -> Vec<ProjectWorkspace> {
             worktree_branch: None,
             branch_ci: None,
             pull_request: None,
+            receipts_stale: false,
         })
         .collect()
 }
@@ -104,6 +106,7 @@ fn inputs_for(tabs: usize) -> DashboardInputs {
         history: HashMap::new(),
         editor_favorite: "zed".into(),
         muted_until_ms: HashMap::new(),
+        receipts_last_visit: HashMap::new(),
         now_millis: 1_760_000_000_000,
         platform: FakePlatform::new().handles(),
         roots: Vec::new(),
