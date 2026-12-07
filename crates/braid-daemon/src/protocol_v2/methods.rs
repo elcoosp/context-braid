@@ -5,12 +5,15 @@
 
 use crate::actors::daemon::RegistryHandle;
 use crate::dispatch::validate_pinnable_repo;
-use crate::protocol_v2::{RouteOutcome, V2Error, params, result_envelope};
+use crate::protocol_v2::{RouteOutcome, V2Error, params, response_envelope, result_envelope};
 use anyhow::Context as _;
 use braid_git::discovery;
 use braid_proto::v2::{
     ConfigSetParams, RepoAddParams, RepoAddResult, RepoEntry, RepoListResult, RepoMuteParams,
-    RepoMuteResult, RepoRemoveParams, RepoRemoveResult, TabSyncParams, TabSyncResult,
+    RepoMuteResult, RepoOpenTarget, RepoRemoveParams, RepoRemoveResult, TabSyncParams,
+    TabSyncResult, WorktreeCreateParams, WorktreeCreateResult, WorktreeEntry, WorktreeListParams,
+    WorktreeListResult, WorktreeOpenParams, WorktreePruneParams, WorktreePruneResult,
+    WorktreeRemoveParams, WorktreeRemoveResult,
 };
 use std::path::PathBuf;
 
@@ -144,5 +147,129 @@ pub(crate) async fn route_repo_catalogue(
             result_envelope(v, id, &handle_repo_remove(registry, &p).await?)
         }
         _ => result_envelope(v, id, &handle_repo_list(registry).await?),
+    }
+}
+
+/// `worktree.list` (M68 T1): the main + linked worktrees of one repository,
+/// the blocking metadata read off the actor (INV-01).
+async fn handle_worktree_list(p: &WorktreeListParams) -> Result<WorktreeListResult, V2Error> {
+    let repo_path = PathBuf::from(p.repo_path.trim());
+    let worktrees =
+        tokio::task::spawn_blocking(move || braid_git::worktrees::list_worktrees(&repo_path))
+            .await
+            .context("worktree.list task failed")?
+            .map_err(V2Error::from)?;
+    Ok(WorktreeListResult {
+        worktrees: worktrees.into_iter().map(worktree_entry).collect(),
+    })
+}
+
+/// `worktree.create` (M68 T1): the predictable `<repo>-<branch>` worktree;
+/// blocking git checkout off the actor (INV-01).
+async fn handle_worktree_create(p: &WorktreeCreateParams) -> Result<WorktreeCreateResult, V2Error> {
+    let repo_path = PathBuf::from(p.repo_path.trim());
+    let parent_dir = p.parent_dir.as_deref().map(PathBuf::from);
+    let branch = p.branch.trim().to_string();
+    let created = tokio::task::spawn_blocking(move || {
+        braid_git::worktrees::create_worktree(&repo_path, &branch, parent_dir.as_deref())
+    })
+    .await
+    .context("worktree.create task failed")?
+    .map_err(V2Error::from)?;
+    Ok(WorktreeCreateResult {
+        worktree: worktree_entry(created),
+    })
+}
+
+/// `worktree.remove` (M68 T4): dirty worktrees are refused with the coded
+/// `E4002` state conflict unless `confirm_dirty` is set; the blocking
+/// removal runs off the actor (INV-01).
+async fn handle_worktree_remove(p: &WorktreeRemoveParams) -> Result<WorktreeRemoveResult, V2Error> {
+    let worktree_path = PathBuf::from(p.worktree_path.trim());
+    let confirm_dirty = p.confirm_dirty;
+    let removed = tokio::task::spawn_blocking(move || {
+        braid_git::worktrees::remove_worktree(&worktree_path, &worktree_path, confirm_dirty)
+    })
+    .await
+    .context("worktree.remove task failed")?
+    .map_err(V2Error::from)?;
+    Ok(WorktreeRemoveResult {
+        removed: removed.removed,
+    })
+}
+
+/// `worktree.prune` (M68 T1/A2): stale-metadata cleanup, off the actor.
+async fn handle_worktree_prune(p: &WorktreePruneParams) -> Result<WorktreePruneResult, V2Error> {
+    let repo_path = PathBuf::from(p.repo_path.trim());
+    let pruned = tokio::task::spawn_blocking(move || braid_git::worktrees::prune_stale(&repo_path))
+        .await
+        .context("worktree.prune task failed")?
+        .map_err(V2Error::from)?;
+    Ok(WorktreePruneResult { pruned })
+}
+
+/// Routes the M68 worktree methods (`worktree.list`, `worktree.create`,
+/// `worktree.remove`, `worktree.prune`, `worktree.open`).
+pub(crate) async fn route_worktree(
+    v: u16,
+    id: &str,
+    method: &str,
+    raw_params: &serde_json::Value,
+    registry: &RegistryHandle,
+) -> Result<RouteOutcome, V2Error> {
+    match method {
+        "worktree.create" => {
+            let p: WorktreeCreateParams = params(raw_params)?;
+            result_envelope(v, id, &handle_worktree_create(&p).await?)
+        }
+        "worktree.remove" => {
+            let p: WorktreeRemoveParams = params(raw_params)?;
+            result_envelope(v, id, &handle_worktree_remove(&p).await?)
+        }
+        "worktree.prune" => {
+            let p: WorktreePruneParams = params(raw_params)?;
+            result_envelope(v, id, &handle_worktree_prune(&p).await?)
+        }
+        "worktree.open" => {
+            let p: WorktreeOpenParams = params(raw_params)?;
+            // M68 T1: a worktree opens like any repository target (REQ-048);
+            // the validated path keeps the M9 admission semantics.
+            crate::dispatch::open_validated_target(
+                registry,
+                &p.worktree_path,
+                p.target == RepoOpenTarget::Editor,
+            )
+            .await
+            .map_err(V2Error::from)?;
+            Ok(RouteOutcome::Reply(response_envelope(
+                v,
+                id,
+                serde_json::Value::Null,
+            )))
+        }
+        _ => result_envelope(v, id, &handle_worktree_list_by_params(raw_params).await?),
+    }
+}
+
+/// The `worktree.list` tail of [`route_worktree`] (params parsed here so
+/// the match arm stays flat).
+async fn handle_worktree_list_by_params(
+    raw_params: &serde_json::Value,
+) -> Result<WorktreeListResult, V2Error> {
+    let p: WorktreeListParams = params(raw_params)?;
+    handle_worktree_list(&p).await
+}
+
+/// Maps a service [`braid_git::worktrees::WorktreeInfo`] onto the wire
+/// entry (M68 T1).
+fn worktree_entry(info: braid_git::worktrees::WorktreeInfo) -> WorktreeEntry {
+    WorktreeEntry {
+        name: info.name,
+        path: info.path.to_string_lossy().into_owned(),
+        branch: info.branch,
+        head_sha: info.head_sha,
+        is_main: info.is_main,
+        prunable: info.prunable,
+        detached: info.detached,
     }
 }
