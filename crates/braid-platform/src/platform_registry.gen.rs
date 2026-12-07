@@ -90,12 +90,15 @@ pub struct TerminalEntry {
     pub id: &'static str,
     /// User-facing display name.
     pub display_name: &'static str,
-    /// `emulator` or `editor`.
+    /// `emulator`, `editor` or `multiplexer`.
     pub kind: &'static str,
     /// macOS bundle identifier, when the terminal is an app.
     pub bundle_id: Option<&'static str>,
     /// Executable basenames for terminal-based editors.
     pub exe_names: &'static [&'static str],
+    /// M57 focus driver id (`applescript-tty`, `remote-control`,
+    /// `cli`, `title-ax`, `none`); `None` for terminal editors.
+    pub focus_driver: Option<&'static str>,
 }
 
 /// The AI-agent platforms, in registry declaration order (M35 T1).
@@ -780,49 +783,72 @@ pub const TERMINALS: &[TerminalEntry] = &[
         display_name: "Terminal.app",
         kind: "emulator",
         bundle_id: Some("com.apple.Terminal"),
-        exe_names: &[],
+        exe_names: &["Terminal"],
+        focus_driver: Some("applescript-tty"),
     },
     TerminalEntry {
         id: "iterm2",
         display_name: "iTerm2",
         kind: "emulator",
         bundle_id: Some("com.googlecode.iterm2"),
-        exe_names: &[],
+        exe_names: &["iTerm2"],
+        focus_driver: Some("applescript-tty"),
     },
     TerminalEntry {
         id: "warp",
         display_name: "Warp",
         kind: "emulator",
         bundle_id: Some("dev.warp.Warp-Stable"),
-        exe_names: &[],
+        exe_names: &["warp"],
+        focus_driver: Some("title-ax"),
     },
     TerminalEntry {
         id: "ghostty",
         display_name: "Ghostty",
         kind: "emulator",
         bundle_id: Some("com.mitchellh.ghostty"),
-        exe_names: &[],
+        exe_names: &["ghostty"],
+        focus_driver: Some("title-ax"),
     },
     TerminalEntry {
         id: "kitty",
         display_name: "Kitty",
         kind: "emulator",
         bundle_id: Some("net.kovidgoyal.kitty"),
-        exe_names: &[],
+        exe_names: &["kitty"],
+        focus_driver: Some("remote-control"),
     },
     TerminalEntry {
         id: "alacritty",
         display_name: "Alacritty",
         kind: "emulator",
         bundle_id: Some("org.alacritty"),
-        exe_names: &[],
+        exe_names: &["alacritty"],
+        focus_driver: Some("title-ax"),
     },
     TerminalEntry {
         id: "wezterm",
         display_name: "WezTerm",
         kind: "emulator",
         bundle_id: Some("com.github.wez.wezterm"),
-        exe_names: &[],
+        exe_names: &["wezterm", "wezterm-cli"],
+        focus_driver: Some("cli"),
+    },
+    TerminalEntry {
+        id: "tmux",
+        display_name: "tmux",
+        kind: "multiplexer",
+        bundle_id: None,
+        exe_names: &["tmux"],
+        focus_driver: Some("cli"),
+    },
+    TerminalEntry {
+        id: "zellij",
+        display_name: "Zellij",
+        kind: "multiplexer",
+        bundle_id: None,
+        exe_names: &["zellij"],
+        focus_driver: Some("cli"),
     },
     TerminalEntry {
         id: "neovim",
@@ -830,6 +856,7 @@ pub const TERMINALS: &[TerminalEntry] = &[
         kind: "editor",
         bundle_id: None,
         exe_names: &["nvim"],
+        focus_driver: None,
     },
     TerminalEntry {
         id: "helix",
@@ -837,6 +864,7 @@ pub const TERMINALS: &[TerminalEntry] = &[
         kind: "editor",
         bundle_id: None,
         exe_names: &["hx"],
+        focus_driver: None,
     },
     TerminalEntry {
         id: "vim",
@@ -844,6 +872,7 @@ pub const TERMINALS: &[TerminalEntry] = &[
         kind: "editor",
         bundle_id: None,
         exe_names: &["vim", "vi"],
+        focus_driver: None,
     },
     TerminalEntry {
         id: "emacs",
@@ -851,5 +880,6 @@ pub const TERMINALS: &[TerminalEntry] = &[
         kind: "editor",
         bundle_id: None,
         exe_names: &["emacs"],
+        focus_driver: None,
     },
 ];
