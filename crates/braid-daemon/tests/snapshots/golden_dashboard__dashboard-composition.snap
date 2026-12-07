@@ -1,6 +1,5 @@
 ---
 source: crates/braid-daemon/tests/golden_dashboard.rs
-assertion_line: 127
 expression: golden
 ---
 {
@@ -84,6 +83,7 @@ expression: golden
           "tab_id": 17,
           "task": null,
           "title": "alpha second turn",
+          "tty": null,
           "updated_at_ms": 2000,
           "url": "https://chat.example.com/c/alpha-session?q=2",
           "window_bounds": null,
@@ -100,6 +100,7 @@ expression: golden
           "tab_id": 18,
           "task": null,
           "title": "alpha session chat",
+          "tty": null,
           "updated_at_ms": 1000,
           "url": "https://chat.example.com/c/alpha-session?q=1",
           "window_bounds": null,
@@ -166,6 +167,7 @@ expression: golden
           "tab_id": 15,
           "task": null,
           "title": "bravo on gemini",
+          "tty": null,
           "updated_at_ms": 3000,
           "url": "https://gemini.example.com/c/bravo",
           "window_bounds": null,
