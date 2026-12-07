@@ -313,6 +313,7 @@ async fn load_loop(
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     };
     for i in 0..(seconds * u64::from(per_second)) {
         let started = Instant::now();
