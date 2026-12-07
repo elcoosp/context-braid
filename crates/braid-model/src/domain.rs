@@ -155,4 +155,13 @@ pub struct ProjectWorkspace {
     pub has_alert: bool,
     #[serde(default)]
     pub muted_until_ms: u64,
+    /// M68 A1 (`docs/milestones/M68.md`): the parent repository path when
+    /// this workspace is a linked git worktree — the "repo → worktrees"
+    /// grouping data; `None` for main repositories.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worktree_of: Option<String>,
+    /// M68 A1: the branch checked out in this worktree; `None` on main
+    /// repositories.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worktree_branch: Option<String>,
 }
