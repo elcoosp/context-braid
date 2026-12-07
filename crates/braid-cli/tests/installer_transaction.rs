@@ -13,10 +13,23 @@ use braid_cli::installer::registry::{
     ApprovalLedger, BrowserFamily, browser_registry, is_valid_extension_id,
     remove_native_messaging_manifests,
 };
+use braid_platform::FakeAppInstallation;
 use std::collections::BTreeMap;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
+
+/// The M20-era probe answer: every registry bundle id is installed, so the
+/// manifests cover the whole table exactly like the pre-M47 writer did.
+fn all_detected_probe() -> FakeAppInstallation {
+    let probe = FakeAppInstallation::default();
+    let ids: Vec<&str> = browser_registry()
+        .iter()
+        .flat_map(|target| target.bundle_ids.iter().copied())
+        .collect();
+    probe.set_installed(&ids);
+    probe
+}
 
 /// Creates an isolated fake `~/Library` layout plus a source "binary" whose
 /// bytes identify the version under test.
@@ -126,7 +139,12 @@ fn fault_at_any_step_leaves_a_working_installation() -> anyhow::Result<()> {
     ];
     for step in steps {
         let fx = fixture("fault")?;
-        let first = run_install(&fx.layout, &fx.exe, &InstallOptions::default())?;
+        let first = run_install(
+            &fx.layout,
+            &fx.exe,
+            &InstallOptions::default(),
+            &all_detected_probe(),
+        )?;
         assert!(first.bundle_swapped, "seed install must place the bundle");
         let old_exec = fs::read(app_exec(&fx.layout))?;
         assert_eq!(old_exec, V1, "seed install carries v1");
@@ -141,6 +159,7 @@ fn fault_at_any_step_leaves_a_working_installation() -> anyhow::Result<()> {
                 ext_ids: Vec::new(),
                 fault_injection: FaultInjection::AbortBefore(step),
             },
+            &all_detected_probe(),
         );
         assert!(
             outcome.is_err(),
@@ -165,7 +184,12 @@ fn fault_at_any_step_leaves_a_working_installation() -> anyhow::Result<()> {
         );
 
         // A clean retry completes the upgrade.
-        let done = run_install(&fx.layout, &fx.exe, &InstallOptions::default())?;
+        let done = run_install(
+            &fx.layout,
+            &fx.exe,
+            &InstallOptions::default(),
+            &all_detected_probe(),
+        )?;
         assert!(done.bundle_swapped);
         assert_eq!(fs::read(app_exec(&fx.layout))?, V2);
         drop(fx);
@@ -178,16 +202,31 @@ fn fault_at_any_step_leaves_a_working_installation() -> anyhow::Result<()> {
 #[test]
 fn reinstall_is_idempotent() -> anyhow::Result<()> {
     let fx = fixture("idem")?;
-    run_install(&fx.layout, &fx.exe, &InstallOptions::default())?;
+    run_install(
+        &fx.layout,
+        &fx.exe,
+        &InstallOptions::default(),
+        &all_detected_probe(),
+    )?;
     // Simulate runtime state a reinstall must not disturb on a *fresh*
     // run's ledger: approve one extra extension explicitly.
     let mut ledger = ApprovalLedger::load(&fx.layout.ledger_path());
     ledger.approve(["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaoa"])?;
     ledger.save(&fx.layout.ledger_path())?;
 
-    run_install(&fx.layout, &fx.exe, &InstallOptions::default())?;
+    run_install(
+        &fx.layout,
+        &fx.exe,
+        &InstallOptions::default(),
+        &all_detected_probe(),
+    )?;
     let after_second = snapshot(&fx.layout.base())?;
-    run_install(&fx.layout, &fx.exe, &InstallOptions::default())?;
+    run_install(
+        &fx.layout,
+        &fx.exe,
+        &InstallOptions::default(),
+        &all_detected_probe(),
+    )?;
     let after_third = snapshot(&fx.layout.base())?;
 
     assert!(
@@ -208,7 +247,12 @@ fn reinstall_is_idempotent() -> anyhow::Result<()> {
 #[test]
 fn purge_uninstall_leaves_no_contextbraid_files() -> anyhow::Result<()> {
     let fx = fixture("purge")?;
-    run_install(&fx.layout, &fx.exe, &InstallOptions::default())?;
+    run_install(
+        &fx.layout,
+        &fx.exe,
+        &InstallOptions::default(),
+        &all_detected_probe(),
+    )?;
     // Runtime state the daemon would have created after install.
     fs::create_dir_all(fx.layout.cache_dir())?;
     fs::create_dir_all(fx.layout.cache_dir().join("charts"))?;
@@ -256,7 +300,12 @@ fn purge_uninstall_leaves_no_contextbraid_files() -> anyhow::Result<()> {
 #[test]
 fn plain_uninstall_keeps_data_and_removes_artifacts() -> anyhow::Result<()> {
     let fx = fixture("plain")?;
-    run_install(&fx.layout, &fx.exe, &InstallOptions::default())?;
+    run_install(
+        &fx.layout,
+        &fx.exe,
+        &InstallOptions::default(),
+        &all_detected_probe(),
+    )?;
     fs::create_dir_all(fx.layout.cache_dir())?;
     fs::create_dir_all(fx.layout.base().join("store"))?;
     fs::write(fx.layout.base().join("store/state.sqlite"), b"db")?;
@@ -300,6 +349,7 @@ fn manifests_cover_the_whole_registry() -> anyhow::Result<()> {
             ext_ids: vec!["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaob".to_string()],
             fault_injection: FaultInjection::Disabled,
         },
+        &all_detected_probe(),
     )?;
     let ledger = ApprovalLedger::load(&fx.layout.ledger_path());
     let origins = ledger.chromium_origins();
@@ -356,8 +406,8 @@ fn manifests_cover_the_whole_registry() -> anyhow::Result<()> {
     Ok(())
 }
 
-/// M20 T2 — extension IDs are validated against `^[a-p]{32}$` and invalid
-/// origins found in pre-existing manifests are dropped, not propagated.
+/// M20 T2 + M47 T2 — extension IDs are validated against `^[a-p]{32}$`;
+/// pre-existing manifest origins are never merged (explicit pairing only).
 #[test]
 fn invalid_extension_ids_are_rejected() -> anyhow::Result<()> {
     assert!(is_valid_extension_id("dglmcdpnglffnfdnhaeaifholhncglgc"));
@@ -377,7 +427,8 @@ fn invalid_extension_ids_are_rejected() -> anyhow::Result<()> {
     }
 
     // A pre-existing manifest with a junk origin: the valid user origin is
-    // migrated (H-011 lineage), the junk is dropped.
+    // A pre-existing manifest with origins (valid-looking or junk) is never
+    // consulted after the M47 T2 removal of the implicit merge.
     let fx = fixture("junk")?;
     let chrome = fx
         .layout
@@ -388,18 +439,92 @@ fn invalid_extension_ids_are_rejected() -> anyhow::Result<()> {
         chrome.join("com.contextbraid.host.json"),
         r#"{"allowed_origins":["chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaod/","chrome-extension://totally-invalid/","chrome-extension://dglmcdpnglffnfdnhaeaifholhncglg5/"]}"#,
     )?;
-    run_install(&fx.layout, &fx.exe, &InstallOptions::default())?;
+    run_install(
+        &fx.layout,
+        &fx.exe,
+        &InstallOptions::default(),
+        &all_detected_probe(),
+    )?;
     let ledger = ApprovalLedger::load(&fx.layout.ledger_path());
     let origins = ledger.chromium_origins();
-    assert!(origins.contains(&"chrome-extension://aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaod/".to_string()));
+    assert!(
+        !origins
+            .iter()
+            .any(|o| o.contains("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaod")),
+        "valid-looking origins from old manifests are NOT implicitly merged (M47 T2)"
+    );
     assert!(!origins.iter().any(|o| o.contains("totally-invalid")));
     assert!(
         !origins
             .iter()
             .any(|o| o.contains("dglmcdpnglffnfdnhaeaifholhncglg5")),
-        "invalid ids found in old manifests are dropped"
+        "invalid ids from old manifests are dropped"
     );
-    assert!(origins.contains(&"chrome-extension://dglmcdpnglffnfdnhaeaifholhncglgc/".to_string()));
+    assert_eq!(
+        origins,
+        vec!["chrome-extension://dglmcdpnglffnfdnhaeaifholhncglgc/".to_string()],
+        "explicit store pairing only"
+    );
+    Ok(())
+}
+
+/// M47 A1 — "Installing with Arc and Vivaldi present registers both;
+/// uninstall removes them." The install is scoped to the browsers the
+/// installation probe detects (plus the undetectable registry targets),
+/// and a plain uninstall removes the manifests it wrote.
+#[test]
+fn install_registers_detected_browsers_and_uninstall_removes_them() -> anyhow::Result<()> {
+    let fx = fixture("m47")?;
+    let probe = FakeAppInstallation::default();
+    probe.set_installed(&["company.thebrowser.Browser", "com.vivaldi.Vivaldi"]);
+
+    let report = run_install(&fx.layout, &fx.exe, &InstallOptions::default(), &probe)?;
+    assert!(
+        report.registered_browsers.contains(&"Arc".to_string())
+            && report.registered_browsers.contains(&"Vivaldi".to_string()),
+        "detected browsers are registered: {:?}",
+        report.registered_browsers
+    );
+    assert_eq!(
+        report.manifests.len(),
+        report.registered_browsers.len(),
+        "one manifest per registered target"
+    );
+    for (target_dir, name) in [
+        ("Arc/User Data/NativeMessagingHosts", "Arc"),
+        ("Vivaldi/NativeMessagingHosts", "Vivaldi"),
+    ] {
+        let manifest = fx
+            .layout
+            .app_support
+            .join(target_dir)
+            .join("com.contextbraid.host.json");
+        assert!(manifest.exists(), "{name} manifest registered");
+    }
+    assert!(
+        !fx.layout
+            .app_support
+            .join("Google/Chrome/NativeMessagingHosts")
+            .join("com.contextbraid.host.json")
+            .exists(),
+        "the absent Chrome is not registered"
+    );
+
+    // Uninstall removes exactly what the install registered.
+    braid_cli::installer::uninstall_with_layout(&fx.layout, false)?;
+    for target_dir in [
+        "Arc/User Data/NativeMessagingHosts",
+        "Vivaldi/NativeMessagingHosts",
+    ] {
+        assert!(
+            !fx.layout
+                .app_support
+                .join(target_dir)
+                .join("com.contextbraid.host.json")
+                .exists(),
+            "{target_dir} manifest removed by uninstall"
+        );
+    }
     Ok(())
 }
 
@@ -408,9 +533,19 @@ fn invalid_extension_ids_are_rejected() -> anyhow::Result<()> {
 #[test]
 fn previous_bundle_is_kept_and_interrupted_swaps_recover() -> anyhow::Result<()> {
     let fx = fixture("rollback")?;
-    run_install(&fx.layout, &fx.exe, &InstallOptions::default())?;
+    run_install(
+        &fx.layout,
+        &fx.exe,
+        &InstallOptions::default(),
+        &all_detected_probe(),
+    )?;
     fs::write(&fx.exe, V2)?;
-    run_install(&fx.layout, &fx.exe, &InstallOptions::default())?;
+    run_install(
+        &fx.layout,
+        &fx.exe,
+        &InstallOptions::default(),
+        &all_detected_probe(),
+    )?;
     let prev = layout_prev_exec(&fx.layout);
     assert!(prev.exists(), "previous bundle is kept for rollback");
     assert_eq!(fs::read(prev)?, V1, "prev holds the pre-swap version");
@@ -437,7 +572,12 @@ fn layout_prev_exec(layout: &InstallLayout) -> PathBuf {
 #[test]
 fn staged_bundle_ships_a_valid_prebuilt_icns() -> anyhow::Result<()> {
     let fx = fixture("icns")?;
-    run_install(&fx.layout, &fx.exe, &InstallOptions::default())?;
+    run_install(
+        &fx.layout,
+        &fx.exe,
+        &InstallOptions::default(),
+        &all_detected_probe(),
+    )?;
     let icns = fs::read(
         fx.layout
             .app_bundle()
@@ -488,8 +628,13 @@ fn staged_bundle_ships_a_valid_prebuilt_icns() -> anyhow::Result<()> {
 #[test]
 fn manifest_removal_covers_the_registry() -> anyhow::Result<()> {
     let fx = fixture("rmmanifests")?;
-    run_install(&fx.layout, &fx.exe, &InstallOptions::default())?;
-    let removed = remove_native_messaging_manifests(&fx.layout)?;
+    run_install(
+        &fx.layout,
+        &fx.exe,
+        &InstallOptions::default(),
+        &all_detected_probe(),
+    )?;
+    let removed = remove_native_messaging_manifests(&fx.layout.app_support)?;
     assert!(removed.len() >= browser_registry().len());
     for target in browser_registry() {
         assert!(
