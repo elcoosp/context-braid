@@ -116,6 +116,12 @@ pub struct TabContextPayload {
     /// through the registry drivers. Browser tabs never set it.
     #[serde(default)]
     pub tty: Option<String>,
+    /// M58 T2 (`docs/milestones/M58.md`): the git branch the session's
+    /// editor workspace has checked out, when the reporter (companion
+    /// extension) published one — `None` for sessions without the hint.
+    /// Additive like `tty`/`task`/`adapter_health`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
@@ -123,6 +129,21 @@ pub struct MergedPr {
     pub number: u64,
     pub title: String,
     pub url: String,
+    /// M77 T2 (`docs/milestones/M77.md`): the merge time as epoch ms
+    /// (0 when the forge answered no timestamp — honest absence).
+    #[serde(default)]
+    pub merged_at_ms: i64,
+    /// M77 T2: the PR author's login (empty when the forge omits it).
+    #[serde(default)]
+    pub author: String,
+    /// M77 T2: the base branch the PR merged into.
+    #[serde(default)]
+    pub base_branch: String,
+    /// M77 T3: the receipt is newer than the repository's last visit —
+    /// the cockpit's "since last visit" highlight. The daemon fills it at
+    /// dashboard assembly; providers leave it `false`.
+    #[serde(default)]
+    pub is_new: bool,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
@@ -177,6 +198,11 @@ pub struct ProjectWorkspace {
     /// additive like `worktree_of`/`worktree_branch`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pull_request: Option<PrPayload>,
+    /// M77 A2 (`docs/milestones/M77.md`): the receipts are last-good data
+    /// served past their refresh TTL — the cockpit shows a stale
+    /// indicator instead of guessing freshness. `false` while fresh.
+    #[serde(default)]
+    pub receipts_stale: bool,
 }
 
 /// One failed check on the branch (M75 A2: "Failing check names are
