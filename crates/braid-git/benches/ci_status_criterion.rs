@@ -58,7 +58,7 @@ impl braid_git::forge::Forge for MappingForge {
 
     async fn branch_ci(
         &self,
-        repo: &ForgeRepoRef,
+        _repo: &ForgeRepoRef,
         branch: &str,
     ) -> Result<braid_git::forge::BranchCi, braid_git::forge::ForgeError> {
         // The provider's mapping, exercised on the synthetic document.
