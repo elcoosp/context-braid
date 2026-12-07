@@ -32,7 +32,8 @@ pub use forge::{
 };
 pub use forge_worker::{
     MergedPrReceipt, PrCache, cached_branch_ci, cached_branch_pr, cached_branch_pr_events,
-    cached_pr_receipts, pr_event_payloads, pr_payload, trigger_async_pr_fetch,
+    cached_pr_receipts, pr_event_payloads, pr_payload, receipts_stale, refresh_receipts_if_due,
+    trigger_async_pr_fetch,
 };
 pub use status::{GitRepoMeta, git_repo_stats};
 pub use vault::{CredentialSource, ForgeVault, ResolvedCredential, StoredGithubToken, VaultError};
