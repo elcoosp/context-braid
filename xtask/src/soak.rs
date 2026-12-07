@@ -131,7 +131,10 @@ async fn run_soak(minutes: u64, tabs: usize) -> Result<Vec<braid_daemon::soak::S
             })
             .collect();
         // Soak churn is fire-and-forget: a rejected burst must not stop the run.
-        let _ = harness.registry().sync_tabs(batch).await;
+        let _ = harness
+            .registry()
+            .sync_tabs(batch, braid_daemon::session::DEFAULT_PROFILE.to_string())
+            .await;
         churn_cycles += 1;
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
