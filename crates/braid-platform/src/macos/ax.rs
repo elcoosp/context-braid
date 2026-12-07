@@ -1,8 +1,14 @@
 //! Accessibility (AX) probing and window raising via the ApplicationServices
-//! framework.
+//! framework. Every AX element gets a 0.25 s messaging timeout
+//! (`AXUIElementSetMessagingTimeout`, M60 A3: "No unbounded AX call can
+//! block longer than 250 ms"); the M60 discovery engine additionally bounds
+//! the whole sweep at the call site.
 
 use objc2_core_foundation::{CFArray, CFRetained, CFString};
 use std::ffi::c_void;
+
+/// The per-call AX messaging timeout in seconds (M60 A3).
+const AX_MESSAGING_TIMEOUT_SECS: f64 = 0.25;
 
 #[link(name = "ApplicationServices", kind = "framework")]
 unsafe extern "C" {
@@ -13,6 +19,7 @@ unsafe extern "C" {
         value: *mut *const c_void,
     ) -> i32;
     fn AXUIElementPerformAction(element: *const c_void, action: *const CFString) -> i32;
+    fn AXUIElementSetMessagingTimeout(element: *const c_void, timeout: f64) -> i32;
     fn AXIsProcessTrusted() -> bool;
     fn CFRelease(cf: *const c_void);
 }
@@ -24,10 +31,20 @@ pub fn accessibility_granted() -> bool {
     unsafe { AXIsProcessTrusted() }
 }
 
+/// Creates the AX application element for `pid` with the M60 messaging
+/// timeout applied.
+unsafe fn app_element_bounded(pid: i32) -> *mut c_void {
+    let app_el = unsafe { AXUIElementCreateApplication(pid) };
+    if !app_el.is_null() {
+        unsafe { AXUIElementSetMessagingTimeout(app_el, AX_MESSAGING_TIMEOUT_SECS) };
+    }
+    app_el
+}
+
 /// Reads the focused window title of the application owning `pid` via AX.
 #[must_use]
 pub fn ax_focused_window_title(pid: i32) -> Option<String> {
-    let app_el = unsafe { AXUIElementCreateApplication(pid) };
+    let app_el = unsafe { app_element_bounded(pid) };
     if app_el.is_null() {
         return None;
     }
@@ -63,7 +80,7 @@ pub fn ax_focused_window_title(pid: i32) -> Option<String> {
 #[must_use]
 pub fn ax_all_window_titles(pid: i32) -> Vec<String> {
     let mut out = Vec::new();
-    let app_el = unsafe { AXUIElementCreateApplication(pid) };
+    let app_el = unsafe { app_element_bounded(pid) };
     if app_el.is_null() {
         return out;
     }
@@ -119,7 +136,7 @@ pub fn focus_specific_editor_window(favorite: &str, repo_name: &str) {
         return;
     }
 
-    let app_el = unsafe { AXUIElementCreateApplication(pid) };
+    let app_el = unsafe { app_element_bounded(pid) };
     if app_el.is_null() {
         return;
     }
