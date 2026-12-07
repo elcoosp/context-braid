@@ -216,10 +216,14 @@ pub fn remedy_text(remedy_id: &str, locale: &str) -> String {
     crate::_rust_i18n_translate(locale, remedy_id).to_string()
 }
 
-/// Whether the remedy is executable by `--fix` (M16 T2: "where safe").
+/// Whether the remedy is executable by `--fix` (M16 T2: "where safe";
+/// M47 adds the manifest regeneration, byte-deterministic → idempotent).
 #[must_use]
 pub fn remedy_is_fixable(remedy_id: &str) -> bool {
-    matches!(remedy_id, "remedy.perms.run_dir" | "remedy.perms.logs")
+    matches!(
+        remedy_id,
+        "remedy.perms.run_dir" | "remedy.perms.logs" | "remedy.manifests.missing"
+    )
 }
 
 /// The remedy id for a check id (the checks' single source of truth).
