@@ -5,8 +5,8 @@ use crate::macos::{appkit, ax, cg, libproc, notify, permissions, workspace};
 use crate::notify::{AlertKind, NotificationPayload};
 use crate::occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
 use crate::traits::{
-    AppActivator, AppInstallationProbe, AxProbe, Clock, PlatformHandles, ProcessTable, SoundPlayer,
-    WindowSystem,
+    AppActivator, AppInstallationProbe, AxProbe, Clock, EditorWindowDetails, PlatformHandles,
+    ProcessTable, SoundPlayer, WindowSystem,
 };
 use anyhow::Result;
 use braid_model::WindowBounds;
@@ -113,6 +113,10 @@ impl WindowSystem for MacWindowSystem {
 
     fn frontmost_app_and_window(&self) -> (String, String) {
         cg::frontmost_app_and_window()
+    }
+
+    fn editor_window_details(&self, repos_root: &Path, favorite: &str) -> Vec<EditorWindowDetails> {
+        workspace::list_editor_window_details(repos_root, favorite)
     }
 
     fn list_editor_windows(&self, repos_root: &Path, favorite: &str) -> Vec<std::path::PathBuf> {
