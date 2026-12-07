@@ -48,6 +48,14 @@ pub enum Effect {
         path: PathBuf,
         reply: oneshot::Sender<Result<(), String>>,
     },
+    /// Open a repository through a user-defined editor's launch argv
+    /// (M59 T3): the `{path}` substitution already happened at the emit
+    /// site, so the executor spawns the argv directly — never a shell.
+    OpenEditorCommand {
+        argv: Vec<String>,
+        path: PathBuf,
+        reply: oneshot::Sender<Result<(), String>>,
+    },
     /// Open a repository in the terminal, then answer the caller.
     OpenTerminal {
         path: PathBuf,
@@ -149,6 +157,11 @@ pub(crate) async fn effects_executor(
                 let result = platform.activator.open_in_favorite_editor(&favorite, &path);
                 // M29 T3: the launch failure surfaces as §9 `E5000` so the
                 // error envelope carries the registry title/remedy.
+                let _ = reply
+                    .send(result.map_err(|err| format!("E5000: editor launch failed: {err:#}")));
+            }
+            Effect::OpenEditorCommand { argv, path, reply } => {
+                let result = platform.activator.open_editor_command(&argv, &path);
                 let _ = reply
                     .send(result.map_err(|err| format!("E5000: editor launch failed: {err:#}")));
             }
