@@ -22,6 +22,7 @@ pub mod notify;
 pub mod occlusion;
 pub mod permissions;
 pub mod platform_registry;
+pub mod project_files;
 pub mod scenario;
 pub mod secrets;
 pub mod terminal;
@@ -90,6 +91,10 @@ pub use occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
 pub use permissions::{
     PermissionKind, PermissionManager, PermissionObserver, PermissionSnapshot, PermissionState,
     Remediation,
+};
+pub use project_files::{
+    JetbrainsProject, ProjectFilesCache, jetbrains_projects_from_xml, scan_project_markers,
+    sublime_session_workspaces,
 };
 pub use secrets::{MemorySecretStore, SecretStore};
 pub use traits::{
