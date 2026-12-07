@@ -124,12 +124,38 @@ pub trait AppActivator: Send + Sync {
     /// Returns an error when the editor cannot be launched.
     fn open_in_favorite_editor(&self, favorite: &str, repo_path: &Path) -> anyhow::Result<()>;
 
+    /// Executes a user-defined editor's launch argv (M59 T3): `argv[0]` is
+    /// spawned directly with the remaining arguments — `{path}` already
+    /// substituted by the caller — never through a shell.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the program cannot be launched or exits
+    /// non-zero.
+    fn open_editor_command(&self, argv: &[String], repo_path: &Path) -> anyhow::Result<()>;
+
     /// Opens `repo_path` in the platform terminal (detached).
     fn open_in_terminal(&self, repo_path: &str);
 
     /// Opens a URL (e.g. the `raycast://` menu-bar refresh) without stealing
     /// focus, detached from the caller.
     fn open_url_background(&self, url: &str);
+}
+
+/// Installed-application lookup (M47 T1 / M59 T1, `docs/milestones/M47.md`):
+/// answers "is this app present on this machine" without launching anything.
+/// The macOS implementation resolves bundle ids through `LaunchServices`
+/// (`NSWorkspace::URLForApplicationWithBundleIdentifier`); the deterministic
+/// fake scripts the answer so installer and doctor tests stay off-macOS.
+pub trait AppInstallationProbe: Send + Sync {
+    /// The subset of `bundle_ids` that resolves to an installed application,
+    /// in candidate order (duplicates never repeat).
+    fn installed_apps(&self, bundle_ids: &[&str]) -> Vec<String>;
+
+    /// The subset of `names` found as executables on the launch search path
+    /// (M59 T1: `PATH` plus the fixed macOS application bins), in candidate
+    /// order (duplicates never repeat).
+    fn executables_on_path(&self, names: &[&str]) -> Vec<String>;
 }
 
 /// Kind of a filesystem change reported by [`FsWatcher`].
@@ -191,4 +217,7 @@ pub struct PlatformHandles {
     pub processes: Arc<dyn ProcessTable>,
     pub fs_watcher: Arc<dyn FsWatcher>,
     pub clock: Arc<dyn Clock>,
+    /// Installed-application lookup (M47 T1): which registry browsers and
+    /// editors are present on this machine.
+    pub apps: Arc<dyn AppInstallationProbe>,
 }
