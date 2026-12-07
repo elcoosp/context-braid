@@ -148,14 +148,19 @@ pub async fn dispatch_ipc_message(
     match msg {
         IpcMessage::NotifyTabFocused {
             browser,
+            profile_id,
             window_id,
             tab_id,
         } => {
-            registry.notify_focused(browser, window_id, tab_id).await;
+            registry
+                .notify_focused(browser, profile_id, window_id, tab_id)
+                .await;
             Ok(IpcMessage::Ack)
         }
-        IpcMessage::SyncTabs { tabs, .. } => {
-            registry.sync_tabs(tabs).await?;
+        IpcMessage::SyncTabs {
+            tabs, profile_id, ..
+        } => {
+            registry.sync_tabs(tabs, profile_id).await?;
             Ok(IpcMessage::Ack)
         }
         IpcMessage::GetDashboard => {
@@ -168,12 +173,13 @@ pub async fn dispatch_ipc_message(
         }
         IpcMessage::FocusTarget {
             browser,
+            profile_id,
             window_id,
             tab_id,
         } => {
             let (learned, projects) = assemble_offlock(registry).await?;
             registry
-                .focus_target(browser, window_id, tab_id, learned, projects)
+                .focus_target(browser, profile_id, window_id, tab_id, learned, projects)
                 .await?;
             Ok(IpcMessage::Ack)
         }
@@ -235,14 +241,20 @@ async fn dispatch_lifecycle_msg(msg: IpcMessage, registry: &RegistryHandle) -> R
         // M13 T1: immediate eviction on tab close (no TTL wait).
         IpcMessage::TabClosed {
             browser,
+            profile_id,
             window_id,
             tab_id,
         } => {
-            registry.tab_closed(browser, window_id, tab_id).await;
+            registry
+                .tab_closed(browser, profile_id, window_id, tab_id)
+                .await;
         }
-        // M13 A3: browser restart bumps the session epoch.
-        IpcMessage::BrowserRestarted { browser } => {
-            registry.browser_restarted(browser).await;
+        // M13 A3: browser restart bumps the session epoch (per profile, M46).
+        IpcMessage::BrowserRestarted {
+            browser,
+            profile_id,
+        } => {
+            registry.browser_restarted(browser, profile_id).await;
         }
         _ => {}
     }
