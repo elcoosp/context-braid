@@ -18,7 +18,8 @@ use braid_daemon::doctor::{
     CheckStatus, DoctorContext, DoctorOptions, find_program, remedy_is_fixable, run_doctor,
 };
 use braid_model::BraidConfig;
-use braid_platform::{FakeAxProbe, PlatformHandles};
+use braid_platform::secrets::{MemorySecretStore as FakeSecretStore};
+use braid_platform::{FakeAxProbe, FakePermissionProbe, PlatformHandles};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
@@ -29,6 +30,8 @@ use std::time::{SystemTime, UNIX_EPOCH};
 struct Scratch {
     root: PathBuf,
     ax: Arc<FakeAxProbe>,
+    permissions: Arc<FakePermissionProbe>,
+    secrets: Arc<FakeSecretStore>,
 }
 
 impl Scratch {
@@ -40,6 +43,8 @@ impl Scratch {
         Ok(Self {
             root,
             ax: Arc::new(FakeAxProbe::default()),
+            permissions: Arc::new(FakePermissionProbe::default()),
+            secrets: Arc::new(FakeSecretStore::default()),
         })
     }
 
@@ -48,6 +53,7 @@ impl Scratch {
             config: config.clone(),
             handles: PlatformHandles {
                 ax: self.ax.clone(),
+                permissions: self.permissions.clone(),
                 ..braid_platform::FakePlatform::new().handles()
             },
             log_dir: self.root.join("logs"),
@@ -56,6 +62,8 @@ impl Scratch {
             now_ms: 1_796_371_200_000,
             config_path: None,
             secrets_to_scrub: Vec::new(),
+            drop_config_path: Some(self.root.join("data/drop.json")),
+            secret_store: Some(self.secrets.clone()),
         }
     }
 }
@@ -204,12 +212,17 @@ fn run_permissions_check_flags_world_readable_dir_and_fix_restores() -> anyhow::
 }
 
 #[test]
-fn tcc_accessibility_check_uses_the_platform_probe() -> anyhow::Result<()> {
+fn tcc_checks_use_the_m60_permission_probe() -> anyhow::Result<()> {
     let scratch = Scratch::new("tcc")?;
     let socket = scratch.root.join("run/braid.sock");
     let repos = scratch.root.join("repos");
-    scratch.ax.revoke_accessibility();
     let context = scratch.context(&config_with_socket(&socket, &repos));
+
+    // Denied → Fail with the M60 remedy id.
+    scratch.permissions.set_state(
+        braid_platform::permissions::PermissionKind::Accessibility,
+        braid_platform::permissions::PermissionState::Denied,
+    );
     let results = run_doctor(&context, &DoctorOptions::default())?;
     assert_eq!(status_of(&results, "tcc.accessibility"), CheckStatus::Fail);
     assert_eq!(
@@ -219,12 +232,29 @@ fn tcc_accessibility_check_uses_the_platform_probe() -> anyhow::Result<()> {
             .and_then(|r| r.remedy_id.clone()),
         Some("remedy.tcc.accessibility".to_string())
     );
-    scratch.ax.grant_accessibility();
+
+    // Granted → Pass.
+    scratch.permissions.set_state(
+        braid_platform::permissions::PermissionKind::Accessibility,
+        braid_platform::permissions::PermissionState::Granted,
+    );
     let results = run_doctor(&context, &DoctorOptions::default())?;
     assert_eq!(status_of(&results, "tcc.accessibility"), CheckStatus::Pass);
+
+    // Unknown (probe cannot answer) → honest Skipped, never a guess.
+    scratch.permissions.set_state(
+        braid_platform::permissions::PermissionKind::Accessibility,
+        braid_platform::permissions::PermissionState::Unknown,
+    );
+    let results = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(
+        status_of(&results, "tcc.accessibility"),
+        CheckStatus::Skipped
+    );
     fs::remove_dir_all(&scratch.root)?;
     Ok(())
 }
+
 
 #[test]
 fn launch_agent_and_manifests_distinguish_missing_platform_from_missing_install()
@@ -555,3 +585,4 @@ fn m47_stale_manifest_is_detected_and_repaired_by_fix() -> anyhow::Result<()> {
     fs::remove_dir_all(&scratch.root)?;
     Ok(())
 }
+
