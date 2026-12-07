@@ -3,6 +3,7 @@ import { SignalEngine } from '../../src/core/signal_engine';
 import { AI_OPTIONAL_MATCH_PATTERNS } from '../../src/core/origins';
 import { expandAdapterAiModeUrls } from '../../src/core/google_ai_mode';
 import { loadPlatformSettings } from '../../src/core/platform_settings';
+import { detectBrowserId } from '../../src/core/browser_identity';
 import { platformForUrl } from '../../src/core/registry.gen';
 import {
   ConversationBaselines,
@@ -20,11 +21,19 @@ declare global {
   }
 }
 
+// M46 T1 (`docs/milestones/M46.md`): the label comes from the generated
+// registry (brands → UA token → build target), so Chromium forks like Arc,
+// Vivaldi and Opera are labelled correctly instead of collapsing onto
+// `chrome`.
 function detectBrowserName(): string {
-  if (import.meta.env.BROWSER === 'firefox') return 'firefox';
-  if ('brave' in navigator) return 'brave';
-  if (navigator.userAgent.includes('Edg/')) return 'edge';
-  return 'chrome';
+  const uaNavigator = navigator as Navigator & {
+    userAgentData?: { brands?: ReadonlyArray<{ brand: string }> };
+  };
+  return detectBrowserId({
+    userAgent: navigator.userAgent,
+    brands: uaNavigator.userAgentData?.brands,
+    buildTarget: import.meta.env.BROWSER,
+  });
 }
 
 function isContextValid(): boolean {
