@@ -164,4 +164,32 @@ pub struct ProjectWorkspace {
     /// repositories.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub worktree_branch: Option<String>,
+    /// M75 T3 (`docs/milestones/M75.md`): the structured CI status of the
+    /// checked-out branch (remote head), `None` when the forge answered
+    /// nothing yet or the client predates the field — additive like
+    /// `worktree_of`/`worktree_branch`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch_ci: Option<BranchCiPayload>,
+}
+
+/// One failed check on the branch (M75 A2: "Failing check names are
+/// available to rules and context packs (M145)").
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct BranchCiCheck {
+    pub name: String,
+    pub url: String,
+}
+
+/// The M75 T2 branch-CI payload: `state` keeps the T2 vocabulary
+/// (`pending` / `success` / `failure` / `neutral` / `unknown`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct BranchCiPayload {
+    pub branch: String,
+    pub state: String,
+    /// The remote head the forge reported (empty when unknown); the
+    /// exactly-once notification key rides it (INV-14).
+    #[serde(default)]
+    pub head_sha: String,
+    #[serde(default)]
+    pub failing_checks: Vec<BranchCiCheck>,
 }
