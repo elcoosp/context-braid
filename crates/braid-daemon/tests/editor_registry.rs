@@ -13,7 +13,6 @@
 //! `config.get` editor catalogue (T2) and the custom-editor open path
 //! (T3, direct argv spawn — never a shell).
 
-use braid_daemon::RegistryHandle;
 use braid_model::{BraidConfig, CustomEditor};
 use braid_platform::FakePlatform;
 use serde_json::{Value, json};
@@ -41,7 +40,6 @@ fn custom_editor() -> CustomEditor {
 /// platform for assertions, the socket path and the scratch root (alive
 /// for the whole test).
 struct Rig {
-    registry: RegistryHandle,
     fake: Arc<FakePlatform>,
     sock: PathBuf,
     _root: tempfile::TempDir,
@@ -67,7 +65,6 @@ async fn spawn(tag: &str, config: BraidConfig) -> anyhow::Result<Rig> {
         .await;
     });
     Ok(Rig {
-        registry: daemon.registry,
         fake,
         sock,
         _root: dir_keep,
@@ -202,7 +199,7 @@ async fn config_get_lists_the_editor_catalogue_with_installed_flags() -> anyhow:
     assert_eq!(reply["kind"], "response", "{reply}");
     let editors = reply["result"]["editors"]
         .as_array()
-        .expect("config.get carries the editors catalogue");
+        .ok_or_else(|| anyhow::anyhow!("config.get carries the editors catalogue: {reply}"))?;
     let find = |id: &str| {
         editors
             .iter()
