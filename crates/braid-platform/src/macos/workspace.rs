@@ -114,3 +114,50 @@ pub fn activate_browser_app(browser: &str) {
     };
     super::appkit::activate_bundle_id(bundle);
 }
+
+/// The subset of `bundle_ids` resolving to an installed application
+/// (LaunchServices, M47 T1 `docs/milestones/M47.md`), in candidate order.
+#[must_use]
+pub fn installed_apps(bundle_ids: &[&str]) -> Vec<String> {
+    bundle_ids
+        .iter()
+        .filter(|id| super::appkit::app_installed(id))
+        .map(|id| (*id).to_string())
+        .collect()
+}
+
+/// The subset of `names` found as executables on the CLI search path
+/// (M59 T1 `docs/milestones/M59.md`: `PATH` plus the fixed macOS bins —
+/// Homebrew, `/usr/local/bin` and the user's `~/.cargo/bin`). In candidate
+/// order; duplicates never repeat.
+#[must_use]
+pub fn executables_on_path(names: &[&str]) -> Vec<String> {
+    let mut dirs: Vec<PathBuf> = std::env::var("PATH")
+        .unwrap_or_default()
+        .split(':')
+        .filter(|dir| !dir.is_empty())
+        .map(PathBuf::from)
+        .collect();
+    // M59 T1: CLI discovery covers more than `PATH` — the Homebrew prefix,
+    // the legacy `/usr/local/bin` and the Rust toolchain bin are the roots
+    // editor CLIs actually land in on macOS.
+    dirs.push(PathBuf::from("/opt/homebrew/bin"));
+    dirs.push(PathBuf::from("/usr/local/bin"));
+    if let Some(home) = dirs::home_dir() {
+        dirs.push(home.join(".cargo/bin"));
+    }
+    let executable_at = |name: &str| {
+        dirs.iter().any(|dir| {
+            let candidate = dir.join(name);
+            candidate.is_file()
+                && std::fs::metadata(&candidate).is_ok_and(|meta| {
+                    std::os::unix::fs::PermissionsExt::mode(&meta.permissions()) & 0o111 != 0
+                })
+        })
+    };
+    names
+        .iter()
+        .filter(|name| executable_at(name))
+        .map(|name| (*name).to_string())
+        .collect()
+}
