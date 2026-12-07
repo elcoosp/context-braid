@@ -1970,6 +1970,11 @@
         "action": {
           "type": "string"
         },
+        "profile_id": {
+          "default": "default",
+          "description": "M46 T2: the profile the command targets.",
+          "type": "string"
+        },
         "tab_id": {
           "format": "int64",
           "type": "integer"
@@ -2419,6 +2424,11 @@
             "action": {
               "type": "string"
             },
+            "profile_id": {
+              "default": "default",
+              "description": "M46 T2: the profile the command targets.",
+              "type": "string"
+            },
             "tab_id": {
               "format": "int64",
               "type": "integer"
@@ -2437,7 +2447,7 @@
         }
       },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "description": "Focus command pushed to matching subscribers (REQ-035, H-019 routing).",
+      "description": "Focus command pushed to matching subscribers (REQ-035, H-019 routing;\nM46 A1 adds the profile dimension to the routing key).",
       "properties": {
         "browser": {
           "type": "string"
@@ -2447,6 +2457,11 @@
             "$ref": "#/$defs/FocusCommand"
           },
           "type": "array"
+        },
+        "profile_id": {
+          "default": "default",
+          "description": "M46 T2: the profile the event targets.",
+          "type": "string"
         }
       },
       "required": [
@@ -2461,6 +2476,11 @@
       "description": "`tab.focus` / `tab.notify_focused` params.",
       "properties": {
         "browser": {
+          "type": "string"
+        },
+        "profile_id": {
+          "default": "default",
+          "description": "M46 T1: the profile the focus applies to.",
           "type": "string"
         },
         "tab_id": {
@@ -2712,6 +2732,11 @@
       "description": "`tab.sync` params (idempotent snapshot upload, REQ-023).",
       "properties": {
         "browser": {
+          "type": "string"
+        },
+        "profile_id": {
+          "default": "default",
+          "description": "M46 T1: the browser profile the tabs belong to.",
           "type": "string"
         },
         "tabs": {
