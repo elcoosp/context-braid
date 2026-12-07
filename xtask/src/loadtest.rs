@@ -71,6 +71,7 @@ fn synthetic_tab(client: usize, op: usize) -> TabContextPayload {
         updated_at_ms: 1_760_000_000_000,
         adapter_health: None,
         task: None,
+        tty: None,
     }
 }
 
