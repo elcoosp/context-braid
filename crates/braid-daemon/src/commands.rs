@@ -439,6 +439,8 @@ mod tests {
             tabs,
             has_alert: false,
             muted_until_ms: 0,
+            worktree_of: None,
+            worktree_branch: None,
         }
     }
 
