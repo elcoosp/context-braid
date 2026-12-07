@@ -240,21 +240,17 @@ pub fn apply_update_config(
     }
     if let Some(editor) = favorite_editor {
         let trimmed = editor.trim().to_string();
-        if trimmed.is_empty() {
+        // M59 A1/T2 (`docs/milestones/M59.md`): the favorite validates
+        // against the registry *and* the user-defined editors; unknown ids
+        // are rejected with the coded `E3003` (REQ-049) that lists the
+        // supported set, never silently accepted.
+        if let Err(reason) =
+            braid_platform::editor::resolve_editor_choice(&trimmed, &st.config.editor.custom)
+        {
             return Err(anyhow::Error::new(
                 braid_proto::error_codes::CodedError::new(
                     braid_proto::error_codes::ErrorCode::InvalidConfigValue,
-                    "favorite_editor must not be empty",
-                ),
-            ));
-        }
-        if !braid_platform::editor::is_known_editor(&trimmed) {
-            return Err(anyhow::Error::new(
-                braid_proto::error_codes::CodedError::new(
-                    braid_proto::error_codes::ErrorCode::InvalidConfigValue,
-                    format!(
-                        "unknown favorite_editor '{trimmed}' (supported: zed, cursor, vscode, windsurf, neovim)"
-                    ),
+                    reason,
                 ),
             ));
         }
@@ -346,6 +342,46 @@ pub fn handle_toggle_repo_mute(
     // M8: mute state feeds `has_alert`, so subscribers must re-diff.
     st.mark_dashboard_changed();
     st.mute_ops(repo_name, now)
+}
+
+/// The editor catalogue the settings UIs consume (M59 T2,
+/// `docs/milestones/M59.md`): the registry editors plus the user-defined
+/// `[editors.custom]` ones, each with the installed flag the platform
+/// probe answers — bundle ids through the `LaunchServices` probe, CLI names
+/// through the search-path probe. Called from the registry actor's
+/// `ConfigView` arm; the probe is a fast capability query (the same class
+/// as the AX preflight), not blocking I/O.
+#[must_use]
+pub fn editor_catalogue(st: &DaemonState) -> Vec<braid_proto::v2::EditorCatalogEntry> {
+    let probe = st.platform.apps.as_ref();
+    let mut catalogue = Vec::new();
+    for entry in braid_platform::platform_registry::EDITORS {
+        let installed = match entry.bundle_id {
+            Some(bundle) => !probe.installed_apps(&[bundle]).is_empty(),
+            None => !probe.executables_on_path(entry.cli_names).is_empty(),
+        };
+        catalogue.push(braid_proto::v2::EditorCatalogEntry {
+            id: entry.id.to_string(),
+            label: entry.display_name.to_string(),
+            installed,
+            custom: false,
+        });
+    }
+    for editor in &st.config.editor.custom {
+        let program = editor.command.first().map_or("", String::as_str);
+        let installed = if program.contains('/') {
+            std::path::Path::new(program).is_file()
+        } else {
+            !probe.executables_on_path(&[program]).is_empty()
+        };
+        catalogue.push(braid_proto::v2::EditorCatalogEntry {
+            id: editor.id.clone(),
+            label: editor.label.clone(),
+            installed,
+            custom: true,
+        });
+    }
+    catalogue
 }
 
 #[cfg(test)]
