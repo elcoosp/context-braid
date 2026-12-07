@@ -57,6 +57,7 @@ fn tab(url: String, title: String, snippet: String, opener: Option<i64>) -> TabC
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
