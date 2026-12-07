@@ -52,3 +52,8 @@ harness = false
 [[bench]]
 name = "registry_bench"
 harness = false
+
+# M59: the editor-resolution hot path (INV-16).
+[[bench]]
+name = "editor_resolve_bench"
+harness = false
