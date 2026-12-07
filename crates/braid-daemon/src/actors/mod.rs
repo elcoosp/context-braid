@@ -6,6 +6,7 @@
 
 pub mod daemon;
 pub mod daemon_audit;
+pub mod daemon_focus;
 pub mod durable_handle;
 pub mod effects;
 pub mod registry;
