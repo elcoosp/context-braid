@@ -285,6 +285,13 @@
             "boolean",
             "null"
           ]
+        },
+        "terminal": {
+          "description": "M57 T4 (`docs/milestones/M57.md`): the preferred terminal id; an\nunknown registry id is rejected with `E3003` like the editor id.",
+          "type": [
+            "string",
+            "null"
+          ]
         }
       },
       "title": "ConfigSetParams",
@@ -525,6 +532,14 @@
             },
             "title": {
               "type": "string"
+            },
+            "tty": {
+              "default": null,
+              "description": "M57 T1 (`docs/milestones/M57.md`): the controlling tty of a\nterminal-backed session (CLI agents via the M53 sweep, terminal\neditors via M64 detection) — the address `terminal.focus` routes\nthrough the registry drivers. Browser tabs never set it.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "updated_at_ms": {
               "format": "uint64",
@@ -898,6 +913,14 @@
             },
             "title": {
               "type": "string"
+            },
+            "tty": {
+              "default": null,
+              "description": "M57 T1 (`docs/milestones/M57.md`): the controlling tty of a\nterminal-backed session (CLI agents via the M53 sweep, terminal\neditors via M64 detection) — the address `terminal.focus` routes\nthrough the registry drivers. Browser tabs never set it.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "updated_at_ms": {
               "format": "uint64",
@@ -1279,6 +1302,14 @@
             },
             "title": {
               "type": "string"
+            },
+            "tty": {
+              "default": null,
+              "description": "M57 T1 (`docs/milestones/M57.md`): the controlling tty of a\nterminal-backed session (CLI agents via the M53 sweep, terminal\neditors via M64 detection) — the address `terminal.focus` routes\nthrough the registry drivers. Browser tabs never set it.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "updated_at_ms": {
               "format": "uint64",
@@ -1701,6 +1732,14 @@
             },
             "title": {
               "type": "string"
+            },
+            "tty": {
+              "default": null,
+              "description": "M57 T1 (`docs/milestones/M57.md`): the controlling tty of a\nterminal-backed session (CLI agents via the M53 sweep, terminal\neditors via M64 detection) — the address `terminal.focus` routes\nthrough the registry drivers. Browser tabs never set it.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "updated_at_ms": {
               "format": "uint64",
@@ -2639,6 +2678,14 @@
             },
             "title": {
               "type": "string"
+            },
+            "tty": {
+              "default": null,
+              "description": "M57 T1 (`docs/milestones/M57.md`): the controlling tty of a\nterminal-backed session (CLI agents via the M53 sweep, terminal\neditors via M64 detection) — the address `terminal.focus` routes\nthrough the registry drivers. Browser tabs never set it.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "updated_at_ms": {
               "format": "uint64",
