@@ -56,10 +56,29 @@ pub enum Effect {
         path: PathBuf,
         reply: oneshot::Sender<Result<(), String>>,
     },
-    /// Open a repository in the terminal, then answer the caller.
-    OpenTerminal {
+    /// Open a repository through the configured terminal's launch argv
+    /// (M57 T4, `docs/milestones/M57.md`): the argv was built actor-side
+    /// from the registry entry, the executor spawns it directly — never a
+    /// shell. Replaces the hard-coded `open -a Terminal` path.
+    OpenTerminalCommand {
+        argv: Vec<String>,
         path: PathBuf,
         reply: oneshot::Sender<Result<(), String>>,
+    },
+    /// Focus a terminal-backed session through the configured terminal's
+    /// driver (M57 T1/T2): the executor runs the query → parse → act flow
+    /// off the actor loop (INV-01) and answers with the honest-state
+    /// [`braid_platform::terminal::FocusReport`]. The reply is `None` for
+    /// the fire-and-forget jump decisions (`apply_focus_decision`).
+    TerminalFocus {
+        /// The configured terminal's registry id.
+        terminal: String,
+        /// The session's controlling tty, when known.
+        tty: Option<String>,
+        /// The session's process id, when the tty must be resolved from the
+        /// process sweep first (M53 evidence).
+        pid: Option<u32>,
+        reply: Option<oneshot::Sender<Result<braid_platform::terminal::FocusReport, String>>>,
     },
     /// M13 T2: apply one batch of durable mirror ops to the store
     /// (fire-and-forget; failures are logged, never crash the executor).
@@ -165,9 +184,33 @@ pub(crate) async fn effects_executor(
                 let _ = reply
                     .send(result.map_err(|err| format!("E5000: editor launch failed: {err:#}")));
             }
-            Effect::OpenTerminal { path, reply } => {
-                platform.activator.open_in_terminal(&path.to_string_lossy());
-                let _ = reply.send(Ok(()));
+            Effect::OpenTerminalCommand {
+                argv,
+                path: _,
+                reply,
+            } => {
+                let result = platform.activator.focus_terminal_session(&argv);
+                let _ = reply
+                    .send(result.map_err(|err| format!("E5001: terminal launch failed: {err:#}")));
+            }
+            Effect::TerminalFocus {
+                terminal,
+                tty,
+                pid,
+                reply,
+            } => {
+                // M57 T1/T2 (`docs/milestones/M57.md`): resolve the
+                // configured terminal, address the session (tty directly,
+                // pid through the M53 sweep) and run the driver flow. The
+                // coded errors mirror the catalogue: `E3003` for an unknown
+                // configured terminal, `E3004` for an unaddressable target,
+                // `E5001` when even the fallback failed.
+                let outcome = terminal_focus_arm(&platform, &terminal, tty, pid);
+                if let Some(reply) = reply {
+                    let _ = reply.send(outcome);
+                } else {
+                    debug!("fire-and-forget terminal focus: {outcome:?}");
+                }
             }
             Effect::StoreBatch { ops } => {
                 if let Some(store) = &store
@@ -183,4 +226,45 @@ pub(crate) async fn effects_executor(
             }
         }
     }
+}
+
+/// The M57 terminal-focus arm (`docs/milestones/M57.md` T1/T2): resolves
+/// the configured terminal through the registry, addresses the session
+/// (tty directly, pid through the M53 sweep) and runs the driver flow on
+/// the executor's schedule. Coded errors mirror the catalogue: `E3003` for
+/// an unknown configured terminal, `E3004` for an unaddressable target,
+/// `E5001` when the session raise and its fallback both failed.
+fn terminal_focus_arm(
+    platform: &PlatformHandles,
+    terminal: &str,
+    tty: Option<String>,
+    pid: Option<u32>,
+) -> Result<braid_platform::terminal::FocusReport, String> {
+    use braid_platform::terminal::{self, TerminalTarget};
+    let entry =
+        terminal::resolve_terminal(terminal).map_err(|reason| format!("E3003: {reason}"))?;
+    let target = match (tty, pid) {
+        (Some(tty), _) => {
+            // INV-11: untrusted process metadata is validated before it
+            // reaches any driver; the rejection is a coded params error.
+            terminal::sanitize_tty(&tty).map_err(|reason| format!("E3004: {reason}"))?;
+            TerminalTarget::Tty(tty)
+        }
+        (None, Some(pid)) => {
+            let sample = platform
+                .processes
+                .snapshot()
+                .into_iter()
+                .find(|sample| sample.pid == pid)
+                .ok_or_else(|| format!("E3004: process {pid} is not running"))?;
+            let tty = sample
+                .tty
+                .clone()
+                .ok_or_else(|| format!("E3004: process {pid} has no controlling terminal"))?;
+            TerminalTarget::Tty(tty)
+        }
+        (None, None) => return Err("E3004: terminal.focus needs a tty or a pid".to_string()),
+    };
+    terminal::focus_session_entry(&*platform.activator, entry, &target)
+        .map_err(|err| format!("E5001: {err}"))
 }
