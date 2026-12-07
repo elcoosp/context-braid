@@ -1,6 +1,10 @@
 //! Heuristic matching of a browser tab to a local repository.
+//!
+//! The M68 path-signal matcher is re-exported from [`crate::match_signals`].
 
 use crate::domain::TabContextPayload;
+
+pub use crate::match_signals::match_tab_by_path;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
