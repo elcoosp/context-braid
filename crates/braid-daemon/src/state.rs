@@ -63,6 +63,11 @@ pub struct PeerAudit {
 }
 
 pub struct DaemonState {
+    /// M64: the live terminal-editor tab ids booked by `terminal_editors`.
+    pub terminal_editor_pids: std::collections::BTreeSet<i64>,
+    /// M64: booked tab id → editor registry id (for tab-close bookkeeping).
+    pub terminal_editor_browsers: std::collections::HashMap<i64, String>,
+
     pub config: BraidConfig,
     /// Explicit config file override (tests); `None` uses the standard path.
     pub config_path: Option<PathBuf>,
@@ -131,6 +136,8 @@ impl DaemonState {
         config_path: Option<PathBuf>,
     ) -> Self {
         Self {
+            terminal_editor_pids: std::collections::BTreeSet::new(),
+            terminal_editor_browsers: std::collections::HashMap::new(),
             config,
             config_path,
             platform,
@@ -531,6 +538,7 @@ pub fn assemble_dashboard(
                         updated_at_ms: 0,
                         adapter_health: None,
                         task: None,
+                        tty: None,
                     },
                 );
             }
