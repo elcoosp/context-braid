@@ -3,7 +3,8 @@
 
 use crate::chart_png::render_velocity_chart_png;
 use crate::engine::repo_fingerprint;
-use crate::forge_stub::{cached_pr_receipts, remote_to_github_url, trigger_async_pr_fetch};
+use crate::forge::remote_to_github_url;
+use crate::forge_worker::{cached_pr_receipts, trigger_async_pr_fetch};
 use crate::sparkline::compute_repo_sparkline;
 use braid_model::MergedPr;
 use std::collections::HashMap;
@@ -157,7 +158,7 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
 /// first configured remote — via `gix` (M0 H-030). The old hand-rolled
 /// `.git/config` parser took the *first* `url =` line of any remote, which
 /// broke on worktrees, multiple remotes and includeIf files.
-fn read_default_remote_url(repo: &gix::Repository) -> Option<String> {
+pub(crate) fn read_default_remote_url(repo: &gix::Repository) -> Option<String> {
     let remote = repo.find_remote("origin").ok().or_else(|| {
         repo.remote_names().into_iter().find_map(|name| {
             let name = String::from_utf8_lossy(name.as_ref()).into_owned();
