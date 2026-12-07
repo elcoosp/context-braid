@@ -4,16 +4,20 @@
 
 use crate::notify::{AlertKind, NotificationPayload};
 use crate::occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
+use crate::permissions::{PermissionKind, PermissionState};
 use crate::traits::{
-    AppInstallationProbe, AxProbe, Clock, FsEvent, FsWatcher, Notifier, PlatformHandles,
-    ProcessSample, ProcessTable, SoundPlayer, WatcherHandle, WindowSystem,
+    AppInstallationProbe, AxProbe, Clock, FsEvent, FsWatcher, Notifier, PermissionProbe,
+    PlatformHandles, ProcessSample, ProcessTable, SoundPlayer, WatcherHandle, WindowSystem,
 };
+use crate::window_discovery::CgWindow;
 use anyhow::Result;
 use braid_model::WindowBounds;
 use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
+use std::thread;
+use std::time::Duration;
 
 /// The full fake capability bundle; every field is an individually scriptable
 /// fake behind an `Arc`.
@@ -27,6 +31,7 @@ pub struct FakePlatform {
     pub fs_watcher: Arc<FakeFsWatcher>,
     pub clock: Arc<FakeClock>,
     pub apps: Arc<FakeAppInstallation>,
+    pub permissions: Arc<FakePermissionProbe>,
 }
 
 impl FakePlatform {
@@ -43,6 +48,7 @@ impl FakePlatform {
             fs_watcher: Arc::new(FakeFsWatcher::default()),
             clock: Arc::new(FakeClock::default()),
             apps: Arc::new(FakeAppInstallation::default()),
+            permissions: Arc::new(FakePermissionProbe::default()),
         }
     }
 
@@ -59,6 +65,7 @@ impl FakePlatform {
             fs_watcher: self.fs_watcher.clone(),
             clock: self.clock.clone(),
             apps: self.apps.clone(),
+            permissions: self.permissions.clone(),
         }
     }
 }
@@ -79,6 +86,7 @@ pub struct FakeWindowSystem {
     stack: Mutex<Vec<ScreenWindowRect>>,
     frontmost: Mutex<(String, String)>,
     editor_windows: Mutex<Vec<PathBuf>>,
+    all_windows: Mutex<Vec<CgWindow>>,
 }
 
 impl FakeWindowSystem {
@@ -86,6 +94,14 @@ impl FakeWindowSystem {
     pub fn set_onscreen_stack(&self, stack: Vec<ScreenWindowRect>) {
         if let Ok(mut guard) = self.stack.lock() {
             *guard = stack;
+        }
+    }
+
+    /// Replaces the scripted full window list (M60 A2: minimized and
+    /// other-Space windows, `on_screen: false`).
+    pub fn set_all_windows(&self, windows: Vec<CgWindow>) {
+        if let Ok(mut guard) = self.all_windows.lock() {
+            *guard = windows;
         }
     }
 
@@ -107,6 +123,13 @@ impl FakeWindowSystem {
 impl WindowSystem for FakeWindowSystem {
     fn capture_onscreen_window_stack(&self) -> Vec<ScreenWindowRect> {
         match self.stack.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    fn capture_all_window_stack(&self) -> Vec<CgWindow> {
+        match self.all_windows.lock() {
             Ok(guard) => guard.clone(),
             Err(_) => Vec::new(),
         }
@@ -142,6 +165,9 @@ pub struct FakeAxProbe {
     granted: AtomicBool,
     titles_by_pid: Mutex<HashMap<i32, Vec<String>>>,
     focused_by_pid: Mutex<HashMap<i32, String>>,
+    /// Scripted AX call latency in milliseconds — simulates a wedged
+    /// Accessibility probe for the M60 A3 bounded-call test.
+    delay_millis: AtomicU64,
 }
 
 impl Default for FakeAxProbe {
@@ -150,6 +176,7 @@ impl Default for FakeAxProbe {
             granted: AtomicBool::new(true),
             titles_by_pid: Mutex::new(HashMap::new()),
             focused_by_pid: Mutex::new(HashMap::new()),
+            delay_millis: AtomicU64::new(0),
         }
     }
 }
@@ -178,6 +205,19 @@ impl FakeAxProbe {
             guard.insert(pid, title.to_string());
         }
     }
+
+    /// Scripts a per-call latency for every AX read (M60 A3: the bounded
+    /// probe path must fall through when this exceeds the engine bound).
+    pub fn set_delay_millis(&self, millis: u64) {
+        self.delay_millis.store(millis, Ordering::SeqCst);
+    }
+
+    fn apply_delay(&self) {
+        let millis = self.delay_millis.load(Ordering::SeqCst);
+        if millis > 0 {
+            thread::sleep(Duration::from_millis(millis));
+        }
+    }
 }
 
 impl AxProbe for FakeAxProbe {
@@ -185,6 +225,7 @@ impl AxProbe for FakeAxProbe {
         if !self.accessibility_granted() {
             return None;
         }
+        self.apply_delay();
         self.focused_by_pid
             .lock()
             .ok()
@@ -195,6 +236,7 @@ impl AxProbe for FakeAxProbe {
         if !self.accessibility_granted() {
             return Vec::new();
         }
+        self.apply_delay();
         self.titles_by_pid
             .lock()
             .ok()
@@ -204,6 +246,35 @@ impl AxProbe for FakeAxProbe {
 
     fn accessibility_granted(&self) -> bool {
         self.granted.load(Ordering::SeqCst)
+    }
+}
+
+/// Scriptable tri-state permission answers (M60 T1): every kind defaults to
+/// `Unknown` so a test that forgets to script a permission observes the
+/// honest skip, never a silent grant.
+#[derive(Default)]
+pub struct FakePermissionProbe {
+    states: Mutex<HashMap<PermissionKind, PermissionState>>,
+}
+
+impl FakePermissionProbe {
+    /// Replaces the scripted state for `kind`.
+    pub fn set_state(&self, kind: PermissionKind, state: PermissionState) {
+        if let Ok(mut guard) = self.states.lock() {
+            guard.insert(kind, state);
+        }
+    }
+}
+
+impl PermissionProbe for FakePermissionProbe {
+    fn state(&self, kind: PermissionKind) -> PermissionState {
+        match self.states.lock() {
+            Ok(guard) => guard
+                .get(&kind)
+                .copied()
+                .unwrap_or(PermissionState::Unknown),
+            Err(_) => PermissionState::Unknown,
+        }
     }
 }
 
