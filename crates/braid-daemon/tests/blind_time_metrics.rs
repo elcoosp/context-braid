@@ -59,6 +59,7 @@ fn payload(now: u64, health: Option<AdapterHealth>) -> TabContextPayload {
         adapter_health: health,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
