@@ -13,6 +13,12 @@ serde.workspace = true
 serde_json.workspace = true
 dirs.workspace = true
 num-traits.workspace = true
+# M73 (docs/milestones/M73.md): the async forge client (reqwest + rustls)
+# and the object-safe async `Forge` trait; tokio drives the refresher
+# worker thread and the tests.
+async-trait.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
 
 [lints]
 workspace = true
@@ -32,4 +38,12 @@ harness = false
 
 [[bench]]
 name = "git_engine_criterion"
+harness = false
+
+[[bench]]
+name = "worktrees_criterion"
+harness = false
+
+[[bench]]
+name = "forge_criterion"
 harness = false
