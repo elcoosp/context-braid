@@ -81,12 +81,16 @@ pub fn role_capabilities(role: ClientRole) -> &'static [Capability] {
 /// errors (REQ-010).
 fn required_capability(method: &str) -> Option<Capability> {
     match method {
-        "dashboard.get" | "config.get" | "repo.list" => Some(Capability::Read),
+        // M68 T1/T4 (`docs/milestones/M68.md`): worktree reads are Read
+        // like the other catalogue reads.
+        "dashboard.get" | "config.get" | "repo.list" | "worktree.list" => Some(Capability::Read),
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
         "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
         // M66 T3 (`docs/milestones/M66.md`): catalogue reads are Read; pin
         // mutations are user actions (Act) like the other repo.* verbs.
-        "tab.focus" | "repo.open" | "repo.mute" | "repo.set_root" | "repo.add" | "repo.remove" => {
+        // M68: worktree create/remove/prune/open are user actions too.
+        "tab.focus" | "repo.open" | "repo.mute" | "repo.set_root" | "repo.add" | "repo.remove"
+        | "worktree.create" | "worktree.remove" | "worktree.prune" | "worktree.open" => {
             Some(Capability::Act)
         }
         "config.set" => Some(Capability::Configure),
