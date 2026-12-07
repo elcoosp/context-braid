@@ -5,10 +5,11 @@ use crate::chart_png::render_velocity_chart_png;
 use crate::engine::repo_fingerprint;
 use crate::forge::remote_to_github_url;
 use crate::forge_worker::{
-    branch_ci_payload, cached_branch_ci, cached_pr_receipts, trigger_async_pr_fetch,
+    branch_ci_payload, cached_branch_ci, cached_branch_pr, cached_branch_pr_events,
+    cached_pr_receipts, pr_event_payloads, pr_payload, trigger_async_pr_fetch,
 };
 use crate::sparkline::compute_repo_sparkline;
-use braid_model::{BranchCiPayload, MergedPr};
+use braid_model::{BranchCiPayload, MergedPr, PrEventPayload, PrPayload};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
@@ -30,6 +31,13 @@ pub struct GitRepoMeta {
     /// M75 T3: the checked-out branch's structured CI (remote head), served
     /// from the forge worker's M75 cache; `None` before the first fetch.
     pub branch_ci: Option<BranchCiPayload>,
+    /// M76 T1: the branch's pull request, served from the forge worker's
+    /// M76 cache; `None` when the branch carries no PR (INV-15 honest
+    /// absence) or before the first fetch.
+    pub pull_request: Option<PrPayload>,
+    /// M76 T3: the review/merge events the latest refresh derived — the
+    /// daemon's notification seam deduplicates per event id (A2, INV-14).
+    pub pr_events: Vec<PrEventPayload>,
 }
 
 /// Cache entry: the fingerprint the meta was computed for (M67 T1)
@@ -77,6 +85,8 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
             recent_prs: Vec::new(),
             main_ci_status: String::new(),
             branch_ci: None,
+            pull_request: None,
+            pr_events: Vec::new(),
         };
     };
 
@@ -149,6 +159,14 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
     // M75 T3: the checked-out branch's CI rides the same non-blocking cache
     // read as the receipts (INV-01: the fetch happens on the forge worker).
     let branch_ci = cached_branch_ci(&repo_path.to_string_lossy()).map(|ci| branch_ci_payload(&ci));
+    // M76 T1: the branch's PR rides the same non-blocking cache read
+    // (INV-01); the events ride the snapshot they were derived against.
+    let repo_key = repo_path.to_string_lossy();
+    let cached_pr = cached_branch_pr(&repo_key);
+    let pull_request = cached_pr.as_ref().map(pr_payload);
+    let pr_events = cached_pr.as_ref().map_or_else(Vec::new, |pr| {
+        pr_event_payloads(&cached_branch_pr_events(&repo_key), pr)
+    });
     GitRepoMeta {
         branch,
         dirty,
@@ -161,6 +179,8 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         recent_prs,
         main_ci_status,
         branch_ci,
+        pull_request,
+        pr_events,
     }
 }
 
