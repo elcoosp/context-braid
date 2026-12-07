@@ -62,3 +62,8 @@ harness = false
 [[bench]]
 name = "ci_status_criterion"
 harness = false
+
+# M76: the PR-event derivation and payload-conversion hot paths (INV-16).
+[[bench]]
+name = "pr_criterion"
+harness = false
