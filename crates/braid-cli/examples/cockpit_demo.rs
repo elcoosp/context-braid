@@ -69,6 +69,7 @@ fn main() -> anyhow::Result<()> {
             updated_at_ms: 1_700_000_000_000,
             adapter_health: None,
             task: None,
+            tty: None,
         }],
     )?;
 
