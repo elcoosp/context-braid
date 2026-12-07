@@ -6,7 +6,7 @@ use crate::engine::repo_fingerprint;
 use crate::forge::remote_to_github_url;
 use crate::forge_worker::{
     branch_ci_payload, cached_branch_ci, cached_branch_pr, cached_branch_pr_events,
-    cached_pr_receipts, pr_event_payloads, pr_payload, trigger_async_pr_fetch,
+    cached_pr_receipts, pr_event_payloads, pr_payload, receipts_stale, refresh_receipts_if_due,
 };
 use crate::sparkline::compute_repo_sparkline;
 use braid_model::{BranchCiPayload, MergedPr, PrEventPayload, PrPayload};
@@ -38,6 +38,10 @@ pub struct GitRepoMeta {
     /// M76 T3: the review/merge events the latest refresh derived — the
     /// daemon's notification seam deduplicates per event id (A2, INV-14).
     pub pr_events: Vec<PrEventPayload>,
+    /// M77 A2 (`docs/milestones/M77.md`): the receipts are last-good data
+    /// served past their refresh TTL — the cockpit shows a stale indicator
+    /// instead of guessing freshness.
+    pub receipts_stale: bool,
 }
 
 /// Cache entry: the fingerprint the meta was computed for (M67 T1)
@@ -62,6 +66,10 @@ pub fn git_repo_stats(repo_path: &Path) -> GitRepoMeta {
         .filter(|(fp, _)| fp.as_ref() == Some(&fingerprint))
         .map(|(_, cached)| cached)
     {
+        // M77 A1: a forge-side merge shows up within two minutes without
+        // any local activity — the fingerprint hit re-triggers the
+        // receipts refresh when the TTL passed (cheap: one mutex check).
+        refresh_receipts_if_due(repo_path);
         return cached;
     }
     let meta = compute_git_repo_stats_uncached(repo_path);
@@ -87,6 +95,7 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
             branch_ci: None,
             pull_request: None,
             pr_events: Vec::new(),
+            receipts_stale: false,
         };
     };
 
@@ -105,6 +114,7 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
     let mut sparkline = vec![0u32; 30];
     let mut recent_prs = Vec::new();
     let mut main_ci_status = String::new();
+    let mut stale_receipts = false;
 
     if let Ok(head_commit) = repo.head_commit() {
         commit_sha = head_commit.id().to_hex_with_len(7).to_string();
@@ -123,17 +133,18 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         sparkline =
             compute_repo_sparkline(&repo, head_commit.id(), &cache_key, &commit_sha, now_sec);
 
-        // Merged PRs (Merge, Squash, AND Rebase/reapply) via non-blocking gh CLI worker cached by HEAD SHA
+        // Merged PRs (Merge, Squash, AND Rebase/reapply) via the M73 async
+        // client — M77 A1: the trigger is TTL-driven and HEAD-independent,
+        // so a forge-side merge is visible within two minutes with no
+        // local activity; M77 A2: last-good data is served with a stale
+        // indicator while the refresh is due.
         let cache_key_str = cache_key.as_str();
-        if let Some((cached_sha, cached_prs, cached_ci)) = cached_pr_receipts(cache_key_str) {
+        if let Some((_cached_sha, cached_prs, cached_ci)) = cached_pr_receipts(cache_key_str) {
             recent_prs = cached_prs;
             main_ci_status = cached_ci;
-            if cached_sha != commit_sha {
-                trigger_async_pr_fetch(repo_path.to_path_buf(), commit_sha.clone());
-            }
-        } else {
-            trigger_async_pr_fetch(repo_path.to_path_buf(), commit_sha.clone());
         }
+        stale_receipts = receipts_stale(cache_key_str);
+        refresh_receipts_if_due(repo_path);
     }
 
     let dirty = repo
@@ -181,6 +192,7 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         branch_ci,
         pull_request,
         pr_events,
+        receipts_stale: stale_receipts,
     }
 }
 
