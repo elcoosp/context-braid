@@ -170,6 +170,13 @@ pub struct ProjectWorkspace {
     /// `worktree_of`/`worktree_branch`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub branch_ci: Option<BranchCiPayload>,
+    /// M76 T1/T3 (`docs/milestones/M76.md`): the pull request for the
+    /// branch — the cockpit renders "my agent's branch → PR #123 →
+    /// approved, CI green" from it; `None` when the branch carries no PR
+    /// (honest absence, INV-15) or the forge answered nothing yet —
+    /// additive like `worktree_of`/`worktree_branch`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pull_request: Option<PrPayload>,
 }
 
 /// One failed check on the branch (M75 A2: "Failing check names are
@@ -192,4 +199,38 @@ pub struct BranchCiPayload {
     pub head_sha: String,
     #[serde(default)]
     pub failing_checks: Vec<BranchCiCheck>,
+}
+
+/// The M76 T1 PR payload: the open PR for the branch with the review state
+/// the cockpit renders (`state`: draft/open/merged/closed;
+/// `review_decision`: `approved` / `changes_requested` / `review_required` / `unknown`;
+/// `merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is
+/// absent when the forge does not expose thread resolution (INV-15).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct PrPayload {
+    pub number: u64,
+    pub title: String,
+    pub url: String,
+    pub state: String,
+    pub review_decision: String,
+    #[serde(default)]
+    pub merge_state: String,
+    pub head_branch: String,
+    #[serde(default)]
+    pub requested_reviewers: Vec<String>,
+    #[serde(default)]
+    pub labels: Vec<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub unresolved_threads: Option<u32>,
+}
+
+/// One M76 T3 review/merge event: `id` is stable per event so the daemon's
+/// exactly-once set deduplicates per PR event id (INV-14, A2).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct PrEventPayload {
+    pub id: String,
+    /// `review_requested` / `approved` / `changes_requested` / `merged`.
+    pub kind: String,
+    pub number: u64,
+    pub url: String,
 }
