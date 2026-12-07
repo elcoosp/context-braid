@@ -18,7 +18,7 @@ use braid_daemon::doctor::{
     CheckStatus, DoctorContext, DoctorOptions, find_program, remedy_is_fixable, run_doctor,
 };
 use braid_model::BraidConfig;
-use braid_platform::secrets::{MemorySecretStore as FakeSecretStore};
+use braid_platform::secrets::MemorySecretStore as FakeSecretStore;
 use braid_platform::{FakeAxProbe, FakePermissionProbe, PlatformHandles};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
@@ -254,7 +254,6 @@ fn tcc_checks_use_the_m60_permission_probe() -> anyhow::Result<()> {
     fs::remove_dir_all(&scratch.root)?;
     Ok(())
 }
-
 
 #[test]
 fn launch_agent_and_manifests_distinguish_missing_platform_from_missing_install()
@@ -585,4 +584,3 @@ fn m47_stale_manifest_is_detected_and_repaired_by_fix() -> anyhow::Result<()> {
     fs::remove_dir_all(&scratch.root)?;
     Ok(())
 }
-
