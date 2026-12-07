@@ -114,12 +114,12 @@ fn origins_come_from_explicit_pairing_only() -> Result<()> {
         origins.contains(&"chrome-extension://dglmcdpnglffnfdnhaeaifholhncglgc/".to_string()),
         "the shipped store id is always present: {origins:?}"
     );
-    assert!(is_valid_extension_id("nope") == false);
+    assert!(!is_valid_extension_id("nope"));
     Ok(())
 }
 
 /// M47 A2: a manifest pointing at a deleted binary is detected
-/// (StaleBinary) and the audit reports every detected target. The
+/// (`StaleBinary`) and the audit reports every detected target. The
 /// undetectable Zen target is excluded from verification (INV-15).
 #[test]
 fn audit_detects_stale_and_missing_manifests() -> Result<()> {
