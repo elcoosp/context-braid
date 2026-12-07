@@ -105,6 +105,9 @@ pub enum RegistryMsg {
         auto_download_zip: Option<bool>,
         favorite_editor: Option<String>,
         notify_when_focused: Option<bool>,
+        /// M57 T4: the preferred terminal id, validated through the
+        /// terminal registry (unknown ids are `E3003`).
+        terminal: Option<String>,
         reply: oneshot::Sender<Result<Vec<String>, String>>,
     },
     SetReposRoot {
@@ -153,6 +156,15 @@ pub enum RegistryMsg {
         canonical: PathBuf,
         as_editor: bool,
         reply: oneshot::Sender<Result<(), String>>,
+    },
+    /// M57 T1/T2 (`docs/milestones/M57.md`): focus a terminal-backed
+    /// session through the configured terminal's driver. The spawns run on
+    /// the effects executor (INV-01); the reply carries the honest-state
+    /// [`braid_platform::terminal::FocusReport`].
+    FocusTerminal {
+        tty: Option<String>,
+        pid: Option<u32>,
+        reply: oneshot::Sender<Result<braid_platform::terminal::FocusReport, String>>,
     },
     SetScanner {
         discovery: RepoDiscovery,
@@ -393,9 +405,15 @@ async fn process_config_msg(
             auto_download_zip,
             favorite_editor,
             notify_when_focused,
+            terminal,
             reply,
-        } => match apply_update_config(st, auto_download_zip, favorite_editor, notify_when_focused)
-        {
+        } => match apply_update_config(
+            st,
+            auto_download_zip,
+            favorite_editor,
+            notify_when_focused,
+            terminal,
+        ) {
             Ok(changed) => {
                 // H-016: the auto-download flip broadcasts the legacy
                 // `sync_config` payload so subscribers update instantly.
@@ -486,6 +504,7 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::LearnMatches { .. }
         | RegistryMsg::ValidationDeps { .. }
         | RegistryMsg::OpenTarget { .. }
+        | RegistryMsg::FocusTerminal { .. }
         | RegistryMsg::SetScanner { .. }
         | RegistryMsg::RecordPeerAudit { .. }
         | RegistryMsg::PeerAuditRing { .. }
