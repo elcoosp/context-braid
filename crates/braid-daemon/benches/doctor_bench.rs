@@ -39,6 +39,8 @@ fn context(root: &std::path::Path) -> DoctorContext {
         now_ms: 1_796_371_200_000,
         config_path: None,
         secrets_to_scrub: Vec::new(),
+        drop_config_path: None,
+        secret_store: None,
     }
 }
 
