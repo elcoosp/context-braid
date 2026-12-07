@@ -466,6 +466,20 @@
                 "$ref": "#/$defs/TabContextPayload"
               },
               "type": "array"
+            },
+            "worktree_branch": {
+              "description": "M68 A1: the branch checked out in this worktree; `None` on main\nrepositories.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "worktree_of": {
+              "description": "M68 A1 (`docs/milestones/M68.md`): the parent repository path when\nthis workspace is a linked git worktree — the \"repo → worktrees\"\ngrouping data; `None` for main repositories.",
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
@@ -847,6 +861,20 @@
                 "$ref": "#/$defs/TabContextPayload"
               },
               "type": "array"
+            },
+            "worktree_branch": {
+              "description": "M68 A1: the branch checked out in this worktree; `None` on main\nrepositories.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "worktree_of": {
+              "description": "M68 A1 (`docs/milestones/M68.md`): the parent repository path when\nthis workspace is a linked git worktree — the \"repo → worktrees\"\ngrouping data; `None` for main repositories.",
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
@@ -1236,6 +1264,20 @@
                 "$ref": "#/$defs/TabContextPayload"
               },
               "type": "array"
+            },
+            "worktree_branch": {
+              "description": "M68 A1: the branch checked out in this worktree; `None` on main\nrepositories.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "worktree_of": {
+              "description": "M68 A1 (`docs/milestones/M68.md`): the parent repository path when\nthis workspace is a linked git worktree — the \"repo → worktrees\"\ngrouping data; `None` for main repositories.",
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
@@ -1666,6 +1708,20 @@
                 "$ref": "#/$defs/TabContextPayload"
               },
               "type": "array"
+            },
+            "worktree_branch": {
+              "description": "M68 A1: the branch checked out in this worktree; `None` on main\nrepositories.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "worktree_of": {
+              "description": "M68 A1 (`docs/milestones/M68.md`): the parent repository path when\nthis workspace is a linked git worktree — the \"repo → worktrees\"\ngrouping data; `None` for main repositories.",
+              "type": [
+                "string",
+                "null"
+              ]
             }
           },
           "required": [
