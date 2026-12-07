@@ -1,0 +1,48 @@
+{
+  "name": "@context-braid/vscode-companion",
+  "displayName": "ContextBraid Companion",
+  "description": "Publishes editor focus, workspace folders, git branch and agent state to the local ContextBraid daemon (ASP). Pairs with the ContextBraid cockpit.",
+  "version": "0.2.0",
+  "private": true,
+  "license": "MIT",
+  "publisher": "context-braid",
+  "type": "module",
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "configuration": {
+      "title": "ContextBraid",
+      "properties": {
+        "contextBraid.cliPath": {
+          "type": "string",
+          "default": "braid",
+          "description": "Path to the `braid` CLI used to deliver ASP reports (the daemon ships it)."
+        },
+        "contextBraid.acpCommand": {
+          "type": "string",
+          "default": "",
+          "description": "Optional ACP agent command (e.g. `claude-code-acp --stdio`). When set, the companion bridges its Agent Client Protocol session updates onto ASP so editor-embedded agent states reach the cockpit (M58 T1)."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.5",
+    "@types/vscode": "^1.90.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.1"
+  }
+}
