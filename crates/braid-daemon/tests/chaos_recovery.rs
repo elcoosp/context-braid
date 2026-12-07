@@ -304,7 +304,10 @@ async fn harness_baseline_serves_a_real_socket() -> anyhow::Result<()> {
     assert!(sock.exists(), "harness must bind its socket");
     harness
         .registry()
-        .sync_tabs(vec![tab("chrome", 1, 1)])
+        .sync_tabs(
+            vec![tab("chrome", 1, 1)],
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
         .await?;
     harness.shutdown().await?;
     Ok(())
