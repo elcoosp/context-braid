@@ -4,12 +4,12 @@
 //! files under the M1 A3 source-line budget.
 
 use braid_daemon::doctor::{CheckStatus, DoctorOptions, run_doctor};
+use braid_platform::FakePermissionProbe;
 use braid_platform::secrets::SecretStore as _;
 use std::fs;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
-use braid_platform::FakePermissionProbe;
 
 /// Everything the doctor needs, pinned to a scratch tree — no process env.
 struct Scratch {
@@ -50,7 +50,10 @@ impl Scratch {
     }
 }
 
-fn config_with_socket(socket: &std::path::Path, repos_root: &std::path::Path) -> braid_model::BraidConfig {
+fn config_with_socket(
+    socket: &std::path::Path,
+    repos_root: &std::path::Path,
+) -> braid_model::BraidConfig {
     let mut config = braid_model::BraidConfig::default();
     config.daemon.socket_path = socket.to_string_lossy().into_owned();
     config.repos.root_dir = repos_root.to_string_lossy().into_owned();
