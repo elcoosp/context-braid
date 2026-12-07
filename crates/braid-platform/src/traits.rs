@@ -103,6 +103,18 @@ pub trait ProcessTable: Send + Sync {
     fn snapshot(&self) -> Vec<ProcessSample>;
 }
 
+/// One favorite-editor window with its Accessibility title (M58 T3,
+/// `docs/milestones/M58.md`): the fallback agent-signal source when no
+/// companion extension reports. `title` is empty on platforms that do not
+/// plumb titles for the listing (the heuristics skip empty titles).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EditorWindowDetails {
+    /// The repository path the window shows.
+    pub repo_path: std::path::PathBuf,
+    /// The window title, when the platform can read one.
+    pub title: String,
+}
+
 /// Window enumeration and occlusion checks.
 pub trait WindowSystem: Send + Sync {
     /// Captures the on-screen layer-0 window stack, front to back.
@@ -123,6 +135,21 @@ pub trait WindowSystem: Send + Sync {
 
     /// Repository paths currently open in the favorite editor.
     fn list_editor_windows(&self, repos_root: &Path, favorite: &str) -> Vec<PathBuf>;
+
+    /// The favorite editor's open windows with their titles (M58 T3) — the
+    /// title heuristics' source. The default maps over
+    /// [`WindowSystem::list_editor_windows`] with empty titles: platforms
+    /// without title plumbing keep the old shape and the fallback
+    /// heuristics honestly stay idle.
+    fn editor_window_details(&self, repos_root: &Path, favorite: &str) -> Vec<EditorWindowDetails> {
+        self.list_editor_windows(repos_root, favorite)
+            .into_iter()
+            .map(|repo_path| EditorWindowDetails {
+                repo_path,
+                title: String::new(),
+            })
+            .collect()
+    }
 }
 
 /// App activation and opening (browsers, editors, terminals, deep links).
