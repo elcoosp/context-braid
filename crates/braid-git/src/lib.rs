@@ -1,6 +1,7 @@
 //! Git engine for `ContextBraid`: per-repository status, commit-velocity
-//! sparklines, the repository discovery engine (M66) and the watched git
-//! state engine (M67), plus the provisional GitHub forge reader.
+//! sparklines, the repository discovery engine (M66), the watched git
+//! state engine (M67), worktrees as first-class workspaces (M68) and the
+//! async forge abstraction with its GitHub provider (M73).
 //!
 //! Extracted from the former `crates/braid/src/macos.rs` by the workspace
 //! restructure (`docs/milestones/M1.md`). Since M67
@@ -11,13 +12,21 @@
 pub mod chart_png;
 pub mod discovery;
 pub mod engine;
-pub mod forge_stub;
+pub mod forge;
+pub mod forge_github;
+pub mod forge_worker;
 pub mod sparkline;
 pub mod status;
+pub mod worktrees;
 
 pub use discovery::{DiscoveredRepo, DiscoveryReport, RepoRoot, discover, repo_pairs};
 pub use engine::{
     DirtyBreakdown, GitEngine, InProgressOp, RepoGitState, compute_git_state, repo_fingerprint,
 };
-pub use forge_stub::remote_to_github_url;
+pub use forge::{ForgeError, ForgeRepoRef, parse_remote, remote_to_github_url};
+pub use forge_worker::{MergedPrReceipt, cached_pr_receipts, trigger_async_pr_fetch};
 pub use status::{GitRepoMeta, git_repo_stats};
+pub use worktrees::{
+    RemovedWorktree, WorktreeInfo, WorktreeParent, classify_worktree, create_worktree,
+    list_worktrees, prune_stale, remove_worktree, worktree_name,
+};
