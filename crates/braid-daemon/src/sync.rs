@@ -75,24 +75,27 @@ pub fn decide_alerts(
     })
 }
 
-/// Detects a browser restart boundary (M13 A3): the browser had live
-/// sessions within the TTL window but the burst shares none of its tab ids —
-/// every pre-restart tab was replaced, which only a restart (or a full
-/// window close) produces. The first burst after a daemon start never sees
-/// live sessions and cannot trigger this.
+/// Detects a browser restart boundary (M13 A3, M46 A3): the reporting
+/// `(browser, profile)` identity had live sessions within the TTL window but
+/// the burst shares none of its tab ids — every pre-restart tab was
+/// replaced, which only a restart (or a full window close) produces. Sibling
+/// profiles never participate in each other's heuristic (M46 T2).
 fn restart_boundary(
     st: &DaemonState,
     browser: &str,
+    profile: &str,
     burst: &HashSet<(i64, i64)>,
     now: u64,
 ) -> bool {
     if !st
         .sessions
-        .browser_has_live_sessions(browser, now, TAB_TTL_MS)
+        .browser_profile_has_live_sessions(browser, profile, now, TAB_TTL_MS)
     {
         return false;
     }
-    let live = st.sessions.browser_live_tab_ids(browser, now, TAB_TTL_MS);
+    let live = st
+        .sessions
+        .browser_profile_live_tab_ids(browser, profile, now, TAB_TTL_MS);
     live.is_disjoint(burst)
 }
 
@@ -101,9 +104,13 @@ fn restart_boundary(
 /// browser-epoch bumps. Pure state mutation + op list; the caller performs
 /// the store I/O (INV-01). The burst duration — which includes the per-tab
 /// alert/notification decisions — feeds the M17 `notify.decision_ms` metric.
-pub fn process_sync_tabs(st: &mut DaemonState, tabs: Vec<TabContextPayload>) -> Vec<WriteOp> {
+pub fn process_sync_tabs(
+    st: &mut DaemonState,
+    tabs: Vec<TabContextPayload>,
+    profile: &str,
+) -> Vec<WriteOp> {
     let decision_started = std::time::Instant::now();
-    let ops = process_sync_tabs_inner(st, tabs, true);
+    let ops = process_sync_tabs_inner(st, tabs, true, profile);
     crate::metrics::record_duration_ms(
         crate::metrics::NOTIFY_DECISION_MS,
         &[],
@@ -123,7 +130,7 @@ pub(crate) fn process_report_tabs(
     tabs: Vec<TabContextPayload>,
 ) -> Vec<WriteOp> {
     let decision_started = std::time::Instant::now();
-    let ops = process_sync_tabs_inner(st, tabs, false);
+    let ops = process_sync_tabs_inner(st, tabs, false, braid_proto::DEFAULT_PROFILE_ID);
     crate::metrics::record_duration_ms(
         crate::metrics::NOTIFY_DECISION_MS,
         &[],
@@ -138,30 +145,32 @@ fn process_sync_tabs_inner(
     st: &mut DaemonState,
     tabs: Vec<TabContextPayload>,
     detect_restarts: bool,
+    profile: &str,
 ) -> Vec<WriteOp> {
     let now = st.platform.clock.now_millis();
     let mut ops: Vec<WriteOp> = Vec::new();
     let mut cached_repos: Option<Vec<(String, std::path::PathBuf)>> = None;
 
-    // M13 A3: detect restart boundaries per browser before touching state.
+    // M13 A3 + M46 A3: detect restart boundaries per `(browser, profile)`
+    // identity before touching state.
     if detect_restarts {
-        let mut bursts: std::collections::HashMap<String, HashSet<(i64, i64)>> =
+        let mut bursts: std::collections::HashMap<(String, String), HashSet<(i64, i64)>> =
             std::collections::HashMap::new();
         for t in &tabs {
             bursts
-                .entry(t.browser.clone())
+                .entry((t.browser.clone(), profile.to_string()))
                 .or_default()
                 .insert((t.window_id, t.tab_id));
         }
-        for (browser, burst) in &bursts {
-            if restart_boundary(st, browser, burst, now) {
-                ops.extend(st.bump_browser_epoch(browser));
+        for ((browser, burst_profile), burst) in &bursts {
+            if restart_boundary(st, browser, burst_profile, burst, now) {
+                ops.extend(st.bump_browser_epoch_in(browser, burst_profile));
                 ops.push(st.browser_epochs_op());
             }
         }
     }
     for t in tabs {
-        ops.extend(sync_one_tab(st, t, now, &mut cached_repos));
+        ops.extend(sync_one_tab(st, t, profile, now, &mut cached_repos));
     }
     st.prune_stale();
     // M8: the tab snapshot is the dashboard's primary input; wake subscribers
@@ -317,15 +326,17 @@ pub(crate) fn deliver_alert(
 fn sync_one_tab(
     st: &mut DaemonState,
     mut t: TabContextPayload,
+    profile: &str,
     now: u64,
     cached_repos: &mut Option<Vec<(String, std::path::PathBuf)>>,
 ) -> Vec<WriteOp> {
     let mut ops: Vec<WriteOp> = Vec::new();
-    let key = TabKey::new(
+    let key = TabKey::with_profile(
         &t.browser,
+        profile,
         t.window_id,
         t.tab_id,
-        st.browser_epoch(&t.browser),
+        st.browser_epoch_in(&t.browser, profile),
     );
     let is_first_seen = st.sessions.peek(&key).is_none();
     st.sessions.touch(&key, now);
@@ -446,10 +457,17 @@ fn sync_one_tab(
 pub fn process_tab_closed(
     st: &mut DaemonState,
     browser: &str,
+    profile: &str,
     window_id: i64,
     tab_id: i64,
 ) -> Vec<WriteOp> {
-    let key = TabKey::new(browser, window_id, tab_id, st.browser_epoch(browser));
+    let key = TabKey::with_profile(
+        browser,
+        profile,
+        window_id,
+        tab_id,
+        st.browser_epoch_in(browser, profile),
+    );
     st.sessions.evict(&key);
     st.tabs.remove(&key);
     st.bindings.evict(&key);
