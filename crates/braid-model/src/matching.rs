@@ -429,6 +429,7 @@ mod tests {
             adapter_health: None,
             task: None,
             tty: None,
+            branch: None,
         }
     }
 
