@@ -3,8 +3,9 @@
 //! delete remote) and raises a notification per arrival.
 
 use anyhow::{Context, Result, anyhow};
+use braid_platform::secrets::SecretStore;
 use braid_platform::{AlertKind, NotificationPayload};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -16,23 +17,150 @@ use tracing::{info, warn};
 static SYNC_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 
 #[derive(Debug, Deserialize)]
-struct DropConfig {
-    repo: String,
-    release_id: u64,
-    token: String,
-}
-
-#[derive(Debug, Deserialize)]
 struct ReleaseAsset {
     id: u64,
     name: String,
     size: u64,
 }
 
+/// The on-disk `drop.json` document (M74 T1): the legacy format carries the
+/// plaintext token; the migrated format omits it (the token lives in the
+/// secret store under [`braid_git::vault::DROP_SERVICE`]).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct DropConfigFile {
+    /// The `owner/repo` slug hosting the Drop Inbox release.
+    pub repo: String,
+    /// The release id whose assets are pulled.
+    pub release_id: u64,
+    /// The legacy plaintext token — absent after migration.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub token: Option<String>,
+}
+
+/// The runtime Drop Inbox configuration: the resolved token (vault-backed
+/// after migration) plus the release coordinates.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DropConfig {
+    /// The `owner/repo` slug.
+    pub repo: String,
+    /// The release id.
+    pub release_id: u64,
+    /// The resolved bearer token.
+    pub token: String,
+}
+
+/// The result of one `drop.json` load/migration pass (M74 T1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MigrationOutcome {
+    /// The configuration the inbox should run with, when loadable.
+    pub config: Option<DropConfig>,
+    /// Whether the plaintext token was moved into the store and scrubbed
+    /// from the file during this pass.
+    pub migrated: bool,
+}
+
+/// M74 T1 ("migrate `drop.json` tokens"): loads the Drop Inbox document and
+///, when the store persists across restarts, moves a plaintext token into
+/// it (per-service item) and rewrites the file without the token. On a
+/// session-only store the plaintext file is kept untouched — the honest
+/// degraded mode (INV-15), which the doctor's `forge.credentials` check
+/// surfaces as a warning.
+#[must_use]
+pub fn migrate_drop_token(raw: &str, store: &dyn SecretStore) -> MigrationOutcome {
+    let parsed: DropConfigFile = serde_json::from_str(raw).unwrap_or_default();
+    if parsed.repo.trim().is_empty() || parsed.release_id == 0 {
+        return MigrationOutcome {
+            config: None,
+            migrated: false,
+        };
+    }
+    let plaintext = parsed
+        .token
+        .as_deref()
+        .map(str::trim)
+        .filter(|t| !t.is_empty())
+        .map(str::to_string);
+    let (token, migrated) = match &plaintext {
+        Some(plain) if store.persistent() => {
+            let stored = store
+                .set(
+                    braid_git::vault::DROP_SERVICE,
+                    braid_git::vault::GITHUB_ACCOUNT,
+                    plain.as_bytes(),
+                )
+                .is_ok();
+            (plain.clone(), stored)
+        }
+        Some(plain) => (plain.clone(), false),
+        None => match store
+            .get(
+                braid_git::vault::DROP_SERVICE,
+                braid_git::vault::GITHUB_ACCOUNT,
+            )
+            .ok()
+            .flatten()
+        {
+            Some(bytes) => (String::from_utf8_lossy(&bytes).into_owned(), false),
+            None => {
+                return MigrationOutcome {
+                    config: None,
+                    migrated: false,
+                };
+            }
+        },
+    };
+    if migrated {
+        let scrubbed = DropConfigFile {
+            repo: parsed.repo.clone(),
+            release_id: parsed.release_id,
+            token: None,
+        };
+        if let Ok(json) = serde_json::to_string(&scrubbed)
+            && let Some(path) = drop_config_path()
+        {
+            let _ = fs::write(&path, json);
+        }
+    }
+    MigrationOutcome {
+        config: Some(DropConfig {
+            repo: parsed.repo,
+            release_id: parsed.release_id,
+            token,
+        }),
+        migrated,
+    }
+}
+
+/// The `drop.json` path (`dirs::data_dir()/ContextBraid/drop.json`), shared
+/// by the loader and the doctor's credential audit.
+#[must_use]
+pub fn drop_config_path() -> Option<PathBuf> {
+    dirs::data_dir().map(|dir| dir.join("ContextBraid").join("drop.json"))
+}
+
 fn load_config() -> Option<DropConfig> {
-    let path = dirs::data_dir()?.join("ContextBraid").join("drop.json");
+    let store = braid_platform::secrets::default_secret_store();
+    load_config_with_store(&*store)
+}
+
+/// The store-parameterized loader (tests inject the in-memory store).
+fn load_config_with_store(store: &dyn SecretStore) -> Option<DropConfig> {
+    let path = drop_config_path()?;
     let raw = fs::read_to_string(path).ok()?;
-    let cfg: DropConfig = serde_json::from_str(&raw).ok()?;
+    let outcome = migrate_drop_token(&raw, store);
+    if outcome.migrated {
+        info!("drop.json token migrated into the secret store (M74 T1)");
+    } else if outcome.config.is_some()
+        && outcome
+            .config
+            .as_ref()
+            .is_some_and(|cfg| !cfg.token.is_empty())
+    {
+        // The token rides in plaintext (session-only store) or in the
+        // store; a plaintext presence is the doctor's warn case.
+        warn!("drop.json still carries a plaintext token (no persistent secret store)");
+    }
+    let cfg = outcome.config?;
     if cfg.repo.trim().is_empty() || cfg.token.trim().is_empty() || cfg.release_id == 0 {
         return None;
     }
