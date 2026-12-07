@@ -100,7 +100,10 @@ fn mute_window_expires_on_the_scripted_clock() -> anyhow::Result<()> {
             mute_states.borrow_mut().push((1_000, until));
         })
         .with(2_000, |fake| {
-            let _ = handle.block_on(registry.sync_tabs(vec![zip_tab("artifact-1", 2_000)]));
+            let _ = handle.block_on(registry.sync_tabs(
+                vec![zip_tab("artifact-1", 2_000)],
+                braid_daemon::session::DEFAULT_PROFILE.to_string(),
+            ));
             let _ = fake;
             // At t=2 s (inside the window) the dashboard shows the repo muted.
             let armed = wait_dashboard(&registry, &handle, |projects| {
@@ -113,7 +116,10 @@ fn mute_window_expires_on_the_scripted_clock() -> anyhow::Result<()> {
             );
         })
         .with(11_000, |fake| {
-            let _ = handle.block_on(registry.sync_tabs(vec![zip_tab("artifact-2", 11_000)]));
+            let _ = handle.block_on(registry.sync_tabs(
+                vec![zip_tab("artifact-2", 11_000)],
+                braid_daemon::session::DEFAULT_PROFILE.to_string(),
+            ));
             let _ = fake;
             // At t=11 s (past the deadline) the mute has expired — the same
             // logic that needed a real 10 s wait now runs synchronously.
@@ -171,7 +177,10 @@ fn second_zip_within_30s_is_captured() -> anyhow::Result<()> {
     Scenario::on(platform)
         .with(1, |_| {
             // Artifact #1 lands at t=0 (the scenario clock reads t=0).
-            let outcome = handle.block_on(registry.sync_tabs(vec![zip_tab("zip-1", 0)]));
+            let outcome = handle.block_on(registry.sync_tabs(
+                vec![zip_tab("zip-1", 0)],
+                braid_daemon::session::DEFAULT_PROFILE.to_string(),
+            ));
             outcomes
                 .borrow_mut()
                 .push((0, outcome.ok().map(|o| (o.accepted, o.deduplicated))));
@@ -179,7 +188,10 @@ fn second_zip_within_30s_is_captured() -> anyhow::Result<()> {
         .with(5_000, |_| {
             // Artifact #2 five seconds later — inside the 30 s window
             // H-051 used to drop it in.
-            let outcome = handle.block_on(registry.sync_tabs(vec![zip_tab("zip-2", 5_000)]));
+            let outcome = handle.block_on(registry.sync_tabs(
+                vec![zip_tab("zip-2", 5_000)],
+                braid_daemon::session::DEFAULT_PROFILE.to_string(),
+            ));
             outcomes
                 .borrow_mut()
                 .push((5_000, outcome.ok().map(|o| (o.accepted, o.deduplicated))));
@@ -187,7 +199,10 @@ fn second_zip_within_30s_is_captured() -> anyhow::Result<()> {
         .with(6_000, |_| {
             // A byte-identical replay of artifact #2 deduplicates (H-062)
             // instead of double-counting the artifact.
-            let outcome = handle.block_on(registry.sync_tabs(vec![zip_tab("zip-2", 5_000)]));
+            let outcome = handle.block_on(registry.sync_tabs(
+                vec![zip_tab("zip-2", 5_000)],
+                braid_daemon::session::DEFAULT_PROFILE.to_string(),
+            ));
             outcomes
                 .borrow_mut()
                 .push((6_000, outcome.ok().map(|o| (o.accepted, o.deduplicated))));
