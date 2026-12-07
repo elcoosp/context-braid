@@ -71,11 +71,17 @@ async fn restart_preserves_mutes_and_suppresses_renotify() -> anyhow::Result<()>
     // fires on the next burst (H-062 semantics).
     daemon1
         .registry
-        .sync_tabs(vec![tab("brave", 1, 5, AgentStatus::Idle, "v1")])
+        .sync_tabs(
+            vec![tab("brave", 1, 5, AgentStatus::Idle, "v1")],
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
         .await?;
     daemon1
         .registry
-        .sync_tabs(vec![tab("brave", 1, 5, AgentStatus::NeedsAttention, "v1")])
+        .sync_tabs(
+            vec![tab("brave", 1, 5, AgentStatus::NeedsAttention, "v1")],
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
         .await?;
     daemon1.registry.flush_store().await?;
     assert_eq!(
@@ -107,11 +113,17 @@ async fn restart_preserves_mutes_and_suppresses_renotify() -> anyhow::Result<()>
     );
     daemon2
         .registry
-        .sync_tabs(vec![tab("brave", 1, 5, AgentStatus::NeedsAttention, "v1")])
+        .sync_tabs(
+            vec![tab("brave", 1, 5, AgentStatus::NeedsAttention, "v1")],
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
         .await?;
     daemon2
         .registry
-        .sync_tabs(vec![tab("brave", 1, 5, AgentStatus::NeedsAttention, "v1")])
+        .sync_tabs(
+            vec![tab("brave", 1, 5, AgentStatus::NeedsAttention, "v1")],
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
         .await?;
     daemon2.registry.flush_store().await?;
     assert_eq!(
@@ -149,7 +161,13 @@ async fn tab_id_reuse_after_restart_cannot_inherit_stale_binding() -> anyhow::Re
 
     // Explicit restart announcement: the epoch bumps and the stale binding
     // is evicted durably.
-    daemon.registry.browser_restarted("brave".into()).await;
+    daemon
+        .registry
+        .browser_restarted(
+            "brave".into(),
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
+        .await;
     daemon.registry.flush_store().await?;
     assert!(
         store.recent_bindings(10)?.is_empty(),
@@ -160,13 +178,10 @@ async fn tab_id_reuse_after_restart_cannot_inherit_stale_binding() -> anyhow::Re
     // groups it nowhere (no fresh match signal for the reused conversation).
     daemon
         .registry
-        .sync_tabs(vec![tab(
-            "brave",
-            1,
-            5,
-            AgentStatus::Idle,
-            "fresh conversation",
-        )])
+        .sync_tabs(
+            vec![tab("brave", 1, 5, AgentStatus::Idle, "fresh conversation")],
+            braid_daemon::session::DEFAULT_PROFILE.to_string(),
+        )
         .await?;
     let projects = braid_daemon::dashboard_offlock(&daemon.registry).await?;
     assert!(
@@ -189,14 +204,22 @@ async fn full_tab_replacement_bumps_session_epoch() {
     let mut st = DaemonState::new(BraidConfig::default(), push_tx, fake.handles());
     fake.clock.set_millis(1_000);
 
-    process_sync_tabs(&mut st, vec![tab("brave", 1, 5, AgentStatus::Idle, "old")]);
+    process_sync_tabs(
+        &mut st,
+        vec![tab("brave", 1, 5, AgentStatus::Idle, "old")],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     let key_old = TabKey::new("brave", 1, 5, st.browser_epoch("brave"));
     st.learn_repo_matches(&[("brave".into(), 1, 5, "alpha".into())], 1_000);
     assert!(st.bindings.lookup(&key_old).is_some(), "binding learned");
 
     // The browser restarts and reports a fully disjoint tab set.
     fake.clock.set_millis(2_000);
-    process_sync_tabs(&mut st, vec![tab("brave", 2, 9, AgentStatus::Idle, "new")]);
+    process_sync_tabs(
+        &mut st,
+        vec![tab("brave", 2, 9, AgentStatus::Idle, "new")],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     assert_eq!(
         st.browser_epoch("brave"),
         1,
@@ -236,7 +259,11 @@ async fn churn_keeps_caches_bounded_and_flat() {
             },
             &format!("turn {cycle}"),
         );
-        let _ = process_sync_tabs(&mut st, vec![payload]);
+        let _ = process_sync_tabs(
+            &mut st,
+            vec![payload],
+            braid_daemon::session::DEFAULT_PROFILE,
+        );
         // Fast-forward past the TTL every 500 cycles so eviction engages.
         if cycle % 500 == 499 {
             fake.clock.set_millis(1_000_000 + cycle + 200_000);
@@ -268,6 +295,7 @@ async fn churn_keeps_caches_bounded_and_flat() {
     process_sync_tabs(
         &mut st,
         vec![tab("brave", 1, 1, AgentStatus::Idle, "keepalive")],
+        braid_daemon::session::DEFAULT_PROFILE,
     );
     assert_eq!(st.sessions.len(), 1, "expiry drains the session cache");
     assert_eq!(st.tabs.len(), 1, "expiry drains the tab map");
@@ -307,8 +335,11 @@ async fn property_random_event_sequences_respect_caps() {
         let event = next() % 16;
         match event {
             0..=11 => {
-                let _ =
-                    process_sync_tabs(&mut st, vec![tab(browser, window, tab_id, status, "prop")]);
+                let _ = process_sync_tabs(
+                    &mut st,
+                    vec![tab(browser, window, tab_id, status, "prop")],
+                    braid_daemon::session::DEFAULT_PROFILE,
+                );
             }
             12 => {
                 // A whole-tab-set replacement burst (potential restart).
@@ -321,6 +352,7 @@ async fn property_random_event_sequences_respect_caps() {
                         AgentStatus::Idle,
                         "replaced",
                     )],
+                    braid_daemon::session::DEFAULT_PROFILE,
                 );
             }
             13 => {
