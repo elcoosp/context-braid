@@ -240,6 +240,7 @@ version = "0.2.0"
 dependencies = [
  "anyhow",
  "braid-daemon",
+ "braid-git",
  "braid-host",
  "braid-model",
  "braid-platform",
@@ -305,6 +306,7 @@ dependencies = [
  "anyhow",
  "async-trait",
  "braid-model",
+ "braid-platform",
  "bstr",
  "criterion",
  "dirs",
@@ -316,6 +318,7 @@ dependencies = [
  "serde_json",
  "tempfile",
  "tokio",
+ "zeroize",
 ]
 
 [[package]]
