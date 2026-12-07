@@ -111,6 +111,10 @@ fn home_fallback_data_dir() -> PathBuf {
 pub struct EditorConfig {
     #[serde(default = "default_favorite_editor")]
     pub favorite: String,
+    /// User-defined editors (M59 T3, `docs/milestones/M59.md`): direct
+    /// argv-template launches, no shell. Empty by default.
+    #[serde(default)]
+    pub custom: Vec<CustomEditor>,
 }
 
 pub(crate) fn default_favorite_editor() -> String {
@@ -121,7 +125,125 @@ impl Default for EditorConfig {
     fn default() -> Self {
         Self {
             favorite: default_favorite_editor(),
+            custom: Vec::new(),
         }
+    }
+}
+
+/// One user-defined editor (M59 T3): launches through a direct argv
+/// template — never a shell — with exactly one `{path}` token replaced by
+/// the repository path at launch time.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CustomEditor {
+    /// Lower-case slug identifying the editor in `editor.favorite`.
+    pub id: String,
+    /// User-facing display name.
+    pub label: String,
+    /// Direct argv template; exactly one token carries the `{path}`
+    /// placeholder (as the whole token or inline, e.g. `--file={path}`).
+    pub command: Vec<String>,
+}
+
+impl CustomEditor {
+    /// The `{path}` placeholder token (replaced by the repo path).
+    pub const PATH_TOKEN: &str = "{path}";
+
+    /// Validates the sandbox contract (M59 T3: "documented and sandboxed
+    /// (no shell interpolation)"): a lower-case slug id, a non-empty label
+    /// and a bounded argv template whose only substitution is `{path}` —
+    /// no token may carry shell metacharacters, and the launch is a direct
+    /// process spawn.
+    ///
+    /// # Errors
+    ///
+    /// Returns a human-readable reason when any rule is violated.
+    pub fn validate(&self) -> Result<(), String> {
+        let id = self.id.trim();
+        if id.is_empty() || id.len() > 64 {
+            return Err("id must be 1..=64 characters".to_string());
+        }
+        if !id
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-' || c == '_')
+        {
+            return Err(
+                "id must be a lower-case slug ([a-z0-9_-]) — it is matched case-insensitively"
+                    .to_string(),
+            );
+        }
+        if self.label.trim().is_empty() || self.label.len() > 64 {
+            return Err("label must be 1..=64 characters".to_string());
+        }
+        if self.command.is_empty() {
+            return Err("command must not be empty".to_string());
+        }
+        if self.command.len() > 16 {
+            return Err("command must not exceed 16 argv tokens".to_string());
+        }
+        // The launch is a direct process spawn — an argv template that hands
+        // the path to a shell would reintroduce interpolation (M59 T3).
+        let program = self.command[0]
+            .rsplit('/')
+            .next()
+            .unwrap_or(&self.command[0]);
+        if matches!(
+            program.to_ascii_lowercase().as_str(),
+            "sh" | "bash"
+                | "zsh"
+                | "fish"
+                | "dash"
+                | "ksh"
+                | "csh"
+                | "tcsh"
+                | "cmd"
+                | "powershell"
+                | "pwsh"
+        ) {
+            return Err(format!(
+                "command must not launch a shell ({program:?}) — the template is executed directly, never interpreted"
+            ));
+        }
+        for token in &self.command {
+            if token.contains(|c| {
+                matches!(
+                    c,
+                    '|' | '&' | ';' | '<' | '>' | '$' | '`' | '\n' | '\r' | '"' | '\''
+                )
+            }) {
+                return Err(format!(
+                    "command token {token:?} carries a shell metacharacter — the launch is a direct process spawn, not a shell"
+                ));
+            }
+        }
+        let placeholders = self
+            .command
+            .iter()
+            .filter(|token| token.contains(Self::PATH_TOKEN))
+            .count();
+        if placeholders != 1 {
+            return Err(format!(
+                "command must contain exactly one {{path}} token, found {placeholders}"
+            ));
+        }
+        Ok(())
+    }
+
+    /// The launch argv for `repo_path`: the template with the single
+    /// `{path}` token replaced (the placeholder may also appear as a
+    /// `{path}` suffix inside a token, e.g. `--file={path}`).
+    #[must_use]
+    pub fn launch_argv(&self, repo_path: &std::path::Path) -> Vec<String> {
+        let path = repo_path.to_string_lossy().into_owned();
+        self.command
+            .iter()
+            .map(|token| {
+                if token == Self::PATH_TOKEN {
+                    path.clone()
+                } else {
+                    token.replace(Self::PATH_TOKEN, &path)
+                }
+            })
+            .collect()
     }
 }
 
