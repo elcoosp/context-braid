@@ -2,6 +2,7 @@
 //! VS Code family, CoreGraphics/AX title matching for other editors, and the
 //! activation/open helpers.
 
+use crate::traits::EditorWindowDetails;
 use crate::workspace_parse::opened_windows_from_value;
 use anyhow::Result;
 use std::path::{Path, PathBuf};
@@ -24,6 +25,88 @@ fn list_vscode_family_windows(repos_root: &Path, app_folder: &str) -> Vec<PathBu
     // platform-independent `workspace_parse` seam so they can be property-
     // tested and fuzzed on every OS; this macOS scanner only reads the file.
     opened_windows_from_value(&val, repos_root)
+}
+
+/// Lists the favorite editor's open windows with their titles (M58 T3,
+/// `docs/milestones/M58.md`): the CG/AX fallback path pairs each matched
+/// repository with the window title that matched it; the VS Code-family
+/// path answers titles-empty (its storage.json source carries no live
+/// window title — the heuristics honestly stay idle for it).
+#[must_use]
+pub fn list_editor_window_details(repos_root: &Path, favorite: &str) -> Vec<EditorWindowDetails> {
+    let spec = crate::editor::resolve_editor_spec(favorite);
+    let pids = super::appkit::running_pids_for_bundle(spec.bundle_id);
+    if pids.is_empty() {
+        return Vec::new();
+    }
+
+    match spec.id {
+        "cursor" => {
+            return list_vscode_family_windows(repos_root, "Cursor")
+                .into_iter()
+                .map(|repo_path| EditorWindowDetails {
+                    repo_path,
+                    title: String::new(),
+                })
+                .collect();
+        }
+        "vscode" => {
+            return list_vscode_family_windows(repos_root, "Code")
+                .into_iter()
+                .map(|repo_path| EditorWindowDetails {
+                    repo_path,
+                    title: String::new(),
+                })
+                .collect();
+        }
+        "windsurf" => {
+            return list_vscode_family_windows(repos_root, "Windsurf")
+                .into_iter()
+                .map(|repo_path| EditorWindowDetails {
+                    repo_path,
+                    title: String::new(),
+                })
+                .collect();
+        }
+        _ => {}
+    }
+
+    // Fallback via CoreGraphics window titles for other editors
+    let mut win_titles = super::cg::list_window_titles_for_pids(&pids);
+    for &pid in &pids {
+        for t in super::ax::ax_all_window_titles(pid) {
+            if !win_titles.contains(&t) {
+                win_titles.push(t);
+            }
+        }
+    }
+    let mut details = Vec::new();
+    let Ok(entries) = std::fs::read_dir(repos_root) else {
+        return details;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        if !path.is_dir() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().to_lowercase();
+        let matched = win_titles.iter().find(|t| {
+            let tl = t.to_lowercase();
+            tl == name
+                || tl.starts_with(&format!("{name} "))
+                || tl.starts_with(&format!("{name} —"))
+                || tl.starts_with(&format!("{name} -"))
+                || tl.ends_with(&format!(" — {name}"))
+                || tl.ends_with(&format!(" - {name}"))
+        });
+        if let Some(title) = matched {
+            details.push(EditorWindowDetails {
+                repo_path: path,
+                title: (*title).clone(),
+            });
+        }
+    }
+    details
 }
 
 /// Lists local repository paths currently open in the favorite editor.
