@@ -6,6 +6,7 @@ import {
   loadPlatformSettings,
   type PlatformSettings,
 } from '../../src/core/platform_settings';
+import { detectBrowserId, getOrCreateProfileId, ownsDaemonCommand } from '../../src/core/browser_identity';
 import { isSupportedAiUrl, PLATFORMS, platformForUrl } from '../../src/core/registry.gen';
 import {
   expandAdapterAiModeUrls,
@@ -45,12 +46,17 @@ const asStatus = (value: unknown) =>
     ? value
     : undefined;
 
+// M46 T1: the same registry-driven identity detection as the content
+// script (one detector, zero platform literals outside the registry).
 function detectRuntimeBrowser(): string {
-  if (import.meta.env.BROWSER === 'firefox') return 'firefox';
-  const ua = navigator.userAgent;
-  if (ua.includes('Brave') || 'brave' in navigator) return 'brave';
-  if (ua.includes('Edg/')) return 'edge';
-  return 'chrome';
+  const uaNavigator = navigator as Navigator & {
+    userAgentData?: { brands?: ReadonlyArray<{ brand: string }> };
+  };
+  return detectBrowserId({
+    userAgent: navigator.userAgent,
+    brands: uaNavigator.userAgentData?.brands,
+    buildTarget: import.meta.env.BROWSER,
+  });
 }
 
 // M35 T3 (`docs/milestones/M35.md`): the probe gate is the registry lookup
@@ -60,6 +66,24 @@ export default defineBackground(() => {
   const HOST_NAME = 'com.contextbraid.host';
   const ALARM_NAME = 'contextbraid-poll-bg-tabs';
   const browserName = detectRuntimeBrowser();
+  let profileId = '';
+  // M46 T1: the per-profile identity rides every message; storage.local is
+  // profile-scoped by the browser, so each profile gets its own stable id.
+  // The accessor degrades to an in-memory id when the storage area is
+  // unavailable (worker must never die over an identity).
+  const profileReady = Promise.resolve()
+    .then(() =>
+      getOrCreateProfileId(
+        browser.storage?.local ?? {
+          get: async () => ({}),
+          set: async () => undefined,
+        },
+      ),
+    )
+    .then((id) => {
+      profileId = id;
+      return id;
+    });
   let port: ReturnType<typeof browser.runtime.connectNative> | null = null;
   const tabCache = new Map<number, Record<string, unknown>>();
   const pollDebounce = new Map<number, ReturnType<typeof setTimeout>>();
@@ -421,7 +445,16 @@ export default defineBackground(() => {
       return;
     }
     if (msg?.type === 'browser_command' && Array.isArray(msg.commands)) {
-      for (const cmd of msg.commands) {
+      // M46 A1 (§7 double-check): commands for another browser or another
+      // profile are dropped before any tab mutation, behind the daemon's
+      // own H-019 + M46 routing.
+      const scoped = ownsDaemonCommand(
+        msg as { browser?: string; profile_id?: string },
+        msg.commands as Array<{ action: string; profile_id?: string; window_id: number; tab_id: number }>,
+        browserName,
+        profileId,
+      );
+      for (const cmd of scoped) {
         if (cmd.action === 'focus_tab' && cmd.tab_id > 0) {
           try {
             await browser.tabs.get(cmd.tab_id);
@@ -518,15 +551,18 @@ export default defineBackground(() => {
           updated_at_ms: now,
         };
       });
-      try {
-        ensurePort().postMessage({
-          type: 'sync_tabs',
-          browser: browserName,
-          tabs: freshTabs,
-        });
-      } catch {
-        port = null;
-      }
+      void profileReady.then(() => {
+        try {
+          ensurePort().postMessage({
+            type: 'sync_tabs',
+            browser: browserName,
+            profile_id: profileId,
+            tabs: freshTabs,
+          });
+        } catch {
+          port = null;
+        }
+      });
       // M0 H-050: keep a session-scoped snapshot for MV3 worker restarts.
       if (browser.storage?.session) {
         const snapshot = Array.from(tabCache.values()).slice(-100);
@@ -537,16 +573,19 @@ export default defineBackground(() => {
 
   const notifyFocused = (windowId?: number, tabId?: number) => {
     if (windowId == null || tabId == null) return;
-    try {
-      ensurePort().postMessage({
-        type: 'notify_tab_focused',
-        browser: browserName,
-        window_id: windowId,
-        tab_id: tabId,
-      });
-    } catch {
-      port = null;
-    }
+    void profileReady.then(() => {
+      try {
+        ensurePort().postMessage({
+          type: 'notify_tab_focused',
+          browser: browserName,
+          profile_id: profileId,
+          window_id: windowId,
+          tab_id: tabId,
+        });
+      } catch {
+        port = null;
+      }
+    });
   };
 
   const triggerZipDownload = (tabId: number, zipUrl: string, dedupKey: string) => {
