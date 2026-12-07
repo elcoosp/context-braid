@@ -20,7 +20,6 @@ use braid_git::forge_github::{ForgeConfig, GithubForge};
 use braid_git::forge_worker::ForgeRefresher;
 use braid_platform::{AlertKind, FakePlatform};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicUsize, Ordering};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
 
