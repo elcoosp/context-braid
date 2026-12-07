@@ -20,10 +20,10 @@
 use crate::editor::resolve_editor_spec;
 use crate::permissions::{PermissionKind, PermissionState};
 use crate::traits::{AxProbe, PermissionProbe, PlatformHandles, ProcessTable, WindowSystem};
-use crate::workspace_parse::opened_windows_from_storage_json;
+use crate::workspace_parse::{RemoteWorkspace, WorkspaceFileCache};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, mpsc};
+use std::sync::{Arc, Mutex, mpsc};
 use std::thread;
 use std::time::Duration;
 
@@ -112,11 +112,15 @@ pub struct SkippedSource {
 }
 
 /// The engine's answer: discovered windows (deduplicated by repository path
-/// with the most privileged source winning) plus the honest skip list.
+/// with the most privileged source winning), the remote sessions the editor
+/// declared (M62 T1), plus the honest skip list.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct DiscoveryReport {
     /// Windows discovered by the strategies that ran.
     pub windows: Vec<DiscoveredWindow>,
+    /// Remote workspace sessions from the storage-file strategy (M62 T1:
+    /// `vscode-remote` ssh / dev-container / WSL authorities), deduplicated.
+    pub remote: Vec<RemoteWorkspace>,
     /// Strategies that could not run, with reasons.
     pub skipped: Vec<SkippedSource>,
 }
@@ -144,7 +148,9 @@ impl DiscoveryReport {
 }
 
 /// The privilege-ordered discovery engine (M60 T2). Built from the platform
-/// handle bundle; `ax_timeout` bounds every AX probe (A3).
+/// handle bundle; `ax_timeout` bounds every AX probe (A3). Workspace files
+/// are parsed through an mtime-keyed [`WorkspaceFileCache`] so a refresh that
+/// finds no change re-parses nothing (M62 A3).
 pub struct WindowDiscovery {
     home: PathBuf,
     processes: Arc<dyn ProcessTable>,
@@ -152,6 +158,7 @@ pub struct WindowDiscovery {
     windows: Arc<dyn WindowSystem>,
     permissions: Arc<dyn PermissionProbe>,
     ax_timeout: Duration,
+    workspace_cache: Mutex<WorkspaceFileCache>,
 }
 
 impl WindowDiscovery {
@@ -173,6 +180,7 @@ impl WindowDiscovery {
             windows: Arc::clone(&handles.windows),
             permissions: Arc::clone(&handles.permissions),
             ax_timeout,
+            workspace_cache: Mutex::new(WorkspaceFileCache::new()),
         }
     }
 
@@ -190,8 +198,11 @@ impl WindowDiscovery {
         let mut report = DiscoveryReport::default();
         let mut seen: BTreeSet<PathBuf> = BTreeSet::new();
 
-        // Strategy 1 — workspace/storage files (no TCC permission).
-        if let Some(paths) = self.storage_file_windows(repos_root, favorite) {
+        // Strategy 1 — workspace/storage files (no TCC permission). The
+        // mtime cache (M62 A3) keeps an unchanged editor state at stat-only
+        // cost; local folders fill `windows`, remote authorities fill
+        // `report.remote` (M62 T1).
+        if let Some((paths, remote)) = self.storage_file_windows(repos_root, favorite) {
             for path in paths {
                 if seen.insert(path.clone()) {
                     report.windows.push(DiscoveredWindow {
@@ -200,6 +211,11 @@ impl WindowDiscovery {
                         source: WindowSource::WorkspaceFiles,
                         confidence: WindowConfidence::High,
                     });
+                }
+            }
+            for session in remote {
+                if !report.remote.contains(&session) {
+                    report.remote.push(session);
                 }
             }
         }
@@ -303,8 +319,13 @@ impl WindowDiscovery {
 
     /// VS Code-family storage scan for the favorite editor, both the macOS
     /// and the XDG layout; `None` when the editor is not in the storage
-    /// family (the strategy then reports nothing, it is not skipped).
-    fn storage_file_windows(&self, repos_root: &Path, favorite: &str) -> Option<Vec<PathBuf>> {
+    /// family (the strategy then reports nothing, it is not skipped). The
+    /// parse rides the M62 mtime cache: local repos plus remote sessions.
+    fn storage_file_windows(
+        &self,
+        repos_root: &Path,
+        favorite: &str,
+    ) -> Option<(Vec<PathBuf>, Vec<RemoteWorkspace>)> {
         let spec = resolve_editor_spec(favorite);
         let app_folder = match spec.id {
             "cursor" => "Cursor",
@@ -321,12 +342,20 @@ impl WindowDiscovery {
             let storage_path = base
                 .join(app_folder)
                 .join("User/globalStorage/storage.json");
-            let Ok(raw) = std::fs::read_to_string(&storage_path) else {
+            if !storage_path.exists() {
                 continue;
-            };
-            return Some(opened_windows_from_storage_json(&raw, repos_root));
+            }
+            // Lock scope: the parse itself is pure, so the mutex only guards
+            // the cache mutation (INV-01: no blocking work is *held* across
+            // it — the cache is the debounce for repeated refreshes).
+            let mut cache = self
+                .workspace_cache
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
+            let mapping = cache.mapping_for(&storage_path, repos_root);
+            return Some((mapping.local, mapping.remote));
         }
-        Some(Vec::new())
+        Some((Vec::new(), Vec::new()))
     }
 
     /// Runs the AX sweep for `pids` behind the engine bound (M60 A3): the
