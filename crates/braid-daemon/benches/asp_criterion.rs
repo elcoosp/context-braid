@@ -19,6 +19,8 @@ fn report(session: usize) -> AspReportParams {
         title: Some("refactor auth module".to_string()),
         progress: None,
         url: None,
+        branch: None,
+        focused: None,
     }
 }
 
