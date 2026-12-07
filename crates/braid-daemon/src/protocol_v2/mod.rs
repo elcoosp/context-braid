@@ -24,8 +24,9 @@ use crate::snapshot::dashboard_offlock;
 use anyhow::Result;
 use braid_proto::v2::{
     ClientRole, ConfigGetResult, ConfigSetParams, DashboardPayload, Envelope, EnvelopeKind,
-    RepoMuteParams, RepoOpenParams, RepoOpenTarget, RepoSetRootParams, SessionCapabilities,
-    SessionOpenParams, SessionPingResult, TabFocusParams, TabSyncParams, TerminalFocusParams,
+    ReceiptsSeenParams, RepoMuteParams, RepoOpenParams, RepoOpenTarget, RepoSetRootParams,
+    SessionCapabilities, SessionOpenParams, SessionPingResult, TabFocusParams, TabSyncParams,
+    TerminalFocusParams,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -435,6 +436,12 @@ async fn route_method(
         "repo.mute" => {
             let p: RepoMuteParams = params(raw_params)?;
             let result = methods::handle_repo_mute(&conn.registry, &p).await?;
+            result_envelope(v, id, &result)
+        }
+        // M77 T3 (`docs/milestones/M77.md`): the since-last-visit marker.
+        "receipts.seen" => {
+            let p: ReceiptsSeenParams = params(raw_params)?;
+            let result = methods::handle_receipts_seen(&conn.registry, &p).await?;
             result_envelope(v, id, &result)
         }
         "repo.add" | "repo.remove" | "repo.list" => {
