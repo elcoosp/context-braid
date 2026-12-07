@@ -158,8 +158,14 @@ impl DaemonState {
     /// Current session epoch of one browser (0 before the first bump).
     #[must_use]
     pub fn browser_epoch(&self, browser: &str) -> u64 {
+        self.browser_epoch_in(browser, DEFAULT_PROFILE)
+    }
+
+    /// Current session epoch of one `(browser, profile)` identity (M46 A3).
+    #[must_use]
+    pub fn browser_epoch_in(&self, browser: &str, profile: &str) -> u64 {
         self.browser_epochs
-            .get(&(browser.to_string(), DEFAULT_PROFILE.to_string()))
+            .get(&(browser.to_string(), profile.to_string()))
             .copied()
             .unwrap_or(0)
     }
@@ -168,15 +174,22 @@ impl DaemonState {
     /// returns the durable ops for the purge (M13 A3: tab-id reuse after a
     /// restart cannot inherit a stale binding).
     pub fn bump_browser_epoch(&mut self, browser: &str) -> Vec<WriteOp> {
-        let key = (browser.to_string(), DEFAULT_PROFILE.to_string());
+        self.bump_browser_epoch_in(browser, DEFAULT_PROFILE)
+    }
+
+    /// Profile-scoped [`DaemonState::bump_browser_epoch`] (M46 T2/A3): only
+    /// the restarted identity forgets its sessions, tabs and bindings.
+    pub fn bump_browser_epoch_in(&mut self, browser: &str, profile: &str) -> Vec<WriteOp> {
+        let key = (browser.to_string(), profile.to_string());
         let next = self.browser_epochs.entry(key).or_insert(0);
         *next = next.saturating_add(1);
-        self.sessions.evict_browser(browser);
-        self.bindings.evict_browser(browser);
-        self.tabs.retain(|tab_key, _| tab_key.browser != browser);
+        self.sessions.evict_browser_profile(browser, profile);
+        self.bindings.evict_browser_profile(browser, profile);
+        self.tabs
+            .retain(|tab_key, _| !(tab_key.browser == browser && tab_key.profile == profile));
         vec![WriteOp::ForgetBrowserBindings {
             browser: browser.to_string(),
-            profile: DEFAULT_PROFILE.to_string(),
+            profile: profile.to_string(),
             before_epoch: *next,
         }]
     }
