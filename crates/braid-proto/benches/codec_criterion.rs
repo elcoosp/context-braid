@@ -30,6 +30,7 @@ fn v1_sync_tabs(tabs: usize) -> IpcMessage {
                 adapter_health: None,
                 task: None,
                 tty: None,
+                branch: None,
             })
             .collect(),
     }
