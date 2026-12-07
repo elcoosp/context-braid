@@ -41,6 +41,7 @@ fn payload(status: Status, is_focused: bool, at: u64) -> TabContextPayload {
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
