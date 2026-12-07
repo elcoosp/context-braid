@@ -39,6 +39,7 @@ fn bench_tab(browser: &str, window: i64, tab: i64) -> TabContextPayload {
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
