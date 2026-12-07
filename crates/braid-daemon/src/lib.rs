@@ -51,6 +51,7 @@ pub mod soak;
 pub mod state;
 pub mod subscription;
 pub mod sync;
+pub mod terminal_editors;
 pub mod turn;
 
 /// Renders a localized daemon-owned user-visible string (notifications,
