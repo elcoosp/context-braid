@@ -93,6 +93,8 @@ struct Editor {
     aliases: Vec<String>,
     bundle_id: Option<String>,
     cli_app: Option<String>,
+    /// CLI probe names for the registry-driven open path (M59 T1/T2).
+    cli_names: Vec<String>,
     raycast_icon: String,
     is_default: bool,
 }
@@ -251,6 +253,7 @@ impl Registry {
                 aliases: str_list(item.get("aliases"), file, "aliases")?,
                 bundle_id: optional_str(&item, file, "bundleId")?,
                 cli_app: optional_str(&item, file, "cliApp")?,
+                cli_names: str_list(item.get("cliNames"), file, "cliNames")?,
                 raycast_icon: required_str(&item, file, "raycastIcon")?,
                 is_default: flag(&item, file, "default")?,
             });
@@ -527,6 +530,8 @@ fn rust_module(registry: &Registry) -> String {
          \x20   pub bundle_id: Option<&'static str>,\n\
          \x20   /// CLI launch name.\n\
          \x20   pub cli_app: Option<&'static str>,\n\
+         \x20   /// CLI probe names of the registry-driven open path (M59 T1).\n\
+         \x20   pub cli_names: &'static [&'static str],\n\
          \x20   /// Icon key.\n\
          \x20   pub raycast_icon: &'static str,\n\
          \x20   /// The single fallback entry for unknown favorites.\n\
@@ -629,6 +634,7 @@ fn rust_module(registry: &Registry) -> String {
              \x20       aliases: {},\n\
              \x20       bundle_id: {},\n\
              \x20       cli_app: {},\n\
+             \x20       cli_names: {},\n\
              \x20       raycast_icon: {:?},\n\
              \x20       is_default: {},\n\
              \x20   }},\n",
@@ -637,6 +643,7 @@ fn rust_module(registry: &Registry) -> String {
             rust_inline_list(&editor.aliases),
             rust_option(editor.bundle_id.as_ref()),
             rust_option(editor.cli_app.as_ref()),
+            rust_inline_list(&editor.cli_names),
             editor.raycast_icon,
             editor.is_default,
         );
@@ -791,6 +798,7 @@ fn extension_ts_module(registry: &Registry) -> String {
          \x20 aliases: string[];\n\
          \x20 bundleId?: string;\n\
          \x20 cliApp?: string;\n\
+         \x20 cliNames?: string[];\n\
          \x20 iconKey: string;\n\
          \x20 isDefault: boolean;\n\
          }\n\n\
@@ -898,6 +906,7 @@ fn raycast_ts_module(registry: &Registry) -> String {
          \x20 aliases: string[];\n\
          \x20 bundleId?: string;\n\
          \x20 cliApp?: string;\n\
+         \x20 cliNames?: string[];\n\
          \x20 iconKey: string;\n\
          \x20 isDefault: boolean;\n\
          }\n\n\
