@@ -24,6 +24,7 @@ fn arbitrary_text() -> impl Strategy<Value = String> {
 fn arbitrary_sync_tabs(browser: String, url: String, title: String, snippet: String) -> IpcMessage {
     IpcMessage::SyncTabs {
         browser,
+        profile_id: braid_proto::DEFAULT_PROFILE_ID.to_string(),
         tabs: vec![TabContextPayload {
             browser: "brave".into(),
             window_id: 1,
