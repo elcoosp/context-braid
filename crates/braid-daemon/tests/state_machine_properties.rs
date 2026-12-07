@@ -83,7 +83,7 @@ proptest! {
                 }
                 let now = st.platform.clock.now_millis();
                 let burst =
-                    process_sync_tabs(&mut st, vec![payload(status, focus[i % focus.len()], now)]);
+                    process_sync_tabs(&mut st, vec![payload(status, focus[i % focus.len()], now)], braid_daemon::session::DEFAULT_PROFILE);
                 for op in burst {
                     if let WriteOp::RecordNotification { dedup_key, .. } = op {
                         ids.push(dedup_key);
@@ -161,7 +161,11 @@ fn daemon_alert_dedup_state_stays_bounded() {
             Status::Idle
         };
         let now = st.platform.clock.now_millis();
-        process_sync_tabs(&mut st, vec![payload(status, false, now)]);
+        process_sync_tabs(
+            &mut st,
+            vec![payload(status, false, now)],
+            braid_daemon::session::DEFAULT_PROFILE,
+        );
         assert!(
             st.alert_dedup.len() <= ALERTS_CAP,
             "state dedup exceeded cap"
@@ -178,7 +182,11 @@ fn tab_key_epoch_is_stable_without_restart() {
     fake.clock.set_millis(1_760_000_000_000);
     let first = TabKey::new("brave", 7, 42, st.browser_epoch("brave"));
     let now = st.platform.clock.now_millis();
-    process_sync_tabs(&mut st, vec![payload(Status::Working, false, now)]);
+    process_sync_tabs(
+        &mut st,
+        vec![payload(Status::Working, false, now)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     let second = TabKey::new("brave", 7, 42, st.browser_epoch("brave"));
     assert_eq!(first, second, "epoch moved without a restart boundary");
 }
