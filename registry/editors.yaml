@@ -1,13 +1,20 @@
 schema: context-braid/platform-registry
 schemaVersion: 1
 
-# M35 T1: editor identities (`crates/braid-platform/src/editor.rs`
-# `resolve_editor_spec`, Raycast `editorMeta`). The first entry with
-# `default: true` is the fallback for unknown favorites (today: Zed).
+# M35 T1 + M59 (`docs/milestones/M59.md`): editor identities
+# (`crates/braid-platform/src/editor.rs` `resolve_editor_spec`, Raycast
+# `editorMeta`). The first entry with `default: true` is the fallback for
+# unknown favorites (today: Zed).
 #
-# The `neovim` bundle id mirrors the shipped catalogue exactly
-# (`com.mitchellh.ghostty`): the terminal hosting Neovim is the activation
-# target today; the dedicated editor discovery rewrite is M62-M64.
+# `cliNames` (M59 T1/T2) — the CLI probe names of the registry-driven open
+# path: the daemon/activator tries them on the search path (with the repo
+# path after `--`) before falling back to `open -a <cliApp>`. Terminal-based
+# editors (neovim, helix, emacs) launch through their CLI; their bundle id,
+# when set, mirrors the hosting terminal today — the dedicated editor
+# discovery rewrite is M62-M64.
+#
+# Bundle ids left unset are pending verification (the M59 A2 contract is
+# satisfied through the CLI probe in that case).
 
 editors:
 
@@ -17,6 +24,8 @@ editors:
       - cursor
     bundleId: com.todesktop.230313mzl4w4u92
     cliApp: Cursor
+    cliNames:
+      - cursor
     raycastIcon: brand:cursor
 
   - id: vscode
@@ -27,7 +36,32 @@ editors:
       - visual studio code
     bundleId: com.microsoft.VSCode
     cliApp: Visual Studio Code
+    cliNames:
+      - code
     raycastIcon: brand:vscode
+
+  - id: vscode-insiders
+    displayName: VS Code Insiders
+    aliases:
+      - vscode-insiders
+      - insiders
+      - visual studio code insiders
+    bundleId: com.microsoft.VSCode-Insiders
+    cliApp: Visual Studio Code - Insiders
+    cliNames:
+      - code-insiders
+    raycastIcon: builtin:Code
+
+  - id: vscodium
+    displayName: VSCodium
+    aliases:
+      - vscodium
+      - codium
+    bundleId: com.visualstudio.code.oss
+    cliApp: VSCodium
+    cliNames:
+      - codium
+    raycastIcon: builtin:Code
 
   - id: windsurf
     displayName: Windsurf
@@ -35,6 +69,61 @@ editors:
       - windsurf
     bundleId: com.exafunction.windsurf
     cliApp: Windsurf
+    cliNames:
+      - windsurf
+    raycastIcon: builtin:Code
+
+  - id: sublime-text
+    displayName: Sublime Text
+    aliases:
+      - sublime-text
+      - sublime
+    bundleId: com.sublimetext.4
+    cliApp: Sublime Text
+    cliNames:
+      - subl
+    raycastIcon: builtin:Code
+
+  - id: nova
+    displayName: Nova
+    aliases:
+      - nova
+    bundleId: com.panic.Nova
+    cliApp: Nova
+    raycastIcon: builtin:Code
+
+  - id: xcode
+    displayName: Xcode
+    aliases:
+      - xcode
+    bundleId: com.apple.dt.Xcode
+    cliApp: Xcode
+    raycastIcon: builtin:Code
+
+  - id: intellij-idea
+    displayName: IntelliJ IDEA
+    aliases:
+      - intellij-idea
+      - intellij
+      - idea
+    bundleId: com.jetbrains.intellij
+    cliApp: IntelliJ IDEA
+    raycastIcon: builtin:Code
+
+  - id: pycharm
+    displayName: PyCharm
+    aliases:
+      - pycharm
+    bundleId: com.jetbrains.pycharm
+    cliApp: PyCharm
+    raycastIcon: builtin:Code
+
+  - id: webstorm
+    displayName: WebStorm
+    aliases:
+      - webstorm
+    bundleId: com.jetbrains.webstorm
+    cliApp: WebStorm
     raycastIcon: builtin:Code
 
   - id: neovim
@@ -44,7 +133,26 @@ editors:
       - nvim
     bundleId: com.mitchellh.ghostty
     cliApp: Ghostty
+    cliNames:
+      - nvim
     raycastIcon: brand:neovim
+
+  - id: helix
+    displayName: Helix
+    aliases:
+      - helix
+    cliNames:
+      - hx
+    raycastIcon: builtin:Code
+
+  - id: emacs
+    displayName: Emacs
+    aliases:
+      - emacs
+    cliNames:
+      - emacsclient
+      - emacs
+    raycastIcon: builtin:Code
 
   - id: zed
     displayName: Zed
@@ -52,5 +160,7 @@ editors:
       - zed
     bundleId: dev.zed.Zed
     cliApp: Zed
+    cliNames:
+      - zed
     raycastIcon: brand:zed
     default: true
