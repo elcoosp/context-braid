@@ -110,6 +110,12 @@ pub struct TabContextPayload {
     /// clients that never computed one.
     #[serde(default)]
     pub task: Option<TaskHints>,
+    /// M57 T1 (`docs/milestones/M57.md`): the controlling tty of a
+    /// terminal-backed session (CLI agents via the M53 sweep, terminal
+    /// editors via M64 detection) — the address `terminal.focus` routes
+    /// through the registry drivers. Browser tabs never set it.
+    #[serde(default)]
+    pub tty: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
