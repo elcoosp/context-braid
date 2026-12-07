@@ -12,6 +12,7 @@ use std::hint::black_box;
 fn v1_sync_tabs(tabs: usize) -> IpcMessage {
     IpcMessage::SyncTabs {
         browser: "chrome".into(),
+        profile_id: braid_proto::DEFAULT_PROFILE_ID.to_string(),
         tabs: (0..tabs)
             .map(|i| TabContextPayload {
                 browser: "chrome".into(),
