@@ -442,6 +442,13 @@ async fn route_method(
             // methods, routed in one place (see `methods`).
             methods::route_repo_catalogue(v, id, method, raw_params, &conn.registry).await
         }
+        // M68 T1/T4 (`docs/milestones/M68.md`): worktrees as first-class
+        // workspaces — list/create/prune/remove/open, routed in one place
+        // like the repository catalogue.
+        "worktree.list" | "worktree.create" | "worktree.remove" | "worktree.prune"
+        | "worktree.open" => {
+            methods::route_worktree(v, id, method, raw_params, &conn.registry).await
+        }
         "repo.set_root" => {
             let p: RepoSetRootParams = params(raw_params)?;
             conn.registry
