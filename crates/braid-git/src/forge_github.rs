@@ -11,9 +11,12 @@
 //!   request flood (< 20 requests/hour per active repo in the daemon's
 //!   cadence).
 
+mod pr;
+
 use crate::forge::{
-    BranchCi, ChecksSummary, CiState, FailingCheck, Forge, ForgeError, ForgeIssue, ForgeRepoInfo,
-    ForgeRepoRef, ForgeWorkflowRun,
+    BranchCi, ChecksSummary, CiState, FailingCheck, Forge, ForgeError, ForgeIssue, ForgePrActions,
+    ForgePullRequest, ForgeRepoInfo, ForgeRepoRef, ForgeWorkflowRun, PrMergeState,
+    PrReviewDecision, PrState,
 };
 use anyhow::Result;
 use reqwest::{Client, StatusCode};
@@ -527,6 +530,14 @@ impl Forge for GithubForge {
             ))
             .await?;
         Ok(Self::map_pull_requests(&body))
+    }
+
+    async fn pull_request_for_branch(
+        &self,
+        repo: &ForgeRepoRef,
+        branch: &str,
+    ) -> Result<Option<ForgePullRequest>, ForgeError> {
+        pr::pull_request_for_branch(self, repo, branch).await
     }
 
     async fn workflow_runs(
