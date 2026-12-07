@@ -70,6 +70,7 @@ fn main() -> anyhow::Result<()> {
             adapter_health: None,
             task: None,
             tty: None,
+            branch: None,
         }],
     )?;
 
