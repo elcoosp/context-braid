@@ -175,6 +175,8 @@ impl ConfigV2 {
             daemon: v1.daemon.clone(),
             editors: EditorsV2 {
                 favorite: v1.editor.favorite.clone(),
+                // M59 T3: user-defined editors ride the v2 section.
+                custom: v1.editor.custom.clone(),
             },
             terminals: TerminalsV2::default(),
             notifications: v1.notifications.clone(),
@@ -384,6 +386,11 @@ impl RuntimeOverrides {
         if let Some(favorite) = &self.favorite_editor {
             partial.editors = Some(EditorsV2 {
                 favorite: favorite.clone(),
+                // The runtime layer never redefines the custom editors —
+                // the section-level merge keeps the file-defined set (the
+                // override wins for `favorite` only in spirit; the daemon's
+                // effective config stays the v1 document).
+                custom: Vec::new(),
             });
         }
         if let Some(auto) = self.auto_download_zip {
