@@ -1,0 +1,402 @@
+//! The async GitHub provider (M73, `docs/milestones/M73.md` T2): reqwest
+//! with rustls, conditional requests (ETag/If-None-Match), rate-limit
+//! handling, per-host concurrency limits, request budgeting and timeouts.
+//!
+//! Guardrails pinned by the plan:
+//! - **A1** — zero process spawning (the `gh` subprocess is gone); every
+//!   call honours a timeout.
+//! - **A2** — the branch is always a parameter (the old `gh` query was
+//!   hard-wired to `main`).
+//! - **A3** — 304 responses cost no budget; a per-hour budget caps the
+//!   request flood (< 20 requests/hour per active repo in the daemon's
+//!   cadence).
+
+use crate::forge::{
+    ChecksSummary, Forge, ForgeError, ForgeIssue, ForgeRepoInfo, ForgeRepoRef, ForgeWorkflowRun,
+};
+use anyhow::Result;
+use reqwest::{Client, StatusCode};
+use serde_json::Value;
+use std::collections::HashMap;
+use std::str::FromStr;
+use std::sync::Arc;
+use std::sync::Mutex;
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::time::{Duration, Instant};
+use tokio::sync::Semaphore;
+
+/// Provider defaults (M73 A3 cadence: the daemon refreshes per repo at
+/// most every two minutes, so a few hundred requests/hour is far above the
+/// observed < 20/active-repo budget; the cap exists to fail loudly).
+const DEFAULT_BUDGET_PER_HOUR: u32 = 300;
+/// Default per-host concurrent requests (M73 T2).
+const DEFAULT_MAX_CONCURRENCY: usize = 4;
+/// Default connect deadline (M73 A1).
+const DEFAULT_CONNECT_TIMEOUT: Duration = Duration::from_secs(5);
+/// Default whole-request deadline (M73 A1).
+const DEFAULT_REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
+/// One secondary-rate-limit retry after this backoff (M73 T2).
+const DEFAULT_BACKOFF: Duration = Duration::from_secs(2);
+/// Page size for list endpoints (bounded payloads, INV-13).
+const PAGE_SIZE: u32 = 10;
+/// Receipt cap: the old rollup served the three latest merged PRs.
+const RECEIPT_CAP: usize = 3;
+
+/// Tunable knobs (tests shrink the deadlines and the budget).
+#[derive(Debug, Clone)]
+pub struct ForgeConfig {
+    pub connect_timeout: Duration,
+    pub request_timeout: Duration,
+    pub budget_per_hour: u32,
+    pub max_concurrency: usize,
+    pub backoff: Duration,
+}
+
+impl Default for ForgeConfig {
+    fn default() -> Self {
+        Self {
+            connect_timeout: DEFAULT_CONNECT_TIMEOUT,
+            request_timeout: DEFAULT_REQUEST_TIMEOUT,
+            budget_per_hour: DEFAULT_BUDGET_PER_HOUR,
+            max_concurrency: DEFAULT_MAX_CONCURRENCY,
+            backoff: DEFAULT_BACKOFF,
+        }
+    }
+}
+
+#[derive(Clone)]
+struct CacheEntry {
+    etag: String,
+    body: Value,
+}
+
+/// The GitHub REST provider (M73 T2). One instance per API host; cheap to
+/// clone-free share behind an `Arc`.
+pub struct GithubForge {
+    http: Client,
+    base: String,
+    token: Option<String>,
+    etags: Mutex<HashMap<String, CacheEntry>>,
+    budget_used: AtomicU32,
+    budget_window: Mutex<Vec<Instant>>,
+    budget_per_hour: u32,
+    budget_window_len: Duration,
+    backoff: Duration,
+    permits: Arc<Semaphore>,
+}
+
+impl GithubForge {
+    /// A provider for `base` (an API root prefix, e.g. `https://api.github.com`
+    /// or a mock's `http://127.0.0.1:port`) with the default config and the
+    /// T4 credential resolution.
+    #[must_use]
+    pub fn new(base: &str) -> Self {
+        Self::with_config(base, &ForgeConfig::default())
+    }
+
+    /// A provider with explicit knobs (tests, GHES deployments).
+    #[must_use]
+    pub fn with_config(base: &str, config: &ForgeConfig) -> Self {
+        let http = Client::builder()
+            .connect_timeout(config.connect_timeout)
+            .timeout(config.request_timeout)
+            .user_agent(concat!("context-braid/", env!("CARGO_PKG_VERSION")))
+            .build()
+            .unwrap_or_default();
+        let permits = Arc::new(Semaphore::new(config.max_concurrency));
+        Self {
+            http,
+            base: base.trim_end_matches('/').to_string(),
+            token: crate::forge::resolve_github_token(),
+            etags: Mutex::new(HashMap::new()),
+            budget_used: AtomicU32::new(0),
+            budget_window: Mutex::new(Vec::new()),
+            budget_per_hour: config.budget_per_hour,
+            budget_window_len: Duration::from_secs(3600),
+            backoff: config.backoff,
+            permits,
+        }
+    }
+
+    /// Requests consumed within the current budget window (A3 evidence).
+    #[must_use]
+    pub fn budget_used(&self) -> u32 {
+        self.budget_used.load(Ordering::Relaxed)
+    }
+
+    /// Pre-send gate (M73 A3): a full window refuses before another
+    /// request leaves, without recording consumption.
+    fn check_budget(&self) -> Result<(), ForgeError> {
+        let window = self
+            .budget_window
+            .lock()
+            .map_err(|_| ForgeError::Protocol("budget lock poisoned".into()))?;
+        let now = Instant::now();
+        let live = window
+            .iter()
+            .filter(|at| now.duration_since(**at) < self.budget_window_len)
+            .count();
+        if live >= usize::try_from(self.budget_per_hour).unwrap_or(usize::MAX) {
+            return Err(ForgeError::RateLimit {
+                retry_after_secs: None,
+            });
+        }
+        Ok(())
+    }
+
+    /// Records one consumed request (M73 A3: a 304 never records).
+    fn record_usage(&self) {
+        if let Ok(mut window) = self.budget_window.lock() {
+            window.push(Instant::now());
+        }
+        self.budget_used.fetch_add(1, Ordering::Relaxed);
+    }
+
+    fn cached(&self, url: &str) -> Option<CacheEntry> {
+        self.etags.lock().ok()?.get(url).cloned()
+    }
+
+    fn store_cache(&self, url: &str, etag: String, body: Value) {
+        if let Ok(mut cache) = self.etags.lock() {
+            if cache.len() > 256 {
+                cache.clear(); // INV-13: bounded cache, full reset is safe
+            }
+            cache.insert(url.to_string(), CacheEntry { etag, body });
+        }
+    }
+
+    /// One conditional GET: budget gate → concurrency permit → timeout →
+    /// status mapping (M73 T2). A 304 serves the cached body without
+    /// consuming budget (A3); a secondary rate limit (403) backs off once
+    /// before surfacing.
+    async fn get(&self, path: &str) -> Result<Value, ForgeError> {
+        let url = format!("{}{}", self.base, path);
+        self.check_budget()?;
+        match self.raw_get(&url, true).await {
+            Ok(body) => Ok(body),
+            Err(ForgeError::RateLimit { retry_after_secs }) if retry_after_secs.is_none() => {
+                // M73 T2: the secondary rate limit backs off once and
+                // retries; a persisted limit surfaces instead of looping.
+                tokio::time::sleep(self.backoff).await;
+                self.check_budget()?;
+                self.raw_get(&url, false).await
+            }
+            Err(err) => Err(err),
+        }
+    }
+
+    /// The single conditional request: the parsed body on 2xx/304 (a 304
+    /// always finds its cache — the `If-None-Match` header is only sent
+    /// when one exists).
+    async fn raw_get(&self, url: &str, allow_304: bool) -> Result<Value, ForgeError> {
+        let cached = self.cached(url);
+        let permit = self
+            .permits
+            .clone()
+            .acquire_owned()
+            .await
+            .map_err(|_| ForgeError::Protocol("concurrency semaphore closed".into()))?;
+        let mut request = self.http.get(url);
+        if let Some(token) = &self.token {
+            request = request.bearer_auth(token);
+        }
+        if allow_304 && let Some(entry) = &cached {
+            request = request.header(reqwest::header::IF_NONE_MATCH, entry.etag.clone());
+        }
+        let response = request.send().await.map_err(|err| {
+            if err.is_timeout() {
+                ForgeError::Timeout
+            } else {
+                ForgeError::Network(err.to_string())
+            }
+        })?;
+        let status = response.status();
+        if status == StatusCode::NOT_MODIFIED {
+            drop(permit);
+            return cached
+                .map(|entry| entry.body)
+                .ok_or_else(|| ForgeError::Protocol("304 without a cached body".into()));
+        }
+        self.record_usage();
+        let etag = response
+            .headers()
+            .get(reqwest::header::ETAG)
+            .and_then(|value| value.to_str().ok())
+            .map_or_else(String::new, str::to_string);
+        let outcome = match status {
+            StatusCode::OK => {
+                let body: Value = response
+                    .json()
+                    .await
+                    .map_err(|err| ForgeError::Protocol(err.to_string()))?;
+                if !etag.is_empty() {
+                    self.store_cache(url, etag, body.clone());
+                }
+                Some(body)
+            }
+            StatusCode::UNAUTHORIZED => return Err(ForgeError::Auth),
+            StatusCode::FORBIDDEN => {
+                return Err(ForgeError::RateLimit {
+                    retry_after_secs: None,
+                });
+            }
+            StatusCode::NOT_FOUND => return Err(ForgeError::NotFound(url.to_string())),
+            StatusCode::TOO_MANY_REQUESTS => {
+                return Err(ForgeError::RateLimit {
+                    retry_after_secs: retry_after(&response),
+                });
+            }
+            _ => return Err(ForgeError::Network(format!("unexpected status {status}"))),
+        };
+        drop(permit);
+        outcome.ok_or_else(|| ForgeError::Protocol("200 without a body".into()))
+    }
+
+    /// Pulls mapped onto the dashboard receipt shape (merged only, capped
+    /// like the old rollup).
+    fn map_pull_requests(body: &Value) -> Vec<braid_model::MergedPr> {
+        body.as_array().map_or_else(Vec::new, |prs| {
+            prs.iter()
+                .filter(|pr| pr.get("merged_at").and_then(Value::as_str).is_some())
+                .take(RECEIPT_CAP)
+                .filter_map(|pr| {
+                    Some(braid_model::MergedPr {
+                        number: u64::try_from(pr.get("number")?.as_i64()?).ok()?,
+                        title: pr.get("title")?.as_str()?.to_string(),
+                        url: pr.get("html_url")?.as_str()?.to_string(),
+                    })
+                })
+                .collect()
+        })
+    }
+
+    fn map_workflow_runs(body: &Value) -> Vec<ForgeWorkflowRun> {
+        body.get("workflow_runs")
+            .and_then(Value::as_array)
+            .map_or_else(Vec::new, |runs| {
+                runs.iter()
+                    .take(usize::try_from(PAGE_SIZE).unwrap_or(10))
+                    .filter_map(|run| {
+                        Some(ForgeWorkflowRun {
+                            id: u64::try_from(run.get("id")?.as_i64()?).ok()?,
+                            name: run.get("name")?.as_str()?.to_string(),
+                            status: run.get("status")?.as_str()?.to_string(),
+                            conclusion: run
+                                .get("conclusion")
+                                .and_then(Value::as_str)
+                                .unwrap_or_default()
+                                .to_string(),
+                            html_url: run.get("html_url")?.as_str()?.to_string(),
+                        })
+                    })
+                    .collect()
+            })
+    }
+
+    fn map_issues(body: &Value) -> Vec<ForgeIssue> {
+        body.as_array().map_or_else(Vec::new, |issues| {
+            issues
+                .iter()
+                .take(usize::try_from(PAGE_SIZE).unwrap_or(10))
+                .filter(|issue| issue.get("pull_request").is_none())
+                .filter_map(|issue| {
+                    Some(ForgeIssue {
+                        number: u64::try_from(issue.get("number")?.as_i64()?).ok()?,
+                        title: issue.get("title")?.as_str()?.to_string(),
+                        html_url: issue.get("html_url")?.as_str()?.to_string(),
+                    })
+                })
+                .collect()
+        })
+    }
+}
+
+/// The `Retry-After` header value in seconds (M73 T2).
+fn retry_after(response: &reqwest::Response) -> Option<u64> {
+    let raw = response.headers().get(reqwest::header::RETRY_AFTER)?;
+    let text = raw.to_str().ok()?;
+    u64::from_str(text.trim()).ok()
+}
+
+#[async_trait::async_trait]
+impl Forge for GithubForge {
+    async fn repo_info(&self, repo: &ForgeRepoRef) -> Result<ForgeRepoInfo, ForgeError> {
+        let body = self
+            .get(&format!("/repos/{}/{}", repo.owner, repo.repo))
+            .await?;
+        let default_branch = body
+            .get("default_branch")
+            .and_then(Value::as_str)
+            .ok_or_else(|| ForgeError::Protocol("missing default_branch".into()))?
+            .to_string();
+        let html_url = body
+            .get("html_url")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        Ok(ForgeRepoInfo {
+            default_branch,
+            html_url,
+        })
+    }
+
+    async fn branch_checks(
+        &self,
+        repo: &ForgeRepoRef,
+        branch: &str,
+    ) -> Result<ChecksSummary, ForgeError> {
+        // A2: the branch rides the path — the provider never hard-codes
+        // `main`; the combined-status endpoint is the rollup the dashboard
+        // renders.
+        let body = self
+            .get(&format!(
+                "/repos/{}/{}/commits/{}/status",
+                repo.owner, repo.repo, branch
+            ))
+            .await?;
+        let state = body
+            .get("state")
+            .and_then(Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        Ok(ChecksSummary { state })
+    }
+
+    async fn pull_requests(
+        &self,
+        repo: &ForgeRepoRef,
+        branch: &str,
+    ) -> Result<Vec<braid_model::MergedPr>, ForgeError> {
+        let body = self
+            .get(&format!(
+                "/repos/{}/{}/pulls?state=closed&sort=updated&direction=desc&per_page={PAGE_SIZE}&base={branch}",
+                repo.owner, repo.repo
+            ))
+            .await?;
+        Ok(Self::map_pull_requests(&body))
+    }
+
+    async fn workflow_runs(
+        &self,
+        repo: &ForgeRepoRef,
+        branch: &str,
+    ) -> Result<Vec<ForgeWorkflowRun>, ForgeError> {
+        let body = self
+            .get(&format!(
+                "/repos/{}/{}/actions/runs?branch={branch}&per_page={PAGE_SIZE}",
+                repo.owner, repo.repo
+            ))
+            .await?;
+        Ok(Self::map_workflow_runs(&body))
+    }
+
+    async fn issues(&self, repo: &ForgeRepoRef) -> Result<Vec<ForgeIssue>, ForgeError> {
+        let body = self
+            .get(&format!(
+                "/repos/{}/{}/issues?state=open&per_page={PAGE_SIZE}",
+                repo.owner, repo.repo
+            ))
+            .await?;
+        Ok(Self::map_issues(&body))
+    }
+}
