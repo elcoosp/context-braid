@@ -86,7 +86,11 @@ async fn m37_t4_blind_time_accumulates_while_streak_stays_blind() {
     let mut st = DaemonState::new(BraidConfig::default(), push_tx, handles);
 
     // First blind report anchors the streak and accumulates nothing.
-    process_sync_tabs(&mut st, vec![payload(T0, Some(blind("zai")))]);
+    process_sync_tabs(
+        &mut st,
+        vec![payload(T0, Some(blind("zai")))],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     assert_eq!(
         blind_ms_for("zai"),
         None,
@@ -95,7 +99,11 @@ async fn m37_t4_blind_time_accumulates_while_streak_stays_blind() {
 
     // The streak continues: 5 s later the tab is still blind for z.ai.
     fake.clock.set_millis(T0 + 5_000);
-    process_sync_tabs(&mut st, vec![payload(T0 + 5_000, Some(blind("zai")))]);
+    process_sync_tabs(
+        &mut st,
+        vec![payload(T0 + 5_000, Some(blind("zai")))],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     assert_eq!(
         blind_ms_for("zai"),
         Some(5_000),
@@ -104,7 +112,11 @@ async fn m37_t4_blind_time_accumulates_while_streak_stays_blind() {
 
     // Still blind 3 s later: 5 s + 3 s.
     fake.clock.set_millis(T0 + 8_000);
-    process_sync_tabs(&mut st, vec![payload(T0 + 8_000, Some(blind("zai")))]);
+    process_sync_tabs(
+        &mut st,
+        vec![payload(T0 + 8_000, Some(blind("zai")))],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     assert_eq!(blind_ms_for("zai"), Some(8_000));
 }
 
@@ -120,9 +132,17 @@ async fn m37_t4_recovery_and_adapter_switch_reset_the_streak() {
     let (push_tx, _) = broadcast::channel(8);
     let mut st = DaemonState::new(BraidConfig::default(), push_tx, handles);
 
-    process_sync_tabs(&mut st, vec![payload(T0, Some(blind("zai")))]);
+    process_sync_tabs(
+        &mut st,
+        vec![payload(T0, Some(blind("zai")))],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     fake.clock.set_millis(T0 + 4_000);
-    process_sync_tabs(&mut st, vec![payload(T0 + 4_000, Some(healthy("zai")))]);
+    process_sync_tabs(
+        &mut st,
+        vec![payload(T0 + 4_000, Some(healthy("zai")))],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     assert_eq!(
         blind_ms_for("zai"),
         None,
@@ -131,9 +151,17 @@ async fn m37_t4_recovery_and_adapter_switch_reset_the_streak() {
 
     // A blind streak for a different adapter is independent (per-adapter metric).
     fake.clock.set_millis(T0 + 6_000);
-    process_sync_tabs(&mut st, vec![payload(T0 + 6_000, Some(blind("gemini")))]);
+    process_sync_tabs(
+        &mut st,
+        vec![payload(T0 + 6_000, Some(blind("gemini")))],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     fake.clock.set_millis(T0 + 9_000);
-    process_sync_tabs(&mut st, vec![payload(T0 + 9_000, Some(blind("gemini")))]);
+    process_sync_tabs(
+        &mut st,
+        vec![payload(T0 + 9_000, Some(blind("gemini")))],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     assert_eq!(
         blind_ms_for("gemini"),
         Some(3_000),
@@ -160,9 +188,17 @@ async fn m37_t1_payload_without_health_keeps_metrics_untouched() {
 
     // A v0.2 extension payload (adapter_health: None) must be a no-op for the
     // blind-time metric — old clients never invent blind time.
-    process_sync_tabs(&mut st, vec![payload(T0, None)]);
+    process_sync_tabs(
+        &mut st,
+        vec![payload(T0, None)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     fake.clock.set_millis(T0 + 60_000);
-    process_sync_tabs(&mut st, vec![payload(T0 + 60_000, None)]);
+    process_sync_tabs(
+        &mut st,
+        vec![payload(T0 + 60_000, None)],
+        braid_daemon::session::DEFAULT_PROFILE,
+    );
     assert_eq!(
         blind_ms_for("zai"),
         None,
