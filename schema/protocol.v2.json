@@ -91,10 +91,24 @@
           "description": "Reporter identity, e.g. `claude-code` (≤ 64 chars).",
           "type": "string"
         },
+        "branch": {
+          "description": "M58 T2 (`docs/milestones/M58.md`): the git branch the reporter's\nworkspace has checked out (≤ 200 chars). The companion editor\nextension publishes it with every report; the registry keeps it as\na sticky session hint like `repo`/`url`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "cwd": {
           "description": "Working-directory hint (≤ 4 096 chars), resolved through the git root.",
           "type": [
             "string",
+            "null"
+          ]
+        },
+        "focused": {
+          "description": "M58 T2: whether the reporter's editor window is focused. The\ncompanion extension publishes the window focus state; the cockpit\ntab is synthesized with the same `is_focused` flag browser tabs\ncarry.",
+          "type": [
+            "boolean",
             "null"
           ]
         },
@@ -414,6 +428,27 @@
         },
         "MergedPr": {
           "properties": {
+            "author": {
+              "default": "",
+              "description": "M77 T2: the PR author's login (empty when the forge omits it).",
+              "type": "string"
+            },
+            "base_branch": {
+              "default": "",
+              "description": "M77 T2: the base branch the PR merged into.",
+              "type": "string"
+            },
+            "is_new": {
+              "default": false,
+              "description": "M77 T3: the receipt is newer than the repository's last visit —\nthe cockpit's \"since last visit\" highlight. The daemon fills it at\ndashboard assembly; providers leave it `false`.",
+              "type": "boolean"
+            },
+            "merged_at_ms": {
+              "default": 0,
+              "description": "M77 T2 (`docs/milestones/M77.md`): the merge time as epoch ms\n(0 when the forge answered no timestamp — honest absence).",
+              "format": "int64",
+              "type": "integer"
+            },
             "number": {
               "format": "uint64",
               "minimum": 0,
@@ -434,7 +469,7 @@
           "type": "object"
         },
         "PrPayload": {
-          "description": "The M76 T1 PR payload: the open PR for the branch with the review state\nthe cockpit renders (`state`: draft/open/merged/closed;\n`review_decision`: approved/changes_requested/review_required/unknown;\n`merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is\nabsent when the forge does not expose thread resolution (INV-15).",
+          "description": "The M76 T1 PR payload: the open PR for the branch with the review state\nthe cockpit renders (`state`: draft/open/merged/closed;\n`review_decision`: `approved` / `changes_requested` / `review_required` / `unknown`;\n`merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is\nabsent when the forge does not expose thread resolution (INV-15).",
           "properties": {
             "head_branch": {
               "type": "string"
@@ -566,6 +601,11 @@
               ],
               "description": "M76 T1/T3 (`docs/milestones/M76.md`): the pull request for the\nbranch — the cockpit renders \"my agent's branch → PR #123 →\napproved, CI green\" from it; `None` when the branch carries no PR\n(honest absence, INV-15) or the forge answered nothing yet —\nadditive like `worktree_of`/`worktree_branch`."
             },
+            "receipts_stale": {
+              "default": false,
+              "description": "M77 A2 (`docs/milestones/M77.md`): the receipts are last-good data\nserved past their refresh TTL — the cockpit shows a stale\nindicator instead of guessing freshness. `false` while fresh.",
+              "type": "boolean"
+            },
             "recent_prs": {
               "default": [],
               "items": {
@@ -629,6 +669,13 @@
               ],
               "default": null,
               "description": "M37 T1: the adapter health verdict, `None` for v0.2 clients that\nnever computed one."
+            },
+            "branch": {
+              "description": "M58 T2 (`docs/milestones/M58.md`): the git branch the session's\neditor workspace has checked out, when the reporter (companion\nextension) published one — `None` for sessions without the hint.\nAdditive like `tty`/`task`/`adapter_health`.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "browser": {
               "type": "string"
@@ -935,6 +982,27 @@
         },
         "MergedPr": {
           "properties": {
+            "author": {
+              "default": "",
+              "description": "M77 T2: the PR author's login (empty when the forge omits it).",
+              "type": "string"
+            },
+            "base_branch": {
+              "default": "",
+              "description": "M77 T2: the base branch the PR merged into.",
+              "type": "string"
+            },
+            "is_new": {
+              "default": false,
+              "description": "M77 T3: the receipt is newer than the repository's last visit —\nthe cockpit's \"since last visit\" highlight. The daemon fills it at\ndashboard assembly; providers leave it `false`.",
+              "type": "boolean"
+            },
+            "merged_at_ms": {
+              "default": 0,
+              "description": "M77 T2 (`docs/milestones/M77.md`): the merge time as epoch ms\n(0 when the forge answered no timestamp — honest absence).",
+              "format": "int64",
+              "type": "integer"
+            },
             "number": {
               "format": "uint64",
               "minimum": 0,
@@ -955,7 +1023,7 @@
           "type": "object"
         },
         "PrPayload": {
-          "description": "The M76 T1 PR payload: the open PR for the branch with the review state\nthe cockpit renders (`state`: draft/open/merged/closed;\n`review_decision`: approved/changes_requested/review_required/unknown;\n`merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is\nabsent when the forge does not expose thread resolution (INV-15).",
+          "description": "The M76 T1 PR payload: the open PR for the branch with the review state\nthe cockpit renders (`state`: draft/open/merged/closed;\n`review_decision`: `approved` / `changes_requested` / `review_required` / `unknown`;\n`merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is\nabsent when the forge does not expose thread resolution (INV-15).",
           "properties": {
             "head_branch": {
               "type": "string"
@@ -1087,6 +1155,11 @@
               ],
               "description": "M76 T1/T3 (`docs/milestones/M76.md`): the pull request for the\nbranch — the cockpit renders \"my agent's branch → PR #123 →\napproved, CI green\" from it; `None` when the branch carries no PR\n(honest absence, INV-15) or the forge answered nothing yet —\nadditive like `worktree_of`/`worktree_branch`."
             },
+            "receipts_stale": {
+              "default": false,
+              "description": "M77 A2 (`docs/milestones/M77.md`): the receipts are last-good data\nserved past their refresh TTL — the cockpit shows a stale\nindicator instead of guessing freshness. `false` while fresh.",
+              "type": "boolean"
+            },
             "recent_prs": {
               "default": [],
               "items": {
@@ -1150,6 +1223,13 @@
               ],
               "default": null,
               "description": "M37 T1: the adapter health verdict, `None` for v0.2 clients that\nnever computed one."
+            },
+            "branch": {
+              "description": "M58 T2 (`docs/milestones/M58.md`): the git branch the session's\neditor workspace has checked out, when the reporter (companion\nextension) published one — `None` for sessions without the hint.\nAdditive like `tty`/`task`/`adapter_health`.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "browser": {
               "type": "string"
@@ -1464,6 +1544,27 @@
         },
         "MergedPr": {
           "properties": {
+            "author": {
+              "default": "",
+              "description": "M77 T2: the PR author's login (empty when the forge omits it).",
+              "type": "string"
+            },
+            "base_branch": {
+              "default": "",
+              "description": "M77 T2: the base branch the PR merged into.",
+              "type": "string"
+            },
+            "is_new": {
+              "default": false,
+              "description": "M77 T3: the receipt is newer than the repository's last visit —\nthe cockpit's \"since last visit\" highlight. The daemon fills it at\ndashboard assembly; providers leave it `false`.",
+              "type": "boolean"
+            },
+            "merged_at_ms": {
+              "default": 0,
+              "description": "M77 T2 (`docs/milestones/M77.md`): the merge time as epoch ms\n(0 when the forge answered no timestamp — honest absence).",
+              "format": "int64",
+              "type": "integer"
+            },
             "number": {
               "format": "uint64",
               "minimum": 0,
@@ -1484,7 +1585,7 @@
           "type": "object"
         },
         "PrPayload": {
-          "description": "The M76 T1 PR payload: the open PR for the branch with the review state\nthe cockpit renders (`state`: draft/open/merged/closed;\n`review_decision`: approved/changes_requested/review_required/unknown;\n`merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is\nabsent when the forge does not expose thread resolution (INV-15).",
+          "description": "The M76 T1 PR payload: the open PR for the branch with the review state\nthe cockpit renders (`state`: draft/open/merged/closed;\n`review_decision`: `approved` / `changes_requested` / `review_required` / `unknown`;\n`merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is\nabsent when the forge does not expose thread resolution (INV-15).",
           "properties": {
             "head_branch": {
               "type": "string"
@@ -1616,6 +1717,11 @@
               ],
               "description": "M76 T1/T3 (`docs/milestones/M76.md`): the pull request for the\nbranch — the cockpit renders \"my agent's branch → PR #123 →\napproved, CI green\" from it; `None` when the branch carries no PR\n(honest absence, INV-15) or the forge answered nothing yet —\nadditive like `worktree_of`/`worktree_branch`."
             },
+            "receipts_stale": {
+              "default": false,
+              "description": "M77 A2 (`docs/milestones/M77.md`): the receipts are last-good data\nserved past their refresh TTL — the cockpit shows a stale\nindicator instead of guessing freshness. `false` while fresh.",
+              "type": "boolean"
+            },
             "recent_prs": {
               "default": [],
               "items": {
@@ -1679,6 +1785,13 @@
               ],
               "default": null,
               "description": "M37 T1: the adapter health verdict, `None` for v0.2 clients that\nnever computed one."
+            },
+            "branch": {
+              "description": "M58 T2 (`docs/milestones/M58.md`): the git branch the session's\neditor workspace has checked out, when the reporter (companion\nextension) published one — `None` for sessions without the hint.\nAdditive like `tty`/`task`/`adapter_health`.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "browser": {
               "type": "string"
@@ -2034,6 +2147,27 @@
         },
         "MergedPr": {
           "properties": {
+            "author": {
+              "default": "",
+              "description": "M77 T2: the PR author's login (empty when the forge omits it).",
+              "type": "string"
+            },
+            "base_branch": {
+              "default": "",
+              "description": "M77 T2: the base branch the PR merged into.",
+              "type": "string"
+            },
+            "is_new": {
+              "default": false,
+              "description": "M77 T3: the receipt is newer than the repository's last visit —\nthe cockpit's \"since last visit\" highlight. The daemon fills it at\ndashboard assembly; providers leave it `false`.",
+              "type": "boolean"
+            },
+            "merged_at_ms": {
+              "default": 0,
+              "description": "M77 T2 (`docs/milestones/M77.md`): the merge time as epoch ms\n(0 when the forge answered no timestamp — honest absence).",
+              "format": "int64",
+              "type": "integer"
+            },
             "number": {
               "format": "uint64",
               "minimum": 0,
@@ -2054,7 +2188,7 @@
           "type": "object"
         },
         "PrPayload": {
-          "description": "The M76 T1 PR payload: the open PR for the branch with the review state\nthe cockpit renders (`state`: draft/open/merged/closed;\n`review_decision`: approved/changes_requested/review_required/unknown;\n`merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is\nabsent when the forge does not expose thread resolution (INV-15).",
+          "description": "The M76 T1 PR payload: the open PR for the branch with the review state\nthe cockpit renders (`state`: draft/open/merged/closed;\n`review_decision`: `approved` / `changes_requested` / `review_required` / `unknown`;\n`merge_state`: mergeable/conflicting/unknown). `unresolved_threads` is\nabsent when the forge does not expose thread resolution (INV-15).",
           "properties": {
             "head_branch": {
               "type": "string"
@@ -2186,6 +2320,11 @@
               ],
               "description": "M76 T1/T3 (`docs/milestones/M76.md`): the pull request for the\nbranch — the cockpit renders \"my agent's branch → PR #123 →\napproved, CI green\" from it; `None` when the branch carries no PR\n(honest absence, INV-15) or the forge answered nothing yet —\nadditive like `worktree_of`/`worktree_branch`."
             },
+            "receipts_stale": {
+              "default": false,
+              "description": "M77 A2 (`docs/milestones/M77.md`): the receipts are last-good data\nserved past their refresh TTL — the cockpit shows a stale\nindicator instead of guessing freshness. `false` while fresh.",
+              "type": "boolean"
+            },
             "recent_prs": {
               "default": [],
               "items": {
@@ -2249,6 +2388,13 @@
               ],
               "default": null,
               "description": "M37 T1: the adapter health verdict, `None` for v0.2 clients that\nnever computed one."
+            },
+            "branch": {
+              "description": "M58 T2 (`docs/milestones/M58.md`): the git branch the session's\neditor workspace has checked out, when the reporter (companion\nextension) published one — `None` for sessions without the hint.\nAdditive like `tty`/`task`/`adapter_health`.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "browser": {
               "type": "string"
@@ -2868,6 +3014,43 @@
       "title": "ProtocolError",
       "type": "object"
     },
+    "ReceiptsSeenParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`receipts.seen` params (M77 T3): the repository the user visited.",
+      "properties": {
+        "repo": {
+          "description": "The repository name (the cockpit's workspace label).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo"
+      ],
+      "title": "ReceiptsSeenParams",
+      "type": "object"
+    },
+    "ReceiptsSeenResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`receipts.seen` result (M77 T3): the recorded visit stamp — receipts\nmerged after it are highlighted new.",
+      "properties": {
+        "repo": {
+          "description": "Echoed repository name.",
+          "type": "string"
+        },
+        "seen_at_ms": {
+          "description": "The visit stamp (epoch ms) the marker recorded.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "repo",
+        "seen_at_ms"
+      ],
+      "title": "ReceiptsSeenResult",
+      "type": "object"
+    },
     "RepoMuteParams": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`repo.mute` params (M0 mute semantics).",
@@ -3195,6 +3378,13 @@
               ],
               "default": null,
               "description": "M37 T1: the adapter health verdict, `None` for v0.2 clients that\nnever computed one."
+            },
+            "branch": {
+              "description": "M58 T2 (`docs/milestones/M58.md`): the git branch the session's\neditor workspace has checked out, when the reporter (companion\nextension) published one — `None` for sessions without the hint.\nAdditive like `tty`/`task`/`adapter_health`.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "browser": {
               "type": "string"
