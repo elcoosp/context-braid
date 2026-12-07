@@ -57,3 +57,8 @@ harness = false
 [[bench]]
 name = "vault_bench"
 harness = false
+
+# M75: the branch-CI mapping and T1 cache hot paths (INV-16).
+[[bench]]
+name = "ci_status_criterion"
+harness = false
