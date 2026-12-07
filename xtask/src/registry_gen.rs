@@ -97,7 +97,31 @@ struct Editor {
     cli_names: Vec<String>,
     raycast_icon: String,
     is_default: bool,
+    /// The M63 open-project discovery recipe (`registry/editors.yaml`
+    /// `projectDiscovery`): the editor state files and project markers the
+    /// `project_files.rs` strategies consume. `None` for the VS Code family,
+    /// which rides its `storage.json` seam (M62).
+    project_discovery: Option<ProjectDiscovery>,
 }
+
+/// One M63 discovery recipe. `kind` selects the strategy
+/// (`jetbrains-xml`, `sublime-session`, `project-markers`); the codegen
+/// rejects unknown values so the generated tables stay exhaustive.
+struct ProjectDiscovery {
+    kind: String,
+    /// Vendor directories under `~/Library/Application Support` (macOS
+    /// layout) and `~/.config` (XDG layout).
+    roots: Vec<String>,
+    /// Product-directory prefixes (`IntelliJIdea2024.2` starts with
+    /// `IntelliJIdea`).
+    products: Vec<String>,
+    /// Repo-local markers: a leading `*.` marks a suffix glob
+    /// (`*.xcodeproj`), anything else a literal directory name (`.nova`).
+    markers: Vec<String>,
+}
+
+/// The M63 discovery kinds (`registry/editors.yaml`).
+const DISCOVERY_KINDS: &[&str] = &["jetbrains-xml", "sublime-session", "project-markers"];
 
 /// One terminal identity (M57/M64 seam: emulators, terminal editors and
 /// multiplexers). `focus_driver` declares the M57 automation surface used
@@ -260,6 +284,50 @@ impl Registry {
         let file = "registry/editors.yaml";
         let mut editors = Vec::new();
         for item in Self::load_file(root, "editors.yaml", "editors")? {
+            let project_discovery = match item.get("projectDiscovery") {
+                None => None,
+                Some(discovery) => {
+                    let kind = required_str(discovery, file, "kind")?;
+                    if !DISCOVERY_KINDS.contains(&kind.as_str()) {
+                        bail!(
+                            "{file}: projectDiscovery.kind must be one of {}",
+                            DISCOVERY_KINDS.join(", ")
+                        );
+                    }
+                    let roots = str_list(discovery.get("roots"), file, "roots")?;
+                    let products = str_list(discovery.get("products"), file, "products")?;
+                    let markers = str_list(discovery.get("markers"), file, "markers")?;
+                    match kind.as_str() {
+                        // The state-file parsers need somewhere to look.
+                        "jetbrains-xml" | "sublime-session" => {
+                            if roots.is_empty() {
+                                bail!("{file}: {kind} discovery needs a vendor root");
+                            }
+                            if kind == "jetbrains-xml" && products.is_empty() {
+                                bail!("{file}: jetbrains-xml discovery needs product prefixes");
+                            }
+                        }
+                        // Marker scans never read state files.
+                        "project-markers" => {
+                            if !roots.is_empty() || !products.is_empty() {
+                                bail!(
+                                    "{file}: project-markers discovery carries no roots/products"
+                                );
+                            }
+                            if markers.is_empty() {
+                                bail!("{file}: project-markers discovery needs markers");
+                            }
+                        }
+                        _ => unreachable!("kind validated above"),
+                    }
+                    Some(ProjectDiscovery {
+                        kind,
+                        roots,
+                        products,
+                        markers,
+                    })
+                }
+            };
             editors.push(Editor {
                 id: required_str(&item, file, "id")?,
                 display_name: required_str(&item, file, "displayName")?,
@@ -269,6 +337,7 @@ impl Registry {
                 cli_names: str_list(item.get("cliNames"), file, "cliNames")?,
                 raycast_icon: required_str(&item, file, "raycastIcon")?,
                 is_default: flag(&item, file, "default")?,
+                project_discovery,
             });
         }
         Ok(editors)
@@ -583,6 +652,29 @@ fn rust_module(registry: &Registry) -> String {
          \x20   pub raycast_icon: &'static str,\n\
          \x20   /// The single fallback entry for unknown favorites.\n\
          \x20   pub is_default: bool,\n\
+         \x20   /// M63 open-project discovery recipe; `None` for the VS Code\n\
+         \x20   /// family (the M62 `storage.json` seam).\n\
+         \x20   pub project_discovery: Option<ProjectDiscoveryEntry>,\n\
+         }}\n\n"
+    );
+    // String writes are infallible (fmt::Write on String).
+    let _ = write!(
+        out,
+        "/// The M63 open-project discovery recipe (`registry/editors.yaml`\n\
+         /// `projectDiscovery`), consumed by `project_files.rs`.\n\
+         pub struct ProjectDiscoveryEntry {{\n\
+         \x20   /// `jetbrains-xml`, `sublime-session` or `project-markers`.\n\
+         \x20   pub kind: &'static str,\n\
+         \x20   /// Vendor directories under `~/Library/Application Support`\n\
+         \x20   /// (macOS layout) and `~/.config` (XDG layout).\n\
+         \x20   pub roots: &'static [&'static str],\n\
+         \x20   /// Product-directory prefixes (`IntelliJIdea2024.2` starts with\n\
+         \x20   /// `IntelliJIdea`); `jetbrains-xml` only.\n\
+         \x20   pub products: &'static [&'static str],\n\
+         \x20   /// Repo-local markers: a leading `*.` marks a suffix glob\n\
+         \x20   /// (`*.xcodeproj`), anything else a literal directory name\n\
+         \x20   /// (`.nova`); `project-markers` only.\n\
+         \x20   pub markers: &'static [&'static str],\n\
          }}\n\n"
     );
     // String writes are infallible (fmt::Write on String).
@@ -676,6 +768,16 @@ fn rust_module(registry: &Registry) -> String {
     out.push_str("/// The editor identities, in registry declaration order (M35 T1).\n");
     out.push_str("pub const EDITORS: &[EditorEntry] = &[\n");
     for editor in &registry.editors {
+        let discovery = match &editor.project_discovery {
+            None => "None".to_owned(),
+            Some(plan) => format!(
+                "Some(ProjectDiscoveryEntry {{ kind: {:?}, roots: {}, products: {}, markers: {} }})",
+                plan.kind,
+                rust_inline_list(&plan.roots),
+                rust_inline_list(&plan.products),
+                rust_inline_list(&plan.markers),
+            ),
+        };
         let _ = write!(
             out,
             "    EditorEntry {{\n\
@@ -687,6 +789,7 @@ fn rust_module(registry: &Registry) -> String {
              \x20       cli_names: {},\n\
              \x20       raycast_icon: {:?},\n\
              \x20       is_default: {},\n\
+             \x20       project_discovery: {},\n\
              \x20   }},\n",
             editor.id,
             editor.display_name,
@@ -696,6 +799,7 @@ fn rust_module(registry: &Registry) -> String {
             rust_inline_list(&editor.cli_names),
             editor.raycast_icon,
             editor.is_default,
+            discovery,
         );
     }
     out.push_str("];\n\n");
@@ -853,6 +957,7 @@ fn extension_ts_module(registry: &Registry) -> String {
          \x20 cliNames?: string[];\n\
          \x20 iconKey: string;\n\
          \x20 isDefault: boolean;\n\
+         \x20 projectDiscovery?: { kind: string; roots: string[]; products: string[]; markers: string[] };\n\
          }\n\n\
          export interface TerminalInfo {\n\
          \x20 id: string;\n\
@@ -961,6 +1066,7 @@ fn raycast_ts_module(registry: &Registry) -> String {
          \x20 cliNames?: string[];\n\
          \x20 iconKey: string;\n\
          \x20 isDefault: boolean;\n\
+         \x20 projectDiscovery?: { kind: string; roots: string[]; products: string[]; markers: string[] };\n\
          }\n\n\
          export interface TerminalInfo {\n\
          \x20 id: string;\n\
@@ -1107,11 +1213,29 @@ fn push_browsers_editors_terminals_ts(out: &mut String, registry: &Registry) {
         if let Some(cli) = &editor.cli_app {
             let _ = write!(out, "cliApp: {cli:?}, ");
         }
-        let _ = writeln!(
+        let _ = write!(
             out,
-            "iconKey: {:?}, isDefault: {} }},",
+            "iconKey: {:?}, isDefault: {}, ",
             editor.raycast_icon, editor.is_default,
         );
+        if let Some(plan) = &editor.project_discovery {
+            let list = |values: &[String]| {
+                values
+                    .iter()
+                    .map(|value| format!("{value:?}"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            };
+            let _ = write!(
+                out,
+                "projectDiscovery: {{ kind: {:?}, roots: [{}], products: [{}], markers: [{}] }}, ",
+                plan.kind,
+                list(&plan.roots),
+                list(&plan.products),
+                list(&plan.markers),
+            );
+        }
+        let _ = writeln!(out, "}},");
     }
     out.push_str("];\n\n");
 
