@@ -443,6 +443,7 @@ mod tests {
             worktree_branch: None,
             branch_ci: None,
             pull_request: None,
+            receipts_stale: false,
         }
     }
 
@@ -463,6 +464,7 @@ mod tests {
             adapter_health: None,
             task: None,
             tty: None,
+            branch: None,
         }
     }
 
