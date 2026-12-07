@@ -20,9 +20,11 @@ use tracing::{debug, warn};
 /// sent after the I/O actually happened.
 pub enum Effect {
     /// Activate the browser app and push the routed `browser_command`
-    /// (focus semantics of the M0 `focus_tab`).
+    /// (focus semantics of the M0 `focus_tab`). `profile_id` scopes the
+    /// pushed command to one browser profile (M46 T2).
     FocusBrowser {
         browser: String,
+        profile_id: String,
         window_id: i64,
         tab_id: i64,
     },
@@ -89,15 +91,20 @@ pub(crate) async fn effects_executor(
         match effect {
             Effect::FocusBrowser {
                 browser,
+                profile_id,
                 window_id,
                 tab_id,
             } => {
                 platform.activator.activate_browser_app(&browser);
+                // M46 T2: the pushed command names its (browser, profile_id)
+                // target; the §7/H-019 routing double-checks both fields.
                 let cmd = serde_json::json!({
                     "type": "browser_command",
                     "browser": browser,
+                    "profile_id": profile_id,
                     "commands": [{
                         "action": "focus_tab",
+                        "profile_id": profile_id,
                         "window_id": window_id,
                         "tab_id": tab_id,
                     }]
