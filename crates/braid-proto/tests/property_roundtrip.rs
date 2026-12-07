@@ -107,6 +107,7 @@ fn random_params(rng: &mut Rng, method: &str, i: u64) -> serde_json::Value {
         .unwrap_or_default(),
         "tab.sync" => serde_json::to_value(TabSyncParams {
             browser: "brave".into(),
+            profile_id: braid_proto::DEFAULT_PROFILE_ID.to_string(),
             tabs: (0..rng.below(4))
                 .map(|k| random_tab(rng, i * 10 + k))
                 .collect(),
@@ -119,14 +120,17 @@ fn random_params(rng: &mut Rng, method: &str, i: u64) -> serde_json::Value {
         .unwrap_or_default(),
         "tab.focus" => serde_json::to_value(TabFocusParams {
             browser: "brave".into(),
+            profile_id: braid_proto::DEFAULT_PROFILE_ID.to_string(),
             window_id: i64::try_from(rng.below(50)).unwrap_or(0),
             tab_id: i64::try_from(rng.below(500)).unwrap_or(0),
         })
         .unwrap_or_default(),
         "tab.focus.event" => serde_json::to_value(TabFocusEvent {
             browser: "brave".into(),
+            profile_id: braid_proto::DEFAULT_PROFILE_ID.to_string(),
             commands: vec![FocusCommand {
                 action: "focus_tab".into(),
+                profile_id: braid_proto::DEFAULT_PROFILE_ID.to_string(),
                 window_id: i64::try_from(rng.below(50)).unwrap_or(0),
                 tab_id: i64::try_from(rng.below(500)).unwrap_or(0),
             }],
