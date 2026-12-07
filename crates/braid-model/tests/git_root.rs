@@ -71,3 +71,51 @@ fn resolves_the_nearest_root_not_an_ancestor_repo() -> anyhow::Result<()> {
     );
     Ok(())
 }
+
+/// M68 T1 (`docs/milestones/M68.md`) — "relate them to sessions and
+/// artifacts": a cwd inside a real linked worktree resolves to that
+/// worktree's root, never to the parent repository, so agent sessions
+/// reported from a worktree bind to the worktree workspace (each worktree is
+/// its own workspace; A1).
+#[test]
+fn resolves_a_real_linked_worktree_to_the_worktree_root() -> anyhow::Result<()> {
+    use std::process::Command;
+    let root = tempdir()?;
+    let repo = root.path().join("repo");
+    fs::create_dir_all(&repo)?;
+    fs::write(repo.join("seed.txt"), "seed\n")?;
+    let steps: [&[&str]; 5] = [
+        &["init", "-b", "main"],
+        &["config", "user.email", "ci@contextbraid.dev"],
+        &["config", "user.name", "CI"],
+        &["add", "."],
+        &["commit", "-m", "feat: seed"],
+    ];
+    for args in steps {
+        let out = Command::new("git").args(args).current_dir(&repo).output()?;
+        assert!(out.status.success(), "git {args:?} must succeed");
+    }
+    let worktree = root.path().join("repo-feat-one");
+    let out = Command::new("git")
+        .args(["worktree", "add", "-b", "feat/one"])
+        .arg(&worktree)
+        .current_dir(&repo)
+        .output()?;
+    assert!(
+        out.status.success(),
+        "git worktree add must succeed: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+
+    let deep = worktree.join("src");
+    fs::create_dir_all(&deep)?;
+    let Some(resolved) = git_root_containing(&deep) else {
+        anyhow::bail!("a worktree cwd must resolve to a git root");
+    };
+    assert_eq!(
+        resolved.as_path(),
+        worktree.as_path(),
+        "the worktree root wins over the parent repository"
+    );
+    Ok(())
+}
