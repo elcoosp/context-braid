@@ -137,6 +137,28 @@ pub trait AppActivator: Send + Sync {
     /// Opens `repo_path` in the platform terminal (detached).
     fn open_in_terminal(&self, repo_path: &str);
 
+    /// Captures the stdout of one terminal-tool query (M57 T1/T2,
+    /// `docs/milestones/M57.md`: `kitty @ ls`, `wezterm cli list`,
+    /// `tmux list-panes`). The argv is produced by the
+    /// `braid_platform::terminal` plan builders only — the platform never
+    /// accepts caller-shaped commands. The spawn is bounded and blocking;
+    /// the effects executor runs it off the actor loop (INV-01).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the tool cannot be spawned or exits non-zero.
+    fn capture_terminal_query(&self, argv: &[String]) -> anyhow::Result<String>;
+
+    /// Spawns one terminal focus/open argv and waits for the tool to exit
+    /// (M57 T1: the osascript / kitty / wezterm / tmux / zellij raises are
+    /// fast CLI calls, spawned directly — never through a shell).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the program cannot be spawned or exits
+    /// non-zero.
+    fn focus_terminal_session(&self, argv: &[String]) -> anyhow::Result<()>;
+
     /// Opens a URL (e.g. the `raycast://` menu-bar refresh) without stealing
     /// focus, detached from the caller.
     fn open_url_background(&self, url: &str);
