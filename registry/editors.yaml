@@ -15,6 +15,20 @@ schemaVersion: 1
 #
 # Bundle ids left unset are pending verification (the M59 A2 contract is
 # satisfied through the CLI probe in that case).
+#
+# `projectDiscovery` (M63, `docs/milestones/M63.md`) — the open-project
+# discovery recipe per editor, consumed by `project_files.rs` /
+# `window_discovery.rs`:
+#   kind: `jetbrains-xml` — parse `options/recentProjects.xml` under every
+#         product directory of `roots` whose name starts with one of
+#         `products` (e.g. `IntelliJIdea2024.2`, `IdeaIC2024.1`);
+#         `sublime-session` — parse `Local/Session.sublime_session` under
+#         the roots; `project-markers` — one-level repos-root scan for the
+#         marker directories (`*.xcodeproj` bundles, `.nova` folders) and
+#         files (`*.sublime-project`) listed in `markers`.
+#   roots: vendor directories under `~/Library/Application Support` (macOS
+#         layout) and `~/.config` (XDG layout) — Android Studio lives under
+#         `Google`, the JetBrains IDEs under `JetBrains`.
 
 editors:
 
@@ -83,6 +97,13 @@ editors:
     cliNames:
       - subl
     raycastIcon: builtin:Code
+    projectDiscovery:
+      kind: sublime-session
+      roots:
+        - Sublime Text
+        - sublime-text
+      markers:
+        - "*.sublime-project"
 
   - id: nova
     displayName: Nova
@@ -91,6 +112,10 @@ editors:
     bundleId: com.panic.Nova
     cliApp: Nova
     raycastIcon: builtin:Code
+    projectDiscovery:
+      kind: project-markers
+      markers:
+        - ".nova"
 
   - id: xcode
     displayName: Xcode
@@ -99,6 +124,11 @@ editors:
     bundleId: com.apple.dt.Xcode
     cliApp: Xcode
     raycastIcon: builtin:Code
+    projectDiscovery:
+      kind: project-markers
+      markers:
+        - "*.xcodeproj"
+        - "*.xcworkspace"
 
   - id: intellij-idea
     displayName: IntelliJ IDEA
@@ -109,6 +139,13 @@ editors:
     bundleId: com.jetbrains.intellij
     cliApp: IntelliJ IDEA
     raycastIcon: builtin:Code
+    projectDiscovery:
+      kind: jetbrains-xml
+      roots:
+        - JetBrains
+      products:
+        - IntelliJIdea
+        - IdeaIC
 
   - id: pycharm
     displayName: PyCharm
@@ -117,6 +154,13 @@ editors:
     bundleId: com.jetbrains.pycharm
     cliApp: PyCharm
     raycastIcon: builtin:Code
+    projectDiscovery:
+      kind: jetbrains-xml
+      roots:
+        - JetBrains
+      products:
+        - PyCharm
+        - PyCharmCE
 
   - id: webstorm
     displayName: WebStorm
@@ -125,6 +169,27 @@ editors:
     bundleId: com.jetbrains.webstorm
     cliApp: WebStorm
     raycastIcon: builtin:Code
+    projectDiscovery:
+      kind: jetbrains-xml
+      roots:
+        - JetBrains
+      products:
+        - WebStorm
+
+  - id: android-studio
+    displayName: Android Studio
+    aliases:
+      - android-studio
+      - androidstudio
+    bundleId: com.google.android.studio
+    cliApp: Android Studio
+    raycastIcon: builtin:Code
+    projectDiscovery:
+      kind: jetbrains-xml
+      roots:
+        - Google
+      products:
+        - AndroidStudio
 
   - id: neovim
     displayName: Neovim
