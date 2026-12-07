@@ -6,8 +6,8 @@
 
 use super::{
     ASP_MAX_REPORTERS, ASP_MAX_SESSIONS, ASP_RATE_BURST, ASP_RATE_REFILL_PER_SEC,
-    ASP_SESSION_TTL_MS, AspRegistry, AspRejection, asp_repo_match, asp_state_label,
-    asp_state_to_status, stable_tab_id, validate_report,
+    ASP_SESSION_TTL_MS, AspRegistry, AspRejection, CODE_PARAMS_INVALID, asp_repo_match,
+    asp_state_label, asp_state_to_status, stable_tab_id, validate_report,
 };
 use braid_model::domain::AgentStatus;
 use braid_proto::v2::{AspProgress, AspReportParams, AspState};
@@ -32,6 +32,8 @@ fn report(state: AspState) -> AspReportParams {
         title: Some("task".to_string()),
         progress: None,
         url: None,
+        branch: None,
+        focused: None,
     }
 }
 
@@ -314,4 +316,160 @@ fn accepted_report_synthesizes_the_cockpit_tab() {
         0,
         "no session expired on the first report"
     );
+}
+
+/// **M58 A1** (`docs/milestones/M58.md` — "With the companion extension, VS
+/// Code and Cursor workspaces map to repos without reading `storage.json`"):
+/// the companion reports the workspace folder through the location hints and
+/// the branch/focus fields ride the same report; the registry binds the
+/// session to the workspace's repository and synthesizes the cockpit tab
+/// with the published branch and focus state — no `storage.json` involved.
+#[test]
+fn m58_a1_companion_workspace_maps_to_repo_without_storage_json() {
+    let params = AspReportParams {
+        agent: "vscode".to_string(),
+        session_id: "workspace-1".to_string(),
+        state: AspState::Working,
+        // The companion publishes the workspace folder; the protocol layer
+        // resolves it through the git root (the M53 resolver seam).
+        repo: Some("/repos/alpharepo".to_string()),
+        cwd: None,
+        title: Some("Cursor Agent — alpharepo".to_string()),
+        progress: None,
+        url: None,
+        branch: Some("feature/companion".to_string()),
+        focused: Some(true),
+    };
+    let mut registry = AspRegistry::new();
+    let applied = registry
+        .apply_report(
+            &params,
+            Some(std::path::Path::new("/repos/alpharepo")),
+            None,
+            Some(7),
+            1_000,
+        )
+        .expect("the companion report is in bounds");
+    assert_eq!(
+        applied.repo_name,
+        Some("alpharepo".to_string()),
+        "the workspace folder binds to the repo (A1)"
+    );
+    assert_eq!(
+        applied.tab.branch.as_deref(),
+        Some("feature/companion"),
+        "the published branch rides the cockpit tab"
+    );
+    assert!(
+        applied.tab.is_focused,
+        "the published focus state rides the cockpit tab"
+    );
+    assert_eq!(applied.tab.status, AgentStatus::Working);
+}
+
+/// **M58 A2** (`docs/milestones/M58.md` — "Agent-working indicators from at
+/// least one editor-embedded agent reach the cockpit"): the companion's
+/// agent-state transitions map onto the cockpit grammar; a report that omits
+/// the branch/focus fields keeps the sticky hints of the session (the
+/// intermittent-reporter contract carried over from M54).
+#[test]
+fn m58_a2_agent_working_indicators_reach_the_cockpit() {
+    let mut registry = AspRegistry::new();
+    let working = AspReportParams {
+        agent: "vscode".to_string(),
+        session_id: "workspace-2".to_string(),
+        state: AspState::Working,
+        repo: Some("/repos/alpharepo".to_string()),
+        cwd: None,
+        title: None,
+        progress: None,
+        url: None,
+        branch: Some("main".to_string()),
+        focused: Some(true),
+    };
+    let applied = registry
+        .apply_report(
+            &working,
+            Some(std::path::Path::new("/repos/alpharepo")),
+            None,
+            Some(7),
+            1_000,
+        )
+        .expect("in bounds");
+    assert_eq!(
+        applied.tab.status,
+        AgentStatus::Working,
+        "A2: working shows"
+    );
+
+    // The next report drops the hints: the sticky branch survives and the
+    // focus falls back to unfocused when the flag is absent.
+    let heartbeat = AspReportParams {
+        agent: "vscode".to_string(),
+        session_id: "workspace-2".to_string(),
+        state: AspState::Idle,
+        repo: None,
+        cwd: None,
+        title: None,
+        progress: None,
+        url: None,
+        branch: None,
+        focused: None,
+    };
+    let applied = registry
+        .apply_report(&heartbeat, None, None, Some(7), 2_000)
+        .expect("in bounds");
+    assert_eq!(applied.tab.status, AgentStatus::Idle);
+    assert_eq!(
+        applied.tab.branch.as_deref(),
+        Some("main"),
+        "the branch hint is sticky like the location hints"
+    );
+    assert!(
+        !applied.tab.is_focused,
+        "an absent focus flag is not a guess (INV-15)"
+    );
+}
+
+/// **M58 T2** bounds (`docs/asp.md` §6, INV-10): the branch is length-capped
+/// and control-character free like every other string field.
+#[test]
+fn m58_branch_bounds_are_enforced() {
+    let mut registry = AspRegistry::new();
+    let long_branch = "x".repeat(201);
+    let params = AspReportParams {
+        agent: "vscode".to_string(),
+        session_id: "workspace-3".to_string(),
+        state: AspState::Working,
+        repo: None,
+        cwd: None,
+        title: None,
+        progress: None,
+        url: None,
+        branch: Some(long_branch),
+        focused: None,
+    };
+    let rejection = registry
+        .apply_report(&params, None, None, Some(7), 1_000)
+        .expect_err("an over-limit branch is refused");
+    assert_eq!(rejection.code, CODE_PARAMS_INVALID);
+    assert!(rejection.message.contains("branch"), "{rejection:?}");
+
+    let mut registry = AspRegistry::new();
+    let control = AspReportParams {
+        agent: "vscode".to_string(),
+        session_id: "workspace-3".to_string(),
+        state: AspState::Working,
+        repo: None,
+        cwd: None,
+        title: None,
+        progress: None,
+        url: None,
+        branch: Some("feature\nbranch".to_string()),
+        focused: None,
+    };
+    let rejection = registry
+        .apply_report(&control, None, None, Some(7), 1_000)
+        .expect_err("a control-character branch is refused");
+    assert_eq!(rejection.code, CODE_PARAMS_INVALID);
 }
