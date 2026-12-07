@@ -306,13 +306,31 @@ pub struct ConfigSetResult {
     pub changed: Vec<String>,
 }
 
-/// `config.get` result (M5 catalogue §5).
+/// `config.get` result (M5 catalogue §5). M59 T2 extends it with the
+/// editor catalogue (`docs/milestones/M59.md`: the settings UIs list the
+/// registry editors plus the user-defined ones, each with the installed
+/// flag the installation probe answers).
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct ConfigGetResult {
     pub auto_download_zip: bool,
     pub favorite_editor: String,
     pub notify_when_focused: bool,
     pub min_working_ms: u64,
+    pub editors: Vec<EditorCatalogEntry>,
+}
+
+/// One editor of the settings catalogue (M59 T2): a registry entry or a
+/// user-defined `[editors.custom]` editor with the probe's installed flag.
+#[derive(Debug, Clone, Eq, PartialEq, Serialize, Deserialize, JsonSchema)]
+pub struct EditorCatalogEntry {
+    /// Stable id (registry id or custom slug).
+    pub id: String,
+    /// User-facing display name.
+    pub label: String,
+    /// True when the installation probe finds the editor on this machine.
+    pub installed: bool,
+    /// True for the user-defined editors.
+    pub custom: bool,
 }
 
 /// One exported metric sample (M17 T1/T2). Counters and gauges carry
