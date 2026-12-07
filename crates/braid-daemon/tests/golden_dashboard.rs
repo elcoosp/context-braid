@@ -28,6 +28,7 @@ fn tab(url: &str, title: &str, at_ms: u64) -> TabContextPayload {
         adapter_health: None,
         task: None,
         tty: None,
+        branch: None,
     }
 }
 
@@ -43,6 +44,7 @@ fn fixture_inputs(platform: &FakePlatform, repo_root: &std::path::Path) -> Dashb
     DashboardInputs {
         config,
         repos_root: repo_root.to_path_buf(),
+        receipts_last_visit: std::collections::HashMap::new(),
         tabs: vec![
             tab(
                 "https://chat.example.com/c/alpha-session?q=1",
