@@ -355,6 +355,8 @@ mod tests {
             now_ms: crate::logging::now_ms(),
             config_path: None,
             secrets_to_scrub: Vec::new(),
+            drop_config_path: None,
+            secret_store: None,
         };
         assert_eq!(doctor_check(&context).status, CheckStatus::Pass);
         super::report::write_marker(&report_dir)?;
