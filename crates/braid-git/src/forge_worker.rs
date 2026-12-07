@@ -61,17 +61,30 @@ fn pr_inflight() -> &'static Mutex<HashSet<String>> {
 /// Reads the cached merged PRs and default-branch CI status for
 /// `repo_path`.
 ///
-/// H-031: entries stay valid for [`RECEIPT_TTL`] even when HEAD moved (the
-/// fetch is re-triggered, but the last-good data keeps being served), and
-/// failed refreshes never wipe last-good receipts.
+/// M77 A2 (`docs/milestones/M77.md`): the read serves **last-good data at
+/// any age** — past the [`RECEIPT_TTL`] the answer stays visible with the
+/// [`receipts_stale`] indicator, and a failed refresh never wipes it (the
+/// H-031 contract, now observable). Freshness is a separate question:
+/// [`receipts_fresh`] decides the re-trigger, [`receipts_stale`] the
+/// honest display.
 #[must_use]
 pub fn cached_pr_receipts(repo_path: &str) -> Option<MergedPrReceipt> {
     pr_cache()
         .lock()
         .ok()
         .and_then(|guard| guard.get(repo_path).cloned())
-        .filter(|(_sha, _prs, _ci, fetched_at)| fetched_at.elapsed() < RECEIPT_TTL)
         .map(|(sha, prs, ci, _ts)| (sha, prs, ci))
+}
+
+/// M77 A2: whether `repo_path`'s receipts are last-good data served past
+/// the TTL — `false` while fresh and when nothing was fetched yet.
+#[must_use]
+pub fn receipts_stale(repo_path: &str) -> bool {
+    pr_cache()
+        .lock()
+        .ok()
+        .and_then(|guard| guard.get(repo_path).cloned())
+        .is_some_and(|(_, _, _, fetched_at)| fetched_at.elapsed() >= RECEIPT_TTL)
 }
 
 /// Whether the cache entry for `repo_path` is still fresh enough to skip a
@@ -436,10 +449,10 @@ fn forge_for_host(host: &str) -> Arc<dyn Forge> {
     forge
 }
 
-/// One queued refresh job.
+/// One queued refresh job (M77 T1: no HEAD component — the receipts
+/// refresh rides the TTL, whatever the local commit does).
 struct RefreshJob {
     repo_path: PathBuf,
-    head_sha: String,
 }
 
 /// The worker thread's job loop: a private runtime consumes bounded
@@ -473,7 +486,7 @@ fn worker_loop(receiver: &Receiver<RefreshJob>) {
             }
         });
         if let Ok(mut set) = pr_inflight().lock() {
-            set.remove(&format!("{display}@{}", job.head_sha));
+            set.remove(&display);
         }
     }
 }
@@ -490,9 +503,11 @@ fn forge_host_for(repo_path: &Path) -> String {
 }
 
 /// Spawns the deduplicated background forge worker that refreshes the
-/// merged-PR list and default-branch CI rollup for `repo_path` at
-/// `head_sha` through the M73 client (no subprocess anywhere).
-pub fn trigger_async_pr_fetch(repo_path: PathBuf, head_sha: String) {
+/// merged-PR list and default-branch CI rollup for `repo_path` through the
+/// M73 client (no subprocess anywhere). M77 A1: the trigger is TTL-driven,
+/// not HEAD-gated — a merge on the forge shows up within two minutes
+/// without any local activity.
+pub fn trigger_async_pr_fetch(repo_path: PathBuf) {
     static SENDER: OnceLock<std::sync::mpsc::Sender<RefreshJob>> = OnceLock::new();
     let sender = SENDER.get_or_init(|| {
         let (tx, rx) = std::sync::mpsc::channel::<RefreshJob>();
@@ -503,23 +518,28 @@ pub fn trigger_async_pr_fetch(repo_path: PathBuf, head_sha: String) {
         tx
     });
 
-    let key = format!("{}@{}", repo_path.display(), head_sha);
+    let key = repo_path.display().to_string();
     if let Ok(mut set) = pr_inflight().lock() {
         if set.contains(&key) || set.len() >= MAX_INFLIGHT {
             return;
         }
         set.insert(key.clone());
     }
-    if sender
-        .send(RefreshJob {
-            repo_path,
-            head_sha,
-        })
-        .is_err()
-    {
+    if sender.send(RefreshJob { repo_path }).is_err() {
         // The worker is gone (shutdown): release the inflight slot.
         if let Ok(mut set) = pr_inflight().lock() {
             set.remove(&key);
         }
+    }
+}
+
+/// M77 A1: re-triggers the receipts refresh when the entry is past its TTL
+/// — cheap (one mutex check) so `git_repo_stats` calls it on every
+/// fingerprint cache hit, which is what makes a forge-side merge visible
+/// within two minutes without local activity.
+pub fn refresh_receipts_if_due(repo_path: &Path) {
+    let key = repo_path.to_string_lossy();
+    if !receipts_fresh(&key) {
+        trigger_async_pr_fetch(repo_path.to_path_buf());
     }
 }
