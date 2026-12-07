@@ -65,6 +65,7 @@ fn waiting_review_entry_never_double_alerts() {
     process_sync_tabs(
         &mut st,
         vec![tab(T0, Some(hints(TaskPhase::WaitingReview, Some(pr))))],
+        braid_daemon::session::DEFAULT_PROFILE,
     );
     assert!(
         fake.notifier.recorded().is_empty(),
@@ -76,6 +77,7 @@ fn waiting_review_entry_never_double_alerts() {
     process_sync_tabs(
         &mut st,
         vec![tab(T0, Some(hints(TaskPhase::WaitingReview, Some(pr))))],
+        braid_daemon::session::DEFAULT_PROFILE,
     );
     process_sync_tabs(
         &mut st,
@@ -83,6 +85,7 @@ fn waiting_review_entry_never_double_alerts() {
             T0 + 1_000,
             Some(hints(TaskPhase::WaitingReview, Some(pr))),
         )],
+        braid_daemon::session::DEFAULT_PROFILE,
     );
     assert!(
         fake.notifier.recorded().is_empty(),
@@ -94,10 +97,12 @@ fn waiting_review_entry_never_double_alerts() {
     process_sync_tabs(
         &mut st,
         vec![tab(T0, Some(hints(TaskPhase::PrOpened, Some(pr))))],
+        braid_daemon::session::DEFAULT_PROFILE,
     );
     process_sync_tabs(
         &mut st,
         vec![tab(T0 + 1_000, Some(hints(TaskPhase::PrOpened, Some(pr))))],
+        braid_daemon::session::DEFAULT_PROFILE,
     );
     assert!(
         fake.notifier.recorded().is_empty(),
@@ -113,6 +118,7 @@ fn a_live_session_alerts_once_with_the_pr_url() {
     process_sync_tabs(
         &mut st,
         vec![tab(T0, Some(hints(TaskPhase::Running, None)))],
+        braid_daemon::session::DEFAULT_PROFILE,
     );
     assert_eq!(fake.notifier.recorded().len(), 0);
 
@@ -124,6 +130,7 @@ fn a_live_session_alerts_once_with_the_pr_url() {
             T0 + 1_000,
             Some(hints(TaskPhase::WaitingReview, Some(pr))),
         )],
+        braid_daemon::session::DEFAULT_PROFILE,
     );
     let recorded = fake.notifier.recorded();
     assert_eq!(recorded.len(), 1, "exactly one task alert (A1)");
@@ -140,6 +147,7 @@ fn a_live_session_alerts_once_with_the_pr_url() {
     process_sync_tabs(
         &mut st,
         vec![tab(T0 + 2_000, Some(hints(TaskPhase::Failed, None)))],
+        braid_daemon::session::DEFAULT_PROFILE,
     );
     let recorded = fake.notifier.recorded();
     assert_eq!(recorded.len(), 2, "the failed phase entry alerts once (T3)");
@@ -152,6 +160,7 @@ fn a_live_session_alerts_once_with_the_pr_url() {
     process_sync_tabs(
         &mut st,
         vec![tab(T0 + 3_000, Some(hints(TaskPhase::Failed, None)))],
+        braid_daemon::session::DEFAULT_PROFILE,
     );
     assert_eq!(
         fake.notifier.recorded().len(),
