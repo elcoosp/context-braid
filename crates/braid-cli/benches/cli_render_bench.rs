@@ -60,6 +60,8 @@ fn synthetic_dashboard() -> DashboardPayload {
                 pull_request: None,
                 receipts_stale: false,
                 forge_capabilities: None,
+                child_repos: Vec::new(),
+                forge_freshness: Vec::new(),
             }
         })
         .collect();
