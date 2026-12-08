@@ -15,6 +15,7 @@
 use crate::cli_auth::AuthCommand;
 use crate::cli_run::dispatch;
 use crate::completions::CompletionShell;
+pub use crate::completions::CompletionShellArg;
 use crate::localized_help;
 use anyhow::Result;
 use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
@@ -295,29 +296,6 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
-}
-
-/// The clap-facing completion shell choice (same catalogue as
-/// [`CompletionShell`]; a separate enum keeps the value-enum derive out of
-/// the library API).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum CompletionShellArg {
-    /// GNU Bash.
-    Bash,
-    /// Zsh.
-    Zsh,
-    /// Fish.
-    Fish,
-}
-
-impl From<CompletionShellArg> for CompletionShell {
-    fn from(value: CompletionShellArg) -> Self {
-        match value {
-            CompletionShellArg::Bash => Self::Bash,
-            CompletionShellArg::Zsh => Self::Zsh,
-            CompletionShellArg::Fish => Self::Fish,
-        }
-    }
 }
 
 /// The ASP state the reporter claims (M54 T1, `docs/asp.md` §3): the same
