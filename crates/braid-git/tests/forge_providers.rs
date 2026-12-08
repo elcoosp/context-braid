@@ -359,7 +359,7 @@ async fn gitea_declared_action_verbs_fire_the_documented_mutations() -> anyhow::
     forge.enable_pr_auto_merge(&repo, 8, "squash").await?;
     forge.rerun_failed_jobs(&repo, 9002).await?;
 
-    let calls = seen.lock().map(|log| log.clone()).unwrap_or_default();
+    let calls = seen.lock().map_or_else(|_| Vec::new(), |log| log.clone());
     let patch = calls
         .iter()
         .find(|(method, path)| method == "PATCH" && path.contains("/pulls/8"))
