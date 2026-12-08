@@ -260,3 +260,34 @@ pub struct PrEventPayload {
     pub number: u64,
     pub url: String,
 }
+
+/// One M81 workflow-run event (`docs/milestones/M81.md`): `id` is stable
+/// per `(run, conclusion)` so the daemon's exactly-once set deduplicates
+/// per event (INV-14, A1 — "A failing run produces exactly one
+/// notification with the failing job names").
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct CiRunPayload {
+    /// `ci:{run}:{conclusion}` — stable across re-derivations.
+    pub id: String,
+    /// The rules-event vocabulary (M81 T3): `ci.failed` / `ci.succeeded`.
+    pub kind: String,
+    pub branch: String,
+    /// The run deep link — the T2 "Open run" action.
+    pub url: String,
+    /// The failing job names joined ("lint, tests") — the T2 "Copy failure
+    /// summary" payload; empty on a green run.
+    #[serde(default)]
+    pub summary: String,
+    /// The failing jobs with their log-excerpt URLs (T1: bodies are never
+    /// fetched without user action).
+    #[serde(default)]
+    pub failing_jobs: Vec<CiRunJobPayload>,
+}
+
+/// One failing job of a workflow run (M81 T1/T2).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct CiRunJobPayload {
+    pub name: String,
+    /// The job's URL — the log-excerpt deep link.
+    pub url: String,
+}
