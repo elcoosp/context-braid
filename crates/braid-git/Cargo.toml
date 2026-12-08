@@ -109,3 +109,17 @@ harness = false
 [[bench]]
 name = "health_criterion"
 harness = false
+
+# M87: the nested-repository hot paths — the descent-aware discovery walk
+# and the parent summary scan the dashboard pays per fingerprint miss
+# (INV-16).
+[[bench]]
+name = "nested_repos_criterion"
+harness = false
+
+# M88: the freshness hot paths — the classify read the dashboard pays per
+# snapshot assembly, the reason mapping and the payload conversion
+# (INV-16).
+[[bench]]
+name = "forge_freshness_criterion"
+harness = false
