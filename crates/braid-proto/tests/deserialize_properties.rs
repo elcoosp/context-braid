@@ -42,6 +42,7 @@ fn arbitrary_sync_tabs(browser: String, url: String, title: String, snippet: Str
             task: None,
             tty: None,
             branch: None,
+            conversation_id: None,
         }],
     }
 }
