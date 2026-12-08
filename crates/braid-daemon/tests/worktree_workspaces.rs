@@ -117,6 +117,7 @@ fn dashboard_inputs(
     let mut config = BraidConfig::default();
     config.repos.root_dir = roots_dir.to_string_lossy().into_owned();
     braid_daemon::state::DashboardInputs {
+        project_directory: braid_model::projects::ProjectDirectory::new(),
         repos_root: roots_dir.to_path_buf(),
         roots: braid_daemon::catalogue::config_roots(&config),
         pinned: Vec::new(),
