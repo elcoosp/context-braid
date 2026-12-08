@@ -75,6 +75,7 @@ fn synthetic_projects(count: usize, drift: usize) -> Vec<ProjectWorkspace> {
             child_repos: Vec::new(),
             forge_freshness: Vec::new(),
             match_details: Vec::new(),
+            project: None,
         })
         .collect()
 }
