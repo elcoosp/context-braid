@@ -82,6 +82,8 @@ async fn reload_and_apply(path: &std::path::Path, registry: &RegistryHandle) {
             return;
         }
     };
+    let runtime = RuntimeOverrides::from_env();
+    let effective = report.effective_config(&runtime);
     let error_lines: Vec<String> = report
         .errors()
         .iter()
@@ -90,7 +92,10 @@ async fn reload_and_apply(path: &std::path::Path, registry: &RegistryHandle) {
     for line in &error_lines {
         warn!("config file error (M14 A1 surface): {line}");
     }
-    let config = report.effective_config(&runtime).to_v1();
+    // M88 T2: the "work offline" setting publishes on every reload — a
+    // `[forge].offline` flip from CLI/app lands within one poll tick.
+    braid_git::set_forge_offline(effective.forge.offline);
+    let config = effective.to_v1();
     if registry.apply_reloaded_config(config).await {
         debug!("config reloaded from {}", path.display());
     }
