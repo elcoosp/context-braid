@@ -156,6 +156,7 @@ fn inputs(
         muted_until_ms.insert((*name).to_string(), u64::MAX);
     }
     DashboardInputs {
+        project_directory: braid_model::projects::ProjectDirectory::new(),
         config,
         repos_root: repo_root.to_path_buf(),
         tabs: vec![tab_for(repo_name)],
