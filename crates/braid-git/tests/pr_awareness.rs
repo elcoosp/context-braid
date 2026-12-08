@@ -131,6 +131,10 @@ fn config() -> ForgeConfig {
         budget_per_hour: 100,
         max_concurrency: 2,
         backoff: Duration::from_millis(10),
+        // M77 T2 added the receipts knob to `ForgeConfig` after this
+        // fixture was written; the M76 default (10) is what the PR
+        // fixtures assume.
+        receipts_limit: 10,
     }
 }
 
