@@ -103,3 +103,7 @@ harness = false
 [[bench]]
 name = "editor_agents_criterion"
 harness = false
+
+[[bench]]
+name = "session_registry_criterion"
+harness = false
