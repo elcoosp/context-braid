@@ -128,6 +128,7 @@ fn sample_tab(window: i64, tab: i64) -> TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
