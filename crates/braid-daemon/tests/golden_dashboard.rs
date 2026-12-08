@@ -29,6 +29,7 @@ fn tab(url: &str, title: &str, at_ms: u64) -> TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
@@ -63,6 +64,8 @@ fn fixture_inputs(platform: &FakePlatform, repo_root: &std::path::Path) -> Dashb
             ),
         ],
         history: std::collections::HashMap::new(),
+
+        recency: braid_model::RepoRecency::default(),
         editor_favorite: "cursor".to_string(),
         muted_until_ms: [("bravo".to_string(), 1_700_000_060_000_u64)]
             .into_iter()
