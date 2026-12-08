@@ -24,6 +24,7 @@
 
 use crate::corrections::{ALIAS_SIGNAL_BASE, LearnedAliases};
 use crate::domain::TabContextPayload;
+use crate::projects::ProjectDirectory;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
 
@@ -156,6 +157,8 @@ pub struct MatchContext<'a, S: std::hash::BuildHasher = std::collections::hash_m
     pub intel: Option<&'a RepoIntel>,
     /// The learned aliases (M70 T2); `None` disables the alias channel.
     pub aliases: Option<&'a LearnedAliases>,
+    /// The declared project aliases (M71 T3); `None` disables the channel.
+    pub projects: Option<&'a ProjectDirectory>,
 }
 
 impl<'a, S: std::hash::BuildHasher> MatchContext<'a, S> {
@@ -173,6 +176,7 @@ impl<'a, S: std::hash::BuildHasher> MatchContext<'a, S> {
             recency: None,
             intel: None,
             aliases: None,
+            projects: None,
         }
     }
 
@@ -194,6 +198,14 @@ impl<'a, S: std::hash::BuildHasher> MatchContext<'a, S> {
     #[must_use]
     pub fn aliases(mut self, aliases: &'a LearnedAliases) -> Self {
         self.aliases = Some(aliases);
+        self
+    }
+
+    /// Builder-style project-directory attach for chained construction
+    /// (M71 T3: the declared project-alias channel).
+    #[must_use]
+    pub fn projects(mut self, projects: &'a ProjectDirectory) -> Self {
+        self.projects = Some(projects);
         self
     }
 }
@@ -452,6 +464,20 @@ fn score_candidate<S: std::hash::BuildHasher>(
                         reasons.push(format!("learned alias '{}' names {name}", entry.alias));
                         break;
                     }
+                }
+            }
+        }
+        // Declared project aliases (M71 T3): the group's alias is user
+        // data, so it carries the full declared weight — evidence naming
+        // "billing" lifts the invoice-api repo it belongs to.
+        if let Some(projects) = ctx.projects {
+            for (alias, group_name) in projects.aliases_for(name) {
+                if count_whole_word_matches(&ev.combined, alias) > 0 {
+                    confidence += ALIAS_SIGNAL_BASE;
+                    reasons.push(format!(
+                        "project alias '{alias}' names {name} (project {group_name})"
+                    ));
+                    break;
                 }
             }
         }
