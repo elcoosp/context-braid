@@ -134,8 +134,7 @@ fn a1_three_levels_of_nesting_render_correctly() -> Result<()> {
     let mid_children = child_repos(&mid);
     ensure!(
         mid_children.len() == 1 && mid_children[0].name == "leaf",
-        "mid must summarize leaf: {:?}",
-        mid_children
+        "mid must summarize leaf: {mid_children:?}"
     );
     ensure!(
         child_repos(&leaf).is_empty(),
@@ -273,8 +272,7 @@ fn parent_summary_classifies_submodules_and_nested_repos() -> Result<()> {
     );
     ensure!(
         nested.dirty == 1,
-        "the uncommitted file makes the child dirty (T2): {:?}",
-        nested
+        "the uncommitted file makes the child dirty (T2): {nested:?}"
     );
     ensure!(
         nested.branch == "main" && submodule.branch == "main",
@@ -328,7 +326,7 @@ fn pinned_repos_have_their_children_discovered() -> Result<()> {
     init_repo(&pinned_parent)?;
     init_repo(&pinned_parent.join("crates/inner"))?;
 
-    let report = discover(&[], &[pinned_parent.clone()]);
+    let report = discover(&[], std::slice::from_ref(&pinned_parent));
     let names: Vec<String> = report.repos.iter().map(|r| r.name.clone()).collect();
     ensure!(
         names == ["inner", "pinned"],
