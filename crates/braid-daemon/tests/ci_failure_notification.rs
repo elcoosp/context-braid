@@ -23,6 +23,9 @@ use std::sync::Arc;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{TcpListener, TcpStream};
 
+/// The responder signature: `(request path) -> full response bytes`.
+type Responder = Arc<dyn Fn(&str) -> Vec<u8> + Send + Sync>;
+
 /// A tiny deterministic HTTP/1.1 mock ( convention).
 struct MockForge {
     addr: String,
@@ -30,7 +33,7 @@ struct MockForge {
 }
 
 impl MockForge {
-    async fn spawn(answer: Arc<dyn Fn(&str) -> Vec<u8> + Send + Sync>) -> anyhow::Result<Self> {
+    async fn spawn(answer: Responder) -> anyhow::Result<Self> {
         let listener = TcpListener::bind("127.0.0.1:0").await?;
         let addr = listener.local_addr()?.to_string();
         let handle = tokio::spawn(async move {
@@ -56,10 +59,7 @@ impl MockForge {
     }
 }
 
-async fn serve_one(
-    stream: TcpStream,
-    answer: Arc<dyn Fn(&str) -> Vec<u8> + Send + Sync>,
-) -> std::io::Result<()> {
+async fn serve_one(stream: TcpStream, answer: Responder) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream);
     let mut request_line = String::new();
     reader.read_line(&mut request_line).await?;
@@ -191,8 +191,10 @@ async fn ci_failure_notifies_once_and_rides_the_dashboard() -> anyhow::Result<()
         json_response("[]")
     }))
     .await?;
-    let mut config = ForgeConfig::default();
-    config.budget_per_hour = 10_000;
+    let config = ForgeConfig {
+        budget_per_hour: 10_000,
+        ..ForgeConfig::default()
+    };
     let forge: Arc<dyn Forge> = Arc::new(GithubForge::with_config(&mock.base(), &config));
     let refresher = ForgeRefresher::new(Arc::clone(&forge));
     let repo_ref = ForgeRepoRef {
@@ -288,8 +290,10 @@ async fn muted_repo_stays_silent_on_ci_failure() -> anyhow::Result<()> {
         json_response("[]")
     }))
     .await?;
-    let mut config = ForgeConfig::default();
-    config.budget_per_hour = 10_000;
+    let config = ForgeConfig {
+        budget_per_hour: 10_000,
+        ..ForgeConfig::default()
+    };
     let forge: Arc<dyn Forge> = Arc::new(GithubForge::with_config(&mock.base(), &config));
     let refresher = ForgeRefresher::new(Arc::clone(&forge));
     let repo_ref = ForgeRepoRef {
