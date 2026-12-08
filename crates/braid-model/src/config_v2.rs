@@ -131,6 +131,30 @@ pub struct ShortcutsV2 {
     pub global: BTreeMap<String, String>,
 }
 
+/// One `[forge]` per-host override (M78 T3, `docs/milestones/M78.md`):
+/// "Provider autodetection from remotes with per-host overrides in
+/// config." A host whose API does not match what its name suggests is
+/// pinned explicitly.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ForgeHostOverrideV2 {
+    /// The provider vocabulary: `github` or `gitlab`; anything else is
+    /// ignored by the registry (never guessed, INV-15).
+    #[serde(default)]
+    pub provider: String,
+    /// Optional API-root replacement (self-managed deployments behind a
+    /// non-default path); `None` keeps the vendor default.
+    #[serde(default)]
+    pub base: Option<String>,
+}
+
+/// `[forge]` in v2 — M78 T3: per-host provider overrides keyed by the
+/// remote host.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ForgeV2 {
+    #[serde(default)]
+    pub overrides: BTreeMap<String, ForgeHostOverrideV2>,
+}
+
 /// The full, effective v2 configuration (all layers merged).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConfigV2 {
@@ -156,6 +180,9 @@ pub struct ConfigV2 {
     pub drop: DropV2,
     #[serde(default)]
     pub shortcuts: ShortcutsV2,
+    /// M78 T3: per-host forge provider overrides (`[forge]`).
+    #[serde(default)]
+    pub forge: ForgeV2,
     /// M15 T1: structured logging (`[logs]`) — format, levels, rotation,
     /// redaction. Not present in v1 (M15 adopts the new section).
     #[serde(default)]
@@ -182,6 +209,7 @@ impl Default for ConfigV2 {
             adapters: AdaptersV2::default(),
             drop: DropV2::default(),
             shortcuts: ShortcutsV2::default(),
+            forge: ForgeV2::default(),
             logs: crate::config::LogsConfig::default(),
         }
     }
