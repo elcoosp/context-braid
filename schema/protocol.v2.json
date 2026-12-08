@@ -706,6 +706,13 @@
               "default": "",
               "type": "string"
             },
+            "match_details": {
+              "description": "M69 A2 (`docs/milestones/M69.md`): why each bound tab rides this\nworkspace — the matcher's confidence and per-signal reasons (\"Why\nis this here?\"). Empty when no tab bound — additive like\n`child_repos`; the details ride the workspace they bound to.",
+              "items": {
+                "$ref": "#/$defs/TabMatchDetail"
+              },
+              "type": "array"
+            },
             "muted_until_ms": {
               "default": 0,
               "format": "uint64",
@@ -883,6 +890,48 @@
             "context_snippet",
             "status",
             "updated_at_ms"
+          ],
+          "type": "object"
+        },
+        "TabMatchDetail": {
+          "description": "One bound tab's match explanation (M69 T2/A2): the decision confidence\nand the per-signal reasons the engine accumulated for this tab.",
+          "properties": {
+            "browser": {
+              "description": "The tab the explanation belongs to (the dashboard tab identity).",
+              "type": "string"
+            },
+            "confidence": {
+              "description": "Decision confidence in `[0, 0.99]`.",
+              "format": "double",
+              "type": "number"
+            },
+            "reasons": {
+              "description": "The human-readable reasons, strongest signal first.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "repo": {
+              "description": "The matched repository (equals the workspace name).",
+              "type": "string"
+            },
+            "tab_id": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "window_id": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "browser",
+            "window_id",
+            "tab_id",
+            "repo",
+            "confidence",
+            "reasons"
           ],
           "type": "object"
         },
@@ -1382,6 +1431,13 @@
               "default": "",
               "type": "string"
             },
+            "match_details": {
+              "description": "M69 A2 (`docs/milestones/M69.md`): why each bound tab rides this\nworkspace — the matcher's confidence and per-signal reasons (\"Why\nis this here?\"). Empty when no tab bound — additive like\n`child_repos`; the details ride the workspace they bound to.",
+              "items": {
+                "$ref": "#/$defs/TabMatchDetail"
+              },
+              "type": "array"
+            },
             "muted_until_ms": {
               "default": 0,
               "format": "uint64",
@@ -1559,6 +1615,48 @@
             "context_snippet",
             "status",
             "updated_at_ms"
+          ],
+          "type": "object"
+        },
+        "TabMatchDetail": {
+          "description": "One bound tab's match explanation (M69 T2/A2): the decision confidence\nand the per-signal reasons the engine accumulated for this tab.",
+          "properties": {
+            "browser": {
+              "description": "The tab the explanation belongs to (the dashboard tab identity).",
+              "type": "string"
+            },
+            "confidence": {
+              "description": "Decision confidence in `[0, 0.99]`.",
+              "format": "double",
+              "type": "number"
+            },
+            "reasons": {
+              "description": "The human-readable reasons, strongest signal first.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "repo": {
+              "description": "The matched repository (equals the workspace name).",
+              "type": "string"
+            },
+            "tab_id": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "window_id": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "browser",
+            "window_id",
+            "tab_id",
+            "repo",
+            "confidence",
+            "reasons"
           ],
           "type": "object"
         },
@@ -2066,6 +2164,13 @@
               "default": "",
               "type": "string"
             },
+            "match_details": {
+              "description": "M69 A2 (`docs/milestones/M69.md`): why each bound tab rides this\nworkspace — the matcher's confidence and per-signal reasons (\"Why\nis this here?\"). Empty when no tab bound — additive like\n`child_repos`; the details ride the workspace they bound to.",
+              "items": {
+                "$ref": "#/$defs/TabMatchDetail"
+              },
+              "type": "array"
+            },
             "muted_until_ms": {
               "default": 0,
               "format": "uint64",
@@ -2243,6 +2348,48 @@
             "context_snippet",
             "status",
             "updated_at_ms"
+          ],
+          "type": "object"
+        },
+        "TabMatchDetail": {
+          "description": "One bound tab's match explanation (M69 T2/A2): the decision confidence\nand the per-signal reasons the engine accumulated for this tab.",
+          "properties": {
+            "browser": {
+              "description": "The tab the explanation belongs to (the dashboard tab identity).",
+              "type": "string"
+            },
+            "confidence": {
+              "description": "Decision confidence in `[0, 0.99]`.",
+              "format": "double",
+              "type": "number"
+            },
+            "reasons": {
+              "description": "The human-readable reasons, strongest signal first.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "repo": {
+              "description": "The matched repository (equals the workspace name).",
+              "type": "string"
+            },
+            "tab_id": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "window_id": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "browser",
+            "window_id",
+            "tab_id",
+            "repo",
+            "confidence",
+            "reasons"
           ],
           "type": "object"
         },
@@ -2791,6 +2938,13 @@
               "default": "",
               "type": "string"
             },
+            "match_details": {
+              "description": "M69 A2 (`docs/milestones/M69.md`): why each bound tab rides this\nworkspace — the matcher's confidence and per-signal reasons (\"Why\nis this here?\"). Empty when no tab bound — additive like\n`child_repos`; the details ride the workspace they bound to.",
+              "items": {
+                "$ref": "#/$defs/TabMatchDetail"
+              },
+              "type": "array"
+            },
             "muted_until_ms": {
               "default": 0,
               "format": "uint64",
@@ -2968,6 +3122,48 @@
             "context_snippet",
             "status",
             "updated_at_ms"
+          ],
+          "type": "object"
+        },
+        "TabMatchDetail": {
+          "description": "One bound tab's match explanation (M69 T2/A2): the decision confidence\nand the per-signal reasons the engine accumulated for this tab.",
+          "properties": {
+            "browser": {
+              "description": "The tab the explanation belongs to (the dashboard tab identity).",
+              "type": "string"
+            },
+            "confidence": {
+              "description": "Decision confidence in `[0, 0.99]`.",
+              "format": "double",
+              "type": "number"
+            },
+            "reasons": {
+              "description": "The human-readable reasons, strongest signal first.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "repo": {
+              "description": "The matched repository (equals the workspace name).",
+              "type": "string"
+            },
+            "tab_id": {
+              "format": "int64",
+              "type": "integer"
+            },
+            "window_id": {
+              "format": "int64",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "browser",
+            "window_id",
+            "tab_id",
+            "repo",
+            "confidence",
+            "reasons"
           ],
           "type": "object"
         },
