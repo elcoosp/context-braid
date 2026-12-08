@@ -11,10 +11,12 @@ pub mod config_edit;
 pub mod config_layers;
 pub mod config_notify;
 pub mod config_v2;
+pub mod corrections;
 pub mod datafile;
 pub mod discovery;
 pub mod domain;
 pub mod match_signals;
+pub mod match_v2;
 pub mod matching;
 pub mod status_machine;
 pub mod task_machine;
@@ -22,12 +24,18 @@ pub mod turn;
 
 pub use agent_registry::{AgentProcessEvent, AgentSignature, AgentSignatureRegistry};
 pub use config::{BraidConfig, CustomEditor, RepoRootSpec, TerminalsConfig, default_run_dir};
+pub use corrections::{
+    AliasEntry, ConversationKey, CorrectionAction, CorrectionLayer, LearnedAliases, MatchCorrection,
+};
 pub use discovery::{git_root_containing, scan_repos};
 pub use domain::{
     AdapterHealth, AdapterHealthState, AgentStatus, BranchCiCheck, BranchCiPayload,
     ChildRepoPayload, CiRunJobPayload, CiRunPayload, ForgeCapabilitiesPayload,
     ForgeFreshnessPayload, MergedPr, PrEventPayload, PrPayload, ProjectWorkspace,
-    TabContextPayload, TaskHints, TaskPhase, WindowBounds,
+    TabContextPayload, TabMatchDetail, TaskHints, TaskPhase, WindowBounds,
+};
+pub use match_v2::{
+    MatchCandidate, MatchContext, MatchDecision, MatchOutcome, RepoIntel, RepoRecency, match_tab_v2,
 };
 pub use matching::match_tab_to_repo;
 pub use status_machine::{
