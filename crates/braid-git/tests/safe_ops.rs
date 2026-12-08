@@ -132,7 +132,7 @@ fn run_collecting(
     let outcome = run_op(repo, op, confirmation, force, &cancel, &mut |event| {
         sink.lock().map(|mut log| log.push(event)).ok();
     });
-    let log = events.lock().map(|guard| guard.clone()).unwrap_or_default();
+    let log = events.lock().map(|log| log.clone()).unwrap_or_default();
     Ok((outcome, log))
 }
 
@@ -672,6 +672,6 @@ fn run_collecting_undo(
     let outcome = run_undo(repo, undo, Confirmation::Granted, &cancel, &mut |event| {
         sink.lock().map(|mut log| log.push(event)).ok();
     });
-    let log = events.lock().map(|guard| guard.clone()).unwrap_or_default();
+    let log = events.lock().map(|log| log.clone()).unwrap_or_default();
     Ok((outcome, log))
 }
