@@ -126,3 +126,35 @@ pub fn error_response(status: &str, extra_headers: &[&str]) -> Vec<u8> {
     response.push_str(body);
     response.into_bytes()
 }
+
+/// Every test binary embeds this module as its own target, and the
+/// per-target dead-code pass flags helpers some binaries do not touch. A
+/// smoke check keeps the shared harness honestly wired in all of them —
+/// no lint suppression needed.
+#[cfg(test)]
+mod shared_harness_self_check {
+    use super::*;
+
+    /// `error_response` renders a non-2xx HTTP frame with the extra
+    /// headers verbatim.
+    #[test]
+    fn error_response_renders_status_and_headers() {
+        let bytes = error_response("404 Not Found", &["ETag: \"x\""]);
+        let text = String::from_utf8(bytes).unwrap_or_default();
+        assert!(
+            text.starts_with("HTTP/1.1 404 Not Found\r\n"),
+            "got: {text}"
+        );
+        assert!(text.contains("ETag: \"x\""), "got: {text}");
+    }
+
+    /// The hit counter is wired into the mock plumbing (fresh mock: zero
+    /// hits, and the accessor reads it back).
+    #[tokio::test]
+    async fn fresh_mock_reports_zero_hits() -> anyhow::Result<()> {
+        let forge = MockForge::spawn(Arc::new(|_path, _headers| ok_response("{}", &[]))).await?;
+        assert_eq!(forge.hits(), 0);
+        forge.shutdown();
+        Ok(())
+    }
+}
