@@ -84,7 +84,13 @@ async fn serve_one(
         .unwrap_or_default()
         .to_string();
     hits.fetch_add(1, Ordering::Relaxed);
-    let body = answer(&path, &headers);
+    // The request line rides the header block so verb-level assertions can
+    // read the method (M79 action-verb tests); the recorded fixtures
+    // ignore it.
+    let mut with_request_line = request_line;
+    with_request_line.push_str("\r\n");
+    with_request_line.push_str(&headers);
+    let body = answer(&path, &with_request_line);
     reader.get_mut().write_all(&body).await?;
     reader.get_mut().flush().await?;
     Ok(())
