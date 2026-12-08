@@ -80,6 +80,7 @@ impl Harness {
             task: None,
             tty: None,
             branch: None,
+            conversation_id: None,
         };
         process_sync_tabs(
             &mut self.st,
