@@ -8,10 +8,10 @@
 //! - **M75 A2** — "Failing check names are available to rules and context
 //!   packs (M145)."
 //! Plan tasks pinned: **T1** ("Fetch check runs/status for the checked-out
-//! branch's remote head and default branch with TTL (30 s active, 5 min idle)
-//! and ETags"), **T2** ("Model `CiState{pending, success, failure, neutral,
-//! unknown}` with failing check names and URLs"), **T4** ("Handle forks,
-//! detached HEAD, and branches without upstream").
+//!   branch's remote head and default branch with TTL (30 s active, 5 min idle)
+//!   and ETags"), **T2** ("Model `CiState{pending, success, failure, neutral,
+//!   unknown}` with failing check names and URLs"), **T4** ("Handle forks,
+//!   detached HEAD, and branches without upstream").
 
 use braid_git::forge::{CiState, Forge};
 use braid_git::forge_github::{ForgeConfig, GithubForge};
