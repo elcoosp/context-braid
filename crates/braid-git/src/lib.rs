@@ -2,8 +2,9 @@
 //! sparklines, the repository discovery engine (M66), the watched git
 //! state engine (M67), worktrees as first-class workspaces (M68) and the
 //! async forge abstraction with its GitHub provider (M73), the GitLab
-//! provider with its per-host registry (M78) and the credential vault
-//! with its device flow (M74).
+//! provider with its per-host registry (M78), the capability-reporting
+//! seam and the Bitbucket Cloud / Gitea-Forgejo / Azure DevOps providers
+//! (M79) and the credential vault with its device flow (M74).
 //!
 //! Extracted from the former `crates/braid/src/macos.rs` by the workspace
 //! restructure (`docs/milestones/M1.md`). Since M67
@@ -16,12 +17,17 @@ pub mod device_flow;
 pub mod discovery;
 pub mod engine;
 pub mod forge;
+pub mod forge_azure;
+pub mod forge_bitbucket;
+pub mod forge_capabilities;
+pub mod forge_gitea;
 pub mod forge_github;
 pub mod forge_gitlab;
 pub mod forge_http;
 pub mod forge_registry;
 pub mod forge_runs;
 pub mod forge_worker;
+pub mod safe_ops;
 pub mod sparkline;
 pub mod status;
 pub mod vault;
@@ -36,9 +42,13 @@ pub use forge::{
     PrEventKind, PrMergeState, PrReviewDecision, PrState, parse_remote, pr_events,
     remote_to_github_url,
 };
+pub use forge_capabilities::{
+    ForgeCapabilities, ForgeCapability, capabilities_by_name, capability_matrix_markdown,
+};
 pub use forge_registry::{
     ForgeHostOverride, ForgeHostOverrides, ForgeProviderKind, api_base_for_host,
-    forge_for_host as forge_provider_for_host, provider_kind_for_host,
+    capabilities_payload_for_remote, forge_for_remote as forge_provider_for_remote,
+    parse_remote_for_registry, provider_kind_for_host,
 };
 pub use forge_runs::{
     CiRunEvent, ForgeRunJob, RunsCache, WorkflowMonitor, cached_ci_run_events,
@@ -48,6 +58,11 @@ pub use forge_worker::{
     MergedPrReceipt, PrCache, cached_branch_ci, cached_branch_pr, cached_branch_pr_events,
     cached_pr_receipts, pr_event_payloads, pr_payload, receipts_stale, refresh_receipts_if_due,
     set_forge_host_overrides, trigger_async_pr_fetch,
+};
+pub use safe_ops::{
+    Confirmation, ForceRequest, MemoryAudit, PreflightReport, SafeOp, SafeOpAudit,
+    SafeOpAuditRecord, SafeOpError, SafeOpEvent, SafeOpOutcome, UndoSpec, now_ms, preflight_report,
+    run_op, run_undo,
 };
 pub use status::{GitRepoMeta, git_repo_stats};
 pub use vault::{CredentialSource, ForgeVault, ResolvedCredential, StoredGithubToken, VaultError};
