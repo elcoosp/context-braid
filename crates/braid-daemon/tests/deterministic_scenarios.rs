@@ -34,6 +34,7 @@ fn zip_tab(artifact: &str, at_ms: u64) -> TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
