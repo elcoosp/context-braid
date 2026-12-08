@@ -119,6 +119,7 @@ fn tab(browser: &str, window: i64, tab_id: i64, title: &str) -> TabContextPayloa
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
@@ -405,6 +406,7 @@ async fn typical_delta_stays_under_two_kilobytes() -> anyhow::Result<()> {
         forge_capabilities: None,
         child_repos: Vec::new(),
         forge_freshness: Vec::new(),
+        match_details: Vec::new(),
     };
     let old = vec![project.clone()];
     let mut changed = project.clone();
@@ -475,6 +477,7 @@ fn diff_dashboards_emits_only_real_changes() {
         forge_capabilities: None,
         child_repos: Vec::new(),
         forge_freshness: Vec::new(),
+        match_details: Vec::new(),
     };
     let mut beta = base.clone();
     beta.repo_name = "beta".into();
