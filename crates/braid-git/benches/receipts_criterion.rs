@@ -6,7 +6,6 @@
 use braid_git::forge_worker::{cached_pr_receipts, receipts_fresh, receipts_stale};
 use braid_model::MergedPr;
 use criterion::{Criterion, criterion_group, criterion_main};
-use std::path::Path;
 
 fn receipt(number: u64) -> MergedPr {
     MergedPr {
@@ -69,21 +68,22 @@ fn bench_cache_reads(c: &mut Criterion) {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()
-        .expect("bench runtime");
-    let dir = tempfile::tempdir().expect("bench tempdir");
+        .unwrap_or_else(|_err| std::process::exit(1));
+    let dir = tempfile::tempdir().unwrap_or_else(|_err| std::process::exit(1));
     let repo = dir.path().join("r");
-    std::fs::create_dir_all(&repo).expect("bench repo dir");
-    std::fs::write(repo.join("seed.txt"), "seed\n").expect("bench seed");
-    for args in [
-        ["init", "-b", "main"],
-        ["config", "user.email", "bench@contextbraid.dev"],
-        ["config", "user.name", "bench"],
-        ["add", "."],
-        ["commit", "-m", "feat: seed"],
-        ["remote", "add", "origin", "https://github.com/o/r.git"],
-    ] {
+    std::fs::create_dir_all(&repo).unwrap_or_else(|_err| std::process::exit(1));
+    std::fs::write(repo.join("seed.txt"), "seed\n").unwrap_or_else(|_err| std::process::exit(1));
+    let setup: [&[&str]; 6] = [
+        &["init", "-b", "main"],
+        &["config", "user.email", "bench@contextbraid.dev"],
+        &["config", "user.name", "bench"],
+        &["add", "."],
+        &["commit", "-m", "feat: seed"],
+        &["remote", "add", "origin", "https://github.com/o/r.git"],
+    ];
+    for args in setup {
         std::process::Command::new("git")
-            .args(&args)
+            .args(args)
             .current_dir(&repo)
             .output()
             .ok();
