@@ -1,16 +1,16 @@
-//! M63 (`docs/milestones/M63.md`) — JetBrains, Xcode and additional native
+//! M63 (`docs/milestones/M63.md`) — `JetBrains`, `Xcode` and additional native
 //! editors: open-project discovery through registry-configured project
-//! state, platform-independent and fixture-tested (the M62 convention —
-//! the macOS AX half rides the existing bounded AX strategy unchanged).
+//! state, platform-independent and fixture-tested (the `M62` convention —
+//! the macOS `AX` half rides the existing bounded `AX` strategy unchanged).
 //!
 //! Roadmap acceptance criteria pinned here (quoted for plan-fidelity):
-//! - **M63 A1** — "Open projects in at least IntelliJ IDEA, WebStorm,
-//!   PyCharm, Android Studio, Xcode and Sublime are discovered and
+//! - **M63 A1** — "Open projects in at least `IntelliJ` IDEA, WebStorm,
+//!   PyCharm, Android Studio, `Xcode` and Sublime are discovered and
 //!   focusable."
 //! - **M63 A2** — "Registry-driven; no editor-specific code in the daemon
 //!   core."
 //!
-//! The on-disk formats are the real ones: JetBrains writes
+//! The on-disk formats are the real ones: `JetBrains` writes
 //! `options/recentProjects.xml` (`RecentProjectsManager` component,
 //! `additionalInfo` map + legacy `recentPaths`, paths system-independent and
 //! `$USER_HOME$`-collapsed — `RecentProjectsManagerBase.kt`), Sublime keeps
@@ -38,27 +38,26 @@ struct Scratch {
 }
 
 impl Scratch {
-    fn new(tag: &str) -> Self {
+    fn new(tag: &str) -> anyhow::Result<Self> {
         let home = tempfile::Builder::new()
             .prefix(&format!("m63-{tag}-"))
-            .tempdir()
-            .expect("home tempdir");
+            .tempdir()?;
         let repos = home.path().join("repos");
-        fs::create_dir_all(&repos).expect("repos dir");
-        Self {
+        fs::create_dir_all(&repos)?;
+        Ok(Self {
             home: home.path().to_path_buf(),
             repos: repos.clone(),
             _keep: home,
-        }
+        })
     }
 
     /// A repo directory under the repos root (plain dir — the project-file
     /// strategies trust the editor's own declaration, like the M62 storage
     /// strategy).
-    fn repo(&self, name: &str) -> PathBuf {
+    fn repo(&self, name: &str) -> anyhow::Result<PathBuf> {
         let dir = self.repos.join(name);
-        fs::create_dir_all(&dir).expect("repo dir");
-        dir
+        fs::create_dir_all(&dir)?;
+        Ok(dir)
     }
 }
 
@@ -72,15 +71,21 @@ fn discovery_engine(scratch: &Scratch) -> WindowDiscovery {
 /// Writes a JetBrains-style `options/recentProjects.xml` for `product_dir`
 /// under `vendor_root` (both the macOS `Library/Application Support` and the
 /// XDG `.config` layouts are scanned — the fixtures use the macOS one).
-fn write_recent_projects(scratch: &Scratch, vendor_root: &str, product_dir: &str, xml: &str) {
+fn write_recent_projects(
+    scratch: &Scratch,
+    vendor_root: &str,
+    product_dir: &str,
+    xml: &str,
+) -> anyhow::Result<()> {
     let options = scratch
         .home
         .join("Library/Application Support")
         .join(vendor_root)
         .join(product_dir)
         .join("options");
-    fs::create_dir_all(&options).expect("options dir");
-    fs::write(options.join("recentProjects.xml"), xml).expect("write xml");
+    fs::create_dir_all(&options)?;
+    fs::write(options.join("recentProjects.xml"), xml)?;
+    Ok(())
 }
 
 /// The canonical fixture shape: `additionalInfo` entries with an `opened`
@@ -112,15 +117,15 @@ fn recent_path(path: &str) -> String {
 // Studio, Xcode and Sublime are discovered and focusable."
 // ---------------------------------------------------------------------------
 
-/// **M63 A1** (the plan-pinning test): an IntelliJ IDEA project marked
+/// **M63 A1** (the plan-pinning test): an `IntelliJ` IDEA project marked
 /// `opened="true"` in `recentProjects.xml` is discovered for the
 /// `intellij-idea` favorite, with the source honest about where it came
 /// from.
 #[test]
-fn m63_a1_jetbrains_open_projects_are_discovered() {
-    let scratch = Scratch::new("idea");
-    let alpha = scratch.repo("alpha");
-    scratch.repo("absent-idea");
+fn m63_a1_jetbrains_open_projects_are_discovered() -> anyhow::Result<()> {
+    let scratch = Scratch::new("idea")?;
+    let alpha = scratch.repo("alpha")?;
+    scratch.repo("absent-idea")?;
     write_recent_projects(
         &scratch,
         "JetBrains",
@@ -129,28 +134,29 @@ fn m63_a1_jetbrains_open_projects_are_discovered() {
             &meta_entry("$USER_HOME$/repos/alpha", true),
             &recent_path("$USER_HOME$/repos/absent-idea"),
         ),
-    );
+    )?;
 
     let report = discovery_engine(&scratch).discover(&scratch.repos, "intellij-idea");
     let found = report
         .windows
         .iter()
         .find(|window| window.repo_path == alpha)
-        .expect("the opened IDEA project is discovered");
+        .ok_or_else(|| anyhow::anyhow!("the opened IDEA project is not discovered"))?;
     assert_eq!(found.source, WindowSource::ProjectFiles);
     assert_eq!(
         found.confidence,
         WindowConfidence::High,
         "the IDE declares the project open (INV-15: never presented as a guess)"
     );
+    Ok(())
 }
 
 /// **M63 A1**: Android Studio writes its options under the `Google` vendor
 /// root; the registry declares that root so discovery finds it.
 #[test]
-fn m63_a1_android_studio_projects_are_discovered() {
-    let scratch = Scratch::new("as");
-    let app = scratch.repo("android-app");
+fn m63_a1_android_studio_projects_are_discovered() -> anyhow::Result<()> {
+    let scratch = Scratch::new("as")?;
+    let app = scratch.repo("android-app")?;
     write_recent_projects(
         &scratch,
         "Google",
@@ -159,7 +165,7 @@ fn m63_a1_android_studio_projects_are_discovered() {
             &meta_entry(&format!("$USER_HOME$/{}/", rel(&scratch, &app)), true),
             "",
         ),
-    );
+    )?;
 
     let report = discovery_engine(&scratch).discover(&scratch.repos, "android-studio");
     assert!(
@@ -170,15 +176,16 @@ fn m63_a1_android_studio_projects_are_discovered() {
         "the Android Studio project is discovered: {:?}",
         report.windows
     );
+    Ok(())
 }
 
 /// **M63 T1/T3**: several installed versions of the same product line are
 /// all scanned and their project sets merged without duplicates.
 #[test]
-fn m63_t3_multiple_versions_are_all_scanned() {
-    let scratch = Scratch::new("versions");
-    let alpha = scratch.repo("alpha");
-    let beta = scratch.repo("beta");
+fn m63_t3_multiple_versions_are_all_scanned() -> anyhow::Result<()> {
+    let scratch = Scratch::new("versions")?;
+    let alpha = scratch.repo("alpha")?;
+    let beta = scratch.repo("beta")?;
     let alpha_rel = format!("$USER_HOME$/{}", rel(&scratch, &alpha));
     let beta_rel = format!("$USER_HOME$/{}", rel(&scratch, &beta));
     write_recent_projects(
@@ -186,13 +193,13 @@ fn m63_t3_multiple_versions_are_all_scanned() {
         "JetBrains",
         "PyCharm2024.1",
         &jetbrains_xml(&meta_entry(&alpha_rel, true), ""),
-    );
+    )?;
     write_recent_projects(
         &scratch,
         "JetBrains",
         "PyCharm2024.2",
         &jetbrains_xml(&meta_entry(&beta_rel, true), ""),
-    );
+    )?;
 
     let report = discovery_engine(&scratch).discover(&scratch.repos, "pycharm");
     for repo in [alpha, beta] {
@@ -210,19 +217,20 @@ fn m63_t3_multiple_versions_are_all_scanned() {
         2,
         "no duplicate when both versions know the same project"
     );
+    Ok(())
 }
 
 /// **M63 A1**: Sublime's `Local/Session.sublime_session` windows are
 /// discovered. The session format varies across builds, so the parser
 /// collects every string value naming a Sublime project/workspace file.
 #[test]
-fn m63_a1_sublime_session_windows_are_discovered() {
-    let scratch = Scratch::new("sublime");
-    let alpha = scratch.repo("alpha");
+fn m63_a1_sublime_session_windows_are_discovered() -> anyhow::Result<()> {
+    let scratch = Scratch::new("sublime")?;
+    let alpha = scratch.repo("alpha")?;
     let local = scratch
         .home
         .join("Library/Application Support/Sublime Text/Local");
-    fs::create_dir_all(&local).expect("Local dir");
+    fs::create_dir_all(&local)?;
     let workspace = format!(
         "{}/alpha/alpha.sublime-workspace",
         scratch.repos.to_string_lossy()
@@ -233,8 +241,7 @@ fn m63_a1_sublime_session_windows_are_discovered() {
             "{{\"windows\": [{{\"workspace\": \"{workspace}\"}}], \
              \"folder_history\": [\"/elsewhere/past.sublime-workspace\"]}}"
         ),
-    )
-    .expect("session json");
+    )?;
 
     let report = discovery_engine(&scratch).discover(&scratch.repos, "sublime-text");
     assert!(
@@ -245,6 +252,7 @@ fn m63_a1_sublime_session_windows_are_discovered() {
         "the session's workspace is discovered: {:?}",
         report.windows
     );
+    Ok(())
 }
 
 /// **M63 A1**: Xcode and Nova discover through their project files —
@@ -252,13 +260,13 @@ fn m63_a1_sublime_session_windows_are_discovered() {
 /// project folder — at marker (medium) confidence, honest that presence is
 /// not liveness (INV-15).
 #[test]
-fn m63_a1_nova_and_xcode_project_markers_are_discovered() {
-    let scratch = Scratch::new("markers");
-    let nova_app = scratch.repo("nova-app");
-    fs::create_dir_all(nova_app.join(".nova")).expect("nova marker");
-    let xcode_app = scratch.repo("xcode-app");
-    fs::create_dir_all(xcode_app.join("App.xcodeproj")).expect("xcodeproj bundle");
-    let plain = scratch.repo("plain");
+fn m63_a1_nova_and_xcode_project_markers_are_discovered() -> anyhow::Result<()> {
+    let scratch = Scratch::new("markers")?;
+    let nova_app = scratch.repo("nova-app")?;
+    fs::create_dir_all(nova_app.join(".nova"))?;
+    let xcode_app = scratch.repo("xcode-app")?;
+    fs::create_dir_all(xcode_app.join("App.xcodeproj"))?;
+    let plain = scratch.repo("plain")?;
 
     for (favorite, repo) in [("nova", nova_app), ("xcode", xcode_app)] {
         let report = discovery_engine(&scratch).discover(&scratch.repos, favorite);
@@ -278,6 +286,7 @@ fn m63_a1_nova_and_xcode_project_markers_are_discovered() {
             .any(|window| window.repo_path == plain),
         "repos without any Xcode marker stay undiscovered"
     );
+    Ok(())
 }
 
 /// **M63 A1** ("and focusable"): every M63 editor opens a repo through the
@@ -366,13 +375,11 @@ fn m63_every_jetbrains_family_editor_has_a_plan() {
 /// Legacy `recentPaths` entries and `opened="false"` projects are *recents*,
 /// not open windows — they never masquerade as live state (INV-15).
 #[test]
-fn m63_recents_never_masquerade_as_open() {
-    let home = tempfile::tempdir().expect("home");
+fn m63_recents_never_masquerade_as_open() -> anyhow::Result<()> {
+    let home = tempfile::tempdir()?;
     let xml = jetbrains_xml(
-        &format!(
-            "      <entry key=\"$USER_HOME$/repos/closed\">\n        <value>\n          \
-             <RecentProjectMetaInfo opened=\"false\" projectWorkspaceId=\"w\" />\n        </value>\n      </entry>\n"
-        ),
+        "      <entry key=\"$USER_HOME$/repos/closed\">\n        <value>\n          \
+           <RecentProjectMetaInfo opened=\"false\" projectWorkspaceId=\"w\" />\n        </value>\n      </entry>\n",
         &recent_path("$USER_HOME$/repos/legacy-only"),
     );
     let projects = jetbrains_projects_from_xml(&xml, home.path());
@@ -388,12 +395,13 @@ fn m63_recents_never_masquerade_as_open() {
         1,
         "closed recents parse with their flag"
     );
+    Ok(())
 }
 
 /// Untrusted XML/JSON is data, never instructions (INV-11): every malformed
 /// or hostile input parses to an empty answer — total, no panic.
 #[test]
-fn m63_untrusted_inputs_are_total() {
+fn m63_untrusted_inputs_are_total() -> anyhow::Result<()> {
     let home = Path::new("/");
     for hostile in [
         "",
@@ -450,17 +458,18 @@ fn m63_untrusted_inputs_are_total() {
         2,
         "strings are extracted as paths, not executed"
     );
+    Ok(())
 }
 
 /// The marker scanner is bounded to one level under the repos root (INV-13)
 /// and matches directories by name and bundles by suffix.
 #[test]
-fn m63_marker_scan_is_one_level_and_typed() {
-    let scratch = Scratch::new("scan");
-    let app = scratch.repo("app");
-    fs::create_dir_all(app.join("nested/inner.xcodeproj")).expect("nested bundle");
-    fs::create_dir_all(app.join("Top.xcodeproj")).expect("top bundle");
-    fs::write(app.join("web.sublime-project"), "{}").expect("sublime project file");
+fn m63_marker_scan_is_one_level_and_typed() -> anyhow::Result<()> {
+    let scratch = Scratch::new("scan")?;
+    let app = scratch.repo("app")?;
+    fs::create_dir_all(app.join("nested/inner.xcodeproj"))?;
+    fs::create_dir_all(app.join("Top.xcodeproj"))?;
+    fs::write(app.join("web.sublime-project"), "{}")?;
 
     let found = scan_project_markers(&scratch.repos, &["*.xcodeproj", "*.sublime-project"]);
     assert!(
@@ -473,13 +482,14 @@ fn m63_marker_scan_is_one_level_and_typed() {
             .any(|path| path != &app && path.starts_with(&app)),
         "the scan never walks into the repo itself (bounded one level)"
     );
+    Ok(())
 }
 
 /// `$USER_HOME$` expands to the home exactly once and never travels above
 /// it (the fixture corpus property).
 #[test]
-fn m63_user_home_macro_expands() {
-    let home = tempfile::tempdir().expect("home");
+fn m63_user_home_macro_expands() -> anyhow::Result<()> {
+    let home = tempfile::tempdir()?;
     let xml = jetbrains_xml(&meta_entry("$USER_HOME$/work/site", true), "");
     let projects = jetbrains_projects_from_xml(&xml, home.path());
     assert_eq!(
@@ -490,16 +500,16 @@ fn m63_user_home_macro_expands() {
         }],
         "the macro resolves against the injected home"
     );
+    Ok(())
 }
 
 fn rel(scratch: &Scratch, path: &Path) -> String {
     // The `$USER_HOME$` macro resolves against the fake home, and the repos
     // root is `<home>/repos` — so fixture keys carry the `repos/` segment.
-    format!(
-        "repos/{}",
-        path.strip_prefix(&scratch.repos)
-            .expect("under repos")
-            .to_string_lossy()
-            .replace('\\', "/")
-    )
+    let relative = path
+        .strip_prefix(&scratch.repos)
+        .map_or(path.to_string_lossy().into_owned(), |tail| {
+            tail.to_string_lossy().into_owned()
+        });
+    format!("repos/{relative}").replace('\\', "/")
 }
