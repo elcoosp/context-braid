@@ -223,6 +223,62 @@ pub enum RegistryMsg {
         uid: Option<u32>,
         reply: oneshot::Sender<Result<braid_proto::v2::AspReportResult, String>>,
     },
+    /// M71 T2 (`docs/milestones/M71.md`): upsert one validated project
+    /// group (create or edit) — the actor owns the directory; the mirror
+    /// batch rides the effects executor (T4).
+    ProjectSet {
+        group: braid_model::ProjectGroup,
+        reply: oneshot::Sender<Result<(), String>>,
+    },
+    /// M71 T2: remove one project group; `Ok(false)` when unknown.
+    ProjectRemove {
+        name: String,
+        reply: oneshot::Sender<Result<bool, String>>,
+    },
+    /// M71 A1: the project mute cascade — arms (or clears, `0`) every
+    /// member repo's window and reports the per-member results.
+    ProjectMute {
+        name: String,
+        duration_ms: u64,
+        reply: oneshot::Sender<Result<braid_proto::v2::ProjectMuteResult, String>>,
+    },
+    /// M71 T2: list the groups, sorted by name.
+    ProjectList {
+        reply: oneshot::Sender<Result<Vec<braid_model::ProjectGroup>, String>>,
+    },
+    /// M71 T1: the deterministic group suggestions over the catalogue.
+    ProjectSuggest {
+        reply: oneshot::Sender<Result<Vec<braid_model::ProjectGroup>, String>>,
+    },
+    /// M72 T1 (`docs/milestones/M72.md`): one agent process event forwarded
+    /// from the M53 detector — the CLI-session derivation input.
+    SessionProcessObserved {
+        agent_id: String,
+        pid: u32,
+        repo: Option<PathBuf>,
+        title: Option<String>,
+        at_ms: u64,
+    },
+    /// M72 T4: the session list (optional kind/status filters).
+    SessionList {
+        kind: Option<String>,
+        status: Option<String>,
+        reply: oneshot::Sender<Result<Vec<braid_proto::v2::SessionSummary>, String>>,
+    },
+    /// M72 T4: one session by id (honest absence).
+    SessionGet {
+        id: String,
+        reply: oneshot::Sender<Result<Option<braid_proto::v2::SessionSummary>, String>>,
+    },
+    /// M72 T4: the user-archive lifecycle action.
+    SessionArchive {
+        id: String,
+        reply: oneshot::Sender<Result<bool, String>>,
+    },
+    /// M72 A3: the snapshot actor pulls the uniform summaries.
+    SessionsSnapshot {
+        reply: oneshot::Sender<Vec<braid_proto::v2::SessionSummary>>,
+    },
 }
 
 /// Pure registry/session message group (M10 T2): tab uploads, focus
@@ -525,6 +581,20 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::RecordCatalogue { .. }
         | RegistryMsg::DiscoveryInputs { .. } => {
             crate::actors::registry_asp::process_admin_msg(st, msg, effects).await;
+        }
+        RegistryMsg::ProjectSet { .. }
+        | RegistryMsg::ProjectRemove { .. }
+        | RegistryMsg::ProjectMute { .. }
+        | RegistryMsg::ProjectList { .. }
+        | RegistryMsg::ProjectSuggest { .. } => {
+            crate::actors::registry_projects::process_project_msg(st, msg, effects).await;
+        }
+        RegistryMsg::SessionProcessObserved { .. }
+        | RegistryMsg::SessionList { .. }
+        | RegistryMsg::SessionGet { .. }
+        | RegistryMsg::SessionArchive { .. }
+        | RegistryMsg::SessionsSnapshot { .. } => {
+            crate::actors::registry_sessions::process_session_msg(st, msg, effects).await;
         }
     }
 }
