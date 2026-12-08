@@ -83,6 +83,7 @@ fn tab_payload(title: &str, tab_id: i64) -> TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
@@ -137,6 +138,7 @@ fn project(name: &str) -> ProjectWorkspace {
         forge_capabilities: None,
         child_repos: Vec::new(),
         forge_freshness: Vec::new(),
+        match_details: Vec::new(),
     }
 }
 
