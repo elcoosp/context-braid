@@ -124,7 +124,7 @@ fn run_collecting(
     op: &SafeOp,
     confirmation: Confirmation,
     force: ForceRequest,
-) -> Result<(Result<SafeOpOutcome, SafeOpError>, Vec<SafeOpEvent>)> {
+) -> (Result<SafeOpOutcome, SafeOpError>, Vec<SafeOpEvent>) {
     let events: Arc<std::sync::Mutex<Vec<SafeOpEvent>>> =
         Arc::new(std::sync::Mutex::new(Vec::new()));
     let sink = Arc::clone(&events);
@@ -132,8 +132,8 @@ fn run_collecting(
     let outcome = run_op(repo, op, confirmation, force, &cancel, &mut |event| {
         sink.lock().map(|mut log| log.push(event)).ok();
     });
-    let log = events.lock().map(|log| log.clone()).unwrap_or_default();
-    Ok((outcome, log))
+    let log = events.lock().map_or_else(|_| Vec::new(), |log| log.clone());
+    (outcome, log)
 }
 
 /// A dirty file the divergence tests can see.
@@ -169,7 +169,7 @@ fn checkout_requires_confirmation_and_is_undoable() -> Result<()> {
         },
         Confirmation::Missing,
         ForceRequest::None,
-    )?;
+    );
     match outcome {
         Err(SafeOpError::ConfirmationRequired { report, .. }) => {
             ensure!(
@@ -192,7 +192,7 @@ fn checkout_requires_confirmation_and_is_undoable() -> Result<()> {
         },
         Confirmation::Granted,
         ForceRequest::None,
-    )?;
+    );
     let outcome = outcome?;
     let SafeOpOutcome::CheckedOut { from, to, undo } = outcome else {
         bail!("expected a checkout outcome, got {outcome:?}");
@@ -201,7 +201,7 @@ fn checkout_requires_confirmation_and_is_undoable() -> Result<()> {
     ensure!(current_branch(&repo)? == "feature/x");
 
     // A1: reversible via the undo action where git permits.
-    let (undo_outcome, _events) = run_collecting_undo(&repo, &undo)?;
+    let (undo_outcome, _events) = run_collecting_undo(&repo, &undo);
     let SafeOpOutcome::Undone { .. } = undo_outcome? else {
         bail!("expected an undone outcome");
     };
@@ -229,7 +229,7 @@ fn stash_requires_confirmation_and_is_undoable() -> Result<()> {
         },
         Confirmation::Missing,
         ForceRequest::None,
-    )?;
+    );
     ensure!(
         matches!(outcome, Err(SafeOpError::ConfirmationRequired { .. })),
         "an unconfirmed stash refuses"
@@ -242,7 +242,7 @@ fn stash_requires_confirmation_and_is_undoable() -> Result<()> {
         },
         Confirmation::Granted,
         ForceRequest::None,
-    )?;
+    );
     let SafeOpOutcome::Stashed { undo, .. } = outcome? else {
         bail!("expected a stash outcome");
     };
@@ -250,7 +250,7 @@ fn stash_requires_confirmation_and_is_undoable() -> Result<()> {
         std::fs::read_to_string(repo.join("seed.txt"))? == "seed\n",
         "the working tree is clean after the stash"
     );
-    let (undo_outcome, _events) = run_collecting_undo(&repo, &undo)?;
+    let (undo_outcome, _events) = run_collecting_undo(&repo, &undo);
     undo_outcome?;
     ensure!(
         std::fs::read_to_string(repo.join("seed.txt"))? == "changed\n",
@@ -282,7 +282,7 @@ fn pull_refuses_divergence_with_the_preflight_facts() -> Result<()> {
         &SafeOp::PullFastForward,
         Confirmation::Granted,
         ForceRequest::None,
-    )?;
+    );
     match outcome {
         Err(SafeOpError::Diverged { ahead, behind }) => {
             ensure!(
@@ -314,7 +314,7 @@ fn push_force_needs_the_double_confirmation() -> Result<()> {
         &SafeOp::Push,
         Confirmation::Granted,
         ForceRequest::None,
-    )?;
+    );
     ensure!(
         matches!(outcome, Ok(SafeOpOutcome::Push { forced: false, .. })),
         "a plain confirmed push runs: {outcome:?}"
@@ -339,7 +339,7 @@ fn push_force_needs_the_double_confirmation() -> Result<()> {
         &SafeOp::Push,
         Confirmation::Granted,
         ForceRequest::None,
-    )?;
+    );
     ensure!(
         matches!(outcome, Err(SafeOpError::Diverged { .. })),
         "a diverged push refuses without force"
@@ -351,7 +351,7 @@ fn push_force_needs_the_double_confirmation() -> Result<()> {
         &SafeOp::Push,
         Confirmation::Granted,
         ForceRequest::Once,
-    )?;
+    );
     ensure!(
         matches!(outcome, Err(SafeOpError::ForceNeedsTwiceConfirm)),
         "one force request refuses"
@@ -363,7 +363,7 @@ fn push_force_needs_the_double_confirmation() -> Result<()> {
         &SafeOp::Push,
         Confirmation::Granted,
         ForceRequest::Twice,
-    )?;
+    );
     ensure!(
         matches!(outcome, Ok(SafeOpOutcome::Push { forced: true, .. })),
         "the double-confirmed force runs: {outcome:?}"
@@ -386,7 +386,7 @@ fn push_requires_explicit_confirmation() -> Result<()> {
         &SafeOp::Push,
         Confirmation::Missing,
         ForceRequest::None,
-    )?;
+    );
     ensure!(
         matches!(outcome, Err(SafeOpError::ConfirmationRequired { .. })),
         "an unconfirmed push refuses"
@@ -414,7 +414,7 @@ fn operations_emit_the_progress_event_sequence() -> Result<()> {
         &SafeOp::Fetch,
         Confirmation::Missing,
         ForceRequest::None,
-    )?;
+    );
     outcome?;
     ensure!(matches!(events.first(), Some(SafeOpEvent::Started { .. })));
     ensure!(
@@ -506,7 +506,7 @@ fn hooks_run_safely_and_report_output() -> Result<()> {
         },
         Confirmation::Granted,
         ForceRequest::None,
-    )?;
+    );
     let SafeOpOutcome::CheckedOut { .. } = outcome? else {
         bail!("expected a checkout outcome");
     };
@@ -552,7 +552,7 @@ fn audit_log_records_the_actions() -> Result<()> {
         &SafeOp::Fetch,
         Confirmation::Missing,
         ForceRequest::None,
-    )?;
+    );
     outcome?;
     audit.record_op(&SafeOpAuditRecord {
         at_ms: 1_765_000_000_000,
@@ -570,7 +570,7 @@ fn audit_log_records_the_actions() -> Result<()> {
     })?;
 
     let recent = audit.recent_ops(10)?;
-    ensure_eq_usize(&recent, 2);
+    ensure_eq_usize(&recent, 2)?;
     ensure!(recent[0].op == "push", "most recent first");
     ensure!(recent[0].status == "refused");
     Ok(())
@@ -600,7 +600,7 @@ fn branch_names_are_validated_before_spawning() -> Result<()> {
             },
             Confirmation::Granted,
             ForceRequest::None,
-        )?;
+        );
         ensure!(
             matches!(outcome, Err(SafeOpError::InvalidBranch(_))),
             "the name {bad:?} refuses"
@@ -614,7 +614,7 @@ fn branch_names_are_validated_before_spawning() -> Result<()> {
         },
         Confirmation::Granted,
         ForceRequest::None,
-    )?;
+    );
     ensure!(matches!(outcome, Ok(SafeOpOutcome::BranchCreated { .. })));
     ensure!(current_branch(&repo)? == "main");
     Ok(())
@@ -636,7 +636,7 @@ fn pull_undo_resets_to_the_pre_pull_head() -> Result<()> {
         &SafeOp::PullFastForward,
         Confirmation::Granted,
         ForceRequest::None,
-    )?;
+    );
     let SafeOpOutcome::Pull {
         undo: Some(undo), ..
     } = outcome?
@@ -645,17 +645,17 @@ fn pull_undo_resets_to_the_pre_pull_head() -> Result<()> {
     };
     ensure!(head_sha(&repo)? != before, "the pull moved HEAD");
 
-    let (undo_outcome, _events) = run_collecting_undo(&repo, &undo)?;
+    let (undo_outcome, _events) = run_collecting_undo(&repo, &undo);
     undo_outcome?;
     ensure_eq(
-        head_sha(&repo)?,
-        before,
+        &head_sha(&repo)?,
+        &before,
         "the undo restored the pre-pull head",
-    );
+    )?;
     Ok(())
 }
 
-fn ensure_eq(actual: String, expected: String, message: &str) -> Result<()> {
+fn ensure_eq(actual: &str, expected: &str, message: &str) -> Result<()> {
     ensure!(actual == expected, "{message}: {actual} != {expected}");
     Ok(())
 }
@@ -664,7 +664,7 @@ fn ensure_eq(actual: String, expected: String, message: &str) -> Result<()> {
 fn run_collecting_undo(
     repo: &Path,
     undo: &UndoSpec,
-) -> Result<(Result<SafeOpOutcome, SafeOpError>, Vec<SafeOpEvent>)> {
+) -> (Result<SafeOpOutcome, SafeOpError>, Vec<SafeOpEvent>) {
     let events: Arc<std::sync::Mutex<Vec<SafeOpEvent>>> =
         Arc::new(std::sync::Mutex::new(Vec::new()));
     let sink = Arc::clone(&events);
@@ -672,6 +672,6 @@ fn run_collecting_undo(
     let outcome = run_undo(repo, undo, Confirmation::Granted, &cancel, &mut |event| {
         sink.lock().map(|mut log| log.push(event)).ok();
     });
-    let log = events.lock().map(|log| log.clone()).unwrap_or_default();
-    Ok((outcome, log))
+    let log = events.lock().map_or_else(|_| Vec::new(), |log| log.clone());
+    (outcome, log)
 }
