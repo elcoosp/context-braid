@@ -89,11 +89,6 @@ fn diff_of(repo: &Path, from: &str, to: &str) -> Result<braid_git::diff::DiffRes
     Ok(std::sync::Arc::try_unwrap(shared).unwrap_or_else(|shared| (*shared).clone()))
 }
 
-/// Clones the Arc out of the service result (the tests own the value).
-fn unwrap_diff(result: std::sync::Arc<braid_git::diff::DiffResult>) -> braid_git::diff::DiffResult {
-    std::sync::Arc::try_unwrap(result).unwrap_or_else(|shared| (*shared).clone())
-}
-
 /// The planted-secret benchmark corpus (A1): every rule family appears
 /// once among the added lines; the benign lines are the false-positive
 /// budget (code, URLs, lock hashes, docs prose).
@@ -167,7 +162,9 @@ fn planted_secrets_meet_the_recall_and_false_positive_budget() -> Result<()> {
     let (secrets, benign) = benchmark_added_lines();
     let mut text = String::new();
     for line in secrets.iter().chain(benign.iter()) {
-        text.push_str(&format!("+{line}\n"));
+        text.push('+');
+        text.push_str(line);
+        text.push('\n');
     }
     let report = scan_text(&text, "fixture.diff", &ScanOptions::default());
     let mut found = 0_usize;
@@ -187,7 +184,8 @@ fn planted_secrets_meet_the_recall_and_false_positive_budget() -> Result<()> {
             found += 1;
         }
     }
-    let recall = f64::from(found as u32) / f64::from(secrets.len() as u32);
+    let recall = f64::from(u32::try_from(found).unwrap_or(u32::MAX))
+        / f64::from(u32::try_from(secrets.len()).unwrap_or(u32::MAX));
     ensure!(
         recall >= 0.95,
         "recall {recall} below the A1 budget (found {found}/{}): {:?}",
@@ -203,7 +201,8 @@ fn planted_secrets_meet_the_recall_and_false_positive_budget() -> Result<()> {
         .iter()
         .filter(|finding| (finding.line as usize) > secrets.len())
         .count();
-    let fp_rate = f64::from(false_positives as u32) / f64::from(benign.len() as u32);
+    let fp_rate = f64::from(u32::try_from(false_positives).unwrap_or(u32::MAX))
+        / f64::from(u32::try_from(benign.len()).unwrap_or(u32::MAX));
     ensure!(
         fp_rate < 0.02,
         "false-positive rate {fp_rate} above the A1 budget ({false_positives}): {:?}",
