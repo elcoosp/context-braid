@@ -501,6 +501,22 @@ impl BindingCache {
             .collect()
     }
 
+    /// The M69 recency view (T1, `docs/milestones/M69.md`): repo name →
+    /// the newest binding update seen for it — the "recency of repo
+    /// activity" input for the matching engine's decay bump.
+    #[must_use]
+    pub fn repo_activity(&self) -> std::collections::BTreeMap<String, u64> {
+        let mut activity: std::collections::BTreeMap<String, u64> =
+            std::collections::BTreeMap::new();
+        for (_, (repo, updated_ms)) in self.inner.iter() {
+            let slot = activity.entry(repo.clone()).or_insert(0);
+            if *updated_ms > *slot {
+                *slot = *updated_ms;
+            }
+        }
+        activity
+    }
+
     #[must_use]
     pub fn len(&self) -> usize {
         self.inner.len()
