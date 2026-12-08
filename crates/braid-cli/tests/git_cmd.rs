@@ -255,7 +255,10 @@ fn git_undo_command_pops_the_stash_back() -> Result<()> {
     );
 
     // Without --yes the undo refuses (A1: the undo is destructive too).
-    let unconfirmed = run_git_undo_command_with_store(&[repo_arg.clone(), "--stash-pop".into()]);
+    let unconfirmed = run_git_undo_command_with_store(
+        &[repo_arg.clone(), "--stash-pop".into()],
+        Arc::clone(&store),
+    );
     ensure!(unconfirmed.is_err(), "an unconfirmed undo refuses");
 
     run_git_undo_command_with_store(
