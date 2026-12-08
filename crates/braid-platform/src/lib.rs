@@ -15,7 +15,9 @@ rust_i18n::i18n!();
 pub mod editor;
 pub mod fake;
 pub mod fake_activator;
+pub mod focus;
 pub mod fsx;
+pub mod geometry;
 pub mod locale;
 pub mod nm;
 pub mod notify;
@@ -83,11 +85,21 @@ pub use fake::{
     FakeAppActivator, FakeAppInstallation, FakeAxProbe, FakeClock, FakeFsWatcher, FakeNotifier,
     FakePermissionProbe, FakePlatform, FakeProcessTable, FakeSoundPlayer, FakeWindowSystem,
 };
+pub use focus::{
+    ActivationOutcome, FOCUS_ERROR_CODE, FocusPolicy, FocusPoll, FocusVerifier, VerificationNote,
+    run_verified_activation,
+};
+pub use geometry::{
+    DisplayInfo, DisplayTopology, SpaceResidency, TopologyChange, residency_of, topology_change,
+};
 #[cfg(target_os = "linux")]
 pub use linux_proc::LinuxProcTable;
 pub use locale::init_system_locale;
 pub use notify::{AlertKind, NotificationPayload, render_notification_copy};
-pub use occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
+pub use occlusion::{
+    ScreenWindowRect, SuppressionDecision, Visibility, decide_suppression,
+    is_window_unobstructed_on_screen, visible_ratio,
+};
 pub use permissions::{
     PermissionKind, PermissionManager, PermissionObserver, PermissionSnapshot, PermissionState,
     Remediation,
