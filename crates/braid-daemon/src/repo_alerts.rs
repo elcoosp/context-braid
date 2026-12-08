@@ -13,7 +13,7 @@
 //!   case is a re-notification of an old event, never a lost one.
 //! - **Mute respect** — a muted repository never notifies.
 
-use braid_model::{BranchCiPayload, PrEventPayload};
+use braid_model::{BranchCiPayload, CiRunPayload, PrEventPayload};
 use braid_platform::{AlertKind, NotificationPayload, Notifier};
 use std::collections::HashSet;
 use std::sync::{Mutex, OnceLock};
@@ -109,6 +109,50 @@ pub fn notify_pr_events(
     }
 }
 
+/// Raises one notification per unseen M81 workflow-run event (A1: "A
+/// failing run produces exactly one notification with the failing job
+/// names" — the dedup key is the event's stable `ci:{run}:{conclusion}`
+/// id, INV-14), silenced while the repository is muted. The failure
+/// notification carries the failing job names in the copy (T2) and
+/// deep-links to the first failed job; the success notification links to
+/// the run ("Open run").
+pub fn notify_ci_run_events(
+    platform: &dyn Notifier,
+    repo_name: &str,
+    events: &[CiRunPayload],
+    muted_until: u64,
+) {
+    if muted_until != 0 {
+        return;
+    }
+    for event in events {
+        if !dedup_first(repo_name, &event.id) {
+            continue;
+        }
+        let failed = event.kind == "ci.failed";
+        platform.notify(&NotificationPayload {
+            repo_name: repo_name.to_string(),
+            browser: "github".into(),
+            window_id: 0,
+            tab_id: 0,
+            url: event
+                .failing_jobs
+                .first()
+                .map_or_else(|| event.url.clone(), |job| job.url.clone()),
+            kind: if failed {
+                AlertKind::CiFailed
+            } else {
+                AlertKind::CiSucceeded
+            },
+            raw_title: if failed {
+                format!("CI failed on {} — {}", event.branch, event.summary)
+            } else {
+                format!("CI passed on {}", event.branch)
+            },
+        });
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{ci_failure_dedup_first, notify_pr_events, pr_event_dedup_first};
@@ -160,5 +204,62 @@ mod tests {
         };
         notify_pr_events(muted.notifier.as_ref(), "alpha", &[event], 9_000);
         assert!(muted.notifier.recorded().is_empty(), "muted stays silent");
+    }
+
+    /// **M81 A1** (the plan-pinning test): "A failing run produces exactly
+    /// one notification with the failing job names." The failure event
+    /// notifies once (the repeat id stays silent), the copy carries the
+    /// failing job names and deep-links to the first failed job; the
+    /// success sibling uses the M81 T2 `CiSucceeded` kind and links to the
+    /// run.
+    #[test]
+    fn ci_run_events_notify_once_with_the_failing_job_names() {
+        use super::notify_ci_run_events;
+        use braid_model::{CiRunJobPayload, CiRunPayload};
+
+        let fake = FakePlatform::new();
+        let failure = CiRunPayload {
+            id: "ci:9001:failure".into(),
+            kind: "ci.failed".into(),
+            branch: "feature/x".into(),
+            url: "https://github.com/o/r/actions/runs/9001".into(),
+            summary: "lint, tests".into(),
+            failing_jobs: vec![
+                CiRunJobPayload {
+                    name: "lint".into(),
+                    url: "https://github.com/o/r/jobs/1".into(),
+                },
+                CiRunJobPayload {
+                    name: "tests".into(),
+                    url: "https://github.com/o/r/jobs/2".into(),
+                },
+            ],
+        };
+        notify_ci_run_events(fake.notifier.as_ref(), "alpha", &[failure.clone()], 0);
+        notify_ci_run_events(fake.notifier.as_ref(), "alpha", &[failure], 0);
+        let sent = fake.notifier.recorded();
+        assert_eq!(sent.len(), 1, "the failing run notifies exactly once");
+        assert_eq!(sent[0].kind, AlertKind::CiFailed);
+        assert!(
+            sent[0].raw_title.contains("lint, tests"),
+            "the failing job names ride the notification copy, got: {}",
+            sent[0].raw_title
+        );
+        assert_eq!(sent[0].url, "https://github.com/o/r/jobs/1");
+
+        let green = FakePlatform::new();
+        let success = CiRunPayload {
+            id: "ci:9002:success".into(),
+            kind: "ci.succeeded".into(),
+            branch: "main".into(),
+            url: "https://github.com/o/r/actions/runs/9002".into(),
+            summary: String::new(),
+            failing_jobs: Vec::new(),
+        };
+        notify_ci_run_events(green.notifier.as_ref(), "alpha", &[success], 0);
+        let sent = green.notifier.recorded();
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].kind, AlertKind::CiSucceeded);
+        assert_eq!(sent[0].url, "https://github.com/o/r/actions/runs/9002");
     }
 }
