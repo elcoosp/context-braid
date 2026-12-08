@@ -122,9 +122,51 @@ pub(crate) async fn effects_executor(
                 window_id,
                 tab_id,
             } => {
-                platform.activator.activate_browser_app(&browser);
+                // M61 T2 (`docs/milestones/M61.md`): activation is verified
+                // — poll the frontmost app inside the policy budget and
+                // report honestly. The blocking verification runs here, off
+                // the registry actor loop (INV-01); the wait between
+                // observations is a real bounded sleep.
+                let outcome = braid_platform::focus::run_verified_activation(
+                    platform.windows.as_ref(),
+                    platform.activator.as_ref(),
+                    platform.clock.as_ref(),
+                    &browser,
+                    &braid_platform::focus::FocusPolicy::default(),
+                    &mut |ms| std::thread::sleep(std::time::Duration::from_millis(ms)),
+                );
+                if !outcome.verified
+                    && outcome.note == braid_platform::focus::VerificationNote::TimedOut
+                {
+                    // M61 A2: a failed focus is visible and actionable — a
+                    // coded diagnostic rides the push channel, never a
+                    // silent no-op.
+                    warn!(
+                        code = braid_platform::focus::FOCUS_ERROR_CODE,
+                        browser = %browser,
+                        attempts = outcome.attempts,
+                        frontmost = ?outcome.observed_frontmost,
+                        "browser focus not verified"
+                    );
+                    let report = serde_json::json!({
+                        "type": "focus_report",
+                        "browser": browser,
+                        "profile_id": profile_id,
+                        "verified": outcome.verified,
+                        "code": outcome.code,
+                        "note": outcome.note,
+                        "attempts": outcome.attempts,
+                        "frontmost": outcome.observed_frontmost,
+                    });
+                    if let Ok(json) = serde_json::to_string(&report) {
+                        let _ = push_tx.send(json);
+                    }
+                }
                 // M46 T2: the pushed command names its (browser, profile_id)
                 // target; the §7/H-019 routing double-checks both fields.
+                // M61 T3 ordering: the tab command rides only after the
+                // bounded activation settle, so the extension raise happens
+                // in an app that had its chance to come forward.
                 let cmd = serde_json::json!({
                     "type": "browser_command",
                     "browser": browser,
