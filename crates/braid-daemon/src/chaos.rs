@@ -282,6 +282,7 @@ pub fn probe_tab(tab_id: i64) -> TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
