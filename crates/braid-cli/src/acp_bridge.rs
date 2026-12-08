@@ -251,6 +251,10 @@ pub struct BridgeConfig {
 pub async fn run_bridge(config: BridgeConfig) -> anyhow::Result<BridgeTurns> {
     use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 
+    async fn write_line(stdin: &mut tokio::process::ChildStdin, line: &str) -> std::io::Result<()> {
+        stdin.write_all(format!("{line}\n").as_bytes()).await
+    }
+
     let Some(exe) = config.command.first() else {
         anyhow::bail!("acp-bridge needs an agent command to spawn");
     };
@@ -269,10 +273,6 @@ pub async fn run_bridge(config: BridgeConfig) -> anyhow::Result<BridgeTurns> {
             .take()
             .ok_or_else(|| anyhow::anyhow!("the agent closed stdout before the turn"))?,
     );
-
-    async fn write_line(stdin: &mut tokio::process::ChildStdin, line: &str) -> std::io::Result<()> {
-        stdin.write_all(format!("{line}\n").as_bytes()).await
-    }
 
     let mut session: Option<String> = None;
     let mut turns = BridgeTurns::default();
@@ -495,13 +495,13 @@ mod tests {
         );
         assert_eq!(actions[1], BridgeAction::StopTurn);
 
-        assert!(handle_message(&mut session, "not json").is_empty());
-        assert!(
+        assert_eq!(handle_message(&mut session, "not json"), []);
+        assert_eq!(
             handle_message(
                 &mut session,
                 r#"{"jsonrpc":"2.0","method":"session/update","params":{"update":{"sessionUpdate":"currentModeUpdate"}}}"#
-            )
-            .is_empty()
+            ),
+            []
         );
     }
 }
