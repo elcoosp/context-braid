@@ -14,17 +14,19 @@ fn corpus() -> String {
     let mut text = String::with_capacity(256 * 1024);
     for index in 0..2_000_usize {
         if index % 25 == 0 {
-            let _ = write!(text, "line {index}: aws_key = \"AKIAQ2FBA3VNYFGXB4AH\"\n");
+            writeln!(text, "line {index}: aws_key = \"AKIAQ2FBA3VNYFGXB4AH\"").ok();
         } else if index % 3 == 0 {
-            let _ = write!(
+            writeln!(
                 text,
-                "    let value_{index} = compute(batch_{index}, threshold) + margin;\n"
-            );
+                "    let value_{index} = compute(batch_{index}, threshold) + margin;"
+            )
+            .ok();
         } else {
-            let _ = write!(
+            writeln!(
                 text,
-                "// line {index}: the retry policy rides the shared helper module\n"
-            );
+                "// line {index}: the retry policy rides the shared helper module"
+            )
+            .ok();
         }
     }
     text
@@ -36,7 +38,7 @@ fn bench_health_scan(c: &mut Criterion) {
     c.bench_function("m85_scan_2k_lines", |b| {
         b.iter(|| {
             let report = scan_text(&text, "fixture.diff", &ScanOptions::default());
-            report.findings.len() > 0
+            !report.findings.is_empty()
         });
     });
     println!("m85 fixture: {lines} lines, {} bytes", text.len());
