@@ -23,7 +23,10 @@
 //! The workspace convention applies: fixtures are real `git` CLI
 //! repositories and the git CLI is the cross-check oracle.
 
-use braid_git::diff::{DiffRequest, DiffService, FileChangeKind, MAX_INLINE_BYTES, paginate_files};
+use braid_git::diff::{
+    ContentSummarization, DiffRequest, DiffService, FileChangeKind, MAX_INLINE_BYTES,
+    paginate_files,
+};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Instant;
