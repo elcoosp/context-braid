@@ -314,6 +314,7 @@ async fn load_loop(
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     };
     for i in 0..(seconds * u64::from(per_second)) {
         let started = Instant::now();
