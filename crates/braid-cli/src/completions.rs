@@ -7,6 +7,7 @@
 
 use crate::cli::build_cli;
 use anyhow::{Context, Result};
+use clap::ValueEnum;
 use clap_complete::Shell as CompleteShell;
 use std::path::{Path, PathBuf};
 
@@ -109,4 +110,27 @@ pub fn install_default(shell: CompletionShell) -> Result<PathBuf> {
     .context("could not resolve the user completion directory")?;
     let dir = base.join(shell.dir_name());
     install_into(&dir, shell)
+}
+
+/// The `completions shell` CLI argument (moved beside the completion
+/// machinery it feeds; `cli.rs` re-exports it for the parse tree).
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum CompletionShellArg {
+    /// GNU Bash.
+    Bash,
+    /// Zsh.
+    Zsh,
+    /// Fish.
+    Fish,
+}
+
+impl From<CompletionShellArg> for CompletionShell {
+    fn from(value: CompletionShellArg) -> Self {
+        match value {
+            CompletionShellArg::Bash => Self::Bash,
+            CompletionShellArg::Zsh => Self::Zsh,
+            CompletionShellArg::Fish => Self::Fish,
+        }
+    }
 }
