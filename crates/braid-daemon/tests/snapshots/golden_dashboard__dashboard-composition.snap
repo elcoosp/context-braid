@@ -59,13 +59,60 @@ expression: golden
       ],
       "dirty_files": 0,
       "favorite_editor": "zed",
+      "forge_freshness": [
+        {
+          "field": "receipts",
+          "reason": "never_fetched",
+          "state": "unavailable"
+        },
+        {
+          "field": "branch_ci",
+          "reason": "never_fetched",
+          "state": "unavailable"
+        },
+        {
+          "field": "branch_pr",
+          "reason": "never_fetched",
+          "state": "unavailable"
+        },
+        {
+          "field": "run_events",
+          "reason": "never_fetched",
+          "state": "unavailable"
+        }
+      ],
       "git_branch": "main",
       "has_alert": false,
       "last_commit_msg": "",
       "last_commit_sha": "",
       "last_commit_ts": 0,
       "main_ci_status": "",
+      "match_details": [
+        {
+          "browser": "chromium",
+          "confidence": 0.8999999999999999,
+          "reasons": [
+            "url mentions alpha-session",
+            "owner/repo mention of alpha-session"
+          ],
+          "repo": "alpha-session",
+          "tab_id": 18,
+          "window_id": 1
+        },
+        {
+          "browser": "chromium",
+          "confidence": 0.8999999999999999,
+          "reasons": [
+            "url mentions alpha-session",
+            "owner/repo mention of alpha-session"
+          ],
+          "repo": "alpha-session",
+          "tab_id": 17,
+          "window_id": 1
+        }
+      ],
       "muted_until_ms": 0,
+      "receipts_stale": false,
       "recent_prs": [],
       "repo_name": "alpha-session",
       "repo_path": "<temp-repo-root>/alpha-session",
@@ -143,13 +190,51 @@ expression: golden
       ],
       "dirty_files": 0,
       "favorite_editor": "zed",
+      "forge_freshness": [
+        {
+          "field": "receipts",
+          "reason": "never_fetched",
+          "state": "unavailable"
+        },
+        {
+          "field": "branch_ci",
+          "reason": "never_fetched",
+          "state": "unavailable"
+        },
+        {
+          "field": "branch_pr",
+          "reason": "never_fetched",
+          "state": "unavailable"
+        },
+        {
+          "field": "run_events",
+          "reason": "never_fetched",
+          "state": "unavailable"
+        }
+      ],
       "git_branch": "main",
       "has_alert": false,
       "last_commit_msg": "",
       "last_commit_sha": "",
       "last_commit_ts": 0,
       "main_ci_status": "",
+      "match_details": [
+        {
+          "browser": "chromium",
+          "confidence": 0.99,
+          "reasons": [
+            "path mentions bravo (1 leaf hit(s))",
+            "title mentions bravo",
+            "url mentions bravo",
+            "owner/repo mention of bravo"
+          ],
+          "repo": "bravo",
+          "tab_id": 15,
+          "window_id": 1
+        }
+      ],
       "muted_until_ms": 1700000060000,
+      "receipts_stale": false,
       "recent_prs": [],
       "repo_name": "bravo",
       "repo_path": "<temp-repo-root>/bravo",
