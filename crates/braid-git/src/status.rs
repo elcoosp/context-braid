@@ -42,6 +42,11 @@ pub struct GitRepoMeta {
     /// served past their refresh TTL — the cockpit shows a stale indicator
     /// instead of guessing freshness.
     pub receipts_stale: bool,
+    /// M79 A1 (`docs/milestones/M79.md`): the forge provider's declared
+    /// capability vocabulary for the default remote — the payload the UI
+    /// degrades on (T3). `None` when the repository carries no forge
+    /// remote (honest absence, INV-15).
+    pub forge_capabilities: Option<braid_model::ForgeCapabilitiesPayload>,
 }
 
 /// Cache entry: the fingerprint the meta was computed for (M67 T1)
@@ -96,6 +101,7 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
             pull_request: None,
             pr_events: Vec::new(),
             receipts_stale: false,
+            forge_capabilities: None,
         };
     };
 
@@ -153,8 +159,16 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         .and_then(|platform| platform.into_index_worktree_iter(Vec::new()).ok())
         .map_or(0, |iter| iter.filter_map(Result::ok).count());
 
-    let repo_url =
-        read_default_remote_url(&repo).map_or_else(String::new, |u| remote_to_github_url(&u));
+    let raw_remote = read_default_remote_url(&repo);
+    let repo_url = raw_remote
+        .as_deref()
+        .map_or_else(String::new, remote_to_github_url);
+    // M79 A1: the provider's declared capabilities ride the payload so
+    // the front-ends render only the supported actions (T3) — a pure
+    // registry lookup, no forge traffic (INV-01).
+    let forge_capabilities = raw_remote
+        .as_deref()
+        .and_then(crate::forge_registry::capabilities_payload_for_remote);
 
     let repo_label = repo_path
         .file_name()
@@ -193,6 +207,7 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         pull_request,
         pr_events,
         receipts_stale: stale_receipts,
+        forge_capabilities,
     }
 }
 
