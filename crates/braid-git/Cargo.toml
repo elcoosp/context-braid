@@ -84,3 +84,16 @@ harness = false
 [[bench]]
 name = "workflow_monitor_criterion"
 harness = false
+
+# M79: the provider mapping hot paths (Bitbucket status rollups, Gitea PR
+# mappings, Azure PR/build mappings) and the registry lookups (host
+# autodetect + capability payload) the worker pays per refresh (INV-16).
+[[bench]]
+name = "forge_providers_criterion"
+harness = false
+
+# M82: the safe-operations pre-flight report the cockpit renders before
+# every confirmation (INV-16).
+[[bench]]
+name = "safe_ops_criterion"
+harness = false
