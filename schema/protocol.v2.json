@@ -418,6 +418,39 @@
           ],
           "type": "object"
         },
+        "ChildRepoPayload": {
+          "description": "One nested repository or submodule summarized under its parent\nworkspace (M87 T2, `docs/milestones/M87.md`: \"Parent status shows\nsummarized child state; actions operate on the correct root\" — the\nchild's `path` is the root its actions target). `kind` carries the M87\nvocabulary (`submodule` / `nested`).",
+          "properties": {
+            "branch": {
+              "default": "",
+              "description": "The child's checked-out branch; empty on a detached HEAD.",
+              "type": "string"
+            },
+            "dirty": {
+              "default": 0,
+              "description": "The child's own dirty file count.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "description": "`submodule` (registered in `.gitmodules` or `.git/modules/` layout)\nor `nested` (a plain repository inside the parent's tree).",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "path",
+            "kind"
+          ],
+          "type": "object"
+        },
         "DashboardPatchOp": {
           "description": "Patch operation of a `dashboard.updated` delta (M8 T1: custom keyed\npatches per project, carried on the containing project payload). `upsert`\ncarries the full workspace on the patch; `remove` names a project that\nleft the dashboard. Variant docs are omitted so schemars projects a flat\n`enum` (the M6 drift test's enum branch).",
           "enum": [
@@ -444,6 +477,49 @@
           "required": [
             "provider",
             "capabilities"
+          ],
+          "type": "object"
+        },
+        "ForgeFreshnessPayload": {
+          "description": "One forge-derived field's freshness (M88 T1, `docs/milestones/M88.md`:\n\"`Freshness{live, stale(since), unavailable(reason)}` on every\nforge-derived field\" — network failures, auth expiry and rate limits\nare first-class states instead of silent staleness). `state` carries\nthe vocabulary (`live` / `stale` / `unavailable`); `reason` and\n`retry_after_secs` ride `unavailable` — the rate-limit reset time is\nA2.",
+          "properties": {
+            "field": {
+              "description": "`receipts` / `branch_ci` / `branch_pr` / `run_events`.",
+              "type": "string"
+            },
+            "reason": {
+              "description": "`unavailable`: `never_fetched` / `offline` / `no_forge_remote` /\n`auth` / `rate_limited` / `network` / `not_found` / `timeout` /\n`protocol` / `unsupported`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "retry_after_secs": {
+              "description": "`unavailable(rate_limited)`: the server's reset window in seconds\n(M88 A2: \"Rate-limit state shows the reset time\").",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "since_secs": {
+              "description": "`stale`: the age in seconds of the last-good data being served.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "state": {
+              "description": "`live` / `stale` / `unavailable`.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "field",
+            "state"
           ],
           "type": "object"
         },
@@ -562,6 +638,13 @@
               ],
               "description": "M75 T3 (`docs/milestones/M75.md`): the structured CI status of the\nchecked-out branch (remote head), `None` when the forge answered\nnothing yet or the client predates the field — additive like\n`worktree_of`/`worktree_branch`."
             },
+            "child_repos": {
+              "description": "M87 T2 (`docs/milestones/M87.md`): the direct child repositories\n(submodules and nested repos) summarized under this workspace —\nthe parent status carries the child state; actions on a child\ntarget the child's own `path`. Empty when the repository has no\nnested repos — additive like `worktree_of`/`worktree_branch`.",
+              "items": {
+                "$ref": "#/$defs/ChildRepoPayload"
+              },
+              "type": "array"
+            },
             "commit_sparkline": {
               "default": [],
               "items": {
@@ -591,6 +674,13 @@
                 }
               ],
               "description": "M79 A1 (`docs/milestones/M79.md`): the forge provider's declared\ncapability vocabulary for this workspace's remote — the UI\ndegrades gracefully when a capability is absent (T3). `None` when\nthe repository carries no forge remote or the client predates the\nfield — additive like `worktree_of`/`worktree_branch`."
+            },
+            "forge_freshness": {
+              "description": "M88 T1 (`docs/milestones/M88.md`): the freshness of every\nforge-derived field of this workspace — live / stale(since) /\nunavailable(reason) with the rate-limit reset time (A2). Empty\nbefore the first forge cycle — additive like `child_repos`.",
+              "items": {
+                "$ref": "#/$defs/ForgeFreshnessPayload"
+              },
+              "type": "array"
             },
             "git_branch": {
               "default": "",
@@ -1012,6 +1102,39 @@
           ],
           "type": "object"
         },
+        "ChildRepoPayload": {
+          "description": "One nested repository or submodule summarized under its parent\nworkspace (M87 T2, `docs/milestones/M87.md`: \"Parent status shows\nsummarized child state; actions operate on the correct root\" — the\nchild's `path` is the root its actions target). `kind` carries the M87\nvocabulary (`submodule` / `nested`).",
+          "properties": {
+            "branch": {
+              "default": "",
+              "description": "The child's checked-out branch; empty on a detached HEAD.",
+              "type": "string"
+            },
+            "dirty": {
+              "default": 0,
+              "description": "The child's own dirty file count.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "description": "`submodule` (registered in `.gitmodules` or `.git/modules/` layout)\nor `nested` (a plain repository inside the parent's tree).",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "path",
+            "kind"
+          ],
+          "type": "object"
+        },
         "ForgeCapabilitiesPayload": {
           "description": "The M79 A1 (`docs/milestones/M79.md`) forge capability payload: the\nprovider kind one workspace's remote resolves to plus the capability\nverbs it declares — the front-ends render only the actions the forge\nsupports and degrade gracefully when a verb is absent (T3, INV-15:\ndeclared, never guessed).",
           "properties": {
@@ -1030,6 +1153,49 @@
           "required": [
             "provider",
             "capabilities"
+          ],
+          "type": "object"
+        },
+        "ForgeFreshnessPayload": {
+          "description": "One forge-derived field's freshness (M88 T1, `docs/milestones/M88.md`:\n\"`Freshness{live, stale(since), unavailable(reason)}` on every\nforge-derived field\" — network failures, auth expiry and rate limits\nare first-class states instead of silent staleness). `state` carries\nthe vocabulary (`live` / `stale` / `unavailable`); `reason` and\n`retry_after_secs` ride `unavailable` — the rate-limit reset time is\nA2.",
+          "properties": {
+            "field": {
+              "description": "`receipts` / `branch_ci` / `branch_pr` / `run_events`.",
+              "type": "string"
+            },
+            "reason": {
+              "description": "`unavailable`: `never_fetched` / `offline` / `no_forge_remote` /\n`auth` / `rate_limited` / `network` / `not_found` / `timeout` /\n`protocol` / `unsupported`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "retry_after_secs": {
+              "description": "`unavailable(rate_limited)`: the server's reset window in seconds\n(M88 A2: \"Rate-limit state shows the reset time\").",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "since_secs": {
+              "description": "`stale`: the age in seconds of the last-good data being served.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "state": {
+              "description": "`live` / `stale` / `unavailable`.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "field",
+            "state"
           ],
           "type": "object"
         },
@@ -1148,6 +1314,13 @@
               ],
               "description": "M75 T3 (`docs/milestones/M75.md`): the structured CI status of the\nchecked-out branch (remote head), `None` when the forge answered\nnothing yet or the client predates the field — additive like\n`worktree_of`/`worktree_branch`."
             },
+            "child_repos": {
+              "description": "M87 T2 (`docs/milestones/M87.md`): the direct child repositories\n(submodules and nested repos) summarized under this workspace —\nthe parent status carries the child state; actions on a child\ntarget the child's own `path`. Empty when the repository has no\nnested repos — additive like `worktree_of`/`worktree_branch`.",
+              "items": {
+                "$ref": "#/$defs/ChildRepoPayload"
+              },
+              "type": "array"
+            },
             "commit_sparkline": {
               "default": [],
               "items": {
@@ -1177,6 +1350,13 @@
                 }
               ],
               "description": "M79 A1 (`docs/milestones/M79.md`): the forge provider's declared\ncapability vocabulary for this workspace's remote — the UI\ndegrades gracefully when a capability is absent (T3). `None` when\nthe repository carries no forge remote or the client predates the\nfield — additive like `worktree_of`/`worktree_branch`."
+            },
+            "forge_freshness": {
+              "description": "M88 T1 (`docs/milestones/M88.md`): the freshness of every\nforge-derived field of this workspace — live / stale(since) /\nunavailable(reason) with the rate-limit reset time (A2). Empty\nbefore the first forge cycle — additive like `child_repos`.",
+              "items": {
+                "$ref": "#/$defs/ForgeFreshnessPayload"
+              },
+              "type": "array"
             },
             "git_branch": {
               "default": "",
@@ -1591,6 +1771,39 @@
           ],
           "type": "object"
         },
+        "ChildRepoPayload": {
+          "description": "One nested repository or submodule summarized under its parent\nworkspace (M87 T2, `docs/milestones/M87.md`: \"Parent status shows\nsummarized child state; actions operate on the correct root\" — the\nchild's `path` is the root its actions target). `kind` carries the M87\nvocabulary (`submodule` / `nested`).",
+          "properties": {
+            "branch": {
+              "default": "",
+              "description": "The child's checked-out branch; empty on a detached HEAD.",
+              "type": "string"
+            },
+            "dirty": {
+              "default": 0,
+              "description": "The child's own dirty file count.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "description": "`submodule` (registered in `.gitmodules` or `.git/modules/` layout)\nor `nested` (a plain repository inside the parent's tree).",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "path",
+            "kind"
+          ],
+          "type": "object"
+        },
         "DashboardPayload": {
           "description": "`dashboard.get` / `dashboard.updated` payload.",
           "properties": {
@@ -1624,6 +1837,49 @@
           "required": [
             "provider",
             "capabilities"
+          ],
+          "type": "object"
+        },
+        "ForgeFreshnessPayload": {
+          "description": "One forge-derived field's freshness (M88 T1, `docs/milestones/M88.md`:\n\"`Freshness{live, stale(since), unavailable(reason)}` on every\nforge-derived field\" — network failures, auth expiry and rate limits\nare first-class states instead of silent staleness). `state` carries\nthe vocabulary (`live` / `stale` / `unavailable`); `reason` and\n`retry_after_secs` ride `unavailable` — the rate-limit reset time is\nA2.",
+          "properties": {
+            "field": {
+              "description": "`receipts` / `branch_ci` / `branch_pr` / `run_events`.",
+              "type": "string"
+            },
+            "reason": {
+              "description": "`unavailable`: `never_fetched` / `offline` / `no_forge_remote` /\n`auth` / `rate_limited` / `network` / `not_found` / `timeout` /\n`protocol` / `unsupported`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "retry_after_secs": {
+              "description": "`unavailable(rate_limited)`: the server's reset window in seconds\n(M88 A2: \"Rate-limit state shows the reset time\").",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "since_secs": {
+              "description": "`stale`: the age in seconds of the last-good data being served.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "state": {
+              "description": "`live` / `stale` / `unavailable`.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "field",
+            "state"
           ],
           "type": "object"
         },
@@ -1742,6 +1998,13 @@
               ],
               "description": "M75 T3 (`docs/milestones/M75.md`): the structured CI status of the\nchecked-out branch (remote head), `None` when the forge answered\nnothing yet or the client predates the field — additive like\n`worktree_of`/`worktree_branch`."
             },
+            "child_repos": {
+              "description": "M87 T2 (`docs/milestones/M87.md`): the direct child repositories\n(submodules and nested repos) summarized under this workspace —\nthe parent status carries the child state; actions on a child\ntarget the child's own `path`. Empty when the repository has no\nnested repos — additive like `worktree_of`/`worktree_branch`.",
+              "items": {
+                "$ref": "#/$defs/ChildRepoPayload"
+              },
+              "type": "array"
+            },
             "commit_sparkline": {
               "default": [],
               "items": {
@@ -1771,6 +2034,13 @@
                 }
               ],
               "description": "M79 A1 (`docs/milestones/M79.md`): the forge provider's declared\ncapability vocabulary for this workspace's remote — the UI\ndegrades gracefully when a capability is absent (T3). `None` when\nthe repository carries no forge remote or the client predates the\nfield — additive like `worktree_of`/`worktree_branch`."
+            },
+            "forge_freshness": {
+              "description": "M88 T1 (`docs/milestones/M88.md`): the freshness of every\nforge-derived field of this workspace — live / stale(since) /\nunavailable(reason) with the rate-limit reset time (A2). Empty\nbefore the first forge cycle — additive like `child_repos`.",
+              "items": {
+                "$ref": "#/$defs/ForgeFreshnessPayload"
+              },
+              "type": "array"
             },
             "git_branch": {
               "default": "",
@@ -2192,6 +2462,39 @@
           ],
           "type": "object"
         },
+        "ChildRepoPayload": {
+          "description": "One nested repository or submodule summarized under its parent\nworkspace (M87 T2, `docs/milestones/M87.md`: \"Parent status shows\nsummarized child state; actions operate on the correct root\" — the\nchild's `path` is the root its actions target). `kind` carries the M87\nvocabulary (`submodule` / `nested`).",
+          "properties": {
+            "branch": {
+              "default": "",
+              "description": "The child's checked-out branch; empty on a detached HEAD.",
+              "type": "string"
+            },
+            "dirty": {
+              "default": 0,
+              "description": "The child's own dirty file count.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "kind": {
+              "description": "`submodule` (registered in `.gitmodules` or `.git/modules/` layout)\nor `nested` (a plain repository inside the parent's tree).",
+              "type": "string"
+            },
+            "name": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "name",
+            "path",
+            "kind"
+          ],
+          "type": "object"
+        },
         "DashboardPatch": {
           "description": "One keyed patch: identified by `repo_name`, carrying the project state for\nupserts (M8 T1).",
           "properties": {
@@ -2259,6 +2562,49 @@
           "required": [
             "provider",
             "capabilities"
+          ],
+          "type": "object"
+        },
+        "ForgeFreshnessPayload": {
+          "description": "One forge-derived field's freshness (M88 T1, `docs/milestones/M88.md`:\n\"`Freshness{live, stale(since), unavailable(reason)}` on every\nforge-derived field\" — network failures, auth expiry and rate limits\nare first-class states instead of silent staleness). `state` carries\nthe vocabulary (`live` / `stale` / `unavailable`); `reason` and\n`retry_after_secs` ride `unavailable` — the rate-limit reset time is\nA2.",
+          "properties": {
+            "field": {
+              "description": "`receipts` / `branch_ci` / `branch_pr` / `run_events`.",
+              "type": "string"
+            },
+            "reason": {
+              "description": "`unavailable`: `never_fetched` / `offline` / `no_forge_remote` /\n`auth` / `rate_limited` / `network` / `not_found` / `timeout` /\n`protocol` / `unsupported`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "retry_after_secs": {
+              "description": "`unavailable(rate_limited)`: the server's reset window in seconds\n(M88 A2: \"Rate-limit state shows the reset time\").",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "since_secs": {
+              "description": "`stale`: the age in seconds of the last-good data being served.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "state": {
+              "description": "`live` / `stale` / `unavailable`.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "field",
+            "state"
           ],
           "type": "object"
         },
@@ -2377,6 +2723,13 @@
               ],
               "description": "M75 T3 (`docs/milestones/M75.md`): the structured CI status of the\nchecked-out branch (remote head), `None` when the forge answered\nnothing yet or the client predates the field — additive like\n`worktree_of`/`worktree_branch`."
             },
+            "child_repos": {
+              "description": "M87 T2 (`docs/milestones/M87.md`): the direct child repositories\n(submodules and nested repos) summarized under this workspace —\nthe parent status carries the child state; actions on a child\ntarget the child's own `path`. Empty when the repository has no\nnested repos — additive like `worktree_of`/`worktree_branch`.",
+              "items": {
+                "$ref": "#/$defs/ChildRepoPayload"
+              },
+              "type": "array"
+            },
             "commit_sparkline": {
               "default": [],
               "items": {
@@ -2406,6 +2759,13 @@
                 }
               ],
               "description": "M79 A1 (`docs/milestones/M79.md`): the forge provider's declared\ncapability vocabulary for this workspace's remote — the UI\ndegrades gracefully when a capability is absent (T3). `None` when\nthe repository carries no forge remote or the client predates the\nfield — additive like `worktree_of`/`worktree_branch`."
+            },
+            "forge_freshness": {
+              "description": "M88 T1 (`docs/milestones/M88.md`): the freshness of every\nforge-derived field of this workspace — live / stale(since) /\nunavailable(reason) with the rate-limit reset time (A2). Empty\nbefore the first forge cycle — additive like `child_repos`.",
+              "items": {
+                "$ref": "#/$defs/ForgeFreshnessPayload"
+              },
+              "type": "array"
             },
             "git_branch": {
               "default": "",
