@@ -70,6 +70,7 @@ fn synthetic_projects(count: usize, drift: usize) -> Vec<ProjectWorkspace> {
             branch_ci: None,
             pull_request: None,
             receipts_stale: false,
+            forge_capabilities: None,
         })
         .collect()
 }
