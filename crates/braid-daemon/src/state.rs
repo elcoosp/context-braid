@@ -564,6 +564,9 @@ pub fn assemble_dashboard(
                 branch_ci: git_meta.branch_ci,
                 pull_request: git_meta.pull_request,
                 receipts_stale: git_meta.receipts_stale,
+                // M79 A1: the forge provider's declared capabilities ride
+                // the payload (additive); the UI degrades on absent verbs.
+                forge_capabilities: git_meta.forge_capabilities,
             })
         })
         .collect();
