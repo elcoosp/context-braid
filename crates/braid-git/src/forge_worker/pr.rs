@@ -130,6 +130,25 @@ impl super::ForgeRefresher {
     /// Returns the transport/repository error when the forge refuses or
     /// the repository carries no forge remote.
     pub async fn refresh_pr(&self, repo_path: &Path) -> anyhow::Result<()> {
+        let result = self.refresh_pr_inner(repo_path).await;
+        let key = repo_path.to_string_lossy().into_owned();
+        match &result {
+            Ok(()) => crate::forge_freshness::record_success(
+                crate::forge_freshness::Field::BranchPr,
+                &key,
+            ),
+            Err(err) => crate::forge_freshness::record_failure(
+                crate::forge_freshness::Field::BranchPr,
+                &key,
+                err,
+            ),
+        }
+        result
+    }
+
+    /// The refresh body ([`ForgeRefresher::refresh_pr`] wraps it with the
+    /// M88 freshness recording).
+    async fn refresh_pr_inner(&self, repo_path: &Path) -> anyhow::Result<()> {
         let repo = gix::discover(repo_path)?;
         let Some(raw_url) = crate::status::read_default_remote_url(&repo) else {
             anyhow::bail!("repository carries no forge remote");
@@ -146,7 +165,7 @@ impl super::ForgeRefresher {
                 .forge
                 .default_branch(&repo_ref)
                 .await
-                .map_err(|err| anyhow::anyhow!("{err}"))?,
+                .map_err(anyhow::Error::new)?,
         };
         self.refresh_pr_with(repo_path, &repo_ref, &branch, &self.forge)
             .await
@@ -172,14 +191,36 @@ impl super::ForgeRefresher {
     ) -> anyhow::Result<Vec<PrEvent>> {
         let repo_key = repo_path.to_string_lossy().into_owned();
         let mut derived: Vec<PrEvent> = Vec::new();
-        if let Some(pr) = forge
-            .pull_request_for_branch(repo_ref, branch)
-            .await
-            .map_err(|err| anyhow::anyhow!("{err}"))?
-        {
-            let previous = branch_pr_cache().get(&repo_key).map(|(pr, _)| pr);
-            derived = pr_events(previous.as_ref(), &pr);
-            branch_pr_cache().store(&repo_key, pr, derived.clone());
+        let fetched = forge.pull_request_for_branch(repo_ref, branch).await;
+        match &fetched {
+            Ok(Some(pr)) => {
+                let previous = branch_pr_cache().get(&repo_key).map(|(pr, _)| pr);
+                derived = pr_events(previous.as_ref(), pr);
+                branch_pr_cache().store(&repo_key, pr.clone(), derived.clone());
+                crate::forge_freshness::record_success(
+                    crate::forge_freshness::Field::BranchPr,
+                    &repo_key,
+                );
+            }
+            Ok(None) => {
+                // No PR on the branch: the fetch itself succeeded (INV-15
+                // honest absence) — the field's freshness records it.
+                crate::forge_freshness::record_success(
+                    crate::forge_freshness::Field::BranchPr,
+                    &repo_key,
+                );
+            }
+            Err(err) => {
+                // The typed error stays downcastable for the freshness
+                // reason mapping (M88 T1) and rides the return verbatim.
+                let wrapped = anyhow::Error::new(err.clone());
+                crate::forge_freshness::record_failure(
+                    crate::forge_freshness::Field::BranchPr,
+                    &repo_key,
+                    &wrapped,
+                );
+                return Err(wrapped);
+            }
         }
         Ok(derived)
     }
