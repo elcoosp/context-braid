@@ -65,12 +65,26 @@ impl RepoRoot {
 }
 
 /// One discovered repository: display name (the directory's file name),
-/// path and whether it was reached through an explicit pin.
+/// path, whether it was reached through an explicit pin — and, since M87
+/// (`docs/milestones/M87.md`), the nesting relation: a submodule or a
+/// nested repository discovered inside another repository's tree reports
+/// its parent through `child_of` (children are independent workspaces with
+/// their own status, T1) and `submodule` marks an initialized git
+/// submodule checkout (`.git` file pointing into the superproject's
+/// `.git/modules/` tree).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct DiscoveredRepo {
     pub name: String,
     pub path: PathBuf,
     pub pinned: bool,
+    /// The enclosing repository when this entry hangs inside another
+    /// repository's tree; `None` for top-level workspaces. Additive
+    /// (`serde(default)`): catalogues persisted before M87 rehydrate.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub child_of: Option<PathBuf>,
+    /// True for an initialized submodule checkout (M87 T1).
+    #[serde(default)]
+    pub submodule: bool,
 }
 
 /// One skipped or invalid discovery input, reported instead of fatal (M66
@@ -111,25 +125,58 @@ impl DiscoveryReport {
 /// entry (directory or linked-worktree file) that `gix::discover` accepts;
 /// bare repositories are counted and skipped by default (T3). Symlinked
 /// directories are never descended into (T4 loop safety; `DirEntry::metadata`
-/// is `lstat`-based, so a symlink is never mistaken for a directory), and
-/// discovery does not recurse into repositories themselves (nested and
-/// submodule repos are M87 scope).
+/// is `lstat`-based, so a symlink is never mistaken for a directory).
+///
+/// M87 (`docs/milestones/M87.md`) T1: discovery *does* descend into
+/// non-bare repositories now — submodules and nested repos surface as
+/// children with `child_of` set to the enclosing repository, deduplicated
+/// by canonical path so no repository is ever listed twice (A2).
 #[must_use]
 pub fn discover(roots: &[RepoRoot], pinned: &[PathBuf]) -> DiscoveryReport {
     let mut report = DiscoveryReport::default();
     let mut seen: HashSet<PathBuf> = HashSet::new();
+    // Repositories already queued for an interior walk: the same physical
+    // repo (pinned *and* inside a root) is descended into once.
+    let mut descended: HashSet<PathBuf> = HashSet::new();
     let mut budget = 0usize;
 
     // Pinned repos first: the pin wins when a path is also inside a root.
     for path in pinned {
-        pin_one(path, &mut seen, &mut report);
+        if pin_one(path, &mut seen, &mut report) {
+            // M87: the user pinned the parent, so its nested children are
+            // discovered too — unbounded depth (the pin is explicit), no
+            // ignore globs, shared entry budget (INV-13).
+            let mut walker = Walker {
+                ctx: WalkCtx {
+                    patterns: &[],
+                    root_path: path,
+                    max_depth: None,
+                },
+                descended: &mut descended,
+                seen: &mut seen,
+                budget: &mut budget,
+                report: &mut report,
+            };
+            walker.walk_dir(path, 0, Some(path));
+        }
     }
     for root in roots {
         if budget >= MAX_SCAN_ENTRIES {
             break;
         }
         let patterns = compile_ignores(&root.ignore, &root.path, &mut report);
-        walk_root(root, &patterns, &mut seen, &mut budget, &mut report);
+        let mut walker = Walker {
+            ctx: WalkCtx {
+                patterns: &patterns,
+                root_path: &root.path,
+                max_depth: root.depth,
+            },
+            descended: &mut descended,
+            seen: &mut seen,
+            budget: &mut budget,
+            report: &mut report,
+        };
+        walker.walk_dir(&root.path, 0, None);
     }
     report.repos.sort_by(|a, b| {
         a.name
@@ -147,14 +194,15 @@ pub fn repo_pairs(roots: &[RepoRoot], pinned: &[PathBuf]) -> Vec<(String, PathBu
 }
 
 /// Validates one pinned path (missing, bare or malformed inputs become
-/// issues; a valid repo is listed with `pinned: true`).
-fn pin_one(path: &Path, seen: &mut HashSet<PathBuf>, report: &mut DiscoveryReport) {
+/// issues; a valid repo is listed with `pinned: true`). Returns whether the
+/// repo was emitted — M87 walks its interior for nested children only then.
+fn pin_one(path: &Path, seen: &mut HashSet<PathBuf>, report: &mut DiscoveryReport) -> bool {
     if !path.exists() {
         report.issues.push(DiscoveryIssue {
             path: path.to_path_buf(),
             reason: "pinned repository path does not exist".to_string(),
         });
-        return;
+        return false;
     }
     if let Ok(kind) = gix::discover::is_git(path)
         && kind.is_bare()
@@ -163,62 +211,83 @@ fn pin_one(path: &Path, seen: &mut HashSet<PathBuf>, report: &mut DiscoveryRepor
             path: path.to_path_buf(),
             reason: "pinned repository is bare and bare repos are ignored by default".to_string(),
         });
-        return;
+        return false;
     }
     match classify_repo(path) {
-        RepoKind::Bare => report.issues.push(DiscoveryIssue {
-            path: path.to_path_buf(),
-            reason: "pinned repository is bare and bare repos are ignored by default".to_string(),
-        }),
+        RepoKind::Bare => {
+            report.issues.push(DiscoveryIssue {
+                path: path.to_path_buf(),
+                reason: "pinned repository is bare and bare repos are ignored by default"
+                    .to_string(),
+            });
+            false
+        }
         RepoKind::Worktree { name, canonical } => {
-            if seen.insert(canonical) {
+            let emitted = seen.insert(canonical);
+            if emitted {
                 report.repos.push(DiscoveredRepo {
                     name,
                     path: path.to_path_buf(),
                     pinned: true,
+                    child_of: None,
+                    submodule: crate::nested::is_submodule_checkout(path),
                 });
             }
+            emitted
         }
-        RepoKind::Invalid(reason) => report.issues.push(DiscoveryIssue {
-            path: path.to_path_buf(),
-            reason,
-        }),
+        RepoKind::Invalid(reason) => {
+            report.issues.push(DiscoveryIssue {
+                path: path.to_path_buf(),
+                reason,
+            });
+            false
+        }
     }
 }
 
-/// Walks one root breadth-first under its depth budget, respecting the
-/// ignore globs and the shared entry budget.
-fn walk_root(
-    root: &RepoRoot,
-    patterns: &[Pattern],
-    seen: &mut HashSet<PathBuf>,
-    budget: &mut usize,
-    report: &mut DiscoveryReport,
-) {
-    if !root.path.exists() {
-        report.issues.push(DiscoveryIssue {
-            path: root.path.clone(),
-            reason: "repository root does not exist".to_string(),
-        });
-        return;
-    }
-    let mut queue: Vec<(PathBuf, u32)> = vec![(root.path.clone(), 0)];
-    while let Some((dir, level)) = queue.pop() {
-        let entries = match std::fs::read_dir(&dir) {
+/// The per-walk context: compiled ignore globs, the path issue reports and
+/// root-relative globs resolve against, and the depth budget.
+struct WalkCtx<'a> {
+    patterns: &'a [Pattern],
+    root_path: &'a Path,
+    max_depth: Option<u32>,
+}
+
+/// The breadth-first walker: the per-walk context plus the shared dedup
+/// sets, entry budget and report the whole scan mutates.
+struct Walker<'a> {
+    ctx: WalkCtx<'a>,
+    descended: &'a mut HashSet<PathBuf>,
+    seen: &'a mut HashSet<PathBuf>,
+    budget: &'a mut usize,
+    report: &'a mut DiscoveryReport,
+}
+
+impl Walker<'_> {
+    /// Walks one directory breadth-first under its depth budget,
+    /// respecting the ignore globs and the shared entry budget. M87 T1: a
+    /// discovered non-bare repository is emitted as its own workspace
+    /// (with `child_of` set to the enclosing repository) *and* descended
+    /// into, so nested repos and submodules at any depth surface as
+    /// children (A1); the `descended` set keeps the walk of one physical
+    /// repository unique (A2, INV-13).
+    fn walk_dir(&mut self, dir: &Path, level: u32, enclosing: Option<&Path>) {
+        let entries = match std::fs::read_dir(dir) {
             Ok(entries) => entries,
             Err(err) => {
-                report.issues.push(DiscoveryIssue {
-                    path: dir,
+                self.report.issues.push(DiscoveryIssue {
+                    path: dir.to_path_buf(),
                     reason: format!("unreadable directory: {err}"),
                 });
-                continue;
+                return;
             }
         };
+        let mut queue: Vec<(PathBuf, u32, Option<PathBuf>)> = Vec::new();
         for entry in entries {
-            *budget += 1;
-            if *budget > MAX_SCAN_ENTRIES {
-                report.issues.push(DiscoveryIssue {
-                    path: root.path.clone(),
+            *self.budget += 1;
+            if *self.budget > MAX_SCAN_ENTRIES {
+                self.report.issues.push(DiscoveryIssue {
+                    path: self.ctx.root_path.to_path_buf(),
                     reason: format!(
                         "scan stopped after {MAX_SCAN_ENTRIES} entries (INV-13 budget)"
                     ),
@@ -228,8 +297,8 @@ fn walk_root(
             let entry = match entry {
                 Ok(entry) => entry,
                 Err(err) => {
-                    report.issues.push(DiscoveryIssue {
-                        path: dir.clone(),
+                    self.report.issues.push(DiscoveryIssue {
+                        path: dir.to_path_buf(),
                         reason: format!("unreadable directory entry: {err}"),
                     });
                     continue;
@@ -241,9 +310,9 @@ fn walk_root(
                 continue;
             }
             let rel = path
-                .strip_prefix(&root.path)
+                .strip_prefix(self.ctx.root_path)
                 .map_or_else(|_| name.clone(), |p| p.to_string_lossy().into_owned());
-            if is_ignored(patterns, &rel) {
+            if is_ignored(self.ctx.patterns, &rel) {
                 continue;
             }
             // `DirEntry::metadata` is `lstat`-based: a symlinked directory
@@ -256,23 +325,29 @@ fn walk_root(
             }
             if path.join(".git").exists() {
                 match classify_repo(&path) {
-                    RepoKind::Bare => report.bare_skipped += 1,
+                    RepoKind::Bare => self.report.bare_skipped += 1,
                     RepoKind::Worktree {
                         name: repo_name,
                         canonical,
                     } => {
-                        if seen.insert(canonical) {
-                            report.repos.push(DiscoveredRepo {
+                        if self.seen.insert(canonical) {
+                            self.report.repos.push(DiscoveredRepo {
                                 name: repo_name,
                                 path: path.clone(),
                                 pinned: false,
+                                child_of: enclosing.map(Path::to_path_buf),
+                                submodule: crate::nested::is_submodule_checkout(&path),
                             });
                         }
-                        // Repositories are not descended into (submodules
-                        // and nested repos are M87 scope).
+                        // M87 T1: descend into the repository — its tree may
+                        // carry nested repos and submodules that surface as
+                        // children (once per physical repo, A2).
+                        if self.descended.insert(path.clone()) {
+                            queue.push((path.clone(), level + 1, Some(path)));
+                        }
                     }
                     RepoKind::Invalid(reason) => {
-                        report.issues.push(DiscoveryIssue { path, reason });
+                        self.report.issues.push(DiscoveryIssue { path, reason });
                     }
                 }
                 continue;
@@ -282,15 +357,18 @@ fn walk_root(
             if let Ok(kind) = gix::discover::is_git(&path)
                 && kind.is_bare()
             {
-                report.bare_skipped += 1;
+                self.report.bare_skipped += 1;
                 continue;
             }
-            if let Some(max) = root.depth
+            if let Some(max) = self.ctx.max_depth
                 && level >= max
             {
                 continue;
             }
-            queue.push((path, level + 1));
+            queue.push((path, level + 1, enclosing.map(Path::to_path_buf)));
+        }
+        for (next_dir, next_level, next_enclosing) in queue {
+            self.walk_dir(&next_dir, next_level, next_enclosing.as_deref());
         }
     }
 }
