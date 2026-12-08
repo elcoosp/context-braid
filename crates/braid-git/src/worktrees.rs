@@ -94,8 +94,12 @@ pub fn worktree_name(repo_name: &str, branch: &str) -> String {
 }
 
 /// Runs `cmd` to completion under a hard timeout, mirroring the H-031
-/// helper: `None` on spawn failure or deadline.
-fn run_with_timeout(mut cmd: Command, timeout: Duration) -> Option<std::process::Output> {
+/// helper: `None` on spawn failure or deadline. M82's safe operations
+/// reuse it (T1: "git subprocess with sanitized env and timeouts").
+pub(crate) fn run_with_timeout(
+    mut cmd: Command,
+    timeout: Duration,
+) -> Option<std::process::Output> {
     cmd.stdin(Stdio::null());
     let mut child = cmd.spawn().ok()?;
     let started = Instant::now();
