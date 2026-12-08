@@ -402,6 +402,7 @@ async fn typical_delta_stays_under_two_kilobytes() -> anyhow::Result<()> {
         branch_ci: None,
         pull_request: None,
         receipts_stale: false,
+        forge_capabilities: None,
     };
     let old = vec![project.clone()];
     let mut changed = project.clone();
@@ -469,6 +470,7 @@ fn diff_dashboards_emits_only_real_changes() {
         branch_ci: None,
         pull_request: None,
         receipts_stale: false,
+        forge_capabilities: None,
     };
     let mut beta = base.clone();
     beta.repo_name = "beta".into();
