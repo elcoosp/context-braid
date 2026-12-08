@@ -288,7 +288,7 @@ fn git_command_usage_errors_stay_typed() -> Result<()> {
     init_repo(&repo)?;
     let repo_arg = format!("--repo={}", repo.display());
     let (store, _audit) = memory_audit();
-    let empty = run_git_command_with_store(&[repo_arg.clone()], Arc::clone(&store));
+    let empty = run_git_command_with_store(std::slice::from_ref(&repo_arg), Arc::clone(&store));
     ensure!(empty.is_err(), "no operation refuses");
     let unknown = run_git_command_with_store(
         &[repo_arg.clone(), "rebase".into(), "--yes".into()],
