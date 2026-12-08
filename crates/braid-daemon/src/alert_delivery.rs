@@ -23,6 +23,10 @@ pub(crate) struct AlertSink<'a> {
     pub(crate) now: u64,
     pub(crate) is_first_seen: bool,
     pub(crate) cached_repos: &'a mut Option<Vec<(String, std::path::PathBuf)>>,
+    /// M72 T3 (`docs/milestones/M72.md`): the stable session id, when the
+    /// reporter published one — the dedup ids key on the session, so tab-id
+    /// reuse across conversations cannot cross sessions (A2).
+    pub(crate) session_id: Option<String>,
 }
 
 /// M13 T2/A2 + H-047/H-071: the status-alert delivery half — the stable
@@ -39,8 +43,18 @@ pub(crate) fn deliver_status_alert(
         now,
         is_first_seen,
         cached_repos,
+        session_id,
     } = sink;
-    let dedup_id = key.alert_dedup_id(decision.turn_epoch, decision.kind);
+    let dedup_id = session_id.map_or_else(
+        || key.alert_dedup_id(decision.turn_epoch, decision.kind),
+        |session_id| {
+            crate::agent_sessions::session_alert_dedup_id(
+                &session_id,
+                decision.turn_epoch,
+                decision.kind,
+            )
+        },
+    );
     if st.alert_dedup.insert(dedup_id.clone(), now) && !is_first_seen {
         ops.push(WriteOp::RecordNotification {
             dedup_key: dedup_id,
@@ -78,6 +92,7 @@ pub(crate) fn deliver_task_alert(
         now,
         is_first_seen,
         cached_repos,
+        session_id: _,
     } = sink;
     let task_id = tab
         .task
