@@ -479,6 +479,7 @@ impl AspRegistry {
             task: None,
             tty: None,
             branch: effective_branch,
+            conversation_id: None,
         };
         Ok(AspApplied {
             result: AspReportResult {
