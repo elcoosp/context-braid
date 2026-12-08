@@ -84,8 +84,10 @@ async fn main() -> anyhow::Result<()> {
     let addr = listener.local_addr().context("mock addr")?;
     tokio::spawn(serve_mock(listener, Arc::new(AtomicUsize::new(0))));
 
-    let mut config = ForgeConfig::default();
-    config.request_timeout = Duration::from_secs(5);
+    let config = ForgeConfig {
+        request_timeout: Duration::from_secs(5),
+        ..ForgeConfig::default()
+    };
     let forge: Arc<dyn Forge> =
         Arc::new(GithubForge::with_config(&format!("http://{addr}"), &config));
     let repo_ref = ForgeRepoRef {
