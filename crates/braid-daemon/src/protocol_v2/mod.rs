@@ -366,8 +366,8 @@ async fn route_method(
 ) -> Result<RouteOutcome, V2Error> {
     match method {
         // §4/§5: the handshake returns the negotiated capabilities.
-        "session.open" => route_session_open(v, id, raw_params, session, conn),
-        "session.ping" => route_session_ping(v, id, conn),
+        "session.open" => route_session_open(v, id, raw_params, session, conn).await,
+        "session.ping" => route_session_ping(v, id, conn).await,
         "session.close" => {
             // §5: graceful close — the reply is flushed with the pending
             // events before the socket drops (server loop drains the writer).
@@ -384,8 +384,11 @@ async fn route_method(
             let snapshot = crate::snapshot::dashboard_snapshot(&conn.registry)
                 .await
                 .map_err(V2Error::from)?;
+            // M72 A3: the uniform session summaries ride the snapshot.
+            let sessions = conn.registry.sessions_snapshot().await.unwrap_or_default();
             let payload = DashboardPayload {
                 projects: snapshot.as_ref().clone(),
+                sessions,
             };
             result_envelope(v, id, &payload)
         }
@@ -448,6 +451,12 @@ async fn route_method(
             // M66 T3 (`docs/milestones/M66.md`): the repository catalogue
             // methods, routed in one place (see `methods`).
             methods::route_repo_catalogue(v, id, method, raw_params, &conn.registry).await
+        }
+        // M71 T2/T4 (`docs/milestones/M71.md`): the project methods —
+        // create/edit/list/remove, the member-wide mute cascade (A1) and
+        // the group suggester, routed in one place like the catalogue.
+        "project.set" | "project.remove" | "project.list" | "project.mute" | "project.suggest" => {
+            methods::route_project(v, id, method, raw_params, &conn.registry).await
         }
         // M68 T1/T4 (`docs/milestones/M68.md`): worktrees as first-class
         // workspaces — list/create/prune/remove/open, routed in one place
@@ -520,6 +529,11 @@ async fn route_method(
         // report — one method, one session upsert, peer-uid rate budgets
         // (`docs/asp.md` §5/§6).
         "asp.report" => route_asp_report(v, id, raw_params, conn).await,
+        // M72 T4 (`docs/milestones/M72.md`): the session lifecycle methods,
+        // routed in one place like the other catalogue groups.
+        "session.list" | "session.get" | "session.archive" => {
+            methods::route_sessions(v, id, method, raw_params, &conn.registry).await
+        }
         // Anything else is rejected instead of silently acked (REQ-010).
         other => Err(V2Error::new(
             codes::UNKNOWN_METHOD,
@@ -528,74 +542,8 @@ async fn route_method(
     }
 }
 
-/// The `asp.report` arm (M54 T2): bounds → location hint → registry upsert,
-/// one session per peer-uid budget.
-async fn route_asp_report(
-    v: u16,
-    id: &str,
-    raw_params: &Value,
-    conn: &V2Conn,
-) -> Result<RouteOutcome, V2Error> {
-    let p: braid_proto::v2::AspReportParams = params(raw_params)?;
-    let repo = resolve_repo_hint(&p)?;
-    let result = conn
-        .registry
-        .asp_report(p, repo, conn.peer_uid)
-        .await
-        .map_err(V2Error::from)?;
-    result_envelope(v, id, &result)
-}
-
-/// Resolves the report's optional location hint (M54 T1): an explicit `repo`
-/// wins, else `cwd` resolves through the nearest git root (the M53 resolver
-/// seam, `docs/milestones/M53.md`). Bad paths are `E3004` rejections before
-/// any side effect (REQ-022); the resolution itself stays out of the actor
-/// (INV-01) — the registry receives a ready repo path.
-fn resolve_repo_hint(
-    params: &braid_proto::v2::AspReportParams,
-) -> Result<Option<std::path::PathBuf>, V2Error> {
-    let hint = params.repo.as_ref().or(params.cwd.as_ref());
-    let Some(raw) = hint else {
-        return Ok(None);
-    };
-    let path = std::path::PathBuf::from(raw);
-    if !path.is_dir() {
-        return Err(V2Error::new(
-            codes::PARAMS_INVALID,
-            format!("asp.report: the location hint '{raw}' is not an existing directory"),
-        ));
-    }
-    if params.repo.is_some() {
-        return Ok(Some(path));
-    }
-    Ok(braid_model::discovery::git_root_containing(&path))
-}
-
-/// `session.open` (§4): negotiation + role registration (REQ-012/REQ-013).
-fn route_session_open(
-    v: u16,
-    id: &str,
-    raw_params: &Value,
-    session: &mut V2Session,
-    conn: &V2Conn,
-) -> Result<RouteOutcome, V2Error> {
-    let p: SessionOpenParams = params(raw_params)?;
-    if !p.accept.is_empty() && !p.accept.iter().any(|a| a == "v2") {
-        return Err(V2Error::new(
-            codes::VERSION_UNSUPPORTED,
-            "client does not accept protocol v2",
-        ));
-    }
-    session.open = true;
-    session.role = Some(p.role);
-    result_envelope(v, id, &capabilities(conn.session, conn.clock.as_ref()))
-}
-
-/// `session.ping` (REQ-015/REQ-023): idempotent heartbeat answer.
-fn route_session_ping(v: u16, id: &str, conn: &V2Conn) -> Result<RouteOutcome, V2Error> {
-    conn.heartbeat_misses.store(0, Ordering::Relaxed);
-    let result = SessionPingResult {
-        server_time_ms: conn.clock.now_millis(),
-    };
-    result_envelope(v, id, &result)
-}
+// Mechanical M1 A3 split: the tail items live in `handshake.rs`; the
+// public paths are unchanged via the re-export.
+#[path = "handshake.rs"]
+mod handshake;
+use handshake::{resolve_repo_hint, route_asp_report, route_session_open, route_session_ping};
