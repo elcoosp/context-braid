@@ -203,6 +203,13 @@ pub struct ProjectWorkspace {
     /// indicator instead of guessing freshness. `false` while fresh.
     #[serde(default)]
     pub receipts_stale: bool,
+    /// M79 A1 (`docs/milestones/M79.md`): the forge provider's declared
+    /// capability vocabulary for this workspace's remote — the UI
+    /// degrades gracefully when a capability is absent (T3). `None` when
+    /// the repository carries no forge remote or the client predates the
+    /// field — additive like `worktree_of`/`worktree_branch`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub forge_capabilities: Option<ForgeCapabilitiesPayload>,
 }
 
 /// One failed check on the branch (M75 A2: "Failing check names are
@@ -225,6 +232,21 @@ pub struct BranchCiPayload {
     pub head_sha: String,
     #[serde(default)]
     pub failing_checks: Vec<BranchCiCheck>,
+}
+
+/// The M79 A1 (`docs/milestones/M79.md`) forge capability payload: the
+/// provider kind one workspace's remote resolves to plus the capability
+/// verbs it declares — the front-ends render only the actions the forge
+/// supports and degrade gracefully when a verb is absent (T3, INV-15:
+/// declared, never guessed).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct ForgeCapabilitiesPayload {
+    /// The registry vocabulary (`github`, `gitlab`, `gitea`, `bitbucket`,
+    /// `azure-devops`).
+    pub provider: String,
+    /// The declared verbs in matrix order (`repo_info`, `branch_ci`,
+    /// `pr_actions`, ...).
+    pub capabilities: Vec<String>,
 }
 
 /// The M76 T1 PR payload: the open PR for the branch with the review state
