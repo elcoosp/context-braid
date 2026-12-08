@@ -182,7 +182,7 @@ fn main() -> Result<()> {
     }
 
     // The event sequence (T2) the cockpit renders as progress.
-    for event in events.lock().map(|log| log.clone()).unwrap_or_default() {
+    for event in events.lock().map_or_else(|_| Vec::new(), |log| log.clone()) {
         println!("event      {event:?}");
     }
     Ok(())
