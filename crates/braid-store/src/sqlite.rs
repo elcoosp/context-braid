@@ -5,7 +5,11 @@
 //! forward-only migrations keyed on `PRAGMA user_version` (M12 A2).
 
 use crate::migrations::run_migrations;
-use crate::store::{BindingKey, BraidStore, RepoBinding, StoredEvent, StoredNotification, WriteOp};
+use crate::sqlite_ops::{apply_binding_upsert, apply_op};
+use crate::store::{
+    BindingKey, BraidStore, RepoBinding, StoredEvent, StoredNotification, StoredProjectGroup,
+    StoredSessionRecord, WriteOp,
+};
 use anyhow::{Context, Result, anyhow};
 use rusqlite::{Connection, OpenFlags};
 use std::path::{Path, PathBuf};
@@ -73,11 +77,16 @@ impl SqliteStore {
         Ok((store, RecoveryNotice::Clean))
     }
 
-    /// Shared-cache in-memory opening (tests, doctor dry runs).
+    /// Shared-cache in-memory opening (tests, doctor dry runs). The URI
+    /// carries a per-store counter so parallel opens in one process never
+    /// share a schema (each store migrates independently).
     fn open_shared_memory() -> Result<(Self, RecoveryNotice)> {
+        use std::sync::atomic::AtomicU64;
+        static NEXT_MEMORY_STORE: AtomicU64 = AtomicU64::new(0);
         let uri = format!(
-            "file:braid-store-mem-{}?mode=memory&cache=shared",
-            std::process::id()
+            "file:braid-store-mem-{}-{}?mode=memory&cache=shared",
+            std::process::id(),
+            NEXT_MEMORY_STORE.fetch_add(1, Ordering::Relaxed),
         );
         let flags = OpenFlags::SQLITE_OPEN_URI
             | OpenFlags::SQLITE_OPEN_READ_WRITE
@@ -85,6 +94,11 @@ impl SqliteStore {
         let writer = Connection::open_with_flags(&uri, flags)
             .context("opening shared in-memory database")?;
         prepare(&writer)?;
+        // M12 A2 applies here too: every open migrates. The shared-memory
+        // path skipped this, so an in-memory store came up with no tables
+        // (surfaced by the M71 project-group round trip).
+        let mut writer = writer;
+        run_migrations(&mut writer).context("running schema migrations")?;
         let mut readers = Vec::with_capacity(READER_POOL_SIZE);
         for _ in 0..READER_POOL_SIZE {
             let reader = Connection::open_with_flags(&uri, flags)
@@ -469,113 +483,61 @@ impl BraidStore for SqliteStore {
             Ok(pruned)
         })
     }
-}
 
-/// Upserts one binding row inside the caller's transaction.
-fn apply_binding_upsert(tx: &Connection, binding: &RepoBinding) -> Result<()> {
-    tx.execute(
-        "INSERT INTO repo_bindings
-           (browser, profile, window_id, tab_id, session_epoch, repo, updated_ms)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
-         ON CONFLICT(browser, profile, window_id, tab_id, session_epoch)
-         DO UPDATE SET repo = excluded.repo, updated_ms = excluded.updated_ms",
-        rusqlite::params![
-            binding.key.browser,
-            binding.key.profile,
-            binding.key.window_id,
-            binding.key.tab_id,
-            i64::try_from(binding.key.session_epoch).unwrap_or(i64::MAX),
-            binding.repo,
-            i64::try_from(binding.updated_ms).unwrap_or(i64::MAX),
-        ],
-    )
-    .context("upserting binding")?;
-    Ok(())
-}
-
-/// Applies one batch operation inside the caller's transaction.
-fn apply_op(tx: &Connection, op: &WriteOp) -> Result<()> {
-    match op {
-        WriteOp::SetSetting { key, value } => {
-            tx.execute(
-                "INSERT INTO settings (key, value) VALUES (?1, ?2)
-                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                rusqlite::params![key, value],
-            )
-            .context("batch upserting setting")?;
-        }
-        WriteOp::DeleteSetting { key } => {
-            tx.execute("DELETE FROM settings WHERE key = ?1", [key])
-                .context("batch deleting setting")?;
-        }
-        WriteOp::SetMute { repo, until_ms } => {
-            tx.execute(
-                "INSERT INTO mutes (repo, muted_until_ms) VALUES (?1, ?2)
-                 ON CONFLICT(repo) DO UPDATE SET muted_until_ms = excluded.muted_until_ms",
-                rusqlite::params![repo, i64::try_from(*until_ms).unwrap_or(i64::MAX)],
-            )
-            .context("batch upserting mute")?;
-        }
-        WriteOp::ClearMute { repo } => {
-            tx.execute("DELETE FROM mutes WHERE repo = ?1", [repo])
-                .context("batch clearing mute")?;
-        }
-        WriteOp::RecordEvent {
-            kind,
-            subject,
-            at_ms,
-        } => {
-            tx.execute(
-                "INSERT INTO events (kind, subject, at_ms) VALUES (?1, ?2, ?3)",
-                rusqlite::params![kind, subject, i64::try_from(*at_ms).unwrap_or(i64::MAX)],
-            )
-            .context("batch recording event")?;
-        }
-        WriteOp::RememberBinding { binding } => {
-            apply_binding_upsert(tx, binding)?;
-        }
-        WriteOp::ForgetBinding { key } => {
-            tx.execute(
-                "DELETE FROM repo_bindings WHERE browser = ?1 AND profile = ?2
-                   AND window_id = ?3 AND tab_id = ?4 AND session_epoch = ?5",
-                rusqlite::params![
-                    key.browser,
-                    key.profile,
-                    key.window_id,
-                    key.tab_id,
-                    i64::try_from(key.session_epoch).unwrap_or(i64::MAX),
-                ],
-            )
-            .context("batch forgetting binding")?;
-        }
-        WriteOp::ForgetBrowserBindings {
-            browser,
-            profile,
-            before_epoch,
-        } => {
-            tx.execute(
-                "DELETE FROM repo_bindings WHERE browser = ?1 AND profile = ?2
-                   AND session_epoch < ?3",
-                rusqlite::params![
-                    browser,
-                    profile,
-                    i64::try_from(*before_epoch).unwrap_or(i64::MAX)
-                ],
-            )
-            .context("batch forgetting browser bindings")?;
-        }
-        WriteOp::RecordNotification {
-            dedup_key,
-            kind,
-            at_ms,
-        } => {
-            tx.execute(
-                "INSERT INTO notifications (dedup_key, kind, at_ms) VALUES (?1, ?2, ?3)
-                 ON CONFLICT(dedup_key) DO NOTHING",
-                rusqlite::params![dedup_key, kind, i64::try_from(*at_ms).unwrap_or(i64::MAX)],
-            )
-            .context("batch recording notification dedup id")?;
-        }
+    fn project_groups(&self) -> Result<Vec<StoredProjectGroup>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare("SELECT name, document, updated_ms FROM project_groups ORDER BY name")
+                .context("preparing project groups query")?;
+            let rows = statement
+                .query_map([], |row| {
+                    Ok(StoredProjectGroup {
+                        name: row.get(0)?,
+                        document: row.get(1)?,
+                        updated_ms: u64::try_from(row.get::<_, i64>(2)?).unwrap_or(0),
+                    })
+                })
+                .context("querying project groups")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading project groups")?;
+            Ok(rows)
+        })
     }
-    Ok(())
+
+    fn recent_sessions(&self, limit: usize) -> Result<Vec<StoredSessionRecord>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare(
+                    "SELECT id, document, last_activity_ms, archived FROM agent_sessions
+                     ORDER BY last_activity_ms DESC LIMIT ?1",
+                )
+                .context("preparing recent sessions query")?;
+            let rows = statement
+                .query_map([i64::try_from(limit).unwrap_or(i64::MAX)], |row| {
+                    Ok(StoredSessionRecord {
+                        id: row.get(0)?,
+                        document: row.get(1)?,
+                        last_activity_ms: u64::try_from(row.get::<_, i64>(2)?).unwrap_or(0),
+                        archived: row.get::<_, i64>(3)? != 0,
+                    })
+                })
+                .context("querying recent sessions")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading recent sessions")?;
+            Ok(rows)
+        })
+    }
+
+    fn prune_sessions(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        let cutoff = now_ms.saturating_sub(older_than_ms);
+        self.write(|tx| {
+            let pruned = tx
+                .execute(
+                    "DELETE FROM agent_sessions WHERE archived = 0 AND last_activity_ms < ?1",
+                    [i64::try_from(cutoff).unwrap_or(i64::MAX)],
+                )
+                .context("pruning sessions")?;
+            Ok(pruned)
+        })
+    }
 }
