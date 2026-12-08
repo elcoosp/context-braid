@@ -384,6 +384,11 @@ fn retry_after(response: &reqwest::Response) -> Option<u64> {
 
 #[async_trait::async_trait]
 impl Forge for GithubForge {
+    /// M79 T1: GitHub implements the full vocabulary (it defined it).
+    fn capabilities(&self) -> crate::forge_capabilities::ForgeCapabilities {
+        crate::forge_capabilities::github_capabilities()
+    }
+
     async fn repo_info(&self, repo: &ForgeRepoRef) -> Result<ForgeRepoInfo, ForgeError> {
         let body = self
             .get(&format!("/repos/{}/{}", repo.owner, repo.repo))
