@@ -19,11 +19,10 @@
 
 use braid_cli::acp_bridge::run_bridge;
 use braid_cli::query::{self, AgentReport};
-use braid_daemon::state::{DashboardInputs, assemble_dashboard};
+use braid_daemon::state::assemble_dashboard;
 use braid_daemon::{Daemon, server::serve_with_session_config};
 use braid_platform::FakePlatform;
 use std::path::PathBuf;
-use std::sync::Arc;
 use tokio::net::UnixListener;
 
 /// Seeds a repository with one commit (the M66 fixture convention).
