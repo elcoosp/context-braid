@@ -14,6 +14,7 @@
 
 pub mod chart_png;
 pub mod device_flow;
+pub mod diff;
 pub mod discovery;
 pub mod engine;
 pub mod forge;
@@ -27,12 +28,17 @@ pub mod forge_http;
 pub mod forge_registry;
 pub mod forge_runs;
 pub mod forge_worker;
+pub mod health;
 pub mod safe_ops;
 pub mod sparkline;
 pub mod status;
 pub mod vault;
 pub mod worktrees;
 
+pub use diff::{
+    DiffRequest, DiffResult, DiffService, DiffServiceStats, DiffStats, FileChangeKind, FileDiff,
+    Hunk, HunkLine, MAX_INLINE_BYTES, paginate_files,
+};
 pub use discovery::{DiscoveredRepo, DiscoveryReport, RepoRoot, discover, repo_pairs};
 pub use engine::{
     DirtyBreakdown, GitEngine, InProgressOp, RepoGitState, compute_git_state, repo_fingerprint,
@@ -58,6 +64,11 @@ pub use forge_worker::{
     MergedPrReceipt, PrCache, cached_branch_ci, cached_branch_pr, cached_branch_pr_events,
     cached_pr_receipts, pr_event_payloads, pr_payload, receipts_stale, refresh_receipts_if_due,
     set_forge_host_overrides, trigger_async_pr_fetch,
+};
+pub use health::{
+    AllowListEntry, HealthReport, HealthSignal, HealthSignalKind, MAX_FINDINGS, MAX_SCAN_BYTES,
+    ScanOptions, ScanStats, SecretFinding, SecretRule, UNTRACKED_LARGE_BYTES, fingerprint,
+    repo_health, repo_health_report, scan_diff, scan_text,
 };
 pub use safe_ops::{
     Confirmation, ForceRequest, MemoryAudit, PreflightReport, SafeOp, SafeOpAudit,
