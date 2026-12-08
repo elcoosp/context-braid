@@ -25,8 +25,9 @@ pub use config::{BraidConfig, CustomEditor, RepoRootSpec, TerminalsConfig, defau
 pub use discovery::{git_root_containing, scan_repos};
 pub use domain::{
     AdapterHealth, AdapterHealthState, AgentStatus, BranchCiCheck, BranchCiPayload,
-    CiRunJobPayload, CiRunPayload, ForgeCapabilitiesPayload, MergedPr, PrEventPayload, PrPayload,
-    ProjectWorkspace, TabContextPayload, TaskHints, TaskPhase, WindowBounds,
+    ChildRepoPayload, CiRunJobPayload, CiRunPayload, ForgeCapabilitiesPayload,
+    ForgeFreshnessPayload, MergedPr, PrEventPayload, PrPayload, ProjectWorkspace,
+    TabContextPayload, TaskHints, TaskPhase, WindowBounds,
 };
 pub use matching::match_tab_to_repo;
 pub use status_machine::{
