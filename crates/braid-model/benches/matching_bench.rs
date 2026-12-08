@@ -27,6 +27,7 @@ fn synthetic_tab(idx: usize) -> TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
