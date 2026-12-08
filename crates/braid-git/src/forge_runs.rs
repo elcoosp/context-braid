@@ -260,6 +260,25 @@ impl crate::forge_worker::ForgeRefresher {
     /// Returns the transport/repository error when the forge refuses or
     /// the repository carries no forge remote.
     pub async fn refresh_runs(&self, repo_path: &Path) -> anyhow::Result<()> {
+        let result = self.refresh_runs_inner(repo_path).await;
+        let key = repo_path.to_string_lossy().into_owned();
+        match &result {
+            Ok(()) => crate::forge_freshness::record_success(
+                crate::forge_freshness::Field::RunEvents,
+                &key,
+            ),
+            Err(err) => crate::forge_freshness::record_failure(
+                crate::forge_freshness::Field::RunEvents,
+                &key,
+                err,
+            ),
+        }
+        result
+    }
+
+    /// The refresh body ([`ForgeRunRefresher::refresh_runs`] wraps it with
+    /// the M88 freshness recording).
+    async fn refresh_runs_inner(&self, repo_path: &Path) -> anyhow::Result<()> {
         let repo = gix::discover(repo_path)?;
         let Some(raw_url) = crate::status::read_default_remote_url(&repo) else {
             anyhow::bail!("repository carries no forge remote");
@@ -276,7 +295,7 @@ impl crate::forge_worker::ForgeRefresher {
                 .forge
                 .default_branch(&repo_ref)
                 .await
-                .map_err(|err| anyhow::anyhow!("{err}"))?,
+                .map_err(anyhow::Error::new)?,
         };
         self.refresh_runs_with(repo_path, &repo_ref, &branch, &self.forge)
             .await
@@ -303,7 +322,7 @@ impl crate::forge_worker::ForgeRefresher {
         let runs = forge
             .workflow_runs(repo_ref, branch)
             .await
-            .map_err(|err| anyhow::anyhow!("{err}"))?;
+            .map_err(anyhow::Error::new)?;
         let previous = runs_cache()
             .get(&repo_key)
             .map_or_else(Vec::new, |e| e.runs);
