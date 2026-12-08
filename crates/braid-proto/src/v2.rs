@@ -582,6 +582,194 @@ pub struct AspReportParams {
 // own file for the source budget; the wire namespace stays one.
 pub use crate::v2_receipts::{ReceiptsSeenParams, ReceiptsSeenResult};
 
+/// `diff.get` params (M83 T3, `docs/milestones/M83.md`): one tree-pair
+/// diff of `repo_path`. `from`/`to` are git rev-specs (branch, tag, sha or
+/// `HEAD`); the empty string is the empty tree. Pagination is file-level
+/// over the path-sorted list (T3: "expose `diff.get` API with
+/// pagination"); `include_patch` renders the structured hunks and the
+/// unified text of every inlinable file (T2) — the default stats path
+/// never carries content (A1: never all content in memory).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct DiffGetParams {
+    /// The repository to diff (any path `gix::discover` accepts).
+    pub repo_path: String,
+    /// The source rev spec (empty string = the empty tree).
+    pub from: String,
+    /// The destination rev spec (empty string = the empty tree).
+    pub to: String,
+    /// Render hunks and unified text for inlinable files (T2).
+    #[serde(default)]
+    pub include_patch: bool,
+    /// The first file of the page (0-based, path-sorted).
+    #[serde(default)]
+    pub offset: u32,
+    /// The page size; `None` serves the rest of the list.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
+}
+
+/// `diff.get` result (M83 T1/T2/T3): the change-set statistics, one page
+/// of file entries and the full entry count the pagination slices.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct DiffGetResult {
+    /// The totals (T1 stats).
+    pub stats: DiffStatsDto,
+    /// One page of changed files, path-sorted (T3 pagination).
+    pub files: Vec<FileDiffDto>,
+    /// The full change-set size (the pagination total).
+    pub total_files: u32,
+    /// Abbreviated source tree id (T3: the cache key's first half).
+    pub from_tree: String,
+    /// Abbreviated destination tree id (T3: the cache key's second half).
+    pub to_tree: String,
+}
+
+/// The numstat-style totals of one diff (M83 T1).
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, JsonSchema)]
+pub struct DiffStatsDto {
+    /// Files changed.
+    pub files_changed: u32,
+    /// Lines added across the change set.
+    pub additions: u32,
+    /// Lines deleted across the change set.
+    pub deletions: u32,
+}
+
+/// One changed file on the wire (M83 T1/T2): classification, line
+/// statistics, the summarization flags (A2) and — when `include_patch`
+/// was set and the file is inlinable — the structured hunks plus the
+/// rendered unified text (T2).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct FileDiffDto {
+    /// The path in the destination tree (the old path for deletions).
+    pub path: String,
+    /// The source path of a rename/copy (T1), else `None`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub old_path: Option<String>,
+    /// `added` | `modified` | `deleted` | `renamed` | `copied`.
+    pub kind: String,
+    /// Lines added (0 when summarized or oversized).
+    pub additions: u32,
+    /// Lines deleted (0 when summarized or oversized).
+    pub deletions: u32,
+    /// `inlined` | `binary` | `lfs_pointer` | `oversized` — how the
+    /// content is reported (A2 summarization).
+    pub content: String,
+    /// The hunk collection stopped at the per-file line budget (INV-13).
+    pub truncated: bool,
+    /// T2: the structured hunks (patched requests on inlinable files).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub hunks: Vec<HunkDto>,
+    /// T2: the rendered unified text (same conditions as `hunks`).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub unified: String,
+}
+
+/// One structured hunk on the wire (M83 T2): a contiguous change region
+/// with absolute 1-based line numbers into both sides.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct HunkDto {
+    /// 1-based first line of the region in the old file.
+    pub old_start: u32,
+    /// Old-file lines the region covers (0 for pure additions).
+    pub old_lines: u32,
+    /// 1-based first line of the region in the new file.
+    pub new_start: u32,
+    /// New-file lines the region covers (0 for pure deletions).
+    pub new_lines: u32,
+    /// The changed lines in unified order (deletions, then additions).
+    pub lines: Vec<HunkLineDto>,
+}
+
+/// One structured line change on the wire (M83 T2).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct HunkLineDto {
+    /// `-` (removed), `+` (added) or ` ` (context).
+    pub kind: String,
+    /// 1-based old-file line number, `0` for additions.
+    pub old_number: u32,
+    /// 1-based new-file line number, `0` for deletions.
+    pub new_number: u32,
+    /// The line content without its terminator.
+    pub content: String,
+}
+
+/// `repo.health` params (M85 T3, `docs/milestones/M85.md`): the health
+/// report of one repository — secret findings over the changed content of
+/// `from` → `to` (rev-specs, empty string = the empty tree; defaults scan
+/// the last commit) plus the working-tree health checks. Read scope.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct RepoHealthParams {
+    /// The repository to inspect (any path `gix::discover` accepts).
+    pub repo_path: String,
+    /// The source rev spec; defaults to the parent of `to`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub from: Option<String>,
+    /// The destination rev spec; defaults to `HEAD`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub to: Option<String>,
+}
+
+/// `repo.health` result (M85 T1/T2): the badge data source. Findings never
+/// carry the secret (INV-08/INV-11) — rule id, location, fingerprint and
+/// masked preview only.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct RepoHealthResult {
+    /// T1: the secret findings over the changed content.
+    pub findings: Vec<SecretFindingDto>,
+    /// T2: the health-check signals.
+    pub signals: Vec<HealthSignalDto>,
+    /// A2: what the scan actually read (the bounds held).
+    pub stats: ScanStatsDto,
+}
+
+/// One secret finding on the wire (M85 T1) — no secret value, ever.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SecretFindingDto {
+    /// The gitleaks-style rule id.
+    pub rule_id: String,
+    /// The file the matched line rides.
+    pub path: String,
+    /// The 1-based line in the new file.
+    pub line: u32,
+    /// The fingerprint the baseline suppresses.
+    pub content_hash: u64,
+    /// The masked preview, safe to render.
+    pub preview: String,
+}
+
+/// One health signal on the wire (M85 T2).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct HealthSignalDto {
+    /// `untracked_large_file` | `missing_ignore` | `stale_branch` |
+    /// `lfs_misconfigured` | `conflict_markers`.
+    pub kind: String,
+    /// The file or branch the signal names (when one exists).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+    /// The size (untracked large files) or age in days (stale branches).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub value: Option<u64>,
+    /// The detail line (LFS misconfiguration).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub detail: Option<String>,
+}
+
+/// The scan evidence on the wire (M85 A2).
+#[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ScanStatsDto {
+    /// Files (or artifact bodies) the scan walked.
+    pub files_scanned: u32,
+    /// Lines read.
+    pub lines_scanned: u32,
+    /// Bytes read.
+    pub bytes_scanned: u32,
+    /// Files skipped for exceeding the byte bound.
+    pub skipped_oversized: u32,
+    /// The scan stopped early (finding cap or byte bound).
+    pub truncated: bool,
+}
+
 /// `asp.report` result (M54 T2): the session's effective expiry — the TTL
 /// window the reporter should heartbeat within (`docs/asp.md` §6).
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
