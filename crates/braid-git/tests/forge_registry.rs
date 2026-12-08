@@ -101,6 +101,7 @@ fn config_section_drives_the_overrides() {
     // guessed.
     let mut config = ConfigV2::default();
     config.forge = ForgeV2 {
+        offline: false,
         overrides: [
             (
                 "ghe.acme.dev".to_string(),
