@@ -567,6 +567,13 @@ pub fn assemble_dashboard(
                 // M79 A1: the forge provider's declared capabilities ride
                 // the payload (additive); the UI degrades on absent verbs.
                 forge_capabilities: git_meta.forge_capabilities,
+                // M87 T2: the parent workspace summarizes its direct child
+                // repositories (submodules and nested repos); a child's
+                // actions target the child's own path.
+                child_repos: git_meta.child_repos,
+                // M88 T1: the forge fields' freshness rides the payload —
+                // live / stale / unavailable with the reset time (A2).
+                forge_freshness: git_meta.forge_freshness,
             })
         })
         .collect();
