@@ -16,7 +16,8 @@
 use anyhow::Result;
 use braid_git::discovery::{DiscoveredRepo, RepoRoot};
 use braid_model::{
-    AgentStatus, BraidConfig, ProjectWorkspace, TabContextPayload, match_tab_to_repo,
+    AgentStatus, BraidConfig, MatchContext, MatchDecision, ProjectWorkspace, RepoIntel,
+    RepoRecency, TabContextPayload, TabMatchDetail, match_tab_v2,
 };
 use braid_platform::{PlatformHandles, resolve_editor_spec};
 use braid_store::{BindingKey, BraidStore, RepoBinding, WriteOp};
@@ -328,6 +329,12 @@ impl DaemonState {
             repos_root: self.config.resolved_repos_root(),
             tabs: self.tabs.values().map(|(t, _)| t.clone()).collect(),
             history: self.bindings.flat_map(),
+            // M69 T1: the decay bump ages against the same clock read the
+            // snapshot used, so the assembly stays deterministic per pass.
+            recency: RepoRecency {
+                now_ms: self.platform.clock.now_millis(),
+                last_activity_ms: self.bindings.repo_activity(),
+            },
             editor_favorite: self.config.editor.favorite.clone(),
             muted_until_ms: self.muted_until_ms.clone(),
             receipts_last_visit: self.receipts_last_visit.clone(),
@@ -384,6 +391,9 @@ pub struct DashboardInputs {
     pub pinned: Vec<PathBuf>,
     pub tabs: Vec<TabContextPayload>,
     pub history: HashMap<(String, i64, i64), String>,
+    /// M69 T1: the repository-activity recency the matcher's decay bump
+    /// ages against (bindings' newest update per repo, fake-clock-able).
+    pub recency: RepoRecency,
     pub editor_favorite: String,
     pub muted_until_ms: HashMap<String, u64>,
     /// M77 T3: repo → last receipts visit (the since-last-visit marker).
@@ -393,35 +403,63 @@ pub struct DashboardInputs {
     pub discovery: RepoDiscovery,
 }
 
-/// Grouped tabs plus the learned match triples (H-026 assembly output).
+/// Grouped tabs, the learned match triples and the per-tab match
+/// explanations (H-026 assembly output; M69 A2 rides the third slot).
 pub type TabGroups = (
     HashMap<String, Vec<TabContextPayload>>,
     Vec<(String, i64, i64, String)>,
+    HashMap<String, Vec<TabMatchDetail>>,
 );
 
 /// Groups the live tab payloads onto their matched repositories (H-026
-/// assembly step) and returns the learned match triples alongside.
+/// assembly step) and returns the learned match triples alongside the
+/// per-tab explanations.
+///
+/// M69 (`docs/milestones/M69.md` T1/T2): the multi-signal engine decides —
+/// the M68 path evidence, the M43 task hints, opener inheritance, branch
+/// mentions, recency and the haystack signals all score inside
+/// [`braid_model::match_tab_v2`], so every binding carries a confidence
+/// and reasons (A2) and symmetric evidence surfaces as ambiguous instead
+/// of a guessed bind (A1).
 fn group_tabs_by_repo(
     tabs: &[TabContextPayload],
     repos: &[(String, PathBuf)],
     history: &HashMap<(String, i64, i64), String>,
+    recency: &RepoRecency,
 ) -> TabGroups {
     let mut grouped: HashMap<String, Vec<TabContextPayload>> = HashMap::new();
     let mut learned: Vec<(String, i64, i64, String)> = Vec::new();
+    let mut details: HashMap<String, Vec<TabMatchDetail>> = HashMap::new();
+    // M70 (`docs/milestones/M70.md`) plugs the corrections layer into the
+    // context's `user_binding` slot; until then the signal stays `None`.
+    let intel = RepoIntel::default();
+    let ctx = MatchContext::new(repos, history)
+        .recency(recency)
+        .intel(&intel);
     for tab in tabs {
-        // M68 T2 (`docs/milestones/M68.md`): the path/branch signals bind
-        // the tab to the right worktree before the name scorer runs.
-        if let Some(repo) = braid_model::matching::match_tab_by_path(tab, repos) {
-            learned.push((tab.browser.clone(), tab.window_id, tab.tab_id, repo.clone()));
-            grouped.entry(repo).or_default().push(tab.clone());
-            continue;
-        }
-        if let Some(repo) = match_tab_to_repo(tab, repos, history) {
-            learned.push((tab.browser.clone(), tab.window_id, tab.tab_id, repo.clone()));
-            grouped.entry(repo).or_default().push(tab.clone());
+        let decision = match_tab_v2(tab, &ctx);
+        if let MatchDecision::Bind(outcome) = decision {
+            learned.push((
+                tab.browser.clone(),
+                tab.window_id,
+                tab.tab_id,
+                outcome.repo.clone(),
+            ));
+            details
+                .entry(outcome.repo.clone())
+                .or_default()
+                .push(TabMatchDetail {
+                    browser: tab.browser.clone(),
+                    window_id: tab.window_id,
+                    tab_id: tab.tab_id,
+                    repo: outcome.repo.clone(),
+                    confidence: outcome.confidence,
+                    reasons: outcome.reasons,
+                });
+            grouped.entry(outcome.repo).or_default().push(tab.clone());
         }
     }
-    (grouped, learned)
+    (grouped, learned, details)
 }
 
 /// Pure, blocking dashboard assembly: scans repos, reads git metadata and
@@ -443,6 +481,7 @@ pub fn assemble_dashboard(
         pinned,
         tabs,
         history,
+        recency,
         muted_until_ms,
         receipts_last_visit,
         now_millis,
@@ -461,7 +500,7 @@ pub fn assemble_dashboard(
         &config.editor.favorite,
     );
 
-    let (mut grouped, learned) = group_tabs_by_repo(&tabs, &repos, &history);
+    let (mut grouped, learned, mut details) = group_tabs_by_repo(&tabs, &repos, &history, &recency);
 
     let mut projects: Vec<ProjectWorkspace> = repos
         .into_iter()
@@ -502,6 +541,7 @@ pub fn assemble_dashboard(
                         task: None,
                         tty: None,
                         branch: None,
+                        conversation_id: None,
                     },
                 );
             }
@@ -542,6 +582,9 @@ pub fn assemble_dashboard(
             let last_visit = receipts_last_visit.get(&repo_name).copied().unwrap_or(0);
             // M68 A1: the worktree → parent relation (grouping data).
             let relation = braid_git::worktrees::classify_worktree(&repo_path);
+            // M69 A2: the explanations are taken before `repo_name` moves
+            // into the payload.
+            let match_details = details.remove(&repo_name).unwrap_or_default();
             Some(ProjectWorkspace {
                 repo_name,
                 repo_path: repo_path.to_string_lossy().into_owned(),
@@ -574,6 +617,9 @@ pub fn assemble_dashboard(
                 // M88 T1: the forge fields' freshness rides the payload —
                 // live / stale / unavailable with the reset time (A2).
                 forge_freshness: git_meta.forge_freshness,
+                // M69 A2: every binding exposes why it matched — the
+                // per-tab explanations ride the workspace they bound to.
+                match_details,
             })
         })
         .collect();
