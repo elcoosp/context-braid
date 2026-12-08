@@ -25,6 +25,10 @@ fn bench_cache_reads(c: &mut Criterion) {
     struct QuietForge;
     #[async_trait::async_trait]
     impl braid_git::forge::Forge for QuietForge {
+        fn capabilities(&self) -> braid_git::forge_capabilities::ForgeCapabilities {
+            braid_git::forge_capabilities::ForgeCapabilities::all()
+        }
+
         async fn repo_info(
             &self,
             _repo: &braid_git::forge::ForgeRepoRef,
