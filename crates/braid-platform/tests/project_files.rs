@@ -4,8 +4,8 @@
 //! the macOS `AX` half rides the existing bounded `AX` strategy unchanged).
 //!
 //! Roadmap acceptance criteria pinned here (quoted for plan-fidelity):
-//! - **M63 A1** — "Open projects in at least `IntelliJ` IDEA, WebStorm,
-//!   PyCharm, Android Studio, `Xcode` and Sublime are discovered and
+//! - **M63 A1** — "Open projects in at least `IntelliJ` `IDEA`, `WebStorm`,
+//!   `PyCharm`, Android Studio, `Xcode` and `Sublime` are discovered and
 //!   focusable."
 //! - **M63 A2** — "Registry-driven; no editor-specific code in the daemon
 //!   core."
@@ -401,7 +401,7 @@ fn m63_recents_never_masquerade_as_open() -> anyhow::Result<()> {
 /// Untrusted XML/JSON is data, never instructions (INV-11): every malformed
 /// or hostile input parses to an empty answer — total, no panic.
 #[test]
-fn m63_untrusted_inputs_are_total() -> anyhow::Result<()> {
+fn m63_untrusted_inputs_are_total() {
     let home = Path::new("/");
     for hostile in [
         "",
@@ -458,7 +458,6 @@ fn m63_untrusted_inputs_are_total() -> anyhow::Result<()> {
         2,
         "strings are extracted as paths, not executed"
     );
-    Ok(())
 }
 
 /// The marker scanner is bounded to one level under the repos root (INV-13)
