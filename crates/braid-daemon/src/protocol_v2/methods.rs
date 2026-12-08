@@ -163,6 +163,54 @@ pub(crate) async fn route_repo_catalogue(
     }
 }
 
+/// Routes the five M71 project methods (`docs/milestones/M71.md` T2/T4):
+/// `project.set`/`project.remove` mutate the directory (persisted through
+/// the store mirror), `project.mute` cascades to every member (A1), and
+/// `project.list`/`project.suggest` are deterministic reads.
+pub(crate) async fn route_project(
+    v: u16,
+    id: &str,
+    method: &str,
+    raw_params: &serde_json::Value,
+    registry: &RegistryHandle,
+) -> Result<RouteOutcome, V2Error> {
+    match method {
+        "project.set" => {
+            let p: braid_proto::v2::ProjectSetParams = params(raw_params)?;
+            registry.set_project(p.group).await.map_err(V2Error::from)?;
+            result_envelope(v, id, &serde_json::Value::Null)
+        }
+        "project.remove" => {
+            let p: braid_proto::v2::ProjectRemoveParams = params(raw_params)?;
+            let removed = registry
+                .remove_project(&p.name)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &braid_proto::v2::ProjectRemoveResult { removed })
+        }
+        "project.mute" => {
+            let p: braid_proto::v2::ProjectMuteParams = params(raw_params)?;
+            let result = registry
+                .project_mute(&p.name, p.duration_ms)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &result)
+        }
+        "project.suggest" => {
+            let suggestions = registry.suggest_projects().await.map_err(V2Error::from)?;
+            result_envelope(
+                v,
+                id,
+                &braid_proto::v2::ProjectSuggestResult { suggestions },
+            )
+        }
+        _ => {
+            let groups = registry.list_projects().await.map_err(V2Error::from)?;
+            result_envelope(v, id, &braid_proto::v2::ProjectListResult { groups })
+        }
+    }
+}
+
 /// `worktree.list` (M68 T1): the main + linked worktrees of one repository,
 /// the blocking metadata read off the actor (INV-01).
 async fn handle_worktree_list(p: &WorktreeListParams) -> Result<WorktreeListResult, V2Error> {
@@ -443,5 +491,40 @@ fn worktree_entry(info: braid_git::worktrees::WorktreeInfo) -> WorktreeEntry {
         is_main: info.is_main,
         prunable: info.prunable,
         detached: info.detached,
+    }
+}
+
+/// Routes the three M72 session methods (`docs/milestones/M72.md` T4):
+/// `session.list` and `session.get` are honest reads; `session.archive`
+/// is the user-actioned lifecycle mutation.
+pub(crate) async fn route_sessions(
+    v: u16,
+    id: &str,
+    method: &str,
+    raw_params: &serde_json::Value,
+    registry: &RegistryHandle,
+) -> Result<RouteOutcome, V2Error> {
+    match method {
+        "session.get" => {
+            let p: braid_proto::v2::SessionGetParams = params(raw_params)?;
+            let session = registry.session_get(&p.id).await.map_err(V2Error::from)?;
+            result_envelope(v, id, &braid_proto::v2::SessionGetResult { session })
+        }
+        "session.archive" => {
+            let p: braid_proto::v2::SessionArchiveParams = params(raw_params)?;
+            let archived = registry
+                .session_archive(&p.id)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &braid_proto::v2::SessionArchiveResult { archived })
+        }
+        _ => {
+            let p: braid_proto::v2::SessionListParams = params(raw_params)?;
+            let sessions = registry
+                .session_list(p.kind.as_deref(), p.status.as_deref())
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &braid_proto::v2::SessionListResult { sessions })
+        }
     }
 }
