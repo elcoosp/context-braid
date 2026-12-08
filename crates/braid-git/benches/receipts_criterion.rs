@@ -101,9 +101,7 @@ fn bench_cache_reads(c: &mut Criterion) {
     let key = repo.to_string_lossy().into_owned();
     c.bench_function("m77_cached_receipts_read", |b| {
         b.iter(|| {
-            cached_pr_receipts(&key)
-                .map(|(sha, prs, ci)| sha.len() + prs.len() + ci.len())
-                .unwrap_or(0)
+            cached_pr_receipts(&key).map_or(0, |(sha, prs, ci)| sha.len() + prs.len() + ci.len())
         });
     });
     c.bench_function("m77_receipts_freshness_checks", |b| {
