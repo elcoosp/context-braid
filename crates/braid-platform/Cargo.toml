@@ -23,6 +23,9 @@ roxmltree.workspace = true
 libc.workspace = true
 
 [dev-dependencies]
+# The fixture helpers follow the workspace test convention (Result-returning
+# test fns, no `expect`) — the M63 suites ride anyhow like the M82 ones.
+anyhow.workspace = true
 criterion.workspace = true
 proptest.workspace = true
 insta.workspace = true
