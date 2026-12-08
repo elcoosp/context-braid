@@ -97,3 +97,15 @@ harness = false
 [[bench]]
 name = "safe_ops_criterion"
 harness = false
+
+# M83: the diff-service hot path — the 5 k-file change set budget (A1,
+# INV-16) and the (tree, tree) cache hit (T3).
+[[bench]]
+name = "diff_criterion"
+harness = false
+
+# M85: the scanner hot path — the rule set + entropy over the changed
+# content corpus (A2 "bounded", INV-16).
+[[bench]]
+name = "health_criterion"
+harness = false
