@@ -148,6 +148,10 @@ async fn load_effective_config()
     let runtime = braid_model::config_v2::RuntimeOverrides::from_env();
     let effective = report.effective_config(&runtime);
     let logs = effective.logs.clone();
+    // M88 T2: the "work offline" setting publishes at startup — the forge
+    // worker gates every refresh attempt on it (`config_watch` keeps it
+    // current on reloads).
+    braid_git::set_forge_offline(effective.forge.offline);
     Ok((effective.to_v1(), logs, notices))
 }
 
