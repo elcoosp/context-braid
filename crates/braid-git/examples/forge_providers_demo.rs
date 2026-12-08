@@ -163,9 +163,8 @@ async fn main() -> anyhow::Result<()> {
 
     // A1: the payload the UI consumes + the generated matrix.
     let payload = capabilities_payload_for_remote("https://bitbucket.org/acme/widgets.git");
-    let (provider, verbs) = payload
-        .map(|p| (p.provider.clone(), p.capabilities.join(",")))
-        .unwrap_or_default();
+    let (provider, verbs) =
+        payload.map_or_default(|p| (p.provider.clone(), p.capabilities.join(",")));
     println!("payload     provider={provider:?} verbs={verbs}");
     println!("matrix ----\n{}", capability_matrix_markdown());
     Ok(())
