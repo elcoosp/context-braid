@@ -210,6 +210,19 @@ pub struct ProjectWorkspace {
     /// field — additive like `worktree_of`/`worktree_branch`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub forge_capabilities: Option<ForgeCapabilitiesPayload>,
+    /// M87 T2 (`docs/milestones/M87.md`): the direct child repositories
+    /// (submodules and nested repos) summarized under this workspace —
+    /// the parent status carries the child state; actions on a child
+    /// target the child's own `path`. Empty when the repository has no
+    /// nested repos — additive like `worktree_of`/`worktree_branch`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub child_repos: Vec<ChildRepoPayload>,
+    /// M88 T1 (`docs/milestones/M88.md`): the freshness of every
+    /// forge-derived field of this workspace — live / stale(since) /
+    /// unavailable(reason) with the rate-limit reset time (A2). Empty
+    /// before the first forge cycle — additive like `child_repos`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub forge_freshness: Vec<ForgeFreshnessPayload>,
 }
 
 /// One failed check on the branch (M75 A2: "Failing check names are
@@ -232,6 +245,53 @@ pub struct BranchCiPayload {
     pub head_sha: String,
     #[serde(default)]
     pub failing_checks: Vec<BranchCiCheck>,
+}
+
+/// One forge-derived field's freshness (M88 T1, `docs/milestones/M88.md`:
+/// "`Freshness{live, stale(since), unavailable(reason)}` on every
+/// forge-derived field" — network failures, auth expiry and rate limits
+/// are first-class states instead of silent staleness). `state` carries
+/// the vocabulary (`live` / `stale` / `unavailable`); `reason` and
+/// `retry_after_secs` ride `unavailable` — the rate-limit reset time is
+/// A2.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct ForgeFreshnessPayload {
+    /// `receipts` / `branch_ci` / `branch_pr` / `run_events`.
+    pub field: String,
+    /// `live` / `stale` / `unavailable`.
+    pub state: String,
+    /// `stale`: the age in seconds of the last-good data being served.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub since_secs: Option<u64>,
+    /// `unavailable`: `never_fetched` / `offline` / `no_forge_remote` /
+    /// `auth` / `rate_limited` / `network` / `not_found` / `timeout` /
+    /// `protocol` / `unsupported`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+    /// `unavailable(rate_limited)`: the server's reset window in seconds
+    /// (M88 A2: "Rate-limit state shows the reset time").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retry_after_secs: Option<u64>,
+}
+
+/// One nested repository or submodule summarized under its parent
+/// workspace (M87 T2, `docs/milestones/M87.md`: "Parent status shows
+/// summarized child state; actions operate on the correct root" — the
+/// child's `path` is the root its actions target). `kind` carries the M87
+/// vocabulary (`submodule` / `nested`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct ChildRepoPayload {
+    pub name: String,
+    pub path: String,
+    /// `submodule` (registered in `.gitmodules` or `.git/modules/` layout)
+    /// or `nested` (a plain repository inside the parent's tree).
+    pub kind: String,
+    /// The child's checked-out branch; empty on a detached HEAD.
+    #[serde(default)]
+    pub branch: String,
+    /// The child's own dirty file count.
+    #[serde(default)]
+    pub dirty: usize,
 }
 
 /// The M79 A1 (`docs/milestones/M79.md`) forge capability payload: the
