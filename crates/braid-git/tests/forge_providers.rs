@@ -186,7 +186,10 @@ fn config_overrides_accept_the_new_vocabularies() {
             base: None,
         },
     );
-    let parsed = ForgeHostOverrides::from_config_v2(&ForgeV2 { overrides });
+    let parsed = ForgeHostOverrides::from_config_v2(&ForgeV2 {
+        offline: false,
+        overrides,
+    });
     let expected = [
         ("bitbucket.org", ForgeProviderKind::Bitbucket),
         ("git.acme.dev", ForgeProviderKind::Gitea),
