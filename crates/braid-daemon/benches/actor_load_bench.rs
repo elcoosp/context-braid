@@ -32,6 +32,7 @@ fn bench_tab(i: u64) -> TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
