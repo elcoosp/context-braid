@@ -1,6 +1,7 @@
 //! Core domain payloads exchanged between the extension, the daemon and the
 //! front-ends.
 
+use crate::projects::ProjectRefPayload;
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
@@ -236,6 +237,12 @@ pub struct ProjectWorkspace {
     /// `child_repos`; the details ride the workspace they bound to.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub match_details: Vec<TabMatchDetail>,
+    /// M71 T3 (`docs/milestones/M71.md`): the project group this
+    /// workspace belongs to — the unit-of-attention reference the
+    /// dashboards group and order by; `None` for ungrouped repos,
+    /// additive like `match_details`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub project: Option<ProjectRefPayload>,
 }
 
 /// One bound tab's match explanation (M69 T2/A2): the decision confidence
