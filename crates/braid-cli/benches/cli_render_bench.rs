@@ -35,6 +35,7 @@ fn synthetic_dashboard() -> DashboardPayload {
                     task: None,
                     tty: None,
                     branch: None,
+                    conversation_id: None,
                 })
                 .collect();
             braid_model::domain::ProjectWorkspace {
@@ -62,6 +63,7 @@ fn synthetic_dashboard() -> DashboardPayload {
                 forge_capabilities: None,
                 child_repos: Vec::new(),
                 forge_freshness: Vec::new(),
+                match_details: Vec::new(),
             }
         })
         .collect();
