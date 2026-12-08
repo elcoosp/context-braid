@@ -179,8 +179,9 @@ impl GitlabForge {
 
 /// Percent-encodes one project-path segment (owner or repo slugs are
 /// typically URL-safe; the encoding is total so nested-group paths and
-/// dots never corrupt the URL).
-fn percent_encode(segment: &str) -> String {
+/// dots never corrupt the URL). Shared with the M79 providers — Bitbucket
+/// and Gitea paths carry the same slug vocabulary.
+pub(crate) fn percent_encode(segment: &str) -> String {
     let mut encoded = String::with_capacity(segment.len());
     for byte in segment.bytes() {
         if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.' | b'~') {
@@ -232,6 +233,12 @@ pub fn resolve_gitlab_chain(vault: Option<&ForgeVault>) -> Option<ResolvedCreden
 
 #[async_trait::async_trait]
 impl Forge for GitlabForge {
+    /// M79 T1: GitLab implements the full vocabulary (M78 normalized the
+    /// MR/pipeline surfaces onto it).
+    fn capabilities(&self) -> crate::forge_capabilities::ForgeCapabilities {
+        crate::forge_capabilities::gitlab_capabilities()
+    }
+
     async fn repo_info(&self, repo: &ForgeRepoRef) -> Result<ForgeRepoInfo, ForgeError> {
         let body = self
             .http
