@@ -187,6 +187,7 @@ pub fn editor_tab(hit: &TerminalEditorHit, now_ms: u64) -> TabContextPayload {
         task: None,
         tty: hit.tty.clone(),
         branch: None,
+        conversation_id: None,
     }
 }
 
