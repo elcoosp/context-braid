@@ -14,6 +14,7 @@
 //! Split from the former `forge_stub.rs` by M73; the H-031 cache shape
 //! lives on in [`crate::forge_worker`].
 
+use crate::forge_runs::ForgeRunJob;
 use anyhow::Result;
 use bstr::ByteSlice;
 
@@ -481,6 +482,16 @@ pub trait Forge: Send + Sync {
         repo: &ForgeRepoRef,
         branch: &str,
     ) -> Result<Vec<ForgeWorkflowRun>, ForgeError>;
+    /// The jobs of one workflow run (M81 T1): names, URLs and the failed
+    /// flag — the failing-job source for the monitor's events. The default
+    /// implementation answers no jobs; providers opt in per endpoint.
+    async fn workflow_run_jobs(
+        &self,
+        _repo: &ForgeRepoRef,
+        _run_id: u64,
+    ) -> Result<Vec<ForgeRunJob>, ForgeError> {
+        Ok(Vec::new())
+    }
     /// Open issues.
     async fn issues(&self, repo: &ForgeRepoRef) -> Result<Vec<ForgeIssue>, ForgeError>;
 }
@@ -521,6 +532,25 @@ pub trait ForgePrActions: Send + Sync {
         number: u64,
         merge_method: &str,
     ) -> Result<(), ForgeError>;
+}
+
+/// The workflow-run action verbs (M81 T2/A2): the cockpit's re-run button
+/// ("Re-run failed jobs (confirm)"). The confirmation prompt is the
+/// caller's responsibility (INV-12). A 403 means the credential lacks the
+/// required scope (GitHub's `workflow`, GitLab's `api`) and surfaces as
+/// [`ForgeError::Auth`] — one actionable re-auth signal, never a retry
+/// loop (A2: "handles 403 gracefully").
+#[async_trait::async_trait]
+pub trait ForgeRunActions: Send + Sync {
+    /// Re-runs only the failed jobs of one run
+    /// (`POST …/actions/runs/{id}/rerun-failed-jobs` on GitHub,
+    /// `POST …/pipelines/{id}/retry` on GitLab).
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error when the forge refuses the mutation
+    /// (`Auth` on 403 — the token scope is insufficient).
+    async fn rerun_failed_jobs(&self, repo: &ForgeRepoRef, run_id: u64) -> Result<(), ForgeError>;
 }
 
 /// Resolves the GitHub credential the M73 T4 way: the environment first
