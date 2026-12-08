@@ -38,6 +38,7 @@ fn synthetic_tabs(count: usize) -> Vec<TabContextPayload> {
             task: None,
             tty: None,
             branch: None,
+            conversation_id: None,
         })
         .collect()
 }
@@ -73,6 +74,7 @@ fn synthetic_projects(count: usize, drift: usize) -> Vec<ProjectWorkspace> {
             forge_capabilities: None,
             child_repos: Vec::new(),
             forge_freshness: Vec::new(),
+            match_details: Vec::new(),
         })
         .collect()
 }
@@ -107,6 +109,8 @@ fn inputs_for(tabs: usize) -> DashboardInputs {
         repos_root: PathBuf::from("/repos"),
         tabs: synthetic_tabs(tabs),
         history: HashMap::new(),
+
+        recency: braid_model::RepoRecency::default(),
         editor_favorite: "zed".into(),
         muted_until_ms: HashMap::new(),
         receipts_last_visit: HashMap::new(),
