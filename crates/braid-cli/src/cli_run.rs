@@ -182,6 +182,9 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::Logs { args } => {
             delegated(braid_daemon::logging::query::run_logs_command, args)?;
         }
+        Command::Git { args } => {
+            delegated(crate::cli_git::run_git_command, args)?;
+        }
         Command::Stats { args } => {
             delegated(braid_daemon::metrics::stats::run_stats_command, args)?;
         }
