@@ -135,6 +135,8 @@ fn project(name: &str) -> ProjectWorkspace {
         pull_request: None,
         receipts_stale: false,
         forge_capabilities: None,
+        child_repos: Vec::new(),
+        forge_freshness: Vec::new(),
     }
 }
 
