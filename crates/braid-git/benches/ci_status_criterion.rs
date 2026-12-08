@@ -100,7 +100,7 @@ impl braid_git::forge::Forge for MappingForge {
                             .and_then(serde_json::Value::as_str)
                             .unwrap_or_default()
                             .to_string(),
-                    })
+                    });
                 }
                 braid_git::forge::CiState::Success => has_success = true,
                 _ => {}
