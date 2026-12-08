@@ -70,14 +70,15 @@ fn main() -> anyhow::Result<()> {
     let repo = dir.path().join("r");
     std::fs::create_dir_all(&repo)?;
     std::fs::write(repo.join("seed.txt"), "seed\n")?;
-    for args in [
-        ["init", "-b", "main"],
-        ["config", "user.email", "demo@contextbraid.dev"],
-        ["config", "user.name", "demo"],
-        ["add", "."],
-        ["commit", "-m", "feat: seed"],
-        ["remote", "add", "origin", "https://github.com/o/r.git"],
-    ] {
+    let setup: [&[&str]; 6] = [
+        &["init", "-b", "main"],
+        &["config", "user.email", "demo@contextbraid.dev"],
+        &["config", "user.name", "demo"],
+        &["add", "."],
+        &["commit", "-m", "feat: seed"],
+        &["remote", "add", "origin", "https://github.com/o/r.git"],
+    ];
+    for args in setup {
         std::process::Command::new("git")
             .args(args)
             .current_dir(&repo)
