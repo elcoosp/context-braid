@@ -33,11 +33,12 @@ pub(super) async fn route_subscription_method(
         let sub_id = format!("d{}", session.sub_counter);
         let include_snapshot = p.include_snapshot.unwrap_or(false);
         let snapshot = if include_snapshot {
-            Some(
-                dashboard_offlock(&conn.registry)
-                    .await
-                    .map_err(V2Error::from)?,
-            )
+            let projects = dashboard_offlock(&conn.registry)
+                .await
+                .map_err(V2Error::from)?;
+            // M72 A3: the uniform session summaries ride the snapshot.
+            let sessions = conn.registry.sessions_snapshot().await.unwrap_or_default();
+            Some(braid_proto::v2::DashboardPayload { projects, sessions })
         } else {
             None
         };
@@ -62,7 +63,7 @@ pub(super) async fn route_subscription_method(
             id,
             &DashboardSubscribeResult {
                 subscription_id: sub_id,
-                snapshot: snapshot.map(|projects| DashboardPayload { projects }),
+                snapshot,
             },
         )
     } else {
