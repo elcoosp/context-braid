@@ -136,6 +136,7 @@ fn tab_for(repo_name: &str) -> braid_model::TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
@@ -158,6 +159,8 @@ fn inputs(
         repos_root: repo_root.to_path_buf(),
         tabs: vec![tab_for(repo_name)],
         history: std::collections::HashMap::new(),
+
+        recency: braid_model::RepoRecency::default(),
         editor_favorite: "cursor".to_string(),
         muted_until_ms,
         receipts_last_visit: std::collections::HashMap::new(),
