@@ -113,6 +113,10 @@ pub enum ForgeError {
     Timeout,
     /// The response did not carry the expected JSON shape.
     Protocol(String),
+    /// The provider does not implement this capability (M79 T1/T3: an
+    /// undeclared verb degrades to this typed error — never a silent
+    /// guess, INV-15).
+    Unsupported(String),
 }
 
 impl std::fmt::Display for ForgeError {
@@ -127,6 +131,9 @@ impl std::fmt::Display for ForgeError {
             ForgeError::NotFound(detail) => write!(f, "forge resource not found: {detail}"),
             ForgeError::Timeout => write!(f, "forge request timed out"),
             ForgeError::Protocol(detail) => write!(f, "unexpected forge response: {detail}"),
+            ForgeError::Unsupported(detail) => {
+                write!(f, "forge capability not supported: {detail}")
+            }
         }
     }
 }
@@ -433,6 +440,12 @@ pub fn pr_events(previous: Option<&ForgePullRequest>, current: &ForgePullRequest
 /// the caller keeps the blocking out of the state lock).
 #[async_trait::async_trait]
 pub trait Forge: Send + Sync {
+    /// The capability set this provider declares (M79 T1: "capability
+    /// reporting — not every provider supports every feature"). The
+    /// conformance suite gates on it, the matrix renders it and the UI
+    /// degrades gracefully when a verb is absent (M79 A1/T3, INV-15: a
+    /// declaration, never a guess).
+    fn capabilities(&self) -> crate::forge_capabilities::ForgeCapabilities;
     /// Repository facts (default branch, web URL).
     async fn repo_info(&self, repo: &ForgeRepoRef) -> Result<ForgeRepoInfo, ForgeError>;
     /// The repository's default branch (A2: `master`/`trunk` work too).
