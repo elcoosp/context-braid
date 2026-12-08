@@ -147,6 +147,7 @@ async fn focus_pushes_reach_only_the_matching_browser_subscriber() -> anyhow::Re
                 task: None,
                 tty: None,
                 branch: None,
+                conversation_id: None,
             },
             braid_daemon::session::DEFAULT_PROFILE.to_string(),
         )
@@ -273,6 +274,7 @@ async fn sync_tabs_latency_stays_low_while_dashboard_scans_slowly() -> anyhow::R
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     };
     daemon
         .registry
@@ -323,6 +325,7 @@ async fn pruning_keeps_maps_bounded() -> anyhow::Result<()> {
             task: None,
             tty: None,
             branch: None,
+            conversation_id: None,
         };
         process_sync_tabs(&mut st, vec![tab], braid_daemon::session::DEFAULT_PROFILE);
         // Fast-forward the clock past the TTL every 500 cycles so eviction
@@ -381,6 +384,7 @@ async fn title_change_does_not_renotify_within_same_turn() -> anyhow::Result<()>
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     };
 
     // Confirm a working window (pretend min_working_ms elapsed).
