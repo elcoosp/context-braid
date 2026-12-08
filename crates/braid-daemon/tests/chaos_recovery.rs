@@ -49,6 +49,7 @@ fn tab(browser: &str, tab_id: i64, updated_at_ms: u64) -> TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
