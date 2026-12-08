@@ -17,6 +17,7 @@ pub mod memory;
 pub mod migrations;
 pub mod sqlite;
 pub mod sqlite_admin;
+pub mod sqlite_ops;
 pub mod store;
 
 pub use cli::default_db_path;
@@ -24,4 +25,7 @@ pub use memory::InMemoryStore;
 pub use migrations::{LATEST_VERSION, MIGRATIONS};
 pub use sqlite::{RecoveryNotice, SqliteStore};
 pub use sqlite_admin::{CheckReport, reset_database};
-pub use store::{BindingKey, BraidStore, RepoBinding, StoredEvent, StoredNotification, WriteOp};
+pub use store::{
+    BindingKey, BraidStore, RepoBinding, StoredEvent, StoredNotification, StoredProjectGroup,
+    StoredSessionRecord, WriteOp,
+};
