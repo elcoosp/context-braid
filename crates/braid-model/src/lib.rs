@@ -24,9 +24,9 @@ pub use agent_registry::{AgentProcessEvent, AgentSignature, AgentSignatureRegist
 pub use config::{BraidConfig, CustomEditor, RepoRootSpec, TerminalsConfig, default_run_dir};
 pub use discovery::{git_root_containing, scan_repos};
 pub use domain::{
-    AdapterHealth, AdapterHealthState, AgentStatus, BranchCiCheck, BranchCiPayload, MergedPr,
-    PrEventPayload, PrPayload, ProjectWorkspace, TabContextPayload, TaskHints, TaskPhase,
-    WindowBounds,
+    AdapterHealth, AdapterHealthState, AgentStatus, BranchCiCheck, BranchCiPayload,
+    CiRunJobPayload, CiRunPayload, MergedPr, PrEventPayload, PrPayload, ProjectWorkspace,
+    TabContextPayload, TaskHints, TaskPhase, WindowBounds,
 };
 pub use matching::match_tab_to_repo;
 pub use status_machine::{
