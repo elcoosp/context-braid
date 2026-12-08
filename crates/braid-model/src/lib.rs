@@ -18,6 +18,8 @@ pub mod domain;
 pub mod match_signals;
 pub mod match_v2;
 pub mod matching;
+pub mod projects;
+pub mod session_identity;
 pub mod status_machine;
 pub mod task_machine;
 pub mod turn;
@@ -38,6 +40,14 @@ pub use match_v2::{
     MatchCandidate, MatchContext, MatchDecision, MatchOutcome, RepoIntel, RepoRecency, match_tab_v2,
 };
 pub use matching::match_tab_to_repo;
+pub use projects::{
+    CO_EDIT_MIN_WEIGHT, ProjectBinding, ProjectDirectory, ProjectError, ProjectGroup,
+    ProjectRefPayload, RepoDescriptor, suggest_groups,
+};
+pub use session_identity::{
+    SESSION_STALE_AFTER_MS, SESSION_TTL_MS, SESSION_TURNS_CAP, SessionKind, SessionRecord,
+    SessionStatus, TurnStamp, compose_session_id,
+};
 pub use status_machine::{
     AttentionKind, CompletionKind, MachineConfig, MachineOutcome, ObservedKind, ObservedStatus,
     Source, StatusMachineV2, StatusObservation, StatusV2,
