@@ -5,7 +5,8 @@
     "TabContextPayload",
     "MergedPr",
     "WindowBounds",
-    "AgentStatus"
+    "AgentStatus",
+    "ProjectGroup"
   ],
   "source": "crates/braid-proto/src/v2.rs (schemars projection, M6 T1)",
   "spec": "docs/protocol/v2.md",
@@ -625,6 +626,34 @@
           ],
           "type": "object"
         },
+        "ProjectRefPayload": {
+          "description": "The per-workspace project reference (T3): the additive\n`ProjectWorkspace.project` payload the dashboards group and order by.",
+          "properties": {
+            "color": {
+              "default": "",
+              "description": "The display color hint (empty when unset).",
+              "type": "string"
+            },
+            "favorite": {
+              "default": false,
+              "description": "Whether the project is a favorite (the ordering pin, T2).",
+              "type": "boolean"
+            },
+            "icon": {
+              "default": "",
+              "description": "The display icon hint (empty when unset).",
+              "type": "string"
+            },
+            "name": {
+              "description": "The project's display name.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
         "ProjectWorkspace": {
           "properties": {
             "branch_ci": {
@@ -719,6 +748,17 @@
               "minimum": 0,
               "type": "integer"
             },
+            "project": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ProjectRefPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M71 T3 (`docs/milestones/M71.md`): the project group this\nworkspace belongs to — the unit-of-attention reference the\ndashboards group and order by; `None` for ungrouped repos,\nadditive like `match_details`."
+            },
             "pull_request": {
               "anyOf": [
                 {
@@ -811,6 +851,13 @@
             },
             "context_snippet": {
               "type": "string"
+            },
+            "conversation_id": {
+              "description": "M70 T1 (`docs/milestones/M70.md`): the conversation identity the\nreporter computed (M39 SPA identity) — corrections key on\n`(platform, conversation_id)`; `None` for reporters predating the\nfield, where the daemon falls back to the URL. Additive like\n`tty`/`task`/`branch`.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "incognito": {
               "default": false,
@@ -1350,6 +1397,34 @@
           ],
           "type": "object"
         },
+        "ProjectRefPayload": {
+          "description": "The per-workspace project reference (T3): the additive\n`ProjectWorkspace.project` payload the dashboards group and order by.",
+          "properties": {
+            "color": {
+              "default": "",
+              "description": "The display color hint (empty when unset).",
+              "type": "string"
+            },
+            "favorite": {
+              "default": false,
+              "description": "Whether the project is a favorite (the ordering pin, T2).",
+              "type": "boolean"
+            },
+            "icon": {
+              "default": "",
+              "description": "The display icon hint (empty when unset).",
+              "type": "string"
+            },
+            "name": {
+              "description": "The project's display name.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
         "ProjectWorkspace": {
           "properties": {
             "branch_ci": {
@@ -1444,6 +1519,17 @@
               "minimum": 0,
               "type": "integer"
             },
+            "project": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ProjectRefPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M71 T3 (`docs/milestones/M71.md`): the project group this\nworkspace belongs to — the unit-of-attention reference the\ndashboards group and order by; `None` for ungrouped repos,\nadditive like `match_details`."
+            },
             "pull_request": {
               "anyOf": [
                 {
@@ -1510,6 +1596,141 @@
           ],
           "type": "object"
         },
+        "SessionKind": {
+          "description": "The reporting kind (T1): `web|cli|editor`.",
+          "oneOf": [
+            {
+              "const": "web",
+              "description": "A browser conversation (adapter or SPA identity derived).",
+              "type": "string"
+            },
+            {
+              "const": "cli",
+              "description": "A CLI agent run (ASP report or process detection derived).",
+              "type": "string"
+            },
+            {
+              "const": "editor",
+              "description": "An editor-embedded agent (companion extension / editor registry).",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionStatus": {
+          "description": "The honest lifecycle status (T1/INV-15): `live` / `stale` / `unknown` /\n`blind` (the adapter cannot read the page) plus the user-actioned\nterminal `archived` (T4).",
+          "oneOf": [
+            {
+              "const": "live",
+              "description": "Fresh activity inside the stale window.",
+              "type": "string"
+            },
+            {
+              "const": "stale",
+              "description": "No activity inside [`SESSION_STALE_AFTER_MS`] — honest staleness.",
+              "type": "string"
+            },
+            {
+              "const": "unknown",
+              "description": "No reporter signal at all (predates the reporter's status field).",
+              "type": "string"
+            },
+            {
+              "const": "blind",
+              "description": "The adapter cannot read the page (M37 blind, INV-15).",
+              "type": "string"
+            },
+            {
+              "const": "archived",
+              "description": "The user archived the session (T4 `session.archive`); terminal.",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionSummary": {
+          "description": "One session's uniform dashboard summary (M72 A3): the same payload\nshape for every reporting kind, `kind` discriminates. Privacy: `title`\nis the only human-readable field and only when the reporter published\none — no conversation content ever rides the wire (T4).",
+          "properties": {
+            "agent_id": {
+              "description": "The agent/platform id (`brave`, `claude-code`, `zed`, …).",
+              "type": "string"
+            },
+            "archived": {
+              "description": "The user-actioned terminal state.",
+              "type": "boolean"
+            },
+            "artifact_count": {
+              "description": "The announced artifact count.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "conversation_id": {
+              "description": "The conversation id or URL/ASP-session fallback.",
+              "type": "string"
+            },
+            "id": {
+              "description": "The stable session id (`web:{platform}|{profile}|{conversation}`).",
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/SessionKind",
+              "description": "The reporting kind (`web` / `cli` / `editor`)."
+            },
+            "last_activity_ms": {
+              "description": "The last activity stamp.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "profile": {
+              "default": "default",
+              "description": "The profile scope (web sessions; `default` otherwise).",
+              "type": "string"
+            },
+            "repo": {
+              "description": "The bound repository, when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "started_at_ms": {
+              "description": "The start stamp (survives merges and restarts, A1).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "$ref": "#/$defs/SessionStatus",
+              "description": "The honest lifecycle status (INV-15)."
+            },
+            "title": {
+              "description": "The reporter title, when published (titles only, T4).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "turn_count": {
+              "description": "The bounded turn count.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "agent_id",
+            "conversation_id",
+            "started_at_ms",
+            "last_activity_ms",
+            "status",
+            "turn_count",
+            "artifact_count",
+            "archived"
+          ],
+          "type": "object"
+        },
         "TabContextPayload": {
           "properties": {
             "adapter_health": {
@@ -1536,6 +1757,13 @@
             },
             "context_snippet": {
               "type": "string"
+            },
+            "conversation_id": {
+              "description": "M70 T1 (`docs/milestones/M70.md`): the conversation identity the\nreporter computed (M39 SPA identity) — corrections key on\n`(platform, conversation_id)`; `None` for reporters predating the\nfield, where the daemon falls back to the URL. Additive like\n`tty`/`task`/`branch`.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "incognito": {
               "default": false,
@@ -1757,6 +1985,13 @@
             "$ref": "#/$defs/ProjectWorkspace"
           },
           "type": "array"
+        },
+        "sessions": {
+          "description": "M72 A3 (`docs/milestones/M72.md`): the uniform session summaries —\nweb, CLI and editor sessions render in one shape. Additive\n(serde default): v0.2 clients ignore the field.",
+          "items": {
+            "$ref": "#/$defs/SessionSummary"
+          },
+          "type": "array"
         }
       },
       "required": [
@@ -1908,6 +2143,13 @@
             "projects": {
               "items": {
                 "$ref": "#/$defs/ProjectWorkspace"
+              },
+              "type": "array"
+            },
+            "sessions": {
+              "description": "M72 A3 (`docs/milestones/M72.md`): the uniform session summaries —\nweb, CLI and editor sessions render in one shape. Additive\n(serde default): v0.2 clients ignore the field.",
+              "items": {
+                "$ref": "#/$defs/SessionSummary"
               },
               "type": "array"
             }
@@ -2083,6 +2325,34 @@
           ],
           "type": "object"
         },
+        "ProjectRefPayload": {
+          "description": "The per-workspace project reference (T3): the additive\n`ProjectWorkspace.project` payload the dashboards group and order by.",
+          "properties": {
+            "color": {
+              "default": "",
+              "description": "The display color hint (empty when unset).",
+              "type": "string"
+            },
+            "favorite": {
+              "default": false,
+              "description": "Whether the project is a favorite (the ordering pin, T2).",
+              "type": "boolean"
+            },
+            "icon": {
+              "default": "",
+              "description": "The display icon hint (empty when unset).",
+              "type": "string"
+            },
+            "name": {
+              "description": "The project's display name.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
         "ProjectWorkspace": {
           "properties": {
             "branch_ci": {
@@ -2177,6 +2447,17 @@
               "minimum": 0,
               "type": "integer"
             },
+            "project": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ProjectRefPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M71 T3 (`docs/milestones/M71.md`): the project group this\nworkspace belongs to — the unit-of-attention reference the\ndashboards group and order by; `None` for ungrouped repos,\nadditive like `match_details`."
+            },
             "pull_request": {
               "anyOf": [
                 {
@@ -2243,6 +2524,141 @@
           ],
           "type": "object"
         },
+        "SessionKind": {
+          "description": "The reporting kind (T1): `web|cli|editor`.",
+          "oneOf": [
+            {
+              "const": "web",
+              "description": "A browser conversation (adapter or SPA identity derived).",
+              "type": "string"
+            },
+            {
+              "const": "cli",
+              "description": "A CLI agent run (ASP report or process detection derived).",
+              "type": "string"
+            },
+            {
+              "const": "editor",
+              "description": "An editor-embedded agent (companion extension / editor registry).",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionStatus": {
+          "description": "The honest lifecycle status (T1/INV-15): `live` / `stale` / `unknown` /\n`blind` (the adapter cannot read the page) plus the user-actioned\nterminal `archived` (T4).",
+          "oneOf": [
+            {
+              "const": "live",
+              "description": "Fresh activity inside the stale window.",
+              "type": "string"
+            },
+            {
+              "const": "stale",
+              "description": "No activity inside [`SESSION_STALE_AFTER_MS`] — honest staleness.",
+              "type": "string"
+            },
+            {
+              "const": "unknown",
+              "description": "No reporter signal at all (predates the reporter's status field).",
+              "type": "string"
+            },
+            {
+              "const": "blind",
+              "description": "The adapter cannot read the page (M37 blind, INV-15).",
+              "type": "string"
+            },
+            {
+              "const": "archived",
+              "description": "The user archived the session (T4 `session.archive`); terminal.",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionSummary": {
+          "description": "One session's uniform dashboard summary (M72 A3): the same payload\nshape for every reporting kind, `kind` discriminates. Privacy: `title`\nis the only human-readable field and only when the reporter published\none — no conversation content ever rides the wire (T4).",
+          "properties": {
+            "agent_id": {
+              "description": "The agent/platform id (`brave`, `claude-code`, `zed`, …).",
+              "type": "string"
+            },
+            "archived": {
+              "description": "The user-actioned terminal state.",
+              "type": "boolean"
+            },
+            "artifact_count": {
+              "description": "The announced artifact count.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "conversation_id": {
+              "description": "The conversation id or URL/ASP-session fallback.",
+              "type": "string"
+            },
+            "id": {
+              "description": "The stable session id (`web:{platform}|{profile}|{conversation}`).",
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/SessionKind",
+              "description": "The reporting kind (`web` / `cli` / `editor`)."
+            },
+            "last_activity_ms": {
+              "description": "The last activity stamp.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "profile": {
+              "default": "default",
+              "description": "The profile scope (web sessions; `default` otherwise).",
+              "type": "string"
+            },
+            "repo": {
+              "description": "The bound repository, when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "started_at_ms": {
+              "description": "The start stamp (survives merges and restarts, A1).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "$ref": "#/$defs/SessionStatus",
+              "description": "The honest lifecycle status (INV-15)."
+            },
+            "title": {
+              "description": "The reporter title, when published (titles only, T4).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "turn_count": {
+              "description": "The bounded turn count.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "agent_id",
+            "conversation_id",
+            "started_at_ms",
+            "last_activity_ms",
+            "status",
+            "turn_count",
+            "artifact_count",
+            "archived"
+          ],
+          "type": "object"
+        },
         "TabContextPayload": {
           "properties": {
             "adapter_health": {
@@ -2269,6 +2685,13 @@
             },
             "context_snippet": {
               "type": "string"
+            },
+            "conversation_id": {
+              "description": "M70 T1 (`docs/milestones/M70.md`): the conversation identity the\nreporter computed (M39 SPA identity) — corrections key on\n`(platform, conversation_id)`; `None` for reporters predating the\nfield, where the daemon falls back to the URL. Additive like\n`tty`/`task`/`branch`.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "incognito": {
               "default": false,
@@ -2684,6 +3107,13 @@
                 "$ref": "#/$defs/ProjectWorkspace"
               },
               "type": "array"
+            },
+            "sessions": {
+              "description": "M72 A3 (`docs/milestones/M72.md`): the uniform session summaries —\nweb, CLI and editor sessions render in one shape. Additive\n(serde default): v0.2 clients ignore the field.",
+              "items": {
+                "$ref": "#/$defs/SessionSummary"
+              },
+              "type": "array"
             }
           },
           "required": [
@@ -2857,6 +3287,34 @@
           ],
           "type": "object"
         },
+        "ProjectRefPayload": {
+          "description": "The per-workspace project reference (T3): the additive\n`ProjectWorkspace.project` payload the dashboards group and order by.",
+          "properties": {
+            "color": {
+              "default": "",
+              "description": "The display color hint (empty when unset).",
+              "type": "string"
+            },
+            "favorite": {
+              "default": false,
+              "description": "Whether the project is a favorite (the ordering pin, T2).",
+              "type": "boolean"
+            },
+            "icon": {
+              "default": "",
+              "description": "The display icon hint (empty when unset).",
+              "type": "string"
+            },
+            "name": {
+              "description": "The project's display name.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "name"
+          ],
+          "type": "object"
+        },
         "ProjectWorkspace": {
           "properties": {
             "branch_ci": {
@@ -2951,6 +3409,17 @@
               "minimum": 0,
               "type": "integer"
             },
+            "project": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ProjectRefPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M71 T3 (`docs/milestones/M71.md`): the project group this\nworkspace belongs to — the unit-of-attention reference the\ndashboards group and order by; `None` for ungrouped repos,\nadditive like `match_details`."
+            },
             "pull_request": {
               "anyOf": [
                 {
@@ -3017,6 +3486,141 @@
           ],
           "type": "object"
         },
+        "SessionKind": {
+          "description": "The reporting kind (T1): `web|cli|editor`.",
+          "oneOf": [
+            {
+              "const": "web",
+              "description": "A browser conversation (adapter or SPA identity derived).",
+              "type": "string"
+            },
+            {
+              "const": "cli",
+              "description": "A CLI agent run (ASP report or process detection derived).",
+              "type": "string"
+            },
+            {
+              "const": "editor",
+              "description": "An editor-embedded agent (companion extension / editor registry).",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionStatus": {
+          "description": "The honest lifecycle status (T1/INV-15): `live` / `stale` / `unknown` /\n`blind` (the adapter cannot read the page) plus the user-actioned\nterminal `archived` (T4).",
+          "oneOf": [
+            {
+              "const": "live",
+              "description": "Fresh activity inside the stale window.",
+              "type": "string"
+            },
+            {
+              "const": "stale",
+              "description": "No activity inside [`SESSION_STALE_AFTER_MS`] — honest staleness.",
+              "type": "string"
+            },
+            {
+              "const": "unknown",
+              "description": "No reporter signal at all (predates the reporter's status field).",
+              "type": "string"
+            },
+            {
+              "const": "blind",
+              "description": "The adapter cannot read the page (M37 blind, INV-15).",
+              "type": "string"
+            },
+            {
+              "const": "archived",
+              "description": "The user archived the session (T4 `session.archive`); terminal.",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionSummary": {
+          "description": "One session's uniform dashboard summary (M72 A3): the same payload\nshape for every reporting kind, `kind` discriminates. Privacy: `title`\nis the only human-readable field and only when the reporter published\none — no conversation content ever rides the wire (T4).",
+          "properties": {
+            "agent_id": {
+              "description": "The agent/platform id (`brave`, `claude-code`, `zed`, …).",
+              "type": "string"
+            },
+            "archived": {
+              "description": "The user-actioned terminal state.",
+              "type": "boolean"
+            },
+            "artifact_count": {
+              "description": "The announced artifact count.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "conversation_id": {
+              "description": "The conversation id or URL/ASP-session fallback.",
+              "type": "string"
+            },
+            "id": {
+              "description": "The stable session id (`web:{platform}|{profile}|{conversation}`).",
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/SessionKind",
+              "description": "The reporting kind (`web` / `cli` / `editor`)."
+            },
+            "last_activity_ms": {
+              "description": "The last activity stamp.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "profile": {
+              "default": "default",
+              "description": "The profile scope (web sessions; `default` otherwise).",
+              "type": "string"
+            },
+            "repo": {
+              "description": "The bound repository, when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "started_at_ms": {
+              "description": "The start stamp (survives merges and restarts, A1).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "$ref": "#/$defs/SessionStatus",
+              "description": "The honest lifecycle status (INV-15)."
+            },
+            "title": {
+              "description": "The reporter title, when published (titles only, T4).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "turn_count": {
+              "description": "The bounded turn count.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "agent_id",
+            "conversation_id",
+            "started_at_ms",
+            "last_activity_ms",
+            "status",
+            "turn_count",
+            "artifact_count",
+            "archived"
+          ],
+          "type": "object"
+        },
         "TabContextPayload": {
           "properties": {
             "adapter_health": {
@@ -3043,6 +3647,13 @@
             },
             "context_snippet": {
               "type": "string"
+            },
+            "conversation_id": {
+              "description": "M70 T1 (`docs/milestones/M70.md`): the conversation identity the\nreporter computed (M39 SPA identity) — corrections key on\n`(platform, conversation_id)`; `None` for reporters predating the\nfield, where the daemon falls back to the URL. Additive like\n`tty`/`task`/`branch`.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "incognito": {
               "default": false,
@@ -3651,6 +4262,308 @@
       "title": "MetricsGetResult",
       "type": "object"
     },
+    "ProjectListResult": {
+      "$defs": {
+        "ProjectGroup": {
+          "description": "One user-defined project group (T1): a named set of member repos with\ndisplay hints and declared aliases. Members and aliases are stored\nsorted and deduplicated so ordering is deterministic everywhere (A2).",
+          "properties": {
+            "aliases": {
+              "default": [],
+              "description": "Declared aliases the matcher recognizes for every member (T3),\nlowercased and sorted.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "color": {
+              "default": "",
+              "description": "An optional display color hint (empty when unset).",
+              "type": "string"
+            },
+            "favorite": {
+              "default": false,
+              "description": "Whether the project is a favorite (T2: favorites pin to the top).",
+              "type": "boolean"
+            },
+            "icon": {
+              "default": "",
+              "description": "An optional display icon hint (empty when unset).",
+              "type": "string"
+            },
+            "name": {
+              "description": "The display name (non-empty, trimmed).",
+              "type": "string"
+            },
+            "repos": {
+              "description": "The member repository names, sorted.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "updated_ms": {
+              "description": "When the group last changed (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "name",
+            "repos",
+            "updated_ms"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`project.list` result (M71 T2): every group, sorted by name.",
+      "properties": {
+        "groups": {
+          "description": "The project groups, deterministic order.",
+          "items": {
+            "$ref": "#/$defs/ProjectGroup"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "groups"
+      ],
+      "title": "ProjectListResult",
+      "type": "object"
+    },
+    "ProjectMuteParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`project.mute` params (M71 A1): arms (or clears, `duration_ms == 0`)\nthe mute window for every member repo of the project.",
+      "properties": {
+        "duration_ms": {
+          "description": "The window length in milliseconds; `0` clears every member.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "name": {
+          "description": "The project name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "duration_ms"
+      ],
+      "title": "ProjectMuteParams",
+      "type": "object"
+    },
+    "ProjectMuteResult": {
+      "$defs": {
+        "ProjectMutedRepo": {
+          "description": "One member repo's effective mute window (M71 A1).",
+          "properties": {
+            "muted_until_ms": {
+              "description": "The window end (epoch ms); `0` when cleared.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "repo": {
+              "description": "The member repository name.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "repo",
+            "muted_until_ms"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`project.mute` result (M71 A1): the per-member windows the cascade set.",
+      "properties": {
+        "muted": {
+          "description": "One row per member repo, sorted by repo name.",
+          "items": {
+            "$ref": "#/$defs/ProjectMutedRepo"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "muted"
+      ],
+      "title": "ProjectMuteResult",
+      "type": "object"
+    },
+    "ProjectRemoveParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`project.remove` params (M71 T2): the group to delete.",
+      "properties": {
+        "name": {
+          "description": "The group name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "ProjectRemoveParams",
+      "type": "object"
+    },
+    "ProjectRemoveResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`project.remove` result (M71 T2): `false` when the name was unknown.",
+      "properties": {
+        "removed": {
+          "description": "Whether a group was removed.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "removed"
+      ],
+      "title": "ProjectRemoveResult",
+      "type": "object"
+    },
+    "ProjectSetParams": {
+      "$defs": {
+        "ProjectGroup": {
+          "description": "One user-defined project group (T1): a named set of member repos with\ndisplay hints and declared aliases. Members and aliases are stored\nsorted and deduplicated so ordering is deterministic everywhere (A2).",
+          "properties": {
+            "aliases": {
+              "default": [],
+              "description": "Declared aliases the matcher recognizes for every member (T3),\nlowercased and sorted.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "color": {
+              "default": "",
+              "description": "An optional display color hint (empty when unset).",
+              "type": "string"
+            },
+            "favorite": {
+              "default": false,
+              "description": "Whether the project is a favorite (T2: favorites pin to the top).",
+              "type": "boolean"
+            },
+            "icon": {
+              "default": "",
+              "description": "An optional display icon hint (empty when unset).",
+              "type": "string"
+            },
+            "name": {
+              "description": "The display name (non-empty, trimmed).",
+              "type": "string"
+            },
+            "repos": {
+              "description": "The member repository names, sorted.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "updated_ms": {
+              "description": "When the group last changed (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "name",
+            "repos",
+            "updated_ms"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`project.set` params (M71 T2): upserts one validated group (create or\nedit, keyed by name).",
+      "properties": {
+        "group": {
+          "$ref": "#/$defs/ProjectGroup",
+          "description": "The group to store."
+        }
+      },
+      "required": [
+        "group"
+      ],
+      "title": "ProjectSetParams",
+      "type": "object"
+    },
+    "ProjectSuggestResult": {
+      "$defs": {
+        "ProjectGroup": {
+          "description": "One user-defined project group (T1): a named set of member repos with\ndisplay hints and declared aliases. Members and aliases are stored\nsorted and deduplicated so ordering is deterministic everywhere (A2).",
+          "properties": {
+            "aliases": {
+              "default": [],
+              "description": "Declared aliases the matcher recognizes for every member (T3),\nlowercased and sorted.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "color": {
+              "default": "",
+              "description": "An optional display color hint (empty when unset).",
+              "type": "string"
+            },
+            "favorite": {
+              "default": false,
+              "description": "Whether the project is a favorite (T2: favorites pin to the top).",
+              "type": "boolean"
+            },
+            "icon": {
+              "default": "",
+              "description": "An optional display icon hint (empty when unset).",
+              "type": "string"
+            },
+            "name": {
+              "description": "The display name (non-empty, trimmed).",
+              "type": "string"
+            },
+            "repos": {
+              "description": "The member repository names, sorted.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "updated_ms": {
+              "description": "When the group last changed (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "name",
+            "repos",
+            "updated_ms"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`project.suggest` result (M71 T1): the deterministic group suggestions\ncomputed from the catalogue (orgs, shared parent directories, co-edit\npatterns), excluding names already in use.",
+      "properties": {
+        "suggestions": {
+          "description": "The suggested groups, sorted by name.",
+          "items": {
+            "$ref": "#/$defs/ProjectGroup"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "suggestions"
+      ],
+      "title": "ProjectSuggestResult",
+      "type": "object"
+    },
     "ProtocolError": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "Error object per the M5 registry (`docs/protocol/v2.md` §9).",
@@ -3812,6 +4725,36 @@
       "title": "RepoSetRootParams",
       "type": "object"
     },
+    "SessionArchiveParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`session.archive` params (M72 T4): the session to archive.",
+      "properties": {
+        "id": {
+          "description": "The stable session id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "SessionArchiveParams",
+      "type": "object"
+    },
+    "SessionArchiveResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`session.archive` result (M72 T4): `false` when the id was unknown.",
+      "properties": {
+        "archived": {
+          "description": "Whether the session was archived.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "archived"
+      ],
+      "title": "SessionArchiveResult",
+      "type": "object"
+    },
     "SessionCapabilities": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`session.open` result: the negotiated capabilities (REQ-013). The M7\nhandshake additionally reports the daemon version and server time\n(`docs/milestones/M7.md` T3).",
@@ -3862,6 +4805,354 @@
         "server_time_ms"
       ],
       "title": "SessionCapabilities",
+      "type": "object"
+    },
+    "SessionGetParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`session.get` params (M72 T4): the session id.",
+      "properties": {
+        "id": {
+          "description": "The stable session id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "SessionGetParams",
+      "type": "object"
+    },
+    "SessionGetResult": {
+      "$defs": {
+        "SessionKind": {
+          "description": "The reporting kind (T1): `web|cli|editor`.",
+          "oneOf": [
+            {
+              "const": "web",
+              "description": "A browser conversation (adapter or SPA identity derived).",
+              "type": "string"
+            },
+            {
+              "const": "cli",
+              "description": "A CLI agent run (ASP report or process detection derived).",
+              "type": "string"
+            },
+            {
+              "const": "editor",
+              "description": "An editor-embedded agent (companion extension / editor registry).",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionStatus": {
+          "description": "The honest lifecycle status (T1/INV-15): `live` / `stale` / `unknown` /\n`blind` (the adapter cannot read the page) plus the user-actioned\nterminal `archived` (T4).",
+          "oneOf": [
+            {
+              "const": "live",
+              "description": "Fresh activity inside the stale window.",
+              "type": "string"
+            },
+            {
+              "const": "stale",
+              "description": "No activity inside [`SESSION_STALE_AFTER_MS`] — honest staleness.",
+              "type": "string"
+            },
+            {
+              "const": "unknown",
+              "description": "No reporter signal at all (predates the reporter's status field).",
+              "type": "string"
+            },
+            {
+              "const": "blind",
+              "description": "The adapter cannot read the page (M37 blind, INV-15).",
+              "type": "string"
+            },
+            {
+              "const": "archived",
+              "description": "The user archived the session (T4 `session.archive`); terminal.",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionSummary": {
+          "description": "One session's uniform dashboard summary (M72 A3): the same payload\nshape for every reporting kind, `kind` discriminates. Privacy: `title`\nis the only human-readable field and only when the reporter published\none — no conversation content ever rides the wire (T4).",
+          "properties": {
+            "agent_id": {
+              "description": "The agent/platform id (`brave`, `claude-code`, `zed`, …).",
+              "type": "string"
+            },
+            "archived": {
+              "description": "The user-actioned terminal state.",
+              "type": "boolean"
+            },
+            "artifact_count": {
+              "description": "The announced artifact count.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "conversation_id": {
+              "description": "The conversation id or URL/ASP-session fallback.",
+              "type": "string"
+            },
+            "id": {
+              "description": "The stable session id (`web:{platform}|{profile}|{conversation}`).",
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/SessionKind",
+              "description": "The reporting kind (`web` / `cli` / `editor`)."
+            },
+            "last_activity_ms": {
+              "description": "The last activity stamp.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "profile": {
+              "default": "default",
+              "description": "The profile scope (web sessions; `default` otherwise).",
+              "type": "string"
+            },
+            "repo": {
+              "description": "The bound repository, when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "started_at_ms": {
+              "description": "The start stamp (survives merges and restarts, A1).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "$ref": "#/$defs/SessionStatus",
+              "description": "The honest lifecycle status (INV-15)."
+            },
+            "title": {
+              "description": "The reporter title, when published (titles only, T4).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "turn_count": {
+              "description": "The bounded turn count.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "agent_id",
+            "conversation_id",
+            "started_at_ms",
+            "last_activity_ms",
+            "status",
+            "turn_count",
+            "artifact_count",
+            "archived"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`session.get` result (M72 T4): honest absence (`session: null`) when\nthe id is unknown (INV-15).",
+      "properties": {
+        "session": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SessionSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The session, when it exists."
+        }
+      },
+      "title": "SessionGetResult",
+      "type": "object"
+    },
+    "SessionListParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`session.list` params (M72 T4): optional kind/status filters.",
+      "properties": {
+        "kind": {
+          "description": "Filter by kind (`web` / `cli` / `editor`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "description": "Filter by status (the INV-15 vocabulary or `archived`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "title": "SessionListParams",
+      "type": "object"
+    },
+    "SessionListResult": {
+      "$defs": {
+        "SessionKind": {
+          "description": "The reporting kind (T1): `web|cli|editor`.",
+          "oneOf": [
+            {
+              "const": "web",
+              "description": "A browser conversation (adapter or SPA identity derived).",
+              "type": "string"
+            },
+            {
+              "const": "cli",
+              "description": "A CLI agent run (ASP report or process detection derived).",
+              "type": "string"
+            },
+            {
+              "const": "editor",
+              "description": "An editor-embedded agent (companion extension / editor registry).",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionStatus": {
+          "description": "The honest lifecycle status (T1/INV-15): `live` / `stale` / `unknown` /\n`blind` (the adapter cannot read the page) plus the user-actioned\nterminal `archived` (T4).",
+          "oneOf": [
+            {
+              "const": "live",
+              "description": "Fresh activity inside the stale window.",
+              "type": "string"
+            },
+            {
+              "const": "stale",
+              "description": "No activity inside [`SESSION_STALE_AFTER_MS`] — honest staleness.",
+              "type": "string"
+            },
+            {
+              "const": "unknown",
+              "description": "No reporter signal at all (predates the reporter's status field).",
+              "type": "string"
+            },
+            {
+              "const": "blind",
+              "description": "The adapter cannot read the page (M37 blind, INV-15).",
+              "type": "string"
+            },
+            {
+              "const": "archived",
+              "description": "The user archived the session (T4 `session.archive`); terminal.",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionSummary": {
+          "description": "One session's uniform dashboard summary (M72 A3): the same payload\nshape for every reporting kind, `kind` discriminates. Privacy: `title`\nis the only human-readable field and only when the reporter published\none — no conversation content ever rides the wire (T4).",
+          "properties": {
+            "agent_id": {
+              "description": "The agent/platform id (`brave`, `claude-code`, `zed`, …).",
+              "type": "string"
+            },
+            "archived": {
+              "description": "The user-actioned terminal state.",
+              "type": "boolean"
+            },
+            "artifact_count": {
+              "description": "The announced artifact count.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "conversation_id": {
+              "description": "The conversation id or URL/ASP-session fallback.",
+              "type": "string"
+            },
+            "id": {
+              "description": "The stable session id (`web:{platform}|{profile}|{conversation}`).",
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/SessionKind",
+              "description": "The reporting kind (`web` / `cli` / `editor`)."
+            },
+            "last_activity_ms": {
+              "description": "The last activity stamp.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "profile": {
+              "default": "default",
+              "description": "The profile scope (web sessions; `default` otherwise).",
+              "type": "string"
+            },
+            "repo": {
+              "description": "The bound repository, when known.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "started_at_ms": {
+              "description": "The start stamp (survives merges and restarts, A1).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "$ref": "#/$defs/SessionStatus",
+              "description": "The honest lifecycle status (INV-15)."
+            },
+            "title": {
+              "description": "The reporter title, when published (titles only, T4).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "turn_count": {
+              "description": "The bounded turn count.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "agent_id",
+            "conversation_id",
+            "started_at_ms",
+            "last_activity_ms",
+            "status",
+            "turn_count",
+            "artifact_count",
+            "archived"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`session.list` result (M72 T4): the summaries, live-first deterministic.",
+      "properties": {
+        "sessions": {
+          "description": "The uniform summaries.",
+          "items": {
+            "$ref": "#/$defs/SessionSummary"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "sessions"
+      ],
+      "title": "SessionListResult",
       "type": "object"
     },
     "SessionOpenParams": {
@@ -3918,6 +5209,145 @@
         "server_time_ms"
       ],
       "title": "SessionPingResult",
+      "type": "object"
+    },
+    "SessionSummary": {
+      "$defs": {
+        "SessionKind": {
+          "description": "The reporting kind (T1): `web|cli|editor`.",
+          "oneOf": [
+            {
+              "const": "web",
+              "description": "A browser conversation (adapter or SPA identity derived).",
+              "type": "string"
+            },
+            {
+              "const": "cli",
+              "description": "A CLI agent run (ASP report or process detection derived).",
+              "type": "string"
+            },
+            {
+              "const": "editor",
+              "description": "An editor-embedded agent (companion extension / editor registry).",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionStatus": {
+          "description": "The honest lifecycle status (T1/INV-15): `live` / `stale` / `unknown` /\n`blind` (the adapter cannot read the page) plus the user-actioned\nterminal `archived` (T4).",
+          "oneOf": [
+            {
+              "const": "live",
+              "description": "Fresh activity inside the stale window.",
+              "type": "string"
+            },
+            {
+              "const": "stale",
+              "description": "No activity inside [`SESSION_STALE_AFTER_MS`] — honest staleness.",
+              "type": "string"
+            },
+            {
+              "const": "unknown",
+              "description": "No reporter signal at all (predates the reporter's status field).",
+              "type": "string"
+            },
+            {
+              "const": "blind",
+              "description": "The adapter cannot read the page (M37 blind, INV-15).",
+              "type": "string"
+            },
+            {
+              "const": "archived",
+              "description": "The user archived the session (T4 `session.archive`); terminal.",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One session's uniform dashboard summary (M72 A3): the same payload\nshape for every reporting kind, `kind` discriminates. Privacy: `title`\nis the only human-readable field and only when the reporter published\none — no conversation content ever rides the wire (T4).",
+      "properties": {
+        "agent_id": {
+          "description": "The agent/platform id (`brave`, `claude-code`, `zed`, …).",
+          "type": "string"
+        },
+        "archived": {
+          "description": "The user-actioned terminal state.",
+          "type": "boolean"
+        },
+        "artifact_count": {
+          "description": "The announced artifact count.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "conversation_id": {
+          "description": "The conversation id or URL/ASP-session fallback.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The stable session id (`web:{platform}|{profile}|{conversation}`).",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/SessionKind",
+          "description": "The reporting kind (`web` / `cli` / `editor`)."
+        },
+        "last_activity_ms": {
+          "description": "The last activity stamp.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "profile": {
+          "default": "default",
+          "description": "The profile scope (web sessions; `default` otherwise).",
+          "type": "string"
+        },
+        "repo": {
+          "description": "The bound repository, when known.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "started_at_ms": {
+          "description": "The start stamp (survives merges and restarts, A1).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "status": {
+          "$ref": "#/$defs/SessionStatus",
+          "description": "The honest lifecycle status (INV-15)."
+        },
+        "title": {
+          "description": "The reporter title, when published (titles only, T4).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "turn_count": {
+          "description": "The bounded turn count.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "agent_id",
+        "conversation_id",
+        "started_at_ms",
+        "last_activity_ms",
+        "status",
+        "turn_count",
+        "artifact_count",
+        "archived"
+      ],
+      "title": "SessionSummary",
       "type": "object"
     },
     "TabFocusEvent": {
@@ -4075,6 +5505,13 @@
             },
             "context_snippet": {
               "type": "string"
+            },
+            "conversation_id": {
+              "description": "M70 T1 (`docs/milestones/M70.md`): the conversation identity the\nreporter computed (M39 SPA identity) — corrections key on\n`(platform, conversation_id)`; `None` for reporters predating the\nfield, where the daemon falls back to the URL. Additive like\n`tty`/`task`/`branch`.",
+              "type": [
+                "string",
+                "null"
+              ]
             },
             "incognito": {
               "default": false,
