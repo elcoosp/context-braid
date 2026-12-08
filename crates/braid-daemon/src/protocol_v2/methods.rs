@@ -273,6 +273,165 @@ async fn handle_worktree_list_by_params(
     handle_worktree_list(&p).await
 }
 
+/// `diff.get` (M83 T3, `docs/milestones/M83.md`): the cached tree-pair
+/// diff of one repository — the blocking gix work runs off the actor
+/// (INV-01), the global [`braid_git::diff::DiffService`] carries the
+/// (tree, tree) cache and [`braid_git::diff::paginate_files`] slices the
+/// path-sorted page.
+pub(crate) async fn handle_diff_get(
+    p: &braid_proto::v2::DiffGetParams,
+) -> Result<braid_proto::v2::DiffGetResult, V2Error> {
+    let repo_path = PathBuf::from(p.repo_path.trim());
+    let from = p.from.trim().to_string();
+    let to = p.to.trim().to_string();
+    let request = braid_git::diff::DiffRequest {
+        include_patch: p.include_patch,
+    };
+    let offset = p.offset;
+    let limit = p.limit;
+    let result = tokio::task::spawn_blocking(move || {
+        braid_git::diff::DiffService::global().diff_trees(&repo_path, &from, &to, request)
+    })
+    .await
+    .context("diff.get task failed")?
+    .map_err(V2Error::from)?;
+    let (files, total_files) = braid_git::diff::paginate_files(&result.files, offset, limit);
+    Ok(braid_proto::v2::DiffGetResult {
+        stats: braid_proto::v2::DiffStatsDto {
+            files_changed: result.stats.files_changed,
+            additions: result.stats.additions,
+            deletions: result.stats.deletions,
+        },
+        files: files.iter().map(file_diff_dto).collect(),
+        total_files,
+        from_tree: result.from_tree.clone(),
+        to_tree: result.to_tree.clone(),
+    })
+}
+
+/// `repo.health` (M85 T3, `docs/milestones/M85.md`): the health report of
+/// one repository — the secret scan over the changed content of
+/// `from` → `to` (defaults: the last commit) plus the working-tree health
+/// checks. The blocking gix work runs off the actor (INV-01, M85 A2).
+pub(crate) async fn handle_repo_health(
+    p: &braid_proto::v2::RepoHealthParams,
+) -> Result<braid_proto::v2::RepoHealthResult, V2Error> {
+    let repo_path = PathBuf::from(p.repo_path.trim());
+    let from = p.from.clone().unwrap_or_default();
+    let to = p.to.clone().unwrap_or_default();
+    let report = tokio::task::spawn_blocking(move || {
+        braid_git::health::repo_health_report(&repo_path, &from, &to)
+    })
+    .await
+    .context("repo.health task failed")?
+    .map_err(V2Error::from)?;
+    Ok(braid_proto::v2::RepoHealthResult {
+        findings: report
+            .findings
+            .iter()
+            .map(|finding| braid_proto::v2::SecretFindingDto {
+                rule_id: finding.rule_id.clone(),
+                path: finding.path.clone(),
+                line: finding.line,
+                content_hash: finding.content_hash,
+                preview: finding.preview.clone(),
+            })
+            .collect(),
+        signals: report
+            .signals
+            .iter()
+            .map(|signal| {
+                let (kind, path, value, detail) = match &signal.kind {
+                    braid_git::health::HealthSignalKind::UntrackedLargeFile { path, size } => (
+                        "untracked_large_file",
+                        Some(path.clone()),
+                        Some(*size),
+                        None,
+                    ),
+                    braid_git::health::HealthSignalKind::MissingIgnore { path } => {
+                        ("missing_ignore", Some(path.clone()), None, None)
+                    }
+                    braid_git::health::HealthSignalKind::StaleBranch { name, days } => (
+                        "stale_branch",
+                        Some(name.clone()),
+                        Some(u64::try_from(*days).unwrap_or(0)),
+                        None,
+                    ),
+                    braid_git::health::HealthSignalKind::LfsMisconfigured { detail } => {
+                        ("lfs_misconfigured", None, None, Some(detail.clone()))
+                    }
+                    braid_git::health::HealthSignalKind::ConflictMarkers { path, line } => (
+                        "conflict_markers",
+                        Some(path.clone()),
+                        Some(u64::from(*line)),
+                        None,
+                    ),
+                };
+                braid_proto::v2::HealthSignalDto {
+                    kind: kind.to_string(),
+                    path,
+                    value,
+                    detail,
+                }
+            })
+            .collect(),
+        stats: braid_proto::v2::ScanStatsDto {
+            files_scanned: u32::try_from(report.stats.files_scanned).unwrap_or(u32::MAX),
+            lines_scanned: u32::try_from(report.stats.lines_scanned).unwrap_or(u32::MAX),
+            bytes_scanned: u32::try_from(report.stats.bytes_scanned).unwrap_or(u32::MAX),
+            skipped_oversized: u32::try_from(report.stats.skipped_oversized).unwrap_or(u32::MAX),
+            truncated: report.stats.truncated,
+        },
+    })
+}
+
+/// Maps a service [`braid_git::diff::FileDiff`] onto the wire entry (M83).
+fn file_diff_dto(file: &braid_git::diff::FileDiff) -> braid_proto::v2::FileDiffDto {
+    braid_proto::v2::FileDiffDto {
+        path: file.path.clone(),
+        old_path: file.old_path.clone(),
+        kind: match file.kind {
+            braid_git::diff::FileChangeKind::Added => "added",
+            braid_git::diff::FileChangeKind::Modified => "modified",
+            braid_git::diff::FileChangeKind::Deleted => "deleted",
+            braid_git::diff::FileChangeKind::Renamed => "renamed",
+            braid_git::diff::FileChangeKind::Copied => "copied",
+        }
+        .to_string(),
+        additions: file.additions,
+        deletions: file.deletions,
+        content: match file.content {
+            braid_git::diff::ContentSummarization::Inlined => "inlined",
+            braid_git::diff::ContentSummarization::Binary => "binary",
+            braid_git::diff::ContentSummarization::LfsPointer => "lfs_pointer",
+            braid_git::diff::ContentSummarization::Oversized => "oversized",
+        }
+        .to_string(),
+        truncated: file.truncated,
+        hunks: file
+            .hunks
+            .iter()
+            .map(|hunk| braid_proto::v2::HunkDto {
+                old_start: hunk.old_start,
+                old_lines: hunk.old_lines,
+                new_start: hunk.new_start,
+                new_lines: hunk.new_lines,
+                lines: hunk
+                    .lines
+                    .iter()
+                    .map(|line| braid_proto::v2::HunkLineDto {
+                        kind: line.kind.clone(),
+                        old_number: line.old_number,
+                        new_number: line.new_number,
+                        content: line.content.clone(),
+                    })
+                    .collect(),
+            })
+            .collect(),
+        unified: file.unified.clone(),
+    }
+}
+
 /// Maps a service [`braid_git::worktrees::WorktreeInfo`] onto the wire
 /// entry (M68 T1).
 fn worktree_entry(info: braid_git::worktrees::WorktreeInfo) -> WorktreeEntry {
