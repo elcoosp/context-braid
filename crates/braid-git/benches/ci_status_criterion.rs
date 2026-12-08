@@ -36,6 +36,10 @@ struct MappingForge;
 
 #[async_trait::async_trait]
 impl braid_git::forge::Forge for MappingForge {
+    fn capabilities(&self) -> braid_git::forge_capabilities::ForgeCapabilities {
+        braid_git::forge_capabilities::ForgeCapabilities::all()
+    }
+
     async fn repo_info(
         &self,
         _repo: &ForgeRepoRef,
