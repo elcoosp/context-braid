@@ -14,7 +14,6 @@
 
 use crate::cli_auth::AuthCommand;
 use crate::cli_run::dispatch;
-use crate::completions::CompletionShell;
 pub use crate::completions::CompletionShellArg;
 use crate::localized_help;
 use anyhow::Result;
@@ -202,6 +201,12 @@ pub enum Command {
     /// Live daemon metrics over the private socket (--watch --json).
     Stats {
         /// Arguments passed through to the metrics reader.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
+    /// Safe git operations from the cockpit (fetch|pull|push|branch|stash|checkout) with confirmations, undo and the store audit log.
+    Git {
+        /// Arguments passed through to the git command.
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
@@ -559,6 +564,7 @@ mod tests {
             "cli.config.about",
             "cli.logs.about",
             "cli.stats.about",
+            "cli.git.about",
             "cli.doctor.about",
             "cli.install.about",
             "cli.uninstall.about",
