@@ -17,7 +17,7 @@ fn synthetic_pr(
         number,
         title: format!("Add PR awareness #{number}"),
         html_url: format!("https://github.com/acme/widgets/pull/{number}"),
-        state: if number % 10 == 0 {
+        state: if number.is_multiple_of(10) {
             PrState::Merged
         } else {
             PrState::Open
@@ -48,7 +48,7 @@ fn bench_event_derivation(c: &mut Criterion) {
                 .iter()
                 .zip(fresh.iter())
                 .map(|(previous, fresh)| pr_events(Some(previous), fresh).len())
-                .fold(0_usize, |acc, count| acc + count)
+                .sum::<usize>()
         });
     });
     // The steady-state refresh: unchanged snapshots derive nothing.
@@ -57,7 +57,7 @@ fn bench_event_derivation(c: &mut Criterion) {
             fresh
                 .iter()
                 .map(|pr| pr_events(Some(pr), pr).len())
-                .fold(0_usize, |acc, count| acc + count)
+                .sum::<usize>()
         });
     });
 }
@@ -71,7 +71,7 @@ fn bench_payload_conversion(c: &mut Criterion) {
                     let payload = pr_payload(pr);
                     payload.title.len() + payload.labels.len()
                 })
-                .fold(0_usize, |acc, cost| acc + cost)
+                .sum::<usize>()
         });
     });
     let events = prs
@@ -82,7 +82,7 @@ fn bench_payload_conversion(c: &mut Criterion) {
         b.iter(|| {
             prs.iter()
                 .map(|pr| pr_event_payloads(&events, pr).len())
-                .fold(0_usize, |acc, count| acc + count)
+                .sum::<usize>()
         });
     });
 }
