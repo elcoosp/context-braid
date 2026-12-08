@@ -241,36 +241,57 @@ impl LearnedAliases {
 }
 
 /// The user-initiated export document (T3): bindings and aliases in one
-/// local JSON file. Imported state rehydrates through the same store
-/// methods — no network type anywhere in the surface (A3).
+/// local JSON file. M71 T4 (`docs/milestones/M71.md`): the project groups
+/// ride the same export (v2 documents; v1 imports degrade to an empty
+/// directory). Imported state rehydrates through the same store methods —
+/// no network type anywhere in the surface (A3).
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct LearningExport {
-    /// Export format version (starts at 1).
+    /// Export format version (1 = M70 learning, 2 = learning + projects).
     pub version: u32,
     /// The corrections, newest updates included.
     pub corrections: Vec<MatchCorrection>,
     /// The learned aliases with their weights.
     pub aliases: Vec<AliasEntry>,
+    /// The project groups (M71 T4); absent on v1 documents.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub projects: Vec<crate::projects::ProjectGroup>,
 }
 
-/// Serializes the learning state for the settings export (T3).
+/// Serializes the learning state for the settings export (T3), including
+/// the project groups (M71 T4).
 #[must_use]
-pub fn export_learning(corrections: &CorrectionLayer, aliases: &LearnedAliases) -> String {
+pub fn export_learning(
+    corrections: &CorrectionLayer,
+    aliases: &LearnedAliases,
+    projects: &crate::projects::ProjectDirectory,
+) -> String {
     let export = LearningExport {
-        version: 1,
+        version: 2,
         corrections: corrections.iter().cloned().collect(),
         aliases: aliases.entries().cloned().collect(),
+        projects: projects.iter().cloned().collect(),
     };
     serde_json::to_string_pretty(&export).unwrap_or_else(|_| "{}".to_string())
 }
 
 /// Parses a learning export back into both tables (T3 import). Unknown
-/// fields are ignored, so newer exports degrade gracefully.
+/// fields are ignored, so newer exports degrade gracefully; v1 documents
+/// import with an empty project directory (M71 T4).
 ///
 /// # Errors
 ///
 /// Returns an error when the document is not a valid learning export.
-pub fn import_learning(json: &str) -> Result<(CorrectionLayer, LearnedAliases), serde_json::Error> {
+pub fn import_learning(
+    json: &str,
+) -> Result<
+    (
+        CorrectionLayer,
+        LearnedAliases,
+        crate::projects::ProjectDirectory,
+    ),
+    serde_json::Error,
+> {
     let export: LearningExport = serde_json::from_str(json)?;
     let mut corrections = CorrectionLayer::new();
     for correction in export.corrections {
@@ -280,7 +301,13 @@ pub fn import_learning(json: &str) -> Result<(CorrectionLayer, LearnedAliases), 
     for entry in export.aliases {
         aliases.entries.insert(entry.alias.clone(), entry);
     }
-    Ok((corrections, aliases))
+    let mut projects = crate::projects::ProjectDirectory::new();
+    for group in export.projects {
+        // Invalid groups (older export formats) degrade to a skip, never a
+        // failed import.
+        let _ = projects.upsert(group);
+    }
+    Ok((corrections, aliases, projects))
 }
 
 /// The M70 alias channel for the M69 engine: an alias hit contributes its
