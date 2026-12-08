@@ -85,7 +85,7 @@ fn commit_all(dir: &Path, message: &str) -> Result<String> {
 /// Diffs `from` → `to` of one fixture repository through the M83 service.
 fn diff_of(repo: &Path, from: &str, to: &str) -> Result<braid_git::diff::DiffResult> {
     let service = DiffService::new();
-    let shared = service.diff_trees(repo, from, to, &DiffRequest::patched())?;
+    let shared = service.diff_trees(repo, from, to, DiffRequest::patched())?;
     Ok(std::sync::Arc::try_unwrap(shared).unwrap_or_else(|shared| (*shared).clone()))
 }
 
@@ -103,11 +103,23 @@ fn benchmark_added_lines() -> (Vec<&'static str>, Vec<&'static str>) {
         "assume_role_id: ASIAXYA3LBH7LZ4PQKMB",
         concat!("github: gh", "p_9xJkq2PqTznYcWvLtE5MubdRfFA3Kv1aBkQz"),
         concat!("app_token: gh", "o_4kPqRnZxYcWvLtE5MubdRfFA3Kv1aBgHmR4t"),
-        concat!("server_pat: github_", "pat_11AAAAAAA0bbbbbbbbbbbb_CCCCCCCCCCccccccccccDDDDDDDDDDddddddddddE"),
+        concat!(
+            "server_pat: github_",
+            "pat_11AAAAAAA0bbbbbbbbbbbb_CCCCCCCCCCccccccccccDDDDDDDDDDddddddddddE"
+        ),
         concat!("deploy: glp", "at-9xJkq2PqTznYcWvLtE5M"),
-        concat!("slack: xox", "b-123456789012-1234567890123-abcdefghijklmnopqrstuv"),
-        concat!("openai: sk-", "proj-9xJkq2PqTznYcWvLtE5MubdRfFA3Kv1aBgHdWmXoTpQ"),
-        concat!("google_map: \"AI", "zaSyA9xJkq2PqTznYcWvLtE5MubdRfFA3Kv1a\")",
+        concat!(
+            "slack: xox",
+            "b-123456789012-1234567890123-abcdefghijklmnopqrstuv"
+        ),
+        concat!(
+            "openai: sk-",
+            "proj-9xJkq2PqTznYcWvLtE5MubdRfFA3Kv1aBgHdWmXoTpQ"
+        ),
+        concat!(
+            "google_map: \"AI",
+            "zaSyA9xJkq2PqTznYcWvLtE5MubdRfFA3Kv1a\""
+        ),
         "pem: -----BEGIN RSA PRIVATE KEY-----",
         "api_key = \"dGhpcyBpcyBhIHZlcnkgcmFuZG9tIGtleSB2YWx1ZQ==\"",
         "password: \" hunter2 random streak running quickly bright noise\"",
@@ -118,7 +130,10 @@ fn benchmark_added_lines() -> (Vec<&'static str>, Vec<&'static str>) {
         concat!("stripe: sk_", "live_9xJkq2PqTznYcWvLtE5MubdR"),
         "secret_key = f38a0c9b7d6e5f4a3b2c1d0e9f8a7b6c",
         "access_token: ya29.9xJkq2PqTznYcWvLtE5MubdRfFA3Kv1aB",
-        concat!("webhook: https://hooks.slack", ".com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX"),
+        concat!(
+            "webhook: https://hooks.slack",
+            ".com/services/T00000000/B00000000/XXXXXXXXXXXXXXXXXXXXXXXX"
+        ),
     ];
     let benign = vec![
         "let total = items.iter().map(|item| item.len()).sum();",
@@ -278,7 +293,7 @@ fn scan_covers_only_changed_content() -> Result<()> {
     // The base commit holds a secret — but it is NOT changed content.
     std::fs::write(
         repo.join("creds.txt"),
-        concat!("aws_key = \"AK", "IAQ2FBA3VNYFGXB4AH\")\n",
+        concat!("aws_key = \"AK", "IAQ2FBA3VNYFGXB4AH\"\n"),
     )?;
     let base = commit_all(&repo, "feat: base with a planted secret")?;
     std::fs::write(repo.join("clean.txt"), "just code\n")?;
@@ -294,7 +309,7 @@ fn scan_covers_only_changed_content() -> Result<()> {
     // The same secret in an added line IS changed content.
     std::fs::write(
         repo.join("leak.txt"),
-        concat!("aws_key = \"AK", "IAQ2FBA3VNYFGXB4AH\")\n",
+        concat!("aws_key = \"AK", "IAQ2FBA3VNYFGXB4AH\"\n"),
     )?;
     let head = commit_all(&repo, "feat: leak")?;
     let diff = diff_of(&repo, &base, &head)?;
@@ -317,7 +332,7 @@ fn scan_is_bounded_by_size_and_findings() -> Result<()> {
     let base = commit_all(&repo, "feat: base")?;
     std::fs::write(
         repo.join("leak.txt"),
-        concat!("aws_key = \"AK", "IAQ2FBA3VNYFGXB4AH\")\n",
+        concat!("aws_key = \"AK", "IAQ2FBA3VNYFGXB4AH\"\n"),
     )?;
     let head = commit_all(&repo, "feat: leak")?;
 
