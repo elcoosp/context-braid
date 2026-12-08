@@ -1,7 +1,5 @@
 /target
 node_modules/
-ship.toml
-.github/pr-body.md
 /core
 # generated lingui catalogs and wxt types (build artifacts)
 packages/raycast/src/locales/*/messages.ts
@@ -10,9 +8,6 @@ packages/extension/.wxt/
 # M28 soak artifacts are uploaded by CI, never committed
 perf/last-soak.json
 
-# ship artifacts (local hand-off, not part of the tree)
-ship.toml
-.github/pr-body.md
 packages/extension/.output/
 
 # Playwright failure reports are local artifacts, never committed
@@ -20,8 +15,5 @@ test-results/
 playwright-report/
 
 # ship ceremony artifacts (generated per delivery, not committed)
-ship.toml
-.github/pr-body.md
-
 ship.toml
 .github/pr-body.md
