@@ -132,12 +132,17 @@ fn now_ms() -> u64 {
 }
 
 /// The device-flow client (M74 T2). `with_base` points the client at a
-/// mock for tests; production builds use [`DeviceFlowClient::new`].
+/// mock for tests; production builds use [`DeviceFlowClient::new`]. M78 T1
+/// extends the same RFC 8628 machinery to GitLab with injectable endpoint
+/// paths and scope (`DeviceFlowClient::gitlab`).
 pub struct DeviceFlowClient {
     http: Client,
     device_code_url: String,
     token_url: String,
     client_id: String,
+    /// The scope requested at the start call (M78 T1: GitLab asks `api`;
+    /// GitHub keeps the M73 `repo read:org` pair).
+    scope: String,
 }
 
 impl DeviceFlowClient {
@@ -166,7 +171,35 @@ impl DeviceFlowClient {
             device_code_url: format!("{base}/login/device/code"),
             token_url: format!("{base}/login/oauth/access_token"),
             client_id: client_id.to_string(),
+            scope: "repo read:org".to_string(),
         }
+    }
+
+    /// A client with fully injectable endpoints (M78 T1: GitLab's RFC 8628
+    /// paths differ from GitHub's); the scope stays the GitHub default.
+    #[must_use]
+    pub fn with_endpoints(
+        base: &str,
+        device_code_path: &str,
+        token_path: &str,
+        client_id: &str,
+    ) -> Self {
+        let mut client = Self::with_base(base, client_id);
+        let base = base.trim_end_matches('/');
+        client.device_code_url = format!("{base}{device_code_path}");
+        client.token_url = format!("{base}{token_path}");
+        client
+    }
+
+    /// The GitLab device-flow client (M78 T1): GitLab implements the same
+    /// RFC 8628 grant with `/oauth/authorize/device` + `/oauth/token` and
+    /// the `api` scope.
+    #[must_use]
+    pub fn gitlab(base: &str, client_id: &str) -> Self {
+        let mut client =
+            Self::with_endpoints(base, "/oauth/authorize/device", "/oauth/token", client_id);
+        client.scope = "api".to_string();
+        client
     }
 
     /// Starts the flow (RFC 8628 §3.1/3.2): returns the user code and the
@@ -182,7 +215,7 @@ impl DeviceFlowClient {
             .header("Accept", "application/json")
             .form(&[
                 ("client_id", self.client_id.as_str()),
-                ("scope", "repo read:org"),
+                ("scope", self.scope.as_str()),
             ])
             .send()
             .await
