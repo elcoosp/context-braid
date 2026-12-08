@@ -93,6 +93,27 @@ pub static MIGRATIONS: &[Migration] = &[
               ALTER TABLE repo_bindings_v2 RENAME TO repo_bindings;
               CREATE INDEX repo_bindings_updated ON repo_bindings(updated_ms);",
     },
+    Migration {
+        version: 3,
+        sql: "CREATE TABLE project_groups (
+                name       TEXT    PRIMARY KEY,
+                document   TEXT    NOT NULL,
+                updated_ms INTEGER NOT NULL
+              );",
+    },
+    // M72 T2 (`docs/milestones/M72.md`): the durable session mirror with
+    // the retention columns (INV-13: bounded, pruned unarchived rows).
+    Migration {
+        version: 4,
+        sql: "CREATE TABLE agent_sessions (
+                id              TEXT    PRIMARY KEY,
+                document        TEXT    NOT NULL,
+                last_activity_ms INTEGER NOT NULL,
+                archived        INTEGER NOT NULL DEFAULT 0,
+                updated_ms      INTEGER NOT NULL
+              );
+              CREATE INDEX agent_sessions_activity ON agent_sessions(last_activity_ms);",
+    },
 ];
 
 /// The newest schema version this build understands.
