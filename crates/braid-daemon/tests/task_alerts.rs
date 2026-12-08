@@ -36,6 +36,7 @@ fn tab(at_ms: u64, task: Option<TaskHints>) -> TabContextPayload {
         task,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
