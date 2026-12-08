@@ -27,6 +27,7 @@ fn bench_tab(i: i64) -> TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
@@ -56,6 +57,7 @@ fn bench_project(i: usize) -> ProjectWorkspace {
         forge_capabilities: None,
         child_repos: Vec::new(),
         forge_freshness: Vec::new(),
+        match_details: Vec::new(),
     }
 }
 
