@@ -89,13 +89,21 @@ fn required_capability(method: &str) -> Option<Capability> {
         // badge data source — a read like the other catalogue reads.
         "dashboard.get" | "config.get" | "repo.list" | "worktree.list" | "diff.get"
         | "repo.health" => Some(Capability::Read),
+        // M71 T2 (`docs/milestones/M71.md`): the project reads join the
+        // read scope; set/remove/mute are user actions like repo.mute.
+        "project.list" | "project.suggest" => Some(Capability::Read),
+        // M72 T4 (`docs/milestones/M72.md`): the session reads are Read;
+        // the archive lifecycle is a user action (Act).
+        "session.list" | "session.get" => Some(Capability::Read),
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
         "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
         // M66 T3 (`docs/milestones/M66.md`): catalogue reads are Read; pin
         // mutations are user actions (Act) like the other repo.* verbs.
         // M68: worktree create/remove/prune/open are user actions too.
+        // M71 T2: project set/remove/mute mutate user data (Act).
         "tab.focus" | "repo.open" | "repo.mute" | "repo.set_root" | "repo.add" | "repo.remove"
-        | "worktree.create" | "worktree.remove" | "worktree.prune" | "worktree.open" => {
+        | "worktree.create" | "worktree.remove" | "worktree.prune" | "worktree.open"
+        | "project.set" | "project.remove" | "project.mute" | "session.archive" => {
             Some(Capability::Act)
         }
         "config.set" => Some(Capability::Configure),
@@ -258,6 +266,16 @@ mod tests {
             "metrics.get",
             // M54 T2: the ASP method joins the catalogue.
             "asp.report",
+            // M71 T2: the project methods join the matrix.
+            "project.list",
+            "project.suggest",
+            "project.set",
+            "project.remove",
+            "project.mute",
+            // M72 T4: the session methods join the matrix.
+            "session.list",
+            "session.get",
+            "session.archive",
         ] {
             assert!(
                 required_capability(method).is_some(),
