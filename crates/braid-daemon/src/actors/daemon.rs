@@ -501,6 +501,42 @@ impl Daemon {
         let (agents_events, agents_actor_handle) =
             crate::agents::spawn_agent_detector_bundle(platform.clone(), shutdown_rx.clone());
 
+        // M72 T1 (`docs/milestones/M72.md`): forward the process events
+        // into the session registry — the CLI-session derivation input.
+        // A plain task: it holds no state, and the actor restarts make the
+        // registry the authority (the ring back-pressure is the design).
+        let mut forward_shutdown = shutdown_rx.clone();
+        let forward_registry = registry.clone();
+        let mut agent_event_rx = agents_events.subscribe();
+        tokio::spawn(async move {
+            loop {
+                tokio::select! {
+                    () = crate::actors::supervisor::shutdown_signal(&mut forward_shutdown) => {
+                        return;
+                    }
+                    event = agent_event_rx.recv() => match event {
+                        Ok(braid_model::AgentProcessEvent::Started {
+                            pid, agent_id, repo, at_ms, ..
+                        }) => {
+                            let registry = forward_registry.clone();
+                            registry.tx
+                                .send(RegistryMsg::SessionProcessObserved {
+                                    agent_id,
+                                    pid,
+                                    repo,
+                                    title: None,
+                                    at_ms,
+                                })
+                                .ok(); // fire-and-forget: the actor owns the session bookkeeping.
+                        }
+                        Ok(_) => {}
+                        Err(tokio::sync::broadcast::error::RecvError::Lagged(_)) => continue,
+                        Err(_) => return,
+                    },
+                }
+            }
+        });
+
         let watchdog_actors = watchdog_health_list([
             &registry_actor_handle,
             &effects_actor_handle,
