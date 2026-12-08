@@ -426,6 +426,27 @@
           ],
           "type": "string"
         },
+        "ForgeCapabilitiesPayload": {
+          "description": "The M79 A1 (`docs/milestones/M79.md`) forge capability payload: the\nprovider kind one workspace's remote resolves to plus the capability\nverbs it declares — the front-ends render only the actions the forge\nsupports and degrade gracefully when a verb is absent (T3, INV-15:\ndeclared, never guessed).",
+          "properties": {
+            "capabilities": {
+              "description": "The declared verbs in matrix order (`repo_info`, `branch_ci`,\n`pr_actions`, ...).",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "provider": {
+              "description": "The registry vocabulary (`github`, `gitlab`, `gitea`, `bitbucket`,\n`azure-devops`).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "provider",
+            "capabilities"
+          ],
+          "type": "object"
+        },
         "MergedPr": {
           "properties": {
             "author": {
@@ -559,6 +580,17 @@
             "favorite_editor": {
               "default": "",
               "type": "string"
+            },
+            "forge_capabilities": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ForgeCapabilitiesPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M79 A1 (`docs/milestones/M79.md`): the forge provider's declared\ncapability vocabulary for this workspace's remote — the UI\ndegrades gracefully when a capability is absent (T3). `None` when\nthe repository carries no forge remote or the client predates the\nfield — additive like `worktree_of`/`worktree_branch`."
             },
             "git_branch": {
               "default": "",
@@ -980,6 +1012,27 @@
           ],
           "type": "object"
         },
+        "ForgeCapabilitiesPayload": {
+          "description": "The M79 A1 (`docs/milestones/M79.md`) forge capability payload: the\nprovider kind one workspace's remote resolves to plus the capability\nverbs it declares — the front-ends render only the actions the forge\nsupports and degrade gracefully when a verb is absent (T3, INV-15:\ndeclared, never guessed).",
+          "properties": {
+            "capabilities": {
+              "description": "The declared verbs in matrix order (`repo_info`, `branch_ci`,\n`pr_actions`, ...).",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "provider": {
+              "description": "The registry vocabulary (`github`, `gitlab`, `gitea`, `bitbucket`,\n`azure-devops`).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "provider",
+            "capabilities"
+          ],
+          "type": "object"
+        },
         "MergedPr": {
           "properties": {
             "author": {
@@ -1113,6 +1166,17 @@
             "favorite_editor": {
               "default": "",
               "type": "string"
+            },
+            "forge_capabilities": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ForgeCapabilitiesPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M79 A1 (`docs/milestones/M79.md`): the forge provider's declared\ncapability vocabulary for this workspace's remote — the UI\ndegrades gracefully when a capability is absent (T3). `None` when\nthe repository carries no forge remote or the client predates the\nfield — additive like `worktree_of`/`worktree_branch`."
             },
             "git_branch": {
               "default": "",
@@ -1542,6 +1606,27 @@
           ],
           "type": "object"
         },
+        "ForgeCapabilitiesPayload": {
+          "description": "The M79 A1 (`docs/milestones/M79.md`) forge capability payload: the\nprovider kind one workspace's remote resolves to plus the capability\nverbs it declares — the front-ends render only the actions the forge\nsupports and degrade gracefully when a verb is absent (T3, INV-15:\ndeclared, never guessed).",
+          "properties": {
+            "capabilities": {
+              "description": "The declared verbs in matrix order (`repo_info`, `branch_ci`,\n`pr_actions`, ...).",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "provider": {
+              "description": "The registry vocabulary (`github`, `gitlab`, `gitea`, `bitbucket`,\n`azure-devops`).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "provider",
+            "capabilities"
+          ],
+          "type": "object"
+        },
         "MergedPr": {
           "properties": {
             "author": {
@@ -1675,6 +1760,17 @@
             "favorite_editor": {
               "default": "",
               "type": "string"
+            },
+            "forge_capabilities": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ForgeCapabilitiesPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M79 A1 (`docs/milestones/M79.md`): the forge provider's declared\ncapability vocabulary for this workspace's remote — the UI\ndegrades gracefully when a capability is absent (T3). `None` when\nthe repository carries no forge remote or the client predates the\nfield — additive like `worktree_of`/`worktree_branch`."
             },
             "git_branch": {
               "default": "",
@@ -2145,6 +2241,27 @@
           ],
           "type": "object"
         },
+        "ForgeCapabilitiesPayload": {
+          "description": "The M79 A1 (`docs/milestones/M79.md`) forge capability payload: the\nprovider kind one workspace's remote resolves to plus the capability\nverbs it declares — the front-ends render only the actions the forge\nsupports and degrade gracefully when a verb is absent (T3, INV-15:\ndeclared, never guessed).",
+          "properties": {
+            "capabilities": {
+              "description": "The declared verbs in matrix order (`repo_info`, `branch_ci`,\n`pr_actions`, ...).",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "provider": {
+              "description": "The registry vocabulary (`github`, `gitlab`, `gitea`, `bitbucket`,\n`azure-devops`).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "provider",
+            "capabilities"
+          ],
+          "type": "object"
+        },
         "MergedPr": {
           "properties": {
             "author": {
@@ -2278,6 +2395,17 @@
             "favorite_editor": {
               "default": "",
               "type": "string"
+            },
+            "forge_capabilities": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/ForgeCapabilitiesPayload"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "M79 A1 (`docs/milestones/M79.md`): the forge provider's declared\ncapability vocabulary for this workspace's remote — the UI\ndegrades gracefully when a capability is absent (T3). `None` when\nthe repository carries no forge remote or the client predates the\nfield — additive like `worktree_of`/`worktree_branch`."
             },
             "git_branch": {
               "default": "",
