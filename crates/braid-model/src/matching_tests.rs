@@ -59,7 +59,8 @@ const CORPUS: &[(&str, &str, &str, &str, &str)] = &[
         "notes-app-server",
     ),
     ("c18", "https://x.ai/c/18", "oxid ecore mismatch", "", ""),
-    // 19-24: the longest specific name wins ties by specificity.
+    // 19-24: symmetric evidence between two candidates is surfaced, not
+    // guessed (M69 A1 supersedes the legacy length tie-break).
     (
         "c19",
         "https://x.ai/c/19",
@@ -74,12 +75,17 @@ const CORPUS: &[(&str, &str, &str, &str, &str)] = &[
         "",
         "guiwright",
     ),
+    // M69 A1 (`docs/milestones/M69.md`): "ambiguous cases are surfaced,
+    // not guessed" — `guiwright` and `oxide-core` both carry a title hit
+    // within the ambiguity epsilon, so the legacy length tie-break's
+    // `oxide-core` bind became an explicit ambiguous surface (None here;
+    // the v2 engine reports `Ambiguous`).
     (
         "c21",
         "https://x.ai/c/21",
         "oxide-core (guiwright port)",
         "",
-        "oxide-core",
+        "",
     ),
     (
         "c22",
@@ -209,6 +215,7 @@ fn tab(
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
