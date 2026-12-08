@@ -139,6 +139,7 @@ fn project(name: &str) -> ProjectWorkspace {
         child_repos: Vec::new(),
         forge_freshness: Vec::new(),
         match_details: Vec::new(),
+        project: None,
     }
 }
 
@@ -253,13 +254,17 @@ async fn started_daemon(repos_root: &Path) -> anyhow::Result<Daemon> {
 fn snapshot_store_shares_payload_when_recomposition_is_unchanged() {
     let store = SnapshotStore::new(0);
     let first = vec![project("alpha")];
-    store.mark_refreshed(1, first.clone(), 10);
+    store.mark_refreshed(1, first.clone(),
+            Vec::new(),
+            10);
     let after_first = store.load();
     assert_eq!(after_first.version, 1, "first publish sets version 1");
     assert_eq!(after_first.projects.len(), 1);
 
     // Same content recomputed later: same Arc, same version, newer watermark.
-    store.mark_refreshed(2, first, 20);
+    store.mark_refreshed(2, first,
+            Vec::new(),
+            20);
     let after_unchanged = store.load();
     assert!(
         Arc::ptr_eq(&after_first.projects, &after_unchanged.projects),
@@ -274,7 +279,9 @@ fn snapshot_store_shares_payload_when_recomposition_is_unchanged() {
     // Changed content: new Arc and a new version.
     let mut changed = vec![project("alpha"), project("beta")];
     changed[0].dirty_files = 3;
-    store.mark_refreshed(3, changed, 30);
+    store.mark_refreshed(3, changed,
+            Vec::new(),
+            30);
     let after_changed = store.load();
     assert!(
         !Arc::ptr_eq(&after_first.projects, &after_changed.projects),
