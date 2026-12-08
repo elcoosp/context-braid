@@ -149,6 +149,8 @@ fn err_code(err: &ForgeError) -> &'static str {
         ForgeError::NotFound(_) => "not_found",
         ForgeError::Timeout => "timeout",
         ForgeError::Protocol(_) => "protocol",
+        // M79 T1: the capability-degradation answer.
+        ForgeError::Unsupported(_) => "unsupported",
     }
 }
 
@@ -498,6 +500,10 @@ async fn refresher_uses_the_default_branch() -> anyhow::Result<()> {
     struct FakeForge;
     #[async_trait::async_trait]
     impl Forge for FakeForge {
+        fn capabilities(&self) -> braid_git::forge_capabilities::ForgeCapabilities {
+            braid_git::forge_capabilities::ForgeCapabilities::all()
+        }
+
         async fn repo_info(&self, _repo: &ForgeRepoRef) -> Result<ForgeRepoInfo, ForgeError> {
             Ok(ForgeRepoInfo {
                 default_branch: "trunk".into(),
