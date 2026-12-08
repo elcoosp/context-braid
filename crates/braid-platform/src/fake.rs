@@ -2,8 +2,9 @@
 //! scriptable windows, apps, permission states, recorded notifications and a
 //! controllable clock, so daemon logic is testable off-macOS without sleeps.
 
+use crate::geometry::{DisplayInfo, DisplayTopology};
 use crate::notify::{AlertKind, NotificationPayload};
-use crate::occlusion::{ScreenWindowRect, is_window_unobstructed_on_screen};
+use crate::occlusion::{ScreenWindowRect, decide_suppression};
 use crate::permissions::{PermissionKind, PermissionState};
 use crate::traits::{
     AppInstallationProbe, AxProbe, Clock, EditorWindowDetails, FsEvent, FsWatcher, Notifier,
@@ -79,15 +80,16 @@ impl Default for FakePlatform {
 
 pub use crate::fake_activator::FakeAppActivator;
 
-/// Scriptable window stack + frontmost app + editor windows. Occlusion answers
-/// run through the same pure math as the macOS capture, so the fake exercises
-/// the real policy code.
+/// Scriptable window stack + frontmost app + editor windows + display
+/// topology (M65 T2). Occlusion answers run through the same pure math as
+/// the macOS capture, so the fake exercises the real policy code.
 #[derive(Default)]
 pub struct FakeWindowSystem {
     stack: Mutex<Vec<ScreenWindowRect>>,
     frontmost: Mutex<(String, String)>,
     editor_windows: Mutex<Vec<EditorWindowDetails>>,
     all_windows: Mutex<Vec<CgWindow>>,
+    displays: Mutex<Vec<DisplayInfo>>,
 }
 
 impl FakeWindowSystem {
@@ -96,6 +98,23 @@ impl FakeWindowSystem {
         if let Ok(mut guard) = self.stack.lock() {
             *guard = stack;
         }
+    }
+
+    /// Replaces the scripted display topology (M65 T2: Retina, negative
+    /// origins, mixed scale). Empty stays the honest "unknown" default.
+    pub fn set_displays(&self, displays: Vec<DisplayInfo>) {
+        if let Ok(mut guard) = self.displays.lock() {
+            *guard = displays;
+        }
+    }
+
+    /// The scripted topology as an owned [`DisplayTopology`].
+    #[must_use]
+    pub fn topology(&self) -> DisplayTopology {
+        DisplayTopology::new(match self.displays.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        })
     }
 
     /// Replaces the scripted full window list (M60 A2: minimized and
@@ -157,7 +176,7 @@ impl WindowSystem for FakeWindowSystem {
         bounds: Option<WindowBounds>,
     ) -> bool {
         let stack = self.capture_onscreen_window_stack();
-        is_window_unobstructed_on_screen(&stack, browser, bounds)
+        decide_suppression(&stack, &self.topology(), browser, bounds).visible_enough
     }
 
     fn frontmost_app_and_window(&self) -> (String, String) {
