@@ -104,7 +104,7 @@ async fn pat_credentials_use_the_private_token_header() -> anyhow::Result<()> {
         if path.starts_with("/projects/o%2Fr") {
             *seen_hdr
                 .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner()) = headers.to_string();
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = headers.to_string();
             return ok_response(
                 r#"{"id":42,"default_branch":"main","web_url":"https://gitlab.com/o/r"}"#,
                 &[],
@@ -127,7 +127,7 @@ async fn pat_credentials_use_the_private_token_header() -> anyhow::Result<()> {
     assert_eq!(info.default_branch, "main");
     let headers = seen
         .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone();
     assert!(
         headers
@@ -148,7 +148,7 @@ async fn oauth_credentials_use_the_bearer_header() -> anyhow::Result<()> {
         if path.starts_with("/projects/o%2Fr") {
             *seen_hdr
                 .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner()) = headers.to_string();
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = headers.to_string();
             return ok_response(
                 r#"{"id":42,"default_branch":"main","web_url":"https://gitlab.com/o/r"}"#,
                 &[],
@@ -167,7 +167,7 @@ async fn oauth_credentials_use_the_bearer_header() -> anyhow::Result<()> {
     forge.repo_info(&repo).await?;
     let headers = seen
         .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
         .clone();
     assert!(
         headers
@@ -286,9 +286,8 @@ fn mr_rows_map_to_pull_requests_with_gitlab_vocabulary() -> anyhow::Result<()> {
         r#"{"iid":8,"title":"Draft: fix thing","web_url":"https://gitlab.com/o/r/-/merge_requests/8","state":"opened","draft":true,"detailed_merge_status":"mergeable","labels":["bug","ci"],"reviewer":[{"username":"bob"}],"target_branch":"main","source_branch":"feature/x"}"#,
     )
     .unwrap_or(serde_json::Value::Null);
-    let pr = match GitlabForge::map_mr_row_to_pull_request(&base_row) {
-        Some(pr) => pr,
-        None => anyhow::bail!("the draft MR row must map"),
+    let Some(pr) = GitlabForge::map_mr_row_to_pull_request(&base_row) else {
+        anyhow::bail!("the draft MR row must map")
     };
     assert_eq!(pr.number, 8);
     assert_eq!(pr.state, braid_git::forge::PrState::Draft);
