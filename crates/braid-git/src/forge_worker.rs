@@ -122,11 +122,34 @@ impl ForgeRefresher {
     /// `repo_path` and stores them in the H-031 cache. Last-good data is
     /// only replaced on a successful fetch (H-031).
     ///
+    /// M88 T1: the receipts field's freshness records the outcome — a
+    /// success re-arms the live window, a failure degrades the displayed
+    /// state (never the data, A1) and arms the backoff window (T2).
+    ///
     /// # Errors
     ///
     /// Returns the provider error when the forge refuses or the remote
     /// does not resolve to a forge repository.
     pub async fn refresh(&self, repo_path: &Path) -> anyhow::Result<MergedPrReceipt> {
+        let result = self.refresh_inner(repo_path).await;
+        let key = repo_path.to_string_lossy().into_owned();
+        match &result {
+            Ok(_) => crate::forge_freshness::record_success(
+                crate::forge_freshness::Field::Receipts,
+                &key,
+            ),
+            Err(err) => crate::forge_freshness::record_failure(
+                crate::forge_freshness::Field::Receipts,
+                &key,
+                err,
+            ),
+        }
+        result
+    }
+
+    /// The refresh body ([`Self::refresh`] wraps it with the M88
+    /// freshness recording).
+    async fn refresh_inner(&self, repo_path: &Path) -> anyhow::Result<MergedPrReceipt> {
         let repo = gix::discover(repo_path)?;
         let Some(raw_url) = crate::status::read_default_remote_url(&repo) else {
             anyhow::bail!("repository carries no forge remote");
@@ -144,18 +167,18 @@ impl ForgeRefresher {
             .forge
             .repo_info(&repo_ref)
             .await
-            .map_err(|err| anyhow::anyhow!("{err}"))?;
+            .map_err(anyhow::Error::new)?;
         let branch = info.default_branch;
         let prs = self
             .forge
             .pull_requests(&repo_ref, &branch)
             .await
-            .map_err(|err| anyhow::anyhow!("{err}"))?;
+            .map_err(anyhow::Error::new)?;
         let ci_status = self
             .forge
             .branch_checks(&repo_ref, &branch)
             .await
-            .map_err(|err| anyhow::anyhow!("{err}"))?
+            .map_err(anyhow::Error::new)?
             .state;
 
         let receipt: MergedPrReceipt = (head_sha.clone(), prs.clone(), ci_status.clone());
@@ -232,6 +255,7 @@ impl CiCache {
 
     /// Fetches the branch CI through `forge` and stores it, marking the
     /// repository active (T1: a refresh trigger re-arms the active TTL).
+    /// M88 T1: the `branch_ci` field's freshness records the outcome.
     ///
     /// # Errors
     ///
@@ -244,25 +268,39 @@ impl CiCache {
         branch: &str,
         forge: &Arc<dyn Forge>,
     ) -> anyhow::Result<()> {
-        let ci = forge
-            .branch_ci(repo, branch)
-            .await
-            .map_err(|err| anyhow::anyhow!("{err}"))?;
-        if let Ok(mut entries) = self.entries.lock() {
-            if entries.len() > CI_CACHE_CAP {
-                entries.clear(); // INV-13: bounded cache, full reset is safe
+        let result = forge.branch_ci(repo, branch).await;
+        match &result {
+            Ok(ci) => {
+                if let Ok(mut entries) = self.entries.lock() {
+                    if entries.len() > CI_CACHE_CAP {
+                        entries.clear(); // INV-13: bounded cache, full reset is safe
+                    }
+                    let now = Instant::now();
+                    entries.insert(
+                        repo_key.to_string(),
+                        CiEntry {
+                            ci: ci.clone(),
+                            fetched_at: now,
+                            last_activity: now,
+                        },
+                    );
+                }
+                crate::forge_freshness::record_success(
+                    crate::forge_freshness::Field::BranchCi,
+                    repo_key,
+                );
+                Ok(())
             }
-            let now = Instant::now();
-            entries.insert(
-                repo_key.to_string(),
-                CiEntry {
-                    ci,
-                    fetched_at: now,
-                    last_activity: now,
-                },
-            );
+            Err(err) => {
+                let wrapped = anyhow::Error::new(err.clone());
+                crate::forge_freshness::record_failure(
+                    crate::forge_freshness::Field::BranchCi,
+                    repo_key,
+                    &wrapped,
+                );
+                Err(wrapped)
+            }
         }
-        Ok(())
     }
 }
 
@@ -382,6 +420,12 @@ impl ForgeRefresher {
                         },
                     );
                 }
+                // The detached answer is a local, honest resolution (no
+                // network): the field's freshness records a success.
+                crate::forge_freshness::record_success(
+                    crate::forge_freshness::Field::BranchCi,
+                    &repo_path.to_string_lossy(),
+                );
                 return Ok(ci);
             }
             BranchSource::CheckedOut(branch) => branch,
@@ -512,25 +556,38 @@ fn worker_loop(receiver: &Receiver<RefreshJob>) {
     while let Ok(job) = receiver.recv() {
         let repo_path = job.repo_path.clone();
         let display = repo_path.display().to_string();
+        let key = display.clone();
         runtime.block_on(async move {
             // M79: the provider is scoped by the parsed remote ref — Azure
             // DevOps remotes carry the org/project pair the bare host
             // string cannot scope.
             if let Some(parsed) = forge_ref_for(&repo_path) {
                 let refresher = ForgeRefresher::new(forge_for_ref(&parsed));
-                if refresher.refresh(&repo_path).await.is_err() {
-                    // H-031: a failed refresh keeps the last-good receipts; the
-                    // next TTL expiry re-triggers the fetch.
+                // M88 T2: each field refreshes only when its own gate is
+                // due — a healthy success rides the TTL, a failed one its
+                // backoff window; the offline setting refuses everything.
+                let due = |field: crate::forge_freshness::Field| {
+                    crate::forge_freshness::tracker().refresh_due(&key, field)
+                };
+                if due(crate::forge_freshness::Field::Receipts)
+                    && refresher.refresh(&repo_path).await.is_err()
+                {
+                    // H-031: a failed refresh keeps the last-good receipts;
+                    // the freshness tracker arms the backoff window.
                 }
                 // M75 T1: the branch CI rides the same refresh cycle so a push
                 // flips the status without any local change (A1).
-                if refresher.refresh_branch_ci(&repo_path).await.is_err() {
-                    // Same last-good contract for the branch-CI cache.
+                if due(crate::forge_freshness::Field::BranchCi)
+                    && refresher.refresh_branch_ci(&repo_path).await.is_err()
+                {
+                    // Same last-good contract; the tracker records the failure.
                 }
                 // M76 T3: the branch's PR rides the same cycle; the derived
                 // events surface through the dashboard's notification seam.
-                if refresher.refresh_pr(&repo_path).await.is_err() {
-                    // Same last-good contract for the PR cache.
+                if due(crate::forge_freshness::Field::BranchPr)
+                    && refresher.refresh_pr(&repo_path).await.is_err()
+                {
+                    // Same last-good contract; the tracker records the failure.
                 }
             }
         });
@@ -553,9 +610,14 @@ fn forge_ref_for(repo_path: &Path) -> Option<ForgeRepoRef> {
 /// merged-PR list and default-branch CI rollup for `repo_path` through the
 /// M73 client (no subprocess anywhere). M77 A1: the trigger is TTL-driven,
 /// not HEAD-gated — a merge on the forge shows up within two minutes
-/// without any local activity.
+/// without any local activity. M88 T2: the "work offline" setting refuses
+/// to even queue a job (last-good data stays visible, nothing dials out).
 pub fn trigger_async_pr_fetch(repo_path: PathBuf) {
     static SENDER: OnceLock<std::sync::mpsc::Sender<RefreshJob>> = OnceLock::new();
+    // M88 T2: the "work offline" setting refuses to even queue a job.
+    if crate::forge_freshness::forge_offline() {
+        return;
+    }
     let sender = SENDER.get_or_init(|| {
         let (tx, rx) = std::sync::mpsc::channel::<RefreshJob>();
         std::thread::Builder::new()
@@ -583,9 +645,14 @@ pub fn trigger_async_pr_fetch(repo_path: PathBuf) {
 /// M77 A1: re-triggers the receipts refresh when the entry is past its TTL
 /// — cheap (one mutex check) so `git_repo_stats` calls it on every
 /// fingerprint cache hit, which is what makes a forge-side merge visible
-/// within two minutes without local activity.
+/// within two minutes without local activity. M88 T2: the gate consults
+/// the freshness tracker first — offline fields and backed-off failures
+/// are never re-attempted (A1: no repeated error surfaces).
 pub fn refresh_receipts_if_due(repo_path: &Path) {
     let key = repo_path.to_string_lossy();
+    if !crate::forge_freshness::refresh_receipts_allowed(&key) {
+        return;
+    }
     if !receipts_fresh(&key) {
         trigger_async_pr_fetch(repo_path.to_path_buf());
     }
