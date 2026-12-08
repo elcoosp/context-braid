@@ -122,6 +122,8 @@ fn dashboard_inputs(
         pinned: Vec::new(),
         tabs,
         history: std::collections::HashMap::new(),
+
+        recency: braid_model::RepoRecency::default(),
         editor_favorite: String::new(),
         muted_until_ms: std::collections::HashMap::new(),
         receipts_last_visit: std::collections::HashMap::new(),
@@ -150,6 +152,7 @@ fn tab(browser: &str, id: i64, url: &str, title: &str, status: AgentStatus) -> T
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
