@@ -9,7 +9,7 @@
 //!   mergeable state, labels."
 //! - **M76 T2** — "Add actions: open PR, copy URL, mark ready, request
 //!   review (confirmation), enable auto-merge where permitted."
-//! - **M76 T4** — "Cache with ETags; honour rate limits."
+//! - **M76 T4** — "Cache with `ETags`; honour rate limits."
 //!
 //! The harness conventions follow `tests/forge_github.rs`: a tiny
 //! deterministic HTTP/1.1 mock, `tokio::test` runtimes owning the client.
@@ -29,7 +29,7 @@ use tokio::net::{TcpListener, TcpStream};
 /// response bytes`.
 type Responder = Arc<dyn Fn(&str, &str, &str) -> Vec<u8> + Send + Sync>;
 
-/// A tiny deterministic HTTP/1.1 mock (forge_github.rs convention).
+/// A tiny deterministic HTTP/1.1 mock (`forge_github.rs` convention).
 struct MockForge {
     addr: String,
     handle: tokio::task::JoinHandle<()>,
@@ -312,8 +312,8 @@ async fn m76_branch_without_pr_answers_none() {
 
 /// **M76 T4**: the PR-list GET is conditional — the second fetch with an
 /// unchanged body is a 304 that serves the cached answer without consuming
-/// budget (the sub-resource calls re-fetch with their own ETags; the list
-/// itself is free).
+/// budget (the sub-resource calls re-fetch with their own `ETags`; the
+/// list itself is free).
 #[tokio::test]
 async fn m76_t4_etag_cache_serves_304_without_budget() {
     let conditionals = Arc::new(std::sync::Mutex::new(Vec::<bool>::new()));
@@ -460,7 +460,7 @@ fn m76_t3_events_derive_from_snapshot_transitions() {
 
     // First sight: the baseline, never a notification storm.
     let current = pr(None, &[]);
-    assert!(pr_events(None, &current).is_empty());
+    assert_eq!(pr_events(None, &current).len(), 0);
 
     // A new review request fires per login, with a stable event id.
     let with_reviewer = pr(None, &["octo"]);
@@ -478,7 +478,7 @@ fn m76_t3_events_derive_from_snapshot_transitions() {
 
     // Re-running the derivation on an unchanged snapshot is empty — the
     // dedupe contract rests on stable ids (INV-14).
-    assert!(pr_events(Some(&approved), &approved).is_empty());
+    assert_eq!(pr_events(Some(&approved), &approved).len(), 0);
 
     // Merge fires exactly once (the merged state is terminal).
     let mut merged = approved.clone();
@@ -487,7 +487,7 @@ fn m76_t3_events_derive_from_snapshot_transitions() {
     assert_eq!(events.len(), 1);
     assert_eq!(events[0].kind, PrEventKind::Merged);
     assert_eq!(events[0].id, "pr:12:merged");
-    assert!(pr_events(Some(&merged), &merged).is_empty());
+    assert_eq!(pr_events(Some(&merged), &merged).len(), 0);
 
     // Changes-requested after approval flips with its own id.
     let mut blocked = approved.clone();
