@@ -31,6 +31,7 @@ fn v1_sync_tabs(tabs: usize) -> IpcMessage {
                 task: None,
                 tty: None,
                 branch: None,
+                conversation_id: None,
             })
             .collect(),
     }
