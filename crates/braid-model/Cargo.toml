@@ -8,6 +8,9 @@ license.workspace = true
 serde.workspace = true
 # M53 T2: the agent signature database is YAML data (docs/milestones/M53.md).
 serde_yaml_ng.workspace = true
+# M70 T3 (`docs/milestones/M70.md`): the learning export/import document is
+# local JSON — the same codec the daemon already speaks, no new formats.
+serde_json.workspace = true
 toml.workspace = true
 toml_edit.workspace = true
 dirs.workspace = true
