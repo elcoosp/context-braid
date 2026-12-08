@@ -47,6 +47,15 @@ pub struct GitRepoMeta {
     /// degrades on (T3). `None` when the repository carries no forge
     /// remote (honest absence, INV-15).
     pub forge_capabilities: Option<braid_model::ForgeCapabilitiesPayload>,
+    /// M87 T2 (`docs/milestones/M87.md`): the direct child repositories
+    /// (submodules and nested repos) summarized under this repository —
+    /// the parent status carries the child state and the child's own path
+    /// is the action root. Empty when the repository has no children.
+    pub child_repos: Vec<braid_model::ChildRepoPayload>,
+    /// M88 T1 (`docs/milestones/M88.md`): the freshness of every
+    /// forge-derived field — live / stale(since) / unavailable(reason)
+    /// with the rate-limit reset time (A2). Never guessed (INV-15).
+    pub forge_freshness: Vec<braid_model::ForgeFreshnessPayload>,
 }
 
 /// Cache entry: the fingerprint the meta was computed for (M67 T1)
@@ -102,6 +111,8 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
             pr_events: Vec::new(),
             receipts_stale: false,
             forge_capabilities: None,
+            child_repos: Vec::new(),
+            forge_freshness: Vec::new(),
         };
     };
 
@@ -192,6 +203,16 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
     let pr_events = cached_pr.as_ref().map_or_else(Vec::new, |pr| {
         pr_event_payloads(&cached_branch_pr_events(&repo_key), pr)
     });
+    // M87 T2: the parent summary carries its direct children (submodules
+    // and nested repos) with their own branch/dirty state; a read is a
+    // single-level bounded scan (INV-13) riding the fingerprint cache.
+    let child_repos = crate::nested::child_repos(repo_path)
+        .iter()
+        .map(crate::nested::child_payload)
+        .collect();
+    // M88 T1: the freshness of every forge-derived field rides the same
+    // non-blocking tracker read (INV-01: no fetch happens here).
+    let forge_freshness = crate::forge_freshness::payloads(&repo_key);
     GitRepoMeta {
         branch,
         dirty,
@@ -208,6 +229,8 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         pr_events,
         receipts_stale: stale_receipts,
         forge_capabilities,
+        child_repos,
+        forge_freshness,
     }
 }
 
