@@ -153,6 +153,11 @@ pub struct ForgeHostOverrideV2 {
 pub struct ForgeV2 {
     #[serde(default)]
     pub overrides: BTreeMap<String, ForgeHostOverrideV2>,
+    /// M88 T2 (`docs/milestones/M88.md`): the "work offline" setting —
+    /// while set, the forge worker schedules no refresh attempt and the
+    /// last-good data stays visible with its degraded-mode indicator.
+    #[serde(default)]
+    pub offline: bool,
 }
 
 /// The full, effective v2 configuration (all layers merged).
