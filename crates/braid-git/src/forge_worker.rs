@@ -14,7 +14,7 @@ pub use self::pr::{
     PrCache, cached_branch_pr, cached_branch_pr_events, pr_event_payloads, pr_payload,
 };
 
-use crate::forge::{BranchCi, CiState, Forge, ForgeRepoRef, parse_remote};
+use crate::forge::{BranchCi, CiState, Forge, ForgeRepoRef};
 use crate::forge_registry::ForgeHostOverrides;
 use braid_model::{BranchCiPayload, MergedPr};
 use std::collections::{HashMap, HashSet};
@@ -131,7 +131,9 @@ impl ForgeRefresher {
         let Some(raw_url) = crate::status::read_default_remote_url(&repo) else {
             anyhow::bail!("repository carries no forge remote");
         };
-        let Some(repo_ref) = parse_remote(&raw_url) else {
+        // M79: Azure DevOps remotes parse through the four-segment shapes
+        // the registry teaches.
+        let Some(repo_ref) = crate::forge_registry::parse_remote_for_registry(&raw_url) else {
             anyhow::bail!("remote '{raw_url}' is not a forge repository");
         };
         let head_sha = repo
@@ -352,7 +354,9 @@ impl ForgeRefresher {
         let Some(raw_url) = crate::status::read_default_remote_url(&repo) else {
             anyhow::bail!("repository carries no forge remote");
         };
-        let Some(repo_ref) = parse_remote(&raw_url) else {
+        // M79: Azure DevOps remotes parse through the four-segment shapes
+        // the registry teaches.
+        let Some(repo_ref) = crate::forge_registry::parse_remote_for_registry(&raw_url) else {
             anyhow::bail!("remote '{raw_url}' is not a forge repository");
         };
         let source = resolve_branch_source(repo_path)?;
@@ -460,21 +464,32 @@ pub fn set_forge_host_overrides(overrides: ForgeHostOverrides) {
     }
 }
 
-fn forge_for_host(host: &str) -> Arc<dyn Forge> {
-    if let Ok(map) = host_cache().lock()
-        && let Some(forge) = map.get(host)
-    {
-        return Arc::clone(forge);
-    }
+/// The cached provider one parsed remote answers with (M79): the registry
+/// scopes the provider by the ref — Azure DevOps needs the `org/project`
+/// pair its four-segment remotes carry — and the cache keys on the host
+/// for the host-scoped APIs, `host/owner/repo` for Azure (INV-13 bounded).
+fn forge_for_ref(parsed: &ForgeRepoRef) -> Arc<dyn Forge> {
     let overrides = host_overrides()
         .read()
         .map_or_else(|_| ForgeHostOverrides::default(), |guard| guard.clone());
-    let forge = crate::forge_registry::forge_for_host(host, &overrides);
+    let cache_key = if crate::forge_registry::provider_kind_for_host(&parsed.host, &overrides)
+        == crate::forge_registry::ForgeProviderKind::AzureDevOps
+    {
+        format!("{}/{}/{}", parsed.host, parsed.owner, parsed.repo)
+    } else {
+        parsed.host.clone()
+    };
+    if let Ok(map) = host_cache().lock()
+        && let Some(forge) = map.get(&cache_key)
+    {
+        return Arc::clone(forge);
+    }
+    let forge = crate::forge_registry::forge_for_remote(parsed, &overrides);
     if let Ok(mut map) = host_cache().lock() {
         if map.len() >= HOST_CACHE_CAP {
             map.clear();
         }
-        map.insert(host.to_string(), Arc::clone(&forge));
+        map.insert(cache_key, Arc::clone(&forge));
     }
     forge
 }
@@ -498,21 +513,25 @@ fn worker_loop(receiver: &Receiver<RefreshJob>) {
         let repo_path = job.repo_path.clone();
         let display = repo_path.display().to_string();
         runtime.block_on(async move {
-            let host = forge_host_for(&repo_path);
-            let refresher = ForgeRefresher::new(forge_for_host(&host));
-            if refresher.refresh(&repo_path).await.is_err() {
-                // H-031: a failed refresh keeps the last-good receipts; the
-                // next TTL expiry re-triggers the fetch.
-            }
-            // M75 T1: the branch CI rides the same refresh cycle so a push
-            // flips the status without any local change (A1).
-            if refresher.refresh_branch_ci(&repo_path).await.is_err() {
-                // Same last-good contract for the branch-CI cache.
-            }
-            // M76 T3: the branch's PR rides the same cycle; the derived
-            // events surface through the dashboard's notification seam.
-            if refresher.refresh_pr(&repo_path).await.is_err() {
-                // Same last-good contract for the PR cache.
+            // M79: the provider is scoped by the parsed remote ref — Azure
+            // DevOps remotes carry the org/project pair the bare host
+            // string cannot scope.
+            if let Some(parsed) = forge_ref_for(&repo_path) {
+                let refresher = ForgeRefresher::new(forge_for_ref(&parsed));
+                if refresher.refresh(&repo_path).await.is_err() {
+                    // H-031: a failed refresh keeps the last-good receipts; the
+                    // next TTL expiry re-triggers the fetch.
+                }
+                // M75 T1: the branch CI rides the same refresh cycle so a push
+                // flips the status without any local change (A1).
+                if refresher.refresh_branch_ci(&repo_path).await.is_err() {
+                    // Same last-good contract for the branch-CI cache.
+                }
+                // M76 T3: the branch's PR rides the same cycle; the derived
+                // events surface through the dashboard's notification seam.
+                if refresher.refresh_pr(&repo_path).await.is_err() {
+                    // Same last-good contract for the PR cache.
+                }
             }
         });
         if let Ok(mut set) = pr_inflight().lock() {
@@ -521,15 +540,13 @@ fn worker_loop(receiver: &Receiver<RefreshJob>) {
     }
 }
 
-/// The remote host for the repository (empty when it has no forge remote —
-/// the refresh then bails inside the worker).
-fn forge_host_for(repo_path: &Path) -> String {
-    let Ok(repo) = gix::discover(repo_path) else {
-        return String::new();
-    };
-    crate::status::read_default_remote_url(&repo)
-        .and_then(|url| parse_remote(&url))
-        .map_or_else(String::new, |parsed| parsed.host)
+/// The parsed remote ref for the repository (`None` when it has no forge
+/// remote — the refresh then bails inside the worker). Azure DevOps
+/// remotes parse through the M79 four-segment shapes.
+fn forge_ref_for(repo_path: &Path) -> Option<ForgeRepoRef> {
+    let repo = gix::discover(repo_path).ok()?;
+    let url = crate::status::read_default_remote_url(&repo)?;
+    crate::forge_registry::parse_remote_for_registry(&url)
 }
 
 /// Spawns the deduplicated background forge worker that refreshes the
