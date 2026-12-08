@@ -42,3 +42,7 @@ harness = false
 [[bench]]
 name = "status_machine_criterion"
 harness = false
+
+[[bench]]
+name = "projects_criterion"
+harness = false
