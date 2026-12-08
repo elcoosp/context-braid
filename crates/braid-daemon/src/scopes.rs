@@ -83,7 +83,12 @@ fn required_capability(method: &str) -> Option<Capability> {
     match method {
         // M68 T1/T4 (`docs/milestones/M68.md`): worktree reads are Read
         // like the other catalogue reads.
-        "dashboard.get" | "config.get" | "repo.list" | "worktree.list" => Some(Capability::Read),
+        // M83 T3 (`docs/milestones/M83.md`): the diff service serves
+        // repository content reads — Read scope like the other reads.
+        // M85 T3 (`docs/milestones/M85.md`): the health report is the
+        // badge data source — a read like the other catalogue reads.
+        "dashboard.get" | "config.get" | "repo.list" | "worktree.list" | "diff.get"
+        | "repo.health" => Some(Capability::Read),
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
         "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
         // M66 T3 (`docs/milestones/M66.md`): catalogue reads are Read; pin
