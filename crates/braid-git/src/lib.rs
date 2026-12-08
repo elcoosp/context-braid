@@ -21,6 +21,7 @@ pub mod forge;
 pub mod forge_azure;
 pub mod forge_bitbucket;
 pub mod forge_capabilities;
+pub mod forge_freshness;
 pub mod forge_gitea;
 pub mod forge_github;
 pub mod forge_gitlab;
@@ -29,6 +30,7 @@ pub mod forge_registry;
 pub mod forge_runs;
 pub mod forge_worker;
 pub mod health;
+pub mod nested;
 pub mod safe_ops;
 pub mod sparkline;
 pub mod status;
@@ -51,6 +53,10 @@ pub use forge::{
 pub use forge_capabilities::{
     ForgeCapabilities, ForgeCapability, capabilities_by_name, capability_matrix_markdown,
 };
+pub use forge_freshness::{
+    Field, ForgeFreshness, FreshnessReason, FreshnessTracker, forge_offline,
+    refresh_receipts_allowed, set_forge_offline,
+};
 pub use forge_registry::{
     ForgeHostOverride, ForgeHostOverrides, ForgeProviderKind, api_base_for_host,
     capabilities_payload_for_remote, forge_for_remote as forge_provider_for_remote,
@@ -70,6 +76,7 @@ pub use health::{
     ScanOptions, ScanStats, SecretFinding, SecretRule, UNTRACKED_LARGE_BYTES, fingerprint,
     repo_health, repo_health_report, scan_diff, scan_text,
 };
+pub use nested::{ChildKind, ChildRepoSummary, child_repos};
 pub use safe_ops::{
     Confirmation, ForceRequest, MemoryAudit, PreflightReport, SafeOp, SafeOpAudit,
     SafeOpAuditRecord, SafeOpError, SafeOpEvent, SafeOpOutcome, UndoSpec, now_ms, preflight_report,
