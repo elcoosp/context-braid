@@ -229,6 +229,10 @@ async fn m77_a1_receipts_become_due_after_the_ttl_without_local_activity() -> an
     struct QuietForge;
     #[async_trait::async_trait]
     impl Forge for QuietForge {
+        fn capabilities(&self) -> braid_git::forge_capabilities::ForgeCapabilities {
+            braid_git::forge_capabilities::ForgeCapabilities::all()
+        }
+
         async fn repo_info(&self, _repo: &ForgeRepoRef) -> Result<ForgeRepoInfo, ForgeError> {
             Ok(ForgeRepoInfo {
                 default_branch: "main".into(),
@@ -307,6 +311,10 @@ async fn m77_a2_failed_refresh_keeps_last_good_and_reports_stale() -> anyhow::Re
     struct BrokenForge;
     #[async_trait::async_trait]
     impl Forge for BrokenForge {
+        fn capabilities(&self) -> braid_git::forge_capabilities::ForgeCapabilities {
+            braid_git::forge_capabilities::ForgeCapabilities::all()
+        }
+
         async fn repo_info(&self, _repo: &ForgeRepoRef) -> Result<ForgeRepoInfo, ForgeError> {
             Err(ForgeError::Network("mock outage".into()))
         }
