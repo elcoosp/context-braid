@@ -9,7 +9,7 @@
 //!   packs (M145)."
 //! Plan tasks pinned: **T1** ("Fetch check runs/status for the checked-out
 //!   branch's remote head and default branch with TTL (30 s active, 5 min idle)
-//!   and ETags"), **T2** ("Model `CiState{pending, success, failure, neutral,
+//!   and `ETags`"), **T2** ("Model `CiState{pending, success, failure, neutral,
 //!   unknown}` with failing check names and URLs"), **T4** ("Handle forks,
 //!   detached HEAD, and branches without upstream").
 
@@ -26,7 +26,7 @@ use tokio::net::{TcpListener, TcpStream};
 /// bytes`.
 type Responder = Arc<dyn Fn(&str, &str) -> Vec<u8> + Send + Sync>;
 
-/// A tiny deterministic HTTP/1.1 mock (forge_github.rs convention).
+/// A tiny deterministic HTTP/1.1 mock (`forge_github`.rs convention).
 struct MockForge {
     addr: String,
     hits: Arc<AtomicUsize>,
@@ -104,8 +104,8 @@ fn json_response(body: &str) -> Vec<u8> {
     .into_bytes()
 }
 
-/// A 200 JSON response carrying the ETag the provider stores for the
-/// conditional replay (M75 T1: "with … ETags").
+/// A 200 JSON response carrying the `ETag` the provider stores for the
+/// conditional replay (M75 T1: "with … `ETags`").
 fn ok_json_with_etag(body: &str) -> Vec<u8> {
     format!(
         "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nETag: W/\"v1\"\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
@@ -121,9 +121,9 @@ fn check_runs_doc(head: &str, runs: &[(&str, &str, &str)]) -> String {
         .iter()
         .map(|(name, status, conclusion)| {
             let url = format!("https://ci.example.com/{}/{name}", head.get(0..7).unwrap_or(head));
+            let conclusion_text = format!(r#""{conclusion}""#);
             format!(
                 r#"{{"name":"{name}","status":"{status}","conclusion":{conclusion_text},"html_url":"{url}","head_sha":"{head}"}}"#,
-                conclusion_text = format!(r#""{conclusion}""#),
             )
         })
         .collect();
