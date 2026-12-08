@@ -28,6 +28,10 @@ fn receipt(number: u64) -> MergedPr {
 
 #[async_trait::async_trait]
 impl Forge for SyntheticForge {
+    fn capabilities(&self) -> braid_git::forge_capabilities::ForgeCapabilities {
+        braid_git::forge_capabilities::ForgeCapabilities::all()
+    }
+
     async fn repo_info(&self, _repo: &ForgeRepoRef) -> Result<ForgeRepoInfo, ForgeError> {
         Ok(ForgeRepoInfo {
             default_branch: "main".into(),
