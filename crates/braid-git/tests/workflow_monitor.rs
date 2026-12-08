@@ -120,7 +120,7 @@ fn m81_t2_success_transition_uses_the_succeeded_vocabulary() {
     );
     assert_eq!(events.len(), 1);
     assert_eq!(events[0].id, "ci:7:success");
-    assert!(events[0].failing_jobs.is_empty());
+    assert_eq!(events[0].failing_jobs.len(), 0);
 }
 
 /// **M81 T3**: the payload seam speaks the rules vocabulary — kind
