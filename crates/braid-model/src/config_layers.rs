@@ -7,8 +7,8 @@
 use crate::config::BraidConfig;
 use crate::config_edit::config_error;
 use crate::config_v2::{
-    AdaptersV2, CONFIG_SCHEMA_VERSION, ConfigError, ConfigV2, DropV2, EditorsV2, PrivacyV2,
-    ReposV2, ShortcutsV2, TerminalsV2,
+    AdaptersV2, CONFIG_SCHEMA_VERSION, ConfigError, ConfigV2, DropV2, EditorsV2, ForgeV2,
+    PrivacyV2, ReposV2, ShortcutsV2, TerminalsV2,
 };
 use anyhow::{Context, Result};
 use serde::Deserialize;
@@ -186,6 +186,7 @@ impl ConfigV2 {
             adapters: AdaptersV2::default(),
             drop: DropV2::default(),
             shortcuts: ShortcutsV2::default(),
+            forge: ForgeV2::default(),
             logs: crate::config::LogsConfig::default(),
         }
     }
@@ -280,6 +281,9 @@ pub struct PartialSections {
     pub drop: Option<DropV2>,
     #[serde(default)]
     pub shortcuts: Option<ShortcutsV2>,
+    /// M78 T3: the `[forge]` per-host provider overrides layer.
+    #[serde(default)]
+    pub forge: Option<ForgeV2>,
     #[serde(default)]
     pub logs: Option<crate::config::LogsConfig>,
 }
@@ -298,6 +302,7 @@ impl PartialSections {
             adapters: higher.adapters.or(self.adapters.clone()),
             drop: higher.drop.or(self.drop.clone()),
             shortcuts: higher.shortcuts.or(self.shortcuts.clone()),
+            forge: higher.forge.or(self.forge.clone()),
             logs: higher.logs.or(self.logs.clone()),
         };
     }
@@ -316,6 +321,7 @@ impl PartialSections {
             adapters: self.adapters.unwrap_or_else(|| defaults.adapters.clone()),
             drop: self.drop.unwrap_or_else(|| defaults.drop.clone()),
             shortcuts: self.shortcuts.unwrap_or_else(|| defaults.shortcuts.clone()),
+            forge: self.forge.unwrap_or_else(|| defaults.forge.clone()),
             logs: self.logs.unwrap_or_else(|| defaults.logs.clone()),
         }
     }
@@ -336,6 +342,8 @@ pub fn v1_specified(v1: &BraidConfig) -> PartialSections {
         adapters: Some(full.adapters),
         drop: Some(full.drop),
         shortcuts: Some(full.shortcuts),
+        // M78: the v1 shape has no `[forge]` section — it never overrides one.
+        forge: None,
         // M15: the v1 shape has no `[logs]` section — it never overrides one.
         logs: None,
     }
