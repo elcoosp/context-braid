@@ -19,8 +19,7 @@ unsafe extern "C" {
     fn objc_msgSend();
 }
 
-/// Activates the first running application matching `bundle_id` (with
-/// `NSApplicationActivateIgnoringOtherApps`).
+/// Detached spawn-and-reap helper, re-exported for the editor open path.
 pub(crate) use super::spawn_and_reap;
 
 /// Opens `repo_path` in the favorite editor: probe the editor CLI on `PATH`
@@ -85,10 +84,14 @@ pub fn open_editor_command(argv: &[String], repo_path: &Path) -> Result<()> {
 
 /// Activates the first running application matching `bundle_id`.
 ///
-/// M0 H-039: `open -b` is the primary activation path (`open` resolves the
-/// running app and raises it reliably on current macOS, where the deprecated
-/// `NSApplicationActivateIgnoringOtherApps` option is ignored); the typed
-/// objc2 activation remains as fallback.
+/// M61 T1 (`docs/milestones/M61.md`): the activation is cooperative-first —
+/// a plain `activateWithOptions: 0` is honored for regular apps on current
+/// macOS, and the deprecated `NSApplicationActivateIgnoringOtherApps` mask
+/// (2) is retried only as the same-call fallback for stubborn
+/// full-screen/other-Space apps. When both typed activations come back
+/// falsy, `open -b` is the last-resort fallback: LaunchServices resolves
+/// the running app and raises it reliably where the deprecated option is
+/// ignored.
 pub fn activate_bundle_id(bundle_id: &str) -> bool {
     let cls_ns_running = unsafe { objc_getClass(c"NSRunningApplication".as_ptr()) };
     let cls_ns_str = unsafe { objc_getClass(c"NSString".as_ptr()) };
@@ -123,8 +126,21 @@ pub fn activate_bundle_id(bundle_id: &str) -> bool {
         return false;
     }
     let app = unsafe { fn_at(apps, sel_obj_at, 0) };
-    // NSApplicationActivateIgnoringOtherApps = 1 << 1 = 2
-    unsafe { fn_trigger(app, sel_activate, 2) }
+    // M61 T1: cooperative plain activate first (option 0), the deprecated
+    // IgnoringOtherApps mask (2) only as fallback.
+    let activated =
+        unsafe { fn_trigger(app, sel_activate, 0) } || unsafe { fn_trigger(app, sel_activate, 2) };
+    if activated {
+        return true;
+    }
+    // M61 T1 fallback: `open -b` resolves the running app through
+    // LaunchServices and raises it where the typed activation is ignored.
+    // Fire-and-forget (spawn_and_reap); whether the app actually came
+    // forward is the M61 verifier's honest answer, not this bool.
+    let mut cmd = std::process::Command::new("open");
+    cmd.args(["-b", bundle_id]);
+    super::spawn_and_reap(cmd);
+    true
 }
 
 /// Lists the PIDs of all running applications with `bundle_id`.
