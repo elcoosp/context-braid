@@ -6,6 +6,7 @@
 //! Run with
 //! `cargo run -p braid-git --example pr_awareness_demo`.
 
+use anyhow::Context as _;
 use braid_git::forge::{Forge, ForgeRepoRef};
 use braid_git::forge_github::{ForgeConfig, GithubForge};
 use braid_git::forge_worker::{ForgeRefresher, pr_payload};
@@ -76,11 +77,11 @@ async fn serve_mock(listener: TcpListener, reviews_seen: Arc<AtomicUsize>) {
 }
 
 #[tokio::main]
-async fn main() {
+async fn main() -> anyhow::Result<()> {
     let listener = TcpListener::bind("127.0.0.1:0")
         .await
-        .expect("mock listener");
-    let addr = listener.local_addr().expect("mock addr");
+        .context("mock listener")?;
+    let addr = listener.local_addr().context("mock addr")?;
     tokio::spawn(serve_mock(listener, Arc::new(AtomicUsize::new(0))));
 
     let mut config = ForgeConfig::default();
@@ -95,7 +96,7 @@ async fn main() {
     let scratch = tempfile::Builder::new()
         .prefix("m76-demo-repo-")
         .tempdir()
-        .expect("scratch repo");
+        .context("scratch repo")?;
     let repo_path = scratch.path().to_path_buf();
 
     let refresher = ForgeRefresher::new(Arc::clone(&forge));
@@ -103,7 +104,7 @@ async fn main() {
     let baseline = refresher
         .refresh_pr_with(&repo_path, &repo_ref, "feature/x", &forge)
         .await
-        .expect("baseline refresh");
+        .context("baseline refresh")?;
     println!(
         "  events: {:?} (first sight is the baseline)",
         baseline.len()
@@ -113,14 +114,14 @@ async fn main() {
     let events = refresher
         .refresh_pr_with(&repo_path, &repo_ref, "feature/x", &forge)
         .await
-        .expect("refresh with approval");
+        .context("refresh with approval")?;
     for event in &events {
         println!("  event {} ({:?})", event.id, event.kind);
     }
 
     // The dashboard payload the cockpit renders (the cache serves it).
     let cached = braid_git::forge_worker::cached_branch_pr(&repo_path.to_string_lossy())
-        .expect("cached PR after refresh");
+        .ok_or_else(|| anyhow::anyhow!("cached PR after refresh"))?;
     let payload = pr_payload(&cached);
     println!("payload: {} ({})", payload.title, payload.url);
     println!(
@@ -132,4 +133,5 @@ async fn main() {
         payload.labels,
         payload.unresolved_threads,
     );
+    Ok(())
 }
