@@ -21,6 +21,9 @@ pub enum AlertKind {
     /// M75 T3 (`docs/milestones/M75.md`): CI failed on a repository's
     /// checked-out branch; the payload URL deep-links to the failing check.
     CiFailed,
+    /// M81 T2 (`docs/milestones/M81.md`): a watched workflow run finished
+    /// green; the payload URL deep-links to the run ("Open run" action).
+    CiSucceeded,
     /// M76 T3 (`docs/milestones/M76.md`): a pull-request event on the
     /// branch's PR — review requested / approved / changes requested /
     /// merged; the payload URL deep-links to the PR.
@@ -281,7 +284,7 @@ fn clean_notification_body(raw_title: &str, kind: AlertKind) -> String {
             | AlertKind::TaskFailed
             | AlertKind::CiFailed
             | AlertKind::PrUpdate => rust_i18n::t!("notif.body.fallback_attention").to_string(),
-            AlertKind::ZipReady | AlertKind::DropInboxZip => {
+            AlertKind::ZipReady | AlertKind::DropInboxZip | AlertKind::CiSucceeded => {
                 rust_i18n::t!("notif.body.fallback_completed").to_string()
             }
             AlertKind::TurnComplete => rust_i18n::t!("notif.body.fallback_idle").to_string(),
@@ -313,6 +316,7 @@ pub fn render_notification_copy(payload: &NotificationPayload) -> (String, Strin
         AlertKind::TaskReview => rust_i18n::t!("notif.status.task_review").to_string(),
         AlertKind::TaskFailed => rust_i18n::t!("notif.status.task_failed").to_string(),
         AlertKind::CiFailed => rust_i18n::t!("notif.status.ci_failed").to_string(),
+        AlertKind::CiSucceeded => rust_i18n::t!("notif.status.ci_succeeded").to_string(),
         AlertKind::PrUpdate => rust_i18n::t!("notif.status.pr_update").to_string(),
     };
     let subtitle = if payload.kind == AlertKind::DropInboxZip {
