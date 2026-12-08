@@ -79,3 +79,13 @@ harness = false
 [[bench]]
 name = "terminal_focus_bench"
 harness = false
+
+# M61: the verified browser-activation hot path (INV-16).
+[[bench]]
+name = "focus_verify_bench"
+harness = false
+
+# M65: the occlusion-suppression union sweep (INV-16).
+[[bench]]
+name = "geometry_bench"
+harness = false
