@@ -58,6 +58,7 @@ fn bench_project(i: usize) -> ProjectWorkspace {
         child_repos: Vec::new(),
         forge_freshness: Vec::new(),
         match_details: Vec::new(),
+        project: None,
     }
 }
 
@@ -76,7 +77,9 @@ fn main() {
     const LOADS: usize = 10_000;
     let repos: Vec<ProjectWorkspace> = (0..100).map(bench_project).collect();
     let store = SnapshotStore::new(0);
-    store.mark_refreshed(1, repos.clone(), 0);
+    store.mark_refreshed(1, repos.clone(),
+            Vec::new(),
+            0);
 
     let mut load_samples = Vec::with_capacity(LOADS);
     for _ in 0..LOADS {
@@ -101,7 +104,9 @@ fn main() {
     // payload Arc (one equality check per refresh, never per read).
     let before = store.load();
     let started = Instant::now();
-    store.mark_refreshed(2, repos, 1);
+    store.mark_refreshed(2, repos,
+            Vec::new(),
+            1);
     let publish_unchanged = started.elapsed();
 
     assert!(
