@@ -66,10 +66,7 @@ struct Expectations {
 /// The recorded RFC 3339 merge timestamp both fixtures share
 /// (`2026-12-01T00:00:00Z`), parsed by the shared M77 parser.
 fn receipt_merged_at_ms() -> i64 {
-    match braid_git::forge_github::parse_rfc3339_utc_ms("2026-12-01T00:00:00Z") {
-        Some(ms) => ms,
-        None => i64::MIN,
-    }
+    braid_git::forge_github::parse_rfc3339_utc_ms("2026-12-01T00:00:00Z").unwrap_or(i64::MIN)
 }
 
 // ---------------------------------------------------------------------------
