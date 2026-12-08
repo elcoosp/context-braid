@@ -1,7 +1,7 @@
 //! M63 example (`docs/milestones/M63.md`): the registry-configured
 //! open-project discovery for the editors beyond the VS Code family. The
-//! demo builds a realistic fake home inside a temp directory — a JetBrains
-//! `recentProjects.xml` for IntelliJ IDEA *and* Android Studio, a Sublime
+//! demo builds a realistic fake home inside a temp directory — a `JetBrains`
+//! `recentProjects.xml` for `IntelliJ` IDEA *and* Android Studio, a Sublime
 //! session document, Nova/Xcode project markers — then runs the discovery
 //! engine per favorite and prints the honest report (source + confidence).
 //! Run with
@@ -15,9 +15,20 @@ use std::time::Duration;
 
 /// Writes `content` to `<dir>/<file>`, creating parents (the fixture
 /// layout helper).
+///
+/// # Panics
+///
+/// Exits when the fixture directory cannot be created — the demo has no
+/// recovery.
 fn write_file(dir: &Path, file: &str, content: &str) {
-    fs::create_dir_all(dir).expect("fixture dir");
-    fs::write(dir.join(file), content).expect("fixture file");
+    if let Err(err) = fs::create_dir_all(dir) {
+        eprintln!("fixture dir failed: {err}");
+        std::process::exit(1);
+    }
+    if let Err(err) = fs::write(dir.join(file), content) {
+        eprintln!("fixture file failed: {err}");
+        std::process::exit(1);
+    }
 }
 
 /// A minimal `RecentProjectsManager` document with one opened project.
@@ -31,11 +42,10 @@ fn opened_project_xml(repo_name: &str) -> String {
     )
 }
 
-fn main() {
+fn main() -> Result<(), Box<dyn std::error::Error>> {
     let home = tempfile::Builder::new()
         .prefix("m63-demo-home-")
-        .tempdir()
-        .expect("home tempdir");
+        .tempdir()?;
     let home_path = home.path().to_path_buf();
     let repos = home_path.join("repos");
     for name in [
@@ -45,7 +55,7 @@ fn main() {
         "xcode-app",
         "nova-app",
     ] {
-        fs::create_dir_all(repos.join(name)).expect("repo dir");
+        fs::create_dir_all(repos.join(name))?;
     }
     let user_home = home_path.to_string_lossy().replace('\\', "/");
 
@@ -74,8 +84,8 @@ fn main() {
         ),
     );
     // Nova and Xcode markers live in the repos themselves.
-    fs::create_dir_all(repos.join("nova-app").join(".nova")).expect("nova marker");
-    fs::create_dir_all(repos.join("xcode-app").join("App.xcodeproj")).expect("xcodeproj");
+    fs::create_dir_all(repos.join("nova-app").join(".nova"))?;
+    fs::create_dir_all(repos.join("xcode-app").join("App.xcodeproj"))?;
 
     let fake = FakePlatform::new();
     let mut engine = WindowDiscovery::with_ax_timeout(&fake.handles(), Duration::from_millis(250));
@@ -103,4 +113,5 @@ fn main() {
             println!("  (no project state found)");
         }
     }
+    Ok(())
 }
