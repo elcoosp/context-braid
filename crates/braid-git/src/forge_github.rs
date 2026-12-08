@@ -13,10 +13,15 @@
 
 mod pr;
 
+mod runs;
+
 use crate::forge::{
     BranchCi, ChecksSummary, CiState, FailingCheck, Forge, ForgeError, ForgeIssue,
     ForgePullRequest, ForgeRepoInfo, ForgeRepoRef, ForgeWorkflowRun,
 };
+use crate::forge_runs::ForgeRunJob;
+
+pub use crate::forge_http::parse_rfc3339_utc_ms;
 use anyhow::Result;
 use reqwest::{Client, StatusCode};
 use serde_json::Value;
@@ -352,29 +357,6 @@ impl GithubForge {
         })
     }
 
-    fn map_workflow_runs(body: &Value) -> Vec<ForgeWorkflowRun> {
-        body.get("workflow_runs")
-            .and_then(Value::as_array)
-            .map_or_else(Vec::new, |runs| {
-                runs.iter()
-                    .take(usize::try_from(PAGE_SIZE).unwrap_or(10))
-                    .filter_map(|run| {
-                        Some(ForgeWorkflowRun {
-                            id: u64::try_from(run.get("id")?.as_i64()?).ok()?,
-                            name: run.get("name")?.as_str()?.to_string(),
-                            status: run.get("status")?.as_str()?.to_string(),
-                            conclusion: run
-                                .get("conclusion")
-                                .and_then(Value::as_str)
-                                .unwrap_or_default()
-                                .to_string(),
-                            html_url: run.get("html_url")?.as_str()?.to_string(),
-                        })
-                    })
-                    .collect()
-            })
-    }
-
     fn map_issues(body: &Value) -> Vec<ForgeIssue> {
         body.as_array().map_or_else(Vec::new, |issues| {
             issues
@@ -580,7 +562,24 @@ impl Forge for GithubForge {
                 repo.owner, repo.repo
             ))
             .await?;
-        Ok(Self::map_workflow_runs(&body))
+        Ok(runs::map_workflow_runs(&body))
+    }
+
+    /// M81 T1 (`docs/milestones/M81.md`): the jobs of one run — names, URLs
+    /// and the failed flag; the URL is the log-excerpt deep link (bodies
+    /// are never fetched here). The mapping lives in [`runs::map_jobs`].
+    async fn workflow_run_jobs(
+        &self,
+        repo: &ForgeRepoRef,
+        run_id: u64,
+    ) -> Result<Vec<ForgeRunJob>, ForgeError> {
+        let body = self
+            .get(&format!(
+                "/repos/{}/{}/actions/runs/{run_id}/jobs?per_page=100",
+                repo.owner, repo.repo
+            ))
+            .await?;
+        Ok(runs::map_jobs(&body))
     }
 
     async fn issues(&self, repo: &ForgeRepoRef) -> Result<Vec<ForgeIssue>, ForgeError> {
@@ -592,52 +591,4 @@ impl Forge for GithubForge {
             .await?;
         Ok(Self::map_issues(&body))
     }
-}
-
-/// Parses an RFC 3339 UTC timestamp (`2026-12-07T09:30:00Z`) into epoch
-/// milliseconds (M77 T2): the pure days-from-civil conversion, no
-/// dependencies, total on input — `None` for anything the forge answers
-/// that is not a well-formed UTC timestamp.
-#[must_use]
-pub fn parse_rfc3339_utc_ms(raw: &str) -> Option<i64> {
-    let rest = raw.strip_suffix('Z').or_else(|| raw.strip_suffix('z'))?;
-    let (date, time) = rest.split_once('T')?;
-    let (year, month_day) = date.split_once('-')?;
-    let (month, day) = month_day.split_once('-')?;
-    let (hour, minute_second) = time.split_once(':')?;
-    let (minute, second) = minute_second.split_once(':')?;
-    let (second, millis) = match second.split_once('.') {
-        Some((secs, fraction)) => {
-            let fraction = fraction.trim_end_matches('Z');
-            let millis_text = format!("{fraction:0<3}");
-            let millis: i64 = millis_text.get(0..3)?.parse().ok()?;
-            (secs, millis)
-        }
-        None => (second, 0),
-    };
-    let year: i64 = year.parse().ok()?;
-    let month: u32 = month.parse().ok()?;
-    let day: u32 = day.parse().ok()?;
-    let hour: i64 = hour.parse().ok()?;
-    let minute: i64 = minute.parse().ok()?;
-    let second: i64 = second.parse().ok()?;
-    if !(1..=12).contains(&month) || !(1..=31).contains(&day) {
-        return None;
-    }
-    // Days-from-civil (Howard Hinnant's algorithm): valid for the whole
-    // RFC 3339 range, leap years included.
-    let y = year - i64::from(month <= 2);
-    let era = y.div_euclid(400);
-    let yoe = y - era * 400;
-    let doe = yoe * 365 + yoe / 4 - yoe / 100 + {
-        // The day-of-era offset for the month, March = 0.
-        let m = i64::from(month);
-        let adjusted = if m > 2 { m - 3 } else { m + 9 };
-        (153 * adjusted + 2) / 5
-    };
-    let days = era * 146_097 + doe + i64::from(day) - 1;
-    // The civil-epoch → Unix-epoch offset (1970-01-01 = civil day 719 468).
-    let unix_days = days - 719_468;
-    let seconds = unix_days * 86_400 + hour * 3_600 + minute * 60 + second;
-    Some(seconds * 1_000 + millis)
 }
