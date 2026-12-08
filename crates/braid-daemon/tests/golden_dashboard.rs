@@ -43,6 +43,7 @@ fn fixture_inputs(platform: &FakePlatform, repo_root: &std::path::Path) -> Dashb
     let roots = braid_daemon::catalogue::config_roots(&config);
     platform.clock.set_millis(1_700_000_000_000);
     DashboardInputs {
+        project_directory: braid_model::projects::ProjectDirectory::new(),
         config,
         repos_root: repo_root.to_path_buf(),
         receipts_last_visit: std::collections::HashMap::new(),
