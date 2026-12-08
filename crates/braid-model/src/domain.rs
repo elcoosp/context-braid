@@ -122,6 +122,13 @@ pub struct TabContextPayload {
     /// Additive like `tty`/`task`/`adapter_health`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub branch: Option<String>,
+    /// M70 T1 (`docs/milestones/M70.md`): the conversation identity the
+    /// reporter computed (M39 SPA identity) — corrections key on
+    /// `(platform, conversation_id)`; `None` for reporters predating the
+    /// field, where the daemon falls back to the URL. Additive like
+    /// `tty`/`task`/`branch`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub conversation_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
@@ -223,6 +230,28 @@ pub struct ProjectWorkspace {
     /// before the first forge cycle — additive like `child_repos`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub forge_freshness: Vec<ForgeFreshnessPayload>,
+    /// M69 A2 (`docs/milestones/M69.md`): why each bound tab rides this
+    /// workspace — the matcher's confidence and per-signal reasons ("Why
+    /// is this here?"). Empty when no tab bound — additive like
+    /// `child_repos`; the details ride the workspace they bound to.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub match_details: Vec<TabMatchDetail>,
+}
+
+/// One bound tab's match explanation (M69 T2/A2): the decision confidence
+/// and the per-signal reasons the engine accumulated for this tab.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, JsonSchema)]
+pub struct TabMatchDetail {
+    /// The tab the explanation belongs to (the dashboard tab identity).
+    pub browser: String,
+    pub window_id: i64,
+    pub tab_id: i64,
+    /// The matched repository (equals the workspace name).
+    pub repo: String,
+    /// Decision confidence in `[0, 0.99]`.
+    pub confidence: f64,
+    /// The human-readable reasons, strongest signal first.
+    pub reasons: Vec<String>,
 }
 
 /// One failed check on the branch (M75 A2: "Failing check names are
