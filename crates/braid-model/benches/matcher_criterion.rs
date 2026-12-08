@@ -5,6 +5,7 @@
 
 use braid_model::domain::{AgentStatus, TabContextPayload};
 use braid_model::match_tab_to_repo;
+use braid_model::match_v2::{MatchContext, RepoIntel, RepoRecency, match_tab_v2};
 use criterion::{Criterion, criterion_group, criterion_main};
 use std::collections::HashMap;
 use std::hint::black_box;
@@ -28,6 +29,7 @@ fn synthetic_tab(idx: usize) -> TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
@@ -52,6 +54,23 @@ fn bench_matcher(c: &mut Criterion) {
                 black_box(&inherited),
             ))
         });
+    });
+    // M69 T1 (`docs/milestones/M69.md`): the multi-signal engine over the
+    // same 50-repo corpus — the dashboard assembly calls this per tab.
+    group.bench_function("match_tab_v2/50_repos", |b| {
+        let recency = RepoRecency {
+            now_ms: 1_760_000_000_000,
+            last_activity_ms: repos
+                .iter()
+                .take(10)
+                .map(|(name, _)| (name.clone(), 1_760_000_000_000 - 3_600_000))
+                .collect(),
+        };
+        let intel = RepoIntel::default();
+        let ctx = MatchContext::new(&repos, &inherited)
+            .recency(&recency)
+            .intel(&intel);
+        b.iter(|| black_box(match_tab_v2(black_box(&tab), black_box(&ctx))));
     });
     group.finish();
 }
