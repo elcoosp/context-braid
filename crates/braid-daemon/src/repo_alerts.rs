@@ -235,7 +235,12 @@ mod tests {
                 },
             ],
         };
-        notify_ci_run_events(fake.notifier.as_ref(), "alpha", &[failure.clone()], 0);
+        notify_ci_run_events(
+            fake.notifier.as_ref(),
+            "alpha",
+            std::slice::from_ref(&failure),
+            0,
+        );
         notify_ci_run_events(fake.notifier.as_ref(), "alpha", &[failure], 0);
         let sent = fake.notifier.recorded();
         assert_eq!(sent.len(), 1, "the failing run notifies exactly once");
