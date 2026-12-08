@@ -15,14 +15,17 @@ pub use self::pr::{
 };
 
 use crate::forge::{BranchCi, CiState, Forge, ForgeRepoRef, parse_remote};
-use crate::forge_github::GithubForge;
+use crate::forge_registry::ForgeHostOverrides;
 use braid_model::{BranchCiPayload, MergedPr};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
+use std::sync::RwLock;
 use std::sync::mpsc::Receiver;
 use std::sync::{Arc, OnceLock};
 use std::time::{Duration, Instant};
+
+pub use crate::forge_runs::cached_ci_run_events;
 
 /// Public receipt shape consumed by the dashboard (unchanged M73 contract).
 pub type MergedPrReceipt = (String, Vec<MergedPr>, String);
@@ -100,14 +103,16 @@ pub fn receipts_fresh(repo_path: &str) -> bool {
 
 /// The injectable refresher (M73 T1): resolves the default branch through
 /// the provider (A2 — the old query was hard-wired to `main`), then pulls
-/// the merged receipts and the branch CI rollup.
+/// the merged receipts and the branch CI rollup. `forge` is `pub(crate)`:
+/// the M81 run monitor (`crate::forge_runs`) refreshes through the same
+/// provider.
 pub struct ForgeRefresher {
-    forge: Arc<dyn Forge>,
+    pub(crate) forge: Arc<dyn Forge>,
 }
 
 impl ForgeRefresher {
     /// A refresher over any [`Forge`] implementation (tests inject a mock;
-    /// production uses [`GithubForge`]).
+    /// production uses the registry's providers (M78 T3)]).
     #[must_use]
     pub fn new(forge: Arc<dyn Forge>) -> Self {
         Self { forge }
@@ -280,9 +285,10 @@ pub fn cached_branch_ci(repo_key: &str) -> Option<BranchCi> {
     (entry.fetched_at.elapsed() < ttl).then(|| entry.ci.clone())
 }
 
-/// Which ref a repository's CI answer describes (M75 T4).
+/// Which ref a repository's CI answer describes (M75 T4). `pub(crate)`:
+/// the M81 run monitor (`crate::forge_runs`) resolves the same branch.
 #[derive(Debug, Clone, PartialEq, Eq)]
-enum BranchSource {
+pub(crate) enum BranchSource {
     /// The checked-out branch has upstream tracking; the forge resolves its
     /// remote head (pushes flip the status with no local change, A1).
     CheckedOut(String),
@@ -295,7 +301,7 @@ enum BranchSource {
 /// Resolves which branch the CI query should target (M75 T1/T4): the
 /// checked-out branch when it tracks an upstream, the default branch
 /// otherwise, and `Detached` on a bare HEAD.
-fn resolve_branch_source(repo_path: &Path) -> anyhow::Result<BranchSource> {
+pub(crate) fn resolve_branch_source(repo_path: &Path) -> anyhow::Result<BranchSource> {
     let repo = gix::discover(repo_path)?;
     let Some(reference) = repo.head_name().ok().flatten() else {
         return Ok(BranchSource::Detached);
@@ -424,23 +430,47 @@ impl ForgeRefresher {
     }
 }
 
-/// The production provider cache: one [`GithubForge`] per API host (GHES
-/// hosts keep their own base and their own `ETag` store; INV-13 bounded).
-fn forge_for_host(host: &str) -> Arc<dyn Forge> {
+/// The production provider cache: one provider instance per API host (M78
+/// T3: GitHub and GitLab hosts each keep their own base and their own
+/// `ETag` store; INV-13 bounded).
+fn host_cache() -> &'static Mutex<HashMap<String, Arc<dyn Forge>>> {
     static HOSTS: OnceLock<Mutex<HashMap<String, Arc<dyn Forge>>>> = OnceLock::new();
-    let hosts = HOSTS.get_or_init(|| Mutex::new(HashMap::new()));
-    if let Ok(map) = hosts.lock()
+    HOSTS.get_or_init(|| Mutex::new(HashMap::new()))
+}
+
+/// The daemon-supplied per-host provider overrides (M78 T3: the `[forge]`
+/// config section rides the registry). Empty until the config watcher
+/// publishes one.
+fn host_overrides() -> &'static RwLock<ForgeHostOverrides> {
+    static OVERRIDES: OnceLock<RwLock<ForgeHostOverrides>> = OnceLock::new();
+    OVERRIDES.get_or_init(|| RwLock::new(ForgeHostOverrides::default()))
+}
+
+/// Publishes the per-host provider overrides from the `[forge]` config
+/// section (M78 T3, `docs/milestones/M78.md`: "Provider autodetection from
+/// remotes with per-host overrides in config"). Subsequent host lookups
+/// resolve through the registry; the bounded provider cache resets so a
+/// re-configured host rebuilds with its new provider.
+pub fn set_forge_host_overrides(overrides: ForgeHostOverrides) {
+    if let Ok(mut guard) = host_overrides().write() {
+        *guard = overrides;
+    }
+    if let Ok(mut map) = host_cache().lock() {
+        map.clear();
+    }
+}
+
+fn forge_for_host(host: &str) -> Arc<dyn Forge> {
+    if let Ok(map) = host_cache().lock()
         && let Some(forge) = map.get(host)
     {
         return Arc::clone(forge);
     }
-    let base = if host == "github.com" {
-        "https://api.github.com".to_string()
-    } else {
-        format!("https://{host}/api/v3")
-    };
-    let forge: Arc<dyn Forge> = Arc::new(GithubForge::new(&base));
-    if let Ok(mut map) = hosts.lock() {
+    let overrides = host_overrides()
+        .read()
+        .map_or_else(|_| ForgeHostOverrides::default(), |guard| guard.clone());
+    let forge = crate::forge_registry::forge_for_host(host, &overrides);
+    if let Ok(mut map) = host_cache().lock() {
         if map.len() >= HOST_CACHE_CAP {
             map.clear();
         }
