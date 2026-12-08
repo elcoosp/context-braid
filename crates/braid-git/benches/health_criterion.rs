@@ -6,6 +6,7 @@
 
 use braid_git::health::{ScanOptions, scan_text};
 use criterion::{Criterion, criterion_group, criterion_main};
+use std::fmt::Write as _;
 
 /// A realistic mixed corpus: mostly code and prose, with a planted secret
 /// every 25 lines (the ratio a review queue sees in practice).
@@ -13,17 +14,17 @@ fn corpus() -> String {
     let mut text = String::with_capacity(256 * 1024);
     for index in 0..2_000_usize {
         if index % 25 == 0 {
-            text.push_str(&format!(
-                "line {index}: aws_key = \"AKIAQ2FBA3VNYFGXB4AH\"\n"
-            ));
+            let _ = write!(text, "line {index}: aws_key = \"AKIAQ2FBA3VNYFGXB4AH\"\n");
         } else if index % 3 == 0 {
-            text.push_str(&format!(
+            let _ = write!(
+                text,
                 "    let value_{index} = compute(batch_{index}, threshold) + margin;\n"
-            ));
+            );
         } else {
-            text.push_str(&format!(
+            let _ = write!(
+                text,
                 "// line {index}: the retry policy rides the shared helper module\n"
-            ));
+            );
         }
     }
     text
@@ -36,7 +37,7 @@ fn bench_health_scan(c: &mut Criterion) {
         b.iter(|| {
             let report = scan_text(&text, "fixture.diff", &ScanOptions::default());
             report.findings.len() > 0
-        })
+        });
     });
     println!("m85 fixture: {lines} lines, {} bytes", text.len());
 }
