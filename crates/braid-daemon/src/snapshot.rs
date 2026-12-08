@@ -46,6 +46,9 @@ pub struct DashboardSnapshot {
     pub computed_at_ms: u64,
     /// The immutable dashboard payload.
     pub projects: Arc<Vec<ProjectWorkspace>>,
+    /// M72 A3 (`docs/milestones/M72.md`): the uniform session summaries —
+    /// web, CLI and editor sessions render in one shape.
+    pub sessions: Arc<Vec<braid_proto::v2::SessionSummary>>,
 }
 
 /// The `arc-swap` snapshot store (M11 T1): lock-free reads for every
@@ -68,6 +71,7 @@ impl SnapshotStore {
                 version: 0,
                 computed_at_ms: now_ms,
                 projects: Arc::new(Vec::new()),
+                sessions: Arc::new(Vec::new()),
             }),
             reflects_change: AtomicU64::new(0),
             refreshed: watch::Sender::new(0),
@@ -97,12 +101,15 @@ impl SnapshotStore {
         &self,
         reflects_change: u64,
         projects: Vec<ProjectWorkspace>,
+        sessions: Vec<braid_proto::v2::SessionSummary>,
         computed_at_ms: u64,
     ) {
         let unchanged = {
             let current = self.current.load();
             serde_json::to_value(projects.as_slice()).ok()
                 == serde_json::to_value(current.projects.as_ref()).ok()
+                && serde_json::to_value(sessions.as_slice()).ok()
+                    == serde_json::to_value(current.sessions.as_ref()).ok()
         };
         self.reflects_change
             .store(reflects_change, Ordering::Release);
@@ -113,6 +120,7 @@ impl SnapshotStore {
                 version: next_version,
                 computed_at_ms,
                 projects: Arc::new(projects),
+                sessions: Arc::new(sessions),
             }));
         }
         let bumped = self.refreshed.borrow().wrapping_add(1);
@@ -206,8 +214,10 @@ async fn refresh_once(
                 rebuild_started.elapsed().as_secs_f64() * 1_000.0,
             );
             write_back_learned_matches(registry, learned);
+            // M72 A3: the session summaries ride the same snapshot version.
+            let sessions = registry.sessions_snapshot().await.unwrap_or_default();
             let computed_at_ms = registry.clock.now_millis();
-            store.mark_refreshed(reflects, projects, computed_at_ms);
+            store.mark_refreshed(reflects, projects, sessions, computed_at_ms);
         }
     }
     Ok(())
