@@ -1,0 +1,26 @@
+---
+source: crates/braid-daemon/tests/project_groups_v2.rs
+expression: snapshot
+---
+[
+  [
+    "ops",
+    "infra"
+  ],
+  [
+    "aaa",
+    null
+  ],
+  [
+    "cli",
+    "platform"
+  ],
+  [
+    "web",
+    "platform"
+  ],
+  [
+    "zzz",
+    null
+  ]
+]
