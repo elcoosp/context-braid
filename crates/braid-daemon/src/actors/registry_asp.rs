@@ -46,6 +46,23 @@ pub(crate) async fn process_asp_report(
     {
         Ok(applied) => {
             let mut ops: Vec<braid_store::WriteOp> = Vec::new();
+            // M72 T1 (`docs/milestones/M72.md`): the ASP report derives its
+            // CLI session — the stable id keys on the reporter's session
+            // id, so a restart of the agent keeps the identity (A1).
+            if let Some(record) = st.session_registry.observe(
+                &braid_model::session_identity::SessionKind::Cli,
+                &params.agent,
+                braid_proto::DEFAULT_PROFILE_ID,
+                &params.session_id,
+                applied.repo_name.as_deref(),
+                params.title.as_deref(),
+                now,
+            ) {
+                match crate::agent_sessions::session_upsert_op(record) {
+                    Ok(op) => ops.push(op),
+                    Err(err) => tracing::warn!("asp session mirror op failed: {err}"),
+                }
+            }
             // Sessions the lazy sweep expired leave the cockpit (T3).
             for (agent, session_id) in &applied.expired {
                 let tab_ops = crate::sync::process_tab_closed(
