@@ -76,12 +76,14 @@ pub fn full_event_data(
     seq: u64,
     recovery: bool,
     projects: &[ProjectWorkspace],
+    sessions: &[braid_proto::v2::SessionSummary],
 ) -> serde_json::Value {
     serde_json::to_value(DashboardUpdatedEvent {
         seq,
         recovery,
         full: Some(braid_proto::v2::DashboardPayload {
             projects: projects.to_vec(),
+            sessions: sessions.to_vec(),
         }),
         patches: Vec::new(),
     })
@@ -173,7 +175,7 @@ pub(crate) async fn run_dashboard_subscription(
         // lag upgrades the next emission to a full recovery snapshot.
         let recovery = queue.take_recovery();
         let data = if recovery || patches.len() > PATCH_LIMIT {
-            full_event_data(seq, recovery, &projects)
+            full_event_data(seq, recovery, &projects, &[])
         } else {
             delta_event_data(seq, false, &patches)
         };
