@@ -1,8 +1,9 @@
 //! Git engine for `ContextBraid`: per-repository status, commit-velocity
 //! sparklines, the repository discovery engine (M66), the watched git
 //! state engine (M67), worktrees as first-class workspaces (M68) and the
-//! async forge abstraction with its GitHub provider (M73) and the
-//! credential vault with its device flow (M74).
+//! async forge abstraction with its GitHub provider (M73), the GitLab
+//! provider with its per-host registry (M78) and the credential vault
+//! with its device flow (M74).
 //!
 //! Extracted from the former `crates/braid/src/macos.rs` by the workspace
 //! restructure (`docs/milestones/M1.md`). Since M67
@@ -16,6 +17,10 @@ pub mod discovery;
 pub mod engine;
 pub mod forge;
 pub mod forge_github;
+pub mod forge_gitlab;
+pub mod forge_http;
+pub mod forge_registry;
+pub mod forge_runs;
 pub mod forge_worker;
 pub mod sparkline;
 pub mod status;
@@ -27,13 +32,22 @@ pub use engine::{
     DirtyBreakdown, GitEngine, InProgressOp, RepoGitState, compute_git_state, repo_fingerprint,
 };
 pub use forge::{
-    ForgeError, ForgePrActions, ForgePullRequest, ForgeRepoRef, PrEvent, PrEventKind, PrMergeState,
-    PrReviewDecision, PrState, parse_remote, pr_events, remote_to_github_url,
+    ForgeError, ForgePrActions, ForgePullRequest, ForgeRepoRef, ForgeRunActions, PrEvent,
+    PrEventKind, PrMergeState, PrReviewDecision, PrState, parse_remote, pr_events,
+    remote_to_github_url,
+};
+pub use forge_registry::{
+    ForgeHostOverride, ForgeHostOverrides, ForgeProviderKind, api_base_for_host,
+    forge_for_host as forge_provider_for_host, provider_kind_for_host,
+};
+pub use forge_runs::{
+    CiRunEvent, ForgeRunJob, RunsCache, WorkflowMonitor, cached_ci_run_events,
+    cached_workflow_runs, ci_run_events, ci_run_payload, next_poll_delay,
 };
 pub use forge_worker::{
     MergedPrReceipt, PrCache, cached_branch_ci, cached_branch_pr, cached_branch_pr_events,
     cached_pr_receipts, pr_event_payloads, pr_payload, receipts_stale, refresh_receipts_if_due,
-    trigger_async_pr_fetch,
+    set_forge_host_overrides, trigger_async_pr_fetch,
 };
 pub use status::{GitRepoMeta, git_repo_stats};
 pub use vault::{CredentialSource, ForgeVault, ResolvedCredential, StoredGithubToken, VaultError};
