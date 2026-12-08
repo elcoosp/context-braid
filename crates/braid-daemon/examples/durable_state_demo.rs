@@ -38,6 +38,7 @@ fn tab(status: AgentStatus, title: &str) -> TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
