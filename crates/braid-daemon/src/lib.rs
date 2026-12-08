@@ -25,9 +25,11 @@
 rust_i18n::i18n!();
 
 pub mod actors;
+pub mod agent_sessions;
 pub mod agents;
 pub mod alert_delivery;
 pub mod asp;
+pub mod assembly;
 pub mod catalogue;
 pub mod chaos;
 pub mod chaos_scenarios;
@@ -39,6 +41,7 @@ pub mod dispatch;
 pub mod doctor;
 pub mod drop_inbox;
 pub mod editor_agents;
+pub mod focus_commands;
 pub mod logging;
 pub mod menubar;
 pub mod metrics;
