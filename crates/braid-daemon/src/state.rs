@@ -16,11 +16,10 @@
 use anyhow::Result;
 use braid_git::discovery::{DiscoveredRepo, RepoRoot};
 use braid_model::{
-    AgentStatus, BraidConfig, MatchContext, MatchDecision, ProjectWorkspace, RepoIntel,
-    RepoRecency, TabContextPayload, TabMatchDetail, match_tab_v2,
+    AgentStatus, BraidConfig, ProjectDirectory, ProjectWorkspace, RepoRecency, TabContextPayload,
 };
 use braid_platform::{PlatformHandles, resolve_editor_spec};
-use braid_store::{BindingKey, BraidStore, RepoBinding, WriteOp};
+use braid_store::{BindingKey, BraidStore, RepoBinding, StoredProjectGroup, WriteOp};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -111,6 +110,14 @@ pub struct DaemonState {
     /// ASP session registry (M54, `docs/milestones/M54.md`): bounded
     /// reporter budgets and TTL'd sessions feeding the tab pipeline.
     pub asp: crate::asp::AspRegistry,
+    /// M71 T1 (`docs/milestones/M71.md`): the user's project groups — the
+    /// in-memory authority rehydrated from the store (T4) and mirrored
+    /// into every dashboard assembly (A2).
+    pub project_directory: ProjectDirectory,
+    /// M72 T1/T2 (`docs/milestones/M72.md`): the durable session registry —
+    /// web/CLI/editor records keyed by the stable identity grammar, capped
+    /// (INV-13), mirrored into the store behind the effects executor.
+    pub session_registry: crate::agent_sessions::SessionRegistry,
     /// Monotonic dashboard version (M8 T1): every mutation that can change
     /// the dashboard payload bumps it; `dashboard.subscribe` tasks coalesce
     /// on it instead of polling (M8 A1: zero polling wakeups). Shared with
@@ -162,6 +169,8 @@ impl DaemonState {
             peer_audit: std::collections::VecDeque::with_capacity(PEER_AUDIT_CAP),
             turn_events: crate::turn::TurnEventsHandle::default(),
             asp: crate::asp::AspRegistry::new(),
+            project_directory: ProjectDirectory::new(),
+            session_registry: crate::agent_sessions::SessionRegistry::new(),
             dashboard_changes: Arc::new(watch::Sender::new(0)),
         }
     }
@@ -264,6 +273,9 @@ impl DaemonState {
             self.tabs.remove(&key);
             self.bindings.evict(&key);
         }
+        // M72 T2: the session registry's own TTL sweep; the durable delete
+        // ops ride the next report's batch (the ASP sweep pattern).
+        let _ = self.session_registry.sweep(now);
     }
 
     /// Rehydrates the durable families from the store (M13 T2): mute
@@ -311,10 +323,40 @@ impl DaemonState {
         }
         // M66 T2: catalogue rehydration lives in [`crate::catalogue`].
         crate::catalogue::rehydrate_catalogue(self, store)?;
+        // M71 T4 (`docs/milestones/M71.md`): the project groups rehydrate
+        // from their store mirror; invalid rows are logged and skipped, so
+        // one bad document never blocks daemon start.
+        for row in store.project_groups()? {
+            match serde_json::from_str::<braid_model::ProjectGroup>(&row.document) {
+                Ok(group) => {
+                    if let Err(err) = self.project_directory.upsert(group) {
+                        tracing::warn!(group = %row.name, "persisted project group rejected: {err}");
+                    }
+                }
+                Err(err) => {
+                    tracing::warn!(group = %row.name, "persisted project group unparsable: {err}");
+                }
+            }
+        }
+        // M72 T2: the session mirror rehydrates (merge duplicates), then
+        // the TTL sweep expires what aged out while the daemon was down.
+        for row in store.recent_sessions(crate::agent_sessions::SESSION_REGISTRY_CAP)? {
+            match serde_json::from_str::<braid_model::SessionRecord>(&row.document) {
+                Ok(record) => self.session_registry.rehydrate(record),
+                Err(err) => {
+                    tracing::warn!(session = %row.id, "persisted session unparsable: {err}");
+                }
+            }
+        }
+        let expired = self.session_registry.sweep(now);
+        if !expired.is_empty() {
+            tracing::debug!(count = expired.len(), "expired stale sessions on rehydrate");
+        }
         // Startup maintenance (INV-13): the durable tables age with the same
         // retention the in-memory mirrors use.
         store.prune_notifications(DEDUP_RETENTION_MS, now)?;
         store.prune_bindings(30 * 24 * 60 * 60 * 1000, now)?;
+        store.prune_sessions(crate::agent_sessions::SESSION_RETENTION_MS, now)?;
         Ok(())
     }
 }
@@ -338,6 +380,9 @@ impl DaemonState {
             editor_favorite: self.config.editor.favorite.clone(),
             muted_until_ms: self.muted_until_ms.clone(),
             receipts_last_visit: self.receipts_last_visit.clone(),
+            // M71 T3: the project directory rides every assembly — the
+            // membership stamp and the ordering key both read it.
+            project_directory: self.project_directory.clone(),
             now_millis: self.platform.clock.now_millis(),
             platform: self.platform.clone(),
             roots: crate::catalogue::config_roots(&self.config),
@@ -380,254 +425,4 @@ impl DaemonState {
     }
 }
 
-/// Everything `assemble_dashboard` needs, captured under the lock in one cheap
-/// clone pass (H-026).
-pub struct DashboardInputs {
-    pub config: BraidConfig,
-    pub repos_root: PathBuf,
-    /// Expanded discovery roots (M66 T1).
-    pub roots: Vec<RepoRoot>,
-    /// Expanded pinned repository paths (M66 T1).
-    pub pinned: Vec<PathBuf>,
-    pub tabs: Vec<TabContextPayload>,
-    pub history: HashMap<(String, i64, i64), String>,
-    /// M69 T1: the repository-activity recency the matcher's decay bump
-    /// ages against (bindings' newest update per repo, fake-clock-able).
-    pub recency: RepoRecency,
-    pub editor_favorite: String,
-    pub muted_until_ms: HashMap<String, u64>,
-    /// M77 T3: repo → last receipts visit (the since-last-visit marker).
-    pub receipts_last_visit: HashMap<String, u64>,
-    pub now_millis: u64,
-    pub platform: PlatformHandles,
-    pub discovery: RepoDiscovery,
-}
-
-/// Grouped tabs, the learned match triples and the per-tab match
-/// explanations (H-026 assembly output; M69 A2 rides the third slot).
-pub type TabGroups = (
-    HashMap<String, Vec<TabContextPayload>>,
-    Vec<(String, i64, i64, String)>,
-    HashMap<String, Vec<TabMatchDetail>>,
-);
-
-/// Groups the live tab payloads onto their matched repositories (H-026
-/// assembly step) and returns the learned match triples alongside the
-/// per-tab explanations.
-///
-/// M69 (`docs/milestones/M69.md` T1/T2): the multi-signal engine decides —
-/// the M68 path evidence, the M43 task hints, opener inheritance, branch
-/// mentions, recency and the haystack signals all score inside
-/// [`braid_model::match_tab_v2`], so every binding carries a confidence
-/// and reasons (A2) and symmetric evidence surfaces as ambiguous instead
-/// of a guessed bind (A1).
-fn group_tabs_by_repo(
-    tabs: &[TabContextPayload],
-    repos: &[(String, PathBuf)],
-    history: &HashMap<(String, i64, i64), String>,
-    recency: &RepoRecency,
-) -> TabGroups {
-    let mut grouped: HashMap<String, Vec<TabContextPayload>> = HashMap::new();
-    let mut learned: Vec<(String, i64, i64, String)> = Vec::new();
-    let mut details: HashMap<String, Vec<TabMatchDetail>> = HashMap::new();
-    // M70 (`docs/milestones/M70.md`) plugs the corrections layer into the
-    // context's `user_binding` slot; until then the signal stays `None`.
-    let intel = RepoIntel::default();
-    let ctx = MatchContext::new(repos, history)
-        .recency(recency)
-        .intel(&intel);
-    for tab in tabs {
-        let decision = match_tab_v2(tab, &ctx);
-        if let MatchDecision::Bind(outcome) = decision {
-            learned.push((
-                tab.browser.clone(),
-                tab.window_id,
-                tab.tab_id,
-                outcome.repo.clone(),
-            ));
-            details
-                .entry(outcome.repo.clone())
-                .or_default()
-                .push(TabMatchDetail {
-                    browser: tab.browser.clone(),
-                    window_id: tab.window_id,
-                    tab_id: tab.tab_id,
-                    repo: outcome.repo.clone(),
-                    confidence: outcome.confidence,
-                    reasons: outcome.reasons,
-                });
-            grouped.entry(outcome.repo).or_default().push(tab.clone());
-        }
-    }
-    (grouped, learned, details)
-}
-
-/// Pure, blocking dashboard assembly: scans repos, reads git metadata and
-/// groups tabs. Never touches shared mutable state, so it can run inside
-/// `spawn_blocking` away from the daemon locks (H-026). Returns the projects
-/// plus the tab→repo matches learned during assembly so the caller can write
-/// them back with a short lock hold.
-///
-/// # Errors
-///
-/// Returns an error when the repositories root cannot be scanned.
-pub fn assemble_dashboard(
-    inputs: DashboardInputs,
-) -> Result<(Vec<ProjectWorkspace>, Vec<RepoMatch>)> {
-    let DashboardInputs {
-        config,
-        repos_root,
-        roots,
-        pinned,
-        tabs,
-        history,
-        recency,
-        muted_until_ms,
-        receipts_last_visit,
-        now_millis,
-        platform,
-        discovery,
-        ..
-    } = inputs;
-
-    let repos = (discovery)(&roots, &pinned)?;
-    // M68 T1/A1: worktrees are first-class workspaces (INV-13 capped).
-    let repos = crate::catalogue::merge_worktrees(repos);
-    let editor_spec = resolve_editor_spec(&config.editor.favorite);
-    let editor_details = crate::state_timing::timed_list_editor_details(
-        platform.windows.as_ref(),
-        &repos_root,
-        &config.editor.favorite,
-    );
-
-    let (mut grouped, learned, mut details) = group_tabs_by_repo(&tabs, &repos, &history, &recency);
-
-    let mut projects: Vec<ProjectWorkspace> = repos
-        .into_iter()
-        .filter_map(|(repo_name, repo_path)| {
-            let mut tabs = grouped.remove(&repo_name).unwrap_or_default();
-            tabs.sort_by(|a, b| {
-                a.browser
-                    .cmp(&b.browser)
-                    .then(a.window_id.cmp(&b.window_id))
-                    .then(a.tab_id.cmp(&b.tab_id))
-            });
-
-            // M58 T3 (`docs/milestones/M58.md`): the window titles are the
-            // fallback agent signal when no companion reports — the status
-            // degrades to `Idle` exactly like the pre-M58 shape otherwise.
-            let editor_fallback =
-                crate::editor_agents::editor_fallback(&editor_details, &repo_path);
-            if tabs.is_empty() && !editor_fallback.present {
-                return None;
-            }
-            if editor_fallback.present {
-                tabs.insert(
-                    0,
-                    TabContextPayload {
-                        browser: editor_spec.id.into(),
-                        window_id: 0,
-                        tab_id: 0,
-                        opener_tab_id: None,
-                        incognito: false,
-                        url: format!("file://{}", repo_path.display()),
-                        title: format!("{} — {}", editor_spec.label, repo_name),
-                        context_snippet: repo_name.clone(),
-                        status: editor_fallback.status,
-                        is_focused: false,
-                        window_bounds: None,
-                        updated_at_ms: 0,
-                        adapter_health: None,
-                        task: None,
-                        tty: None,
-                        branch: None,
-                        conversation_id: None,
-                    },
-                );
-            }
-
-            let has_alert = tabs.iter().any(|t| {
-                matches!(
-                    t.status,
-                    AgentStatus::NeedsAttention | AgentStatus::Completed
-                )
-            });
-            let git_meta = crate::state_timing::timed_git_repo_stats(&repo_path, &repo_name);
-            let muted_until = muted_until_ms
-                .get(&repo_name)
-                .copied()
-                .filter(|&until| until > now_millis)
-                .unwrap_or(0);
-            // M75 T3 + M76 T3: the forge-event seam raises the CI-failure
-            // and PR-event notifications, deduplicated per event id (INV-14)
-            // and silenced while the repository is muted.
-            if let Some(ci) = &git_meta.branch_ci {
-                crate::repo_alerts::notify_ci_failure(
-                    platform.notifier.as_ref(),
-                    &repo_name,
-                    ci,
-                    muted_until,
-                );
-            }
-            if !git_meta.pr_events.is_empty() {
-                crate::repo_alerts::notify_pr_events(
-                    platform.notifier.as_ref(),
-                    &repo_name,
-                    &git_meta.pr_events,
-                    muted_until,
-                );
-            }
-            // M77 T3: the visit marker read before `repo_name` moves into
-            // the payload.
-            let last_visit = receipts_last_visit.get(&repo_name).copied().unwrap_or(0);
-            // M68 A1: the worktree → parent relation (grouping data).
-            let relation = braid_git::worktrees::classify_worktree(&repo_path);
-            // M69 A2: the explanations are taken before `repo_name` moves
-            // into the payload.
-            let match_details = details.remove(&repo_name).unwrap_or_default();
-            Some(ProjectWorkspace {
-                repo_name,
-                repo_path: repo_path.to_string_lossy().into_owned(),
-                git_branch: git_meta.branch,
-                dirty_files: git_meta.dirty,
-                favorite_editor: editor_spec.id.into(),
-                last_commit_sha: git_meta.commit_sha,
-                last_commit_msg: git_meta.commit_msg,
-                last_commit_ts: git_meta.commit_ts,
-                commit_sparkline: git_meta.sparkline,
-                sparkline_png_path: git_meta.sparkline_png_path,
-                repo_url: git_meta.repo_url,
-                recent_prs: crate::receipts::mark_new_receipts(git_meta.recent_prs, last_visit),
-                main_ci_status: git_meta.main_ci_status,
-                tabs,
-                has_alert: has_alert && muted_until == 0,
-                muted_until_ms: muted_until,
-                worktree_of: relation.as_ref().map(|p| p.repo_path.display().to_string()),
-                worktree_branch: relation.map(|p| p.branch),
-                branch_ci: git_meta.branch_ci,
-                pull_request: git_meta.pull_request,
-                receipts_stale: git_meta.receipts_stale,
-                // M79 A1: the forge provider's declared capabilities ride
-                // the payload (additive); the UI degrades on absent verbs.
-                forge_capabilities: git_meta.forge_capabilities,
-                // M87 T2: the parent workspace summarizes its direct child
-                // repositories (submodules and nested repos); a child's
-                // actions target the child's own path.
-                child_repos: git_meta.child_repos,
-                // M88 T1: the forge fields' freshness rides the payload —
-                // live / stale / unavailable with the reset time (A2).
-                forge_freshness: git_meta.forge_freshness,
-                // M69 A2: every binding exposes why it matched — the
-                // per-tab explanations ride the workspace they bound to.
-                match_details,
-            })
-        })
-        .collect();
-
-    projects.sort_by(|a, b| {
-        b.has_alert
-            .cmp(&a.has_alert)
-            .then_with(|| a.repo_name.cmp(&b.repo_name))
-    });
-    Ok((projects, learned))
-}
+pub use crate::assembly::{DashboardInputs, TabGroups, assemble_dashboard};
