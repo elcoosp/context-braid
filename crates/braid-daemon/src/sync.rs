@@ -339,6 +339,40 @@ fn sync_one_tab(
         st.browser_epoch_in(&t.browser, profile),
     );
     let is_first_seen = st.sessions.peek(&key).is_none();
+    // M72 T1/T2 (`docs/milestones/M72.md`): the durable session identity —
+    // one record per conversation, keyed by the identity grammar (A1: no
+    // tab id in the key). The kind derives from the reporter (editor
+    // companions vs web adapters); the repo binding rides the session.
+    let kind = if braid_platform::editor::is_editor_browser(&t.browser) {
+        braid_model::session_identity::SessionKind::Editor
+    } else {
+        braid_model::session_identity::SessionKind::Web
+    };
+    let conversation = t.conversation_id.clone().unwrap_or_else(|| t.url.clone());
+    let bound_repo = st.bindings.lookup(&key).map(str::to_string);
+    if let Some(record) = st.session_registry.observe(
+        &kind,
+        &t.browser,
+        profile,
+        &conversation,
+        bound_repo.as_deref(),
+        Some(&t.title),
+        now,
+    ) {
+        match crate::agent_sessions::session_upsert_op(record) {
+            Ok(op) => ops.push(op),
+            Err(err) => tracing::warn!("session mirror op failed: {err}"),
+        }
+    }
+    let session_id = st
+        .session_registry
+        .summary(&braid_model::session_identity::compose_session_id(
+            &kind,
+            &t.browser,
+            profile,
+            &conversation,
+        ))
+        .map(|summary| summary.id);
     st.sessions.touch(&key, now);
     let Some(session) = st.sessions.edit(&key) else {
         return ops;
@@ -411,6 +445,22 @@ fn sync_one_tab(
                         duration_ms: now.saturating_sub(started_at),
                     });
             }
+            // M72 T1: the turn stamp rides the durable session too (the
+            // bounded metadata list, INV-13); `kind`/`conversation` are
+            // the sync-one-tab locals computed above.
+            let id = braid_model::session_identity::compose_session_id(
+                &kind,
+                &t.browser,
+                profile,
+                &conversation,
+            );
+            if let Some(record) = st.session_registry.summary_mut(&id) {
+                record.push_turn(key.turn_id(decision.turn_epoch), now);
+                match crate::agent_sessions::session_upsert_op(record) {
+                    Ok(op) => ops.push(op),
+                    Err(err) => tracing::warn!("session turn op failed: {err}"),
+                }
+            }
         }
         // Exactly-once (INV-14): the stable (tab, turn, kind) id is
         // inserted before notifying, so a title change inside the same
@@ -424,6 +474,7 @@ fn sync_one_tab(
                 now,
                 is_first_seen,
                 cached_repos,
+                session_id: session_id.clone(),
             },
             *decision,
             &mut ops,
@@ -438,6 +489,7 @@ fn sync_one_tab(
             now,
             is_first_seen,
             cached_repos,
+            session_id: session_id.clone(),
         },
         task_alert,
         &mut ops,
