@@ -35,9 +35,12 @@ use braid_proto::v2::{
     ConfigSetParams, ConfigSetResult, DashboardPatch, DashboardPatchOp, DashboardPayload,
     DashboardSubscribeParams, DashboardSubscribeResult, DashboardUnsubscribeParams,
     DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand, MetricSample, MetricsGetResult,
-    ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult, RepoMuteParams, RepoMuteResult,
-    RepoOpenParams, RepoSetRootParams, SessionCapabilities, SessionOpenParams, SessionPingResult,
-    TabFocusEvent, TabFocusParams, TabSyncParams, TabSyncResult,
+    ProjectListResult, ProjectMuteParams, ProjectMuteResult, ProjectRemoveParams,
+    ProjectRemoveResult, ProjectSetParams, ProjectSuggestResult, ProtocolError, ReceiptsSeenParams,
+    ReceiptsSeenResult, RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams,
+    SessionArchiveParams, SessionArchiveResult, SessionCapabilities, SessionGetParams,
+    SessionGetResult, SessionListParams, SessionListResult, SessionOpenParams, SessionPingResult,
+    SessionSummary, TabFocusEvent, TabFocusParams, TabSyncParams, TabSyncResult,
 };
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
@@ -112,6 +115,24 @@ fn schema_body() -> Result<String> {
         // schema-first projection.
         ReceiptsSeenParams,
         ReceiptsSeenResult,
+        // M71 T2/T4 (`docs/milestones/M71.md`): the project methods join
+        // the schema-first projection.
+        ProjectSetParams,
+        ProjectListResult,
+        ProjectRemoveParams,
+        ProjectRemoveResult,
+        ProjectMuteParams,
+        ProjectMuteResult,
+        ProjectSuggestResult,
+        // M72 T4 (`docs/milestones/M72.md`): the session methods and the
+        // uniform summary join the schema-first projection.
+        SessionSummary,
+        SessionListParams,
+        SessionListResult,
+        SessionGetParams,
+        SessionGetResult,
+        SessionArchiveParams,
+        SessionArchiveResult,
     );
 
     let meta = serde_json::json!({
@@ -120,7 +141,7 @@ fn schema_body() -> Result<String> {
         "source": "crates/braid-proto/src/v2.rs (schemars projection, M6 T1)",
         "spec": "docs/protocol/v2.md",
         "version": env!("CARGO_PKG_VERSION"),
-        "domain_types": ["ProjectWorkspace", "TabContextPayload", "MergedPr", "WindowBounds", "AgentStatus"],
+        "domain_types": ["ProjectWorkspace", "TabContextPayload", "MergedPr", "WindowBounds", "AgentStatus", "ProjectGroup"],
         "types": types,
     });
     serde_json::to_string_pretty(&meta)
