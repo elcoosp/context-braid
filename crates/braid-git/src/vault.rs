@@ -37,6 +37,9 @@ pub enum CredentialSource {
     EnvVar(&'static str),
     /// gh's own `hosts.yml` (M73 T4), read as data (INV-11).
     GhHosts,
+    /// M78 T1: a GitLab OAuth device-flow token (`Authorization: Bearer`,
+    /// stored in the vault under the instance's host account).
+    GitlabOauth,
 }
 
 /// A resolved credential plus its source.
@@ -226,6 +229,20 @@ impl ForgeVault {
         }
     }
 
+    /// A vault for another account slug inside a service namespace (M78
+    /// T1: GitLab hosts store their token under their own account —
+    /// `gitlab.com`, or the instance host for self-managed — inside
+    /// [`FORGE_SERVICE`]).
+    #[must_use]
+    pub fn with_account(store: Arc<dyn SecretStore>, service: &str, account: &str) -> Self {
+        Self {
+            store,
+            service: service.to_string(),
+            account: account.to_string(),
+            reauth_prompted: AtomicBool::new(false),
+        }
+    }
+
     /// Whether the underlying store persists across restarts (the doctor's
     /// A1 verdict and the drop.json migration both depend on this).
     #[must_use]
@@ -233,14 +250,17 @@ impl ForgeVault {
         self.store.persistent()
     }
 
-    /// The stored GitHub token, deserialized. A corrupt payload surfaces as
-    /// an error rather than pretending there is no credential (INV-15).
+    /// The stored token for this vault's account, deserialized. A corrupt
+    /// payload surfaces as an error rather than pretending there is no
+    /// credential (INV-15). The M78 generic form —
+    /// [`ForgeVault::github_token`] reads the `github.com` account, a
+    /// [`ForgeVault::with_account`] vault reads its own host's.
     ///
     /// # Errors
     ///
     /// [`VaultError::Storage`] when the store fails, [`VaultError::Corrupt`]
     /// when the payload does not deserialize.
-    pub fn github_token(&self) -> Result<Option<StoredGithubToken>, VaultError> {
+    pub fn account_token(&self) -> Result<Option<StoredGithubToken>, VaultError> {
         let raw = self
             .store
             .get(&self.service, &self.account)
@@ -251,6 +271,16 @@ impl ForgeVault {
         serde_json::from_slice(&raw)
             .map(Some)
             .map_err(|_| VaultError::Corrupt)
+    }
+
+    /// The stored GitHub token (the `github.com` account), deserialized.
+    ///
+    /// # Errors
+    ///
+    /// [`VaultError::Storage`] when the store fails, [`VaultError::Corrupt`]
+    /// when the payload does not deserialize.
+    pub fn github_token(&self) -> Result<Option<StoredGithubToken>, VaultError> {
+        self.account_token()
     }
 
     /// Creates or overwrites the stored token.
