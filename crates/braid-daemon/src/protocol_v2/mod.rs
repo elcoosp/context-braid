@@ -500,6 +500,22 @@ async fn route_method(
             result.safe_mode = crate::crash::safe_mode_summary();
             result_envelope(v, id, &result)
         }
+        // M83 T3 (`docs/milestones/M83.md`): the diff service — the cached
+        // tree-pair diff with file-level pagination, read-scoped like the
+        // other catalogue reads.
+        "diff.get" => {
+            let p: braid_proto::v2::DiffGetParams = params(raw_params)?;
+            let result = methods::handle_diff_get(&p).await?;
+            result_envelope(v, id, &result)
+        }
+        // M85 T3 (`docs/milestones/M85.md`): the health report — the
+        // badge data source (findings + signals), read-scoped like the
+        // other catalogue reads.
+        "repo.health" => {
+            let p: braid_proto::v2::RepoHealthParams = params(raw_params)?;
+            let result = methods::handle_repo_health(&p).await?;
+            result_envelope(v, id, &result)
+        }
         // M54 T2 (`docs/milestones/M54.md`): the Agent Status Protocol
         // report — one method, one session upsert, peer-uid rate budgets
         // (`docs/asp.md` §5/§6).
