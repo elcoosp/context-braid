@@ -64,6 +64,7 @@ fn synthetic_dashboard() -> DashboardPayload {
                 child_repos: Vec::new(),
                 forge_freshness: Vec::new(),
                 match_details: Vec::new(),
+                project: None,
             }
         })
         .collect();
