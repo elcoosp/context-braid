@@ -7,6 +7,7 @@
 
 use braid_git::diff::{DiffRequest, DiffService};
 use criterion::{Criterion, criterion_group, criterion_main};
+use std::hint::black_box;
 use std::process::Command;
 use tempfile::TempDir;
 
@@ -79,10 +80,11 @@ fn bench_diff_5k_stats(c: &mut Criterion) {
     // the (tree, tree) cache hit (T3) — that one is nanoseconds.
     c.bench_function("m83_diff_5k_stats", |b| {
         b.iter(|| {
-            DiffService::new()
+            let moved = DiffService::new()
                 .diff_trees(&repo, &base, "HEAD", request)
-                .map_or(false, |result| result.stats.files_changed > 0)
-        })
+                .is_ok_and(|result| result.stats.files_changed > 0);
+            black_box(moved);
+        });
     });
 }
 
