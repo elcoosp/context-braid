@@ -53,6 +53,7 @@ fn bench_project(i: usize) -> ProjectWorkspace {
         branch_ci: None,
         pull_request: None,
         receipts_stale: false,
+        forge_capabilities: None,
     }
 }
 
