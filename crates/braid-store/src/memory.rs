@@ -1,9 +1,12 @@
 //! The in-memory [`BraidStore`] implementation (M12 T3): same semantics as
 //! the SQLite store, for tests and doctor tooling — no disk, no WAL.
 
-use crate::store::{BindingKey, BraidStore, RepoBinding, StoredEvent, StoredNotification, WriteOp};
+use crate::store::{
+    BindingKey, BraidStore, RepoBinding, StoredEvent, StoredNotification, StoredProjectGroup,
+    StoredSessionRecord, WriteOp,
+};
 use anyhow::Result;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::Mutex;
 
 #[derive(Default)]
@@ -14,6 +17,8 @@ struct MemoryState {
     next_event_id: i64,
     bindings: HashMap<BindingKey, (String, u64)>,
     notifications: HashMap<String, (i64, u64)>,
+    project_groups: BTreeMap<String, StoredProjectGroup>,
+    sessions: BTreeMap<String, StoredSessionRecord>,
 }
 
 /// Thread-safe in-memory store.
@@ -196,6 +201,27 @@ impl BraidStore for InMemoryStore {
         Ok(before - state.notifications.len())
     }
 
+    fn project_groups(&self) -> Result<Vec<StoredProjectGroup>> {
+        Ok(self.lock()?.project_groups.values().cloned().collect())
+    }
+
+    fn recent_sessions(&self, limit: usize) -> Result<Vec<StoredSessionRecord>> {
+        let mut rows: Vec<StoredSessionRecord> = self.lock()?.sessions.values().cloned().collect();
+        rows.sort_by_key(|row| std::cmp::Reverse(row.last_activity_ms));
+        rows.truncate(limit);
+        Ok(rows)
+    }
+
+    fn prune_sessions(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        let cutoff = now_ms.saturating_sub(older_than_ms);
+        let mut state = self.lock()?;
+        let before = state.sessions.len();
+        state
+            .sessions
+            .retain(|_, row| row.archived || row.last_activity_ms >= cutoff);
+        Ok(before - state.sessions.len())
+    }
+
     fn write_batch(&self, ops: &[WriteOp]) -> Result<usize> {
         let mut state = self.lock()?;
         for op in ops {
@@ -255,6 +281,20 @@ impl BraidStore for InMemoryStore {
                         .notifications
                         .entry(dedup_key.clone())
                         .or_insert((*kind, *at_ms));
+                }
+                WriteOp::SetProjectGroup { group } => {
+                    state
+                        .project_groups
+                        .insert(group.name.clone(), group.clone());
+                }
+                WriteOp::DeleteProjectGroup { name } => {
+                    state.project_groups.remove(name);
+                }
+                WriteOp::UpsertSession { record } => {
+                    state.sessions.insert(record.id.clone(), record.clone());
+                }
+                WriteOp::DeleteSession { id } => {
+                    state.sessions.remove(id);
                 }
             }
         }
