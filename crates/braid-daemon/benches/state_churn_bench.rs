@@ -34,6 +34,7 @@ fn churn_tab(cycle: u64) -> TabContextPayload {
         task: None,
         tty: None,
         branch: None,
+        conversation_id: None,
     }
 }
 
