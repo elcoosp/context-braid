@@ -199,13 +199,17 @@ fn learning_exports_imports_and_resets() {
         updated_ms: 2_000,
     });
 
-    let exported = braid_model::corrections::export_learning(&corrections, &aliases);
+    let exported = braid_model::corrections::export_learning(
+        &corrections,
+        &aliases,
+        &braid_model::ProjectDirectory::new(),
+    );
     assert!(
         exported.contains("guiwright"),
         "the export is inspectable JSON"
     );
 
-    let (restored_corrections, restored_aliases) =
+    let (restored_corrections, restored_aliases, _) =
         braid_model::corrections::import_learning(&exported).expect("the export re-imports");
     assert!(restored_aliases.lookup("gw").is_some());
     assert!(!restored_corrections.is_ignored(&key("safari", "https://x")));
