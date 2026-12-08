@@ -99,27 +99,29 @@ fn config_section_drives_the_overrides() {
     // T3: "per-host overrides in config" — the M14 `[forge]` section
     // converts onto the registry map; unknown providers are skipped, never
     // guessed.
-    let mut config = ConfigV2::default();
-    config.forge = ForgeV2 {
-        offline: false,
-        overrides: [
-            (
-                "ghe.acme.dev".to_string(),
-                ForgeHostOverrideV2 {
-                    provider: "gitlab".to_string(),
-                    base: None,
-                },
-            ),
-            (
-                "legacy.acme.dev".to_string(),
-                ForgeHostOverrideV2 {
-                    provider: "sourcehut".to_string(),
-                    base: None,
-                },
-            ),
-        ]
-        .into_iter()
-        .collect(),
+    let config = ConfigV2 {
+        forge: ForgeV2 {
+            offline: false,
+            overrides: [
+                (
+                    "ghe.acme.dev".to_string(),
+                    ForgeHostOverrideV2 {
+                        provider: "gitlab".to_string(),
+                        base: None,
+                    },
+                ),
+                (
+                    "legacy.acme.dev".to_string(),
+                    ForgeHostOverrideV2 {
+                        provider: "sourcehut".to_string(),
+                        base: None,
+                    },
+                ),
+            ]
+            .into_iter()
+            .collect(),
+        },
+        ..ConfigV2::default()
     };
     let overrides = ForgeHostOverrides::from_config_v2(&config.forge);
     assert_eq!(
