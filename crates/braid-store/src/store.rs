@@ -44,6 +44,35 @@ pub struct StoredNotification {
     pub at_ms: u64,
 }
 
+/// One persisted project group (M71 T4, `docs/milestones/M71.md`): the
+/// row stores the serialized [`braid_model::ProjectGroup`] document plus
+/// its update stamp — the daemon owns (de)serialization, the store stays
+/// model-agnostic (the `RepoBinding` seam shape).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredProjectGroup {
+    /// The unique group name (the primary key).
+    pub name: String,
+    /// The serialized group document (JSON).
+    pub document: String,
+    /// When the group last changed (epoch ms).
+    pub updated_ms: u64,
+}
+
+/// One persisted agent session (M72 T2, `docs/milestones/M72.md`): the
+/// serialized [`braid_model::session_identity::SessionRecord`] document
+/// with the columns the retention prune filters on (INV-13).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredSessionRecord {
+    /// The stable session id (the primary key).
+    pub id: String,
+    /// The serialized session document (JSON).
+    pub document: String,
+    /// The last activity stamp the retention prune ages against.
+    pub last_activity_ms: u64,
+    /// Whether the user archived the session (kept past retention).
+    pub archived: bool,
+}
+
 /// One operation inside a [`BraidStore::write_batch`] — committed together
 /// with its siblings in a single transaction (M12 A3).
 #[derive(Debug, Clone)]
@@ -87,6 +116,22 @@ pub enum WriteOp {
         dedup_key: String,
         kind: i64,
         at_ms: u64,
+    },
+    /// Persist one project group (M71 T4; upsert by name).
+    SetProjectGroup {
+        group: StoredProjectGroup,
+    },
+    /// Remove one project group row (no-op when absent).
+    DeleteProjectGroup {
+        name: String,
+    },
+    /// Persist one agent session (M72 T2; upsert by id — the merge).
+    UpsertSession {
+        record: StoredSessionRecord,
+    },
+    /// Remove one session row (TTL expiry sweep / explicit cleanup).
+    DeleteSession {
+        id: String,
     },
 }
 
@@ -233,4 +278,29 @@ pub trait BraidStore: Send + Sync {
     ///
     /// Returns an error when the underlying storage fails.
     fn prune_notifications(&self, older_than_ms: u64, now_ms: u64) -> Result<usize>;
+
+    /// Lists every persisted project group, sorted by name (M71 T4
+    /// rehydration).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn project_groups(&self) -> Result<Vec<StoredProjectGroup>>;
+
+    /// Reads up to `limit` most recently active sessions, newest first
+    /// (M72 T2 rehydration).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn recent_sessions(&self, limit: usize) -> Result<Vec<StoredSessionRecord>>;
+
+    /// Retention job: deletes unarchived sessions whose last activity is
+    /// older than `now_ms - older_than_ms` and returns how many rows were
+    /// removed (M72 T2 bounded retention, INV-13; archived sessions stay).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn prune_sessions(&self, older_than_ms: u64, now_ms: u64) -> Result<usize>;
 }
