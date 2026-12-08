@@ -26,6 +26,9 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+
+/// The scripted forge answer table shared by the mock's tasks.
+type ScriptedAnswers = Arc<dyn Fn(&str) -> Vec<u8> + Send + Sync>;
 use tokio::net::{TcpListener, TcpStream};
 
 /// A tiny deterministic HTTP/1.1 mock (the `pr_awareness.rs` convention).
@@ -35,7 +38,7 @@ struct MockForge {
 }
 
 impl MockForge {
-    async fn spawn(answer: Arc<dyn Fn(&str) -> Vec<u8> + Send + Sync>) -> anyhow::Result<Self> {
+    async fn spawn(answer: ScriptedAnswers) -> anyhow::Result<Self> {
         let listener = TcpListener::bind("127.0.0.1:0").await?;
         let addr = listener.local_addr()?.to_string();
         let handle = tokio::spawn(async move {
@@ -61,10 +64,7 @@ impl MockForge {
     }
 }
 
-async fn serve_one(
-    stream: TcpStream,
-    answer: Arc<dyn Fn(&str) -> Vec<u8> + Send + Sync>,
-) -> std::io::Result<()> {
+async fn serve_one(stream: TcpStream, answer: ScriptedAnswers) -> std::io::Result<()> {
     let mut reader = BufReader::new(stream);
     let mut request_line = String::new();
     reader.read_line(&mut request_line).await?;
@@ -130,7 +130,7 @@ fn repo_ref() -> ForgeRepoRef {
     }
 }
 
-/// Seeds a repository with a forge remote (the forge_github.rs convention).
+/// Seeds a repository with a forge remote (the `forge_github.rs` convention).
 fn seed_repo(root: &std::path::Path, name: &str) -> anyhow::Result<PathBuf> {
     let repo = root.join(name);
     std::fs::create_dir_all(&repo)?;
