@@ -20,7 +20,7 @@ use std::fmt::Write as _;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-/// A `recentProjects.xml` in the shape IntelliJ writes: 96 projects under
+/// A `recentProjects.xml` in the shape `IntelliJ` writes: 96 projects under
 /// `additionalInfo` (every third flagged `opened="true"`) plus a legacy
 /// `recentPaths` list of 32 entries.
 fn synthetic_recent_projects(entries: usize) -> String {
@@ -39,9 +39,9 @@ fn synthetic_recent_projects(entries: usize) -> String {
     }
     doc.push_str("      </map>\n    </option>\n    <option name=\"recentPaths\">\n      <list>\n");
     for index in 0..32 {
-        let _ = write!(
+        let _ = writeln!(
             doc,
-            "        <option value=\"$USER_HOME$/work/legacy-{index}\" />\n"
+            "        <option value=\"$USER_HOME$/work/legacy-{index}\" />"
         );
     }
     doc.push_str("      </list>\n    </option>\n  </component>\n</application>\n");
@@ -88,17 +88,23 @@ fn main() {
     assert_eq!(workspaces.len(), SESSION_ENTRIES);
 
     // Marker scan over a bounded synthetic repos tree.
-    let repos = tempfile::Builder::new()
+    let Ok(repos) = tempfile::Builder::new()
         .prefix("m63-bench-markers-")
         .tempdir()
-        .expect("repos tempdir");
+    else {
+        return;
+    };
     for index in 0..MARKER_REPOS {
         let repo = repos.path().join(format!("repo-{index}"));
-        std::fs::create_dir_all(&repo).expect("repo dir");
+        if std::fs::create_dir_all(&repo).is_err() {
+            return;
+        }
         if index % 4 == 0 {
-            std::fs::create_dir_all(repo.join("App.xcodeproj")).expect("bundle");
-        } else if index % 4 == 1 {
-            std::fs::create_dir_all(repo.join(".nova")).expect("nova marker");
+            if std::fs::create_dir_all(repo.join("App.xcodeproj")).is_err() {
+                return;
+            }
+        } else if index % 4 == 1 && std::fs::create_dir_all(repo.join(".nova")).is_err() {
+            return;
         }
     }
     let markers = ["*.xcodeproj", "*.xcworkspace", ".nova"];
@@ -113,9 +119,13 @@ fn main() {
     // Warm cache loop: the per-refresh cost after the first parse.
     let mut cache = ProjectFilesCache::new();
     let state = repos.path().join("state");
-    std::fs::create_dir_all(state.join("options")).expect("options dir");
+    if std::fs::create_dir_all(state.join("options")).is_err() {
+        return;
+    }
     let state_file = state.join("options").join("recentProjects.xml");
-    std::fs::write(&state_file, &xml).expect("state file");
+    if std::fs::write(&state_file, &xml).is_err() {
+        return;
+    }
     let mut warm = Duration::ZERO;
     for _ in 0..ITERATIONS {
         let start = Instant::now();
@@ -123,7 +133,7 @@ fn main() {
         warm += start.elapsed();
         assert_eq!(cached.len(), XML_ENTRIES + 32);
     }
-    let warm_avg = warm / ITERATIONS as u32;
+    let warm_avg = warm / u32::try_from(ITERATIONS).unwrap_or(1);
 
     println!(
         "m63 project_files: cold xml parse (96+32 entries) {cold:?}, \
@@ -135,7 +145,7 @@ fn main() {
             for _ in 0..ITERATIONS {
                 let _parsed = sublime_session_workspaces(&session, home);
             }
-            start.elapsed() / ITERATIONS as u32
+            start.elapsed() / u32::try_from(ITERATIONS).unwrap_or(1)
         },
     );
     assert!(
