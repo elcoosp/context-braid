@@ -967,7 +967,7 @@ fn extension_ts_module(registry: &Registry) -> String {
          export interface TerminalInfo {\n\
          \x20 id: string;\n\
          \x20 displayName: string;\n\
-         \x20 kind: 'emulator' | 'editor';\n\
+         \x20 kind: 'emulator' | 'editor' | 'multiplexer';\n\
          \x20 bundleId?: string;\n\
          \x20 exeNames: string[];\n\
          }\n\n",
@@ -1076,7 +1076,7 @@ fn raycast_ts_module(registry: &Registry) -> String {
          export interface TerminalInfo {\n\
          \x20 id: string;\n\
          \x20 displayName: string;\n\
-         \x20 kind: 'emulator' | 'editor';\n\
+         \x20 kind: 'emulator' | 'editor' | 'multiplexer';\n\
          \x20 bundleId?: string;\n\
          \x20 exeNames: string[];\n\
          }\n\n",
