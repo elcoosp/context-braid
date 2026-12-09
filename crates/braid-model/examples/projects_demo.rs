@@ -3,10 +3,13 @@
 //! project binding with its alternates and mute a project (the cascade
 //! data lives here; the daemon applies it). Run with:
 //! `cargo run -p braid-model --example projects_demo`.
+//!
+//! Fallible steps propagate through `?` (the workspace denies `expect`
+//! outside test code).
 
 use braid_model::projects::{ProjectDirectory, ProjectGroup, RepoDescriptor, suggest_groups};
 
-fn main() {
+fn main() -> anyhow::Result<()> {
     // T1: the data model — validate, upsert, replace.
     let mut directory = ProjectDirectory::new();
     let frontend = ProjectGroup::new(
@@ -17,23 +20,17 @@ fn main() {
         vec!["fe".to_string()],
         true,
         1_000,
-    )
-    .expect("the frontend group is valid");
-    directory.upsert(frontend).expect("within cap");
-    directory
-        .upsert(
-            ProjectGroup::new(
-                "backend",
-                ["api".to_string()].into(),
-                String::new(),
-                String::new(),
-                Vec::new(),
-                false,
-                1_000,
-            )
-            .expect("valid"),
-        )
-        .expect("within cap");
+    )?;
+    directory.upsert(frontend)?;
+    directory.upsert(ProjectGroup::new(
+        "backend",
+        ["api".to_string()].into(),
+        "",
+        "",
+        Vec::new(),
+        false,
+        1_000,
+    )?)?;
     println!("groups: {}", directory.len());
 
     // T1: the deterministic suggester over a synthetic catalogue.
@@ -55,7 +52,7 @@ fn main() {
         },
     ];
     for suggestion in suggest_groups(&catalogue, &[], &directory, 2_000) {
-        println!("suggested: {} ← {:?}", suggestion.name, suggestion.repos);
+        println!("suggested: {} <- {:?}", suggestion.name, suggestion.repos);
     }
 
     // T3: a tab bound to `docs` resolves its project plus the alternates.
@@ -67,14 +64,17 @@ fn main() {
     }
 
     // A2: ordering data — the favorite pins to the top of its band.
-    let reference = directory.ref_for("docs").expect("docs is grouped");
-    println!(
-        "project reference: name={} favorite={}",
-        reference.name, reference.favorite
-    );
+    if let Some(reference) = directory.ref_for("docs") {
+        println!(
+            "project reference: name={} favorite={}",
+            reference.name, reference.favorite
+        );
+    }
 
     // T4: the store mirror document (the daemon persists this JSON row).
-    let stored = serde_json::to_string_pretty(&directory.iter().next().expect("one group"))
-        .expect("groups serialize");
-    println!("store document:\n{stored}");
+    if let Some(group) = directory.iter().next() {
+        let stored = serde_json::to_string_pretty(group)?;
+        println!("store document:\n{stored}");
+    }
+    Ok(())
 }
