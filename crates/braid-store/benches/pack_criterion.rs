@@ -28,10 +28,12 @@ fn monorepo_100k() -> &'static PathBuf {
             let dir = &dirs[index % dirs.len()];
             let path = root.join(dir).join(format!("file_{index:05}.rs"));
             if index % 8192 == 0 {
-                std::fs::create_dir_all(path.parent().expect("fixture parent"))
-                    );
+                let Some(parent) = path.parent() else {
+                    continue;
+                };
+                let _ = std::fs::create_dir_all(parent);
             }
-            std::fs::write(&path, format!("fn stub_{index}() {{}}\n")));
+            let _ = std::fs::write(&path, format!("fn stub_{index}() {{}}\n"));
         }
         root
     })
@@ -59,7 +61,7 @@ fn bench_pack(c: &mut Criterion) {
             a1_request,
             |request| {
                 let builder = DefaultPackBuilder::new(PackLimits::default());
-                bench_exit(builder.build(black_box(&request))))
+                bench_exit(builder.build(black_box(&request)));
             },
             BatchSize::SmallInput,
         );
@@ -75,14 +77,13 @@ fn bench_pack(c: &mut Criterion) {
             },
             |request| {
                 let builder = DefaultPackBuilder::new(PackLimits::default());
-                bench_exit(builder.build(black_box(&request))))
+                bench_exit(builder.build(black_box(&request)));
             },
             BatchSize::SmallInput,
         );
     });
     group.finish();
 }
-
 
 /// Exits the bench process on error (expect/panic stay denied outside
 /// tests; criterion closures cannot `?`).
