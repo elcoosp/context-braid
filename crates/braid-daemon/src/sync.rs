@@ -15,8 +15,9 @@ use crate::alert_delivery::{AlertSink, deliver_status_alert, deliver_task_alert}
 use crate::drop_inbox;
 use crate::metrics;
 use crate::metrics::ADAPTER_BLIND_TIME_MS;
-use crate::session::{TAB_TTL_MS, TabKey};
+use crate::session::TabKey;
 use crate::state::DaemonState;
+use crate::sync_helpers::restart_boundary;
 use braid_model::{
     AdapterHealth, AdapterHealthState, AgentStatus, TabContextPayload, match_tab_to_repo,
 };
@@ -73,30 +74,6 @@ pub fn decide_alerts(
         alert,
         turn_completed,
     })
-}
-
-/// Detects a browser restart boundary (M13 A3, M46 A3): the reporting
-/// `(browser, profile)` identity had live sessions within the TTL window but
-/// the burst shares none of its tab ids — every pre-restart tab was
-/// replaced, which only a restart (or a full window close) produces. Sibling
-/// profiles never participate in each other's heuristic (M46 T2).
-fn restart_boundary(
-    st: &DaemonState,
-    browser: &str,
-    profile: &str,
-    burst: &HashSet<(i64, i64)>,
-    now: u64,
-) -> bool {
-    if !st
-        .sessions
-        .browser_profile_has_live_sessions(browser, profile, now, TAB_TTL_MS)
-    {
-        return false;
-    }
-    let live = st
-        .sessions
-        .browser_profile_live_tab_ids(browser, profile, now, TAB_TTL_MS);
-    live.is_disjoint(burst)
 }
 
 /// Processes one `sync_tabs` burst and returns the durable mirror ops (M13
@@ -351,12 +328,14 @@ fn sync_one_tab(
     let conversation = t.conversation_id.clone().unwrap_or_else(|| t.url.clone());
     let bound_repo = st.bindings.lookup(&key).map(str::to_string);
     if let Some(record) = st.session_registry.observe(
-        &kind,
-        &t.browser,
-        profile,
-        &conversation,
-        bound_repo.as_deref(),
-        Some(&t.title),
+        &crate::agent_sessions::SessionSeed {
+            kind: &kind,
+            agent_id: &t.browser,
+            profile,
+            conversation: &conversation,
+            repo: bound_repo.as_deref(),
+            title: Some(&t.title),
+        },
         now,
     ) {
         match crate::agent_sessions::session_upsert_op(record) {
