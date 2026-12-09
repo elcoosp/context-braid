@@ -192,6 +192,12 @@ pub struct ConfigV2 {
     /// redaction. Not present in v1 (M15 adopts the new section).
     #[serde(default)]
     pub logs: crate::config::LogsConfig,
+    /// M80 (`docs/milestones/M80.md`): issue and ticket linking
+    /// (`[issue_links]`) — the configurable key patterns plus the
+    /// optional Linear/Jira connectors. Every field defaults to off
+    /// (M80 A2: connectors are optional and off by default).
+    #[serde(default)]
+    pub issue_links: crate::issues::IssueLinkConfig,
 }
 
 fn default_daemon() -> crate::config::DaemonConfig {
@@ -216,6 +222,7 @@ impl Default for ConfigV2 {
             shortcuts: ShortcutsV2::default(),
             forge: ForgeV2::default(),
             logs: crate::config::LogsConfig::default(),
+            issue_links: crate::issues::IssueLinkConfig::default(),
         }
     }
 }
