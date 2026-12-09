@@ -1,17 +1,24 @@
 //! Drop Inbox receiver: polls a GitHub Release for agent-produced ZIP assets,
 //! streams them to `~/Downloads` (INV-06: `.part` → validate → atomic rename →
 //! delete remote) and raises a notification per arrival.
+//!
+//! M133 (`docs/milestones/M133.md` T1): the `curl` subprocesses and the
+//! whole-file magic check are gone — the asset list and the remote delete
+//! ride the native reqwest (rustls) client and the transfer runs through the
+//! [`crate::download::DownloadManager`] (streaming `.part`, resume, size
+//! limits, SHA-256, atomic rename), with the M134 inspection gate wired as
+//! the manager's pre-rename check so nothing lands un-inspected.
 
+use crate::download::{DownloadManager, DownloadRequest, ReqwestHttpSource};
 use anyhow::{Context, Result, anyhow};
 use braid_platform::secrets::SecretStore;
 use braid_platform::{AlertKind, NotificationPayload};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::process::Command;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::Duration;
 use tracing::{info, warn};
 
 static SYNC_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
@@ -185,60 +192,70 @@ pub fn sanitize_zip_name(raw: &str) -> Option<String> {
     Some(file_name.to_string())
 }
 
-fn unique_download_path(downloads_dir: &Path, clean_name: &str) -> PathBuf {
-    let candidate = downloads_dir.join(clean_name);
-    if !candidate.exists() {
-        return candidate;
-    }
-    let stem = clean_name.strip_suffix(".zip").unwrap_or(clean_name);
-    let ts = SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .unwrap_or_default()
-        .as_secs();
-    downloads_dir.join(format!("{stem}-{ts}.zip"))
-}
-
 fn infer_repo_label(clean_name: &str) -> String {
-    clean_name
-        .split_once("--")
-        .map(|(prefix, _)| prefix.trim())
-        .filter(|s| !s.is_empty())
-        .unwrap_or("Drop Inbox")
-        .to_string()
+    // M133 T2: the naming template's repo segment is the shared inference
+    // (the manager's `{repo}--{timestamp}--{short-hash}` names parse the
+    // same way).
+    let label = crate::download::repo_label_from(clean_name);
+    if label == "drop" {
+        "Drop Inbox".to_string()
+    } else {
+        label
+    }
 }
 
-fn fetch_release_assets(cfg: &DropConfig) -> Result<Vec<ReleaseAsset>> {
+fn auth_headers(cfg: &DropConfig) -> Vec<(String, String)> {
+    vec![
+        ("Accept".into(), "application/vnd.github+json".into()),
+        ("X-GitHub-Api-Version".into(), "2022-11-28".into()),
+        (
+            "Authorization".into(),
+            format!("Bearer {}", cfg.token.trim()),
+        ),
+    ]
+}
+
+/// M133 T1: the asset listing rides the native reqwest client (rustls) —
+/// no `curl` subprocess (A1: no process spawning for forge data).
+async fn fetch_release_assets(
+    client: &reqwest::Client,
+    cfg: &DropConfig,
+) -> Result<Vec<ReleaseAsset>> {
     let url = format!(
         "https://api.github.com/repos/{}/releases/{}/assets",
         cfg.repo.trim().trim_start_matches('/'),
         cfg.release_id
     );
-    let out = Command::new("curl")
-        .args([
-            "-fsSL",
-            "--max-time",
-            "15",
-            "-H",
-            "Accept: application/vnd.github+json",
-            "-H",
-            "X-GitHub-Api-Version: 2022-11-28",
-            "-H",
-            &format!("Authorization: Bearer {}", cfg.token.trim()),
-            &url,
-        ])
-        .output()
-        .context("failed to run curl for release assets")?;
-
-    if !out.status.success() {
+    let mut request = client.get(&url).timeout(Duration::from_secs(15));
+    for (name, value) in auth_headers(cfg) {
+        request = request.header(name, value);
+    }
+    let response = request
+        .send()
+        .await
+        .context("failed to list release assets")?;
+    let status = response.status();
+    let body = response
+        .text()
+        .await
+        .context("release assets body read failed")?;
+    if !status.is_success() {
         return Err(anyhow!(
-            "github assets list failed: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
+            "github assets list failed: HTTP {}",
+            status.as_u16()
         ));
     }
-    serde_json::from_slice(&out.stdout).context("invalid GitHub release assets JSON")
+    serde_json::from_str(&body).context("invalid GitHub release assets JSON")
 }
 
-fn download_and_delete_asset(
+/// M133 T1: the transfer runs through the [`DownloadManager`] — streaming
+/// `.part`, resume, size limits, streamed first-chunk ZIP magic check, the
+/// M134 inspection gate as the pre-rename check, atomic rename, and the
+/// content-addressed naming template (T2). The remote asset is deleted
+/// after the archive landed (INV-06: never re-download).
+async fn download_and_delete_asset(
+    client: &reqwest::Client,
+    manager: &DownloadManager<ReqwestHttpSource>,
     cfg: &DropConfig,
     asset: &ReleaseAsset,
     downloads_dir: &Path,
@@ -249,103 +266,81 @@ fn download_and_delete_asset(
         return Err(anyhow!("asset {clean_name} out of allowed size bounds"));
     }
 
-    let final_path = unique_download_path(downloads_dir, &clean_name);
-    let tmp_path = final_path.with_extension("zip.part");
     let asset_url = format!(
         "https://api.github.com/repos/{}/releases/assets/{}",
         cfg.repo.trim().trim_start_matches('/'),
         asset.id
     );
-
-    let dl = Command::new("curl")
-        .args([
-            "-fsSL",
-            "--max-time",
-            "60",
-            "-H",
-            "Accept: application/octet-stream",
-            "-H",
-            "X-GitHub-Api-Version: 2022-11-28",
-            "-H",
-            &format!("Authorization: Bearer {}", cfg.token.trim()),
-            "-o",
-            &tmp_path.to_string_lossy(),
-            &asset_url,
-        ])
-        .output()
-        .context("failed to download drop asset")?;
-
-    if !dl.status.success() {
-        let _ = fs::remove_file(&tmp_path); // best-effort filesystem hygiene; failure is non-fatal.
-        return Err(anyhow!(
-            "asset download failed: {}",
-            String::from_utf8_lossy(&dl.stderr).trim()
-        ));
-    }
-
-    let is_zip = fs::read(&tmp_path).is_ok_and(|bytes| is_zip_magic(&bytes));
-    if !is_zip {
-        let _ = fs::remove_file(&tmp_path); // best-effort filesystem hygiene; failure is non-fatal.
-        return Err(anyhow!("rejected {clean_name}: invalid ZIP magic bytes"));
-    }
-
+    let mut request = DownloadRequest::new(&asset_url, &clean_name);
+    request.headers = vec![
+        ("Accept".into(), "application/octet-stream".into()),
+        ("X-GitHub-Api-Version".into(), "2022-11-28".into()),
+        (
+            "Authorization".into(),
+            format!("Bearer {}", cfg.token.trim()),
+        ),
+    ];
+    request.limits.max_bytes = 512 * 1024 * 1024;
+    request.first_bytes_validator = Some(Arc::new(|first: &[u8]| is_zip_magic(first)));
     // M134 (`docs/milestones/M134.md`): the archive is inspected before it
     // lands in Downloads — `block` fails closed (INV-11: untrusted content
     // is data; INV-12: the refusal states why), `warn` arrives with a note
     // in the logs, and the M85 secret scanner rides the inspector's
-    // content-scan seam (T2).
-    match inspect_drop_archive(&tmp_path) {
-        Ok(report) => {
-            if report.level == braid_store::inspection::SafetyLevel::Block {
-                let notes = report.to_model_report().notes;
-                let _ = fs::remove_file(&tmp_path); // best-effort filesystem hygiene; failure is non-fatal.
-                return Err(anyhow!("rejected {clean_name}: unsafe archive ({notes})"));
-            }
-            if report.level == braid_store::inspection::SafetyLevel::Warn {
+    // content-scan seam (T2). The manager runs this gate on the blocking
+    // pool and deletes the `.part` when it rejects (INV-01).
+    let gate_name = clean_name.clone();
+    request.pre_rename_check = Some(Arc::new(move |candidate: &Path| {
+        let report = inspect_drop_archive(candidate)?;
+        match report.level {
+            braid_store::inspection::SafetyLevel::Block => Err(anyhow!(
+                "unsafe archive ({})",
+                report.to_model_report().notes
+            )),
+            braid_store::inspection::SafetyLevel::Warn => {
                 warn!(
                     target: "drop_inbox",
-                    archive = %clean_name,
+                    archive = %gate_name,
                     findings = %report.to_model_report().notes,
                     "drop archive flagged for review"
                 );
+                Ok(())
             }
+            braid_store::inspection::SafetyLevel::Ok => Ok(()),
         }
-        Err(error) => {
-            let _ = fs::remove_file(&tmp_path); // best-effort filesystem hygiene; failure is non-fatal.
-            return Err(error.context(format!("rejected {clean_name}: inspection failed")));
-        }
+    }));
+
+    let receipt = manager.download(&request, downloads_dir).await?;
+
+    // INV-06: delete the processed remote asset so it never re-downloads —
+    // the native client replaced the curl subprocess (M133 T1).
+    let mut delete = client.delete(&asset_url).timeout(Duration::from_secs(15));
+    for (name, value) in auth_headers(cfg) {
+        delete = delete.header(name, value);
+    }
+    if let Err(err) = delete.send().await {
+        warn!(target: "drop_inbox", asset = %clean_name, error = %err, "remote asset delete failed (best effort)");
     }
 
-    fs::rename(&tmp_path, &final_path).context("failed to move ZIP into Downloads")?;
-
-    let _ = Command::new("curl") // deliberately unused binding; nothing to handle.
-        .args([
-            "-fsSL",
-            "-X",
-            "DELETE",
-            "--max-time",
-            "15",
-            "-H",
-            "Accept: application/vnd.github+json",
-            "-H",
-            "X-GitHub-Api-Version: 2022-11-28",
-            "-H",
-            &format!("Authorization: Bearer {}", cfg.token.trim()),
-            &asset_url,
-        ])
-        .output();
-
-    Ok(final_path)
+    info!(
+        "drop_inbox: saved {} -> {} (sha256 {}, resumed from {:?})",
+        asset.name,
+        receipt.path.display(),
+        &receipt.sha256[..8.min(receipt.sha256.len())],
+        receipt.resumed_from
+    );
+    Ok(receipt.path)
 }
 
-/// Blocking Drop Inbox synchronization pass; returns the number of archives
-/// saved.
+/// Drop Inbox synchronization pass (async, M133 T1): the reqwest client and
+/// the download manager are INV-01-native (no blocking calls on the async
+/// loop — the inspection gate and file IO run on the blocking pool).
+/// Returns the number of archives saved.
 ///
 /// # Errors
 ///
 /// Returns an error when configuration loading, asset listing or downloading
 /// fails.
-pub fn sync_drop_inbox_blocking(notifier: &dyn braid_platform::Notifier) -> Result<usize> {
+pub async fn sync_drop_inbox(notifier: &dyn braid_platform::Notifier) -> Result<usize> {
     let Some(cfg) = load_config() else {
         return Ok(0);
     };
@@ -353,10 +348,15 @@ pub fn sync_drop_inbox_blocking(notifier: &dyn braid_platform::Notifier) -> Resu
         dirs::download_dir().ok_or_else(|| anyhow!("could not resolve ~/Downloads"))?;
     fs::create_dir_all(&downloads_dir)?;
 
-    let assets = fetch_release_assets(&cfg)?;
+    let client = reqwest::Client::builder()
+        .user_agent("contextbraid-daemon")
+        .build()
+        .context("failed to build the drop inbox HTTP client")?;
+    let manager = DownloadManager::new(ReqwestHttpSource::new(client.clone()));
+    let assets = fetch_release_assets(&client, &cfg).await?;
     let mut arrived = 0usize;
     for asset in assets {
-        match download_and_delete_asset(&cfg, &asset, &downloads_dir) {
+        match download_and_delete_asset(&client, &manager, &cfg, &asset, &downloads_dir).await {
             Ok(saved_path) => {
                 arrived += 1;
                 let file_label = saved_path
@@ -364,11 +364,6 @@ pub fn sync_drop_inbox_blocking(notifier: &dyn braid_platform::Notifier) -> Resu
                     .and_then(|n| n.to_str())
                     .unwrap_or("archive.zip");
                 let repo_label = infer_repo_label(file_label);
-                info!(
-                    "drop_inbox: saved {} -> {}",
-                    asset.name,
-                    saved_path.display()
-                );
                 notifier.notify(&NotificationPayload {
                     repo_name: repo_label,
                     browser: "github".to_string(),
@@ -396,17 +391,15 @@ pub fn spawn_sync_drop_inbox(notifier: Arc<dyn braid_platform::Notifier>) {
 
     tokio::spawn(async move {
         let pass1 = Arc::clone(&notifier);
-        match tokio::task::spawn_blocking(move || sync_drop_inbox_blocking(&*pass1)).await {
-            Ok(Err(err)) => warn!("drop_inbox sync error (pass 1): {err:#}"),
-            Err(err) => warn!("drop_inbox join error (pass 1): {err}"),
-            Ok(Ok(n)) => info!("drop_inbox pass 1 complete: downloaded {n} archive(s)"),
+        match sync_drop_inbox(&*pass1).await {
+            Err(err) => warn!("drop_inbox sync error (pass 1): {err:#}"),
+            Ok(n) => info!("drop_inbox pass 1 complete: downloaded {n} archive(s)"),
         }
         tokio::time::sleep(Duration::from_secs(12)).await;
         let pass2 = Arc::clone(&notifier);
-        match tokio::task::spawn_blocking(move || sync_drop_inbox_blocking(&*pass2)).await {
-            Ok(Err(err)) => warn!("drop_inbox sync error (pass 2): {err:#}"),
-            Err(err) => warn!("drop_inbox join error (pass 2): {err}"),
-            Ok(Ok(n)) => info!("drop_inbox pass 2 complete: downloaded {n} archive(s)"),
+        match sync_drop_inbox(&*pass2).await {
+            Err(err) => warn!("drop_inbox sync error (pass 2): {err:#}"),
+            Ok(n) => info!("drop_inbox pass 2 complete: downloaded {n} archive(s)"),
         }
         SYNC_IN_FLIGHT.store(false, Ordering::SeqCst);
     });
@@ -450,10 +443,7 @@ fn inspect_drop_archive(path: &Path) -> Result<braid_store::inspection::ArchiveR
 
 #[cfg(test)]
 mod tests {
-    use super::{
-        infer_repo_label, inspect_drop_archive, is_zip_magic, sanitize_zip_name,
-        unique_download_path,
-    };
+    use super::{infer_repo_label, inspect_drop_archive, is_zip_magic, sanitize_zip_name};
     use std::fs;
     use std::io::Cursor;
     use std::path::PathBuf;
@@ -487,38 +477,6 @@ mod tests {
         assert_eq!(infer_repo_label("my-repo--artifact.zip"), "my-repo");
         assert_eq!(infer_repo_label("plain.zip"), "Drop Inbox");
         assert_eq!(infer_repo_label("--lead.zip"), "Drop Inbox");
-    }
-
-    /// M24 T3 — "drop inbox filename handling": a colliding download name
-    /// gets a timestamped sibling instead of overwriting (INV-06 never
-    /// re-download/overwrite).
-    #[test]
-    fn unique_download_path_avoids_collisions() -> anyhow::Result<()> {
-        let dir = std::env::temp_dir().join(format!(
-            "braid-m24-drop-{}-{}",
-            std::process::id(),
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_or(0_u128, |d| d.as_nanos())
-        ));
-        fs::create_dir_all(&dir)?;
-        let original = dir.join("artifact.zip");
-        let first = unique_download_path(&dir, "artifact.zip");
-        assert_eq!(first, original, "free name is used as-is");
-        fs::write(&original, b"PK")?;
-        let second = unique_download_path(&dir, "artifact.zip");
-        assert_ne!(second, original, "an existing name is never reused");
-        assert!(
-            second != original && second.to_string_lossy().contains("artifact"),
-            "the sibling keeps the stem: {}",
-            second.display()
-        );
-        assert!(
-            second.extension().is_some_and(|e| e == "zip"),
-            "stays a .zip"
-        );
-        let _ = fs::remove_dir_all(&dir); // best-effort filesystem hygiene; failure is non-fatal.
-        Ok(())
     }
 
     /// M24 T3 — the `.part` validation (INV-06): only the ZIP local-file
