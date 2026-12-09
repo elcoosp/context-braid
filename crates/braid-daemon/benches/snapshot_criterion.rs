@@ -115,6 +115,12 @@ fn inputs_for(tabs: usize) -> DashboardInputs {
         editor_favorite: "zed".into(),
         muted_until_ms: HashMap::new(),
         receipts_last_visit: HashMap::new(),
+        // M71 T3: the project directory rides the input snapshot; the bench
+        // measures the snapshot pipeline over the synthetic tabs, so the
+        // directory stays empty.
+        project_directory: braid_model::projects::ProjectDirectory::new(),
+        corrections: braid_model::corrections::CorrectionLayer::new(),
+        learned_aliases: braid_model::corrections::LearnedAliases::new(),
         now_millis: 1_760_000_000_000,
         platform: FakePlatform::new().handles(),
         roots: Vec::new(),
