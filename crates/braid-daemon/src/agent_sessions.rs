@@ -126,6 +126,24 @@ pub struct SessionRegistry {
     events: SessionEventsHandle,
 }
 
+/// The identity seed of one [`SessionRegistry::observe`] call (T1): the
+/// identity-grammar inputs plus the optional binding/title the record
+/// carries. Borrowed, so the caller keeps its strings.
+pub struct SessionSeed<'a> {
+    /// The reporting kind (`web` / `cli` / `editor`).
+    pub kind: &'a SessionKind,
+    /// The agent/platform id.
+    pub agent_id: &'a str,
+    /// The profile scope.
+    pub profile: &'a str,
+    /// The conversation id or URL/ASP-session fallback.
+    pub conversation: &'a str,
+    /// The bound repository, when known.
+    pub repo: Option<&'a str>,
+    /// The reporter title, when published (titles only, T4).
+    pub title: Option<&'a str>,
+}
+
 impl SessionRegistry {
     /// An empty registry.
     #[must_use]
@@ -143,16 +161,15 @@ impl SessionRegistry {
     ///
     /// Returns an error only through the store-op serialization helper
     /// (`session_upsert_op`); the observation itself is infallible.
-    pub fn observe(
-        &mut self,
-        kind: &SessionKind,
-        agent_id: &str,
-        profile: &str,
-        conversation: &str,
-        repo: Option<&str>,
-        title: Option<&str>,
-        now_ms: u64,
-    ) -> Option<&SessionRecord> {
+    pub fn observe(&mut self, seed: &SessionSeed<'_>, now_ms: u64) -> Option<&SessionRecord> {
+        let SessionSeed {
+            kind,
+            agent_id,
+            profile,
+            conversation,
+            repo,
+            title,
+        } = *seed;
         let id = compose_session_id(kind, agent_id, profile, conversation);
         let fresh = !self.records.contains_key(&id);
         if fresh && self.records.len() >= SESSION_REGISTRY_CAP {
@@ -203,12 +220,14 @@ impl SessionRegistry {
         now_ms: u64,
     ) -> Option<&SessionRecord> {
         self.observe(
-            &SessionKind::Cli,
-            agent_id,
-            braid_proto::DEFAULT_PROFILE_ID,
-            &format!("pid-{pid}"),
-            repo,
-            title,
+            &SessionSeed {
+                kind: &SessionKind::Cli,
+                agent_id,
+                profile: braid_proto::DEFAULT_PROFILE_ID,
+                conversation: &format!("pid-{pid}"),
+                repo,
+                title,
+            },
             now_ms,
         )
     }
