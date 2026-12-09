@@ -3,7 +3,7 @@
 //! projection and the TTL sweep over a synthetic web/CLI/editor mix. Runs
 //! with `cargo bench -p braid-daemon --bench session_registry_criterion`.
 
-use braid_daemon::agent_sessions::SessionRegistry;
+use braid_daemon::agent_sessions::{SessionRegistry, SessionSeed};
 use braid_model::session_identity::SessionKind;
 use criterion::{Criterion, criterion_group, criterion_main};
 use std::hint::black_box;
@@ -20,12 +20,14 @@ fn bench_registry(c: &mut Criterion) {
                     _ => SessionKind::Editor,
                 };
                 let _ = black_box(registry.observe(
-                    black_box(&kind),
-                    black_box("agent"),
-                    "default",
-                    black_box(&format!("conv-{index}")),
-                    Some("repo"),
-                    None,
+                    &SessionSeed {
+                        kind: black_box(&kind),
+                        agent_id: black_box("agent"),
+                        profile: "default",
+                        conversation: black_box(&format!("conv-{index}")),
+                        repo: Some("repo"),
+                        title: None,
+                    },
                     black_box(u64::try_from(index).unwrap_or(0)),
                 ));
             }
@@ -41,16 +43,18 @@ fn bench_registry(c: &mut Criterion) {
                 _ => SessionKind::Editor,
             };
             let _ = registry.observe(
-                &kind,
-                "agent",
-                "default",
-                &format!("conv-{index}"),
-                None,
-                None,
+                &SessionSeed {
+                    kind: &kind,
+                    agent_id: "agent",
+                    profile: "default",
+                    conversation: &format!("conv-{index}"),
+                    repo: None,
+                    title: None,
+                },
                 u64::try_from(index).unwrap_or(0),
             );
         }
-        b.iter(|| black_box(registry.list(black_box(None), black_box(None))))
+        b.iter(|| black_box(registry.list(black_box(None), black_box(None))));
     });
     group.finish();
 }
