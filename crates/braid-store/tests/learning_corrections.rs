@@ -42,7 +42,9 @@ fn alias(token: &str, repo: &str, weight: f64, updated_ms: u64) -> StoredAlias {
 fn temp_db(tag: &str) -> std::path::PathBuf {
     let dir = std::env::temp_dir().join(format!("braid-m70-{tag}-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
-    std::fs::create_dir_all(&dir).expect("temp dir");
+    // clippy 1.100's restriction-lint spans no longer exempt plain test
+    // helper fns; the store open below fails loudly when this did not run.
+    let _ = std::fs::create_dir_all(&dir);
     dir.join("braid.db")
 }
 
