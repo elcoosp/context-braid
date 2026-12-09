@@ -305,7 +305,11 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
           key !== 'downloadSelectors' &&
           key !== 'urlRules' &&
           key !== 'allowedDownloadHosts' &&
-          key !== 'pathDenyPrefixes'
+          key !== 'pathDenyPrefixes' &&
+          // M132 T1: the declared artifact sources the capture pipeline
+          // normalizes into jobs (links, buttons, API endpoints, code
+          // blocks, generated-file lists).
+          key !== 'sources'
         ) {
           issues.push(issue(`artifacts.${key}`, 'unknown-field', 'unknown field in artifacts'));
         }
@@ -397,6 +401,76 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
                   'deny prefix must start with / and be at most 200 chars',
                 ),
               );
+            }
+          }
+        }
+      }
+      // M132 T1: the declared artifact sources. All kinds are data (INV-11);
+      // a selector is required wherever the source resolves inside the page
+      // and a urlPattern wherever it resolves on the wire.
+      const sources = artifacts['sources'];
+      if (sources !== undefined) {
+        if (!Array.isArray(sources)) {
+          issues.push(issue('artifacts.sources', 'invalid-type', 'sources must be an array'));
+        } else if (sources.length > 16) {
+          issues.push(
+            issue('artifacts.sources', 'invalid-sources', 'sources must hold at most 16 entries'),
+          );
+        } else {
+          const SOURCE_KINDS = new Set(['link', 'button', 'api_endpoint', 'code_block', 'generated_files']);
+          for (const [index, source] of sources.entries()) {
+            const at = `artifacts.sources[${index}]`;
+            if (!isRecord(source)) {
+              issues.push(issue(at, 'invalid-type', 'artifact source must be an object'));
+              continue;
+            }
+            for (const key of Object.keys(source)) {
+              if (
+                key !== 'kind' &&
+                key !== 'selector' &&
+                key !== 'containerSelector' &&
+                key !== 'itemTextPattern' &&
+                key !== 'urlPattern' &&
+                key !== 'filenamePattern'
+              ) {
+                issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in artifact source'));
+              }
+            }
+            const kind = source['kind'];
+            if (typeof kind !== 'string' || !SOURCE_KINDS.has(kind)) {
+              issues.push(
+                issue(`${at}.kind`, 'invalid-kind', `kind must be one of ${[...SOURCE_KINDS].join(', ')}`),
+              );
+            }
+            const selector = source['selector'];
+            if (selector !== undefined && (typeof selector !== 'string' || selector.length === 0 || selector.length > 300)) {
+              issues.push(issue(`${at}.selector`, 'invalid-selector', 'selector must be a 1..300 char string'));
+            }
+            if ((kind === 'button' || kind === 'code_block' || kind === 'generated_files') && typeof selector !== 'string') {
+              issues.push(issue(`${at}.selector`, 'missing-selector', `${kind} sources must declare a selector`));
+            }
+            const containerSelector = source['containerSelector'];
+            if (
+              containerSelector !== undefined &&
+              (typeof containerSelector !== 'string' || containerSelector.length === 0 || containerSelector.length > 300)
+            ) {
+              issues.push(
+                issue(`${at}.containerSelector`, 'invalid-selector', 'containerSelector must be a 1..300 char string'),
+              );
+            }
+            const itemTextPattern = source['itemTextPattern'];
+            if (itemTextPattern !== undefined) {
+              issues.push(...checkRegexAt(`${at}.itemTextPattern`, itemTextPattern));
+            }
+            const urlPattern = source['urlPattern'];
+            if (urlPattern !== undefined) {
+              issues.push(...checkRegexAt(`${at}.urlPattern`, urlPattern));
+            } else if (kind === 'api_endpoint') {
+              issues.push(issue(`${at}.urlPattern`, 'missing-url-pattern', 'api_endpoint sources must declare a urlPattern'));
+            }
+            const filenamePattern = source['filenamePattern'];
+            if (filenamePattern !== undefined && (typeof filenamePattern !== 'string' || filenamePattern.length > 200)) {
+              issues.push(issue(`${at}.filenamePattern`, 'invalid-filename-pattern', 'filenamePattern must be a at most 200 char string'));
             }
           }
         }
