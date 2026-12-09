@@ -7,11 +7,14 @@
 pub mod daemon;
 pub mod daemon_audit;
 pub mod daemon_focus;
+pub mod daemon_start;
 pub mod durable_handle;
 pub mod effects;
 pub mod registry;
 pub mod registry_asp;
 pub mod registry_handle;
+pub mod registry_learning;
+pub mod registry_msg;
 pub mod registry_projects;
 pub mod registry_sessions;
 pub mod supervisor;
