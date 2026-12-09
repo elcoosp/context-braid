@@ -230,6 +230,36 @@ pub async fn dispatch_ipc_message(
         IpcMessage::TabClosed { .. } | IpcMessage::BrowserRestarted { .. } => {
             dispatch_lifecycle_msg(msg, registry).await
         }
+        IpcMessage::CaptureReport {
+            browser: _,
+            profile_id: _,
+            outcomes,
+        } => {
+            // M132 T4 (`docs/milestones/M132.md`): the capture report rides
+            // the observability seam. The payload is size-bounded before any
+            // recording (INV-10) — an oversized or over-long-field batch is
+            // the coded `E3004` validation error, and the connection stays
+            // open (H-020).
+            if braid_proto::capture_outcomes_payload_excess(&outcomes) > 0
+                || outcomes
+                    .iter()
+                    .any(|outcome| !braid_proto::capture_outcome_fields_bounded(outcome))
+            {
+                return Err(anyhow::Error::new(
+                    braid_proto::error_codes::CodedError::new(
+                        braid_proto::error_codes::ErrorCode::ParamsInvalid,
+                        format!(
+                            "capture_report carries {} outcomes or a field beyond the bounded schema (max {} outcomes, {} chars per field)",
+                            outcomes.len(),
+                            braid_proto::MAX_CAPTURE_OUTCOMES,
+                            braid_proto::MAX_CAPTURE_FIELD_LEN
+                        ),
+                    ),
+                ));
+            }
+            registry.capture_report(outcomes).await?;
+            Ok(IpcMessage::Ack)
+        }
         _ => Ok(IpcMessage::Ack),
     }
 }
