@@ -19,7 +19,7 @@
 //! and `BITBUCKET_TOKEN` otherwise.
 
 use crate::forge::{
-    BranchCi, ChecksSummary, CiState, FailingCheck, Forge, ForgeError, ForgeIssue,
+    BranchCi, ChecksSummary, CiState, FailingCheck, Forge, ForgeError, ForgeIssue, ForgeIssueState,
     ForgePullRequest, ForgeRepoInfo, ForgeRepoRef, ForgeWorkflowRun,
 };
 use crate::forge_capabilities::bitbucket_capabilities;
@@ -391,6 +391,13 @@ impl BitbucketForge {
                             .and_then(|h| h.get("href"))
                             .and_then(Value::as_str)?
                             .to_string(),
+                        // The endpoint filters `state=open` (M80: the list
+                        // vocabulary carries the field when present).
+                        state: row
+                            .get("state")
+                            .and_then(Value::as_str)
+                            .and_then(ForgeIssueState::parse)
+                            .unwrap_or(ForgeIssueState::Open),
                     })
                 })
                 .collect()
