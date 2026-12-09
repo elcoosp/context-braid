@@ -24,7 +24,7 @@ ContextBraid is a local macOS workspace cockpit linking Git repositories, code e
   - `src/locales/{en,fr,zh-CN,ja,de,es,ko}/` — Lingui v5 message catalogs compiled via SWC (`@lingui/swc-plugin`).
 - **`packages/extension/`** — WXT WebExtension (`chrome-mv3` and `firefox-mv2`) detecting AI agent tabs (registry-driven since M35: the chat agents Z.ai, Qwen, Gemini,
   Google AI, DeepSeek, Claude, ChatGPT, Perplexity, Mistral, Grok, Microsoft Copilot and,
-  since M43, the coding agents Codex, Jules, Devin and GitHub Copilot), auto-downloading newly generated `.zip` artifacts in background/minimized windows, and relaying tab context via Native Messaging.
+  since M43, the coding agents Codex, Jules, Devin and GitHub Copilot), auto-downloading newly generated `.zip` artifacts in background/minimized windows, and relaying tab context via Native Messaging., the issue and ticket linking seam (`crates/braid-model/src/issues.rs` key parser, `issue_connectors.rs` optional Linear/Jira connectors, `forge_worker/issues.rs` cache behind the off-by-default `[issue_links]` gate — M80, whose branch-issue payloads ride `ProjectWorkspace.issue_links`), and the monorepo awareness seam (`monorepo.rs`, M86) whose workspace detection feeds the matcher's package intel and `ProjectWorkspace.sub_projects`
 
 ---
 
