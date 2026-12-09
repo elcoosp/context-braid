@@ -9,16 +9,29 @@ description = "Embedded SQLite persistence (WAL, versioned migrations) for durab
 rusqlite.workspace = true
 serde_json.workspace = true
 anyhow.workspace = true
+# M131 (docs/milestones/M131.md): the CAS hashes blobs with SHA-256 (T2)
+# and verifies integrity on read (A1).
+sha2.workspace = true
 braid-model = { path = "../braid-model" }
 # M29 T3: the CLI surface renders coded errors from the shared taxonomy.
 braid-proto = { path = "../braid-proto" }
 
 [dev-dependencies]
 tempfile.workspace = true
+# M131 A3: the artifact-store property suite (no orphan blobs, no leaks).
+proptest.workspace = true
+# M131 benches ride the shared criterion harness (INV-16).
+criterion.workspace = true
 
 [lints]
 workspace = true
 
 [[bench]]
 name = "store_bench"
+harness = false
+
+# M131: the artifact-store hot paths — 1 MiB cold/dedupe ingest, verified
+# reads, list and the prune sweep (INV-16).
+[[bench]]
+name = "artifacts_criterion"
 harness = false
