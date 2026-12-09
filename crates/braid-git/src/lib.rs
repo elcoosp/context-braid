@@ -35,6 +35,8 @@ mod forge_write;
 pub mod health;
 mod health_secrets;
 mod health_signals;
+pub mod issue_connectors;
+pub mod monorepo;
 pub mod nested;
 pub mod safe_ops;
 mod safe_ops_exec;
@@ -52,9 +54,9 @@ pub use engine::{
     DirtyBreakdown, GitEngine, InProgressOp, RepoGitState, compute_git_state, repo_fingerprint,
 };
 pub use forge::{
-    ForgeError, ForgePrActions, ForgePullRequest, ForgeRepoRef, ForgeRunActions, PrEvent,
-    PrEventKind, PrMergeState, PrReviewDecision, PrState, parse_remote, pr_events,
-    remote_to_github_url,
+    ForgeError, ForgeIssue, ForgeIssueState, ForgePrActions, ForgePullRequest, ForgeRepoRef,
+    ForgeRunActions, PrEvent, PrEventKind, PrMergeState, PrReviewDecision, PrState, parse_remote,
+    pr_events, remote_to_github_url,
 };
 pub use forge_capabilities::{
     ForgeCapabilities, ForgeCapability, capabilities_by_name, capability_matrix_markdown,
@@ -73,9 +75,10 @@ pub use forge_runs::{
     cached_workflow_runs, ci_run_events, ci_run_payload, next_poll_delay,
 };
 pub use forge_worker::{
-    MergedPrReceipt, PrCache, cached_branch_ci, cached_branch_pr, cached_branch_pr_events,
-    cached_pr_receipts, pr_event_payloads, pr_payload, receipts_stale, refresh_receipts_if_due,
-    set_forge_host_overrides, trigger_async_pr_fetch,
+    IssueCache, MergedPrReceipt, PrCache, cached_branch_ci, cached_branch_issues, cached_branch_pr,
+    cached_branch_pr_events, cached_pr_receipts, issue_link_payloads, pr_event_payloads,
+    pr_payload, receipts_stale, refresh_receipts_if_due, set_forge_host_overrides,
+    set_issue_link_settings, trigger_async_pr_fetch,
 };
 pub use health::{
     AllowListEntry, HealthReport, HealthSignal, HealthSignalKind, MAX_FINDINGS, MAX_SCAN_BYTES,
