@@ -36,6 +36,10 @@ pub type RepoMatch = (String, i64, i64, String);
 /// Hard cap for the peer audit ring (M9 T2, INV-13: bounded audit trail).
 pub const PEER_AUDIT_CAP: usize = 256;
 
+/// Bounded capture-ledger size (M132 T4, INV-13): the most recent capture
+/// outcomes the extension reported, oldest dropped first.
+pub const CAPTURE_EVENT_CAP: usize = 256;
+
 /// Settings key holding the per-browser session epochs as a JSON map
 /// (`browser|profile → epoch`), persisted on every bump (M13 A3).
 pub const BROWSER_EPOCHS_KEY: &str = "browser_epochs";
@@ -102,6 +106,10 @@ pub struct DaemonState {
     /// Bounded peer audit ring (M9 T2): the most recent `PEER_AUDIT_CAP`
     /// connection attempts, oldest dropped first (INV-13).
     pub peer_audit: std::collections::VecDeque<PeerAudit>,
+    /// Bounded capture ledger (M132 T4): the most recent
+    /// `CAPTURE_EVENT_CAP` artifact-capture outcomes reported by the
+    /// extension, oldest dropped first (INV-13).
+    pub capture_events: std::collections::VecDeque<braid_proto::CaptureOutcome>,
     /// Bounded turn-event channel (M40 T3): the sync path publishes
     /// `turn.started/turn.completed` here for later analytics (M185).
     pub turn_events: crate::turn::TurnEventsHandle,
@@ -172,6 +180,7 @@ impl DaemonState {
             push_tx,
             last_menubar_sig: (0, 0, 0, 0, 0),
             peer_audit: std::collections::VecDeque::with_capacity(PEER_AUDIT_CAP),
+            capture_events: std::collections::VecDeque::with_capacity(CAPTURE_EVENT_CAP),
             turn_events: crate::turn::TurnEventsHandle::default(),
             asp: crate::asp::AspRegistry::new(),
             project_directory: ProjectDirectory::new(),
@@ -234,6 +243,22 @@ impl DaemonState {
     #[must_use]
     pub fn peer_audit_ring(&self) -> Vec<PeerAudit> {
         self.peer_audit.iter().cloned().collect()
+    }
+
+    /// Records one artifact-capture outcome in the bounded ledger (M132 T4):
+    /// entries beyond [`CAPTURE_EVENT_CAP`] are dropped oldest-first
+    /// (INV-13).
+    pub fn record_capture_event(&mut self, outcome: braid_proto::CaptureOutcome) {
+        while self.capture_events.len() >= CAPTURE_EVENT_CAP {
+            self.capture_events.pop_front();
+        }
+        self.capture_events.push_back(outcome);
+    }
+
+    /// Snapshot of the capture ledger, oldest first (M132 T4 operator seam).
+    #[must_use]
+    pub fn capture_event_ring(&self) -> Vec<braid_proto::CaptureOutcome> {
+        self.capture_events.iter().cloned().collect()
     }
 
     /// Bumps the dashboard version (M8): subscription tasks wake on this and
