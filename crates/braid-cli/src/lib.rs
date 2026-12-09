@@ -32,7 +32,14 @@ pub mod cli;
 pub mod cli_agents;
 mod cli_agents_integrate;
 /// The `braid auth` forge-account manager (M74 T4).
+pub mod cli_args;
+/// The `braid artifacts` manager (M131 T3/T4, `docs/milestones/M131.md`)
+/// — shared by the binary dispatch.
+pub mod cli_artifacts;
 pub mod cli_auth;
+/// The `braid commit-msg` drafter (M84 T3, `docs/milestones/M84.md`) —
+/// shared by the binary dispatch.
+pub mod cli_commit_msg;
 pub mod cli_git;
 mod cli_run;
 pub mod completions;
