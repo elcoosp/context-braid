@@ -68,7 +68,12 @@ fn synthetic_dashboard() -> DashboardPayload {
             }
         })
         .collect();
-    DashboardPayload { projects }
+    DashboardPayload {
+        projects,
+        // The bench renders from the typed payload only; the session
+        // roster over synthetic summaries rides the same shape (M72 A3).
+        sessions: Vec::new(),
+    }
 }
 
 fn main() -> anyhow::Result<()> {
