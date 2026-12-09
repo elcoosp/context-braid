@@ -2,8 +2,8 @@
 //! the SQLite store, for tests and doctor tooling — no disk, no WAL.
 
 use crate::store::{
-    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredCorrection, StoredEvent,
-    StoredNotification, StoredProjectGroup, StoredSessionRecord, WriteOp,
+    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredCorrection,
+    StoredEvent, StoredNotification, StoredProjectGroup, StoredSessionRecord, WriteOp,
 };
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
@@ -21,6 +21,7 @@ struct MemoryState {
     sessions: BTreeMap<String, StoredSessionRecord>,
     corrections: BTreeMap<(String, String), StoredCorrection>,
     aliases: BTreeMap<String, StoredAlias>,
+    artifacts: BTreeMap<String, StoredArtifact>,
 }
 
 /// Thread-safe in-memory store.
@@ -338,5 +339,51 @@ impl BraidStore for InMemoryStore {
             }
         }
         Ok(ops.len())
+    }
+    /// M131 T3 (upsert by id — INV-14 exactly-once).
+    fn record_artifact(&self, artifact: &StoredArtifact) -> Result<bool> {
+        let mut state = self.lock()?;
+        Ok(state
+            .artifacts
+            .insert(artifact.id.clone(), artifact.clone())
+            .is_none())
+    }
+
+    /// M131 T3 (`get`).
+    fn artifact(&self, id: &str) -> Result<Option<StoredArtifact>> {
+        let state = self.lock()?;
+        Ok(state.artifacts.get(id).cloned())
+    }
+
+    /// M131 T3 (`list`, newest first).
+    fn list_artifacts(&self, limit: usize) -> Result<Vec<StoredArtifact>> {
+        let state = self.lock()?;
+        let mut rows: Vec<StoredArtifact> = state.artifacts.values().cloned().collect();
+        rows.sort_by(|a, b| {
+            b.created_ms
+                .cmp(&a.created_ms)
+                .then_with(|| a.id.cmp(&b.id))
+        });
+        rows.truncate(limit);
+        Ok(rows)
+    }
+
+    /// M131 T3 (state move + retention stamp).
+    fn set_artifact_state(&self, id: &str, state_name: &str, updated_ms: u64) -> Result<bool> {
+        let mut state = self.lock()?;
+        match state.artifacts.get_mut(id) {
+            Some(row) => {
+                row.state = state_name.to_string();
+                row.updated_ms = updated_ms;
+                Ok(true)
+            }
+            None => Ok(false),
+        }
+    }
+
+    /// M131 T2 (retention delete).
+    fn delete_artifact(&self, id: &str) -> Result<bool> {
+        let mut state = self.lock()?;
+        Ok(state.artifacts.remove(id).is_some())
     }
 }
