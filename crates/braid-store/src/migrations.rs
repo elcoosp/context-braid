@@ -137,6 +137,30 @@ pub static MIGRATIONS: &[Migration] = &[
                 updated_ms INTEGER NOT NULL
               );",
     },
+    // M131 T1 (`docs/milestones/M131.md`): the real artifact rows replace
+    // the M12 `artifacts_stub` placeholder; blobs live in the CAS
+    // (`<run dir>/artifacts/cas/<sha256>`), the rows carry the filter
+    // columns plus the serialized document. `created_ms` keeps the first
+    // ingest stamp (upserts never regress it, INV-14); `updated_ms` is the
+    // retention stamp (T2).
+    Migration {
+        version: 6,
+        sql: "CREATE TABLE artifacts (
+                id         TEXT    PRIMARY KEY,
+                sha256     TEXT    NOT NULL,
+                size       INTEGER NOT NULL,
+                name       TEXT    NOT NULL,
+                kind       TEXT    NOT NULL,
+                state      TEXT    NOT NULL,
+                repo       TEXT,
+                session_id TEXT,
+                document   TEXT    NOT NULL,
+                created_ms INTEGER NOT NULL,
+                updated_ms INTEGER NOT NULL
+              );
+              CREATE INDEX artifacts_created ON artifacts(created_ms);
+              DROP TABLE artifacts_stub;",
+    },
 ];
 
 /// The newest schema version this build understands.
