@@ -14,6 +14,7 @@
 
 use crate::actors::effects::Effect;
 use crate::actors::registry_asp::send_store_batch;
+pub use crate::actors::registry_msg::CaptureReportSummary;
 pub use crate::actors::registry_msg::RegistryMsg;
 use crate::actors::supervisor::shutdown_signal;
 use crate::commands::{
@@ -121,6 +122,40 @@ async fn process_session_msg(
             let _ = reply.send(Ok(TabSyncOutcome {
                 accepted,
                 deduplicated: u32::try_from(deduplicated).unwrap_or(u32::MAX),
+            }));
+        }
+        RegistryMsg::CaptureReport { outcomes, reply } => {
+            // M132 T4: record every outcome in the bounded ledger (INV-13)
+            // and answer with the summary counts. The tracing fields carry
+            // the idempotency key + reason so the capture pipeline is
+            // observable in the daemon logs (M15 conventions).
+            let mut captured = 0u32;
+            let mut skipped = 0u32;
+            for outcome in &outcomes {
+                match outcome.status {
+                    braid_proto::CaptureStatus::Captured => {
+                        captured = captured.saturating_add(1);
+                    }
+                    braid_proto::CaptureStatus::Skipped => {
+                        skipped = skipped.saturating_add(1);
+                    }
+                }
+                debug!(
+                    target: "capture",
+                    platform = %outcome.platform,
+                    conversation = %outcome.conversation_id,
+                    artifact = %outcome.artifact_id,
+                    status = ?outcome.status,
+                    reason = ?outcome.reason,
+                    "artifact capture outcome"
+                );
+                st.record_capture_event(outcome.clone());
+            }
+            let recorded = u32::try_from(outcomes.len()).unwrap_or(u32::MAX);
+            let _ = reply.send(Ok(CaptureReportSummary {
+                recorded,
+                captured,
+                skipped,
             }));
         }
         // Unreachable: `process_msg` routes exactly these variants here.
@@ -309,6 +344,24 @@ async fn process_config_msg(
                 editors: editor_catalogue(st),
             });
         }
+        RegistryMsg::CaptureSummary { reply } => {
+            // M132 T4: aggregate counters over the bounded ledger.
+            let (captured, skipped) =
+                st.capture_events
+                    .iter()
+                    .fold((0u32, 0u32), |(cap, skip), event| match event.status {
+                        braid_proto::CaptureStatus::Captured => (cap.saturating_add(1), skip),
+                        braid_proto::CaptureStatus::Skipped => (cap, skip.saturating_add(1)),
+                    });
+            let _ = reply.send(CaptureReportSummary {
+                recorded: u32::try_from(st.capture_events.len()).unwrap_or(u32::MAX),
+                captured,
+                skipped,
+            });
+        }
+        RegistryMsg::CaptureEventRing { reply } => {
+            let _ = reply.send(st.capture_event_ring());
+        }
         // Unreachable: `process_msg` routes exactly these variants here.
         _ => {}
     }
@@ -318,7 +371,9 @@ async fn process_config_msg(
 /// effect emission; no blocking work, INV-01).
 async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sender<Effect>) {
     match msg {
-        RegistryMsg::NotifyFocused { .. } | RegistryMsg::SyncTabs { .. } => {
+        RegistryMsg::NotifyFocused { .. }
+        | RegistryMsg::SyncTabs { .. }
+        | RegistryMsg::CaptureReport { .. } => {
             process_session_msg(st, msg, effects).await;
         }
         RegistryMsg::FocusTab { .. }
@@ -330,7 +385,9 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::SetReposRoot { .. }
         | RegistryMsg::RepoPin { .. }
         | RegistryMsg::RepoUnpin { .. }
-        | RegistryMsg::ConfigView { .. } => process_config_msg(st, msg, effects).await,
+        | RegistryMsg::ConfigView { .. }
+        | RegistryMsg::CaptureSummary { .. }
+        | RegistryMsg::CaptureEventRing { .. } => process_config_msg(st, msg, effects).await,
         RegistryMsg::DashboardInputs { .. }
         | RegistryMsg::LearnMatches { .. }
         | RegistryMsg::ValidationDeps { .. }
