@@ -291,3 +291,87 @@ fn opener_inheritance_is_window_scoped_v2() {
     child.window_id = 12;
     assert_eq!(match_tab_v2(&child, &ctx), MatchDecision::Unassigned);
 }
+
+/// M80 T3 (`docs/milestones/M80.md`: "Use issues as matching signals
+/// (M69)"): the ticket key in the checked-out branch names its repository
+/// through the M69 package intel — a branch `feat/ABC-123-x` corroborates
+/// the repo whose package `ABC` is.
+#[test]
+fn issue_keys_name_their_repository() {
+    let repos = vec![(
+        "shopmonorepo".to_string(),
+        PathBuf::from("/repos/shopmonorepo"),
+    )];
+    let intel = RepoIntel {
+        packages: [(
+            "shopmonorepo".to_string(),
+            vec!["checkout-service".to_string(), "abc".to_string()],
+        )]
+        .into_iter()
+        .collect(),
+    };
+    let ctx = MatchContext::new(&repos, none()).intel(&intel);
+    let t = with_branch(
+        tab("https://chat.example.com/c/1", "t", "abc checkout work"),
+        "feat/ABC-123-x",
+    );
+    let decision = match_tab_v2(&t, &ctx);
+    assert_eq!(bind_repo(decision), "shopmonorepo");
+}
+
+/// M80 T3: the signal's reason names the key — the "Why is this here?"
+/// explanation carries the issue reference (A2 shape).
+#[test]
+fn issue_key_signal_reports_its_reason() {
+    let repos = vec![(
+        "shopmonorepo".to_string(),
+        PathBuf::from("/repos/shopmonorepo"),
+    )];
+    let intel = RepoIntel {
+        packages: [("shopmonorepo".to_string(), vec!["abc".to_string()])]
+            .into_iter()
+            .collect(),
+    };
+    let ctx = MatchContext::new(&repos, none()).intel(&intel);
+    let t = with_branch(
+        tab("https://chat.example.com/c/1", "t", "abc checkout work"),
+        "feat/ABC-123-x",
+    );
+    let MatchDecision::Bind(outcome) = match_tab_v2(&t, &ctx) else {
+        panic!("expected a bind");
+    };
+    assert!(
+        outcome
+            .reasons
+            .iter()
+            .any(|reason| reason.contains("issue key ABC-123")),
+        "the issue-key reason must ride the explanation: {:?}",
+        outcome.reasons
+    );
+}
+
+/// The issue-key signal is corroborating evidence only: a key naming no
+/// candidate never binds on its own (the recency convention — never sole
+/// evidence).
+#[test]
+fn issue_key_signal_is_never_sole_evidence() {
+    let repos = vec![(
+        "shopmonorepo".to_string(),
+        PathBuf::from("/repos/shopmonorepo"),
+    )];
+    let intel = RepoIntel {
+        packages: [("shopmonorepo".to_string(), vec!["abc".to_string()])]
+            .into_iter()
+            .collect(),
+    };
+    let ctx = MatchContext::new(&repos, none()).intel(&intel);
+    let t = with_branch(
+        tab("https://chat.example.com/c/1", "totally unrelated", ""),
+        "feat/ABC-123-x",
+    );
+    assert_eq!(
+        match_tab_v2(&t, &ctx),
+        MatchDecision::Unassigned,
+        "a key prefix alone stays below θ"
+    );
+}
