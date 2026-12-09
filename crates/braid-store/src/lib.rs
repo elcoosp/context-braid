@@ -21,6 +21,10 @@ pub mod artifacts;
 /// The M131 content-addressed blob store (`docs/milestones/M131.md` T2).
 pub mod cas;
 pub mod cli;
+/// The M134 archive-inspection seam (`docs/milestones/M134.md`): bounded
+/// central-directory analysis, `ok|warn|block` safety reports, zero
+/// extraction.
+pub mod inspection;
 pub mod memory;
 pub mod migrations;
 pub mod sqlite;
@@ -34,6 +38,10 @@ pub mod sqlite_ops;
 pub mod store;
 
 pub use cli::default_db_path;
+pub use inspection::{
+    ArchiveInspector, ArchiveReport, EntryInfo, EntrySecretScanner, FindingCode, FindingSeverity,
+    InspectionLimits, ReadSeek, SafetyFinding, SafetyLevel, SecretHint, ZipInspector,
+};
 pub use memory::InMemoryStore;
 pub use migrations::{LATEST_VERSION, MIGRATIONS};
 pub use sqlite::{RecoveryNotice, SqliteStore};
