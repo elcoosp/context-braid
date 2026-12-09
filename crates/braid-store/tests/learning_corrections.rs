@@ -200,20 +200,24 @@ fn corrections_persist_across_a_sqlite_close_and_reopen() -> anyhow::Result<()> 
     Ok(())
 }
 
-/// M70 v5 schema — the migration history grew by exactly the two learning
-/// tables and forward-only stamping moved to v5.
+/// The latest schema (v6, M131 artifacts — `docs/milestones/M131.md`)
+/// stamps after open; forward-only stamping tracks the migration history.
 #[test]
-fn the_v5_migration_stamps_the_schema() -> anyhow::Result<()> {
+fn the_latest_migration_stamps_the_schema() -> anyhow::Result<()> {
     assert_eq!(
         braid_store::migrations::LATEST_VERSION,
-        5,
-        "M70 adds the v5 learning schema"
+        6,
+        "M131 adds the v6 artifacts schema"
     );
-    let path = temp_db("v5");
+    let path = temp_db("v6");
     let (store, notice) = braid_store::SqliteStore::open(&path)?;
     assert_eq!(notice, RecoveryNotice::Clean);
     let report = store.check()?;
-    assert_eq!(report.user_version, 5, "v5 is stamped after open");
+    assert_eq!(
+        report.user_version,
+        braid_store::migrations::LATEST_VERSION,
+        "the latest schema is stamped after open"
+    );
     assert_eq!(report.integrity, "ok");
     Ok(())
 }
