@@ -7,8 +7,8 @@
 
 use super::{CiState, Forge, ForgeError, ForgeRepoRef, PrMergeState, PrReviewDecision, PrState};
 use braid_git::forge::{
-    BranchCi, ChecksSummary, FailingCheck, ForgeIssue, ForgePullRequest, ForgeRepoInfo,
-    ForgeWorkflowRun,
+    BranchCi, ChecksSummary, FailingCheck, ForgeIssue, ForgeIssueState, ForgePullRequest,
+    ForgeRepoInfo, ForgeWorkflowRun,
 };
 use braid_git::forge_capabilities::ForgeCapabilities;
 use braid_model::MergedPr;
@@ -141,6 +141,19 @@ impl Forge for SyntheticForge {
             number: 3,
             title: "crash on empty".to_string(),
             html_url: "https://synthetic.test/o/r/issues/3".to_string(),
+            state: ForgeIssueState::Open,
         }])
+    }
+
+    async fn issue(&self, _repo: &ForgeRepoRef, number: u64) -> Result<ForgeIssue, ForgeError> {
+        if number != 3 {
+            return Err(ForgeError::NotFound(format!("issue {number}")));
+        }
+        Ok(ForgeIssue {
+            number,
+            title: "crash on empty".to_string(),
+            html_url: "https://synthetic.test/o/r/issues/3".to_string(),
+            state: ForgeIssueState::Open,
+        })
     }
 }
