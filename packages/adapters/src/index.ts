@@ -38,6 +38,13 @@ export {
 } from './expression.ts';
 export { validateAdapter } from './validate.ts';
 export { lintAdapter } from './lint.ts';
+export { captureIdempotencyKey, normalizeCaptureJobs } from './capture.ts';
+export type { CaptureObservation, NormalizedCaptureJob } from './capture.ts';
+export type {
+  AdapterArtifactSource,
+  AdapterArtifactSourceKind,
+  AdapterArtifacts,
+} from './types.ts';
 export {
   buildAdapterHealthReport,
   sanitizeAdapterHealthReport,
