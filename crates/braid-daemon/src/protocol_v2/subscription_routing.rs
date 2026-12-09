@@ -10,8 +10,7 @@ use super::{
     result_envelope,
 };
 use braid_proto::v2::{
-    DashboardPayload, DashboardSubscribeParams, DashboardSubscribeResult,
-    DashboardUnsubscribeParams,
+    DashboardSubscribeParams, DashboardSubscribeResult, DashboardUnsubscribeParams,
 };
 use serde_json::Value;
 use std::sync::Arc;
