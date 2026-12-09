@@ -2,8 +2,8 @@
 
 use super::{GiteaForge, PAGE_SIZE};
 use crate::forge::{
-    CiState, FailingCheck, ForgeIssue, ForgePullRequest, ForgeWorkflowRun, PrMergeState,
-    PrReviewDecision, PrState,
+    CiState, FailingCheck, ForgeIssue, ForgeIssueState, ForgePullRequest, ForgeWorkflowRun,
+    PrMergeState, PrReviewDecision, PrState,
 };
 use crate::forge_http::parse_rfc3339_utc_ms;
 use serde_json::Value;
@@ -265,6 +265,13 @@ impl GiteaForge {
                         number: u64::try_from(row.get("number")?.as_i64()?).ok()?,
                         title: row.get("title")?.as_str()?.to_string(),
                         html_url: row.get("html_url")?.as_str()?.to_string(),
+                        // The endpoint filters `state=open` (M80: the list
+                        // vocabulary carries the field when present).
+                        state: row
+                            .get("state")
+                            .and_then(Value::as_str)
+                            .and_then(ForgeIssueState::parse)
+                            .unwrap_or(ForgeIssueState::Open),
                     })
                 })
                 .collect()
