@@ -474,7 +474,10 @@ mod tests {
             crate::forge::ForgeError::Unsupported("verb".into()),
         ];
         for error in errors {
-            let reason = super::reason_for(&anyhow::anyhow!("{error}").context("refresh"));
+            // The typed error rides as the source under one context layer:
+            // `anyhow::anyhow!("{error}")` would FORMAT it into a string and
+            // erase the type, which is exactly the drift this test pins.
+            let reason = super::reason_for(&anyhow::Error::new(error.clone()).context("refresh"));
             ensure!(
                 !matches!(reason, FreshnessReason::NoForgeRemote),
                 "typed forge errors keep their reason: {error:?} -> {reason:?}"
