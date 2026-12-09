@@ -11,8 +11,7 @@
 // Mechanical M1 A3 split from mod.rs (source-file budget); re-exported through the original module.
 
 use super::{
-    RouteOutcome, V2Conn, V2Error, V2Session, capabilities, codes, error_envelope, params,
-    response_envelope, result_envelope,
+    RouteOutcome, V2Conn, V2Error, V2Session, capabilities, codes, params, result_envelope,
 };
 use braid_proto::v2::SessionPingResult;
 use serde_json::Value;
