@@ -14,19 +14,17 @@
 
 use crate::actors::effects::Effect;
 use crate::actors::registry_asp::send_store_batch;
+pub use crate::actors::registry_msg::RegistryMsg;
 use crate::actors::supervisor::shutdown_signal;
 use crate::commands::{
     apply_focus_decision, apply_repo_pin, apply_repo_unpin, apply_update_config,
     decide_cycle_target, decide_focus_target, decide_jump_alert, editor_catalogue,
     handle_toggle_repo_mute,
 };
-use crate::state::{DaemonState, DashboardInputs, PeerAudit, RepoDiscovery, RepoMatch};
+use crate::state::DaemonState;
 use anyhow::Result;
-use braid_git::discovery::{DiscoveredRepo, RepoRoot};
-use braid_model::{BraidConfig, ProjectWorkspace, TabContextPayload};
-use std::path::PathBuf;
 use std::sync::Arc;
-use tokio::sync::{Mutex, mpsc, oneshot, watch};
+use tokio::sync::{Mutex, mpsc, watch};
 use tracing::debug;
 
 /// Outcome of an actor-processed `tab.sync` (the H-062 idempotency split).
@@ -50,235 +48,6 @@ pub struct ConfigView {
     /// entries plus the user-defined editors, each with the installed flag
     /// the platform probe answers.
     pub editors: Vec<braid_proto::v2::EditorCatalogEntry>,
-}
-
-/// Typed messages driving the registry actor. Every variant carries its own
-/// reply channel; handler errors travel as `Err(String)` so the connection
-/// layer keeps serving (M0 H-020).
-pub enum RegistryMsg {
-    NotifyFocused {
-        browser: String,
-        /// M46 T1: the profile that observed the focus.
-        profile_id: String,
-        window_id: i64,
-        tab_id: i64,
-        reply: oneshot::Sender<()>,
-    },
-    SyncTabs {
-        tabs: Vec<TabContextPayload>,
-        /// M46 T1: the profile the burst belongs to (session keys, A3).
-        profile: String,
-        reply: oneshot::Sender<Result<TabSyncOutcome, String>>,
-    },
-    FocusTab {
-        tab: TabContextPayload,
-        /// M46 T1: the profile the focus command targets.
-        profile: String,
-        reply: oneshot::Sender<()>,
-    },
-    FocusTarget {
-        browser: String,
-        /// M46 T1: the profile the focus command targets.
-        profile_id: String,
-        window_id: i64,
-        tab_id: i64,
-        learned: Vec<RepoMatch>,
-        projects: Vec<ProjectWorkspace>,
-        reply: oneshot::Sender<Result<(), String>>,
-    },
-    CycleProject {
-        repo_name: Option<String>,
-        projects: Vec<ProjectWorkspace>,
-        frontmost: crate::commands::Frontmost,
-        reply: oneshot::Sender<Result<(), String>>,
-    },
-    JumpNextAlert {
-        projects: Vec<ProjectWorkspace>,
-        reply: oneshot::Sender<Result<(), String>>,
-    },
-    ToggleMute {
-        repo_name: String,
-        duration_ms: u64,
-        reply: oneshot::Sender<Result<u64, String>>,
-    },
-    /// M77 T3 (`docs/milestones/M77.md`): the user has seen the
-    /// repository's merged receipts — the "since last visit" marker.
-    ReceiptsSeen {
-        repo: String,
-        reply: oneshot::Sender<Result<braid_proto::v2::ReceiptsSeenResult, String>>,
-    },
-    UpdateConfig {
-        auto_download_zip: Option<bool>,
-        favorite_editor: Option<String>,
-        notify_when_focused: Option<bool>,
-        /// M57 T4: the preferred terminal id, validated through the
-        /// terminal registry (unknown ids are `E3003`).
-        terminal: Option<String>,
-        reply: oneshot::Sender<Result<Vec<String>, String>>,
-    },
-    SetReposRoot {
-        root_dir: String,
-        reply: oneshot::Sender<Result<Vec<String>, String>>,
-    },
-    ConfigView {
-        reply: oneshot::Sender<ConfigView>,
-    },
-    /// M66 T3 (`docs/milestones/M66.md`): pin a validated repository into
-    /// the catalogue (config mutation, persisted via the executor).
-    RepoPin {
-        path: String,
-        name: String,
-        reply: oneshot::Sender<Result<(), String>>,
-    },
-    /// M66 T3: unpin a repository; `Ok(false)` when it was not pinned.
-    RepoUnpin {
-        path: String,
-        reply: oneshot::Sender<Result<bool, String>>,
-    },
-    /// M66 T3: read the current catalogue.
-    CatalogueView {
-        reply: oneshot::Sender<Vec<DiscoveredRepo>>,
-    },
-    /// M66 T2: replace the catalogue (watcher / `repo.list` refresh) and
-    /// persist the durable mirror when it changed.
-    RecordCatalogue {
-        repos: Vec<DiscoveredRepo>,
-        reply: oneshot::Sender<bool>,
-    },
-    /// M66 watcher input: the expanded roots and pinned paths.
-    DiscoveryInputs {
-        reply: oneshot::Sender<(Vec<RepoRoot>, Vec<PathBuf>)>,
-    },
-    DashboardInputs {
-        reply: oneshot::Sender<DashboardInputs>,
-    },
-    LearnMatches {
-        matches: Vec<RepoMatch>,
-    },
-    ValidationDeps {
-        reply: oneshot::Sender<(BraidConfig, RepoDiscovery)>,
-    },
-    OpenTarget {
-        canonical: PathBuf,
-        as_editor: bool,
-        reply: oneshot::Sender<Result<(), String>>,
-    },
-    /// M57 T1/T2 (`docs/milestones/M57.md`): focus a terminal-backed
-    /// session through the configured terminal's driver. The spawns run on
-    /// the effects executor (INV-01); the reply carries the honest-state
-    /// [`braid_platform::terminal::FocusReport`].
-    FocusTerminal {
-        tty: Option<String>,
-        pid: Option<u32>,
-        reply: oneshot::Sender<Result<braid_platform::terminal::FocusReport, String>>,
-    },
-    SetScanner {
-        discovery: RepoDiscovery,
-    },
-    RecordPeerAudit {
-        audit: PeerAudit,
-    },
-    PeerAuditRing {
-        reply: oneshot::Sender<Vec<PeerAudit>>,
-    },
-    PersistNow {
-        reply: oneshot::Sender<Result<Vec<String>, String>>,
-    },
-    /// M13 T1: one tab closed — evict its session, payload and binding.
-    TabClosed {
-        browser: String,
-        /// M46 T1: the profile that owns the closed tab.
-        profile_id: String,
-        window_id: i64,
-        tab_id: i64,
-        reply: oneshot::Sender<()>,
-    },
-    /// M13 A3: the browser restarted — bump its session epoch. M46 T1: the
-    /// epoch is per `(browser, profile)`; siblings restart independently.
-    BrowserRestarted {
-        browser: String,
-        /// M46 T1: the restarted profile.
-        profile_id: String,
-        reply: oneshot::Sender<()>,
-    },
-    /// M13 T2 test/operator seam: barrier that completes after every queued
-    /// store batch has been applied by the effects executor.
-    FlushStore {
-        reply: oneshot::Sender<Result<(), String>>,
-    },
-    /// M14 T3: a reloaded layered configuration; applied only when it
-    /// differs from the live config (self-write detection) and announced on
-    /// the push channel (`config.changed`).
-    ApplyReloadedConfig {
-        config: BraidConfig,
-        reply: oneshot::Sender<bool>,
-    },
-    /// M54 T2 (`docs/milestones/M54.md`): one `asp.report` — the connection
-    /// layer already audited the peer (M9 T2) and resolved the optional
-    /// location hint; the actor applies the report through the ASP registry
-    /// and feeds the synthesized tab into the sync pipeline.
-    AspReport {
-        params: braid_proto::v2::AspReportParams,
-        repo: Option<PathBuf>,
-        uid: Option<u32>,
-        reply: oneshot::Sender<Result<braid_proto::v2::AspReportResult, String>>,
-    },
-    /// M71 T2 (`docs/milestones/M71.md`): upsert one validated project
-    /// group (create or edit) — the actor owns the directory; the mirror
-    /// batch rides the effects executor (T4).
-    ProjectSet {
-        group: braid_model::ProjectGroup,
-        reply: oneshot::Sender<Result<(), String>>,
-    },
-    /// M71 T2: remove one project group; `Ok(false)` when unknown.
-    ProjectRemove {
-        name: String,
-        reply: oneshot::Sender<Result<bool, String>>,
-    },
-    /// M71 A1: the project mute cascade — arms (or clears, `0`) every
-    /// member repo's window and reports the per-member results.
-    ProjectMute {
-        name: String,
-        duration_ms: u64,
-        reply: oneshot::Sender<Result<braid_proto::v2::ProjectMuteResult, String>>,
-    },
-    /// M71 T2: list the groups, sorted by name.
-    ProjectList {
-        reply: oneshot::Sender<Result<Vec<braid_model::ProjectGroup>, String>>,
-    },
-    /// M71 T1: the deterministic group suggestions over the catalogue.
-    ProjectSuggest {
-        reply: oneshot::Sender<Result<Vec<braid_model::ProjectGroup>, String>>,
-    },
-    /// M72 T1 (`docs/milestones/M72.md`): one agent process event forwarded
-    /// from the M53 detector — the CLI-session derivation input.
-    SessionProcessObserved {
-        agent_id: String,
-        pid: u32,
-        repo: Option<PathBuf>,
-        title: Option<String>,
-        at_ms: u64,
-    },
-    /// M72 T4: the session list (optional kind/status filters).
-    SessionList {
-        kind: Option<String>,
-        status: Option<String>,
-        reply: oneshot::Sender<Result<Vec<braid_proto::v2::SessionSummary>, String>>,
-    },
-    /// M72 T4: one session by id (honest absence).
-    SessionGet {
-        id: String,
-        reply: oneshot::Sender<Result<Option<braid_proto::v2::SessionSummary>, String>>,
-    },
-    /// M72 T4: the user-archive lifecycle action.
-    SessionArchive {
-        id: String,
-        reply: oneshot::Sender<Result<bool, String>>,
-    },
-    /// M72 A3: the snapshot actor pulls the uniform summaries.
-    SessionsSnapshot {
-        reply: oneshot::Sender<Vec<braid_proto::v2::SessionSummary>>,
-    },
 }
 
 /// Pure registry/session message group (M10 T2): tab uploads, focus
@@ -595,6 +364,15 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::SessionArchive { .. }
         | RegistryMsg::SessionsSnapshot { .. } => {
             crate::actors::registry_sessions::process_session_msg(st, msg, effects).await;
+        }
+        RegistryMsg::CorrectionSet { .. }
+        | RegistryMsg::CorrectionRemove { .. }
+        | RegistryMsg::LearningList { .. }
+        | RegistryMsg::LearningAliasRemove { .. }
+        | RegistryMsg::LearningReset { .. }
+        | RegistryMsg::LearningExport { .. }
+        | RegistryMsg::LearningImport { .. } => {
+            crate::actors::registry_learning::process_learning_msg(st, msg, effects).await;
         }
     }
 }
