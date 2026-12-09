@@ -87,14 +87,18 @@ fn required_capability(method: &str) -> Option<Capability> {
         // repository content reads — Read scope like the other reads.
         // M85 T3 (`docs/milestones/M85.md`): the health report is the
         // badge data source — a read like the other catalogue reads.
+        // M68 T1/T4 (`docs/milestones/M68.md`): worktree reads are Read
+        // like the other catalogue reads. M83 T3: the diff service serves
+        // repository content reads — Read scope like the other reads.
+        // M85 T3: the health report is the badge data source — a read like
+        // the other catalogue reads. M71 T2: the project reads join the
+        // read scope. M72 T4: the session reads are Read; the archive
+        // lifecycle is a user action (Act).
+        // M70 T2/T3 (`docs/milestones/M70.md`): the learning settings
+        // reads join the read scope.
         "dashboard.get" | "config.get" | "repo.list" | "worktree.list" | "diff.get"
-        | "repo.health" => Some(Capability::Read),
-        // M71 T2 (`docs/milestones/M71.md`): the project reads join the
-        // read scope; set/remove/mute are user actions like repo.mute.
-        "project.list" | "project.suggest" => Some(Capability::Read),
-        // M72 T4 (`docs/milestones/M72.md`): the session reads are Read;
-        // the archive lifecycle is a user action (Act).
-        "session.list" | "session.get" => Some(Capability::Read),
+        | "repo.health" | "project.list" | "project.suggest" | "session.list" | "session.get"
+        | "learning.list" | "learning.export" => Some(Capability::Read),
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
         "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
         // M66 T3 (`docs/milestones/M66.md`): catalogue reads are Read; pin
@@ -103,9 +107,12 @@ fn required_capability(method: &str) -> Option<Capability> {
         // M71 T2: project set/remove/mute mutate user data (Act).
         "tab.focus" | "repo.open" | "repo.mute" | "repo.set_root" | "repo.add" | "repo.remove"
         | "worktree.create" | "worktree.remove" | "worktree.prune" | "worktree.open"
-        | "project.set" | "project.remove" | "project.mute" | "session.archive" => {
-            Some(Capability::Act)
-        }
+        | "project.set" | "project.remove" | "project.mute" | "session.archive"
+        // M70 T1/T3: the correction actions (pin/unpin) mutate the
+        // matching state; alias delete, reset-learning and the import are
+        // the settings writes — all user actions like repo.mute.
+        | "learning.correct" | "learning.unpin" | "learning.alias_remove" | "learning.reset"
+        | "learning.import" => Some(Capability::Act),
         "config.set" => Some(Capability::Configure),
         "metrics.get" => Some(Capability::Debug),
         // M54 T3: only the operator roles (cli/app) report agent states —
