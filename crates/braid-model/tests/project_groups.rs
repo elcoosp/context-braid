@@ -5,9 +5,8 @@
 //!
 //! Plan acceptance criteria pinned here:
 //! > **A2.** Project membership affects ordering and grouping
-//! > deterministically (snapshot tests).
-//! (the A1 mute cascade is pinned by
-//! `crates/braid-daemon/tests/project_groups_v2.rs`)
+//! > deterministically (snapshot tests). The A1 mute cascade is pinned by
+//! > `crates/braid-daemon/tests/project_groups_v2.rs`.
 
 use braid_model::projects::{
     CO_EDIT_MIN_WEIGHT, ProjectBinding, ProjectDirectory, ProjectError, ProjectGroup,
@@ -15,7 +14,7 @@ use braid_model::projects::{
 };
 use std::path::PathBuf;
 
-fn group(name: &str, repos: &[&str]) -> ProjectGroup {
+fn group(name: &str, repos: &[&str]) -> Result<ProjectGroup, ProjectError> {
     ProjectGroup::new(
         name,
         repos.iter().copied().map(String::from).collect(),
@@ -25,7 +24,6 @@ fn group(name: &str, repos: &[&str]) -> ProjectGroup {
         false,
         1_000,
     )
-    .expect("valid group")
 }
 
 /// T1: the directory upserts validated groups, replaces by name, removes
@@ -34,10 +32,10 @@ fn group(name: &str, repos: &[&str]) -> ProjectGroup {
 fn project_directory_upsert_remove_and_membership() {
     let mut directory = ProjectDirectory::new();
     directory
-        .upsert(group("frontend", &["web", "docs"]))
+        .upsert(group("frontend", &["web", "docs"]).expect("valid group"))
         .expect("upsert");
     directory
-        .upsert(group("backend", &["api"]))
+        .upsert(group("backend", &["api"]).expect("valid group"))
         .expect("upsert");
     assert_eq!(directory.len(), 2, "two groups stored");
     let frontend = directory.group_of("web").expect("web is grouped");
@@ -48,7 +46,7 @@ fn project_directory_upsert_remove_and_membership() {
     );
     // Re-upserting the same name replaces (create/edit, T2).
     directory
-        .upsert(group("frontend", &["web"]))
+        .upsert(group("frontend", &["web"]).expect("valid group"))
         .expect("replace");
     assert_eq!(directory.len(), 2, "replace does not grow the directory");
     assert!(directory.group_of("docs").is_none(), "old members released");
@@ -63,27 +61,11 @@ fn project_directory_upsert_remove_and_membership() {
 fn project_directory_rejects_invalid_groups_and_enforces_caps() {
     let mut directory = ProjectDirectory::new();
     assert!(matches!(
-        ProjectGroup::new(
-            String::new(),
-            vec!["api".into()],
-            \"\",
-            "",
-            Vec::new(),
-            false,
-            0
-        ),
+        ProjectGroup::new("", vec!["api".into()], "", "", Vec::new(), false, 0),
         Err(ProjectError::EmptyName)
     ));
     assert!(matches!(
-        ProjectGroup::new(
-            "  ",
-            vec!["api".into()],
-            \"\",
-            "",
-            Vec::new(),
-            false,
-            0
-        ),
+        ProjectGroup::new("  ", vec!["api".into()], "", "", Vec::new(), false, 0),
         Err(ProjectError::EmptyName)
     ));
     assert!(matches!(
@@ -93,12 +75,12 @@ fn project_directory_rejects_invalid_groups_and_enforces_caps() {
     for index in 0..braid_model::projects::PROJECTS_CAP {
         let name = format!("g{index:04}");
         directory
-            .upsert(group(&name, &[&format!("repo-{index:04}")]))
+            .upsert(group(&name, &[&format!("repo-{index:04}")]).expect("valid group"))
             .expect("within cap");
     }
     assert!(
         matches!(
-            directory.upsert(group("overflow", &["overflow-repo"])),
+            directory.upsert(group("overflow", &["overflow-repo"]).expect("valid group")),
             Err(ProjectError::DirectoryFull)
         ),
         "INV-13: the directory cap is enforced"
@@ -107,15 +89,7 @@ fn project_directory_rejects_invalid_groups_and_enforces_caps() {
 }
 
 fn group_with_repos(name: &str, repos: Vec<String>) -> Result<ProjectGroup, ProjectError> {
-    ProjectGroup::new(
-        name.into(),
-        repos,
-        \"\",
-        "",
-        Vec::new(),
-        false,
-        0,
-    )
+    ProjectGroup::new(name, repos, "", "", Vec::new(), false, 0)
 }
 
 /// T1: the suggester proposes deterministic groups from org names, shared
@@ -157,7 +131,7 @@ fn suggest_groups_are_deterministic_from_orgs_dirs_and_co_edits() {
     ];
     let mut existing = ProjectDirectory::new();
     existing
-        .upsert(group("infra", &["infra"]))
+        .upsert(group("infra", &["infra"]).expect("valid group"))
         .expect("pre-grouped");
 
     let suggestions = suggest_groups(&repos, &co_edits, &existing, 1_000);
@@ -198,7 +172,7 @@ fn suggest_groups_are_deterministic_from_orgs_dirs_and_co_edits() {
         "co-edit partners grouped; already-grouped repos may join"
     );
     assert!(
-        !names.iter().any(|n| *n == "other"),
+        !names.contains(&"other"),
         "single-repo orgs produce no group"
     );
 
@@ -213,7 +187,7 @@ fn suggest_groups_are_deterministic_from_orgs_dirs_and_co_edits() {
 fn project_binding_resolves_primary_with_sorted_alternates() {
     let mut directory = ProjectDirectory::new();
     directory
-        .upsert(group("platform", &["web", "api", "cli", "docs"]))
+        .upsert(group("platform", &["web", "api", "cli", "docs"]).expect("valid group"))
         .expect("upsert");
     let binding = directory.binding_for("api").expect("api is grouped");
     let ProjectBinding {
@@ -244,9 +218,9 @@ fn project_alias_evidence_binds_the_member_repo() {
             ProjectGroup::new(
                 "billing",
                 vec!["invoice-api".into()],
-                \"\",
                 "",
-                vec!["billing"],
+                "",
+                vec!["billing".to_string()],
                 false,
                 0,
             )
@@ -318,7 +292,7 @@ fn learning_export_includes_project_groups() {
     directory
         .upsert(
             ProjectGroup::new(
-                "platform".into(),
+                "platform",
                 vec!["web".into(), "api".into()],
                 "#ff8800",
                 "layers",
