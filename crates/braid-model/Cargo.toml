@@ -52,3 +52,9 @@ harness = false
 [[bench]]
 name = "corrections_criterion"
 harness = false
+
+# M80 (`docs/milestones/M80.md`): the issue-key parser hot paths (forge
+# cycle re-parse + match-evidence scan).
+[[bench]]
+name = "issue_keys_criterion"
+harness = false
