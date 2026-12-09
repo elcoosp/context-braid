@@ -19,6 +19,15 @@ braid-proto = { path = "../braid-proto" }
 # single entries (symlink targets, text scans) through the `zip` reader —
 # the central-directory parse itself is hand-rolled and bounded.
 zip.workspace = true
+# M145 (docs/milestones/M145.md): the pack builder compiles `.gitignore` /
+# `.braidignore` rules with the same `gix::glob` semantics as discovery
+# (M66) and reads the recent-commit subjects for the pack's history
+# section; `bstr` names the `gix::glob` byte strings (M66 convention).
+gix.workspace = true
+bstr.workspace = true
+# M145/M147: the pack and snapshot manifests serialize deterministically
+# to JSON (serde derive keeps the struct field order stable).
+serde.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
@@ -45,4 +54,18 @@ harness = false
 # decompression (INV-16).
 [[bench]]
 name = "inspection_criterion"
+harness = false
+
+# M145 (docs/milestones/M145.md A1): the pack builder — a 100 k-file
+# monorepo with a 30 k-token budget stays far under the 3 s target
+# (INV-16).
+[[bench]]
+name = "pack_criterion"
+harness = false
+
+# M147 (docs/milestones/M147.md A2): the snapshot exporter — the full
+# deterministic export and the A2 incremental delta (a 10-file change
+# against a large full export) (INV-16).
+[[bench]]
+name = "snapshot_criterion"
 harness = false
