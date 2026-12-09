@@ -27,6 +27,12 @@ pub mod cli;
 pub mod inspection;
 pub mod memory;
 pub mod migrations;
+/// The M145 context-pack builder (`docs/milestones/M145.md`): budgeted,
+/// deterministic, secret-scrubbed repo context in Markdown/XML/archive.
+pub mod pack;
+/// The M147 repo-snapshot exporter (`docs/milestones/M147.md`):
+/// deterministic, rule-respecting, secret-scanned archive exports.
+pub mod snapshot_export;
 pub mod sqlite;
 pub mod sqlite_admin;
 /// The M131 artifact arms of the SQLite [`BraidStore`] impl
@@ -44,6 +50,16 @@ pub use inspection::{
 };
 pub use memory::InMemoryStore;
 pub use migrations::{LATEST_VERSION, MIGRATIONS};
+pub use pack::{
+    ContextPackBuilder, DefaultPackBuilder, ExclusionReason, HeuristicEstimator, HeuristicSymbols,
+    InclusionKind, ModelFamily, PackBudget, PackCheck, PackCi, PackEntry, PackExclusion,
+    PackFormat, PackLimits, PackManifest, PackOutput, PackRequest, PackSection, PackSelection,
+    SectionWeights, Symbol, SymbolExtractor, SymbolKind, TokenEstimator,
+};
+pub use snapshot_export::{
+    SnapshotExporter, SnapshotFile, SnapshotLimits, SnapshotManifest, SnapshotMode, SnapshotOutput,
+    SnapshotRequest, ZipSnapshotExporter,
+};
 pub use sqlite::{RecoveryNotice, SqliteStore};
 pub use sqlite_admin::{CheckReport, reset_database};
 pub use store::{
