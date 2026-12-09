@@ -23,8 +23,8 @@ fn big_repo() -> &'static PathBuf {
                 .duration_since(std::time::UNIX_EPOCH)
                 .map_or(0, |d| d.as_nanos())
         ));
-        std::fs::create_dir_all(root.join("data")));
-        std::fs::create_dir_all(root.join("src")));
+        let _ = std::fs::create_dir_all(root.join("data"));
+        let _ = std::fs::create_dir_all(root.join("src"));
         let mut state = 0x9E37_79B9_u32;
         for index in 0..100 {
             let mut blob = Vec::with_capacity(32 * 1024);
@@ -32,13 +32,11 @@ fn big_repo() -> &'static PathBuf {
                 state = state.wrapping_mul(1_103_515_245).wrapping_add(12_345);
                 blob.push((1 + ((state >> 24) % 255)) as u8);
             }
-            std::fs::write(root.join(format!("data/big_{index:03}.bin")), &blob)
-                );
+            let _ = std::fs::write(root.join(format!("data/big_{index:03}.bin")), &blob);
         }
         for index in 0..10 {
-            let mut file = std::fs::File::create(root.join(format!("src/gen_{index}.rs")))
-                );
-            writeln!(file, "fn gen_{index}() {{}}"));
+            let mut file = std::fs::File::create(root.join(format!("src/gen_{index}.rs")));
+            let _ = writeln!(file, "fn gen_{index}() {{}}");
         }
         root
     })
@@ -50,9 +48,8 @@ fn change_ten_files() {
         let mut file = std::fs::OpenOptions::new()
             .write(true)
             .truncate(true)
-            .open(big_repo().join(format!("src/gen_{index}.rs")))
-            );
-        writeln!(file, "fn gen_{index}() {{ /* changed */ }}"));
+            .open(big_repo().join(format!("src/gen_{index}.rs")));
+        let _ = writeln!(file, "fn gen_{index}() {{ /* changed */ }}");
     }
 }
 
@@ -64,7 +61,7 @@ fn bench_snapshot(c: &mut Criterion) {
             || SnapshotRequest::new(big_repo(), "bench"),
             |request| {
                 let exporter = ZipSnapshotExporter::new(SnapshotLimits::default());
-                bench_exit(exporter.export(black_box(&request))))
+                bench_exit(exporter.export(black_box(&request)));
             },
             BatchSize::SmallInput,
         );
@@ -84,14 +81,13 @@ fn bench_snapshot(c: &mut Criterion) {
             },
             |request| {
                 let exporter = ZipSnapshotExporter::new(SnapshotLimits::default());
-                bench_exit(exporter.export(black_box(&request))))
+                bench_exit(exporter.export(black_box(&request)));
             },
             BatchSize::SmallInput,
         );
     });
     group.finish();
 }
-
 
 /// Exits the bench process on error (expect/panic stay denied outside
 /// tests; criterion closures cannot `?`).
