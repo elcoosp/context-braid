@@ -1,7 +1,6 @@
 //! Per-repository git status snapshot: branch, dirtiness, HEAD commit and the
 //! rendered sparkline path.
 
-use crate::chart_png::render_velocity_chart_png;
 use crate::engine::repo_fingerprint;
 use crate::forge::remote_to_github_url;
 use crate::forge_worker::{
@@ -9,6 +8,7 @@ use crate::forge_worker::{
     cached_branch_pr_events, cached_pr_receipts, pr_event_payloads, pr_payload, receipts_stale,
     refresh_receipts_if_due,
 };
+use crate::graphics::{ChartRequest, default_service};
 use crate::monorepo::{detect_workspaces, sub_project_payloads};
 use crate::sparkline::compute_repo_sparkline;
 use braid_model::{
@@ -205,8 +205,17 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
     } else {
         (10, 132, 255)
     };
-    let sparkline_png_path =
-        render_velocity_chart_png(repo_path, repo_label, &sparkline, accent).unwrap_or_default();
+    // M109 (`docs/milestones/M109.md`): the chart renders through the
+    // graphics service — light @1x is the payload's historical variant;
+    // the dark/@2x variants ride the same seam (T1).
+    let sparkline_png_path = default_service()
+        .render_velocity_chart(&ChartRequest::new(
+            &repo_path.to_string_lossy(),
+            repo_label,
+            sparkline.clone(),
+            accent,
+        ))
+        .map_or(String::new(), |render| render.png_path);
     // M75 T3: the checked-out branch's CI rides the same non-blocking cache
     // read as the receipts (INV-01: the fetch happens on the forge worker).
     let branch_ci = cached_branch_ci(&repo_path.to_string_lossy()).map(|ci| branch_ci_payload(&ci));
