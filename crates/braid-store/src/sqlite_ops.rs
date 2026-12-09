@@ -4,7 +4,9 @@
 //! M71 project-group mirror live here too; public paths are unchanged —
 //! `sqlite.rs` imports these helpers.
 
-use crate::store::{RepoBinding, StoredProjectGroup, StoredSessionRecord, WriteOp};
+use crate::store::{
+    RepoBinding, StoredAlias, StoredCorrection, StoredProjectGroup, StoredSessionRecord, WriteOp,
+};
 use anyhow::{Context, Result};
 use rusqlite::Connection;
 
@@ -127,7 +129,78 @@ pub(crate) fn apply_op(tx: &Connection, op: &WriteOp) -> Result<()> {
             tx.execute("DELETE FROM agent_sessions WHERE id = ?1", [id])
                 .context("batch deleting session")?;
         }
+        WriteOp::RememberCorrection { correction } => {
+            apply_correction_upsert(tx, correction)?;
+        }
+        WriteOp::ForgetCorrection {
+            platform,
+            conversation_id,
+        } => {
+            tx.execute(
+                "DELETE FROM match_corrections WHERE platform = ?1 AND conversation_id = ?2",
+                rusqlite::params![platform, conversation_id],
+            )
+            .context("batch forgetting correction")?;
+        }
+        WriteOp::RememberAlias { alias } => {
+            apply_alias_upsert(tx, alias)?;
+        }
+        WriteOp::DeleteAlias { alias } => {
+            tx.execute("DELETE FROM learned_aliases WHERE alias = ?1", [alias])
+                .context("batch deleting alias")?;
+        }
+        WriteOp::ClearCorrections => {
+            tx.execute("DELETE FROM match_corrections", [])
+                .context("batch clearing corrections")?;
+        }
+        WriteOp::ClearAliases => {
+            tx.execute("DELETE FROM learned_aliases", [])
+                .context("batch clearing aliases")?;
+        }
     }
+    Ok(())
+}
+
+/// Upserts one correction row (M70 T1) inside the caller's transaction:
+/// the newest action wins per `(platform, conversation_id)`.
+pub(crate) fn apply_correction_upsert(
+    tx: &Connection,
+    correction: &StoredCorrection,
+) -> Result<()> {
+    tx.execute(
+        "INSERT INTO match_corrections (platform, conversation_id, action, updated_ms)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(platform, conversation_id) DO UPDATE SET
+           action = excluded.action,
+           updated_ms = excluded.updated_ms",
+        rusqlite::params![
+            correction.platform,
+            correction.conversation_id,
+            correction.action,
+            i64::try_from(correction.updated_ms).unwrap_or(i64::MAX),
+        ],
+    )
+    .context("upserting correction")?;
+    Ok(())
+}
+
+/// Upserts one learned-alias row (M70 T2) inside the caller's transaction.
+pub(crate) fn apply_alias_upsert(tx: &Connection, alias: &StoredAlias) -> Result<()> {
+    tx.execute(
+        "INSERT INTO learned_aliases (alias, repo, weight, updated_ms)
+         VALUES (?1, ?2, ?3, ?4)
+         ON CONFLICT(alias) DO UPDATE SET
+           repo = excluded.repo,
+           weight = excluded.weight,
+           updated_ms = excluded.updated_ms",
+        rusqlite::params![
+            alias.alias,
+            alias.repo,
+            alias.weight,
+            i64::try_from(alias.updated_ms).unwrap_or(i64::MAX),
+        ],
+    )
+    .context("upserting alias")?;
     Ok(())
 }
 
