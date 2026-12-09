@@ -26,6 +26,11 @@ tokio.workspace = true
 # drop, and the vault rides the platform secret-store seam.
 braid-platform = { path = "../braid-platform" }
 zeroize.workspace = true
+# M109 (docs/milestones/M109.md): the graphics service renders the charts
+# with tiny-skia (anti-aliased paths + PNG encoding replace the hand-rolled
+# rasterizer) and names cache files by SHA-256 content + exact repo id.
+tiny-skia = { version = "0.11", default-features = false, features = ["std", "png-format"] }
+sha2.workspace = true
 
 [lints]
 workspace = true
@@ -137,4 +142,10 @@ harness = false
 # history, the 500-file summarizer and the template render (INV-16).
 [[bench]]
 name = "draft_criterion"
+harness = false
+
+# M109: the graphics-service hot path — the A2 "< 3 ms per chart" budget
+# at @1x and @2x plus the cache-hit short-circuit (INV-16).
+[[bench]]
+name = "graphics_criterion"
 harness = false
