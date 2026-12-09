@@ -46,3 +46,9 @@ harness = false
 [[bench]]
 name = "projects_criterion"
 harness = false
+
+# M70 (`docs/milestones/M70.md`): the correction-lookup hot path and the
+# logistic alias updates.
+[[bench]]
+name = "corrections_criterion"
+harness = false
