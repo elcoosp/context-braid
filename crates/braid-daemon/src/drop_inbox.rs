@@ -289,6 +289,33 @@ fn download_and_delete_asset(
         return Err(anyhow!("rejected {clean_name}: invalid ZIP magic bytes"));
     }
 
+    // M134 (`docs/milestones/M134.md`): the archive is inspected before it
+    // lands in Downloads — `block` fails closed (INV-11: untrusted content
+    // is data; INV-12: the refusal states why), `warn` arrives with a note
+    // in the logs, and the M85 secret scanner rides the inspector's
+    // content-scan seam (T2).
+    match inspect_drop_archive(&tmp_path) {
+        Ok(report) => {
+            if report.level == braid_store::inspection::SafetyLevel::Block {
+                let notes = report.to_model_report().notes;
+                let _ = fs::remove_file(&tmp_path); // best-effort filesystem hygiene; failure is non-fatal.
+                return Err(anyhow!("rejected {clean_name}: unsafe archive ({notes})"));
+            }
+            if report.level == braid_store::inspection::SafetyLevel::Warn {
+                warn!(
+                    target: "drop_inbox",
+                    archive = %clean_name,
+                    findings = %report.to_model_report().notes,
+                    "drop archive flagged for review"
+                );
+            }
+        }
+        Err(error) => {
+            let _ = fs::remove_file(&tmp_path); // best-effort filesystem hygiene; failure is non-fatal.
+            return Err(error.context(format!("rejected {clean_name}: inspection failed")));
+        }
+    }
+
     fs::rename(&tmp_path, &final_path).context("failed to move ZIP into Downloads")?;
 
     let _ = Command::new("curl") // deliberately unused binding; nothing to handle.
@@ -392,11 +419,45 @@ fn is_zip_magic(bytes: &[u8]) -> bool {
     bytes.starts_with(&[0x50, 0x4B, 0x03, 0x04])
 }
 
+/// The M85 secret scanner adapted to the M134 inspector seam (T2): the
+/// daemon owns the wiring so `braid-store` stays dependency-light.
+struct DropSecretScanner;
+
+impl braid_store::inspection::EntrySecretScanner for DropSecretScanner {
+    fn scan_entry(&self, entry_name: &str, text: &str) -> Vec<braid_store::inspection::SecretHint> {
+        braid_git::scan_text(text, entry_name, &braid_git::ScanOptions::default())
+            .findings
+            .into_iter()
+            .map(|finding| braid_store::inspection::SecretHint {
+                rule_id: finding.rule_id,
+                entry: entry_name.to_string(),
+            })
+            .collect()
+    }
+}
+
+/// The bounded M134 inspection of a downloaded drop archive (T1/T2):
+/// central-directory analysis only, zero extraction.
+fn inspect_drop_archive(path: &Path) -> Result<braid_store::inspection::ArchiveReport> {
+    use braid_store::inspection::ArchiveInspector as _;
+    let file = fs::File::open(path).context("archive unreadable for inspection")?;
+    let inspector = braid_store::inspection::ZipInspector::new(
+        braid_store::inspection::InspectionLimits::default(),
+    )
+    .with_secret_scanner(std::sync::Arc::new(DropSecretScanner));
+    inspector.inspect(Box::new(file))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::{infer_repo_label, is_zip_magic, sanitize_zip_name, unique_download_path};
+    use super::{
+        infer_repo_label, inspect_drop_archive, is_zip_magic, sanitize_zip_name,
+        unique_download_path,
+    };
     use std::fs;
+    use std::io::Cursor;
     use std::path::PathBuf;
+    use zip::write::SimpleFileOptions;
 
     /// M24 T3 — "drop inbox filename handling": only real `.zip` basenames
     /// survive, path traversal is reduced to the basename, hidden and
@@ -469,5 +530,64 @@ mod tests {
         assert!(!is_zip_magic(b"<html>"));
         assert!(!is_zip_magic(&[]), "empty payload");
         let _: Option<PathBuf> = None;
+    }
+
+    /// M134 — the Drop Inbox gate: a clean archive inspects `ok`, a
+    /// zip-slip archive is `block` (the sync pass fails closed and
+    /// deletes the `.part`), and a garbage file errors (INV-11/INV-12).
+    #[test]
+    fn drop_archive_gate_classifies_before_rename() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let write = |name: &str, bytes: &[u8]| -> anyhow::Result<PathBuf> {
+            let path = dir.path().join(name);
+            fs::write(&path, bytes)?;
+            Ok(path)
+        };
+        let clean = {
+            let mut buf = Cursor::new(Vec::new());
+            {
+                let mut writer = zip::ZipWriter::new(&mut buf);
+                writer.start_file("src/main.rs", SimpleFileOptions::default())?;
+                std::io::Write::write_all(&mut writer, b"fn main() {}")?;
+                writer.finish()?;
+            }
+            write("clean.zip", &buf.into_inner())?
+        };
+        let report = inspect_drop_archive(&clean)?;
+        assert_eq!(
+            report.level,
+            braid_store::inspection::SafetyLevel::Ok,
+            "clean archive passes the gate"
+        );
+        assert!(
+            report
+                .findings
+                .iter()
+                .all(|f| f.severity != braid_store::inspection::FindingSeverity::Block)
+        );
+
+        let hostile = {
+            let mut buf = Cursor::new(Vec::new());
+            {
+                let mut writer = zip::ZipWriter::new(&mut buf);
+                writer.start_file("../escape.txt", SimpleFileOptions::default())?;
+                std::io::Write::write_all(&mut writer, b"traversal")?;
+                writer.finish()?;
+            }
+            write("hostile.zip", &buf.into_inner())?
+        };
+        let report = inspect_drop_archive(&hostile)?;
+        assert_eq!(
+            report.level,
+            braid_store::inspection::SafetyLevel::Block,
+            "zip-slip archive is blocked before the rename"
+        );
+
+        let garbage = write("garbage.zip", b"<html>not a zip</html>")?;
+        assert!(
+            inspect_drop_archive(&garbage).is_err(),
+            "unparseable archive fails closed"
+        );
+        Ok(())
     }
 }
