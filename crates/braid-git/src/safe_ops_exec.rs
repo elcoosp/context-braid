@@ -37,6 +37,8 @@ pub fn run_op(
     // so the divergence-sensitive ops fetch first (best-effort: an
     // unreachable remote surfaces at the op's own subprocess step).
     if matches!(op, SafeOp::PullFastForward | SafeOp::Push) {
+        // Best-effort fetch refresh: the op's own steps re-check upstream,
+        // so a failed pre-fetch only degrades ahead/behind (M29 T2 rationale).
         let _ = run_git(repo_path, &["fetch", "--quiet", "--all"], OP_TIMEOUT);
     }
 
