@@ -14,6 +14,8 @@ cli.config.about: "Manage the layered configuration (get|set|validate|diff|edit)
 cli.logs.about: "Read the rotating structured logs"
 cli.stats.about: "Show the live daemon metrics"
 cli.git.about: "Safe git operations from the cockpit (fetch, pull, branch, stash, checkout) with confirmations, undo and the store audit log"
+cli.commit-msg.about: "Draft a conventional commit message or PR description from the staged changes (offline, editable)"
+cli.artifacts.about: "Manage the local artifact store (list, ingest, get, discard, export, prune)"
 cli.doctor.about: "Run the installation checks and diagnostics"
 cli.install.about: "Install the binary, manifests and app bundle"
 cli.uninstall.about: "Remove the installed artifacts"
