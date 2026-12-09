@@ -75,6 +75,37 @@ pub struct StoredCorrection {
     pub updated_ms: u64,
 }
 
+/// One persisted artifact (M131 T1/T3, `docs/milestones/M131.md`): the
+/// serialized [`braid_model::artifact::Artifact`] document plus the filter
+/// columns the list/prune paths use (the `StoredSessionRecord` seam
+/// shape — the store stays model-agnostic, callers own (de)serialization
+/// through `braid_store::artifacts::{to_row, from_row}`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredArtifact {
+    /// The stable artifact id (`art-<sha12>-<slug>` — the primary key).
+    pub id: String,
+    /// The content hash (the CAS blob name).
+    pub sha256: String,
+    /// The content size in bytes.
+    pub size: u64,
+    /// The capture name.
+    pub name: String,
+    /// The artifact kind vocabulary (`archive`/`patch`/`file`/…).
+    pub kind: String,
+    /// The lifecycle state vocabulary (`received`/`inspected`/…).
+    pub state: String,
+    /// The repository the artifact belongs to (`None` = unassigned).
+    pub repo: Option<String>,
+    /// The owning session id (`None` = unassigned).
+    pub session_id: Option<String>,
+    /// The serialized artifact document (JSON).
+    pub document: String,
+    /// When the artifact was ingested (epoch ms; upserts keep the first).
+    pub created_ms: u64,
+    /// When the row last changed (epoch ms — the retention stamp).
+    pub updated_ms: u64,
+}
+
 /// One persisted learned alias (M70 T2, `docs/milestones/M70.md`): a
 /// token that keeps meaning `repo` for this user, with its inspectable
 /// logistic weight.
@@ -374,4 +405,47 @@ pub trait BraidStore: Send + Sync {
     ///
     /// Returns an error when the underlying storage fails.
     fn learned_aliases(&self) -> Result<Vec<StoredAlias>>;
+
+    /// Upserts one artifact row (M131 T3; the id is
+    /// `compose_artifact_id(sha256, name)`, so re-ingesting the same
+    /// capture reuses the row — INV-14 exactly-once). Returns whether a
+    /// new row was created.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn record_artifact(&self, artifact: &StoredArtifact) -> Result<bool>;
+
+    /// Reads one artifact row by id (M131 T3 `get`).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn artifact(&self, id: &str) -> Result<Option<StoredArtifact>>;
+
+    /// Lists up to `limit` most recently created artifacts, newest first
+    /// (M131 T3 `list`).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn list_artifacts(&self, limit: usize) -> Result<Vec<StoredArtifact>>;
+
+    /// Moves one artifact's state forward (M131 T3 `discard` and the
+    /// M134/M140 transitions) and stamps `updated_ms`. Returns whether a
+    /// row moved.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn set_artifact_state(&self, id: &str, state: &str, updated_ms: u64) -> Result<bool>;
+
+    /// Deletes one artifact row (M131 T2 retention; the CAS blob's delete
+    /// rides the service, which checks remaining references first).
+    /// Returns whether a row was removed.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn delete_artifact(&self, id: &str) -> Result<bool>;
 }
