@@ -2,8 +2,8 @@
 //! the SQLite store, for tests and doctor tooling — no disk, no WAL.
 
 use crate::store::{
-    BindingKey, BraidStore, RepoBinding, StoredEvent, StoredNotification, StoredProjectGroup,
-    StoredSessionRecord, WriteOp,
+    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredCorrection, StoredEvent,
+    StoredNotification, StoredProjectGroup, StoredSessionRecord, WriteOp,
 };
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
@@ -19,6 +19,8 @@ struct MemoryState {
     notifications: HashMap<String, (i64, u64)>,
     project_groups: BTreeMap<String, StoredProjectGroup>,
     sessions: BTreeMap<String, StoredSessionRecord>,
+    corrections: BTreeMap<(String, String), StoredCorrection>,
+    aliases: BTreeMap<String, StoredAlias>,
 }
 
 /// Thread-safe in-memory store.
@@ -205,6 +207,14 @@ impl BraidStore for InMemoryStore {
         Ok(self.lock()?.project_groups.values().cloned().collect())
     }
 
+    fn match_corrections(&self) -> Result<Vec<StoredCorrection>> {
+        Ok(self.lock()?.corrections.values().cloned().collect())
+    }
+
+    fn learned_aliases(&self) -> Result<Vec<StoredAlias>> {
+        Ok(self.lock()?.aliases.values().cloned().collect())
+    }
+
     fn recent_sessions(&self, limit: usize) -> Result<Vec<StoredSessionRecord>> {
         let mut rows: Vec<StoredSessionRecord> = self.lock()?.sessions.values().cloned().collect();
         rows.sort_by_key(|row| std::cmp::Reverse(row.last_activity_ms));
@@ -289,6 +299,35 @@ impl BraidStore for InMemoryStore {
                 }
                 WriteOp::DeleteProjectGroup { name } => {
                     state.project_groups.remove(name);
+                }
+                WriteOp::RememberCorrection { correction } => {
+                    state.corrections.insert(
+                        (
+                            correction.platform.clone(),
+                            correction.conversation_id.clone(),
+                        ),
+                        correction.clone(),
+                    );
+                }
+                WriteOp::ForgetCorrection {
+                    platform,
+                    conversation_id,
+                } => {
+                    state
+                        .corrections
+                        .remove(&(platform.clone(), conversation_id.clone()));
+                }
+                WriteOp::RememberAlias { alias } => {
+                    state.aliases.insert(alias.alias.clone(), alias.clone());
+                }
+                WriteOp::DeleteAlias { alias } => {
+                    state.aliases.remove(alias);
+                }
+                WriteOp::ClearCorrections => {
+                    state.corrections.clear();
+                }
+                WriteOp::ClearAliases => {
+                    state.aliases.clear();
                 }
                 WriteOp::UpsertSession { record } => {
                     state.sessions.insert(record.id.clone(), record.clone());
