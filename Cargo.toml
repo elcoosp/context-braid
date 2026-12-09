@@ -68,6 +68,9 @@ zeroize = "1.8"
 # total on untrusted input (INV-11); roxmltree is a small, non-panicking XML
 # reader for that untrusted IDE state file.
 roxmltree = "0.20"
+# M131 (docs/milestones/M131.md): the content-addressed artifact store
+# (CAS) names blobs by their SHA-256 (T1/T2).
+sha2 = "0.10"
 
 [workspace.lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
