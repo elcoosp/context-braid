@@ -19,7 +19,6 @@ use braid_model::{
 use braid_platform::{PlatformHandles, resolve_editor_spec};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::sync::Arc;
 
 use crate::catalogue::RepoDiscovery;
 use crate::state::RepoMatch;
@@ -45,6 +44,11 @@ pub struct DashboardInputs {
     /// M71 T3: the project directory — membership stamps the workspace
     /// payload and drives the deterministic ordering (A2).
     pub project_directory: braid_model::projects::ProjectDirectory,
+    /// M70 T1: the persisted user corrections — pin/never/ignore decide
+    /// inside the engine before the heuristics.
+    pub corrections: braid_model::corrections::CorrectionLayer,
+    /// M70 T2: the learned aliases feeding the matcher's alias channel.
+    pub learned_aliases: braid_model::corrections::LearnedAliases,
     pub now_millis: u64,
     pub platform: PlatformHandles,
     pub discovery: RepoDiscovery,
@@ -68,13 +72,17 @@ pub type TabGroups = (
 /// [`braid_model::match_tab_v2`], so every binding carries a confidence
 /// and reasons (A2) and symmetric evidence surfaces as ambiguous instead
 /// of a guessed bind (A1). M71 T3: the project directory feeds the
-/// declared project-alias channel.
+/// declared project-alias channel. M70: the persisted corrections decide
+/// first (pin/never/ignore) and the learned aliases feed the alias
+/// channel.
 fn group_tabs_by_repo(
     tabs: &[TabContextPayload],
     repos: &[(String, PathBuf)],
     history: &HashMap<(String, i64, i64), String>,
     recency: &RepoRecency,
     projects: &braid_model::projects::ProjectDirectory,
+    corrections: &braid_model::corrections::CorrectionLayer,
+    learned_aliases: &braid_model::corrections::LearnedAliases,
 ) -> TabGroups {
     let mut grouped: HashMap<String, Vec<TabContextPayload>> = HashMap::new();
     let mut learned: Vec<(String, i64, i64, String)> = Vec::new();
@@ -83,7 +91,9 @@ fn group_tabs_by_repo(
     let ctx = MatchContext::new(repos, history)
         .recency(recency)
         .intel(&intel)
-        .projects(projects);
+        .projects(projects)
+        .aliases(learned_aliases)
+        .corrections(corrections);
     for tab in tabs {
         let decision = match_tab_v2(tab, &ctx);
         if let MatchDecision::Bind(outcome) = decision {
@@ -133,6 +143,8 @@ pub fn assemble_dashboard(
         muted_until_ms,
         receipts_last_visit,
         project_directory,
+        corrections,
+        learned_aliases,
         now_millis,
         platform,
         discovery,
@@ -149,8 +161,15 @@ pub fn assemble_dashboard(
         &config.editor.favorite,
     );
 
-    let (mut grouped, learned, mut details) =
-        group_tabs_by_repo(&tabs, &repos, &history, &recency, &project_directory);
+    let (mut grouped, learned, mut details) = group_tabs_by_repo(
+        &tabs,
+        &repos,
+        &history,
+        &recency,
+        &project_directory,
+        &corrections,
+        &learned_aliases,
+    );
 
     let mut projects: Vec<ProjectWorkspace> = repos
         .into_iter()
