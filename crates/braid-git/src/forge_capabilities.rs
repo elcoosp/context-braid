@@ -39,6 +39,8 @@ pub enum ForgeCapability {
     RunRerun,
     /// Open issues.
     Issues,
+    /// The single-issue fetch with its open/closed state (M80 T2).
+    IssueFetch,
 }
 
 impl ForgeCapability {
@@ -56,6 +58,7 @@ impl ForgeCapability {
             Self::RunJobs => "run_jobs",
             Self::RunRerun => "run_rerun",
             Self::Issues => "issues",
+            Self::IssueFetch => "issue_fetch",
         }
     }
 }
@@ -103,6 +106,7 @@ impl ForgeCapabilities {
             ForgeCapability::RunJobs,
             ForgeCapability::RunRerun,
             ForgeCapability::Issues,
+            ForgeCapability::IssueFetch,
         ])
     }
 }
@@ -190,7 +194,7 @@ const BUILT_INS: [(&str, CapabilityPreset); 5] = [
 ];
 
 /// The declaration order of the matrix columns.
-const ALL_CAPABILITIES: [ForgeCapability; 10] = [
+const ALL_CAPABILITIES: [ForgeCapability; 11] = [
     ForgeCapability::RepoInfo,
     ForgeCapability::BranchChecks,
     ForgeCapability::BranchCi,
@@ -201,6 +205,7 @@ const ALL_CAPABILITIES: [ForgeCapability; 10] = [
     ForgeCapability::RunJobs,
     ForgeCapability::RunRerun,
     ForgeCapability::Issues,
+    ForgeCapability::IssueFetch,
 ];
 
 /// Renders the capability matrix (M79 A1: "generated into docs"). The
