@@ -41,6 +41,10 @@ pub enum ForgeCapability {
     Issues,
     /// The single-issue fetch with its open/closed state (M80 T2).
     IssueFetch,
+    /// File upload for agent hand-off (M147 T3): GitHub's release
+    /// assets are the declared path — the same mechanism the Drop
+    /// Inbox uses; the other presets stay conservative.
+    FileUpload,
 }
 
 impl ForgeCapability {
@@ -59,6 +63,7 @@ impl ForgeCapability {
             Self::RunRerun => "run_rerun",
             Self::Issues => "issues",
             Self::IssueFetch => "issue_fetch",
+            Self::FileUpload => "file_upload",
         }
     }
 }
@@ -91,8 +96,8 @@ impl ForgeCapabilities {
         self.supported.iter().map(|cap| cap.as_str()).collect()
     }
 
-    /// The full vocabulary — the GitHub/GitLab/Gitea preset and the test
-    /// fakes' declaration.
+    /// The full vocabulary — the test fakes' declaration (the GitHub
+    /// preset adds the M147 `file_upload` verb; GitLab/Gitea do not).
     #[must_use]
     pub fn all() -> Self {
         Self::new(&[
@@ -107,6 +112,7 @@ impl ForgeCapabilities {
             ForgeCapability::RunRerun,
             ForgeCapability::Issues,
             ForgeCapability::IssueFetch,
+            ForgeCapability::FileUpload,
         ])
     }
 }
@@ -114,22 +120,61 @@ impl ForgeCapabilities {
 /// The GitHub vocabulary (M73/M75/M76/M81): the full set.
 #[must_use]
 pub fn github_capabilities() -> ForgeCapabilities {
-    ForgeCapabilities::all()
+    ForgeCapabilities::new(&[
+        ForgeCapability::RepoInfo,
+        ForgeCapability::BranchChecks,
+        ForgeCapability::BranchCi,
+        ForgeCapability::PrReceipts,
+        ForgeCapability::PrAwareness,
+        ForgeCapability::PrActions,
+        ForgeCapability::RunMonitor,
+        ForgeCapability::RunJobs,
+        ForgeCapability::RunRerun,
+        ForgeCapability::Issues,
+        ForgeCapability::IssueFetch,
+        ForgeCapability::FileUpload,
+    ])
 }
 
 /// The GitLab vocabulary (M78): the full set — MRs normalize onto the PR
-/// shapes and pipelines onto the run/jobs vocabulary.
+/// shapes and pipelines onto the run/jobs vocabulary. `file_upload`
+/// stays undeclared (M147 T3: no asset surface is mapped for it).
 #[must_use]
 pub fn gitlab_capabilities() -> ForgeCapabilities {
-    ForgeCapabilities::all()
+    ForgeCapabilities::new(&[
+        ForgeCapability::RepoInfo,
+        ForgeCapability::BranchChecks,
+        ForgeCapability::BranchCi,
+        ForgeCapability::PrReceipts,
+        ForgeCapability::PrAwareness,
+        ForgeCapability::PrActions,
+        ForgeCapability::RunMonitor,
+        ForgeCapability::RunJobs,
+        ForgeCapability::RunRerun,
+        ForgeCapability::Issues,
+        ForgeCapability::IssueFetch,
+    ])
 }
 
 /// The Gitea/Forgejo vocabulary (M79 T1): the full set — combined commit
 /// statuses, Actions runs/jobs, the review-request/auto-merge/re-run
-/// mutation verbs and the issues page.
+/// mutation verbs and the issues page. `file_upload` stays undeclared
+/// (M147 T3: no asset surface is mapped for it).
 #[must_use]
 pub fn gitea_capabilities() -> ForgeCapabilities {
-    ForgeCapabilities::all()
+    ForgeCapabilities::new(&[
+        ForgeCapability::RepoInfo,
+        ForgeCapability::BranchChecks,
+        ForgeCapability::BranchCi,
+        ForgeCapability::PrReceipts,
+        ForgeCapability::PrAwareness,
+        ForgeCapability::PrActions,
+        ForgeCapability::RunMonitor,
+        ForgeCapability::RunJobs,
+        ForgeCapability::RunRerun,
+        ForgeCapability::Issues,
+        ForgeCapability::IssueFetch,
+    ])
 }
 
 /// The Bitbucket Cloud vocabulary (M79 T1): data reads only — the REST
@@ -194,7 +239,7 @@ const BUILT_INS: [(&str, CapabilityPreset); 5] = [
 ];
 
 /// The declaration order of the matrix columns.
-const ALL_CAPABILITIES: [ForgeCapability; 11] = [
+const ALL_CAPABILITIES: [ForgeCapability; 12] = [
     ForgeCapability::RepoInfo,
     ForgeCapability::BranchChecks,
     ForgeCapability::BranchCi,
@@ -206,6 +251,7 @@ const ALL_CAPABILITIES: [ForgeCapability; 11] = [
     ForgeCapability::RunRerun,
     ForgeCapability::Issues,
     ForgeCapability::IssueFetch,
+    ForgeCapability::FileUpload,
 ];
 
 /// Renders the capability matrix (M79 A1: "generated into docs"). The
