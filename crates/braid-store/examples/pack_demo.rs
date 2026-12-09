@@ -9,6 +9,21 @@ use braid_store::pack::{
 };
 use std::io::Write as _;
 
+/// The scanner adapter (the daemon wires the M85 scanner the same way it
+/// does for the M134 archive inspector).
+struct DemoScanner;
+impl braid_store::inspection::EntrySecretScanner for DemoScanner {
+    fn scan_entry(&self, entry_name: &str, text: &str) -> Vec<braid_store::inspection::SecretHint> {
+        if text.contains("super-secret") {
+            return vec![braid_store::inspection::SecretHint {
+                rule_id: "demo_secret".to_string(),
+                entry: entry_name.to_string(),
+            }];
+        }
+        Vec::new()
+    }
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let root = tempfile::tempdir()?;
     // A tiny fixture "repo": a key file, two sources with symbols, an
@@ -32,25 +47,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         std::fs::create_dir_all(path.parent().ok_or("fixture parent")?)?;
         let mut file = std::fs::File::create(path)?;
         file.write_all(content.as_bytes())?;
-    }
-
-    // The scanner adapter (the daemon wires the M85 scanner the same way
-    // it does for the M134 archive inspector).
-    struct DemoScanner;
-    impl braid_store::inspection::EntrySecretScanner for DemoScanner {
-        fn scan_entry(
-            &self,
-            entry_name: &str,
-            text: &str,
-        ) -> Vec<braid_store::inspection::SecretHint> {
-            if text.contains("super-secret") {
-                return vec![braid_store::inspection::SecretHint {
-                    rule_id: "demo_secret".to_string(),
-                    entry: entry_name.to_string(),
-                }];
-            }
-            Vec::new()
-        }
     }
 
     let mut request = PackRequest::new(root.path(), "demo-repo");
