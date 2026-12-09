@@ -14,6 +14,8 @@ cli.config.about: "Gérer la configuration en couches (get|set|validate|diff|edi
 cli.logs.about: "Lire les journaux structurés rotatifs"
 cli.stats.about: "Afficher les métriques du daemon"
 cli.git.about: "Opérations git sûres depuis le cockpit (fetch, pull, branch, stash, checkout) avec confirmations, annulation et journal d'audit du store"
+cli.commit-msg.about: "Génère un message de commit conventionnel ou une description de PR depuis les changements (hors ligne, modifiable)"
+cli.artifacts.about: "Gérer le magasin d'artefacts local (lister, ingérer, voir, écarter, exporter, purger)"
 cli.doctor.about: "Lancer les vérifications d'installation et le diagnostic"
 cli.install.about: "Installer le binaire, les manifests et le bundle d'app"
 cli.uninstall.about: "Supprimer les artefacts installés"
