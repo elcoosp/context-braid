@@ -408,6 +408,8 @@ async fn typical_delta_stays_under_two_kilobytes() -> anyhow::Result<()> {
         forge_freshness: Vec::new(),
         match_details: Vec::new(),
         project: None,
+        issue_links: Vec::new(),
+        sub_projects: Vec::new(),
     };
     let old = vec![project.clone()];
     let mut changed = project.clone();
@@ -480,6 +482,8 @@ fn diff_dashboards_emits_only_real_changes() {
         forge_freshness: Vec::new(),
         match_details: Vec::new(),
         project: None,
+        issue_links: Vec::new(),
+        sub_projects: Vec::new(),
     };
     let mut beta = base.clone();
     beta.repo_name = "beta".into();
