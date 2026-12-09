@@ -248,6 +248,8 @@ mod tests {
             forge_freshness: Vec::new(),
             match_details: Vec::new(),
             project: None,
+            issue_links: Vec::new(),
+            sub_projects: Vec::new(),
         }
     }
 
