@@ -13,16 +13,21 @@
 //! suggester input (T1) — live here beside the config/repo mutations they
 //! mirror.
 
-use crate::actors::effects::Effect;
 pub use crate::focus_commands::{
     FocusDecision, Frontmost, apply_focus_decision, decide_cycle_target, decide_focus_target,
     decide_jump_alert,
 };
 use crate::state::DaemonState;
 use anyhow::Result;
-use braid_model::{AgentStatus, ProjectWorkspace};
-use braid_platform::resolve_editor_spec;
 use braid_store::WriteOp;
+
+// M70 (`docs/milestones/M70.md`): the corrections + learning appliers live
+// in their own module (the M1 A3 source-file budget); the public paths are
+// unchanged — this module re-exports them.
+pub use crate::learning_commands::{
+    CORRECTIONS_CAP, alias_tokens_for, apply_alias_remove, apply_correction,
+    apply_correction_remove, apply_learning_import, apply_learning_reset, learning_export,
+};
 
 /// Pure config mutation (M10 T2): validates and applies an IPC
 /// `update_config` payload and reports the keys that actually changed.
