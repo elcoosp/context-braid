@@ -5,11 +5,15 @@ use crate::chart_png::render_velocity_chart_png;
 use crate::engine::repo_fingerprint;
 use crate::forge::remote_to_github_url;
 use crate::forge_worker::{
-    branch_ci_payload, cached_branch_ci, cached_branch_pr, cached_branch_pr_events,
-    cached_pr_receipts, pr_event_payloads, pr_payload, receipts_stale, refresh_receipts_if_due,
+    branch_ci_payload, cached_branch_ci, cached_branch_issues, cached_branch_pr,
+    cached_branch_pr_events, cached_pr_receipts, pr_event_payloads, pr_payload, receipts_stale,
+    refresh_receipts_if_due,
 };
+use crate::monorepo::{detect_workspaces, sub_project_payloads};
 use crate::sparkline::compute_repo_sparkline;
-use braid_model::{BranchCiPayload, MergedPr, PrEventPayload, PrPayload};
+use braid_model::{
+    BranchCiPayload, IssueLinkPayload, MergedPr, PrEventPayload, PrPayload, SubProjectPayload,
+};
 use std::collections::HashMap;
 use std::path::Path;
 use std::sync::{Mutex, OnceLock};
@@ -56,6 +60,15 @@ pub struct GitRepoMeta {
     /// forge-derived field — live / stale(since) / unavailable(reason)
     /// with the rate-limit reset time (A2). Never guessed (INV-15).
     pub forge_freshness: Vec<braid_model::ForgeFreshnessPayload>,
+    /// M80 A1 (`docs/milestones/M80.md`): the issues/tickets the branch,
+    /// PR title and HEAD commit reference — served from the forge
+    /// worker's M80 cache (empty while the `[issue_links]` gate is off,
+    /// M80 A2: connectors off by default).
+    pub issue_links: Vec<IssueLinkPayload>,
+    /// M86 T2 (`docs/milestones/M86.md`): the sub-projects detected
+    /// inside this repository (packages/crates/modules) — empty for
+    /// single-package repositories.
+    pub sub_projects: Vec<SubProjectPayload>,
 }
 
 /// Cache entry: the fingerprint the meta was computed for (M67 T1)
@@ -113,6 +126,8 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
             forge_capabilities: None,
             child_repos: Vec::new(),
             forge_freshness: Vec::new(),
+            issue_links: Vec::new(),
+            sub_projects: Vec::new(),
         };
     };
 
@@ -213,6 +228,13 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
     // M88 T1: the freshness of every forge-derived field rides the same
     // non-blocking tracker read (INV-01: no fetch happens here).
     let forge_freshness = crate::forge_freshness::payloads(&repo_key);
+    // M80 A1: the branch's linked issues ride the same non-blocking cache
+    // read (INV-01: the fetch happens on the forge worker, gated by the
+    // `[issue_links]` section — off by default, M80 A2).
+    let issue_links = cached_branch_issues(&repo_key);
+    // M86 T2: the sub-projects ride the manifest-detection cache (< 20 ms
+    // per repo cached, A2) — local file reads only, no network.
+    let sub_projects = sub_project_payloads(&detect_workspaces(repo_path));
     GitRepoMeta {
         branch,
         dirty,
@@ -231,6 +253,8 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         forge_capabilities,
         child_repos,
         forge_freshness,
+        issue_links,
+        sub_projects,
     }
 }
 
