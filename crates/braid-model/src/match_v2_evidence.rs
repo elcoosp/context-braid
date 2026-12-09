@@ -5,6 +5,7 @@
 
 use super::{EXTRA_WORD_WEIGHT, RECENCY_FLOOR, RECENCY_HALF_LIFE_HOURS};
 use crate::domain::TabContextPayload;
+use crate::issues::{IssueKey, IssueLinkConfig, parse_issue_keys};
 
 /// Diminishing extra-hit bonus: the first extra hit counts fully, the
 /// second half, further hits add nothing.
@@ -25,6 +26,10 @@ pub(super) struct Evidence {
     /// title + snippet + url, for cross-channel shapes (full paths,
     /// owner/repo mentions).
     pub(super) combined: String,
+    /// The issue keys parsed from the *raw* branch text (M80 T3 — the
+    /// tracker shape is uppercase, so the lowercased channel cannot carry
+    /// it). Empty on branch-less tabs.
+    pub(super) issue_keys: Vec<IssueKey>,
 }
 
 impl Evidence {
@@ -39,12 +44,17 @@ impl Evidence {
         combined.push_str(&snippet);
         combined.push(' ');
         combined.push_str(&url);
+        let issue_keys = parse_issue_keys(
+            tab.branch.as_deref().unwrap_or_default(),
+            &IssueLinkConfig::default(),
+        );
         Self {
             title,
             snippet,
             url,
             branch,
             combined,
+            issue_keys,
         }
     }
 }
