@@ -6,7 +6,7 @@
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
-    let text = String::from_utf8_lossy(data);
+    let text = String::from_utf8_lossy(data).into_owned();
     let tab = braid_model::domain::TabContextPayload {
         browser: "fuzz".into(),
         window_id: 1,
@@ -20,6 +20,13 @@ fuzz_target!(|data: &[u8]| {
         is_focused: false,
         window_bounds: None,
         updated_at_ms: 1_760_000_000_000,
+        // The fields later milestones added stay inert under fuzzing
+        // (M40 task, M55 tty, M58 branch/conversation, M37 health).
+        adapter_health: None,
+        task: None,
+        tty: None,
+        branch: None,
+        conversation_id: None,
     };
     let repos = vec![
         ("oxide-core".to_string(), std::path::PathBuf::from("/repos/oxide-core")),
