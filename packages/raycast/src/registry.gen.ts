@@ -42,7 +42,7 @@ export interface EditorInfo {
 export interface TerminalInfo {
   id: string;
   displayName: string;
-  kind: 'emulator' | 'editor';
+  kind: 'emulator' | 'editor' | 'multiplexer';
   bundleId?: string;
   exeNames: string[];
 }
