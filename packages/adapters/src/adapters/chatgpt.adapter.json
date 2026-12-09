@@ -132,6 +132,20 @@
    "/home/",
    "/workspace/",
    "/c/"
+  ],
+  "sources": [
+   {
+    "kind": "api_endpoint",
+    "urlPattern": "^https?://[^\\s\"']+\\.zip(\\?|#|$)"
+   },
+   {
+    "kind": "button",
+    "selector": "a[download$='.zip']"
+   },
+   {
+    "kind": "button",
+    "selector": "button[data-testid='download-zip']"
+   }
   ]
  },
  "health": {
