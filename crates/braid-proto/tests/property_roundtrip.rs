@@ -141,6 +141,7 @@ fn random_params(rng: &mut Rng, method: &str, i: u64) -> serde_json::Value {
         .unwrap_or_default(),
         "dashboard.get" => serde_json::to_value(DashboardPayload {
             projects: Vec::new(),
+            sessions: Vec::new(),
         })
         .unwrap_or_default(),
         "dashboard.subscribe" => serde_json::to_value(DashboardSubscribeParams {
