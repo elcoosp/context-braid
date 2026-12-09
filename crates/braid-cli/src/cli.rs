@@ -210,6 +210,20 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// Build a budgeted, secret-scrubbed context pack for a repository
+    /// (Markdown/XML/archive; M145 T3).
+    Pack {
+        /// Arguments passed through to the pack builder.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
+    /// Export a clean, deterministic repo snapshot archive with a
+    /// manifest (M147 T1–T3).
+    Snapshot {
+        /// Arguments passed through to the snapshot exporter.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
     /// Installation checks, fixes and the redacted support bundle.
     Doctor {
         /// Arguments passed through to the doctor.
@@ -402,6 +416,8 @@ mod tests {
             "cli.git.about",
             "cli.commit-msg.about",
             "cli.artifacts.about",
+            "cli.pack.about",
+            "cli.snapshot.about",
             "cli.doctor.about",
             "cli.install.about",
             "cli.uninstall.about",
