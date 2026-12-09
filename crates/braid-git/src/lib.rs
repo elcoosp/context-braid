@@ -4,7 +4,9 @@
 //! async forge abstraction with its GitHub provider (M73), the GitLab
 //! provider with its per-host registry (M78), the capability-reporting
 //! seam and the Bitbucket Cloud / Gitea-Forgejo / Azure DevOps providers
-//! (M79) and the credential vault with its device flow (M74).
+//! (M79), the credential vault with its device flow (M74) and the
+//! commit/PR drafting seam with its conventions engine and template
+//! renderer (M84).
 //!
 //! Extracted from the former `crates/braid/src/macos.rs` by the workspace
 //! restructure (`docs/milestones/M1.md`). Since M67
@@ -17,6 +19,15 @@ pub mod device_flow;
 pub mod diff;
 mod diff_hunks;
 pub mod discovery;
+/// The M84 commit/PR drafting seam (`docs/milestones/M84.md`).
+pub mod draft;
+/// The M84 T1 conventions detection (the `draft` half, split for the M1
+/// A3 source-file budget).
+mod draft_conventions;
+/// The M84 T3 change-set input builder (the `draft` half).
+mod draft_input;
+/// The M84 T1 template engine (the `draft` half).
+mod draft_template;
 pub mod engine;
 pub mod forge;
 pub mod forge_azure;
@@ -50,6 +61,12 @@ pub use diff::{
     Hunk, HunkLine, MAX_INLINE_BYTES, paginate_files,
 };
 pub use discovery::{DiscoveredRepo, DiscoveryReport, RepoRoot, discover, repo_pairs};
+pub use draft::{
+    CaseRule, CommitDraft, DraftConventions, DraftFileChange, DraftInput, FileGroup,
+    MAX_DRAFT_FILES, MAX_GROUPS, PrDraft, ScopeUsage, SubjectRefiner, TemplateRender, TemplateVars,
+    detect_conventions, draft_commit, draft_pr, group_files, render_template, summarize,
+    working_changes,
+};
 pub use engine::{
     DirtyBreakdown, GitEngine, InProgressOp, RepoGitState, compute_git_state, repo_fingerprint,
 };
