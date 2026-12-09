@@ -562,7 +562,7 @@ fn set_resource_side(
 /// The entry kind a missing diff side is registered with (the diff itself
 /// ignores it; attribute lookups need a plausible value).
 fn default_side_mode(kind: ResourceKind) -> gix::objs::tree::EntryMode {
-    let _ = kind;
+    let _ = kind; // the diff ignores the missing side's kind; attributes need a plausible mode
     gix::objs::tree::EntryKind::Blob.into()
 }
 
