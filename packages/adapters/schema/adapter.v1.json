@@ -208,6 +208,14 @@
       "pattern": "^/",
       "maxLength": 200
      }
+    },
+    "sources": {
+     "type": "array",
+     "maxItems": 16,
+     "items": {
+      "$ref": "#/$defs/artifactSource"
+     },
+     "description": "M132 T1: the declared artifact sources the capture pipeline normalizes into jobs - links, buttons, API endpoints, code blocks with file paths and generated-file lists (all data, INV-11)."
     }
    }
   },
@@ -440,6 +448,49 @@
   }
  },
  "$defs": {
+  "artifactSource": {
+   "type": "object",
+   "additionalProperties": false,
+   "required": [
+    "kind"
+   ],
+   "properties": {
+    "kind": {
+     "type": "string",
+     "enum": [
+      "link",
+      "button",
+      "api_endpoint",
+      "code_block",
+      "generated_files"
+     ],
+     "description": "The capture shape the source describes (M132 T1)."
+    },
+    "selector": {
+     "$ref": "#/$defs/selector",
+     "description": "CSS selector resolving the source inside the page."
+    },
+    "containerSelector": {
+     "$ref": "#/$defs/selector",
+     "description": "Optional container narrowed before applying selector."
+    },
+    "itemTextPattern": {
+     "type": "string",
+     "maxLength": 200,
+     "description": "Text pattern a container item must match (e.g. the z.ai dot-zip row)."
+    },
+    "urlPattern": {
+     "type": "string",
+     "maxLength": 200,
+     "description": "Regex a resolved URL must satisfy before it becomes a capture job."
+    },
+    "filenamePattern": {
+     "type": "string",
+     "maxLength": 200,
+     "description": "Filename hint captured with the job when known."
+    }
+   }
+  },
   "urlRule": {
    "type": "object",
    "additionalProperties": false,
