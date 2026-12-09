@@ -48,3 +48,11 @@ and network listening for it. The daemon never receives tabs of disabled platfor
 notifications, `tabs`, `downloads`, `scripting`, `alarms`, `webRequest`, `storage` and
 `nativeMessaging` permissions remain install-time required; `webRequest` listens only on the
 platform origins you granted. No data leaves the machine except to the local daemon (INV-08).
+
+## Issue-link connectors (M80)
+
+Issue and ticket linking reads only data you already own:
+
+- **Forge issue fetch:** when `[issue_links].enabled` is set (the gate is **off by default**), the daemon fetches the title and open/closed state of issues your branch/PR/commit text references — from the same forge host your repository's own remote already points at (e.g. `api.github.com`). No other destination, no telemetry.
+- **Optional Linear/Jira connectors:** configured per user in `[issue_links.linear]` / `[issue_links.jira]` (base URL + token, both absent by default — nothing dials out). When configured, the daemon talks only to the endpoint you configured, sending only the ticket key (`ABC-123`) to resolve its title/state. Your token is stored in the local config file, never logged, and leaves the machine only toward its own endpoint.
+- **What stays local:** the key parsing (branch/PR/commit text) is pure and offline; issue keys surface in the local cockpit payload only. Nothing is sent anywhere except the fetches above.
