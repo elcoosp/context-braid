@@ -26,6 +26,6 @@ pub use migrations::{LATEST_VERSION, MIGRATIONS};
 pub use sqlite::{RecoveryNotice, SqliteStore};
 pub use sqlite_admin::{CheckReport, reset_database};
 pub use store::{
-    BindingKey, BraidStore, RepoBinding, StoredEvent, StoredNotification, StoredProjectGroup,
-    StoredSessionRecord, WriteOp,
+    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredCorrection, StoredEvent,
+    StoredNotification, StoredProjectGroup, StoredSessionRecord, WriteOp,
 };
