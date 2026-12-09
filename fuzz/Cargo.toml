@@ -15,6 +15,10 @@ braid-git = { path = "../crates/braid-git" }
 braid-daemon = { path = "../crates/braid-daemon" }
 braid-host = { path = "../crates/braid-host" }
 braid-proto = { path = "../crates/braid-proto" }
+# M134 (`docs/milestones/M134.md` T3): the archive inspector is an
+# untrusted-input parser — the nightly fuzz job drives it here while the
+# stable CI exercises the same seam through the proptest suite.
+braid-store = { path = "../crates/braid-store" }
 serde_json = "1.0"
 tokio = { version = "1", features = ["rt", "io-util", "net", "macros"] }
 
@@ -69,6 +73,14 @@ bench = false
 [[bin]]
 name = "fuzz_matcher"
 path = "fuzz_targets/fuzz_matcher.rs"
+test = false
+doc = false
+bench = false
+
+# M134 T3: the central-directory parser is total on untrusted input.
+[[bin]]
+name = "fuzz_inspect_archive"
+path = "fuzz_targets/fuzz_inspect_archive.rs"
 test = false
 doc = false
 bench = false
