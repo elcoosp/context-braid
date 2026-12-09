@@ -96,8 +96,10 @@ fn lifecycle_transitions_live_stale_and_terminal_archived() {
         "observations cannot resurrect an archived session"
     );
 
-    // The TTL bound is the sweep horizon (T2: expire with TTL).
-    assert!(SESSION_TTL_MS > SESSION_STALE_AFTER_MS);
+    // The TTL bound is the sweep horizon (T2: expire with TTL); the
+    // relation is a compile-time invariant, so it lives in a const assert
+    // (the `assertions_on_constants` pedantic spelling).
+    const { assert!(SESSION_TTL_MS > SESSION_STALE_AFTER_MS) }
 }
 
 /// M72 T2/T4 (INV-13, privacy): the turn list is bounded metadata — counts
