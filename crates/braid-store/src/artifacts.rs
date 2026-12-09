@@ -20,6 +20,7 @@
 //!   (`tests/artifacts_properties.rs`) pins no-orphan-blobs/no-leaks.
 
 use crate::cas::{CasEntry, CasError, CasStore};
+use crate::inspection::ArchiveInspector;
 use crate::store::{BraidStore, StoredArtifact};
 use anyhow::{Context, Result};
 use braid_model::artifact::{
@@ -335,6 +336,32 @@ impl ArtifactService {
             .lock()
             .map_err(|_| anyhow::anyhow!("store lock poisoned"))?
             .artifact(&id)?;
+        // M134 (`docs/milestones/M134.md`): archive ingests run the
+        // bounded inspection and fill the safety report; the lifecycle
+        // moves to `inspected` unless the user already moved it further
+        // (INV-14: retries never regress). Non-archive kinds keep the
+        // `pending` report until their own analyzers exist (M140/M141).
+        let mut state = existing.as_ref().map_or(ArtifactState::Received, |row| {
+            ArtifactState::parse(&row.state).unwrap_or(ArtifactState::Received)
+        });
+        let safety_report = if request.kind == braid_model::artifact::ArtifactKind::Archive {
+            let report = crate::inspection::ZipInspector::new(
+                crate::inspection::InspectionLimits::default(),
+            )
+            .inspect(Box::new(std::io::Cursor::new(request.bytes.as_slice())));
+            if state == ArtifactState::Received {
+                state = ArtifactState::Inspected;
+            }
+            report.map_or_else(
+                |error| braid_model::artifact::SafetyReport {
+                    verdict: braid_model::artifact::SafetyVerdict::Blocked,
+                    notes: format!("unparseable archive, rejected: {error}"),
+                },
+                |report| report.to_model_report(),
+            )
+        } else {
+            braid_model::artifact::SafetyReport::default()
+        };
         let document = Artifact {
             id: id.clone(),
             kind: request.kind,
@@ -351,10 +378,8 @@ impl ArtifactService {
                 worktree: request.worktree.clone(),
             },
             created_at_ms: existing.as_ref().map_or(now, |row| row.created_ms),
-            state: existing.as_ref().map_or(ArtifactState::Received, |row| {
-                ArtifactState::parse(&row.state).unwrap_or(ArtifactState::Received)
-            }),
-            safety_report: braid_model::artifact::SafetyReport::default(),
+            state,
+            safety_report,
             provenance: braid_model::artifact::Provenance {
                 origin: request.origin,
                 captured_at_ms: existing.as_ref().map_or(now, |row| row.created_ms),
