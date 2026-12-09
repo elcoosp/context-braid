@@ -398,6 +398,8 @@ mod tests {
     fn orchestrator_activates_before_observing() {
         let platform = FakePlatform::new();
         platform.windows.set_frontmost("Brave Browser", "chat");
+        // The test's oracle is the fake's recorded activation below; the
+        // return value carries no extra facts (M29 T2 rationale).
         let _ = run_verified_activation(
             platform.windows.as_ref(),
             platform.activator.as_ref(),
