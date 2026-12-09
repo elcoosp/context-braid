@@ -10,56 +10,24 @@
 
 use braid_daemon::Daemon;
 use braid_daemon::state::{DaemonState, DashboardInputs, RepoDiscovery};
-use braid_model::projects::{ProjectDirectory, ProjectGroup};
-use braid_model::{BraidConfig, ProjectWorkspace, TabContextPayload};
+use braid_model::projects::{ProjectError, ProjectGroup};
+use braid_model::{BraidConfig, TabContextPayload};
 use braid_platform::FakePlatform;
 use braid_store::{BraidStore, InMemoryStore, WriteOp};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::broadcast;
 
-fn group(name: &str, repos: &[&str]) -> ProjectGroup {
+fn group(name: &str, repos: &[&str]) -> Result<ProjectGroup, ProjectError> {
     ProjectGroup::new(
         name,
         repos.iter().copied().map(String::from).collect(),
-        \"\",
+        "",
         "",
         Vec::new(),
         false,
         0,
     )
-    .expect("valid group")
-}
-
-fn workspace(repo_name: &str, has_alert: bool) -> ProjectWorkspace {
-    ProjectWorkspace {
-        repo_name: repo_name.to_string(),
-        repo_path: format!("/code/{repo_name}"),
-        git_branch: String::new(),
-        dirty_files: 0,
-        favorite_editor: String::new(),
-        last_commit_sha: String::new(),
-        last_commit_msg: String::new(),
-        last_commit_ts: 0,
-        commit_sparkline: Vec::new(),
-        sparkline_png_path: String::new(),
-        repo_url: String::new(),
-        recent_prs: Vec::new(),
-        main_ci_status: String::new(),
-        tabs: Vec::new(),
-        has_alert,
-        muted_until_ms: 0,
-        worktree_of: None,
-        worktree_branch: None,
-        branch_ci: None,
-        pull_request: None,
-        receipts_stale: false,
-        forge_capabilities: None,
-        child_repos: Vec::new(),
-        forge_freshness: Vec::new(),
-        match_details: Vec::new(),
-        project: None,
-    }
 }
 
 fn fake_discovery(repos: &[&str]) -> RepoDiscovery {
@@ -74,10 +42,8 @@ fn tab_for(repo: &str) -> TabContextPayload {
     TabContextPayload {
         browser: "brave".into(),
         window_id: 1,
-        tab_id: repo
-            .bytes()
-            .fold(0u64, |acc, b| (acc + u64::from(b)) % 900)
-            .min(i64::MAX as u64) as i64,
+        tab_id: i64::try_from(repo.bytes().fold(0u64, |acc, b| (acc + u64::from(b)) % 900))
+            .unwrap_or(i64::MAX),
         opener_tab_id: None,
         incognito: false,
         url: format!("file:///code/{repo}"),
@@ -119,7 +85,7 @@ fn project_mute_cascades_to_all_member_repos() {
     fake.clock.set_millis(1_000_000);
     let mut st = DaemonState::new(BraidConfig::default(), push_tx, fake.handles());
     st.project_directory
-        .upsert(group("platform", &["web", "api", "cli"]))
+        .upsert(group("platform", &["web", "api", "cli"]).expect("valid group"))
         .expect("upsert");
 
     let (muted, ops) =
@@ -170,11 +136,11 @@ fn project_membership_orders_and_groups_deterministically() {
     let fake = FakePlatform::new();
     let mut st = DaemonState::new(BraidConfig::default(), push_tx, fake.handles());
     st.project_directory
-        .upsert(group("platform", &["cli", "web"]))
+        .upsert(group("platform", &["cli", "web"]).expect("valid group"))
         .expect("upsert");
     st.project_directory
         .upsert({
-            let mut favorite = group("infra", &["ops"]);
+            let mut favorite = group("infra", &["ops"]).expect("valid group");
             favorite.favorite = true;
             favorite
         })
@@ -245,7 +211,7 @@ async fn project_directory_rehydrates_from_the_store() -> anyhow::Result<()> {
 
     daemon
         .registry
-        .set_project(group("platform", &["web", "api"]))
+        .set_project(group("platform", &["web", "api"]).expect("valid group"))
         .await
         .expect("project.set persists");
     daemon.registry.flush_store().await?;
@@ -336,7 +302,7 @@ async fn project_methods_serve_over_protocol_v2() -> anyhow::Result<()> {
     .await?;
     let registry = daemon.registry.clone();
     registry
-        .set_project(group("platform", &["web"]))
+        .set_project(group("platform", &["web"]).expect("valid group"))
         .await
         .expect("seed one group");
 
