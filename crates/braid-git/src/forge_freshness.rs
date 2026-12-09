@@ -47,15 +47,18 @@ pub enum Field {
     BranchPr,
     /// The workflow-run monitor's events (M81 cache).
     RunEvents,
+    /// The branch's linked issues/tickets (M80 cache).
+    BranchIssues,
 }
 
 impl Field {
     /// Every tracked field, payload order.
-    pub const ALL: [Field; 4] = [
+    pub const ALL: [Field; 5] = [
         Field::Receipts,
         Field::BranchCi,
         Field::BranchPr,
         Field::RunEvents,
+        Field::BranchIssues,
     ];
 
     /// The payload vocabulary (`ForgeFreshnessPayload.field`).
@@ -66,6 +69,7 @@ impl Field {
             Self::BranchCi => "branch_ci",
             Self::BranchPr => "branch_pr",
             Self::RunEvents => "run_events",
+            Self::BranchIssues => "branch_issues",
         }
     }
 
@@ -76,6 +80,7 @@ impl Field {
             Self::BranchCi => 1,
             Self::BranchPr => 2,
             Self::RunEvents => 3,
+            Self::BranchIssues => 4,
         }
     }
 }
@@ -88,6 +93,9 @@ pub enum FreshnessReason {
     NeverFetched,
     /// The `[forge].offline` setting refuses every attempt (T2).
     Offline,
+    /// The field's feature gate is off by configuration (M80 A2: the
+    /// `[issue_links]` connectors are optional and disabled by default).
+    Disabled,
     /// The repository carries no parseable forge remote.
     NoForgeRemote,
     /// 401/403 without a rate-limit signal: the credential is rejected.
@@ -113,6 +121,7 @@ impl FreshnessReason {
         match self {
             Self::NeverFetched => "never_fetched",
             Self::Offline => "offline",
+            Self::Disabled => "disabled",
             Self::NoForgeRemote => "no_forge_remote",
             Self::Auth => "auth",
             Self::RateLimited { .. } => "rate_limited",
