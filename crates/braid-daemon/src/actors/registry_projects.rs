@@ -9,8 +9,7 @@ use crate::actors::registry::RegistryMsg;
 use crate::commands::{apply_project_remove, apply_project_set, handle_project_mute};
 use crate::state::DaemonState;
 use braid_model::ProjectGroup;
-use std::sync::Arc;
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::mpsc;
 
 /// The M71 `RegistryMsg::Project*` arms: validated mutations, the mute
 /// cascade (A1) and the deterministic reads (T2).
