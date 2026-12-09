@@ -19,6 +19,7 @@ pub mod v2;
 /// The M77 receipts methods (re-exported through `v2`; own file for the
 /// M1 A3 source budget).
 pub mod v2_asp;
+pub mod v2_learning;
 pub mod v2_receipts;
 
 use braid_model::domain::{ProjectWorkspace, TabContextPayload};
