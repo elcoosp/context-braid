@@ -9,6 +9,8 @@
 //! per-connection framing (newline-delimited JSON, REQ-041 frame limit).
 
 mod decode;
+#[path = "learning.rs"]
+mod learning;
 mod methods;
 mod shim;
 mod subscription_routing;
@@ -25,8 +27,7 @@ use anyhow::Result;
 use braid_proto::v2::{
     ClientRole, ConfigGetResult, ConfigSetParams, DashboardPayload, Envelope, EnvelopeKind,
     ReceiptsSeenParams, RepoMuteParams, RepoOpenParams, RepoOpenTarget, RepoSetRootParams,
-    SessionCapabilities, SessionOpenParams, SessionPingResult, TabFocusParams, TabSyncParams,
-    TerminalFocusParams,
+    SessionCapabilities, TabFocusParams, TabSyncParams, TerminalFocusParams,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -465,6 +466,17 @@ async fn route_method(
         | "worktree.open" => {
             methods::route_worktree(v, id, method, raw_params, &conn.registry).await
         }
+        // M70 T1/T2/T3 (`docs/milestones/M70.md`): the corrections +
+        // local-learning surface, routed in one place like the catalogue.
+        "learning.correct"
+        | "learning.unpin"
+        | "learning.list"
+        | "learning.alias_remove"
+        | "learning.reset"
+        | "learning.export"
+        | "learning.import" => {
+            learning::route_learning(v, id, method, raw_params, &conn.registry).await
+        }
         "repo.set_root" => {
             let p: RepoSetRootParams = params(raw_params)?;
             conn.registry
@@ -546,4 +558,4 @@ async fn route_method(
 // public paths are unchanged via the re-export.
 #[path = "handshake.rs"]
 mod handshake;
-use handshake::{resolve_repo_hint, route_asp_report, route_session_open, route_session_ping};
+use handshake::{route_asp_report, route_session_open, route_session_ping};
