@@ -342,3 +342,74 @@ fn sqlite_store_persists_artifact_rows() -> Result<()> {
     assert!(events.iter().any(|event| event.kind == "artifact.ingested"));
     Ok(())
 }
+
+// ---------------------------------------------------------------------------
+// M134 (`docs/milestones/M134.md`): the ingest-time archive inspection
+// fills the safety report and advances the lifecycle (T2 + the M131
+// "M134 fills SafetyReport" contract).
+// ---------------------------------------------------------------------------
+
+fn real_zip(entries: &[(&str, &str)]) -> Result<Vec<u8>> {
+    let mut buf = std::io::Cursor::new(Vec::new());
+    {
+        let mut writer = zip::ZipWriter::new(&mut buf);
+        for (name, payload) in entries {
+            writer.start_file(*name, zip::write::SimpleFileOptions::default())?;
+            std::io::Write::write_all(&mut writer, payload.as_bytes())?;
+        }
+        writer.finish()?;
+    }
+    Ok(buf.into_inner())
+}
+
+fn zip_with_slip() -> Result<Vec<u8>> {
+    let mut buf = std::io::Cursor::new(Vec::new());
+    {
+        let mut writer = zip::ZipWriter::new(&mut buf);
+        writer.start_file("../escape.txt", zip::write::SimpleFileOptions::default())?;
+        std::io::Write::write_all(&mut writer, b"traversal".as_slice())?;
+        writer.finish()?;
+    }
+    Ok(buf.into_inner())
+}
+
+/// M134 T2: archive ingests carry the inspection verdict (clean →
+/// `Clean` + `inspected`; zip-slip → `Blocked`), non-archive kinds stay
+/// `pending` until their own analyzers land (M140/M141).
+#[test]
+fn ingest_fills_safety_report_and_state() -> Result<()> {
+    let tmp = tempfile::tempdir()?;
+    let cas_root = tmp.path().join("cas");
+    let service = ArtifactService::new(&cas_root, store(), None, Arc::new(NoopOpener))?;
+
+    let clean = service.ingest(&IngestRequest {
+        bytes: real_zip(&[("src/main.rs", "fn main() {}")])?,
+        ..request("clean.zip", 1)
+    })?;
+    assert_eq!(
+        clean.document.safety_report.verdict,
+        braid_model::artifact::SafetyVerdict::Clean
+    );
+    assert_eq!(clean.document.state, ArtifactState::Inspected);
+
+    let hostile = service.ingest(&IngestRequest {
+        bytes: zip_with_slip()?,
+        ..request("slip.zip", 2)
+    })?;
+    assert_eq!(
+        hostile.document.safety_report.verdict,
+        braid_model::artifact::SafetyVerdict::Blocked
+    );
+    assert_eq!(hostile.document.state, ArtifactState::Inspected);
+
+    let plain = service.ingest(&IngestRequest {
+        kind: ArtifactKind::File,
+        ..request("notes.txt", 3)
+    })?;
+    assert_eq!(
+        plain.document.safety_report.verdict,
+        braid_model::artifact::SafetyVerdict::Pending
+    );
+    assert_eq!(plain.document.state, ArtifactState::Received);
+    Ok(())
+}
