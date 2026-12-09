@@ -10,13 +10,26 @@
 //! onto this store: tab→repo bindings keyed by the stable
 //! `TabKey{browser, profile, window, tab, session_epoch}` (schema v2) and
 //! the notification dedup keys behind restart-surviving alert suppression
-//! (A2), alongside the existing settings, mutes and event log.
+//! (A2), alongside the existing settings, mutes and event log. M131
+//! (`docs/milestones/M131.md`) adds the artifact data layer: the
+//! content-addressed blob store (`cas.rs`, schema v6 replaces the v1
+//! `artifacts_stub`) and the artifact service (`artifacts.rs`) behind the
+//! `artifact.list/get/export/discard/open/reveal` APIs and their
+//! `artifact.*` events.
 
+pub mod artifacts;
+/// The M131 content-addressed blob store (`docs/milestones/M131.md` T2).
+pub mod cas;
 pub mod cli;
 pub mod memory;
 pub mod migrations;
 pub mod sqlite;
 pub mod sqlite_admin;
+/// The M131 artifact arms of the SQLite [`BraidStore`] impl
+/// (`docs/milestones/M131.md`) — split out of `sqlite.rs` for the M1 A3
+/// source-file budget.
+pub mod sqlite_artifacts;
+pub mod sqlite_impl;
 pub mod sqlite_ops;
 pub mod store;
 
@@ -26,6 +39,6 @@ pub use migrations::{LATEST_VERSION, MIGRATIONS};
 pub use sqlite::{RecoveryNotice, SqliteStore};
 pub use sqlite_admin::{CheckReport, reset_database};
 pub use store::{
-    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredCorrection, StoredEvent,
-    StoredNotification, StoredProjectGroup, StoredSessionRecord, WriteOp,
+    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredCorrection,
+    StoredEvent, StoredNotification, StoredProjectGroup, StoredSessionRecord, WriteOp,
 };
