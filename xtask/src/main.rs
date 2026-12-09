@@ -34,13 +34,16 @@ use braid_proto::v2::{
     AspProgress, AspReportParams, AspReportResult, AspState, ClientRole, ConfigGetResult,
     ConfigSetParams, ConfigSetResult, DashboardPatch, DashboardPatchOp, DashboardPayload,
     DashboardSubscribeParams, DashboardSubscribeResult, DashboardUnsubscribeParams,
-    DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand, MetricSample, MetricsGetResult,
-    ProjectListResult, ProjectMuteParams, ProjectMuteResult, ProjectRemoveParams,
-    ProjectRemoveResult, ProjectSetParams, ProjectSuggestResult, ProtocolError, ReceiptsSeenParams,
-    ReceiptsSeenResult, RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams,
-    SessionArchiveParams, SessionArchiveResult, SessionCapabilities, SessionGetParams,
-    SessionGetResult, SessionListParams, SessionListResult, SessionOpenParams, SessionPingResult,
-    SessionSummary, TabFocusEvent, TabFocusParams, TabSyncParams, TabSyncResult,
+    DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand, LearningAliasRemoveParams,
+    LearningAliasRemoveResult, LearningCorrectParams, LearningCorrectResult, LearningExportResult,
+    LearningImportParams, LearningImportResult, LearningListResult, LearningResetResult,
+    LearningUnpinParams, LearningUnpinResult, MetricSample, MetricsGetResult, ProjectListResult,
+    ProjectMuteParams, ProjectMuteResult, ProjectRemoveParams, ProjectRemoveResult,
+    ProjectSetParams, ProjectSuggestResult, ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult,
+    RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams, SessionArchiveParams,
+    SessionArchiveResult, SessionCapabilities, SessionGetParams, SessionGetResult,
+    SessionListParams, SessionListResult, SessionOpenParams, SessionPingResult, SessionSummary,
+    TabFocusEvent, TabFocusParams, TabSyncParams, TabSyncResult,
 };
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
@@ -127,6 +130,19 @@ fn schema_body() -> Result<String> {
         // M72 T4 (`docs/milestones/M72.md`): the session methods and the
         // uniform summary join the schema-first projection.
         SessionSummary,
+        // M70 (`docs/milestones/M70.md`): the learning surface rides the
+        // schema-first projection with the rest of the catalogue.
+        LearningCorrectParams,
+        LearningCorrectResult,
+        LearningUnpinParams,
+        LearningUnpinResult,
+        LearningListResult,
+        LearningAliasRemoveParams,
+        LearningAliasRemoveResult,
+        LearningResetResult,
+        LearningExportResult,
+        LearningImportParams,
+        LearningImportResult,
         SessionListParams,
         SessionListResult,
         SessionGetParams,
