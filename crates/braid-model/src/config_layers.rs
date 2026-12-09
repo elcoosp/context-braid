@@ -188,6 +188,7 @@ impl ConfigV2 {
             shortcuts: ShortcutsV2::default(),
             forge: ForgeV2::default(),
             logs: crate::config::LogsConfig::default(),
+            issue_links: crate::issues::IssueLinkConfig::default(),
         }
     }
 
@@ -284,6 +285,9 @@ pub struct PartialSections {
     /// M78 T3: the `[forge]` per-host provider overrides layer.
     #[serde(default)]
     pub forge: Option<ForgeV2>,
+    /// M80: the `[issue_links]` section (off by default, A2).
+    #[serde(default)]
+    pub issue_links: Option<crate::issues::IssueLinkConfig>,
     #[serde(default)]
     pub logs: Option<crate::config::LogsConfig>,
 }
@@ -303,6 +307,7 @@ impl PartialSections {
             drop: higher.drop.or(self.drop.clone()),
             shortcuts: higher.shortcuts.or(self.shortcuts.clone()),
             forge: higher.forge.or(self.forge.clone()),
+            issue_links: higher.issue_links.or(self.issue_links.clone()),
             logs: higher.logs.or(self.logs.clone()),
         };
     }
@@ -322,6 +327,9 @@ impl PartialSections {
             drop: self.drop.unwrap_or_else(|| defaults.drop.clone()),
             shortcuts: self.shortcuts.unwrap_or_else(|| defaults.shortcuts.clone()),
             forge: self.forge.unwrap_or_else(|| defaults.forge.clone()),
+            issue_links: self
+                .issue_links
+                .unwrap_or_else(|| defaults.issue_links.clone()),
             logs: self.logs.unwrap_or_else(|| defaults.logs.clone()),
         }
     }
@@ -346,6 +354,9 @@ pub fn v1_specified(v1: &BraidConfig) -> PartialSections {
         forge: None,
         // M15: the v1 shape has no `[logs]` section — it never overrides one.
         logs: None,
+        // M80: the v1 shape has no `[issue_links]` section — it never
+        // overrides one (the v2 defaults keep the connectors off, A2).
+        issue_links: None,
     }
 }
 
