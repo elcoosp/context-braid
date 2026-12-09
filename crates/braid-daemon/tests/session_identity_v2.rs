@@ -10,7 +10,7 @@
 //! > **A3.** Sessions for web, CLI and editor agents are rendered
 //! > uniformly in the dashboard API.
 
-use braid_daemon::agent_sessions::{SessionRegistry, session_alert_dedup_id};
+use braid_daemon::agent_sessions::{SessionRegistry, SessionSeed, session_alert_dedup_id};
 use braid_daemon::state::DaemonState;
 use braid_daemon::{Daemon, process_sync_tabs};
 use braid_model::session_identity::SessionKind;
@@ -19,6 +19,24 @@ use braid_platform::FakePlatform;
 use braid_store::{BraidStore, InMemoryStore};
 use std::sync::Arc;
 use tokio::sync::broadcast;
+
+/// Compact [`SessionSeed`] builder for the observe call sites below.
+fn seed<'a>(
+    kind: &'a SessionKind,
+    agent_id: &'a str,
+    conversation: &'a str,
+    repo: Option<&'a str>,
+    title: Option<&'a str>,
+) -> SessionSeed<'a> {
+    SessionSeed {
+        kind,
+        agent_id,
+        profile: "default",
+        conversation,
+        repo,
+        title,
+    }
+}
 
 fn tab(
     browser: &str,
@@ -131,12 +149,7 @@ fn tab_id_reuse_cannot_cross_sessions_and_dedup_is_session_scoped() {
     let mut registry = SessionRegistry::new();
     let first_id = registry
         .observe(
-            &SessionKind::Web,
-            "brave",
-            "default",
-            "conv-77",
-            Some("api"),
-            None,
+            &seed(&SessionKind::Web, "brave", "conv-77", Some("api"), None),
             1_000,
         )
         .expect("first observation")
@@ -144,12 +157,7 @@ fn tab_id_reuse_cannot_cross_sessions_and_dedup_is_session_scoped() {
         .clone();
     let second_id = registry
         .observe(
-            &SessionKind::Web,
-            "brave",
-            "default",
-            "conv-88",
-            Some("web"),
-            None,
+            &seed(&SessionKind::Web, "brave", "conv-88", Some("web"), None),
             1_100,
         )
         .expect("second observation")
@@ -174,12 +182,13 @@ fn tab_id_reuse_cannot_cross_sessions_and_dedup_is_session_scoped() {
     // tab id) refreshes the same record.
     let merged = registry
         .observe(
-            &SessionKind::Web,
-            "brave",
-            "default",
-            "conv-77",
-            Some("api"),
-            Some("new title"),
+            &seed(
+                &SessionKind::Web,
+                "brave",
+                "conv-77",
+                Some("api"),
+                Some("new title"),
+            ),
             1_200,
         )
         .expect("merge")
@@ -191,7 +200,7 @@ fn tab_id_reuse_cannot_cross_sessions_and_dedup_is_session_scoped() {
 
 /// M72 A2 — the mute path operates on sessions: a muted repo silences the
 /// session's alert, an unmuted sibling session still notifies (the
-/// FakePlatform records every delivered payload).
+/// `FakePlatform` records every delivered payload).
 #[tokio::test]
 async fn mutes_apply_through_the_session_layer() {
     let (push_tx, _) = broadcast::channel(8);
@@ -244,11 +253,11 @@ async fn mutes_apply_through_the_session_layer() {
         .map(|payload| payload.repo_name.as_str())
         .collect();
     assert!(
-        !repos.iter().any(|repo| *repo == "api"),
+        !repos.contains(&"api"),
         "the muted repo's session alert is silenced: {repos:?}"
     );
     assert!(
-        repos.iter().any(|repo| *repo == "web"),
+        repos.contains(&"web"),
         "the unmuted sibling session still notifies: {repos:?}"
     );
 }
@@ -264,34 +273,25 @@ fn dashboard_renders_all_session_kinds_uniformly() {
     let registry = &mut st.session_registry;
     registry
         .observe(
-            &SessionKind::Web,
-            "brave",
-            "default",
-            "conv-77",
-            Some("api"),
-            None,
+            &seed(&SessionKind::Web, "brave", "conv-77", Some("api"), None),
             1_000,
         )
         .expect("web session");
     registry
         .observe(
-            &SessionKind::Cli,
-            "claude-code",
-            "default",
-            "sess-9",
-            Some("api"),
-            None,
+            &seed(
+                &SessionKind::Cli,
+                "claude-code",
+                "sess-9",
+                Some("api"),
+                None,
+            ),
             1_100,
         )
         .expect("cli session");
     registry
         .observe(
-            &SessionKind::Editor,
-            "zed",
-            "default",
-            "/code/api",
-            Some("api"),
-            None,
+            &seed(&SessionKind::Editor, "zed", "/code/api", Some("api"), None),
             1_200,
         )
         .expect("editor session");
@@ -323,7 +323,13 @@ fn dashboard_renders_all_session_kinds_uniformly() {
         "uniform kinds ride the summary: {kinds:?}"
     );
     for session in &summaries {
-        assert!(!session.id.is_empty());
+        assert!(
+            session.id.starts_with("web:")
+                || session.id.starts_with("cli:")
+                || session.id.starts_with("editor:"),
+            "every summary carries the stable identity grammar: {}",
+            session.id
+        );
         assert!(session.last_activity_ms > 0);
     }
 }
