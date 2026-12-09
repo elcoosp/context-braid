@@ -4,7 +4,7 @@
 //! persist, remove socket).
 
 pub use crate::actors::daemon_start::WATCHDOG_HEARTBEAT;
-use crate::actors::registry::{ConfigView, RegistryMsg, TabSyncOutcome};
+use crate::actors::registry::{CaptureReportSummary, ConfigView, RegistryMsg, TabSyncOutcome};
 use crate::actors::supervisor::{ActorHealth, SupervisedActor};
 use crate::agents::AgentEventsHandle;
 use crate::state::{DashboardInputs, RepoMatch};
@@ -89,6 +89,42 @@ impl RegistryHandle {
         })
         .await?
         .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// Applies an IPC `capture_report` (M132 T4, `docs/milestones/M132.md`):
+    /// records the artifact-capture outcomes in the bounded ledger and
+    /// returns the summary counts.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unavailable or the
+    /// handler rejected the report.
+    pub async fn capture_report(
+        &self,
+        outcomes: Vec<braid_proto::CaptureOutcome>,
+    ) -> Result<CaptureReportSummary> {
+        self.call(|reply| RegistryMsg::CaptureReport { outcomes, reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// The aggregate capture counters over the bounded ledger (M132 T4
+    /// operator/doctor seam). Zeroes while the actor is unavailable.
+    pub async fn capture_summary(&self) -> CaptureReportSummary {
+        self.call(|reply| RegistryMsg::CaptureSummary { reply })
+            .await
+            .unwrap_or(CaptureReportSummary {
+                recorded: 0,
+                captured: 0,
+                skipped: 0,
+            })
+    }
+
+    /// The bounded capture ledger, oldest first (M132 T4 operator seam).
+    pub async fn capture_ring(&self) -> Vec<braid_proto::CaptureOutcome> {
+        self.call(|reply| RegistryMsg::CaptureEventRing { reply })
+            .await
+            .unwrap_or_default()
     }
 
     /// Focuses one tab (M0 `focus_tab` semantics, I/O via the executor).
