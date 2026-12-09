@@ -50,12 +50,14 @@ pub(crate) async fn process_asp_report(
             // CLI session — the stable id keys on the reporter's session
             // id, so a restart of the agent keeps the identity (A1).
             if let Some(record) = st.session_registry.observe(
-                &braid_model::session_identity::SessionKind::Cli,
-                &params.agent,
-                braid_proto::DEFAULT_PROFILE_ID,
-                &params.session_id,
-                applied.repo_name.as_deref(),
-                params.title.as_deref(),
+                &crate::agent_sessions::SessionSeed {
+                    kind: &braid_model::session_identity::SessionKind::Cli,
+                    agent_id: &params.agent,
+                    profile: braid_proto::DEFAULT_PROFILE_ID,
+                    conversation: &params.session_id,
+                    repo: applied.repo_name.as_deref(),
+                    title: params.title.as_deref(),
+                },
                 now,
             ) {
                 match crate::agent_sessions::session_upsert_op(record) {
