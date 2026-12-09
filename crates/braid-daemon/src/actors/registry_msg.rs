@@ -271,4 +271,28 @@ pub enum RegistryMsg {
         document: String,
         reply: oneshot::Sender<Result<braid_proto::v2::LearningImportResult, String>>,
     },
+    /// M132 T4 (`docs/milestones/M132.md`): the extension reported one
+    /// batch of artifact-capture outcomes; the actor records them in the
+    /// bounded ledger and answers with the summary counts.
+    CaptureReport {
+        outcomes: Vec<braid_proto::CaptureOutcome>,
+        reply: oneshot::Sender<Result<CaptureReportSummary, String>>,
+    },
+    /// M132 T4: the aggregate capture counters (doctor/operator seam).
+    CaptureSummary {
+        reply: oneshot::Sender<CaptureReportSummary>,
+    },
+    /// M132 T4: the bounded capture ledger, oldest first.
+    CaptureEventRing {
+        reply: oneshot::Sender<Vec<braid_proto::CaptureOutcome>>,
+    },
+}
+
+/// The M132 T4 capture receipt: how many outcomes were recorded and how
+/// many settled captured vs skipped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CaptureReportSummary {
+    pub recorded: u32,
+    pub captured: u32,
+    pub skipped: u32,
 }
