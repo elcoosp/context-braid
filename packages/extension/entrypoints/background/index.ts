@@ -18,6 +18,9 @@ import {
 } from '../../src/core/google_ai_mode';
 import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { urlMatchesAdapter } from '@context-braid/adapters/match';
+import { loadBundledAdapter, normalizeCaptureJobs } from '@context-braid/adapters';
+import type { AdapterArtifactSource } from '@context-braid/adapters';
+import { CaptureQueue, type CaptureJob, type CaptureOutcome } from '../../src/core/capture';
 import { StatusMachineV2 } from '../../src/core/status_machine';
 import {
   type TaskObservationSource,
@@ -330,7 +333,6 @@ export default defineBackground(() => {
     }
   };
   const downloadedZips = new Set<string>();
-  const lastTabZipDownloadAt = new Map<number, number>();
   const knownChatZips = new Map<string, Set<string>>();
   const lastServerProbeAt = new Map<number, number>();
   let autoDownloadZip = false;
@@ -383,6 +385,74 @@ export default defineBackground(() => {
   const persistDownloadedZips = () => {
     const recent = Array.from(downloadedZips).slice(-200);
     browser.storage?.local?.set({ downloadedZips: recent }).catch(() => {});
+  };
+
+  // M132 T2/T4 (docs/milestones/M132.md): the unified capture queue replaces
+  // the 30 s per-tab throttle — two ZIPs produced 10 s apart are both
+  // captured exactly once (A1) — and every terminal state is reported as an
+  // event with its skip reason (T4: dedupe, baseline, disabled). The seen
+  // store rides the persisted `downloadedZips` set, so the exactly-once
+  // semantics survive MV3 worker restarts.
+  const pendingCaptureOutcomes: CaptureOutcome[] = [];
+  const queueCaptureReport = (outcome: CaptureOutcome) => {
+    pendingCaptureOutcomes.push(outcome);
+    // INV-13: the report buffer is bounded — oldest dropped first.
+    while (pendingCaptureOutcomes.length > 64) pendingCaptureOutcomes.shift();
+  };
+  const captureQueue = new CaptureQueue({
+    perform: (job) => performCaptureJob(job),
+    report: (outcome) => {
+      void appendAutoDownloadLog({
+        ts: new Date().toISOString(),
+        source: 'capture_queue',
+        event: `capture_${outcome.status}`,
+        ...(outcome.reason ? { reason: outcome.reason } : {}),
+        key: outcome.key,
+        transport: outcome.transport,
+        artifact: outcome.artifactId,
+      });
+      queueCaptureReport(outcome);
+    },
+    seen: {
+      has: (key) => downloadedZips.has(key),
+      claim: (key) => {
+        downloadedZips.add(key);
+        persistDownloadedZips();
+      },
+    },
+    enabled: (job) => {
+      const url = typeof tabCache.get(job.tabId ?? -1)?.url === 'string'
+        ? (tabCache.get(job.tabId ?? -1)?.url as string)
+        : undefined;
+      return autoDownloadZip && platformAutoDownloadEnabled(url) && !isPlatformDisabled(url);
+    },
+    transportAvailable: (job) =>
+      job.transport === 'browser_downloads'
+        ? typeof browser.downloads?.download === 'function'
+        : job.transport === 'page_click',
+  });
+
+  /** Resolves the tab's adapter-declared artifact sources (M132 T1): the
+   * duplicated selector sets become adapter data — no literals here. */
+  const bundledAdapterFor = (tabUrl: string | undefined) => {
+    const adapterId = tabUrl ? platformForUrl(tabUrl)?.adapterId : undefined;
+    if (!adapterId) return null;
+    try {
+      return loadBundledAdapter(adapterId);
+    } catch {
+      return null;
+    }
+  };
+
+  const declaredZipSources = (tabUrl: string | undefined): AdapterArtifactSource[] => {
+    return bundledAdapterFor(tabUrl)?.artifacts?.sources ?? [];
+  };
+
+  const visibleForTab = (tabId: number): boolean | undefined => {
+    const cached = tabCache.get(tabId);
+    const winId = typeof cached?.window_id === 'number' ? cached.window_id : undefined;
+    const view = winId !== undefined ? windowViews.get(winId) : undefined;
+    return view ? view.visible : undefined;
   };
 
   // M0 H-050: restore the tab snapshot from storage.session so a worker
@@ -568,6 +638,23 @@ export default defineBackground(() => {
         const snapshot = Array.from(tabCache.values()).slice(-100);
         browser.storage.session.set({ tabCache: snapshot }).catch(() => {});
       }
+      // M132 T4: the drained capture outcomes ride the same flush as a
+      // `capture_report` IPC message (bounded batch, INV-13).
+      if (pendingCaptureOutcomes.length > 0) {
+        const outcomes = pendingCaptureOutcomes.splice(0, pendingCaptureOutcomes.length);
+        void profileReady.then(() => {
+          try {
+            ensurePort().postMessage({
+              type: 'capture_report',
+              browser: browserName,
+              profile_id: profileId,
+              outcomes,
+            });
+          } catch {
+            port = null;
+          }
+        });
+      }
     });
   };
 
@@ -588,78 +675,68 @@ export default defineBackground(() => {
     });
   };
 
-  const triggerZipDownload = (tabId: number, zipUrl: string, dedupKey: string) => {
-    const now = Date.now();
-    const normalizedKey = dedupKey.toLowerCase().trim();
-    if (!autoDownloadZip || downloadedZips.has(normalizedKey)) return;
-    // M42 T3: the per-platform auto-download switch narrows the global one,
-    // and a disabled platform never auto-downloads (M42 A2).
-    const tabUrl = tabCache.get(tabId)?.url as string | undefined;
-    if (!platformAutoDownloadEnabled(tabUrl) || isPlatformDisabled(tabUrl)) return;
-    if (now - (lastTabZipDownloadAt.get(tabId) ?? 0) < 30_000) return;
-    lastTabZipDownloadAt.set(tabId, now);
-    downloadedZips.add(normalizedKey);
-    persistDownloadedZips();
-
-    if (zipUrl && isDirectZipDownloadUrl(zipUrl) && typeof browser.downloads?.download === 'function') {
-      triggerBackgroundZipDownload(zipUrl, { source: 'triggerZipDownload', tabId });
+  /** One capture side effect (M132 T2/T3): direct URLs ride the browser
+   * downloads transport; declared buttons ride the page-click transport.
+   * The daemon transport arrives with the M133 downloader. */
+  const performCaptureJob = async (job: CaptureJob): Promise<void> => {
+    if (job.transport === 'browser_downloads') {
+      if (!job.url) throw new Error('browser_downloads job without a url');
+      triggerBackgroundZipDownload(job.url, {
+        source: 'capture_queue',
+        tabId: job.tabId,
+        ...(job.visible === false ? { hidden: true } : {}),
+      });
       return;
     }
+    if (job.transport === 'page_click') {
+      if (job.tabId == null) throw new Error('page_click job without a tab');
+      await clickDeclaredDownloadButtons(job.tabId, job.selectors ?? []);
+      return;
+    }
+    // The daemon-side fetch is the M133 downloader's seam (allow-listed
+    // hosts, user consent); until it lands the queue reports the honest
+    // retryable state via the transport gate.
+    throw new Error(`transport ${job.transport} cannot perform capture`);
+  };
 
-    browser.scripting
-      .executeScript({
-        target: { tabId },
-        func: () => {
-          // 1. Si une modale d'aperçu est déjà ouverte avec un `.zip`, cliquer sur son bouton `aria-label="Download"`
-          const modalDlBtn = document.querySelector<HTMLElement>('button[aria-label="Download"]');
-          if (modalDlBtn) {
-            modalDlBtn.click();
-            return 'clicked_modal_download';
-          }
-
-          // 2. Liste "Generated files" z.ai : `<li>` contenant `· zip` -> `<button title="Download file">`
-          const zipItems = Array.from(document.querySelectorAll('li')).filter((li) =>
-            Array.from(li.querySelectorAll('span')).some((s) => /·\s*zip/i.test(s.textContent || '')),
-          );
-          if (zipItems.length > 0) {
-            const latestLi = zipItems.at(-1);
-            const dlBtn = latestLi?.querySelector<HTMLElement>('button[title="Download file"]');
-            if (dlBtn) {
-              dlBtn.click();
-              return 'clicked_list_download_button';
-            }
-          }
-
-          // 3. Fallback générique uniquement sur de vrais attributs `download` (jamais `a[data-sandbox-file]` qui ouvre l'aperçu !)
-          const direct = document.querySelector<HTMLElement>("a[download$='.zip'], button[data-testid='download-zip']");
-          if (direct) {
-            direct.click();
-            return 'clicked_direct_download';
-          }
-
-          return 'not_ready_yet';
-        },
-      })
-      .then((res) => {
-        // Si React n'avait pas encore monté le `<li>` `· zip` (ex: fenêtre minimisée), retenter une fois après 1.5s
-        if (res?.at(0)?.result === 'not_ready_yet') {
-          setTimeout(() => {
-            browser.scripting
-              .executeScript({
-                target: { tabId },
-                func: () => {
-                  const zipItems = Array.from(document.querySelectorAll('li')).filter((li) =>
-                    Array.from(li.querySelectorAll('span')).some((s) => /·\s*zip/i.test(s.textContent || '')),
-                  );
-                  const dlBtn = zipItems.at(-1)?.querySelector<HTMLElement>('button[title="Download file"]');
-                  dlBtn?.click();
-                },
-              })
-              .catch(() => {});
-          }, 1500);
-        }
-      })
-      .catch(() => {});
+  const triggerZipDownload = (tabId: number, zipUrl: string, conversationId: string) => {
+    const tabUrl = tabCache.get(tabId)?.url as string | undefined;
+    const platformId = (tabUrl ? platformForUrl(tabUrl)?.adapterId : undefined) ?? 'unknown';
+    const directUrl =
+      zipUrl && isDirectZipDownloadUrl(zipUrl) ? zipUrl : undefined;
+    if (directUrl) {
+      const job: CaptureJob = {
+        platformId,
+        conversationId,
+        artifactId: directUrl,
+        url: directUrl,
+        transport: 'browser_downloads',
+        tabId,
+        ...(visibleForTab(tabId) === undefined ? {} : { visible: visibleForTab(tabId) }),
+      };
+      void captureQueue.enqueue(job).then(() => {});
+      return;
+    }
+    // No direct URL: the adapter-declared button sources drive the
+    // page-click transport (M132 T1 — the selector trio is adapter data
+    // now, not literals).
+    const buttonSources = declaredZipSources(tabUrl).filter(
+      (source) => source.kind === 'button' && typeof source.selector === 'string',
+    );
+    const job: CaptureJob = {
+      platformId,
+      conversationId,
+      artifactId: `${tabId}|${zipUrl || conversationId}`,
+      transport: 'page_click',
+      tabId,
+      selectors: buttonSources.map((source) => ({
+        selector: source.selector as string,
+        ...(source.containerSelector === undefined ? {} : { containerSelector: source.containerSelector }),
+        ...(source.itemTextPattern === undefined ? {} : { itemTextPattern: source.itemTextPattern }),
+      })),
+      ...(visibleForTab(tabId) === undefined ? {} : { visible: visibleForTab(tabId) }),
+    };
+    void captureQueue.enqueue(job).then(() => {});
   };
 
   // Interroge l'API storage & subagents z.ai DANS le contexte de l'onglet (avec localStorage.token)
@@ -721,6 +798,8 @@ export default defineBackground(() => {
     lastServerProbeAt.set(tabId, now);
     const chatId = new URL(resolvedUrl).pathname.match(/^\/c\/([^/?#]+)/)?.at(1);
     if (!chatId || chatId.length < 8) return;
+    // M132: the capture pipeline keys artifacts per (platform, conversation).
+    const platformId = platformForUrl(resolvedUrl)?.adapterId ?? 'unknown';
 
     try {
       const execResults = await browser.scripting.executeScript({
@@ -812,6 +891,10 @@ export default defineBackground(() => {
         if (!seenForChat) {
           seenForChat = new Set(zipKeys);
           knownChatZips.set(chatId, seenForChat);
+          // M132 A2: the first scan of a conversation is its baseline —
+          // those artifacts are history, never capture jobs when the user
+          // switches conversations (M39 semantics on the capture queue).
+          captureQueue.registerBaseline(platformId, chatId, zipKeys);
           // Si l'onglet est déjà `working` lors du premier scan, le `.zip` vient d'être produit par la tâche en cours !
           if (existing.status === 'working') {
             newlyCreatedZips = zipKeys;
@@ -829,9 +912,22 @@ export default defineBackground(() => {
           if (urlMatch) {
             zipDownloadUrl = urlMatch.at(0) ?? '';
           }
-          if (zipDownloadUrl) {
-            const dedupKey = `${tabId}|${zipDownloadUrl}`;
-            triggerZipDownload(tabId, zipDownloadUrl, dedupKey);
+          // M132 T1: the sighted URLs normalize through the adapter's
+          // declared artifact sources (allow-listed hosts only) before
+          // becoming capture jobs.
+          const adapter = bundledAdapterFor(resolvedUrl);
+          const normalized = adapter
+            ? normalizeCaptureJobs(adapter, {
+                urls: [signedZipUrl, urlMatch?.at(0)].filter(
+                  (candidate): candidate is string => typeof candidate === 'string' && candidate.length > 0,
+                ),
+              })
+            : [];
+          const captureUrl = normalized.at(0)?.url ?? (adapter ? '' : zipDownloadUrl);
+          if (captureUrl) {
+            // M132 T2: the queue (concurrency 2) replaces the 30 s per-tab
+            // limiter — two ZIPs in one minute both arrive (A1).
+            triggerZipDownload(tabId, captureUrl, chatId);
           } else {
             scheduleBackgroundZipRetry(tabId, chatId);
           }
@@ -1035,7 +1131,6 @@ export default defineBackground(() => {
     taskMachines.delete(tabId);
     taskPollThrottle.delete(tabId);
     awaitingZipTabs.delete(tabId);
-    lastTabZipDownloadAt.delete(tabId);
     lastServerProbeAt.delete(tabId);
     windowViews.delete(tabId);
     const pending = flushDebounce.get(tabId);
@@ -1115,6 +1210,63 @@ async function verifyRemoteZipBeforeDownload(url: string): Promise<{ valid: bool
     // unknown payload as a valid ZIP (the old code fail-opened on
     // cors_or_network_bypass and downloaded whatever followed).
     return { valid: false, reason: 'verification_unavailable' };
+  }
+}
+
+/** M132 T1 (`docs/milestones/M132.md`): the adapter-declared button sources
+ * drive the in-page click — the duplicated selector sets live in adapter
+ * JSON now, not in literals here. Clicks the first resolved match per
+ * declaration (container + item-text narrowing included); one 1.5 s retry
+ * when React has not mounted the row yet (minimized-window parity). */
+async function clickDeclaredDownloadButtons(
+  tabId: number,
+  sources: Array<{ selector: string; containerSelector?: string; itemTextPattern?: string }>,
+): Promise<void> {
+  if (sources.length === 0 || typeof browser.scripting?.executeScript !== 'function') return;
+  const attempt = () =>
+    browser.scripting.executeScript({
+      target: { tabId },
+      args: [sources],
+      func: (
+        declared: Array<{ selector: string; containerSelector?: string; itemTextPattern?: string }>,
+      ) => {
+        for (const source of declared) {
+          if (source.containerSelector) {
+            const containers = Array.from(
+              document.querySelectorAll(source.containerSelector),
+            ).filter((container) =>
+              source.itemTextPattern
+                ? Array.from(container.querySelectorAll('span, div')).some((el) =>
+                    new RegExp(source.itemTextPattern as string, 'i').test(el.textContent || ''),
+                  )
+                : true,
+            );
+            const latest = containers.at(-1);
+            const button = latest?.querySelector<HTMLElement>(source.selector);
+            if (button) {
+              button.click();
+              return 'clicked_container_button';
+            }
+            continue;
+          }
+          const direct = document.querySelector<HTMLElement>(source.selector);
+          if (direct) {
+            direct.click();
+            return 'clicked_direct';
+          }
+        }
+        return 'not_ready_yet';
+      },
+    });
+  try {
+    const res = await attempt();
+    if (res?.at(0)?.result === 'not_ready_yet') {
+      setTimeout(() => {
+        attempt().catch(() => {});
+      }, 1500);
+    }
+  } catch {
+    // Tab gone mid-capture: the queue reports via the next observation.
   }
 }
 
@@ -1255,8 +1407,9 @@ browser.runtime.onMessage.addListener((msg, sender) => {
         const zipUrl = typeof msg.zipDownloadUrl === 'string' ? msg.zipDownloadUrl : '';
         const tabUrl = typeof msg.url === 'string' ? msg.url : '';
         const chatId = tabUrl.match(/\/c\/([^/?#]+)/)?.at(1) || '';
-        const dlKey = `${sender.tab.id}|${zipUrl || chatId || msg.title || msg.contextSnippet}`;
-        triggerZipDownload(sender.tab.id, zipUrl, dlKey);
+        // M132 T2: the queue replaces the 30 s per-tab limiter; the
+        // conversation id keys the idempotency key (T1).
+        triggerZipDownload(sender.tab.id, zipUrl, chatId);
       }
       // M38 T2: the engine tick is DOM (+ visibility) evidence for the tab's
       // machine. The old `hasActiveNetTurn` override is gone — the machine
@@ -1437,7 +1590,10 @@ void (async () => {
   // M45 A2: a revoke through the browser UI unregisters everything again.
   browser.permissions.onRemoved.addListener(() => {
     void (async () => {
-      grantedOrigins = await syncPlatformRegistrations(browser);
+      // The per-platform map must be flattened into the flat origin set
+      // (pre-existing drift: the raw Map broke the `.length` webRequest
+      // checks below after every revoke/re-grant cycle).
+      grantedOrigins = await grantedPlatformOrigins(browser);
       googleAiEnabledOrigins = await syncGoogleAiModeRegistration(browser);
       registerWebRequestListeners();
     })();
