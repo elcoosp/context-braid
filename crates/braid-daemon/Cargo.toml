@@ -24,6 +24,13 @@ tracing-subscriber.workspace = true
 tracing-appender.workspace = true
 rust-i18n.workspace = true
 zip.workspace = true
+# M133 (docs/milestones/M133.md): the daemon-side downloader replaces the
+# `curl` subprocess with a native reqwest (rustls) client — streaming
+# `.part`, resume, size limits, SHA-256, atomic rename (T1); sha2 feeds the
+# content-addressed naming template (T2).
+reqwest.workspace = true
+sha2.workspace = true
+async-trait.workspace = true
 
 
 [dev-dependencies]
@@ -106,4 +113,8 @@ harness = false
 
 [[bench]]
 name = "session_registry_criterion"
+harness = false
+
+[[bench]]
+name = "download_criterion"
 harness = false
