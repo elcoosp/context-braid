@@ -1,5 +1,6 @@
 ---
 source: crates/braid-daemon/tests/golden_dashboard.rs
+assertion_line: 136
 expression: golden
 ---
 {
@@ -77,6 +78,11 @@ expression: golden
         },
         {
           "field": "run_events",
+          "reason": "never_fetched",
+          "state": "unavailable"
+        },
+        {
+          "field": "branch_issues",
           "reason": "never_fetched",
           "state": "unavailable"
         }
@@ -208,6 +214,11 @@ expression: golden
         },
         {
           "field": "run_events",
+          "reason": "never_fetched",
+          "state": "unavailable"
+        },
+        {
+          "field": "branch_issues",
           "reason": "never_fetched",
           "state": "unavailable"
         }
