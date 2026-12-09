@@ -144,6 +144,102 @@ pub enum IpcMessage {
         code: u16,
         message: String,
     },
+    /// M132 T4 (`docs/milestones/M132.md`): the extension reports every
+    /// artifact-capture attempt with its idempotency key and terminal reason
+    /// (`captured`, or `skipped` for `dedupe` / `baseline` / `disabled` /
+    /// `transport_unavailable`). The daemon records the outcomes in a
+    /// bounded ledger (INV-13) — the capture pipeline's observability seam.
+    CaptureReport {
+        browser: String,
+        /// M46 T1: the profile the captures belong to.
+        #[serde(default = "default_profile_id")]
+        profile_id: String,
+        outcomes: Vec<CaptureOutcome>,
+    },
+}
+
+/// The capture kinds the extension pipeline can report (M132 T1: links,
+/// buttons, API endpoints, code blocks with file paths, generated-file
+/// lists) plus the shipped ZIP flow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CaptureArtifactKind {
+    Zip,
+    Link,
+    Button,
+    ApiEndpoint,
+    CodeBlock,
+    GeneratedFiles,
+}
+
+/// Terminal capture states (M132 T4).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CaptureStatus {
+    Captured,
+    Skipped,
+}
+
+/// Skip vocabulary pinned by the plan (`ROADMAP.md` M132 T4): dedupe,
+/// baseline, disabled — plus the honest retryable transport state (INV-15).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum CaptureSkipReason {
+    Dedupe,
+    Baseline,
+    Disabled,
+    TransportUnavailable,
+}
+
+/// One reported capture attempt (M132 T4): identified by the
+/// `(platform, conversation, artifact_id)` idempotency key grammar.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct CaptureOutcome {
+    /// The adapter/platform id (`zai`, `gemini`, …).
+    pub platform: String,
+    /// The stable conversation the artifact belongs to (M39/M72).
+    pub conversation_id: String,
+    /// Stable artifact identity (normalized URL or click-derived id).
+    pub artifact_id: String,
+    pub kind: CaptureArtifactKind,
+    pub status: CaptureStatus,
+    /// Present exactly when `status` is [`CaptureStatus::Skipped`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<CaptureSkipReason>,
+    /// The resolved URL, when the capture carries one (bounded, INV-10).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub url: Option<String>,
+}
+
+/// The per-report outcome budget (INV-10: every input is size-bounded) — a
+/// `capture_report` carrying more is rejected with the coded validation
+/// error before any recording happens.
+pub const MAX_CAPTURE_OUTCOMES: usize = 64;
+
+/// Field-length budget for one outcome (INV-10): the artifact id and URL are
+/// untrusted peer input; anything longer is rejected wholesale.
+pub const MAX_CAPTURE_FIELD_LEN: usize = 2048;
+
+/// Returns how many outcomes exceed the [`MAX_CAPTURE_OUTCOMES`] budget
+/// (0 = within bounds); the daemon handler turns a positive excess into the
+/// `E3004` coded error.
+#[must_use]
+pub fn capture_outcomes_payload_excess(outcomes: &[CaptureOutcome]) -> usize {
+    outcomes.len().saturating_sub(MAX_CAPTURE_OUTCOMES)
+}
+
+/// Returns true when every field of the outcome respects the string budgets
+/// (INV-10); the daemon handler rejects the whole report otherwise.
+#[must_use]
+pub fn capture_outcome_fields_bounded(outcome: &CaptureOutcome) -> bool {
+    [
+        outcome.platform.as_str(),
+        outcome.conversation_id.as_str(),
+        outcome.artifact_id.as_str(),
+    ]
+    .into_iter()
+    .chain(outcome.url.iter().map(String::as_str))
+    .all(|field| field.len() <= MAX_CAPTURE_FIELD_LEN)
 }
 
 /// Convenience re-export so protocol consumers see the domain payloads they
