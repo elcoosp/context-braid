@@ -7,6 +7,9 @@ license.workspace = true
 [dependencies]
 braid-model = { path = "../braid-model" }
 bstr.workspace = true
+# M84 (docs/milestones/M84.md): the commitlint YAML config shapes
+# (.commitlintrc.yaml) parse as data — the maintained serde_yaml 0.9 fork.
+serde_yaml_ng.workspace = true
 gix.workspace = true
 anyhow.workspace = true
 serde.workspace = true
@@ -128,4 +131,10 @@ harness = false
 # cached answer, payload/intel conversion).
 [[bench]]
 name = "monorepo_criterion"
+harness = false
+
+# M84: the drafting hot paths — convention detection over the 200-commit
+# history, the 500-file summarizer and the template render (INV-16).
+[[bench]]
+name = "draft_criterion"
 harness = false
