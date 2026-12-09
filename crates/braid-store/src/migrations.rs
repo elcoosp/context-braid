@@ -114,6 +114,29 @@ pub static MIGRATIONS: &[Migration] = &[
               );
               CREATE INDEX agent_sessions_activity ON agent_sessions(last_activity_ms);",
     },
+    // M70 T1/T2 (`docs/milestones/M70.md`): the corrections and the
+    // learned aliases, keyed by `(platform, conversation_id)` so they
+    // survive tab-id reuse (A1) and by the alias token (the settings
+    // list). The action column carries the serialized
+    // `braid_model::corrections::CorrectionAction` document — the daemon
+    // owns (de)serialization (the M71 project-group seam shape).
+    Migration {
+        version: 5,
+        sql: "CREATE TABLE match_corrections (
+                platform        TEXT    NOT NULL,
+                conversation_id TEXT    NOT NULL,
+                action          TEXT    NOT NULL,
+                updated_ms      INTEGER NOT NULL,
+                PRIMARY KEY (platform, conversation_id)
+              );
+              CREATE INDEX match_corrections_updated ON match_corrections(updated_ms);
+              CREATE TABLE learned_aliases (
+                alias      TEXT    PRIMARY KEY,
+                repo       TEXT    NOT NULL,
+                weight     REAL    NOT NULL,
+                updated_ms INTEGER NOT NULL
+              );",
+    },
 ];
 
 /// The newest schema version this build understands.
