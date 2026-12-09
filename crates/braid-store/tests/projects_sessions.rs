@@ -22,24 +22,25 @@ fn group_row(name: &str, repos: &[&str], updated_ms: u64) -> StoredProjectGroup 
     }
 }
 
-fn both_stores() -> Vec<(String, Box<dyn BraidStore>)> {
+fn both_stores(sqlite: braid_store::SqliteStore) -> Vec<(String, Box<dyn BraidStore>)> {
     vec![
         ("memory".to_string(), Box::new(InMemoryStore::new())),
-        (
-            "sqlite".to_string(),
-            Box::new(
-                braid_store::SqliteStore::open(":memory:".as_ref())
-                    .expect("in-memory sqlite opens")
-                    .0,
-            ),
-        ),
+        ("sqlite".to_string(), Box::new(sqlite)),
     ]
+}
+
+/// The SQLite leg of [`both_stores`]: an in-memory database, `?`-opened
+/// inside the `Result`-returning test body (the clippy.toml test-scoped
+/// convention).
+fn open_sqlite() -> anyhow::Result<braid_store::SqliteStore> {
+    let (store, _dir) = braid_store::SqliteStore::open(":memory:".as_ref())?;
+    Ok(store)
 }
 
 /// M71 T4 — upsert/delete/list round trip in every store implementation.
 #[test]
-fn project_groups_round_trip_through_every_store() {
-    for (kind, store) in both_stores() {
+fn project_groups_round_trip_through_every_store() -> anyhow::Result<()> {
+    for (kind, store) in both_stores(open_sqlite()?) {
         store
             .write_batch(&[
                 WriteOp::SetProjectGroup {
@@ -97,14 +98,15 @@ fn project_groups_round_trip_through_every_store() {
         assert_eq!(rows.len(), 1, "{kind}: the delete removes the row");
         assert_eq!(rows[0].name, "frontend");
     }
+    Ok(())
 }
 
 /// M72 T2 (`docs/milestones/M72.md`) — the durable session mirror:
 /// upsert/delete/list round trip plus the bounded-retention prune in every
 /// store implementation.
 #[test]
-fn session_records_round_trip_and_prune_through_every_store() {
-    for (kind, store) in both_stores() {
+fn session_records_round_trip_and_prune_through_every_store() -> anyhow::Result<()> {
+    for (kind, store) in both_stores(open_sqlite()?) {
         store
             .write_batch(&[
                 WriteOp::UpsertSession {
@@ -179,4 +181,5 @@ fn session_records_round_trip_and_prune_through_every_store() {
             "{kind}: the explicit delete removes the row"
         );
     }
+    Ok(())
 }
