@@ -5,11 +5,9 @@
 
 use crate::actors::effects::Effect;
 use crate::state::DaemonState;
-use anyhow::Result;
 use braid_model::AgentStatus;
 use braid_model::ProjectWorkspace;
 use braid_platform::resolve_editor_spec;
-use braid_store::WriteOp;
 
 /// The pure focus decision produced by the `decide_*` machines and applied by
 /// [`apply_focus_decision`] (M10 T2).
