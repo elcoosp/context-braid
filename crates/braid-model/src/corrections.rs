@@ -43,6 +43,23 @@ pub struct ConversationKey {
     pub conversation_id: String,
 }
 
+impl ConversationKey {
+    /// The correction key for one live tab payload (T1): the reporting
+    /// platform plus the reporter-computed conversation id (M39) or its
+    /// URL fallback (A1: the correction applies to the same conversation
+    /// URL). The daemon and the engine share this mapping, so the key a
+    /// client corrects is the key a later match consults.
+    #[must_use]
+    pub fn for_tab(platform: &str, conversation_id: Option<&str>, url: &str) -> Self {
+        Self {
+            platform: platform.to_string(),
+            conversation_id: conversation_id
+                .filter(|id| !id.is_empty())
+                .map_or_else(|| url.to_string(), str::to_string),
+        }
+    }
+}
+
 /// One user correction action (T1).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize, JsonSchema)]
 #[serde(tag = "kind", rename_all = "snake_case")]
@@ -96,6 +113,13 @@ impl CorrectionLayer {
     /// Drops one conversation's correction (the "unpin" action, T1).
     pub fn remove(&mut self, key: &ConversationKey) -> Option<MatchCorrection> {
         self.corrections.remove(key)
+    }
+
+    /// One correction lookup (the daemon consults the live evidence for a
+    /// conversation, the settings list renders the row).
+    #[must_use]
+    pub fn get(&self, key: &ConversationKey) -> Option<&MatchCorrection> {
+        self.corrections.get(key)
     }
 
     /// The pinned repo for a conversation, `None` when unpinned or
@@ -212,6 +236,12 @@ impl LearnedAliases {
     /// Every entry, alphabetically (the settings list, T2).
     pub fn entries(&self) -> impl Iterator<Item = &AliasEntry> {
         self.entries.values()
+    }
+
+    /// Writes one authoritative entry back (store rehydration): the
+    /// persisted weight is the truth the logistic ladder approximates.
+    pub fn insert(&mut self, entry: AliasEntry) {
+        self.entries.insert(entry.alias.clone(), entry);
     }
 
     /// Deletes one alias (T2: "show learned aliases in settings with
