@@ -15,6 +15,7 @@ pub mod corrections;
 pub mod datafile;
 pub mod discovery;
 pub mod domain;
+pub mod issues;
 pub mod match_signals;
 pub mod match_v2;
 pub mod matching;
@@ -33,9 +34,10 @@ pub use discovery::{git_root_containing, scan_repos};
 pub use domain::{
     AdapterHealth, AdapterHealthState, AgentStatus, BranchCiCheck, BranchCiPayload,
     ChildRepoPayload, CiRunJobPayload, CiRunPayload, ForgeCapabilitiesPayload,
-    ForgeFreshnessPayload, MergedPr, PrEventPayload, PrPayload, ProjectWorkspace,
-    TabContextPayload, TabMatchDetail, TaskHints, TaskPhase, WindowBounds,
+    ForgeFreshnessPayload, IssueLinkPayload, MergedPr, PrEventPayload, PrPayload, ProjectWorkspace,
+    SubProjectPayload, TabContextPayload, TabMatchDetail, TaskHints, TaskPhase, WindowBounds,
 };
+pub use issues::{IssueKey, IssueLinkConfig, IssueSystem, issue_key_prefixes, parse_issue_keys};
 pub use match_v2::{
     MatchCandidate, MatchContext, MatchDecision, MatchOutcome, RepoIntel, RepoRecency, match_tab_v2,
 };
