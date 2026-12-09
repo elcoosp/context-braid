@@ -246,6 +246,42 @@ pub struct ForgeIssue {
     pub number: u64,
     pub title: String,
     pub html_url: String,
+    /// The open/closed state (M80 T2: "Fetch read-only issue title/state
+    /// from GitHub/GitLab"). List endpoints filter on open, so their maps
+    /// default to [`ForgeIssueState::Open`]; the single-issue fetch maps
+    /// the provider's own field and answers `Protocol` on an unknown shape.
+    pub state: ForgeIssueState,
+}
+
+/// The lifecycle state of one issue (M80 T2).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ForgeIssueState {
+    /// Open (GitHub `open`, GitLab `opened`).
+    Open,
+    /// Closed (both forges spell it `closed`).
+    Closed,
+}
+
+impl ForgeIssueState {
+    /// The dashboard/payload vocabulary (lowercase, M80 A1).
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Open => "open",
+            Self::Closed => "closed",
+        }
+    }
+
+    /// Maps the providers' REST vocabulary; `None` on an unknown shape (the
+    /// caller answers honestly — INV-15 — instead of guessing).
+    #[must_use]
+    pub fn parse(raw: &str) -> Option<Self> {
+        match raw {
+            "open" | "opened" => Some(Self::Open),
+            "closed" => Some(Self::Closed),
+            _ => None,
+        }
+    }
 }
 
 // ---------------------------------------------------------------------------
@@ -509,6 +545,17 @@ pub trait Forge: Send + Sync {
     }
     /// Open issues.
     async fn issues(&self, repo: &ForgeRepoRef) -> Result<Vec<ForgeIssue>, ForgeError>;
+    /// One issue by number, read-only, with its title and open/closed
+    /// state (M80 T2: "Fetch read-only issue title/state from
+    /// GitHub/GitLab"). The default implementation answers
+    /// [`ForgeError::Unsupported`] — providers opt in per endpoint, the
+    /// capability set declares it (M79 T3: an undeclared verb degrades
+    /// typed, never guessed, INV-15).
+    async fn issue(&self, _repo: &ForgeRepoRef, _number: u64) -> Result<ForgeIssue, ForgeError> {
+        Err(ForgeError::Unsupported(
+            "issue fetch not supported by this provider".to_string(),
+        ))
+    }
 }
 
 /// Resolves the GitHub credential the M73 T4 way: the environment first
