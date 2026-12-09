@@ -6,6 +6,8 @@
 //! depend on Apple frameworks, `libc`, or the Tokio runtime.
 
 pub mod agent_registry;
+/// The M131 artifact model (`docs/milestones/M131.md` T1).
+pub mod artifact;
 pub mod config;
 pub mod config_edit;
 pub mod config_layers;
