@@ -18,7 +18,7 @@
 //!   ([`GitlabForge::with_custom_ca`]).
 
 use crate::forge::{
-    BranchCi, ChecksSummary, CiState, FailingCheck, Forge, ForgeError, ForgeIssue,
+    BranchCi, ChecksSummary, CiState, FailingCheck, Forge, ForgeError, ForgeIssue, ForgeIssueState,
     ForgePullRequest, ForgeRepoInfo, ForgeRepoRef, ForgeWorkflowRun,
 };
 use crate::forge_github::ForgeConfig;
@@ -435,10 +435,49 @@ impl Forge for GitlabForge {
                         number: u64::try_from(issue.get("iid")?.as_i64()?).ok()?,
                         title: issue.get("title")?.as_str()?.to_string(),
                         html_url: issue.get("web_url")?.as_str()?.to_string(),
+                        // The endpoint filters `state=opened` (M80: the
+                        // list vocabulary carries the field when present).
+                        state: issue
+                            .get("state")
+                            .and_then(Value::as_str)
+                            .and_then(ForgeIssueState::parse)
+                            .unwrap_or(ForgeIssueState::Open),
                     })
                 })
                 .collect()
         }))
+    }
+
+    /// One issue by iid, read-only (M80 T2): title plus the open/closed
+    /// state the cockpit renders (A1).
+    async fn issue(&self, repo: &ForgeRepoRef, number: u64) -> Result<ForgeIssue, ForgeError> {
+        let body = self
+            .http
+            .get(&format!(
+                "/projects/{}/issues/{number}",
+                Self::project_path(repo)
+            ))
+            .await?;
+        let title = body
+            .get("title")
+            .and_then(Value::as_str)
+            .ok_or_else(|| ForgeError::Protocol("issue response missing title".to_string()))?;
+        let state_raw = body
+            .get("state")
+            .and_then(Value::as_str)
+            .ok_or_else(|| ForgeError::Protocol("issue response missing state".to_string()))?;
+        let state = ForgeIssueState::parse(state_raw)
+            .ok_or_else(|| ForgeError::Protocol(format!("unknown issue state '{state_raw}'")))?;
+        Ok(ForgeIssue {
+            number,
+            title: title.to_string(),
+            html_url: body
+                .get("web_url")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string(),
+            state,
+        })
     }
 }
 
