@@ -73,11 +73,17 @@ fn capability_matrix_document_stays_generated() -> anyhow::Result<()> {
 /// implements the full vocabulary.
 #[test]
 fn provider_capability_presets_are_declared_not_guessed() -> anyhow::Result<()> {
+    // M147 T3: `file_upload` is declared only where the repo documents
+    // the surface (GitHub release assets — the Drop Inbox mechanism);
+    // the other presets stay conservative.
+    let github = require(capabilities_by_name("github"), "github preset")?;
+    assert!(github.supports(ForgeCapability::FileUpload));
     let bitbucket = require(capabilities_by_name("bitbucket"), "bitbucket preset")?;
     for undeclared in [
         ForgeCapability::PrActions,
         ForgeCapability::RunJobs,
         ForgeCapability::RunRerun,
+        ForgeCapability::FileUpload,
     ] {
         assert!(
             !bitbucket.supports(undeclared),
@@ -89,12 +95,18 @@ fn provider_capability_presets_are_declared_not_guessed() -> anyhow::Result<()> 
         ForgeCapability::PrActions,
         ForgeCapability::RunRerun,
         ForgeCapability::Issues,
+        ForgeCapability::FileUpload,
     ] {
         assert!(
             !azure.supports(undeclared),
             "azure-devops must not declare {undeclared:?}"
         );
     }
+    let gitlab = require(capabilities_by_name("gitlab"), "gitlab preset")?;
+    assert!(
+        !gitlab.supports(ForgeCapability::FileUpload),
+        "gitlab must not declare file_upload"
+    );
     let gitea = require(capabilities_by_name("gitea"), "gitea preset")?;
     for declared in [
         ForgeCapability::RepoInfo,
