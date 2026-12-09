@@ -185,6 +185,12 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::Git { args } => {
             delegated(crate::cli_git::run_git_command, args)?;
         }
+        Command::CommitMsg { args } => {
+            delegated(crate::cli_commit_msg::run_commit_msg_command, args)?;
+        }
+        Command::Artifacts { args } => {
+            delegated(crate::cli_artifacts::run_artifacts_command, args)?;
+        }
         Command::Stats { args } => {
             delegated(braid_daemon::metrics::stats::run_stats_command, args)?;
         }
