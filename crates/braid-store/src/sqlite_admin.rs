@@ -97,7 +97,7 @@ impl SqliteStore {
                 "sessions": dump("SELECT session_key, browser, window_id, tab_id, repo, first_seen_ms, last_seen_ms FROM sessions ORDER BY session_key")?,
                 "notifications": dump("SELECT dedup_key, kind, at_ms FROM notifications ORDER BY at_ms")?,
                 "events": dump("SELECT id, kind, subject, at_ms FROM events ORDER BY id")?,
-                "artifacts_stub": dump("SELECT id, note FROM artifacts_stub ORDER BY id")?,
+                "artifacts": dump("SELECT id, sha256, size, name, kind, state, repo, session_id, created_ms, updated_ms FROM artifacts ORDER BY id")?,
             }))
         })
     }
