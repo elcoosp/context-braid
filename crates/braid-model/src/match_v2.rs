@@ -29,6 +29,10 @@
 #[path = "match_v2_evidence.rs"]
 mod evidence;
 
+/// The M80 key-prefix helper, re-exported at the engine's path for the
+/// matching-signal consumers (tests, the daemon's assembly).
+pub use crate::issues::issue_key_prefixes;
+
 use evidence::{
     Evidence, branch_mentions, count_leaf_path_hits, count_whole_word_matches,
     has_owner_repo_mention, hit_bonus, recency_decay, specificity_bonus,
@@ -38,6 +42,7 @@ use crate::corrections::{
     ALIAS_SIGNAL_BASE, ConversationKey, CorrectionAction, CorrectionLayer, LearnedAliases,
 };
 use crate::domain::TabContextPayload;
+use crate::issues::{IssueLinkConfig, key_prefix, parse_issue_keys};
 use crate::projects::ProjectDirectory;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
@@ -86,6 +91,9 @@ const BRANCH_WORD_WEIGHT: f64 = 0.45;
 const PACKAGE_WORD_WEIGHT: f64 = 0.55;
 /// Word hits beyond the first add less (diminishing evidence).
 const EXTRA_WORD_WEIGHT: f64 = 0.10;
+/// The branch's ticket key names the repository through the M69 package
+/// intel (M80 T3): corroborating evidence, below θ alone.
+const ISSUE_KEY_WEIGHT: f64 = 0.50;
 /// Opener-tab inheritance, scoped to the exact browser window (H-061).
 const OPENER_WEIGHT: f64 = 0.62;
 /// Maximum recency bump (T1 "recency of repo activity … with decay");
@@ -176,6 +184,9 @@ pub struct MatchContext<'a, S: std::hash::BuildHasher = std::collections::hash_m
     pub corrections: Option<&'a CorrectionLayer>,
     /// The declared project aliases (M71 T3); `None` disables the channel.
     pub projects: Option<&'a ProjectDirectory>,
+    /// Extra configured issue-key prefixes (M80 T1 "with configurable
+    /// patterns"); `None` keeps the built-in tracker shapes only.
+    pub issue_prefixes: Option<&'a [String]>,
 }
 
 impl<'a, S: std::hash::BuildHasher> MatchContext<'a, S> {
@@ -195,6 +206,7 @@ impl<'a, S: std::hash::BuildHasher> MatchContext<'a, S> {
             aliases: None,
             projects: None,
             corrections: None,
+            issue_prefixes: None,
         }
     }
 
@@ -233,6 +245,14 @@ impl<'a, S: std::hash::BuildHasher> MatchContext<'a, S> {
     #[must_use]
     pub fn corrections(mut self, corrections: &'a CorrectionLayer) -> Self {
         self.corrections = Some(corrections);
+        self
+    }
+
+    /// Builder-style issue-key prefix attach (M80 T1: the configured
+    /// custom prefixes extend the tracker shapes the engine recognizes).
+    #[must_use]
+    pub fn issue_prefixes(mut self, prefixes: &'a [String]) -> Self {
+        self.issue_prefixes = Some(prefixes);
         self
     }
 }
@@ -352,6 +372,31 @@ fn score_candidate<S: std::hash::BuildHasher>(
         }
     }
 
+    // M80 T3: the branch's ticket keys name their repository through the
+    // M69 package intel (or a repo literally named after the key's
+    // project prefix). A deliberate, namespaced claim — so unlike the
+    // word channels it is not gated behind path evidence — but still
+    // corroborating only (below θ alone, like the recency bump).
+    for key in &ev.issue_keys {
+        let Some(prefix) = key_prefix(key) else {
+            continue;
+        };
+        let prefix_lower = prefix.to_lowercase();
+        let package_hit = ctx
+            .intel
+            .and_then(|intel| intel.packages.get(name))
+            .is_some_and(|packages| {
+                packages
+                    .iter()
+                    .any(|package| package.to_lowercase() == prefix_lower)
+            });
+        if name_lower == prefix_lower || package_hit {
+            confidence += ISSUE_KEY_WEIGHT;
+            reasons.push(format!("issue key {} names {name}", key.key));
+            break;
+        }
+    }
+
     // Opener-tab inheritance (T1), scoped to the exact browser window
     // (H-061): the tab opened from a bound parent inherits that parent's
     // repository as weak-but-sufficient evidence — the contribution lands
@@ -430,7 +475,19 @@ pub fn match_tab_v2<S: std::hash::BuildHasher>(
     tab: &TabContextPayload,
     ctx: &MatchContext<'_, S>,
 ) -> MatchDecision {
-    let ev = Evidence::from_tab(tab);
+    let mut ev = Evidence::from_tab(tab);
+    // M80 T1: the configured custom prefixes re-shape the key parse (the
+    // default tracker shapes were already parsed with the evidence).
+    if let Some(extra) = ctx.issue_prefixes {
+        ev.issue_keys = parse_issue_keys(
+            tab.branch.as_deref().unwrap_or_default(),
+            &IssueLinkConfig {
+                enabled: true,
+                custom_prefixes: extra.to_vec(),
+                ..IssueLinkConfig::default()
+            },
+        );
+    }
 
     // M70 T1: the persisted corrections decide before any heuristic —
     // "Ignore this tab" never matches, "Pin this conversation" is the
