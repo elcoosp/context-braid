@@ -140,4 +140,121 @@ impl RegistryHandle {
         self.call(|reply| RegistryMsg::SessionsSnapshot { reply })
             .await
     }
+
+    /// M70 T1 (`docs/milestones/M70.md`): applies one user correction
+    /// (pin / not-repo-X / ignore) and persists the mirror (the T2 alias
+    /// feed rides along when the conversation is live).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable or the params were
+    /// rejected (the coded `E3003` params rejection).
+    pub async fn correction_set(
+        &self,
+        platform: &str,
+        conversation_id: &str,
+        action: braid_model::corrections::CorrectionAction,
+    ) -> Result<braid_proto::v2::LearningCorrectResult> {
+        self.call(|reply| RegistryMsg::CorrectionSet {
+            platform: platform.to_string(),
+            conversation_id: conversation_id.to_string(),
+            action,
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M70 T1: removes one conversation's correction (the unpin action);
+    /// `false` when the conversation was never corrected.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable or the params were
+    /// rejected.
+    pub async fn correction_remove(
+        &self,
+        platform: &str,
+        conversation_id: &str,
+    ) -> Result<braid_proto::v2::LearningUnpinResult> {
+        self.call(|reply| RegistryMsg::CorrectionRemove {
+            platform: platform.to_string(),
+            conversation_id: conversation_id.to_string(),
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M70 T2/T3: the settings data — every stored correction and every
+    /// learned alias.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable.
+    pub async fn learning_list(&self) -> Result<braid_proto::v2::LearningListResult> {
+        self.call(|reply| RegistryMsg::LearningList { reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M70 T2: deletes one learned alias; `false` when never learned.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable or the params were
+    /// rejected.
+    pub async fn alias_remove(
+        &self,
+        alias: &str,
+    ) -> Result<braid_proto::v2::LearningAliasRemoveResult> {
+        self.call(|reply| RegistryMsg::LearningAliasRemove {
+            alias: alias.to_string(),
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M70 T3: reset-learning — drops every correction and alias.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable.
+    pub async fn learning_reset(&self) -> Result<braid_proto::v2::LearningResetResult> {
+        self.call(|reply| RegistryMsg::LearningReset { reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M70 T3/A3: the local export document (corrections + aliases +
+    /// project groups) — no network type anywhere in the surface.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable.
+    pub async fn learning_export(&self) -> Result<String> {
+        self.call(|reply| RegistryMsg::LearningExport { reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M70 T3: imports an export document (merge) and reports the
+    /// per-family counts.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable or the document is
+    /// not a valid learning export (`E3003`).
+    pub async fn learning_import(
+        &self,
+        document: &str,
+    ) -> Result<braid_proto::v2::LearningImportResult> {
+        self.call(|reply| RegistryMsg::LearningImport {
+            document: document.to_string(),
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
 }
