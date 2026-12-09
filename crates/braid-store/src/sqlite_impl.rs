@@ -1,0 +1,418 @@
+//! The [`BraidStore`] trait implementation for [`SqliteStore`] — moved
+//! verbatim out of `sqlite.rs` by the M131 work so both files stay under
+//! the 600-line source budget (`braid-model/tests/source_file_budget.rs`)
+//! — with the M131 artifact arms (`docs/milestones/M131.md`) appended.
+//! The single-writer transaction convention and the method semantics are
+//! unchanged.
+
+use crate::sqlite::SqliteStore;
+use crate::sqlite_artifacts::{
+    artifact, delete_artifact, list_artifacts, record_artifact, set_artifact_state,
+};
+use crate::sqlite_ops::{apply_binding_upsert, apply_op};
+use crate::store::{
+    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredCorrection,
+    StoredEvent, StoredNotification, StoredProjectGroup, StoredSessionRecord, WriteOp,
+};
+use anyhow::{Context, Result};
+
+impl BraidStore for SqliteStore {
+    fn get_setting(&self, key: &str) -> Result<Option<String>> {
+        self.read(|conn| {
+            let row: Option<String> = conn
+                .query_row("SELECT value FROM settings WHERE key = ?1", [key], |row| {
+                    row.get(0)
+                })
+                .map(Some)
+                .or_else(|err| match err {
+                    rusqlite::Error::QueryReturnedNoRows => Ok(None),
+                    other => Err(other),
+                })
+                .context("reading setting")?;
+            Ok(row)
+        })
+    }
+
+    fn set_setting(&self, key: &str, value: &str) -> Result<()> {
+        self.write(|tx| {
+            tx.execute(
+                "INSERT INTO settings (key, value) VALUES (?1, ?2)
+                 ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                [key, value],
+            )
+            .context("upserting setting")?;
+            Ok(())
+        })
+    }
+
+    fn delete_setting(&self, key: &str) -> Result<()> {
+        self.write(|tx| {
+            tx.execute("DELETE FROM settings WHERE key = ?1", [key])
+                .context("deleting setting")?;
+            Ok(())
+        })
+    }
+
+    fn set_mute(&self, repo: &str, until_ms: u64) -> Result<()> {
+        self.write(|tx| {
+            tx.execute(
+                "INSERT INTO mutes (repo, muted_until_ms) VALUES (?1, ?2)
+                 ON CONFLICT(repo) DO UPDATE SET muted_until_ms = excluded.muted_until_ms",
+                rusqlite::params![repo, i64::try_from(until_ms).unwrap_or(i64::MAX)],
+            )
+            .context("upserting mute")?;
+            Ok(())
+        })
+    }
+
+    fn clear_mute(&self, repo: &str) -> Result<()> {
+        self.write(|tx| {
+            tx.execute("DELETE FROM mutes WHERE repo = ?1", [repo])
+                .context("clearing mute")?;
+            Ok(())
+        })
+    }
+
+    fn active_mutes(&self, now_ms: u64) -> Result<Vec<(String, u64)>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare("SELECT repo, muted_until_ms FROM mutes WHERE muted_until_ms > ?1 ORDER BY repo")
+                .context("preparing active mutes query")?;
+            let rows = statement
+                .query_map([i64::try_from(now_ms).unwrap_or(i64::MAX)], |row| {
+                    Ok((
+                        row.get::<_, String>(0)?,
+                        u64::try_from(row.get::<_, i64>(1)?).unwrap_or(0),
+                    ))
+                })
+                .context("querying active mutes")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading active mutes")?;
+            Ok(rows)
+        })
+    }
+
+    fn record_event(&self, kind: &str, subject: &str, at_ms: u64) -> Result<()> {
+        self.write(|tx| {
+            tx.execute(
+                "INSERT INTO events (kind, subject, at_ms) VALUES (?1, ?2, ?3)",
+                rusqlite::params![kind, subject, i64::try_from(at_ms).unwrap_or(i64::MAX)],
+            )
+            .context("recording event")?;
+            Ok(())
+        })
+    }
+
+    fn recent_events(&self, limit: usize) -> Result<Vec<StoredEvent>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare("SELECT id, kind, subject, at_ms FROM events ORDER BY id DESC LIMIT ?1")
+                .context("preparing recent events query")?;
+            let rows = statement
+                .query_map([i64::try_from(limit).unwrap_or(i64::MAX)], |row| {
+                    Ok(StoredEvent {
+                        id: row.get(0)?,
+                        kind: row.get(1)?,
+                        subject: row.get(2)?,
+                        at_ms: u64::try_from(row.get::<_, i64>(3)?).unwrap_or(0),
+                    })
+                })
+                .context("querying recent events")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading recent events")?;
+            Ok(rows)
+        })
+    }
+
+    fn prune_events(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        let cutoff = now_ms.saturating_sub(older_than_ms);
+        self.write(|tx| {
+            let pruned = tx
+                .execute(
+                    "DELETE FROM events WHERE at_ms < ?1",
+                    [i64::try_from(cutoff).unwrap_or(i64::MAX)],
+                )
+                .context("pruning events")?;
+            Ok(pruned)
+        })
+    }
+
+    fn write_batch(&self, ops: &[WriteOp]) -> Result<usize> {
+        self.write(|tx| {
+            for op in ops {
+                apply_op(tx, op)?;
+            }
+            Ok(ops.len())
+        })
+    }
+
+    fn remember_binding(&self, binding: &RepoBinding) -> Result<()> {
+        self.write(|tx| {
+            apply_binding_upsert(tx, binding)?;
+            Ok(())
+        })
+    }
+
+    fn forget_binding(&self, key: &BindingKey) -> Result<()> {
+        self.write(|tx| {
+            tx.execute(
+                "DELETE FROM repo_bindings WHERE browser = ?1 AND profile = ?2
+                   AND window_id = ?3 AND tab_id = ?4 AND session_epoch = ?5",
+                rusqlite::params![
+                    key.browser,
+                    key.profile,
+                    key.window_id,
+                    key.tab_id,
+                    i64::try_from(key.session_epoch).unwrap_or(i64::MAX),
+                ],
+            )
+            .context("forgetting binding")?;
+            Ok(())
+        })
+    }
+
+    fn forget_browser_bindings(
+        &self,
+        browser: &str,
+        profile: &str,
+        before_epoch: u64,
+    ) -> Result<usize> {
+        self.write(|tx| {
+            let purged = tx
+                .execute(
+                    "DELETE FROM repo_bindings WHERE browser = ?1 AND profile = ?2
+                       AND session_epoch < ?3",
+                    rusqlite::params![
+                        browser,
+                        profile,
+                        i64::try_from(before_epoch).unwrap_or(i64::MAX)
+                    ],
+                )
+                .context("forgetting browser bindings")?;
+            Ok(purged)
+        })
+    }
+
+    fn recent_bindings(&self, limit: usize) -> Result<Vec<RepoBinding>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare(
+                    "SELECT browser, profile, window_id, tab_id, session_epoch, repo, updated_ms
+                     FROM repo_bindings ORDER BY updated_ms DESC LIMIT ?1",
+                )
+                .context("preparing recent bindings query")?;
+            let rows = statement
+                .query_map([i64::try_from(limit).unwrap_or(i64::MAX)], |row| {
+                    Ok(RepoBinding {
+                        key: BindingKey {
+                            browser: row.get(0)?,
+                            profile: row.get(1)?,
+                            window_id: row.get(2)?,
+                            tab_id: row.get(3)?,
+                            session_epoch: u64::try_from(row.get::<_, i64>(4)?).unwrap_or(0),
+                        },
+                        repo: row.get(5)?,
+                        updated_ms: u64::try_from(row.get::<_, i64>(6)?).unwrap_or(0),
+                    })
+                })
+                .context("querying recent bindings")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading recent bindings")?;
+            Ok(rows)
+        })
+    }
+
+    fn prune_bindings(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        let cutoff = now_ms.saturating_sub(older_than_ms);
+        self.write(|tx| {
+            let pruned = tx
+                .execute(
+                    "DELETE FROM repo_bindings WHERE updated_ms < ?1",
+                    [i64::try_from(cutoff).unwrap_or(i64::MAX)],
+                )
+                .context("pruning bindings")?;
+            Ok(pruned)
+        })
+    }
+
+    fn record_notification(&self, dedup_key: &str, kind: i64, at_ms: u64) -> Result<()> {
+        self.write(|tx| {
+            tx.execute(
+                "INSERT INTO notifications (dedup_key, kind, at_ms) VALUES (?1, ?2, ?3)
+                 ON CONFLICT(dedup_key) DO NOTHING",
+                rusqlite::params![dedup_key, kind, i64::try_from(at_ms).unwrap_or(i64::MAX)],
+            )
+            .context("recording notification dedup id")?;
+            Ok(())
+        })
+    }
+
+    fn recent_notifications(&self, limit: usize) -> Result<Vec<StoredNotification>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare(
+                    "SELECT dedup_key, kind, at_ms FROM notifications
+                     ORDER BY at_ms DESC LIMIT ?1",
+                )
+                .context("preparing recent notifications query")?;
+            let rows = statement
+                .query_map([i64::try_from(limit).unwrap_or(i64::MAX)], |row| {
+                    Ok(StoredNotification {
+                        dedup_key: row.get(0)?,
+                        kind: row.get(1)?,
+                        at_ms: u64::try_from(row.get::<_, i64>(2)?).unwrap_or(0),
+                    })
+                })
+                .context("querying recent notifications")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading recent notifications")?;
+            Ok(rows)
+        })
+    }
+
+    fn prune_notifications(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        let cutoff = now_ms.saturating_sub(older_than_ms);
+        self.write(|tx| {
+            let pruned = tx
+                .execute(
+                    "DELETE FROM notifications WHERE at_ms < ?1",
+                    [i64::try_from(cutoff).unwrap_or(i64::MAX)],
+                )
+                .context("pruning notifications")?;
+            Ok(pruned)
+        })
+    }
+
+    fn project_groups(&self) -> Result<Vec<StoredProjectGroup>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare("SELECT name, document, updated_ms FROM project_groups ORDER BY name")
+                .context("preparing project groups query")?;
+            let rows = statement
+                .query_map([], |row| {
+                    Ok(StoredProjectGroup {
+                        name: row.get(0)?,
+                        document: row.get(1)?,
+                        updated_ms: u64::try_from(row.get::<_, i64>(2)?).unwrap_or(0),
+                    })
+                })
+                .context("querying project groups")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading project groups")?;
+            Ok(rows)
+        })
+    }
+
+    fn match_corrections(&self) -> Result<Vec<StoredCorrection>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare(
+                    "SELECT platform, conversation_id, action, updated_ms FROM match_corrections
+                     ORDER BY updated_ms",
+                )
+                .context("preparing match corrections query")?;
+            let rows = statement
+                .query_map([], |row| {
+                    Ok(StoredCorrection {
+                        platform: row.get(0)?,
+                        conversation_id: row.get(1)?,
+                        action: row.get(2)?,
+                        updated_ms: u64::try_from(row.get::<_, i64>(3)?).unwrap_or(0),
+                    })
+                })
+                .context("querying match corrections")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading match corrections")?;
+            Ok(rows)
+        })
+    }
+
+    fn learned_aliases(&self) -> Result<Vec<StoredAlias>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare(
+                    "SELECT alias, repo, weight, updated_ms FROM learned_aliases ORDER BY alias",
+                )
+                .context("preparing learned aliases query")?;
+            let rows = statement
+                .query_map([], |row| {
+                    Ok(StoredAlias {
+                        alias: row.get(0)?,
+                        repo: row.get(1)?,
+                        weight: row.get(2)?,
+                        updated_ms: u64::try_from(row.get::<_, i64>(3)?).unwrap_or(0),
+                    })
+                })
+                .context("querying learned aliases")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading learned aliases")?;
+            Ok(rows)
+        })
+    }
+
+    fn recent_sessions(&self, limit: usize) -> Result<Vec<StoredSessionRecord>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare(
+                    "SELECT id, document, last_activity_ms, archived FROM agent_sessions
+                     ORDER BY last_activity_ms DESC LIMIT ?1",
+                )
+                .context("preparing recent sessions query")?;
+            let rows = statement
+                .query_map([i64::try_from(limit).unwrap_or(i64::MAX)], |row| {
+                    Ok(StoredSessionRecord {
+                        id: row.get(0)?,
+                        document: row.get(1)?,
+                        last_activity_ms: u64::try_from(row.get::<_, i64>(2)?).unwrap_or(0),
+                        archived: row.get::<_, i64>(3)? != 0,
+                    })
+                })
+                .context("querying recent sessions")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading recent sessions")?;
+            Ok(rows)
+        })
+    }
+
+    fn prune_sessions(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        let cutoff = now_ms.saturating_sub(older_than_ms);
+        self.write(|tx| {
+            let pruned = tx
+                .execute(
+                    "DELETE FROM agent_sessions WHERE archived = 0 AND last_activity_ms < ?1",
+                    [i64::try_from(cutoff).unwrap_or(i64::MAX)],
+                )
+                .context("pruning sessions")?;
+            Ok(pruned)
+        })
+    }
+
+    /// Upserts one artifact row (M131 T3; id = `compose_artifact_id`, so
+    /// re-ingesting the same capture reuses the row — INV-14).
+    fn record_artifact(&self, artifact: &StoredArtifact) -> Result<bool> {
+        self.write(|tx| record_artifact(tx, artifact))
+    }
+
+    /// Reads one artifact row by id (M131 T3 `get`).
+    fn artifact(&self, id: &str) -> Result<Option<StoredArtifact>> {
+        self.read(|conn| artifact(conn, id))
+    }
+
+    /// Lists up to `limit` most recently created artifacts, newest first
+    /// (M131 T3 `list`).
+    fn list_artifacts(&self, limit: usize) -> Result<Vec<StoredArtifact>> {
+        self.read(|conn| list_artifacts(conn, limit))
+    }
+
+    /// Moves one artifact's state forward (M131 T3) and stamps the
+    /// retention time.
+    fn set_artifact_state(&self, id: &str, state: &str, updated_ms: u64) -> Result<bool> {
+        self.write(|tx| set_artifact_state(tx, id, state, updated_ms))
+    }
+
+    /// Deletes one artifact row (M131 T2 retention; the CAS blob delete
+    /// rides the service, which checks remaining references first).
+    fn delete_artifact(&self, id: &str) -> Result<bool> {
+        self.write(|tx| delete_artifact(tx, id))
+    }
+}
