@@ -95,6 +95,9 @@ async fn reload_and_apply(path: &std::path::Path, registry: &RegistryHandle) {
     // M88 T2: the "work offline" setting publishes on every reload — a
     // `[forge].offline` flip from CLI/app lands within one poll tick.
     braid_git::set_forge_offline(effective.forge.offline);
+    // M80 A2: the `[issue_links]` gate publishes the same way — the
+    // connectors stay off (nothing dials out) until the user enables them.
+    braid_git::set_issue_link_settings(&effective.issue_links);
     let config = effective.to_v1();
     if registry.apply_reloaded_config(config).await {
         debug!("config reloaded from {}", path.display());
