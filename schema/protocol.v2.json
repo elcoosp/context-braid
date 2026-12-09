@@ -4069,6 +4069,415 @@
       "title": "FocusCommand",
       "type": "object"
     },
+    "LearningAliasRemoveParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`learning.alias_remove` params (M70 T2): the alias token to delete.",
+      "properties": {
+        "alias": {
+          "description": "The learned token.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "alias"
+      ],
+      "title": "LearningAliasRemoveParams",
+      "type": "object"
+    },
+    "LearningAliasRemoveResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`learning.alias_remove` result (M70 T2): `false` when the token was\nnever learned (idempotent).",
+      "properties": {
+        "removed": {
+          "description": "Whether an alias entry was removed.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "removed"
+      ],
+      "title": "LearningAliasRemoveResult",
+      "type": "object"
+    },
+    "LearningCorrectParams": {
+      "$defs": {
+        "CorrectionAction": {
+          "description": "One user correction action (T1).",
+          "oneOf": [
+            {
+              "description": "\"Pin this conversation to repo X\" — the strongest match signal.",
+              "properties": {
+                "kind": {
+                  "const": "pin",
+                  "type": "string"
+                },
+                "repo": {
+                  "description": "The repository the conversation belongs to.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "repo"
+              ],
+              "type": "object"
+            },
+            {
+              "description": "\"This is not repo X\" — the repo leaves this conversation's\ncandidates.",
+              "properties": {
+                "kind": {
+                  "const": "never",
+                  "type": "string"
+                },
+                "repo": {
+                  "description": "The rejected repository.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "repo"
+              ],
+              "type": "object"
+            },
+            {
+              "description": "\"Ignore this tab\" — no matching, no grouping, no alerts.",
+              "properties": {
+                "kind": {
+                  "const": "ignore",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`learning.correct` params (M70 T1): one correction action for a\nconversation, keyed by `(platform, conversation_id)` so it survives\ntab-id reuse and restarts.",
+      "properties": {
+        "action": {
+          "$ref": "#/$defs/CorrectionAction",
+          "description": "The action: pin / not-repo-X / ignore."
+        },
+        "conversation_id": {
+          "description": "The conversation id or URL the reporter computed (M39 identity).",
+          "type": "string"
+        },
+        "platform": {
+          "description": "The reporting platform id (`chrome`, `brave`, an ASP agent name).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "platform",
+        "conversation_id",
+        "action"
+      ],
+      "title": "LearningCorrectParams",
+      "type": "object"
+    },
+    "LearningCorrectResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`learning.correct` result (M70 T1/T2): the applied correction plus the\nnumber of alias tokens the live evidence fed (T2's inspectable feed).",
+      "properties": {
+        "applied": {
+          "description": "Whether the correction was accepted (re-correcting replaces).",
+          "type": "boolean"
+        },
+        "learned_aliases": {
+          "description": "How many learned-alias tokens this correction updated.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "applied",
+        "learned_aliases"
+      ],
+      "title": "LearningCorrectResult",
+      "type": "object"
+    },
+    "LearningExportResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`learning.export` result (M70 T3/A3): the local export document\n(corrections + aliases + project groups) — a local JSON file, no\nnetwork type anywhere in the surface (INV-08).",
+      "properties": {
+        "document": {
+          "description": "The serialized [`braid_model::corrections::LearningExport`].",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "title": "LearningExportResult",
+      "type": "object"
+    },
+    "LearningImportParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`learning.import` params (M70 T3): the export document to merge.",
+      "properties": {
+        "document": {
+          "description": "The serialized learning export document.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "title": "LearningImportParams",
+      "type": "object"
+    },
+    "LearningImportResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`learning.import` result (M70 T3): how many rows each family imported.",
+      "properties": {
+        "aliases": {
+          "description": "The imported alias rows.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "corrections": {
+          "description": "The imported correction rows.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "projects": {
+          "description": "The imported project groups (M71 T4 rides the export).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "corrections",
+        "aliases",
+        "projects"
+      ],
+      "title": "LearningImportResult",
+      "type": "object"
+    },
+    "LearningListResult": {
+      "$defs": {
+        "AliasEntry": {
+          "description": "One learned alias (T2): a token that keeps meaning `repo` for this\nuser — the product name vs repo name case — with an inspectable\nlogistic weight.",
+          "properties": {
+            "alias": {
+              "description": "The learned token (e.g. the product name).",
+              "type": "string"
+            },
+            "repo": {
+              "description": "The repository it stands for.",
+              "type": "string"
+            },
+            "updated_ms": {
+              "description": "When the weight last moved (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "weight": {
+              "description": "The weight in `[floor, ceiling]`; higher means the user pinned\nconversations carrying this alias more consistently.",
+              "format": "double",
+              "type": "number"
+            }
+          },
+          "required": [
+            "alias",
+            "repo",
+            "weight",
+            "updated_ms"
+          ],
+          "type": "object"
+        },
+        "ConversationKey": {
+          "description": "The stable identity of one conversation: the reporting platform\n(browser or agent id) plus the conversation id the reporter computed\n(M39 SPA identity) — or its URL when the reporter predates the field.\nCorrections key on this pair, so they survive tab-id reuse and restarts\n(T1).",
+          "properties": {
+            "conversation_id": {
+              "description": "The conversation id or URL fallback.",
+              "type": "string"
+            },
+            "platform": {
+              "description": "The reporting platform id (`chrome`, `brave`, an ASP agent name).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "platform",
+            "conversation_id"
+          ],
+          "type": "object"
+        },
+        "CorrectionAction": {
+          "description": "One user correction action (T1).",
+          "oneOf": [
+            {
+              "description": "\"Pin this conversation to repo X\" — the strongest match signal.",
+              "properties": {
+                "kind": {
+                  "const": "pin",
+                  "type": "string"
+                },
+                "repo": {
+                  "description": "The repository the conversation belongs to.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "repo"
+              ],
+              "type": "object"
+            },
+            {
+              "description": "\"This is not repo X\" — the repo leaves this conversation's\ncandidates.",
+              "properties": {
+                "kind": {
+                  "const": "never",
+                  "type": "string"
+                },
+                "repo": {
+                  "description": "The rejected repository.",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "repo"
+              ],
+              "type": "object"
+            },
+            {
+              "description": "\"Ignore this tab\" — no matching, no grouping, no alerts.",
+              "properties": {
+                "kind": {
+                  "const": "ignore",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "MatchCorrection": {
+          "description": "One persisted correction (T1).",
+          "properties": {
+            "action": {
+              "$ref": "#/$defs/CorrectionAction",
+              "description": "The action."
+            },
+            "key": {
+              "$ref": "#/$defs/ConversationKey",
+              "description": "The conversation the correction applies to."
+            },
+            "updated_ms": {
+              "description": "When the user corrected it (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "key",
+            "action",
+            "updated_ms"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`learning.list` result (M70 T2/T3): the settings data — every stored\ncorrection and every learned alias with its weight.",
+      "properties": {
+        "aliases": {
+          "description": "The learned aliases, alphabetically.",
+          "items": {
+            "$ref": "#/$defs/AliasEntry"
+          },
+          "type": "array"
+        },
+        "corrections": {
+          "description": "The corrections, oldest update first.",
+          "items": {
+            "$ref": "#/$defs/MatchCorrection"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "corrections",
+        "aliases"
+      ],
+      "title": "LearningListResult",
+      "type": "object"
+    },
+    "LearningResetResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`learning.reset` result (M70 T3): how many rows the reset-learning\ncleared per family.",
+      "properties": {
+        "aliases_cleared": {
+          "description": "The removed alias rows.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "corrections_cleared": {
+          "description": "The removed correction rows.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "corrections_cleared",
+        "aliases_cleared"
+      ],
+      "title": "LearningResetResult",
+      "type": "object"
+    },
+    "LearningUnpinParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`learning.unpin` params (M70 T1): the conversation to un-correct.",
+      "properties": {
+        "conversation_id": {
+          "description": "The conversation id or URL fallback.",
+          "type": "string"
+        },
+        "platform": {
+          "description": "The reporting platform id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "platform",
+        "conversation_id"
+      ],
+      "title": "LearningUnpinParams",
+      "type": "object"
+    },
+    "LearningUnpinResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`learning.unpin` result (M70 T1): `false` when the conversation was\nnever corrected (idempotent).",
+      "properties": {
+        "removed": {
+          "description": "Whether a correction row was removed.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "removed"
+      ],
+      "title": "LearningUnpinResult",
+      "type": "object"
+    },
     "MetricSample": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "One exported metric sample (M17 T1/T2). Counters and gauges carry\n`value`; histograms carry the count/sum/percentile fields. Labels are\nrestricted to the registry's allowlist (`method`, `repo` — M17 A3: no\nuser content in metric identity).",
