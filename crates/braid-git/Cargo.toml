@@ -123,3 +123,9 @@ harness = false
 [[bench]]
 name = "forge_freshness_criterion"
 harness = false
+
+# M86 (`docs/milestones/M86.md`): workspace-detection costs (cold walk,
+# cached answer, payload/intel conversion).
+[[bench]]
+name = "monorepo_criterion"
+harness = false
