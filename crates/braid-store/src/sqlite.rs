@@ -7,8 +7,8 @@
 use crate::migrations::run_migrations;
 use crate::sqlite_ops::{apply_binding_upsert, apply_op};
 use crate::store::{
-    BindingKey, BraidStore, RepoBinding, StoredEvent, StoredNotification, StoredProjectGroup,
-    StoredSessionRecord, WriteOp,
+    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredCorrection, StoredEvent,
+    StoredNotification, StoredProjectGroup, StoredSessionRecord, WriteOp,
 };
 use anyhow::{Context, Result, anyhow};
 use rusqlite::{Connection, OpenFlags};
@@ -500,6 +500,53 @@ impl BraidStore for SqliteStore {
                 .context("querying project groups")?
                 .collect::<std::result::Result<Vec<_>, _>>()
                 .context("reading project groups")?;
+            Ok(rows)
+        })
+    }
+
+    fn match_corrections(&self) -> Result<Vec<StoredCorrection>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare(
+                    "SELECT platform, conversation_id, action, updated_ms FROM match_corrections
+                     ORDER BY updated_ms",
+                )
+                .context("preparing match corrections query")?;
+            let rows = statement
+                .query_map([], |row| {
+                    Ok(StoredCorrection {
+                        platform: row.get(0)?,
+                        conversation_id: row.get(1)?,
+                        action: row.get(2)?,
+                        updated_ms: u64::try_from(row.get::<_, i64>(3)?).unwrap_or(0),
+                    })
+                })
+                .context("querying match corrections")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading match corrections")?;
+            Ok(rows)
+        })
+    }
+
+    fn learned_aliases(&self) -> Result<Vec<StoredAlias>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare(
+                    "SELECT alias, repo, weight, updated_ms FROM learned_aliases ORDER BY alias",
+                )
+                .context("preparing learned aliases query")?;
+            let rows = statement
+                .query_map([], |row| {
+                    Ok(StoredAlias {
+                        alias: row.get(0)?,
+                        repo: row.get(1)?,
+                        weight: row.get(2)?,
+                        updated_ms: u64::try_from(row.get::<_, i64>(3)?).unwrap_or(0),
+                    })
+                })
+                .context("querying learned aliases")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading learned aliases")?;
             Ok(rows)
         })
     }
