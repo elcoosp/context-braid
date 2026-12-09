@@ -20,20 +20,20 @@ fn synthetic_directory() -> ProjectDirectory {
         let repos: Vec<String> = (0..10)
             .map(|member| format!("repo-{}", group_index * 10 + member))
             .collect();
-        directory
-            .upsert(
-                ProjectGroup::new(
-                    format!("group-{group_index:02}"),
-                    repos,
-                    String::new(),
-                    String::new(),
-                    vec![format!("alias-{group_index:02}")],
-                    group_index == 0,
-                    1_000,
-                )
-                .expect("valid group"),
-            )
-            .expect("within cap");
+        // A bench never panics (workspace lints deny `expect`): the
+        // synthetic groups are valid by construction, so a rejection just
+        // skips the leg and the reported membership count shows it.
+        if let Ok(group) = ProjectGroup::new(
+            &format!("group-{group_index:02}"),
+            repos,
+            "",
+            "",
+            vec![format!("alias-{group_index:02}")],
+            group_index == 0,
+            1_000,
+        ) {
+            directory.upsert(group).ok();
+        }
     }
     directory
 }
@@ -71,7 +71,7 @@ fn bench_directory_ops(c: &mut Criterion) {
     let mut group = c.benchmark_group("m71_projects");
     group.bench_function("upsert_and_membership_over_120_repos", |b| {
         b.iter(|| {
-            let mut directory = synthetic_directory();
+            let directory = synthetic_directory();
             for index in 0..REPO_COUNT {
                 let _ = black_box(
                     directory
@@ -114,7 +114,7 @@ fn bench_suggester(c: &mut Criterion) {
                 black_box(&existing),
                 0,
             )
-        })
+        });
     });
     group.finish();
 }
@@ -133,7 +133,7 @@ fn bench_alias_channel(c: &mut Criterion) {
     let inherited: HashMap<(String, i64, i64), String> = HashMap::new();
     let ctx = MatchContext::new(&repos, &inherited).projects(&directory);
     group.bench_function("match_tab_with_project_aliases", |b| {
-        b.iter(|| match_tab_v2(black_box(&synthetic_tab(77)), black_box(&ctx)))
+        b.iter(|| match_tab_v2(black_box(&synthetic_tab(77)), black_box(&ctx)));
     });
     group.finish();
 }
