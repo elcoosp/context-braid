@@ -118,6 +118,8 @@ fn dashboard_inputs(
     config.repos.root_dir = roots_dir.to_string_lossy().into_owned();
     braid_daemon::state::DashboardInputs {
         project_directory: braid_model::projects::ProjectDirectory::new(),
+        corrections: braid_model::corrections::CorrectionLayer::new(),
+        learned_aliases: braid_model::corrections::LearnedAliases::new(),
         repos_root: roots_dir.to_path_buf(),
         roots: braid_daemon::catalogue::config_roots(&config),
         pinned: Vec::new(),
