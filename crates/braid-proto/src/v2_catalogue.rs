@@ -8,13 +8,8 @@
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
-/// Wire envelope for every v2 message (`docs/protocol/v2.md` §3).
-///
-/// `params`/`result` are typed per method by the dedicated param/result
-/// structs below; the envelope carries them as serde values so unknown
-/// future methods need no envelope change (REQ-008).
-
-// Mechanical M1 A3 split from v2.rs (source-file budget); re-exported through the original module.
+// Mechanical M1 A3 split from v2.rs (source-file budget); the types here
+// re-export through the original module so the wire namespace stays one.
 
 /// One exported metric sample (M17 T1/T2). Counters and gauges carry
 /// `value`; histograms carry the count/sum/percentile fields. Labels are
@@ -86,6 +81,11 @@ pub struct FocusCommand {
 
 // M77 T3 (`docs/milestones/M77.md`): the receipts methods live in their
 // own file for the source budget; the wire namespace stays one.
+pub use crate::v2_learning::{
+    LearningAliasRemoveParams, LearningAliasRemoveResult, LearningCorrectParams,
+    LearningCorrectResult, LearningExportResult, LearningImportParams, LearningImportResult,
+    LearningListResult, LearningResetResult, LearningUnpinParams, LearningUnpinResult,
+};
 pub use crate::v2_receipts::{ReceiptsSeenParams, ReceiptsSeenResult};
 
 // M54 T1 (`docs/milestones/M54.md`): the ASP payload types moved to
