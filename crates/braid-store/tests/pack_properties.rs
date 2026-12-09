@@ -46,11 +46,13 @@ fn put(root: &std::path::Path, rel: &str, content: &str) -> std::io::Result<()> 
     file.write_all(content.as_bytes())
 }
 
+/// The strategy's generated tuple: fixture tree, budget, format, selections.
+type RepoPlan = (Vec<(String, Vec<String>)>, u32, PackFormat, Vec<String>);
+
 /// The strategy: a repo of up to 40 files across three directories, each
 /// file 0–20 lines of benign text, plus a budget in [10, 400] tokens, a
 /// format and the requested selections.
-fn repo_strategy()
--> impl Strategy<Value = (Vec<(String, Vec<String>)>, u32, PackFormat, Vec<String>)> {
+fn repo_strategy() -> impl Strategy<Value = RepoPlan> {
     (
         proptest::collection::vec(
             (
