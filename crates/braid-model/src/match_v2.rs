@@ -22,7 +22,21 @@
 //! engine; the M0/H-061 and M43 pinned corpora in `src/matching_tests.rs`
 //! keep their behavior through it.
 
-use crate::corrections::{ALIAS_SIGNAL_BASE, LearnedAliases};
+// Mechanical M1 A3 split: the pure evidence/scoring helpers live in the
+// sibling file (`match_v2_evidence.rs`), same tree as the engine and its
+// tests; the public paths are unchanged — this module re-exports what the
+// scorer and the test modules use.
+#[path = "match_v2_evidence.rs"]
+mod evidence;
+
+use evidence::{
+    Evidence, branch_mentions, count_leaf_path_hits, count_whole_word_matches,
+    has_owner_repo_mention, hit_bonus, recency_decay, specificity_bonus,
+};
+
+use crate::corrections::{
+    ALIAS_SIGNAL_BASE, ConversationKey, CorrectionAction, CorrectionLayer, LearnedAliases,
+};
 use crate::domain::TabContextPayload;
 use crate::projects::ProjectDirectory;
 use std::collections::{BTreeMap, HashMap};
@@ -157,6 +171,9 @@ pub struct MatchContext<'a, S: std::hash::BuildHasher = std::collections::hash_m
     pub intel: Option<&'a RepoIntel>,
     /// The learned aliases (M70 T2); `None` disables the alias channel.
     pub aliases: Option<&'a LearnedAliases>,
+    /// The persisted user corrections (M70 T1); `None` disables the
+    /// correction policy.
+    pub corrections: Option<&'a CorrectionLayer>,
     /// The declared project aliases (M71 T3); `None` disables the channel.
     pub projects: Option<&'a ProjectDirectory>,
 }
@@ -177,6 +194,7 @@ impl<'a, S: std::hash::BuildHasher> MatchContext<'a, S> {
             intel: None,
             aliases: None,
             projects: None,
+            corrections: None,
         }
     }
 
@@ -208,163 +226,14 @@ impl<'a, S: std::hash::BuildHasher> MatchContext<'a, S> {
         self.projects = Some(projects);
         self
     }
-}
 
-/// Diminishing extra-hit bonus: the first extra hit counts fully, the
-/// second half, further hits add nothing.
-fn hit_bonus(extra: usize) -> f64 {
-    match extra {
-        0 => 0.0,
-        1 => EXTRA_WORD_WEIGHT,
-        _ => EXTRA_WORD_WEIGHT * 1.5,
-    }
-}
-
-/// Lowercased evidence channels for one tab.
-struct Evidence {
-    title: String,
-    snippet: String,
-    url: String,
-    branch: String,
-    /// title + snippet + url, for cross-channel shapes (full paths,
-    /// owner/repo mentions).
-    combined: String,
-}
-
-impl Evidence {
-    fn from_tab(tab: &TabContextPayload) -> Self {
-        let title = tab.title.to_lowercase();
-        let snippet = tab.context_snippet.to_lowercase();
-        let url = tab.url.to_lowercase();
-        let branch = tab.branch.as_deref().unwrap_or_default().to_lowercase();
-        let mut combined = String::with_capacity(title.len() + snippet.len() + url.len() + 2);
-        combined.push_str(&title);
-        combined.push(' ');
-        combined.push_str(&snippet);
-        combined.push(' ');
-        combined.push_str(&url);
-        Self {
-            title,
-            snippet,
-            url,
-            branch,
-            combined,
-        }
-    }
-}
-
-/// Whole-word occurrences of `needle` in `text` (the M0 boundary rule:
-/// ASCII alphanumerics, `_` and `-` count as word characters).
-pub(crate) fn count_whole_word_matches(text: &str, needle: &str) -> usize {
-    let bytes = text.as_bytes();
-    let n_len = needle.len();
-    if n_len == 0 || bytes.len() < n_len {
-        return 0;
-    }
-    let is_word = |b: u8| b.is_ascii_alphanumeric() || b == b'_' || b == b'-';
-    let mut count = 0;
-    let mut pos = 0;
-    while let Some(found) = text[pos..].find(needle) {
-        let start = pos + found;
-        let end = start + n_len;
-        let left_ok = start == 0 || !is_word(bytes[start - 1]);
-        let right_ok = end == bytes.len() || !is_word(bytes[end]);
-        if left_ok && right_ok {
-            count += 1;
-        }
-        pos = start + n_len;
-    }
-    count
-}
-
-/// Counts whitespace tokens whose last `/` segment is exactly `name`
-/// (the M0 path-leaf rule: `open /repos/cli` or `github.com/d/cli` tail).
-fn count_leaf_path_hits(text: &str, name_lower: &str) -> usize {
-    text.split_whitespace()
-        .filter(|tok| {
-            let clean = tok
-                .trim_matches(|c: char| !c.is_alphanumeric() && c != '/' && c != '-' && c != '_');
-            clean
-                .rsplit_once('/')
-                .is_some_and(|(_, leaf)| leaf.trim_matches('.') == name_lower)
-        })
-        .count()
-}
-
-/// True when the evidence carries a `seg/{name}` slash mention whose owner
-/// segment is alphanumeric-ish (`acme/guiwright`, `github.com/d/web`) —
-/// the remote `owner/repo` shape (T1). Plain `/repos/name` paths do not
-/// count (that is the path signal's evidence).
-fn has_owner_repo_mention(evidence: &str, name_lower: &str) -> bool {
-    let needle = format!("/{name_lower}");
-    let bytes = evidence.as_bytes();
-    let mut pos = 0;
-    while let Some(found) = evidence[pos..].find(&needle) {
-        let start = pos + found;
-        let end = start + needle.len();
-        let right_ok = end == bytes.len()
-            || (!bytes[end].is_ascii_alphanumeric() && bytes[end] != b'_' && bytes[end] != b'-');
-        let owner_alnum = start > 0 && bytes[start - 1].is_ascii_alphanumeric();
-        if right_ok && owner_alnum {
-            return true;
-        }
-        pos = start + needle.len();
-    }
-    false
-}
-
-/// True when the branch field carries the repository name as a consecutive
-/// hyphen-token run inside one path segment (`feature/notes-app-server-auth`
-/// contains `notes-app-server`; M58: the reporter's checked-out branch).
-/// Branches tokenize on `/` for segments and `-` within a segment, so
-/// hyphenated repo names match their own token sequence.
-fn branch_mentions(branch_lower: &str, name_lower: &str) -> bool {
-    let name_tokens: Vec<&str> = name_lower.split('-').collect();
-    if name_tokens.iter().any(|token| token.is_empty()) {
-        return false;
-    }
-    branch_lower.split('/').any(|segment| {
-        let tokens: Vec<&str> = segment.split('-').collect();
-        if tokens.len() < name_tokens.len() {
-            return false;
-        }
-        tokens
-            .windows(name_tokens.len())
-            .any(|window| window == name_tokens)
-    })
-}
-
-/// Specificity bonus for a repository name: hyphenated names are the most
-/// distinctive, then longer names (H-061 calibration).
-fn specificity_bonus(name_lower: &str) -> f64 {
-    if name_lower.contains('-') {
-        0.20
-    } else if name_lower.len() >= 7 {
-        0.15
-    } else if name_lower.len() >= 6 {
-        0.10
-    } else {
-        0.0
-    }
-}
-
-/// The recency decay for a candidate last active `age_ms` ago: halves every
-/// [`RECENCY_HALF_LIFE_HOURS`] hours down to [`RECENCY_FLOOR`] of the bump.
-/// Pure integer hour math — no float casts, deterministic everywhere.
-fn recency_decay(age_ms: u64) -> f64 {
-    let mut decay = 1.0;
-    let mut hours_left = age_ms / (RECENCY_HALF_LIFE_HOURS * 3_600_000);
-    for _ in 0..64 {
-        if hours_left == 0 || decay <= RECENCY_FLOOR {
-            break;
-        }
-        decay *= 0.5;
-        hours_left = hours_left.saturating_sub(1);
-    }
-    if decay < RECENCY_FLOOR {
-        RECENCY_FLOOR
-    } else {
-        decay
+    /// Builder-style corrections attach for chained construction (M70 T1:
+    /// the persisted correction layer — pin/never/ignore decide before
+    /// the heuristics).
+    #[must_use]
+    pub fn corrections(mut self, corrections: &'a CorrectionLayer) -> Self {
+        self.corrections = Some(corrections);
+        self
     }
 }
 
@@ -517,16 +386,18 @@ fn score_candidate<S: std::hash::BuildHasher>(
 }
 
 /// Scores every non-`excluded` candidate and returns those worth
-/// surfacing, strongest first (confidence capped for reporting).
+/// surfacing, strongest first (confidence capped for reporting). `never`
+/// carries the M70 "not repo X" rejection — that candidate never surfaces.
 fn ranked_alternatives<S: std::hash::BuildHasher>(
     tab: &TabContextPayload,
     ev: &Evidence,
     ctx: &MatchContext<'_, S>,
     excluded: &str,
+    never: Option<&str>,
 ) -> Vec<MatchCandidate> {
     let mut alternatives = Vec::new();
     for (name, path) in ctx.repos {
-        if name == excluded {
+        if name == excluded || Some(name.as_str()) == never {
             continue;
         }
         if let Some((repo, confidence, reasons)) = score_candidate(name, path, tab, ev, ctx)
@@ -561,12 +432,29 @@ pub fn match_tab_v2<S: std::hash::BuildHasher>(
 ) -> MatchDecision {
     let ev = Evidence::from_tab(tab);
 
-    // T1 strongest signal: the explicit user binding (M70 plugs the
-    // persisted corrections layer in). Decisive like the task hints.
-    if let Some(bound) = ctx.user_binding
+    // M70 T1: the persisted corrections decide before any heuristic —
+    // "Ignore this tab" never matches, "Pin this conversation" is the
+    // strongest signal, "This is not repo X" removes the candidate.
+    let key = ConversationKey::for_tab(&tab.browser, tab.conversation_id.as_deref(), &tab.url);
+    let (correction_binding, never, ignored) =
+        ctx.corrections.map_or((None, None, false), |layer| {
+            match layer.get(&key).map(|correction| &correction.action) {
+                Some(CorrectionAction::Pin { repo }) => (Some(repo.as_str()), None, false),
+                Some(CorrectionAction::Never { repo }) => (None, Some(repo.as_str()), false),
+                Some(CorrectionAction::Ignore) => (None, None, true),
+                None => (None, None, false),
+            }
+        });
+    if ignored {
+        return MatchDecision::Unassigned;
+    }
+
+    // T1 strongest signal: the explicit user binding, fed by the callers
+    // or by the M70 pin correction. Decisive like the task hints.
+    if let Some(bound) = ctx.user_binding.or(correction_binding)
         && ctx.repos.iter().any(|(name, _)| name == bound)
     {
-        let alternatives = ranked_alternatives(tab, &ev, ctx, bound);
+        let alternatives = ranked_alternatives(tab, &ev, ctx, bound, never);
         return MatchDecision::Bind(MatchOutcome {
             repo: bound.to_string(),
             confidence: USER_BINDING_WEIGHT,
@@ -596,9 +484,11 @@ pub fn match_tab_v2<S: std::hash::BuildHasher>(
                     best = Some(candidate);
                 }
             }
-            if let Some((name, _)) = best {
+            if let Some((name, _)) = best
+                && Some(name.as_str()) != never
+            {
                 let repo = name.clone();
-                let alternatives = ranked_alternatives(tab, &ev, ctx, &repo);
+                let alternatives = ranked_alternatives(tab, &ev, ctx, &repo, never);
                 return MatchDecision::Bind(MatchOutcome {
                     repo,
                     confidence: TASK_HINT_WEIGHT,
@@ -609,9 +499,13 @@ pub fn match_tab_v2<S: std::hash::BuildHasher>(
         }
     }
 
-    // Haystack scoring across every candidate.
+    // Haystack scoring across every candidate (the M70-rejected repo is
+    // not a candidate).
     let mut scored: Vec<MatchCandidate> = Vec::new();
     for (name, path) in ctx.repos {
+        if Some(name.as_str()) == never {
+            continue;
+        }
         if let Some((repo, confidence, reasons)) = score_candidate(name, path, tab, &ev, ctx) {
             scored.push(MatchCandidate {
                 repo,
