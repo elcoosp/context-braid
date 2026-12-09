@@ -14,12 +14,10 @@
 //! (A3).
 
 use anyhow::Result;
-use braid_git::discovery::{DiscoveredRepo, RepoRoot};
-use braid_model::{
-    AgentStatus, BraidConfig, ProjectDirectory, ProjectWorkspace, RepoRecency, TabContextPayload,
-};
-use braid_platform::{PlatformHandles, resolve_editor_spec};
-use braid_store::{BindingKey, BraidStore, RepoBinding, StoredProjectGroup, WriteOp};
+use braid_git::discovery::DiscoveredRepo;
+use braid_model::{BraidConfig, ProjectDirectory, RepoRecency, TabContextPayload};
+use braid_platform::PlatformHandles;
+use braid_store::{BindingKey, BraidStore, RepoBinding, WriteOp};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -114,6 +112,13 @@ pub struct DaemonState {
     /// in-memory authority rehydrated from the store (T4) and mirrored
     /// into every dashboard assembly (A2).
     pub project_directory: ProjectDirectory,
+    /// M70 T1 (`docs/milestones/M70.md`): the user's match corrections —
+    /// the in-memory authority rehydrated from the store and fed into
+    /// every dashboard assembly (pin/never/ignore decide in the engine).
+    pub corrections: braid_model::corrections::CorrectionLayer,
+    /// M70 T2: the learned aliases (product-name ↔ repo), rehydrated from
+    /// the store and fed into the matcher's alias channel.
+    pub learned_aliases: braid_model::corrections::LearnedAliases,
     /// M72 T1/T2 (`docs/milestones/M72.md`): the durable session registry —
     /// web/CLI/editor records keyed by the stable identity grammar, capped
     /// (INV-13), mirrored into the store behind the effects executor.
@@ -170,6 +175,8 @@ impl DaemonState {
             turn_events: crate::turn::TurnEventsHandle::default(),
             asp: crate::asp::AspRegistry::new(),
             project_directory: ProjectDirectory::new(),
+            corrections: braid_model::corrections::CorrectionLayer::new(),
+            learned_aliases: braid_model::corrections::LearnedAliases::new(),
             session_registry: crate::agent_sessions::SessionRegistry::new(),
             dashboard_changes: Arc::new(watch::Sender::new(0)),
         }
@@ -338,6 +345,38 @@ impl DaemonState {
                 }
             }
         }
+        // M70 T1/T2 (`docs/milestones/M70.md`): the corrections and the
+        // learned aliases rehydrate from their store mirrors; invalid
+        // action documents are logged and skipped, so one bad row never
+        // blocks daemon start (the M71 project-group rehydrate shape).
+        for row in store.match_corrections()? {
+            match serde_json::from_str::<braid_model::corrections::CorrectionAction>(&row.action) {
+                Ok(action) => {
+                    self.corrections
+                        .remember(braid_model::corrections::MatchCorrection {
+                            key: braid_model::corrections::ConversationKey {
+                                platform: row.platform,
+                                conversation_id: row.conversation_id,
+                            },
+                            action,
+                            updated_ms: row.updated_ms,
+                        });
+                }
+                Err(err) => {
+                    tracing::warn!("persisted correction unparsable: {err}");
+                }
+            }
+        }
+        for row in store.learned_aliases()? {
+            self.learned_aliases
+                .insert(braid_model::corrections::AliasEntry {
+                    alias: row.alias,
+                    repo: row.repo,
+                    weight: row.weight,
+                    updated_ms: row.updated_ms,
+                });
+        }
+
         // M72 T2: the session mirror rehydrates (merge duplicates), then
         // the TTL sweep expires what aged out while the daemon was down.
         for row in store.recent_sessions(crate::agent_sessions::SESSION_REGISTRY_CAP)? {
@@ -383,6 +422,11 @@ impl DaemonState {
             // M71 T3: the project directory rides every assembly — the
             // membership stamp and the ordering key both read it.
             project_directory: self.project_directory.clone(),
+            // M70: the corrections and learned aliases ride every
+            // assembly — pin/never/ignore and the alias channel decide
+            // inside the engine.
+            corrections: self.corrections.clone(),
+            learned_aliases: self.learned_aliases.clone(),
             now_millis: self.platform.clock.now_millis(),
             platform: self.platform.clone(),
             roots: crate::catalogue::config_roots(&self.config),
