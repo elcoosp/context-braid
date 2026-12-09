@@ -15,6 +15,10 @@ sha2.workspace = true
 braid-model = { path = "../braid-model" }
 # M29 T3: the CLI surface renders coded errors from the shared taxonomy.
 braid-proto = { path = "../braid-proto" }
+# M134 (docs/milestones/M134.md): the archive inspector decompresses
+# single entries (symlink targets, text scans) through the `zip` reader —
+# the central-directory parse itself is hand-rolled and bounded.
+zip.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
@@ -34,4 +38,11 @@ harness = false
 # reads, list and the prune sweep (INV-16).
 [[bench]]
 name = "artifacts_criterion"
+harness = false
+
+# M134: the archive-inspection hot path — the A2 "1 GB archive, < 50 MB
+# RAM" structural budget: central-directory reads only, no payload
+# decompression (INV-16).
+[[bench]]
+name = "inspection_criterion"
 harness = false
