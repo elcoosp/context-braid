@@ -8,8 +8,12 @@
 //! owns a private single-thread runtime so the sync call sites in
 //! [`crate::status`] never block the daemon's Tokio runtime (INV-01).
 
+mod issues;
 mod pr;
 
+pub use self::issues::{
+    IssueCache, cached_branch_issues, issue_link_payloads, set_issue_link_settings,
+};
 pub use self::pr::{
     PrCache, cached_branch_pr, cached_branch_pr_events, pr_event_payloads, pr_payload,
 };
@@ -300,6 +304,14 @@ fn worker_loop(receiver: &Receiver<RefreshJob>) {
                 // events surface through the dashboard's notification seam.
                 if due(crate::forge_freshness::Field::BranchPr)
                     && refresher.refresh_pr(&repo_path).await.is_err()
+                {
+                    // Same last-good contract; the tracker records the failure.
+                }
+                // M80 T2: the branch's linked issues ride the same cycle;
+                // the `[issue_links]` gate (off by default) decides whether
+                // anything is fetched at all (A2).
+                if due(crate::forge_freshness::Field::BranchIssues)
+                    && refresher.refresh_branch_issues(&repo_path).await.is_err()
                 {
                     // Same last-good contract; the tracker records the failure.
                 }
