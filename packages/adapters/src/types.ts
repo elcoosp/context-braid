@@ -72,6 +72,38 @@ export interface AdapterArtifacts {
   allowedDownloadHosts: string[];
   /** SPA path prefixes that are never direct downloads (audited z.ai behavior). */
   pathDenyPrefixes?: string[];
+  /**
+   * M132 T1 (`docs/milestones/M132.md`): the declared artifact sources the
+   * capture pipeline normalizes into jobs — links, buttons, API endpoints,
+   * code blocks with file paths and generated-file lists, all data (INV-11).
+   * The legacy `urlRules`/`allowedDownloadHosts` above keep normalizing as
+   * api-endpoint sources, byte-compatible with adapters shipped before M132.
+   */
+  sources?: AdapterArtifactSource[];
+}
+
+/** The artifact-source kinds the capture pipeline understands (M132 T1). */
+export type AdapterArtifactSourceKind =
+  | 'link'
+  | 'button'
+  | 'api_endpoint'
+  | 'code_block'
+  | 'generated_files';
+
+/** One adapter-declared artifact source: pure data, never code (INV-11). */
+export interface AdapterArtifactSource {
+  /** Which capture shape the source describes. */
+  kind: AdapterArtifactSourceKind;
+  /** CSS selector resolving the source inside the page. */
+  selector?: string;
+  /** Optional container narrowed before applying `selector`. */
+  containerSelector?: string;
+  /** Text pattern a container item must match (e.g. the z.ai `· zip` row). */
+  itemTextPattern?: string;
+  /** Regex a resolved URL must satisfy before it becomes a capture job. */
+  urlPattern?: string;
+  /** Filename hint captured with the job when known. */
+  filenamePattern?: string;
 }
 
 /** Health self-checks (T1); the selector-rot canaries (M37) consume these. */
