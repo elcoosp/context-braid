@@ -524,6 +524,39 @@
           ],
           "type": "object"
         },
+        "IssueLinkPayload": {
+          "description": "One issue/ticket reference resolved on a branch (M80 A1: \"A branch\n`feat/ABC-123-x` shows the issue title and state when configured\").\n`system` carries the tracker vocabulary (`github` / `linear` / `jira` /\n`custom`), `state` the forge answer (`open` / `closed`).",
+          "properties": {
+            "key": {
+              "description": "The normalized key (`ABC-123`, `#123`).",
+              "type": "string"
+            },
+            "state": {
+              "default": "",
+              "description": "`open` / `closed`; empty when not fetched.",
+              "type": "string"
+            },
+            "system": {
+              "description": "The tracker family (`github` / `linear` / `jira` / `custom`).",
+              "type": "string"
+            },
+            "title": {
+              "default": "",
+              "description": "The fetched title (empty when the connector is not configured —\nthe key still surfaces, INV-15).",
+              "type": "string"
+            },
+            "url": {
+              "default": "",
+              "description": "The deep link the cockpit opens; empty when not fetched.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "system"
+          ],
+          "type": "object"
+        },
         "MergedPr": {
           "properties": {
             "author": {
@@ -718,6 +751,13 @@
             "has_alert": {
               "type": "boolean"
             },
+            "issue_links": {
+              "description": "M80 A1 (`docs/milestones/M80.md`): the issues/tickets the branch,\nPR title and HEAD commit reference, with the fetched title and\nopen/closed state. Empty while the `[issue_links]` gate is off\n(M80 A2: connectors off by default) or nothing referenced —\nadditive like `project`.",
+              "items": {
+                "$ref": "#/$defs/IssueLinkPayload"
+              },
+              "type": "array"
+            },
             "last_commit_msg": {
               "default": "",
               "type": "string"
@@ -796,6 +836,13 @@
               "default": "",
               "type": "string"
             },
+            "sub_projects": {
+              "description": "M86 T2 (`docs/milestones/M86.md`): the sub-projects (packages,\ncrates, Go modules) detected inside this repository — the\ndashboard grouping/filter data and the context-pack scoping seam;\nempty for single-package repositories — additive like\n`issue_links`.",
+              "items": {
+                "$ref": "#/$defs/SubProjectPayload"
+              },
+              "type": "array"
+            },
             "tabs": {
               "items": {
                 "$ref": "#/$defs/TabContextPayload"
@@ -822,6 +869,36 @@
             "repo_path",
             "tabs",
             "has_alert"
+          ],
+          "type": "object"
+        },
+        "SubProjectPayload": {
+          "description": "One detected sub-project of a monorepo (M86 T2): the entity the\ndashboards group by and the matching engine names as a package signal\n(A1). `kind` carries the manifest vocabulary (`pnpm` / `npm` / `yarn` /\n`cargo` / `go` / `python`), `test_cmd` the sub-project's own test\ncommand when its manifest declares one.",
+          "properties": {
+            "kind": {
+              "description": "The manifest family (`pnpm` / `npm` / `yarn` / `cargo` / `go` /\n`python`).",
+              "type": "string"
+            },
+            "name": {
+              "description": "The package/crate/module name (`@shop/cart`, `billing`).",
+              "type": "string"
+            },
+            "path": {
+              "description": "The sub-project's path under the repository root (`packages/cart`).",
+              "type": "string"
+            },
+            "test_cmd": {
+              "description": "The test command to run inside the sub-project (`pnpm test`,\n`cargo test -p billing`); absent when the manifest declares none.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "path",
+            "kind"
           ],
           "type": "object"
         },
@@ -1295,6 +1372,39 @@
           ],
           "type": "object"
         },
+        "IssueLinkPayload": {
+          "description": "One issue/ticket reference resolved on a branch (M80 A1: \"A branch\n`feat/ABC-123-x` shows the issue title and state when configured\").\n`system` carries the tracker vocabulary (`github` / `linear` / `jira` /\n`custom`), `state` the forge answer (`open` / `closed`).",
+          "properties": {
+            "key": {
+              "description": "The normalized key (`ABC-123`, `#123`).",
+              "type": "string"
+            },
+            "state": {
+              "default": "",
+              "description": "`open` / `closed`; empty when not fetched.",
+              "type": "string"
+            },
+            "system": {
+              "description": "The tracker family (`github` / `linear` / `jira` / `custom`).",
+              "type": "string"
+            },
+            "title": {
+              "default": "",
+              "description": "The fetched title (empty when the connector is not configured —\nthe key still surfaces, INV-15).",
+              "type": "string"
+            },
+            "url": {
+              "default": "",
+              "description": "The deep link the cockpit opens; empty when not fetched.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "system"
+          ],
+          "type": "object"
+        },
         "MergedPr": {
           "properties": {
             "author": {
@@ -1489,6 +1599,13 @@
             "has_alert": {
               "type": "boolean"
             },
+            "issue_links": {
+              "description": "M80 A1 (`docs/milestones/M80.md`): the issues/tickets the branch,\nPR title and HEAD commit reference, with the fetched title and\nopen/closed state. Empty while the `[issue_links]` gate is off\n(M80 A2: connectors off by default) or nothing referenced —\nadditive like `project`.",
+              "items": {
+                "$ref": "#/$defs/IssueLinkPayload"
+              },
+              "type": "array"
+            },
             "last_commit_msg": {
               "default": "",
               "type": "string"
@@ -1566,6 +1683,13 @@
             "sparkline_png_path": {
               "default": "",
               "type": "string"
+            },
+            "sub_projects": {
+              "description": "M86 T2 (`docs/milestones/M86.md`): the sub-projects (packages,\ncrates, Go modules) detected inside this repository — the\ndashboard grouping/filter data and the context-pack scoping seam;\nempty for single-package repositories — additive like\n`issue_links`.",
+              "items": {
+                "$ref": "#/$defs/SubProjectPayload"
+              },
+              "type": "array"
             },
             "tabs": {
               "items": {
@@ -1728,6 +1852,36 @@
             "turn_count",
             "artifact_count",
             "archived"
+          ],
+          "type": "object"
+        },
+        "SubProjectPayload": {
+          "description": "One detected sub-project of a monorepo (M86 T2): the entity the\ndashboards group by and the matching engine names as a package signal\n(A1). `kind` carries the manifest vocabulary (`pnpm` / `npm` / `yarn` /\n`cargo` / `go` / `python`), `test_cmd` the sub-project's own test\ncommand when its manifest declares one.",
+          "properties": {
+            "kind": {
+              "description": "The manifest family (`pnpm` / `npm` / `yarn` / `cargo` / `go` /\n`python`).",
+              "type": "string"
+            },
+            "name": {
+              "description": "The package/crate/module name (`@shop/cart`, `billing`).",
+              "type": "string"
+            },
+            "path": {
+              "description": "The sub-project's path under the repository root (`packages/cart`).",
+              "type": "string"
+            },
+            "test_cmd": {
+              "description": "The test command to run inside the sub-project (`pnpm test`,\n`cargo test -p billing`); absent when the manifest declares none.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "path",
+            "kind"
           ],
           "type": "object"
         },
@@ -2223,6 +2377,39 @@
           ],
           "type": "object"
         },
+        "IssueLinkPayload": {
+          "description": "One issue/ticket reference resolved on a branch (M80 A1: \"A branch\n`feat/ABC-123-x` shows the issue title and state when configured\").\n`system` carries the tracker vocabulary (`github` / `linear` / `jira` /\n`custom`), `state` the forge answer (`open` / `closed`).",
+          "properties": {
+            "key": {
+              "description": "The normalized key (`ABC-123`, `#123`).",
+              "type": "string"
+            },
+            "state": {
+              "default": "",
+              "description": "`open` / `closed`; empty when not fetched.",
+              "type": "string"
+            },
+            "system": {
+              "description": "The tracker family (`github` / `linear` / `jira` / `custom`).",
+              "type": "string"
+            },
+            "title": {
+              "default": "",
+              "description": "The fetched title (empty when the connector is not configured —\nthe key still surfaces, INV-15).",
+              "type": "string"
+            },
+            "url": {
+              "default": "",
+              "description": "The deep link the cockpit opens; empty when not fetched.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "system"
+          ],
+          "type": "object"
+        },
         "MergedPr": {
           "properties": {
             "author": {
@@ -2417,6 +2604,13 @@
             "has_alert": {
               "type": "boolean"
             },
+            "issue_links": {
+              "description": "M80 A1 (`docs/milestones/M80.md`): the issues/tickets the branch,\nPR title and HEAD commit reference, with the fetched title and\nopen/closed state. Empty while the `[issue_links]` gate is off\n(M80 A2: connectors off by default) or nothing referenced —\nadditive like `project`.",
+              "items": {
+                "$ref": "#/$defs/IssueLinkPayload"
+              },
+              "type": "array"
+            },
             "last_commit_msg": {
               "default": "",
               "type": "string"
@@ -2494,6 +2688,13 @@
             "sparkline_png_path": {
               "default": "",
               "type": "string"
+            },
+            "sub_projects": {
+              "description": "M86 T2 (`docs/milestones/M86.md`): the sub-projects (packages,\ncrates, Go modules) detected inside this repository — the\ndashboard grouping/filter data and the context-pack scoping seam;\nempty for single-package repositories — additive like\n`issue_links`.",
+              "items": {
+                "$ref": "#/$defs/SubProjectPayload"
+              },
+              "type": "array"
             },
             "tabs": {
               "items": {
@@ -2656,6 +2857,36 @@
             "turn_count",
             "artifact_count",
             "archived"
+          ],
+          "type": "object"
+        },
+        "SubProjectPayload": {
+          "description": "One detected sub-project of a monorepo (M86 T2): the entity the\ndashboards group by and the matching engine names as a package signal\n(A1). `kind` carries the manifest vocabulary (`pnpm` / `npm` / `yarn` /\n`cargo` / `go` / `python`), `test_cmd` the sub-project's own test\ncommand when its manifest declares one.",
+          "properties": {
+            "kind": {
+              "description": "The manifest family (`pnpm` / `npm` / `yarn` / `cargo` / `go` /\n`python`).",
+              "type": "string"
+            },
+            "name": {
+              "description": "The package/crate/module name (`@shop/cart`, `billing`).",
+              "type": "string"
+            },
+            "path": {
+              "description": "The sub-project's path under the repository root (`packages/cart`).",
+              "type": "string"
+            },
+            "test_cmd": {
+              "description": "The test command to run inside the sub-project (`pnpm test`,\n`cargo test -p billing`); absent when the manifest declares none.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "path",
+            "kind"
           ],
           "type": "object"
         },
@@ -3185,6 +3416,39 @@
           ],
           "type": "object"
         },
+        "IssueLinkPayload": {
+          "description": "One issue/ticket reference resolved on a branch (M80 A1: \"A branch\n`feat/ABC-123-x` shows the issue title and state when configured\").\n`system` carries the tracker vocabulary (`github` / `linear` / `jira` /\n`custom`), `state` the forge answer (`open` / `closed`).",
+          "properties": {
+            "key": {
+              "description": "The normalized key (`ABC-123`, `#123`).",
+              "type": "string"
+            },
+            "state": {
+              "default": "",
+              "description": "`open` / `closed`; empty when not fetched.",
+              "type": "string"
+            },
+            "system": {
+              "description": "The tracker family (`github` / `linear` / `jira` / `custom`).",
+              "type": "string"
+            },
+            "title": {
+              "default": "",
+              "description": "The fetched title (empty when the connector is not configured —\nthe key still surfaces, INV-15).",
+              "type": "string"
+            },
+            "url": {
+              "default": "",
+              "description": "The deep link the cockpit opens; empty when not fetched.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "key",
+            "system"
+          ],
+          "type": "object"
+        },
         "MergedPr": {
           "properties": {
             "author": {
@@ -3379,6 +3643,13 @@
             "has_alert": {
               "type": "boolean"
             },
+            "issue_links": {
+              "description": "M80 A1 (`docs/milestones/M80.md`): the issues/tickets the branch,\nPR title and HEAD commit reference, with the fetched title and\nopen/closed state. Empty while the `[issue_links]` gate is off\n(M80 A2: connectors off by default) or nothing referenced —\nadditive like `project`.",
+              "items": {
+                "$ref": "#/$defs/IssueLinkPayload"
+              },
+              "type": "array"
+            },
             "last_commit_msg": {
               "default": "",
               "type": "string"
@@ -3456,6 +3727,13 @@
             "sparkline_png_path": {
               "default": "",
               "type": "string"
+            },
+            "sub_projects": {
+              "description": "M86 T2 (`docs/milestones/M86.md`): the sub-projects (packages,\ncrates, Go modules) detected inside this repository — the\ndashboard grouping/filter data and the context-pack scoping seam;\nempty for single-package repositories — additive like\n`issue_links`.",
+              "items": {
+                "$ref": "#/$defs/SubProjectPayload"
+              },
+              "type": "array"
             },
             "tabs": {
               "items": {
@@ -3618,6 +3896,36 @@
             "turn_count",
             "artifact_count",
             "archived"
+          ],
+          "type": "object"
+        },
+        "SubProjectPayload": {
+          "description": "One detected sub-project of a monorepo (M86 T2): the entity the\ndashboards group by and the matching engine names as a package signal\n(A1). `kind` carries the manifest vocabulary (`pnpm` / `npm` / `yarn` /\n`cargo` / `go` / `python`), `test_cmd` the sub-project's own test\ncommand when its manifest declares one.",
+          "properties": {
+            "kind": {
+              "description": "The manifest family (`pnpm` / `npm` / `yarn` / `cargo` / `go` /\n`python`).",
+              "type": "string"
+            },
+            "name": {
+              "description": "The package/crate/module name (`@shop/cart`, `billing`).",
+              "type": "string"
+            },
+            "path": {
+              "description": "The sub-project's path under the repository root (`packages/cart`).",
+              "type": "string"
+            },
+            "test_cmd": {
+              "description": "The test command to run inside the sub-project (`pnpm test`,\n`cargo test -p billing`); absent when the manifest declares none.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "name",
+            "path",
+            "kind"
           ],
           "type": "object"
         },
