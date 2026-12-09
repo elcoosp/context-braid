@@ -4,9 +4,11 @@
 //! async forge abstraction with its GitHub provider (M73), the GitLab
 //! provider with its per-host registry (M78), the capability-reporting
 //! seam and the Bitbucket Cloud / Gitea-Forgejo / Azure DevOps providers
-//! (M79), the credential vault with its device flow (M74) and the
-//! commit/PR drafting seam with its conventions engine and template
-//! renderer (M84).
+//! (M79), the credential vault with its device flow (M74), the commit/PR
+//! drafting seam with its conventions engine and template renderer (M84)
+//! and the M109 graphics service: themed @1x/@2x chart rendering behind
+//! the [`graphics::GraphicsService`] seam with a content-addressed,
+//! LRU-capped cache.
 //!
 //! Extracted from the former `crates/braid/src/macos.rs` by the workspace
 //! restructure (`docs/milestones/M1.md`). Since M67
@@ -14,7 +16,6 @@
 //! fingerprint-gated [`GitEngine`] instead of the 4-second TTL reader in
 //! [`crate::status`].
 
-pub mod chart_png;
 pub mod device_flow;
 pub mod diff;
 mod diff_hunks;
@@ -43,6 +44,10 @@ pub mod forge_registry;
 pub mod forge_runs;
 pub mod forge_worker;
 mod forge_write;
+/// The M109 graphics service (`docs/milestones/M109.md`): tiny-skia
+/// chart rendering, light/dark × @1x/@2x variants, content-addressed
+/// 0700 cache with an LRU byte cap.
+pub mod graphics;
 pub mod health;
 mod health_secrets;
 mod health_signals;
@@ -96,6 +101,10 @@ pub use forge_worker::{
     cached_branch_pr_events, cached_pr_receipts, issue_link_payloads, pr_event_payloads,
     pr_payload, receipts_stale, refresh_receipts_if_due, set_forge_host_overrides,
     set_issue_link_settings, trigger_async_pr_fetch,
+};
+pub use graphics::{
+    ChartRender, ChartRequest, ChartScale, ChartTheme, DEFAULT_CACHE_CAP_BYTES, GraphicsService,
+    TinySkiaCharts, default_service,
 };
 pub use health::{
     AllowListEntry, HealthReport, HealthSignal, HealthSignalKind, MAX_FINDINGS, MAX_SCAN_BYTES,
