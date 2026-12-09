@@ -86,13 +86,14 @@ pub fn render_unified(path: &str, hunks: &[Hunk]) -> String {
     }
     let mut text = format!("--- a/{path}\n+++ b/{path}\n");
     for hunk in hunks {
+        // Rendering into an in-memory String cannot fail (M29 T2 rationale).
         let _ = writeln!(
             text,
             "@@ -{},{} +{},{} @@",
             hunk.old_start, hunk.old_lines, hunk.new_start, hunk.new_lines
         );
         for line in &hunk.lines {
-            let _ = writeln!(text, "{}{}", line.kind, line.content);
+            let _ = writeln!(text, "{}{}", line.kind, line.content); // in-memory: infallible
         }
     }
     text
