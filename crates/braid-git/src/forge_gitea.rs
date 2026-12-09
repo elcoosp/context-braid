@@ -17,8 +17,8 @@
 //! otherwise.
 
 use crate::forge::{
-    BranchCi, ChecksSummary, CiState, Forge, ForgeError, ForgeIssue, ForgePullRequest,
-    ForgeRepoInfo, ForgeRepoRef, ForgeWorkflowRun,
+    BranchCi, ChecksSummary, CiState, Forge, ForgeError, ForgeIssue, ForgeIssueState,
+    ForgePullRequest, ForgeRepoInfo, ForgeRepoRef, ForgeWorkflowRun,
 };
 use crate::forge_capabilities::gitea_capabilities;
 use crate::forge_github::ForgeConfig;
@@ -313,6 +313,35 @@ impl Forge for GiteaForge {
             ))
             .await?;
         Ok(Self::map_issues(&body))
+    }
+
+    /// One issue by index, read-only (M80 T2): the API v1 shape mirrors the
+    /// GitHub fields, so the title/state mapping is the same.
+    async fn issue(&self, repo: &ForgeRepoRef, number: u64) -> Result<ForgeIssue, ForgeError> {
+        let body = self
+            .http
+            .get(&format!("/repos/{}/issues/{number}", Self::repo_path(repo)))
+            .await?;
+        let title = body
+            .get("title")
+            .and_then(Value::as_str)
+            .ok_or_else(|| ForgeError::Protocol("issue response missing title".to_string()))?;
+        let state_raw = body
+            .get("state")
+            .and_then(Value::as_str)
+            .ok_or_else(|| ForgeError::Protocol("issue response missing state".to_string()))?;
+        let state = ForgeIssueState::parse(state_raw)
+            .ok_or_else(|| ForgeError::Protocol(format!("unknown issue state '{state_raw}'")))?;
+        Ok(ForgeIssue {
+            number,
+            title: title.to_string(),
+            html_url: body
+                .get("html_url")
+                .and_then(Value::as_str)
+                .unwrap_or_default()
+                .to_string(),
+            state,
+        })
     }
 }
 
