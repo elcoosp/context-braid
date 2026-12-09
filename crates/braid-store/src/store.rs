@@ -58,6 +58,38 @@ pub struct StoredProjectGroup {
     pub updated_ms: u64,
 }
 
+/// One persisted user correction (M70 T1, `docs/milestones/M70.md`):
+/// keyed by `(platform, conversation_id)` so it survives tab-id reuse and
+/// restarts. The `action` column carries the serialized
+/// [`braid_model::corrections::CorrectionAction`] JSON — the daemon owns
+/// (de)serialization (the `StoredProjectGroup` seam shape).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredCorrection {
+    /// The reporting platform id (`chrome`, `brave`, an ASP agent name).
+    pub platform: String,
+    /// The conversation id or URL fallback.
+    pub conversation_id: String,
+    /// The serialized `CorrectionAction` document (JSON).
+    pub action: String,
+    /// When the user corrected it (epoch ms).
+    pub updated_ms: u64,
+}
+
+/// One persisted learned alias (M70 T2, `docs/milestones/M70.md`): a
+/// token that keeps meaning `repo` for this user, with its inspectable
+/// logistic weight.
+#[derive(Debug, Clone, PartialEq)]
+pub struct StoredAlias {
+    /// The learned token (e.g. the product name).
+    pub alias: String,
+    /// The repository it stands for.
+    pub repo: String,
+    /// The weight in `[floor, ceiling]`.
+    pub weight: f64,
+    /// When the weight last moved (epoch ms).
+    pub updated_ms: u64,
+}
+
 /// One persisted agent session (M72 T2, `docs/milestones/M72.md`): the
 /// serialized [`braid_model::session_identity::SessionRecord`] document
 /// with the columns the retention prune filters on (INV-13).
@@ -133,6 +165,28 @@ pub enum WriteOp {
     DeleteSession {
         id: String,
     },
+    /// Persist one user correction (M70 T1; upsert by
+    /// `(platform, conversation_id)` — the newest action wins).
+    RememberCorrection {
+        correction: StoredCorrection,
+    },
+    /// Remove one correction row (the unpin action, M70 T1).
+    ForgetCorrection {
+        platform: String,
+        conversation_id: String,
+    },
+    /// Persist one learned alias (M70 T2; upsert by token).
+    RememberAlias {
+        alias: StoredAlias,
+    },
+    /// Remove one learned alias (the settings delete, M70 T2).
+    DeleteAlias {
+        alias: String,
+    },
+    /// Remove every correction row (M70 T3 reset-learning).
+    ClearCorrections,
+    /// Remove every learned alias (M70 T3 reset-learning).
+    ClearAliases,
 }
 
 /// The durable-state repository (M12 T3): settings, mute windows and the
@@ -303,4 +357,21 @@ pub trait BraidStore: Send + Sync {
     ///
     /// Returns an error when the underlying storage fails.
     fn prune_sessions(&self, older_than_ms: u64, now_ms: u64) -> Result<usize>;
+
+    /// Reads every persisted correction, oldest update first (M70 T1
+    /// rehydration; the table is INV-13-bounded by the correction cap in
+    /// the daemon).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn match_corrections(&self) -> Result<Vec<StoredCorrection>>;
+
+    /// Reads every learned alias, alphabetically (M70 T2 rehydration and
+    /// the settings list).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn learned_aliases(&self) -> Result<Vec<StoredAlias>>;
 }
