@@ -41,7 +41,13 @@ pub mod cli_auth;
 /// shared by the binary dispatch.
 pub mod cli_commit_msg;
 pub mod cli_git;
+/// The `braid pack` builder command (M145 T3, `docs/milestones/M145.md`)
+/// — shared by the binary dispatch.
+pub mod cli_pack;
 mod cli_run;
+/// The `braid snapshot` exporter command (M147 T1–T3,
+/// `docs/milestones/M147.md`) — shared by the binary dispatch.
+pub mod cli_snapshot;
 pub mod completions;
 /// The `braid config` manager (M14 T3) — shared by the binary dispatch.
 pub mod config_cmd;
