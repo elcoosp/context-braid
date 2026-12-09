@@ -18,8 +18,9 @@ fuzz_target!(|data: &[u8]| {
     runtime.block_on(async move {
         let (mut tx, rx) = duplex(64);
         let mut reader = BufReader::new(rx);
+        let payload = data.to_vec(); // the spawned task must own its bytes
         let feeder = tokio::spawn(async move {
-            let _ = tx.write_all(data).await; // best-effort write into the pipe
+            let _ = tx.write_all(&payload).await; // best-effort write into the pipe
             let _ = tx.shutdown().await; // best-effort hang-up; read side sees EOF
         });
         loop {
