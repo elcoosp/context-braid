@@ -12,12 +12,15 @@
 //! - [`ExitCode::Usage`] `2` — usage error: unknown flag/subcommand (clap's
 //!   parse errors exit 2 too).
 
+pub use crate::cli_args::{
+    AgentCommand, AspStateArg, HookAgentArg, IntegrateAction, IntegrateCommand, ReposCommand,
+};
 use crate::cli_auth::AuthCommand;
 use crate::cli_run::dispatch;
 pub use crate::completions::CompletionShellArg;
 use crate::localized_help;
 use anyhow::Result;
-use clap::{CommandFactory, FromArgMatches, Parser, Subcommand, ValueEnum};
+use clap::{CommandFactory, FromArgMatches, Parser, Subcommand};
 use std::io::IsTerminal as _;
 use std::path::PathBuf;
 
@@ -106,24 +109,6 @@ pub struct Cli {
     pub command: Option<Command>,
 }
 
-/// The `braid repos add|remove` subcommands (M66 T3): pin/unpin
-/// repositories in the daemon catalogue, persisted through the daemon
-/// config (A1: a new user adds a root from the CLI and sees repos
-/// immediately).
-#[derive(Subcommand)]
-pub enum ReposCommand {
-    /// Pin a repository path so it is listed even outside any root.
-    Add {
-        /// Path of the repository to pin (`~` is expanded by the daemon).
-        path: String,
-    },
-    /// Unpin a previously added repository path.
-    Remove {
-        /// The pinned repository path.
-        path: String,
-    },
-}
-
 /// Every `braid` subcommand (M19 T1). Support commands delegate to their
 /// existing parsers (one source of truth for their flags).
 #[derive(Subcommand)]
@@ -207,6 +192,21 @@ pub enum Command {
     /// Safe git operations from the cockpit (fetch|pull|push|branch|stash|checkout) with confirmations, undo and the store audit log.
     Git {
         /// Arguments passed through to the git command.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
+    /// Draft a conventional commit message (and PR description) from the
+    /// staged/working changes, the repo's history and its commitlint
+    /// config — offline, deterministic, editable (M84 T3).
+    CommitMsg {
+        /// Arguments passed through to the commit-msg drafter.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
+    /// Manage the local artifact store (list, ingest, get, discard,
+    /// export, prune) over the CAS and the default store (M131 T3/T4).
+    Artifacts {
+        /// Arguments passed through to the artifacts manager.
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
@@ -301,171 +301,6 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
-}
-
-/// The ASP state the reporter claims (M54 T1, `docs/asp.md` §3): the same
-/// grammar the cockpit's status uses, spelled as the spec spells it.
-/// The agents with a hook entry point (`braid agent hook <agent>`).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum HookAgentArg {
-    /// Claude Code hook payloads (stdin JSON, M55).
-    ClaudeCode,
-    /// Codex CLI `notify` payloads (one JSON argument, M56).
-    CodexCli,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum AspStateArg {
-    /// The agent is working.
-    Working,
-    /// The agent needs the user's attention (permission prompt, question).
-    #[value(name = "needs_attention", alias = "needs-attention")]
-    NeedsAttention,
-    /// The agent finished its task.
-    Completed,
-    /// The agent is idle.
-    Idle,
-}
-
-impl From<AspStateArg> for braid_proto::v2::AspState {
-    fn from(value: AspStateArg) -> Self {
-        match value {
-            AspStateArg::Working => Self::Working,
-            AspStateArg::NeedsAttention => Self::NeedsAttention,
-            AspStateArg::Completed => Self::Completed,
-            AspStateArg::Idle => Self::Idle,
-        }
-    }
-}
-
-/// The `braid agent` subcommands (M54 T2): the CLI reporter the shell
-/// helpers and the M55 hook mapper call.
-#[derive(Subcommand)]
-pub enum AgentCommand {
-    /// Report one agent session's state (`asp.report`).
-    Report {
-        /// The state to report (`working` | `needs_attention` | `completed` | `idle`).
-        #[arg(long, value_enum, value_name = "STATE")]
-        state: AspStateArg,
-        /// Reporter identity, e.g. `claude-code`.
-        #[arg(long, value_name = "ID")]
-        agent: String,
-        /// Stable session id the reporter owns; repeated reports refresh
-        /// the same session.
-        #[arg(long, value_name = "ID")]
-        session: String,
-        /// Absolute repository path hint.
-        #[arg(long, value_name = "PATH")]
-        repo: Option<String>,
-        /// Working-directory hint (resolved through the nearest git root).
-        #[arg(long, value_name = "PATH")]
-        cwd: Option<String>,
-        /// Human title shown in the cockpit and notifications.
-        #[arg(long, value_name = "TEXT")]
-        title: Option<String>,
-        /// Optional progress readout as `done/total`.
-        #[arg(long, value_name = "DONE/TOTAL")]
-        progress: Option<String>,
-        /// Optional progress label shown as the tab snippet.
-        #[arg(long, value_name = "TEXT")]
-        label: Option<String>,
-        /// Optional URL the session works on.
-        #[arg(long, value_name = "URL")]
-        url: Option<String>,
-        /// Optional git branch the workspace has checked out (M58 T2: the
-        /// companion extension publishes it).
-        #[arg(long, value_name = "BRANCH")]
-        branch: Option<String>,
-        /// Whether the reporter's editor window is focused (M58 T2).
-        #[arg(long, value_name = "BOOL", num_args = 0..=1, default_missing_value = "true")]
-        focused: Option<bool>,
-    },
-    /// Drive one turn of an ACP-speaking editor-embedded agent (M58 T1):
-    /// spawn the agent over stdio, translate its session updates onto
-    /// `asp.report`, answer permission requests with a rejection (never an
-    /// auto-allow) and stop when the turn ends.
-    AcPBridge {
-        /// The agent id the reports carry (default `acp-agent`).
-        #[arg(long, value_name = "ID")]
-        agent: Option<String>,
-        /// The repository hint the reports carry.
-        #[arg(long, value_name = "PATH")]
-        repo: Option<String>,
-        /// The working-directory hint the reports carry.
-        #[arg(long, value_name = "PATH")]
-        cwd: Option<String>,
-        /// The ACP agent command (argv) to spawn, e.g.
-        /// `braid agent acp-bridge -- claude-code-acp --stdio`.
-        #[arg(last = true, value_name = "COMMAND...")]
-        command: Vec<String>,
-    },
-    /// Hook entry point installed by `braid integrate claude-code` (M55
-    /// T1/T4): reads the hook payload JSON from stdin and reports it.
-    /// Always exits 0 — hooks must never block the agent.
-    Hook {
-        /// The agent id the hook reports under (`claude-code`, `codex-cli`).
-        #[arg(value_enum, value_name = "AGENT")]
-        agent: Option<HookAgentArg>,
-        /// The payload JSON (Codex CLI passes it as the last argv element);
-        /// stdin is read when absent.
-        #[arg(value_name = "PAYLOAD")]
-        payload: Option<String>,
-    },
-}
-
-/// The `braid integrate` subcommands (M55 T1).
-#[derive(Subcommand)]
-pub enum IntegrateCommand {
-    /// Install, preview or remove the Claude Code hooks integration.
-    ClaudeCode {
-        /// What to do: install (merge hooks + backup), preview (diff of the
-        /// entries install would add) or uninstall (restore the backup).
-        action: IntegrateAction,
-        /// Override the Claude Code settings path (defaults to
-        /// `~/.claude/settings.json`).
-        #[arg(long, value_name = "PATH", value_hint = clap::ValueHint::AnyPath)]
-        settings: Option<PathBuf>,
-    },
-    /// Install, preview or remove the Codex CLI `notify` integration.
-    CodexCli {
-        /// What to do: install (set `notify` + backup), preview (the argv
-        /// install would set) or uninstall (restore the backup).
-        action: IntegrateAction,
-        /// Override the Codex config path (defaults to
-        /// `~/.codex/config.toml`).
-        #[arg(long, value_name = "PATH", value_hint = clap::ValueHint::AnyPath)]
-        config: Option<PathBuf>,
-    },
-    /// Install, preview or remove the opencode status plugin.
-    Opencode {
-        /// What to do: install (write the plugin file + backup), preview
-        /// (the file install would write) or uninstall (restore/remove).
-        action: IntegrateAction,
-        /// Override the plugin path (defaults to
-        /// `$XDG_CONFIG_HOME/opencode/plugin/context-braid.mjs`).
-        #[arg(long, value_name = "PATH", value_hint = clap::ValueHint::AnyPath)]
-        plugin: Option<PathBuf>,
-    },
-    /// Gemini CLI has no documented hook mechanism: print the `braid run`
-    /// wrapper guidance (M56 T1 fallback).
-    GeminiCli,
-    /// aider has no documented hook mechanism: print the `braid run`
-    /// wrapper guidance (M56 T1 fallback).
-    Aider,
-    /// goose has no documented hook mechanism: print the `braid run`
-    /// wrapper guidance (M56 T1 fallback).
-    Goose,
-}
-
-/// The `braid integrate claude-code` actions (M55 T1).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
-pub enum IntegrateAction {
-    /// Merge the hook entries and back up the original settings.
-    Install,
-    /// Print the entries install would add.
-    Preview,
-    /// Remove the integration (byte-for-byte restore from the backup).
-    Uninstall,
 }
 
 /// Builds the full command with localized help strings (M19 T3): the
@@ -565,6 +400,8 @@ mod tests {
             "cli.logs.about",
             "cli.stats.about",
             "cli.git.about",
+            "cli.commit-msg.about",
+            "cli.artifacts.about",
             "cli.doctor.about",
             "cli.install.about",
             "cli.uninstall.about",
