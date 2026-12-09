@@ -243,6 +243,62 @@ pub struct ProjectWorkspace {
     /// additive like `match_details`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub project: Option<ProjectRefPayload>,
+    /// M80 A1 (`docs/milestones/M80.md`): the issues/tickets the branch,
+    /// PR title and HEAD commit reference, with the fetched title and
+    /// open/closed state. Empty while the `[issue_links]` gate is off
+    /// (M80 A2: connectors off by default) or nothing referenced —
+    /// additive like `project`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub issue_links: Vec<IssueLinkPayload>,
+    /// M86 T2 (`docs/milestones/M86.md`): the sub-projects (packages,
+    /// crates, Go modules) detected inside this repository — the
+    /// dashboard grouping/filter data and the context-pack scoping seam;
+    /// empty for single-package repositories — additive like
+    /// `issue_links`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub sub_projects: Vec<SubProjectPayload>,
+}
+
+/// One issue/ticket reference resolved on a branch (M80 A1: "A branch
+/// `feat/ABC-123-x` shows the issue title and state when configured").
+/// `system` carries the tracker vocabulary (`github` / `linear` / `jira` /
+/// `custom`), `state` the forge answer (`open` / `closed`).
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct IssueLinkPayload {
+    /// The normalized key (`ABC-123`, `#123`).
+    pub key: String,
+    /// The tracker family (`github` / `linear` / `jira` / `custom`).
+    pub system: String,
+    /// The fetched title (empty when the connector is not configured —
+    /// the key still surfaces, INV-15).
+    #[serde(default)]
+    pub title: String,
+    /// `open` / `closed`; empty when not fetched.
+    #[serde(default)]
+    pub state: String,
+    /// The deep link the cockpit opens; empty when not fetched.
+    #[serde(default)]
+    pub url: String,
+}
+
+/// One detected sub-project of a monorepo (M86 T2): the entity the
+/// dashboards group by and the matching engine names as a package signal
+/// (A1). `kind` carries the manifest vocabulary (`pnpm` / `npm` / `yarn` /
+/// `cargo` / `go` / `python`), `test_cmd` the sub-project's own test
+/// command when its manifest declares one.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct SubProjectPayload {
+    /// The package/crate/module name (`@shop/cart`, `billing`).
+    pub name: String,
+    /// The sub-project's path under the repository root (`packages/cart`).
+    pub path: String,
+    /// The manifest family (`pnpm` / `npm` / `yarn` / `cargo` / `go` /
+    /// `python`).
+    pub kind: String,
+    /// The test command to run inside the sub-project (`pnpm test`,
+    /// `cargo test -p billing`); absent when the manifest declares none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub test_cmd: Option<String>,
 }
 
 /// One bound tab's match explanation (M69 T2/A2): the decision confidence
