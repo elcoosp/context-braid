@@ -465,7 +465,9 @@ mod tests {
         for field in Field::ALL {
             ensure!(!field.as_str().is_empty());
         }
-        ensure!(Field::ALL.len() == 4, "T1: every forge-derived field");
+        // M80 added the branch-issues field; the pin tracks the seam's
+        // real field count (every forge-derived field carries a wire name).
+        ensure!(Field::ALL.len() == 5, "T1: every forge-derived field");
         Ok(())
     }
 
