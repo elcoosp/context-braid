@@ -87,7 +87,18 @@ fn group_tabs_by_repo(
     let mut grouped: HashMap<String, Vec<TabContextPayload>> = HashMap::new();
     let mut learned: Vec<(String, i64, i64, String)> = Vec::new();
     let mut details: HashMap<String, Vec<TabMatchDetail>> = HashMap::new();
-    let intel = RepoIntel::default();
+    // M86 A1 (`docs/milestones/M86.md`): the matcher's package intel is
+    // fed from real workspace detection — the sub-project names
+    // (packages/crates/modules) bind sessions to their repository with
+    // explanations ("package X belongs to repo Y"). Cached per repo
+    // (< 20 ms, A2); repos without members contribute nothing.
+    let mut intel = RepoIntel::default();
+    for (repo_name, repo_path) in repos {
+        let report = braid_git::monorepo::detect_workspaces(repo_path);
+        intel
+            .packages
+            .extend(braid_git::monorepo::repo_intel(repo_name, &report).packages);
+    }
     let ctx = MatchContext::new(repos, history)
         .recency(recency)
         .intel(&intel)
@@ -293,6 +304,13 @@ pub fn assemble_dashboard(
                 // per-tab explanations ride the workspace they bound to.
                 match_details,
                 project,
+                // M80 A1: the branch's linked issues ride the payload
+                // (additive); the `[issue_links]` gate is off by default
+                // (M80 A2).
+                issue_links: git_meta.issue_links,
+                // M86 T2: the detected sub-projects ride the payload
+                // (additive) — dashboard grouping/filter data.
+                sub_projects: git_meta.sub_projects,
             })
         })
         .collect();
