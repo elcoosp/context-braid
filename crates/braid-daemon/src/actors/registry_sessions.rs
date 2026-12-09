@@ -8,8 +8,7 @@ use crate::actors::effects::Effect;
 use crate::actors::registry::RegistryMsg;
 use crate::state::DaemonState;
 use braid_proto::v2::SessionSummary;
-use std::path::PathBuf;
-use tokio::sync::{mpsc, oneshot};
+use tokio::sync::mpsc;
 
 /// Maps the registry summary onto the wire DTO (A3: the uniform shape).
 #[must_use]
@@ -102,21 +101,15 @@ pub(crate) async fn process_session_msg(
         RegistryMsg::SessionArchive { id, reply } => {
             let now = st.platform.clock.now_millis();
             let archived = st.session_registry.archive(&id, now);
-            if archived {
+            if archived
+                && let Some(op) = st.session_registry.summary_mut(&id).and_then(|record| {
+                    let cloned = record.clone();
+                    crate::agent_sessions::session_upsert_op(&cloned).ok()
+                })
+            {
                 // The archived record persists through the mirror (T4):
                 // the model document round-trips with the terminal state.
-                match st
-                    .session_registry
-                    .summary_mut(&id)
-                    .and_then(|record| {
-                        let cloned = record.clone();
-                        crate::agent_sessions::session_upsert_op(&cloned).ok()
-                    })
-                    .filter(|op| !st.store.is_none())
-                {
-                    Some(op) => send_store_batch(st, effects, vec![op]).await,
-                    None => {}
-                }
+                send_store_batch(st, effects, vec![op]).await;
             }
             let _ = reply.send(Ok(archived));
         }
