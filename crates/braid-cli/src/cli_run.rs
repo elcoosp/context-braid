@@ -191,6 +191,12 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::Artifacts { args } => {
             delegated(crate::cli_artifacts::run_artifacts_command, args)?;
         }
+        Command::Pack { args } => {
+            delegated(crate::cli_pack::run_pack_command, args)?;
+        }
+        Command::Snapshot { args } => {
+            delegated(crate::cli_snapshot::run_snapshot_command, args)?;
+        }
         Command::Stats { args } => {
             delegated(braid_daemon::metrics::stats::run_stats_command, args)?;
         }
