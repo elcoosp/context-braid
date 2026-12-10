@@ -30,12 +30,14 @@ fn big_repo() -> &'static PathBuf {
             let mut blob = Vec::with_capacity(32 * 1024);
             for _ in 0..32 * 1024 {
                 state = state.wrapping_mul(1_103_515_245).wrapping_add(12_345);
-                blob.push((1 + ((state >> 24) % 255)) as u8);
+                blob.push(u8::try_from(1 + ((state >> 24) % 255)).unwrap_or(255));
             }
             let _ = std::fs::write(root.join(format!("data/big_{index:03}.bin")), &blob);
         }
         for index in 0..10 {
-            let mut file = std::fs::File::create(root.join(format!("src/gen_{index}.rs")));
+            let mut file = bench_exit(std::fs::File::create(
+                root.join(format!("src/gen_{index}.rs")),
+            ));
             let _ = writeln!(file, "fn gen_{index}() {{}}");
         }
         root
@@ -45,10 +47,12 @@ fn big_repo() -> &'static PathBuf {
 /// Changes the ten text files (the A2 delta).
 fn change_ten_files() {
     for index in 0..10 {
-        let mut file = std::fs::OpenOptions::new()
-            .write(true)
-            .truncate(true)
-            .open(big_repo().join(format!("src/gen_{index}.rs")));
+        let mut file = bench_exit(
+            std::fs::OpenOptions::new()
+                .write(true)
+                .truncate(true)
+                .open(big_repo().join(format!("src/gen_{index}.rs"))),
+        );
         let _ = writeln!(file, "fn gen_{index}() {{ /* changed */ }}");
     }
 }
@@ -91,11 +95,11 @@ fn bench_snapshot(c: &mut Criterion) {
 
 /// Exits the bench process on error (expect/panic stay denied outside
 /// tests; criterion closures cannot `?`).
-fn bench_exit<T>(result: Result<T, anyhow::Error>) -> T {
+fn bench_exit<T, E: Into<anyhow::Error>>(result: Result<T, E>) -> T {
     match result {
         Ok(value) => value,
         Err(err) => {
-            eprintln!("bench failed: {err}");
+            eprintln!("bench failed: {}", err.into());
             std::process::exit(1);
         }
     }
