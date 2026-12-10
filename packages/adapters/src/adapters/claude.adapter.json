@@ -101,6 +101,9 @@
     "promptSelectors": [
       "[data-message-author-role='user']",
       "[data-testid='user-message']"
+    ],
+    "genericTitles": [
+      "claude"
     ]
   },
   "artifacts": {
