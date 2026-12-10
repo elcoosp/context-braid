@@ -243,6 +243,7 @@ pub fn remedy_for(check_id: &str) -> Option<&'static str> {
         "logs.permissions" => Some("remedy.perms.logs"),
         "launch.agent" => Some("remedy.launch.agent"),
         "binary.signature" => Some("remedy.signature.invalid"),
+        "update.selfcheck" => Some("remedy.update.rollback"),
         "host.manifests" => Some("remedy.manifests.missing"),
         "tcc.accessibility" => Some("remedy.tcc.accessibility"),
         "tcc.screen_capture" => Some("remedy.tcc.screen_capture"),
