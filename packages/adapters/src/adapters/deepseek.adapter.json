@@ -10,7 +10,9 @@
   ],
   "capabilities": [
     "dom-state",
-    "zip-download"
+    "zip-download",
+    "network-signals",
+    "conversation-id"
   ],
   "signals": [
     {
@@ -18,9 +20,18 @@
       "priority": 700,
       "status": "working",
       "when": {
-        "dom": {
-          "selector": "button[aria-label*='Stop' i]"
-        }
+        "any": [
+          {
+            "dom": {
+              "selector": "button[aria-label*='Stop' i]"
+            }
+          },
+          {
+            "dom": {
+              "selector": "[data-slot='agent-thinking']"
+            }
+          }
+        ]
       }
     },
     {
@@ -32,15 +43,34 @@
           "selector": "[data-captcha]"
         }
       }
+    },
+    {
+      "id": "generation-request",
+      "priority": 600,
+      "status": "working",
+      "when": {
+        "network": {
+          "urlContains": "/chat/completion",
+          "method": "POST"
+        }
+      }
     }
   ],
   "conversation": {
+    "id": {
+      "from": "url-path",
+      "pattern": "^/a/chat/s/([^/?#]+)",
+      "group": 1
+    },
     "title": {
       "from": "title"
     },
     "promptSelectors": [
       "[data-message-author-role='user']",
       "[data-role='user']"
+    ],
+    "genericTitles": [
+      "deepseek"
     ]
   },
   "artifacts": {
@@ -79,7 +109,9 @@
   },
   "turn": {
     "streaming": [
-      "button[aria-label*='Stop' i]"
-    ]
+      "button[aria-label*='Stop' i]",
+      "[data-slot='agent-thinking']"
+    ],
+    "stepLabel": "[data-slot='agent-thinking-label']"
   }
 }
