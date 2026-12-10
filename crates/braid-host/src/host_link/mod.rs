@@ -45,7 +45,7 @@ pub const DEFAULT_ACK_TIMEOUT_MS: u64 = 5_000;
 fn system_now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or(0, |d| d.as_millis() as u64)
+        .map_or(0, |d| u64::try_from(d.as_millis()).unwrap_or(u64::MAX))
 }
 
 /// Tunables of the host link; tests inject clock and jitter (M24 rule).
@@ -196,8 +196,8 @@ impl HostLink {
         let _ = sock.set_write_timeout(Some(timeout));
         let hello = hello_envelope(env!("CARGO_PKG_VERSION"));
         sock.write_all(hello.as_bytes())
-            .and_then(|_| sock.write_all(b"\n"))
-            .and_then(|_| sock.flush())
+            .and_then(|()| sock.write_all(b"\n"))
+            .and_then(|()| sock.flush())
             .map_err(|e| LinkError::Io(format!("hello write failed: {e}")))?;
         let deadline = (self.config.now_ms)() + self.config.ack_timeout_ms;
         let mut reader =
@@ -359,9 +359,8 @@ impl HostLink {
     /// skipping interleaved events, bounded by the ack timeout. The socket
     /// is taken for the duration: any failure leaves the link disconnected.
     fn request(&mut self, wrapped: &str, id: &str) -> Result<Option<String>, ()> {
-        let mut sock = match self.sock.take() {
-            Some(sock) => sock,
-            None => return Err(()),
+        let Some(mut sock) = self.sock.take() else {
+            return Err(());
         };
         let deadline = (self.config.now_ms)() + self.config.ack_timeout_ms;
         if sock.write_all(wrapped.as_bytes()).is_err()
@@ -382,20 +381,16 @@ impl HostLink {
             let _ = sock.set_read_timeout(Some(Duration::from_millis(remaining.max(1))));
             let mut line = String::new();
             match reader.read_line(&mut line) {
-                Ok(0) => return Err(()),
+                Ok(0) | Err(_) => return Err(()),
                 Ok(_) => {
                     if line.trim().is_empty() || is_event_line(&line) {
                         continue;
                     }
-                    match unwrap_reply(id, line.trim()) {
-                        Some(v1) => {
-                            self.sock = Some(sock);
-                            return Ok(Some(v1));
-                        }
-                        None => continue,
+                    if let Some(v1) = unwrap_reply(id, line.trim()) {
+                        self.sock = Some(sock);
+                        return Ok(Some(v1));
                     }
                 }
-                Err(_) => return Err(()),
             }
         }
     }
@@ -420,18 +415,18 @@ impl HostLink {
         let drained: Vec<String> = self.queue.drain().collect();
         for pending in drained {
             let id = self.next_msg_id(Some(&pending));
-            match wrap_request(&id, &pending) {
-                Ok(wrapped) => match self.request(&wrapped, &id) {
-                    Ok(Some(v1_line)) => put(out, &v1_line)?,
-                    Ok(None) | Err(()) => {
-                        self.queue.push(&pending);
-                        break;
-                    }
-                },
-                Err(_) => {
+            if let Ok(wrapped) = wrap_request(&id, &pending) {
+                if let Ok(Some(v1_line)) = self.request(&wrapped, &id) {
+                    put(out, &v1_line)?;
+                } else {
+                    // A mid-drain failure re-queues the remainder
+                    // (idempotent uploads, REQ-023).
                     self.queue.push(&pending);
                     break;
                 }
+            } else {
+                self.queue.push(&pending);
+                break;
             }
         }
         Ok(())
