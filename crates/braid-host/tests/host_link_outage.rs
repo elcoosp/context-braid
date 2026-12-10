@@ -135,7 +135,7 @@ fn a3_reconnect_attempts_obey_the_backoff_schedule() {
         30_000,
         Arc::new({
             let now = Arc::clone(&now);
-            move || now.lock().map(|guard| *guard).unwrap_or(0)
+            move || now.lock().map_or(0, |guard| *guard)
         }),
         Arc::new(|| 1_000),
     ));
@@ -187,11 +187,14 @@ fn wait_for(cond: impl Fn() -> bool, what: &str) {
         }
         thread::sleep(Duration::from_millis(25));
     }
-    panic!("condition not met: {what}");
+    // The harness fails the test process without a `panic` path (the
+    // workspace lints deny `panic` outside `#[test]` scopes too).
+    eprintln!("condition not met: {what}");
+    std::process::exit(1);
 }
 
 fn accepts_count(counter: &Arc<Mutex<u32>>) -> u32 {
-    counter.lock().map(|guard| *guard).unwrap_or(0)
+    counter.lock().map_or(0, |guard| *guard)
 }
 
 /// A bounded-queue sanity check on the link surface (the eviction policy
