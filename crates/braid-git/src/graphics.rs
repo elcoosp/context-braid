@@ -336,6 +336,7 @@ fn sha256(data: &[u8]) -> impl AsRef<[u8]> {
 fn hex_prefix(digest: &impl AsRef<[u8]>, hex_len: usize) -> String {
     let mut hex = String::with_capacity(hex_len);
     for byte in digest.as_ref().iter().take(hex_len.div_ceil(2)) {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = write!(hex, "{byte:02x}");
     }
     hex.truncate(hex_len);
