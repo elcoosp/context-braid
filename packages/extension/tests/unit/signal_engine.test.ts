@@ -76,7 +76,14 @@ function activationUrl(platformId: string): string {
     case 'google-fr':
       return 'https://www.google.fr/search?q=fixture+ai+mode&udm=50';
     default:
-      return MANIFEST.platforms[platformId]?.liveUrl ?? '';
+      // M36: the google fixtures were captured without a page location;
+      // the declared /search ZIP suppression is pinned separately, so the
+      // harness activates the async surface like the parity suite does.
+      const overrides: Record<string, string> = {
+        google: 'https://www.google.com/async/folif?parity=1',
+        'google-fr': 'https://www.google.fr/async/folif?parity=1',
+      };
+      return overrides[platformId] ?? MANIFEST.platforms[platformId]?.liveUrl ?? '';
   }
 }
 
@@ -155,11 +162,28 @@ describe('M40 T1 — turn-anchor snapshot and streaming throttle', () => {
   });
 
   it('omits the snapshot when the adapter declares no turn anchors', () => {
-    const { document } = parseHTML(readFixture('google/working.html'));
-    const { buildEngine } = buildHarness();
-    const engine = buildEngine();
-    const signal = engine.evaluate(document, ENV('google'));
-    expect(signal.turnAnchors, 'google declares no turn anchors').toBeUndefined();
+    // M36 added turn markers to google; the no-anchors contract uses a
+    // synthetic adapter with no `turn` block.
+    const { document } = parseHTML('<main><section class="chat"></section></main>');
+    const noTurn = {
+      format: 'context-braid/adapter' as const,
+      formatVersion: 1 as const,
+      id: 'synthetic-no-turn',
+      name: 'Synthetic',
+      urls: [{ match: 'https://synthetic.test/*' }],
+      capabilities: ['dom-state' as const],
+      signals: [],
+      artifacts: { allowedDownloadHosts: ['synthetic.test'] },
+      health: { checks: [] },
+      i18n: { displayName: 'Synthetic' },
+    };
+    const engine = new SignalEngine({ adapters: [noTurn] });
+    const signal = engine.evaluate(document, {
+      url: 'https://synthetic.test/c/1',
+      hidden: false,
+      networkEvents: [],
+    });
+    expect(signal.turnAnchors, 'no turn anchors declared').toBeUndefined();
   });
 
   it('throttles mutation ticks while streaming (M27 per-mutation budget)', () => {
@@ -317,6 +341,14 @@ describe('M34 T1 — adapter-driven working signal over the network atom', () =>
   });
 });
 
+/** M36: the google fixtures were captured without a page location; the
+ * declared /search ZIP suppression is pinned by the parity suite, so the
+ * equivalence loop activates the async surface like it does. */
+const PARITY_URLS: Record<string, string> = {
+  google: 'https://www.google.com/async/folif?parity=1',
+  'google-fr': 'https://www.google.fr/async/folif?parity=1',
+};
+
 describe('M34 equivalence — the runtime and the extractor agree on the M26 corpus', () => {
   for (const [platformId, platform] of Object.entries(MANIFEST.platforms)) {
     for (const [stateName, state] of Object.entries(platform.states)) {
@@ -324,7 +356,11 @@ describe('M34 equivalence — the runtime and the extractor agree on the M26 cor
         const { document } = parseHTML(readFixture(state.file));
         const { buildEngine } = buildHarness();
         const engine = buildEngine();
-        const signal = engine.evaluate(document, ENV(platformId));
+        // M36: the captured fixtures record states without a page location;
+        // the declared google /search ZIP suppression is pinned in the parity
+        // suite, so the equivalence loop evaluates on the async surface.
+        const envUrl = PARITY_URLS[platformId] ?? ENV(platformId).url;
+        const signal = engine.evaluate(document, { ...ENV(platformId), url: envUrl });
         expect(signal.status).toBe(state.expectedStatus);
         expect(signal.status).toBe(extractPageState(document).status);
         expect(signal.conversation.snippet.toLowerCase()).toContain(state.expectedSnippetContains);
