@@ -9,12 +9,14 @@
 
 use braid_cli::installer::engine::{InstallOptions, run_install};
 use braid_cli::installer::layout::InstallLayout;
-use braid_cli::installer::update::{apply_update, fetch_decision, rollback_to_previous};
+use braid_cli::installer::update::{
+    apply_update, fetch_decision, rollback_to_previous, update_run_dir,
+};
 use braid_daemon::doctor::run_doctor;
 use braid_daemon::doctor::{CheckStatus, DoctorContext, DoctorOptions};
 use braid_daemon::update::{
-    DeferReason, SigningKeyMaterial, UpdateChannel, UpdateDecision, UpdateManifest, UpdateOutcome,
-    UpdatePrefs, plan_update, post_update_selfcheck, read_update_state, rollout_bucket,
+    DeferReason, UpdateChannel, UpdateDecision, UpdateManifest, UpdateOutcome, UpdatePrefs,
+    plan_update, post_update_selfcheck, read_update_state, rollout_bucket,
     verify_manifest_signature, write_pending_marker,
 };
 use braid_platform::FakeAppInstallation;
@@ -24,7 +26,7 @@ use std::time::Duration;
 
 mod update_support;
 use braid_store::BraidStore as _;
-use update_support::{keypair, manifest_json, signed_default_manifest};
+use update_support::{keypair, signed_default_manifest};
 
 fn scratch(tag: &str) -> anyhow::Result<(tempfile::TempDir, InstallLayout, PathBuf)> {
     let dir = tempfile::Builder::new()
@@ -233,15 +235,22 @@ fn a2_broken_update_rolls_back_and_reports_in_doctor() -> anyhow::Result<()> {
         Duration::from_secs(10),
     )?;
     assert!(outcome.rolled_back, "the broken update reverted (A2)");
+
+    // The rollback restores the BUNDLE (`ContextBraid.app`); the standalone
+    // `bin/braid` was swapped by the apply step and is not part of the
+    // bundle rollback seam (engine.rs `rollback_to_previous`).
+    let restored_bundle_bin = layout.app_bundle().join("Contents/MacOS/braid");
     assert!(
-        fs::read(layout.braid_bin())?.starts_with(b"contextbraid-v1-binary"),
+        fs::read(&restored_bundle_bin)?.starts_with(b"contextbraid-v1-binary"),
         "the previous bundle is live again"
     );
-    let state = read_update_state(&layout.base())?.expect("rollback recorded");
+    // The updater records the rollback state in its run dir (the same
+    // directory `rollback_to_previous` writes — not the install base).
+    let state = read_update_state(&update_run_dir(&layout))?.expect("rollback recorded");
     assert_eq!(state.status, UpdateOutcome::RolledBack);
 
     // …and reports in doctor.
-    let context = doctor_context(&layout)?;
+    let context = doctor_context(&layout);
     let results = run_doctor(&context, &DoctorOptions::default())?;
     let check = results
         .iter()
@@ -331,14 +340,14 @@ fn apply_local(layout: &InstallLayout, exe: &std::path::Path) -> anyhow::Result<
     Ok(report.bundle_swapped)
 }
 
-fn doctor_context(layout: &InstallLayout) -> anyhow::Result<DoctorContext> {
+fn doctor_context(layout: &InstallLayout) -> DoctorContext {
     let mut config = braid_model::BraidConfig::default();
     config.daemon.socket_path = layout
         .base()
         .join("run/braid.sock")
         .to_string_lossy()
         .into_owned();
-    Ok(DoctorContext {
+    DoctorContext {
         config,
         handles: braid_platform::FakePlatform::new().handles(),
         log_dir: layout.logs_dir(),
@@ -349,5 +358,5 @@ fn doctor_context(layout: &InstallLayout) -> anyhow::Result<DoctorContext> {
         secrets_to_scrub: Vec::new(),
         drop_config_path: None,
         secret_store: None,
-    })
+    }
 }
