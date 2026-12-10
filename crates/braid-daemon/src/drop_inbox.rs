@@ -1,38 +1,45 @@
-//! Drop Inbox receiver: polls a GitHub Release for agent-produced ZIP assets,
-//! streams them to `~/Downloads` (INV-06: `.part` → validate → atomic rename →
-//! delete remote) and raises a notification per arrival.
+//! Drop Inbox receiver (M135, `docs/milestones/M135.md`): polls the
+//! configured drop transports for agent-produced ZIP artifacts, streams
+//! them through the [`crate::download::DownloadManager`] (INV-06: `.part`
+//! → validate → inspect → atomic rename → delete remote) and raises a
+//! notification per arrival.
 //!
-//! M133 (`docs/milestones/M133.md` T1): the `curl` subprocesses and the
-//! whole-file magic check are gone — the asset list and the remote delete
-//! ride the native reqwest (rustls) client and the transfer runs through the
-//! [`crate::download::DownloadManager`] (streaming `.part`, resume, size
-//! limits, SHA-256, atomic rename), with the M134 inspection gate wired as
-//! the manager's pre-rename check so nothing lands un-inspected.
+//! M135 T1 generalizes the audited GitHub-release flow into the
+//! [`crate::drop_transport::DropTransport`] seam: the same GitHub release
+//! transport (migrated, A3), a GitHub repo branch, a local watched folder
+//! (an iCloud Drive folder is the same seam) and an S3-compatible bucket.
+//! T2 replaces the unconditional two-pass ritual with the
+//! [`crate::drop_scheduler`] windows (≤ 3 polls per completed turn,
+//! conditional requests, zero polls when unconfigured). T3 lands every
+//! archive in the M131 artifact store (origin `drop_inbox`) beside the
+//! Downloads copy. The M134 inspection gate still runs as the manager's
+//! pre-rename check, so nothing lands un-inspected on any transport.
 
-use crate::download::{DownloadManager, DownloadRequest, ReqwestHttpSource};
+use crate::download::{HttpSource, PreRenameCheck, ReqwestHttpSource, RoutingHttpSource};
+pub use crate::drop_ingestor::DropIngestor;
+use crate::drop_scheduler::PollWindows;
+use crate::drop_transport::{
+    DropHttp, DropSettings, ReqwestDropHttp, TransportPollState, build_transport,
+    parse_drop_settings,
+};
 use anyhow::{Context, Result, anyhow};
 use braid_platform::secrets::SecretStore;
-use braid_platform::{AlertKind, NotificationPayload};
 use serde::{Deserialize, Serialize};
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tracing::{info, warn};
 
 static SYNC_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
 
-#[derive(Debug, Deserialize)]
-struct ReleaseAsset {
-    id: u64,
-    name: String,
-    size: u64,
-}
-
-/// The on-disk `drop.json` document (M74 T1): the legacy format carries the
-/// plaintext token; the migrated format omits it (the token lives in the
-/// secret store under [`braid_git::vault::DROP_SERVICE`]).
+/// The on-disk `drop.json` document (M74 T1): the legacy format carries
+/// the plaintext token; the migrated format omits it (the token lives in
+/// the secret store under [`braid_git::vault::DROP_SERVICE`]). M135 T4
+/// adds the optional `transport` key (the absence selects the audited
+/// GitHub-release transport, A3); the doctor's audit tolerates both
+/// shapes.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
 pub struct DropConfigFile {
     /// The `owner/repo` slug hosting the Drop Inbox release.
@@ -42,18 +49,9 @@ pub struct DropConfigFile {
     /// The legacy plaintext token — absent after migration.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub token: Option<String>,
-}
-
-/// The runtime Drop Inbox configuration: the resolved token (vault-backed
-/// after migration) plus the release coordinates.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct DropConfig {
-    /// The `owner/repo` slug.
-    pub repo: String,
-    /// The release id.
-    pub release_id: u64,
-    /// The resolved bearer token.
-    pub token: String,
+    /// The M135 transport key (T4); absent on legacy documents.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub transport: Option<String>,
 }
 
 /// The result of one `drop.json` load/migration pass (M74 T1).
@@ -64,6 +62,19 @@ pub struct MigrationOutcome {
     /// Whether the plaintext token was moved into the store and scrubbed
     /// from the file during this pass.
     pub migrated: bool,
+}
+
+/// The runtime Drop Inbox configuration: the resolved token (vault-backed
+/// after migration) plus the release coordinates. (Pre-M135 shape, kept
+/// for the M74 migration seam and the doctor's audit.)
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DropConfig {
+    /// The `owner/repo` slug.
+    pub repo: String,
+    /// The release id.
+    pub release_id: u64,
+    /// The resolved bearer token.
+    pub token: String,
 }
 
 /// M74 T1 ("migrate `drop.json` tokens"): loads the Drop Inbox document and
@@ -121,6 +132,7 @@ pub fn migrate_drop_token(raw: &str, store: &dyn SecretStore) -> MigrationOutcom
             repo: parsed.repo.clone(),
             release_id: parsed.release_id,
             token: None,
+            transport: parsed.transport.clone(),
         };
         if let Ok(json) = serde_json::to_string(&scrubbed)
             && let Some(path) = drop_config_path()
@@ -146,40 +158,52 @@ pub fn drop_config_path() -> Option<PathBuf> {
     dirs::data_dir().map(|dir| dir.join("ContextBraid").join("drop.json"))
 }
 
-fn load_config() -> Option<DropConfig> {
-    let store = braid_platform::secrets::default_secret_store();
-    load_config_with_store(&*store)
-}
-
-/// The store-parameterized loader (tests inject the in-memory store).
-fn load_config_with_store(store: &dyn SecretStore) -> Option<DropConfig> {
+/// M135 T4 — loads the transport settings and, for the GitHub transports,
+/// resolves the credential exactly the way M74 taught (vault first, then a
+/// legacy plaintext migration). Any missing or unparseable document reads
+/// as *unconfigured* — the caller schedules zero polls (A2).
+fn load_settings_with_store(store: &dyn SecretStore) -> Option<(DropSettings, Option<String>)> {
     let path = drop_config_path()?;
     let raw = fs::read_to_string(path).ok()?;
-    let outcome = migrate_drop_token(&raw, store);
-    if outcome.migrated {
-        info!("drop.json token migrated into the secret store (M74 T1)");
-    } else if outcome.config.is_some()
-        && outcome
-            .config
-            .as_ref()
-            .is_some_and(|cfg| !cfg.token.is_empty())
+    let settings = parse_drop_settings(&raw)?;
+    let token = if settings.needs_github_credential() {
+        // Fail closed, the audited posture: a GitHub drop without a
+        // resolvable credential is unconfigured, not guessed (INV-15).
+        Some(resolve_github_token(&raw, store)?)
+    } else {
+        None
+    };
+    Some((settings, token))
+}
+
+/// Vault-first credential resolution (M135 T4): the secret store carries
+/// the migrated token; a legacy plaintext document migrates on this pass
+/// (the M74 write-and-scrub) and yields the token for the session.
+fn resolve_github_token(raw: &str, store: &dyn SecretStore) -> Option<String> {
+    if let Some(bytes) = store
+        .get(
+            braid_git::vault::DROP_SERVICE,
+            braid_git::vault::GITHUB_ACCOUNT,
+        )
+        .ok()
+        .flatten()
     {
-        // The token rides in plaintext (session-only store) or in the
-        // store; a plaintext presence is the doctor's warn case.
-        warn!("drop.json still carries a plaintext token (no persistent secret store)");
+        let token = String::from_utf8_lossy(&bytes).into_owned();
+        if !token.trim().is_empty() {
+            return Some(token);
+        }
     }
-    let cfg = outcome.config?;
-    if cfg.repo.trim().is_empty() || cfg.token.trim().is_empty() || cfg.release_id == 0 {
-        return None;
-    }
-    Some(cfg)
+    migrate_drop_token(raw, store)
+        .config
+        .map(|config| config.token)
+        .filter(|token| !token.trim().is_empty())
 }
 
 /// M25 (`docs/milestones/M25.md` T1): public so the fuzz target and the
 /// property suite can exercise it (`drop_inbox_properties`); release-asset
-/// names arrive from the GitHub API (INV-11: untrusted content is data) and
-/// are reduced to a bare, non-dot, `.zip`-suffixed file name before anything
-/// touches the downloads directory. `None` for anything else.
+/// names arrive from a remote API (INV-11: untrusted content is data) and
+/// are reduced to a bare, non-dot, `.zip`-suffixed file name before
+/// anything touches the downloads directory. `None` for anything else.
 #[must_use]
 pub fn sanitize_zip_name(raw: &str) -> Option<String> {
     let file_name = Path::new(raw).file_name()?.to_str()?.trim();
@@ -192,7 +216,7 @@ pub fn sanitize_zip_name(raw: &str) -> Option<String> {
     Some(file_name.to_string())
 }
 
-fn infer_repo_label(clean_name: &str) -> String {
+pub(crate) fn infer_repo_label(clean_name: &str) -> String {
     // M133 T2: the naming template's repo segment is the shared inference
     // (the manager's `{repo}--{timestamp}--{short-hash}` names parse the
     // same way).
@@ -204,92 +228,46 @@ fn infer_repo_label(clean_name: &str) -> String {
     }
 }
 
-fn auth_headers(cfg: &DropConfig) -> Vec<(String, String)> {
-    vec![
-        ("Accept".into(), "application/vnd.github+json".into()),
-        ("X-GitHub-Api-Version".into(), "2022-11-28".into()),
-        (
-            "Authorization".into(),
-            format!("Bearer {}", cfg.token.trim()),
-        ),
-    ]
+/// ZIP local-file-header magic (M24 T3 characterization seam: the
+/// `.part` validation before the atomic rename, INV-06).
+#[must_use]
+pub(crate) fn is_zip_magic(bytes: &[u8]) -> bool {
+    bytes.starts_with(&[0x50, 0x4B, 0x03, 0x04])
 }
 
-/// M133 T1: the asset listing rides the native reqwest client (rustls) —
-/// no `curl` subprocess (A1: no process spawning for forge data).
-async fn fetch_release_assets(
-    client: &reqwest::Client,
-    cfg: &DropConfig,
-) -> Result<Vec<ReleaseAsset>> {
-    let url = format!(
-        "https://api.github.com/repos/{}/releases/{}/assets",
-        cfg.repo.trim().trim_start_matches('/'),
-        cfg.release_id
-    );
-    let mut request = client.get(&url).timeout(Duration::from_secs(15));
-    for (name, value) in auth_headers(cfg) {
-        request = request.header(name, value);
+/// The M85 secret scanner adapted to the M134 inspector seam (T2): the
+/// daemon owns the wiring so `braid-store` stays dependency-light.
+pub(crate) struct DropSecretScanner;
+
+impl braid_store::inspection::EntrySecretScanner for DropSecretScanner {
+    fn scan_entry(&self, entry_name: &str, text: &str) -> Vec<braid_store::inspection::SecretHint> {
+        braid_git::scan_text(text, entry_name, &braid_git::ScanOptions::default())
+            .findings
+            .into_iter()
+            .map(|finding| braid_store::inspection::SecretHint {
+                rule_id: finding.rule_id,
+                entry: entry_name.to_string(),
+            })
+            .collect()
     }
-    let response = request
-        .send()
-        .await
-        .context("failed to list release assets")?;
-    let status = response.status();
-    let body = response
-        .text()
-        .await
-        .context("release assets body read failed")?;
-    if !status.is_success() {
-        return Err(anyhow!(
-            "github assets list failed: HTTP {}",
-            status.as_u16()
-        ));
-    }
-    serde_json::from_str(&body).context("invalid GitHub release assets JSON")
 }
 
-/// M133 T1: the transfer runs through the [`DownloadManager`] — streaming
-/// `.part`, resume, size limits, streamed first-chunk ZIP magic check, the
-/// M134 inspection gate as the pre-rename check, atomic rename, and the
-/// content-addressed naming template (T2). The remote asset is deleted
-/// after the archive landed (INV-06: never re-download).
-async fn download_and_delete_asset(
-    client: &reqwest::Client,
-    manager: &DownloadManager<ReqwestHttpSource>,
-    cfg: &DropConfig,
-    asset: &ReleaseAsset,
-    downloads_dir: &Path,
-) -> Result<PathBuf> {
-    let clean_name = sanitize_zip_name(&asset.name)
-        .ok_or_else(|| anyhow!("ignoring non-zip or unsafe asset name: {}", asset.name))?;
-    if asset.size == 0 || asset.size > 512 * 1024 * 1024 {
-        return Err(anyhow!("asset {clean_name} out of allowed size bounds"));
-    }
+/// The bounded M134 inspection of a downloaded drop archive (T1/T2):
+/// central-directory analysis only, zero extraction.
+pub(crate) fn inspect_drop_archive(path: &Path) -> Result<braid_store::inspection::ArchiveReport> {
+    use braid_store::inspection::ArchiveInspector as _;
+    let file = fs::File::open(path).context("archive unreadable for inspection")?;
+    let inspector = braid_store::inspection::ZipInspector::new(
+        braid_store::inspection::InspectionLimits::default(),
+    )
+    .with_secret_scanner(Arc::new(DropSecretScanner));
+    inspector.inspect(Box::new(file))
+}
 
-    let asset_url = format!(
-        "https://api.github.com/repos/{}/releases/assets/{}",
-        cfg.repo.trim().trim_start_matches('/'),
-        asset.id
-    );
-    let mut request = DownloadRequest::new(&asset_url, &clean_name);
-    request.headers = vec![
-        ("Accept".into(), "application/octet-stream".into()),
-        ("X-GitHub-Api-Version".into(), "2022-11-28".into()),
-        (
-            "Authorization".into(),
-            format!("Bearer {}", cfg.token.trim()),
-        ),
-    ];
-    request.limits.max_bytes = 512 * 1024 * 1024;
-    request.first_bytes_validator = Some(Arc::new(|first: &[u8]| is_zip_magic(first)));
-    // M134 (`docs/milestones/M134.md`): the archive is inspected before it
-    // lands in Downloads — `block` fails closed (INV-11: untrusted content
-    // is data; INV-12: the refusal states why), `warn` arrives with a note
-    // in the logs, and the M85 secret scanner rides the inspector's
-    // content-scan seam (T2). The manager runs this gate on the blocking
-    // pool and deletes the `.part` when it rejects (INV-01).
-    let gate_name = clean_name.clone();
-    request.pre_rename_check = Some(Arc::new(move |candidate: &Path| {
+/// The M134 pre-rename gate as the manager expects it: `block` fails the
+/// pass closed, `warn` logs for review, `ok` lands (INV-11/INV-12).
+pub(crate) fn drop_pre_rename_check(gate_name: String) -> PreRenameCheck {
+    Arc::new(move |candidate: &Path| {
         let report = inspect_drop_archive(candidate)?;
         match report.level {
             braid_store::inspection::SafetyLevel::Block => Err(anyhow!(
@@ -307,80 +285,77 @@ async fn download_and_delete_asset(
             }
             braid_store::inspection::SafetyLevel::Ok => Ok(()),
         }
-    }));
-
-    let receipt = manager.download(&request, downloads_dir).await?;
-
-    // INV-06: delete the processed remote asset so it never re-downloads —
-    // the native client replaced the curl subprocess (M133 T1).
-    let mut delete = client.delete(&asset_url).timeout(Duration::from_secs(15));
-    for (name, value) in auth_headers(cfg) {
-        delete = delete.header(name, value);
-    }
-    if let Err(err) = delete.send().await {
-        warn!(target: "drop_inbox", asset = %clean_name, error = %err, "remote asset delete failed (best effort)");
-    }
-
-    info!(
-        "drop_inbox: saved {} -> {} (sha256 {}, resumed from {:?})",
-        asset.name,
-        receipt.path.display(),
-        &receipt.sha256[..8.min(receipt.sha256.len())],
-        receipt.resumed_from
-    );
-    Ok(receipt.path)
+    })
 }
 
-/// Drop Inbox synchronization pass (async, M133 T1): the reqwest client and
-/// the download manager are INV-01-native (no blocking calls on the async
-/// loop — the inspection gate and file IO run on the blocking pool).
-/// Returns the number of archives saved.
+/// The daemon's drop HTTP client (the audited user-agent + no native-tls).
+fn default_drop_client() -> Result<reqwest::Client> {
+    reqwest::Client::builder()
+        .user_agent("contextbraid-daemon")
+        .build()
+        .context("failed to build the drop inbox HTTP client")
+}
+
+/// The T3 artifact-store sink over the daemon's default store/CAS roots.
+/// Runs on the blocking pool (INV-01): the SQLite open is file IO.
+async fn default_artifact_sink() -> Option<Arc<braid_store::artifacts::ArtifactService>> {
+    tokio::task::spawn_blocking(|| -> Option<Arc<braid_store::artifacts::ArtifactService>> {
+        let (db, _notice) = braid_store::SqliteStore::open(&braid_store::default_db_path()).ok()?;
+        let service = braid_store::artifacts::ArtifactService::new(
+            &braid_store::artifacts::ArtifactService::default_root(),
+            Arc::new(Mutex::new(Box::new(db))),
+            None,
+            Arc::new(braid_store::artifacts::DesktopOpener),
+        )
+        .ok()?;
+        Some(Arc::new(service))
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+/// The daemon-side ingestor for the real configuration: unconfigured
+/// stays `None` (A2 — the caller schedules zero polls).
+async fn default_ingestor() -> Result<Option<DropIngestor>> {
+    let Some((settings, token)) =
+        load_settings_with_store(&*braid_platform::secrets::default_secret_store())
+    else {
+        return Ok(None);
+    };
+    let http: Arc<dyn DropHttp> = Arc::new(ReqwestDropHttp::new(default_drop_client()?));
+    let transport = build_transport(&settings, http, token)?;
+    let source: Arc<dyn HttpSource> = Arc::new(RoutingHttpSource::new(ReqwestHttpSource::new(
+        default_drop_client()?,
+    )));
+    let downloads_dir =
+        dirs::download_dir().ok_or_else(|| anyhow!("could not resolve ~/Downloads"))?;
+    let ingestor = DropIngestor::new(Some(transport), source, downloads_dir, 512)?;
+    Ok(Some(ingestor.with_artifacts(default_artifact_sink().await)))
+}
+
+/// Drop Inbox synchronization pass (M135): one conditional poll over the
+/// configured transport (T2's immediate window). Returns the number of
+/// archives saved. Unconfigured: zero calls, `Ok(0)` (A2).
 ///
 /// # Errors
 ///
-/// Returns an error when configuration loading, asset listing or downloading
-/// fails.
+/// Returns an error when configuration loading or the listing fails.
 pub async fn sync_drop_inbox(notifier: &dyn braid_platform::Notifier) -> Result<usize> {
-    let Some(cfg) = load_config() else {
+    let Some(ingestor) = default_ingestor().await? else {
         return Ok(0);
     };
-    let downloads_dir =
-        dirs::download_dir().ok_or_else(|| anyhow!("could not resolve ~/Downloads"))?;
-    fs::create_dir_all(&downloads_dir)?;
-
-    let client = reqwest::Client::builder()
-        .user_agent("contextbraid-daemon")
-        .build()
-        .context("failed to build the drop inbox HTTP client")?;
-    let manager = DownloadManager::new(ReqwestHttpSource::new(client.clone()));
-    let assets = fetch_release_assets(&client, &cfg).await?;
-    let mut arrived = 0usize;
-    for asset in assets {
-        match download_and_delete_asset(&client, &manager, &cfg, &asset, &downloads_dir).await {
-            Ok(saved_path) => {
-                arrived += 1;
-                let file_label = saved_path
-                    .file_name()
-                    .and_then(|n| n.to_str())
-                    .unwrap_or("archive.zip");
-                let repo_label = infer_repo_label(file_label);
-                notifier.notify(&NotificationPayload {
-                    repo_name: repo_label,
-                    browser: "github".to_string(),
-                    window_id: 0,
-                    tab_id: 0,
-                    url: String::new(),
-                    kind: AlertKind::DropInboxZip,
-                    raw_title: file_label.to_string(),
-                });
-            }
-            Err(err) => warn!("drop_inbox: skipped {}: {err}", asset.name),
-        }
-    }
-    Ok(arrived)
+    let report = ingestor
+        .sync_once(&TransportPollState::default(), notifier)
+        .await?;
+    Ok(report.arrived)
 }
 
-/// Spawns a deduplicated two-pass background Drop Inbox sync.
+/// Spawns a deduplicated scheduled Drop Inbox turn (M135 T2): the
+/// [`PollWindows`] offsets replace the unconditional two-pass ritual —
+/// three polls maximum per completed turn, the transport state carried
+/// between them so unchanged turns stop early. Unconfigured: the task
+/// exits without a single call (A2).
 pub fn spawn_sync_drop_inbox(notifier: Arc<dyn braid_platform::Notifier>) {
     if SYNC_IN_FLIGHT
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
@@ -390,55 +365,40 @@ pub fn spawn_sync_drop_inbox(notifier: Arc<dyn braid_platform::Notifier>) {
     }
 
     tokio::spawn(async move {
-        let pass1 = Arc::clone(&notifier);
-        match sync_drop_inbox(&*pass1).await {
-            Err(err) => warn!("drop_inbox sync error (pass 1): {err:#}"),
-            Ok(n) => info!("drop_inbox pass 1 complete: downloaded {n} archive(s)"),
-        }
-        tokio::time::sleep(Duration::from_secs(12)).await;
-        let pass2 = Arc::clone(&notifier);
-        match sync_drop_inbox(&*pass2).await {
-            Err(err) => warn!("drop_inbox sync error (pass 2): {err:#}"),
-            Ok(n) => info!("drop_inbox pass 2 complete: downloaded {n} archive(s)"),
+        let windows = PollWindows::default();
+        let offsets = windows.turn_poll_offsets();
+        let ingestor = match default_ingestor().await {
+            Ok(Some(ingestor)) => ingestor,
+            Ok(None) => {
+                info!("drop_inbox: unconfigured — no polls scheduled (M135 A2)");
+                SYNC_IN_FLIGHT.store(false, Ordering::SeqCst);
+                return;
+            }
+            Err(err) => {
+                warn!("drop_inbox configuration failed; no polls scheduled: {err:#}");
+                SYNC_IN_FLIGHT.store(false, Ordering::SeqCst);
+                return;
+            }
+        };
+        let mut previous = Duration::from_secs(0);
+        let mut state = TransportPollState::default();
+        for offset in offsets {
+            if offset > previous {
+                tokio::time::sleep(offset.saturating_sub(previous)).await;
+            }
+            previous = offset;
+            match ingestor.sync_once(&state, notifier.as_ref()).await {
+                Ok(report) => {
+                    state = report.state;
+                    if report.arrived > 0 {
+                        info!("drop_inbox poll landed {} archive(s)", report.arrived);
+                    }
+                }
+                Err(err) => warn!("drop_inbox poll error: {err:#}"),
+            }
         }
         SYNC_IN_FLIGHT.store(false, Ordering::SeqCst);
     });
-}
-
-/// ZIP local-file-header magic (M24 T3 characterization seam: the
-/// `.part` validation before the atomic rename, INV-06).
-#[must_use]
-fn is_zip_magic(bytes: &[u8]) -> bool {
-    bytes.starts_with(&[0x50, 0x4B, 0x03, 0x04])
-}
-
-/// The M85 secret scanner adapted to the M134 inspector seam (T2): the
-/// daemon owns the wiring so `braid-store` stays dependency-light.
-struct DropSecretScanner;
-
-impl braid_store::inspection::EntrySecretScanner for DropSecretScanner {
-    fn scan_entry(&self, entry_name: &str, text: &str) -> Vec<braid_store::inspection::SecretHint> {
-        braid_git::scan_text(text, entry_name, &braid_git::ScanOptions::default())
-            .findings
-            .into_iter()
-            .map(|finding| braid_store::inspection::SecretHint {
-                rule_id: finding.rule_id,
-                entry: entry_name.to_string(),
-            })
-            .collect()
-    }
-}
-
-/// The bounded M134 inspection of a downloaded drop archive (T1/T2):
-/// central-directory analysis only, zero extraction.
-fn inspect_drop_archive(path: &Path) -> Result<braid_store::inspection::ArchiveReport> {
-    use braid_store::inspection::ArchiveInspector as _;
-    let file = fs::File::open(path).context("archive unreadable for inspection")?;
-    let inspector = braid_store::inspection::ZipInspector::new(
-        braid_store::inspection::InspectionLimits::default(),
-    )
-    .with_secret_scanner(std::sync::Arc::new(DropSecretScanner));
-    inspector.inspect(Box::new(file))
 }
 
 #[cfg(test)]
