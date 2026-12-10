@@ -1,5 +1,5 @@
-import { isAiGenerationRequest } from '../../src/core/extractor';
 import { describe, expect, it, vi } from 'vitest';
+import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { parseHTML } from 'linkedom';
 import {
   findZipDownloadTargets,
@@ -66,17 +66,33 @@ describe('TDD Auto-Downloader ZIP — Reproduction du faux ZIP HTML 18ko', () =>
 });
 
 
-describe('Network Turn Detection — isAiGenerationRequest', () => {
-  it('détecte les flux réseau Google AI Mode, Qwen, Z.ai, Gemini et DeepSeek sans dépendre du DOM', () => {
+const bundledAdapters = loadBundledAdaptersData();
+
+describe('Network Turn Detection — adapter-declared generation markers (M36 T1)', () => {
+  const adaptersById = new Map(bundledAdapters.map((a) => [a.id, a]));
+  const generationFor = (platform: string, method: string, url: string): boolean =>
+    adapterGenerationRequest(adaptersById.get(platform) ?? null, method, url);
+
+  it('detects the generation streams of Google AI Mode, Qwen, Z.ai, Gemini and DeepSeek without the DOM', () => {
     const googleUrl = ['https', ':', '//', 'www', '.google.com', '/async/folif?yv=3&lns_mode=cvst'].join('');
     const qwenUrl = ['https', ':', '//', 'chat', '.qwen.ai', '/api/v2/chat/completions?chat_id=123'].join('');
     const zaiUrl = ['https', ':', '//', 'chat', '.z.ai', '/api/chat/completions'].join('');
-    const pollingUrl = ['https', ':', '//', 'chat', '.z.ai', '/api/v1/storage/chats/123/files/by-message'].join('');
+    const geminiUrl = ['https', ':', '//', 'gemini', '.google.com', '/_BardStream/StreamGenerate?bl=x'].join('');
+    const deepseekUrl = ['https', ':', '//', 'chat', '.deepseek.com', '/api/v0/chat/completion?x=1'].join('');
 
-    expect(isAiGenerationRequest('GET', googleUrl)).toBe(true);
-    expect(isAiGenerationRequest('POST', qwenUrl)).toBe(true);
-    expect(isAiGenerationRequest('POST', zaiUrl)).toBe(true);
-    expect(isAiGenerationRequest('GET', pollingUrl)).toBe(false);
-    expect(isAiGenerationRequest('GET', qwenUrl)).toBe(false);
+    expect(generationFor('google', 'GET', googleUrl)).toBe(true);
+    expect(generationFor('qwen', 'POST', qwenUrl)).toBe(true);
+    expect(generationFor('zai', 'POST', zaiUrl)).toBe(true);
+    expect(generationFor('gemini', 'POST', geminiUrl)).toBe(true);
+    expect(generationFor('deepseek', 'POST', deepseekUrl)).toBe(true);
+  });
+
+  it('never treats scan-only or mismatched-method requests as generation', () => {
+    const pollingUrl = ['https', ':', '//', 'chat', '.z.ai', '/api/v1/storage/chats/123/files/by-message'].join('');
+    expect(generationFor('zai', 'GET', pollingUrl)).toBe(false);
+    expect(generationFor('qwen', 'GET', 'https://chat.qwen.ai/api/v2/chat/completions')).toBe(false);
+    expect(generationFor('zai', 'POST', 'https://chat.z.ai/api/other')).toBe(false);
+    expect(generationFor('deepseek', 'GET', 'https://example.com/api/chat/completion')).toBe(false);
   });
 });
+
