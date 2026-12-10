@@ -1,5 +1,5 @@
 //! M22 update-manifest benchmark (`docs/milestones/M22.md` A1, INV-16):
-//! the hot path of every update check — EdDSA verification of the signed
+//! the hot path of every update check — `EdDSA` verification of the signed
 //! manifest, the decision plan and the digest comparison — must stay far
 //! below one client-visible millisecond.
 //!
