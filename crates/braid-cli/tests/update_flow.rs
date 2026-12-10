@@ -7,15 +7,15 @@
 //! seed, deterministic); the rollback watchdog runs against a scripted
 //! health probe and clock — no sleeps, no network, no Sparkle.
 
-use braid_cli::installer::engine::{run_install, InstallOptions};
+use braid_cli::installer::engine::{InstallOptions, run_install};
 use braid_cli::installer::layout::InstallLayout;
 use braid_cli::installer::update::{apply_update, fetch_decision, rollback_to_previous};
 use braid_daemon::doctor::run_doctor;
 use braid_daemon::doctor::{CheckStatus, DoctorContext, DoctorOptions};
 use braid_daemon::update::{
-    plan_update, post_update_selfcheck, read_update_state, rollout_bucket,
-    verify_manifest_signature, write_pending_marker, DeferReason, SigningKeyMaterial,
-    UpdateChannel, UpdateDecision, UpdateManifest, UpdatePrefs, UpdateOutcome,
+    DeferReason, SigningKeyMaterial, UpdateChannel, UpdateDecision, UpdateManifest, UpdateOutcome,
+    UpdatePrefs, plan_update, post_update_selfcheck, read_update_state, rollout_bucket,
+    verify_manifest_signature, write_pending_marker,
 };
 use braid_platform::FakeAppInstallation;
 use std::fs;
@@ -23,7 +23,8 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 mod update_support;
-use update_support::{manifest_json, signed_default_manifest, KEYPAIR};
+use braid_store::BraidStore as _;
+use update_support::{keypair, manifest_json, signed_default_manifest};
 
 fn scratch(tag: &str) -> anyhow::Result<(tempfile::TempDir, InstallLayout, PathBuf)> {
     let dir = tempfile::Builder::new()
@@ -50,9 +51,12 @@ fn a1_tampered_manifest_is_rejected() {
     let (json, sig) = signed_default_manifest();
     // The payload is modified after signing (the channel flips).
     let tampered = json.replace("\"stable\"", "\"beta\"");
-    let err = verify_manifest_signature(&tampered, &sig, &KEYPAIR.public)
+    let err = verify_manifest_signature(&tampered, &sig, &keypair().public())
         .expect_err("a re-written manifest with the old signature must fail");
-    assert!(matches!(err, braid_daemon::update::UpdateVerifyError::BadSignature));
+    assert!(matches!(
+        err,
+        braid_daemon::update::UpdateVerifyError::BadSignature
+    ));
 }
 
 #[test]
@@ -60,7 +64,7 @@ fn a1_tampered_binary_is_rejected() {
     let manifest = verify_manifest_signature(
         &signed_default_manifest().0,
         &signed_default_manifest().1,
-        &KEYPAIR.public,
+        &keypair().public(),
     )
     .expect("a properly signed manifest verifies");
     let err = apply_update(
@@ -81,8 +85,7 @@ fn a1_tampered_binary_is_rejected() {
 #[test]
 fn t2_channel_mismatch_defers() {
     let (json, sig) = signed_default_manifest();
-    let manifest =
-        verify_manifest_signature(&json, &sig, &KEYPAIR.public).expect("verify");
+    let manifest = verify_manifest_signature(&json, &sig, &keypair().public()).expect("verify");
     let prefs = UpdatePrefs::for_channel(UpdateChannel::Beta, "inst-1");
     assert!(matches!(
         plan_update("0.2.0", &manifest, &prefs, None),
@@ -150,8 +153,7 @@ fn t2_min_system_version_gates() {
 #[test]
 fn t2_skip_this_version_defers() {
     let (json, sig) = signed_default_manifest();
-    let manifest =
-        verify_manifest_signature(&json, &sig, &KEYPAIR.public).expect("verify");
+    let manifest = verify_manifest_signature(&json, &sig, &keypair().public()).expect("verify");
     let mut prefs = UpdatePrefs::for_channel(UpdateChannel::Stable, "inst-1");
     prefs.skipped_version = Some(manifest.version.clone());
     assert!(matches!(
@@ -163,8 +165,7 @@ fn t2_skip_this_version_defers() {
 #[test]
 fn t2_no_newer_version_defers_and_newer_applies() {
     let (json, sig) = signed_default_manifest();
-    let manifest =
-        verify_manifest_signature(&json, &sig, &KEYPAIR.public).expect("verify");
+    let manifest = verify_manifest_signature(&json, &sig, &keypair().public()).expect("verify");
     let prefs = UpdatePrefs::for_channel(UpdateChannel::Stable, "inst-1");
     assert!(matches!(
         plan_update("1.1.0", &manifest, &prefs, None),
@@ -183,13 +184,13 @@ fn t2_no_newer_version_defers_and_newer_applies() {
 fn fetch_decision_verifies_before_planning() {
     let (json, sig) = signed_default_manifest();
     let prefs = UpdatePrefs::for_channel(UpdateChannel::Stable, "inst-1");
-    let report = fetch_decision(&json, &sig, &KEYPAIR.public, "0.2.0", &prefs)
+    let report = fetch_decision(&json, &sig, &keypair().public(), "0.2.0", &prefs)
         .expect("a valid feed verifies and plans");
     assert!(matches!(report.decision, UpdateDecision::Apply(_)));
 
     let tampered = json.replace("\"stable\"", "\"beta\"");
     assert!(
-        fetch_decision(&tampered, &sig, &KEYPAIR.public, "0.2.0", &prefs).is_err(),
+        fetch_decision(&tampered, &sig, &keypair().public(), "0.2.0", &prefs).is_err(),
         "a tampered feed is rejected before planning"
     );
 }
