@@ -49,6 +49,8 @@ fn m74_a1_plaintext_token_migrates_and_file_is_scrubbed() {
         repo: config.repo,
         release_id: config.release_id,
         token: None,
+        // M135 T4: the transport key rides the scrubbed document untouched.
+        transport: None,
     })
     .unwrap_or_else(|_err| std::process::exit(1));
     assert!(!scrubbed.contains("token"), "scrubbed doc: {scrubbed}");
