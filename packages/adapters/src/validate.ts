@@ -257,7 +257,16 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
       issues.push(issue('conversation', 'invalid-type', 'conversation must be an object'));
     } else {
       for (const key of Object.keys(conversation)) {
-        if (key !== 'id' && key !== 'title' && key !== 'promptSelectors') {
+        if (
+          key !== 'id' &&
+          key !== 'title' &&
+          key !== 'promptSelectors' &&
+          // M36 T1: generic-title sets and the inline-error root moved from
+          // extractor literals into adapter data.
+          key !== 'genericTitles' &&
+          key !== 'genericTitlePrefixes' &&
+          key !== 'inlineErrorRoot'
+        ) {
           issues.push(
             issue(`conversation.${key}`, 'unknown-field', 'unknown field in conversation'),
           );
@@ -291,6 +300,34 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
           }
         }
       }
+      // M36 T1: generic titles/prefixes are bounded marker strings.
+      for (const listKey of ['genericTitles', 'genericTitlePrefixes'] as const) {
+        const list = conversation[listKey];
+        if (list === undefined) continue;
+        const at = `conversation.${listKey}`;
+        if (!Array.isArray(list) || list.length === 0 || list.length > 32) {
+          issues.push(issue(at, 'invalid-type', `${listKey} must be a non-empty array of at most 32`));
+          continue;
+        }
+        for (const [index, marker] of list.entries()) {
+          if (typeof marker !== 'string' || marker.length === 0 || marker.length > 64) {
+            issues.push(
+              issue(`${at}[${index}]`, 'invalid-contains', 'title marker must be a 1..64 char string'),
+            );
+          }
+        }
+      }
+      const inlineErrorRoot = conversation['inlineErrorRoot'];
+      if (
+        inlineErrorRoot !== undefined &&
+        (typeof inlineErrorRoot !== 'string' ||
+          inlineErrorRoot.length === 0 ||
+          inlineErrorRoot.length > 300)
+      ) {
+        issues.push(
+          issue('conversation.inlineErrorRoot', 'invalid-selector', 'selector must be a 1..300 char string'),
+        );
+      }
     }
   }
 
@@ -309,7 +346,10 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
           // M132 T1: the declared artifact sources the capture pipeline
           // normalizes into jobs (links, buttons, API endpoints, code
           // blocks, generated-file lists).
-          key !== 'sources'
+          key !== 'sources' &&
+          // M36 T1: the declared suppression condition for ZIP completion
+          // detection (the audited google /search behavior).
+          key !== 'zipDeniedWhen'
         ) {
           issues.push(issue(`artifacts.${key}`, 'unknown-field', 'unknown field in artifacts'));
         }
@@ -403,6 +443,20 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
               );
             }
           }
+        }
+      }
+      // M36 T1: zipDeniedWhen reuses the restricted condition language.
+      const zipDeniedWhen = artifacts['zipDeniedWhen'];
+      if (zipDeniedWhen !== undefined) {
+        issues.push(...validateCondition(zipDeniedWhen, 'artifacts.zipDeniedWhen'));
+        if (countConditionNodes(zipDeniedWhen as never) > MAX_CONDITION_NODES) {
+          issues.push(
+            issue(
+              'artifacts.zipDeniedWhen',
+              'expression-too-large',
+              `condition exceeds ${MAX_CONDITION_NODES} nodes`,
+            ),
+          );
         }
       }
       // M132 T1: the declared artifact sources. All kinds are data (INV-11);
@@ -527,9 +581,24 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
       issues.push(issue('turn', 'invalid-type', 'turn must be an object'));
     } else {
       for (const key of Object.keys(turn)) {
-        if (key !== 'streaming' && key !== 'composerLocked' && key !== 'assistantMessage') {
+        if (
+          key !== 'streaming' &&
+          key !== 'composerLocked' &&
+          key !== 'assistantMessage' &&
+          // M36 T1: the live working-step label selector.
+          key !== 'stepLabel'
+        ) {
           issues.push(issue(`turn.${key}`, 'unknown-field', 'unknown field in turn anchors'));
         }
+      }
+      const stepLabel = turn['stepLabel'];
+      if (
+        stepLabel !== undefined &&
+        (typeof stepLabel !== 'string' || stepLabel.length === 0 || stepLabel.length > 256)
+      ) {
+        issues.push(
+          issue('turn.stepLabel', 'invalid-selector', 'selector must be a non-empty string of at most 256 chars'),
+        );
       }
       const anchorGroups: Array<[string, unknown]> = [
         ['streaming', turn['streaming']],
@@ -714,7 +783,7 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
           issues.push(issue('permissions.privateApi', 'invalid-type', 'privateApi must be an object'));
         } else {
           for (const key of Object.keys(privateApi)) {
-            if (key !== 'used' && key !== 'justification') {
+            if (key !== 'used' && key !== 'justification' && key !== 'endpoints') {
               issues.push(
                 issue(`permissions.privateApi.${key}`, 'unknown-field', 'unknown field in privateApi'),
               );
@@ -722,6 +791,71 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
           }
           if (typeof privateApi['used'] !== 'boolean') {
             issues.push(issue('permissions.privateApi.used', 'invalid-type', 'used must be a boolean'));
+          }
+          // M36 T3: the endpoint markers are bounded urlContains strings.
+          const endpoints = privateApi['endpoints'];
+          if (endpoints !== undefined) {
+            if (!Array.isArray(endpoints) || endpoints.length === 0 || endpoints.length > 16) {
+              issues.push(
+                issue(
+                  'permissions.privateApi.endpoints',
+                  'invalid-endpoints',
+                  'endpoints must be a non-empty array of at most 16 markers',
+                ),
+              );
+            } else {
+              for (const [index, endpoint] of endpoints.entries()) {
+                const at = `permissions.privateApi.endpoints[${index}]`;
+                if (!isRecord(endpoint)) {
+                  issues.push(issue(at, 'invalid-type', 'endpoint marker must be an object'));
+                  continue;
+                }
+                for (const key of Object.keys(endpoint)) {
+                  if (key !== 'urlContains' && key !== 'method' && key !== 'template' && key !== 'role') {
+                    issues.push(issue(`${at}.${key}`, 'unknown-field', 'unknown field in endpoint marker'));
+                  }
+                }
+                const urlContains = endpoint['urlContains'];
+                if (typeof urlContains !== 'string' || urlContains.length === 0 || urlContains.length > 128) {
+                  issues.push(
+                    issue(`${at}.urlContains`, 'invalid-contains', 'urlContains must be a 1..128 char string'),
+                  );
+                }
+                const method = endpoint['method'];
+                if (method !== undefined && method !== 'GET' && method !== 'POST') {
+                  issues.push(issue(`${at}.method`, 'invalid-method', 'method must be GET or POST'));
+                }
+                const template = endpoint['template'];
+                if (
+                  template !== undefined &&
+                  (typeof template !== 'string' ||
+                    !template.startsWith('/') ||
+                    template.length > 200)
+                ) {
+                  issues.push(
+                    issue(`${at}.template`, 'invalid-template', 'template must be a path starting with / of at most 200 chars'),
+                  );
+                } else if (typeof template === 'string') {
+                  // M36 T3: only `{lower_case_ident}` placeholders may embed
+                  // braces; the rest must be a plain URL path.
+                  const withoutPlaceholders = template.replace(/\{[a-z_]+\}/g, '');
+                  if (/[{}]/.test(withoutPlaceholders)) {
+                    issues.push(
+                      issue(`${at}.template`, 'invalid-template', 'template placeholders must be lower-case identifiers in braces'),
+                    );
+                  }
+                }
+                const role = endpoint['role'];
+                if (
+                  role !== undefined &&
+                  (typeof role !== 'string' || !/^[a-z][a-z0-9-]{0,31}$/.test(role))
+                ) {
+                  issues.push(
+                    issue(`${at}.role`, 'invalid-role', 'role must be kebab-case of at most 32 chars'),
+                  );
+                }
+              }
+            }
           }
         }
       }
