@@ -1,12 +1,12 @@
 //! M22 T1 (`docs/milestones/M22.md`) — the CI appcast signer: builds the
 //! deterministic update manifest from the built artifact and signs it
-//! with the EdDSA seed from the `CONTEXTBRAID_UPDATE_SIGNING_KEY`
+//! with the `EdDSA` seed from the `CONTEXTBRAID_UPDATE_SIGNING_KEY`
 //! environment variable (never printed, never logged).
 
 use anyhow::{Context, Result};
 use braid_daemon::update::{SigningKeyMaterial, UpdateChannel, UpdateManifest, sign_manifest};
 use sha2::{Digest, Sha256};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// The CLI entry: `update-manifest --version V --channel stable
 /// --artifact <path> [--url U] [--rollout N] [--min-system M] --out <dir>`.
@@ -34,7 +34,7 @@ pub fn run_update_manifest_cli(args: &[String]) -> Result<()> {
             "--artifact" => {
                 artifact = Some(PathBuf::from(
                     rest.next().context("--artifact needs a path")?,
-                ))
+                ));
             }
             "--url" => url = Some(rest.next().context("--url needs a value")?.clone()),
             "--rollout" => {
@@ -43,10 +43,10 @@ pub fn run_update_manifest_cli(args: &[String]) -> Result<()> {
                         .context("--rollout needs a value")?
                         .parse::<u8>()
                         .context("rollout percent")?,
-                )
+                );
             }
             "--min-system" => {
-                min_system = Some(rest.next().context("--min-system needs a value")?.clone())
+                min_system = Some(rest.next().context("--min-system needs a value")?.clone());
             }
             "--out" => out = Some(PathBuf::from(rest.next().context("--out needs a dir")?)),
             other => anyhow::bail!("unknown update-manifest flag: {other}"),
@@ -103,6 +103,3 @@ fn u8_to_hex(bytes: &[u8]) -> String {
         .map(|byte| format!("{byte:02x}"))
         .collect::<String>()
 }
-
-#[allow(dead_code)]
-fn unused(_: &Path) {}
