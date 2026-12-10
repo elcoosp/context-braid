@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { BROWSERS, EDITORS, PLATFORMS, platformForUrl } from "./registry.gen";
-import { editorMeta, platformIcon } from "./brandIcons";
+import { browserBadge, editorMeta, platformIcon } from "./brandIcons";
 
 /**
  * M35 (`docs/milestones/M35.md`) — the registry drives the Raycast
@@ -53,16 +53,26 @@ describe("M35 — Raycast detector parity with the registry", () => {
     expect(editorMeta("code").label).toBe("VS Code");
     expect(editorMeta("").label).toBe("Zed");
     expect(editorMeta("ZED").label).toBe("Zed");
-    expect(editorMeta("emacs").label).toBe("Zed");
+    // M64 added the terminal editors to the registry (Neovim, Helix, Vim,
+    // Emacs): "emacs" now resolves to its own entry instead of the Zed
+    // fallback, and only truly unknown ids fall back to the default editor.
+    expect(editorMeta("emacs").label).toBe("Emacs");
+    expect(editorMeta("not-an-editor").label).toBe("Zed");
     expect(EDITORS.map((editor) => editor.displayName)).toContain("Windsurf");
+    expect(EDITORS.map((editor) => editor.displayName)).toContain("Emacs");
   });
 
   it("declares the browser identities (browserBadge parity)", () => {
-    expect(BROWSERS.map((browser) => browser.id)).toEqual([
-      "chrome",
-      "brave",
-      "edge",
-      "firefox",
-    ]);
+    // The registry has grown past the original four identities (M59 wave,
+    // beta/dev/canary channel variants): the parity contract is that every
+    // registry browser resolves a badge carrying its registry display name
+    // instead of any hand-maintained list here.
+    expect(BROWSERS.length).toBeGreaterThan(4);
+    for (const browser of BROWSERS) {
+      expect(browserBadge(browser.id).label).toBe(browser.displayName);
+    }
+    expect(
+      BROWSERS.map((browser) => browser.id).some((id) => id === "chrome"),
+    ).toBe(true);
   });
 });
