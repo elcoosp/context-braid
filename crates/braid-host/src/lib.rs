@@ -331,6 +331,7 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
     // backoff-paced reconnects. The transport survives daemon restarts; the
     // browser pipe (stdin EOF) ends the loop.
     let mut link = HostLink::new(HostLinkConfig::default());
+    // Fire-and-forget by contract: a dead daemon is handled by the link's own reconnect loop below.
     let _ = link.connect(&sock_path);
     let stdin = io::stdin();
     let mut in_l = stdin.lock();
