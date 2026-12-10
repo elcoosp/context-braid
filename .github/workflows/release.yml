@@ -85,6 +85,77 @@ jobs:
           pnpm --filter @context-braid/extension zip:firefox
           cp packages/extension/.output/*.zip dist/
 
+      # M21 T1/T2/T3/T4 (`docs/milestones/M21.md`): assemble the app bundle
+      # through the installer's own staging code, sign with the Developer
+      # ID identity from a temporary keychain (hardened runtime, minimal
+      # entitlements), run the post-build gate that fails on unsigned or
+      # ad-hoc output, notarize, staple and verify with spctl. The gate is
+      # fail-closed: without the signing secrets set SIGNING_DISABLED=1
+      # explicitly (forks) — ad-hoc output must never ship silently.
+      - name: Sign, verify, notarize (M21)
+        env:
+          CONTEXTBRAID_DEVELOPER_ID_P12: ${{ secrets.CONTEXTBRAID_DEVELOPER_ID_P12 }}
+          CONTEXTBRAID_P12_PASSWORD: ${{ secrets.CONTEXTBRAID_P12_PASSWORD }}
+          CONTEXTBRAID_CI_KEYCHAIN_PASSWORD: ${{ secrets.CONTEXTBRAID_CI_KEYCHAIN_PASSWORD }}
+          CONTEXTBRAID_TEAM_ID: ${{ secrets.CONTEXTBRAID_TEAM_ID }}
+          MACOS_NOTARIZATION_ID: ${{ secrets.MACOS_NOTARIZATION_ID }}
+          MACOS_NOTARIZATION_PASSWORD: ${{ secrets.MACOS_NOTARIZATION_PASSWORD }}
+        run: |
+          if [ -z "$CONTEXTBRAID_DEVELOPER_ID_P12" ] && [ "${SIGNING_DISABLED:-0}" != "1" ]; then
+            echo "::error::signing secrets not configured — set SIGNING_DISABLED=1 only in forks (M21 T4 fail-closed)"
+            exit 1
+          fi
+          if [ -n "$CONTEXTBRAID_DEVELOPER_ID_P12" ]; then
+            # T1: ephemeral job-scoped keychain; the key never persists.
+            KEYCHAIN=braid-release.keychain-db
+            security create-keychain -p "$CONTEXTBRAID_CI_KEYCHAIN_PASSWORD" "$KEYCHAIN"
+            security default-keychain -s "$KEYCHAIN"
+            security unlock-keychain -p "$CONTEXTBRAID_CI_KEYCHAIN_PASSWORD" "$KEYCHAIN"
+            echo "$CONTEXTBRAID_DEVELOPER_ID_P12" | base64 --decode > identity.p12
+            security import identity.p12 -k "$KEYCHAIN" -P "$CONTEXTBRAID_P12_PASSWORD" -T /usr/bin/codesign
+            security set-key-partition-list -S apple-tool:,apple: -k "$CONTEXTBRAID_CI_KEYCHAIN_PASSWORD" "$KEYCHAIN"
+            rm -f identity.p12
+            trap 'security delete-keychain "$KEYCHAIN" || true' EXIT
+
+            IDENTITY="Developer ID Application: ContextBraid Ltd ($CONTEXTBRAID_TEAM_ID)"
+            # T2: the designated requirement pins the stable bundle id.
+            DR="identifier \"com.contextbraid.app\" and anchor apple generic and certificate leaf[subject.CN] = \"Developer ID Application: ContextBraid Ltd ($CONTEXTBRAID_TEAM_ID)\""
+
+            # T2/T3: the app bundle is assembled by the installer's staging
+            # code so CI ships the exact layout `braid install` builds.
+            cargo run -p xtask -- release-bundle --bin dist/braid-macos-universal --out dist
+            cargo run -p xtask -- release-entitlements --out dist/entitlements.plist
+
+            codesign --force --deep --options runtime \
+              --entitlements dist/entitlements.plist \
+              --requirements "$DR" \
+              --sign "$IDENTITY" dist/ContextBraid.app
+            codesign --force --options runtime \
+              --entitlements dist/entitlements.plist \
+              --requirements "$DR" \
+              --sign "$IDENTITY" dist/braid-macos-universal
+
+            # T4: the post-build gate — fails on unsigned/ad-hoc output.
+            cargo run -p xtask -- release-verify dist/ContextBraid.app
+            cargo run -p xtask -- release-verify dist/braid-macos-universal
+
+            # T1: notarize, staple, verify.
+            ditto -c -k --keepParent dist/ContextBraid.app dist/ContextBraid.app.zip
+            xcrun notarytool submit dist/ContextBraid.app.zip \
+              --apple-id "$MACOS_NOTARIZATION_ID" \
+              --password "$MACOS_NOTARIZATION_PASSWORD" \
+              --team-id "$CONTEXTBRAID_TEAM_ID" --wait
+            xcrun stapler staple dist/ContextBraid.app
+            xcrun stapler staple dist/braid-macos-universal
+            spctl -a -vv dist/ContextBraid.app
+
+            # T3: the distributable disk image.
+            hdiutil create -volname ContextBraid -srcfolder dist/ContextBraid.app \
+              -ov -format UDZO dist/ContextBraid.dmg
+          else
+            echo "SIGNING_DISABLED=1 — ad-hoc dev build, artifacts are NOT distributable"
+          fi
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3
         with:
