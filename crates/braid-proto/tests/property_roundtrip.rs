@@ -102,6 +102,10 @@ fn random_params(rng: &mut Rng, method: &str, i: u64) -> serde_json::Value {
             ][usize::try_from(rng.below(5)).unwrap_or(0)],
             client_version: Some(format!("0.2.{}", rng.below(10))),
             accept: vec!["v2".into()],
+            // M23 T1: the identity fields join the round-trip surface.
+            component: Some("extension".into()),
+            protocol_min: Some("v1".into()),
+            protocol_max: Some("v2".into()),
         })
         .unwrap_or_default(),
         "session.ping" => serde_json::to_value(SessionPingResult {
