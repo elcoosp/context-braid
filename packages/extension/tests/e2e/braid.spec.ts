@@ -6,6 +6,8 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 
+test.skip(({ browserName }) => browserName !== 'chromium', 'chromium-extension only');
+
 function sendIpc(sockPath: string, payload: unknown): Promise<any> {
   return new Promise((resolve, reject) => {
     const client = net.createConnection({ path: sockPath }, () => {
