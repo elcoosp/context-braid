@@ -134,6 +134,10 @@ pub fn fetch_metrics(socket: &Path) -> Result<MetricsGetResult> {
                 role: ClientRole::Cli,
                 client_version: Some(env!("CARGO_PKG_VERSION").to_string()),
                 accept: vec!["v2".to_string()],
+                // M23 T1: the CLI declares its component identity.
+                component: Some("cli".to_string()),
+                protocol_min: Some("v2".to_string()),
+                protocol_max: Some("v2".to_string()),
             })
             .context("serializing session.open params")?,
         ),
