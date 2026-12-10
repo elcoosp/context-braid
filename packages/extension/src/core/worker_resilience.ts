@@ -33,6 +33,11 @@ export interface PortLinkOptions<M> {
   rng?: () => number;
   /** Timer scheduler, injectable so fake timers drive the reconnects. */
   schedule?: (fn: () => void, delayMs: number) => () => void;
+  /**
+   * M51 T2: connection-state transitions (the surface the popup reads).
+   * `connected` on a live port, `reconnecting` while it is down.
+   */
+  onStateChange?: (state: 'connected' | 'reconnecting') => void;
 }
 
 /**
@@ -44,8 +49,9 @@ export interface PortLinkOptions<M> {
  * is the idempotent carrier, REQ-023).
  */
 export class PortLink<M> {
-  private readonly opts: Required<Omit<PortLinkOptions<M>, 'rng' | 'schedule'>> &
-    Pick<PortLinkOptions<M>, 'rng' | 'schedule'>;
+  private readonly opts: Required<Omit<PortLinkOptions<M>, 'rng' | 'schedule' | 'onStateChange'>> &
+    Pick<PortLinkOptions<M>, 'rng' | 'schedule' | 'onStateChange'>;
+  private readonly onStateChange: ((state: 'connected' | 'reconnecting') => void) | null;
   private port: LinkPort<M> | null = null;
   private queue: M[] = [];
   private drops = 0;
@@ -61,7 +67,9 @@ export class PortLink<M> {
       onSend: options.onSend,
       rng: options.rng,
       schedule: options.schedule,
+      onStateChange: options.onStateChange,
     };
+    this.onStateChange = options.onStateChange ?? null;
     this.attach();
   }
 
@@ -97,8 +105,17 @@ export class PortLink<M> {
   handleDisconnect(): void {
     this.port = null;
     this.attempt += 1;
+    this.report('reconnecting');
     this.scheduleReconnect();
   }
+
+  /** M51 T2: one transition per state change (no repeated reports). */
+  private report(state: 'connected' | 'reconnecting'): void {
+    if (this.state === state) return;
+    this.state = state;
+    this.onStateChange?.(state);
+  }
+  private state: 'connected' | 'reconnecting' = 'reconnecting';
 
   /** Test seam: cancels a pending reconnect timer. */
   dispose(): void {
@@ -114,9 +131,11 @@ export class PortLink<M> {
       port.onDisconnect.addListener(() => this.handleDisconnect());
       this.port = port;
       this.attempt = 0;
+      this.report('connected');
     } catch {
       this.port = null;
       this.attempt += 1;
+      this.report('reconnecting');
       this.scheduleReconnect();
     }
   }
@@ -158,6 +177,7 @@ export class PortLink<M> {
       port.onDisconnect.addListener(() => this.handleDisconnect());
       this.port = port;
       this.attempt = 0;
+      this.report('connected');
       // Drain in order: the daemon receives the queued snapshots exactly
       // once each; a mid-drain failure re-queues the remainder.
       while (this.queue.length > 0 && this.port !== null) {
@@ -167,6 +187,7 @@ export class PortLink<M> {
     } catch {
       this.port = null;
       this.attempt += 1;
+      this.report('reconnecting');
       this.scheduleReconnect();
     }
   }
