@@ -21,6 +21,7 @@ cli.snapshot.about: "Export a clean, deterministic repo snapshot archive with a 
 cli.doctor.about: "Run the installation checks and diagnostics"
 cli.install.about: "Install the binary, manifests and app bundle"
 cli.uninstall.about: "Remove the installed artifacts"
+cli.update.about: "Check, apply or skip updates over the signed manifest"
 cli.db.about: "Maintain the embedded SQLite store"
 cli.crash.about: "Inspect the local crash reports"
 cli.completions.about: "Print shell completion scripts"
