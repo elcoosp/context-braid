@@ -46,7 +46,7 @@ impl EntrySecretScanner for MarkerScanner {
             let mut hits = self
                 .hits
                 .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             *hits += 1;
             return vec![SecretHint {
                 rule_id: "generic_assignment".to_string(),
@@ -69,20 +69,18 @@ fn fixture_repo() -> std::io::Result<(tempfile::TempDir, Vec<String>)> {
         root.path(),
         "src/main.rs",
         "fn alpha() -> u32 {\n    1\n}\n\nstruct Beta;\n",
-    )
-    .expect("fixture");
-    put(root.path(), "src/lib.rs", "pub mod main;\n").expect("fixture");
-    put(root.path(), "src/deep/a_one.rs", "fn deep_one() {}\n").expect("fixture");
-    put(root.path(), "src/deep/a_two.rs", "fn deep_two() {}\n").expect("fixture");
+    )?;
+    put(root.path(), "src/lib.rs", "pub mod main;\n")?;
+    put(root.path(), "src/deep/a_one.rs", "fn deep_one() {}\n")?;
+    put(root.path(), "src/deep/a_two.rs", "fn deep_two() {}\n")?;
     for index in 0..30 {
         put(
             root.path(),
             &format!("gen/fill_{index:02}.txt"),
             &format!("filler line {index}\nfiller line {index} again\n"),
-        )
-        .expect("fixture");
+        )?;
     }
-    put(root.path(), "Cargo.toml", "[package]\nname = \"fixture\"\n").expect("fixture");
+    put(root.path(), "Cargo.toml", "[package]\nname = \"fixture\"\n")?;
     let requested = vec!["src/deep/a_two.rs".to_string(), "src/main.rs".to_string()];
     Ok((root, requested))
 }
@@ -137,7 +135,8 @@ fn planted_secret_never_reaches_output() {
         root.path(),
         "config.env",
         "DATABASE_URL=postgres://u:p@h/db\nTOKEN=PLANTED_SECRET_VALUE\n",
-    );
+    )
+    .expect("fixture");
     let mut request = PackRequest::new(root.path(), "secret-fixture");
     request
         .selections
@@ -317,7 +316,8 @@ fn binary_and_lfs_pointer_excluded() {
         root.path(),
         "assets/model.bin",
         "version https://git-lfs.github.com/spec/v1\noid sha256:abc\n",
-    );
+    )
+    .expect("fixture");
     put(root.path(), "src/text.rs", "fn text() {}\n").expect("fixture");
     let request = PackRequest::new(root.path(), "binaries");
     let output = builder(PackLimits::test_limits())
@@ -347,7 +347,7 @@ fn binary_and_lfs_pointer_excluded() {
 /// source files.
 #[test]
 fn repo_map_lists_tree_and_symbols() {
-    let (root, _) = fixture_repo();
+    let (root, _) = fixture_repo().expect("fixture");
     let request = PackRequest::new(root.path(), "fixture");
     let output = builder(PackLimits::test_limits())
         .build(&request)
