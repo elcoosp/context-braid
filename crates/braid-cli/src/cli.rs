@@ -245,6 +245,12 @@ pub enum Command {
         #[arg(long)]
         purge: bool,
     },
+    /// Check, apply or skip updates over the signed manifest (M22).
+    Update {
+        /// Arguments passed through to the updater (check|apply|skip <version>|channel <c>).
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
     /// Operator maintenance for the embedded SQLite store (check|vacuum|export|reset).
     Db {
         /// Arguments passed through to the store admin.
