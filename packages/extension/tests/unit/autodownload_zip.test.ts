@@ -6,6 +6,7 @@ import {
   isDirectZipDownloadUrl,
   validateZipDownloadPayload,
 } from '../../src/core/extractor';
+import { adapterGenerationRequest } from '../../src/core/adapter_extraction';
 
 describe('TDD Auto-Downloader ZIP — Reproduction du faux ZIP HTML 18ko', () => {
   it('rejette les liens sandbox internes /home/z/.../*.zip comme URL de téléchargement direct', () => {
