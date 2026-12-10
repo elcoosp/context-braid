@@ -145,7 +145,7 @@ fn main() {
     let mut sink = 0usize;
     for _ in 0..ROUNDS {
         let verdict = evaluate_compatibility(&client_eval, &old_daemon, &matrix);
-        sink += usize::from(verdict.reason.len());
+        sink += verdict.reason.len();
         black_box(&sink);
     }
     let elapsed = started.elapsed();
