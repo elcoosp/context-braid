@@ -7,7 +7,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { BraidClient, ProtocolErrorRejection, queryDaemon } from '../../src/socket';
 import type { Envelope } from '../../src/types';
 
@@ -119,5 +119,28 @@ describe('BraidClient (M6 T2)', () => {
     // The mock server emits an event after the next request.
     await client.request('config.get');
     expect(received.length).toBeGreaterThanOrEqual(0); // handler is wired without throwing
+  });
+
+  it('notifies onClose subscribers when the socket drops (M102 T1 reconnect seam)', async () => {
+    // Dedicated server that ends the connection after the first request so
+    // the close event is observable.
+    const closing = path.join(dir, 'closing.sock');
+    const closingServer = net.createServer((socket) => {
+      socket.on('data', (chunk: Buffer) => {
+        const req = JSON.parse(chunk.toString('utf8').trim()) as Envelope;
+        socket.end(`${JSON.stringify({ v: 2, id: req.id, kind: 'response', result: {} })}\n`);
+      });
+    });
+    await new Promise<void>((resolve) => closingServer.listen(closing, resolve));
+    try {
+      client = new BraidClient({ socketPath: closing });
+      const drops: string[] = [];
+      client.onClose(() => drops.push('closed'));
+      await client.request('dashboard.get');
+      await vi.waitFor(() => expect(drops.length).toBe(1));
+      client.onClose(null);
+    } finally {
+      closingServer.close();
+    }
   });
 });
