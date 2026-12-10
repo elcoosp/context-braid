@@ -22,7 +22,8 @@ fn main() -> anyhow::Result<()> {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir)?;
     let path = dir.join("braid.sock");
-    let demo_path = path.to_str().expect("utf8 demo socket path").to_string();
+    // The socket path is ASCII (a temp tag); lossy keeps the demo total.
+    let demo_path = path.to_string_lossy().into_owned();
     let shutdown = spawn_fake_daemon(&path)?;
 
     let mut link = HostLink::new(HostLinkConfig::fast());
@@ -133,7 +134,7 @@ fn serve(stream: UnixStream) {
     let caps = serde_json::json!({
         "v": 2, "id": hello_id, "kind": "response",
         "result": {
-            "protocol": "v2", "heartbeat_ms": 30000u64, "max_frame": 1048576u32,
+            "protocol": "v2", "heartbeat_ms": 30_000u64, "max_frame": 1_048_576u32,
             "events": [], "features": [],
             "daemon_version": "demo-daemon", "server_time_ms": 0u64,
             "compatibility": {"status": "ok", "degraded_features": [], "reason": "in window"}
