@@ -204,6 +204,9 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
             delegated(braid_daemon::doctor::run_cli_command, args)?;
         }
         Command::Db { args } => delegated(braid_store::cli::run_db_command, args)?,
+        Command::Update { args } => {
+            crate::installer::update::run_update_command(args).map_err(CliError::Operation)?;
+        }
         Command::Auth { command } => {
             crate::cli_auth::run_auth_command(command).map_err(CliError::Operation)?;
         }
