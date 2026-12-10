@@ -1,0 +1,14 @@
+{
+  "schema": 1,
+  "release": "0.2.0",
+  "protocol_majors": ["v1", "v2"],
+  "compat": [
+    { "component": "daemon", "min": "0.2.0" },
+    { "component": "extension", "min": "0.2.0" },
+    { "component": "host", "min": "0.2.0" },
+    { "component": "raycast", "min": "0.2.0" },
+    { "component": "cli", "min": "0.2.0" },
+    { "component": "app", "min": "0.2.0" },
+    { "component": "plugin", "min": "0.2.0" }
+  ]
+}
