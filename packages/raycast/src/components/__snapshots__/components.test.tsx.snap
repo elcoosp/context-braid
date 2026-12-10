@@ -1,0 +1,587 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`M101 T4 — cockpit component rendering > renders a repository section with stable keys and badges (snapshot) 1`] = `
+<div>
+  <div
+    data-subtitle="⎇ main  •  3 modified  •  3 windows  •  Muted 10m"
+    data-testid="raycast-list-section"
+    data-title="context-braid"
+  >
+    <div
+      data-subtitle="Refactor auth"
+      data-testid="raycast-list-item"
+      data-title="Z.ai"
+    >
+      <div
+        data-markdown="## context-braid
+
+> **Refactor auth**  
+> *Fix the login redirect*
+
+![](file:///tmp/spark.png)
+
+**HEAD** \`abc1234\` · feat: add the streaming seam *(1122d ago)*"
+        data-testid="raycast-list-detail"
+      >
+        <div
+          data-testid="raycast-list-metadata"
+        >
+          <div
+            data-testid="raycast-list-metadata-label"
+            data-text="Refactor auth"
+            data-title="Current Step"
+          />
+          <div
+            data-testid="raycast-list-metadata-tags"
+            data-title="Git"
+          >
+            <div
+              data-color="color:secondary-text"
+              data-testid="raycast-list-metadata-tag"
+              data-text="⎇ main"
+            />
+            <div
+              data-color="color:orange"
+              data-testid="raycast-list-metadata-tag"
+              data-text="3 modified"
+            />
+            <div
+              data-color="color:secondary-text"
+              data-testid="raycast-list-metadata-tag"
+              data-text="10 / 30d"
+            />
+          </div>
+          <div
+            data-testid="raycast-list-metadata-tags"
+            data-title="Session"
+          >
+            <div
+              data-color="color:secondary-text"
+              data-testid="raycast-list-metadata-tag"
+              data-text="Chrome"
+            />
+            <div
+              data-color="color:blue"
+              data-testid="raycast-list-metadata-tag"
+              data-text="Working"
+            />
+            <div
+              data-color="color:secondary-text"
+              data-testid="raycast-list-metadata-tag"
+              data-text="just now"
+            />
+          </div>
+        </div>
+      </div>
+      <div
+        data-testid="raycast-action-panel"
+      >
+        <div
+          data-testid="raycast-action-panel-section"
+          data-title="Navigation"
+        >
+          <div
+            data-testid="raycast-action"
+            data-title="Switch to context-braid (Z.ai)"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Cycle Project Windows"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Jump to Next Agent Alert"
+          />
+        </div>
+        <div
+          data-testid="raycast-action-panel-section"
+          data-title="Git & GitHub"
+        >
+          <div
+            data-testid="raycast-action-open"
+            data-title="Open Repository on GitHub"
+            data-url="https://github.com/elcoosp/context-braid"
+          />
+          <div
+            data-content="abc1234"
+            data-testid="raycast-action-copy"
+            data-title="Copy HEAD Commit SHA (abc1234)"
+          />
+        </div>
+        <div
+          data-testid="raycast-action-panel-section"
+          data-title="Workspace"
+        >
+          <div
+            data-testid="raycast-action"
+            data-title="Open in Zed"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Mute Repo Alerts (30m)"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Open in Terminal"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Hide Detail Pane"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Copy Agent ZIP Drop Prompt"
+          />
+          <div
+            data-content="/Users/alice/Dev/context-braid"
+            data-testid="raycast-action-copy"
+            data-title="Copy Repository Path"
+          />
+          <div
+            data-path="/Users/alice/Dev/context-braid"
+            data-testid="raycast-action-show"
+          />
+          <div
+            data-target="{"type":"div","key":null,"props":{"data-testid":"pair-form-target"},"_owner":null,"_store":{}}"
+            data-testid="raycast-action-push"
+            data-title="Connect Browser Extension ID"
+          />
+        </div>
+      </div>
+    </div>
+    <div
+      data-subtitle="Fix the login redirect"
+      data-testid="raycast-list-item"
+      data-title="Z.ai"
+    >
+      <div
+        data-markdown="## context-braid
+
+> **Z.ai** — Fix the login redirect
+
+![](file:///tmp/spark.png)
+
+**HEAD** \`abc1234\` · feat: add the streaming seam *(1122d ago)*"
+        data-testid="raycast-list-detail"
+      >
+        <div
+          data-testid="raycast-list-metadata"
+        >
+          <div
+            data-testid="raycast-list-metadata-tags"
+            data-title="Git"
+          >
+            <div
+              data-color="color:secondary-text"
+              data-testid="raycast-list-metadata-tag"
+              data-text="⎇ main"
+            />
+            <div
+              data-color="color:orange"
+              data-testid="raycast-list-metadata-tag"
+              data-text="3 modified"
+            />
+            <div
+              data-color="color:secondary-text"
+              data-testid="raycast-list-metadata-tag"
+              data-text="10 / 30d"
+            />
+          </div>
+          <div
+            data-testid="raycast-list-metadata-tags"
+            data-title="Session"
+          >
+            <div
+              data-color="color:secondary-text"
+              data-testid="raycast-list-metadata-tag"
+              data-text="Chrome"
+            />
+            <div
+              data-color="color:red"
+              data-testid="raycast-list-metadata-tag"
+              data-text="Needs Help"
+            />
+            <div
+              data-color="color:secondary-text"
+              data-testid="raycast-list-metadata-tag"
+              data-text="just now"
+            />
+          </div>
+        </div>
+      </div>
+      <div
+        data-testid="raycast-action-panel"
+      >
+        <div
+          data-testid="raycast-action-panel-section"
+          data-title="Navigation"
+        >
+          <div
+            data-testid="raycast-action"
+            data-title="Switch to context-braid (Z.ai)"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Cycle Project Windows"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Jump to Next Agent Alert"
+          />
+        </div>
+        <div
+          data-testid="raycast-action-panel-section"
+          data-title="Git & GitHub"
+        >
+          <div
+            data-testid="raycast-action-open"
+            data-title="Open Repository on GitHub"
+            data-url="https://github.com/elcoosp/context-braid"
+          />
+          <div
+            data-content="abc1234"
+            data-testid="raycast-action-copy"
+            data-title="Copy HEAD Commit SHA (abc1234)"
+          />
+        </div>
+        <div
+          data-testid="raycast-action-panel-section"
+          data-title="Workspace"
+        >
+          <div
+            data-testid="raycast-action"
+            data-title="Open in Zed"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Mute Repo Alerts (30m)"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Open in Terminal"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Hide Detail Pane"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Copy Agent ZIP Drop Prompt"
+          />
+          <div
+            data-content="/Users/alice/Dev/context-braid"
+            data-testid="raycast-action-copy"
+            data-title="Copy Repository Path"
+          />
+          <div
+            data-path="/Users/alice/Dev/context-braid"
+            data-testid="raycast-action-show"
+          />
+          <div
+            data-target="{"type":"div","key":null,"props":{"data-testid":"pair-form-target"},"_owner":null,"_store":{}}"
+            data-testid="raycast-action-push"
+            data-title="Connect Browser Extension ID"
+          />
+        </div>
+      </div>
+    </div>
+    <div
+      data-subtitle="Fix the login redirect"
+      data-testid="raycast-list-item"
+      data-title="Z.ai"
+    >
+      <div
+        data-markdown="## context-braid
+
+> **Z.ai** — Fix the login redirect
+
+![](file:///tmp/spark.png)
+
+**HEAD** \`abc1234\` · feat: add the streaming seam *(1122d ago)*"
+        data-testid="raycast-list-detail"
+      >
+        <div
+          data-testid="raycast-list-metadata"
+        >
+          <div
+            data-testid="raycast-list-metadata-tags"
+            data-title="Git"
+          >
+            <div
+              data-color="color:secondary-text"
+              data-testid="raycast-list-metadata-tag"
+              data-text="⎇ main"
+            />
+            <div
+              data-color="color:orange"
+              data-testid="raycast-list-metadata-tag"
+              data-text="3 modified"
+            />
+            <div
+              data-color="color:secondary-text"
+              data-testid="raycast-list-metadata-tag"
+              data-text="10 / 30d"
+            />
+          </div>
+          <div
+            data-testid="raycast-list-metadata-tags"
+            data-title="Session"
+          >
+            <div
+              data-color="color:secondary-text"
+              data-testid="raycast-list-metadata-tag"
+              data-text="Chrome"
+            />
+            <div
+              data-color="color:green"
+              data-testid="raycast-list-metadata-tag"
+              data-text="ZIP Ready"
+            />
+            <div
+              data-color="color:orange"
+              data-testid="raycast-list-metadata-tag"
+              data-text="Adapter degraded"
+            />
+            <div
+              data-color="color:secondary-text"
+              data-testid="raycast-list-metadata-tag"
+              data-text="just now"
+            />
+          </div>
+        </div>
+      </div>
+      <div
+        data-testid="raycast-action-panel"
+      >
+        <div
+          data-testid="raycast-action-panel-section"
+          data-title="Adapter Health"
+        >
+          <div
+            data-testid="raycast-action"
+            data-title="Copy Broken-Adapter Report"
+          />
+        </div>
+        <div
+          data-testid="raycast-action-panel-section"
+          data-title="Navigation"
+        >
+          <div
+            data-testid="raycast-action"
+            data-title="Switch to context-braid (Z.ai)"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Cycle Project Windows"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Jump to Next Agent Alert"
+          />
+        </div>
+        <div
+          data-testid="raycast-action-panel-section"
+          data-title="Git & GitHub"
+        >
+          <div
+            data-testid="raycast-action-open"
+            data-title="Open Repository on GitHub"
+            data-url="https://github.com/elcoosp/context-braid"
+          />
+          <div
+            data-content="abc1234"
+            data-testid="raycast-action-copy"
+            data-title="Copy HEAD Commit SHA (abc1234)"
+          />
+        </div>
+        <div
+          data-testid="raycast-action-panel-section"
+          data-title="Workspace"
+        >
+          <div
+            data-testid="raycast-action"
+            data-title="Open in Zed"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Mute Repo Alerts (30m)"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Open in Terminal"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Hide Detail Pane"
+          />
+          <div
+            data-testid="raycast-action"
+            data-title="Copy Agent ZIP Drop Prompt"
+          />
+          <div
+            data-content="/Users/alice/Dev/context-braid"
+            data-testid="raycast-action-copy"
+            data-title="Copy Repository Path"
+          />
+          <div
+            data-path="/Users/alice/Dev/context-braid"
+            data-testid="raycast-action-show"
+          />
+          <div
+            data-target="{"type":"div","key":null,"props":{"data-testid":"pair-form-target"},"_owner":null,"_store":{}}"
+            data-testid="raycast-action-push"
+            data-title="Connect Browser Extension ID"
+          />
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+`;
+
+exports[`M101 T4 — cockpit component rendering > renders the session detail pane metadata (snapshot) 1`] = `
+<div>
+  <div
+    data-subtitle="Refactor auth"
+    data-testid="raycast-list-item"
+    data-title="Z.ai"
+  >
+    <div
+      data-markdown="## context-braid
+
+> **Refactor auth**  
+> *Fix the login redirect*
+
+![](file:///tmp/spark.png)
+
+**HEAD** \`abc1234\` · feat: add the streaming seam *(1122d ago)*"
+      data-testid="raycast-list-detail"
+    >
+      <div
+        data-testid="raycast-list-metadata"
+      >
+        <div
+          data-testid="raycast-list-metadata-label"
+          data-text="Refactor auth"
+          data-title="Current Step"
+        />
+        <div
+          data-testid="raycast-list-metadata-tags"
+          data-title="Git"
+        >
+          <div
+            data-color="color:secondary-text"
+            data-testid="raycast-list-metadata-tag"
+            data-text="⎇ main"
+          />
+          <div
+            data-color="color:secondary-text"
+            data-testid="raycast-list-metadata-tag"
+            data-text="Clean"
+          />
+          <div
+            data-color="color:secondary-text"
+            data-testid="raycast-list-metadata-tag"
+            data-text="10 / 30d"
+          />
+        </div>
+        <div
+          data-testid="raycast-list-metadata-tags"
+          data-title="Session"
+        >
+          <div
+            data-color="color:secondary-text"
+            data-testid="raycast-list-metadata-tag"
+            data-text="Chrome"
+          />
+          <div
+            data-color="color:blue"
+            data-testid="raycast-list-metadata-tag"
+            data-text="Working"
+          />
+          <div
+            data-color="color:secondary-text"
+            data-testid="raycast-list-metadata-tag"
+            data-text="just now"
+          />
+        </div>
+      </div>
+    </div>
+    <div
+      data-testid="raycast-action-panel"
+    >
+      <div
+        data-testid="raycast-action-panel-section"
+        data-title="Navigation"
+      >
+        <div
+          data-testid="raycast-action"
+          data-title="Switch to context-braid (Z.ai)"
+        />
+        <div
+          data-testid="raycast-action"
+          data-title="Cycle Project Windows"
+        />
+        <div
+          data-testid="raycast-action"
+          data-title="Jump to Next Agent Alert"
+        />
+      </div>
+      <div
+        data-testid="raycast-action-panel-section"
+        data-title="Git & GitHub"
+      >
+        <div
+          data-testid="raycast-action-open"
+          data-title="Open Repository on GitHub"
+          data-url="https://github.com/elcoosp/context-braid"
+        />
+        <div
+          data-content="abc1234"
+          data-testid="raycast-action-copy"
+          data-title="Copy HEAD Commit SHA (abc1234)"
+        />
+      </div>
+      <div
+        data-testid="raycast-action-panel-section"
+        data-title="Workspace"
+      >
+        <div
+          data-testid="raycast-action"
+          data-title="Open in Zed"
+        />
+        <div
+          data-testid="raycast-action"
+          data-title="Mute Repo Alerts (30m)"
+        />
+        <div
+          data-testid="raycast-action"
+          data-title="Open in Terminal"
+        />
+        <div
+          data-testid="raycast-action"
+          data-title="Hide Detail Pane"
+        />
+        <div
+          data-testid="raycast-action"
+          data-title="Copy Agent ZIP Drop Prompt"
+        />
+        <div
+          data-content="/Users/alice/Dev/context-braid"
+          data-testid="raycast-action-copy"
+          data-title="Copy Repository Path"
+        />
+        <div
+          data-path="/Users/alice/Dev/context-braid"
+          data-testid="raycast-action-show"
+        />
+        <div
+          data-target="{"type":"div","key":null,"props":{"data-testid":"pair-form-target"},"_owner":null,"_store":{}}"
+          data-testid="raycast-action-push"
+          data-title="Connect Browser Extension ID"
+        />
+      </div>
+    </div>
+  </div>
+</div>
+`;
