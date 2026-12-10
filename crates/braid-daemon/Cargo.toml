@@ -30,6 +30,8 @@ zip.workspace = true
 # content-addressed naming template (T2).
 reqwest.workspace = true
 sha2.workspace = true
+# M22 (docs/milestones/M22.md): EdDSA-signed update manifests (A1).
+ed25519-dalek.workspace = true
 async-trait.workspace = true
 
 
