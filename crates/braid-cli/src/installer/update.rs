@@ -4,14 +4,16 @@
 //! min-system), applies through the install engine and arms the 10 s
 //! rollback watchdog (T3/A2).
 
-use crate::installer::engine::{rollback_to_previous as engine_rollback, run_install, InstallOptions};
+use crate::installer::engine::{
+    InstallOptions, rollback_to_previous as engine_rollback, run_install,
+};
 use crate::installer::layout::InstallLayout;
 use anyhow::{Context, Result};
 use braid_daemon::update::{
+    DecisionReport, DeferReason, PendingUpdate, UpdateChannel, UpdateDecision, UpdateManifest,
+    UpdateOutcome, UpdatePrefs, UpdateState, UpdateVerifyError,
     fetch_decision as core_fetch_decision, plan_update as core_plan, read_update_state,
-    write_pending_marker, write_update_state, DeferReason, DecisionReport, PendingUpdate,
-    UpdateChannel, UpdateDecision, UpdateManifest, UpdateOutcome, UpdatePrefs, UpdateState,
-    UpdateVerifyError,
+    write_pending_marker, write_update_state,
 };
 use sha2::{Digest, Sha256};
 use std::io::{Read as _, Write as _};
@@ -23,7 +25,8 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 /// `docs/security/key-rotation.md`; CI signs with the matching
 /// `CONTEXTBRAID_UPDATE_SIGNING_KEY` secret. Test fixtures carry their own
 /// keypairs.
-pub const UPDATE_PUBKEY_HEX: &str = "1c9a2f0b8d2e6f37a1b4c5d6e7f8099aabbccddeeff0011223344556677889900";
+pub const UPDATE_PUBKEY_HEX: &str =
+    "1c9a2f0b8d2e6f37a1b4c5d6e7f8099aabbccddeeff0011223344556677889900";
 
 /// `<run dir>/update-prefs.json`.
 #[must_use]
@@ -52,7 +55,10 @@ pub fn load_prefs(run_dir: &Path) -> Result<Option<UpdatePrefs>> {
 /// Returns an error when the file cannot be written.
 pub fn save_prefs(run_dir: &Path, prefs: &UpdatePrefs) -> Result<()> {
     std::fs::create_dir_all(run_dir)?;
-    std::fs::write(update_prefs_path(run_dir), serde_json::to_string_pretty(prefs)?)?;
+    std::fs::write(
+        update_prefs_path(run_dir),
+        serde_json::to_string_pretty(prefs)?,
+    )?;
     Ok(())
 }
 
@@ -86,7 +92,8 @@ pub fn apply_update(
         prefs.channel.as_str()
     );
     anyhow::ensure!(
-        braid_daemon::update::rollout_bucket_gate_ok(prefs, manifest) || manifest.rollout_percent.is_none(),
+        braid_daemon::update::rollout_bucket_gate_ok(prefs, manifest)
+            || manifest.rollout_percent.is_none(),
         "the staged rollout has not reached this install"
     );
     anyhow::ensure!(
@@ -100,12 +107,20 @@ pub fn apply_update(
         "artifact sha256 mismatch: manifest pins {} but the payload hashes to {digest}",
         manifest.artifact_sha256
     );
-    Ok(VerifiedArtifact { manifest: manifest.clone(), bytes: artifact })
+    Ok(VerifiedArtifact {
+        manifest: manifest.clone(),
+        bytes: artifact,
+    })
 }
 
 fn version_newer(candidate: &str, current: &str) -> bool {
     matches!(
-        core_plan(current, &manifest_for(candidate, current), &UpdatePrefs::for_channel(UpdateChannel::Stable, "rollout-check"), None),
+        core_plan(
+            current,
+            &manifest_for(candidate, current),
+            &UpdatePrefs::for_channel(UpdateChannel::Stable, "rollout-check"),
+            None
+        ),
         UpdateDecision::Apply(_)
     )
 }
@@ -194,7 +209,13 @@ pub fn fetch_decision(
     current_version: &str,
     prefs: &UpdatePrefs,
 ) -> Result<DecisionReport, UpdateVerifyError> {
-    core_fetch_decision(manifest_json, signature_hex, public_key, current_version, prefs)
+    core_fetch_decision(
+        manifest_json,
+        signature_hex,
+        public_key,
+        current_version,
+        prefs,
+    )
 }
 
 fn now_ms() -> i64 {
@@ -204,7 +225,10 @@ fn now_ms() -> i64 {
 }
 
 fn u8_to_hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>()
+    bytes
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>()
 }
 
 /// `braid update [check|apply|skip <version>|channel <stable|beta>]` — the
@@ -291,8 +315,14 @@ fn fetch_and_plan(prefs: &UpdatePrefs) -> Result<DecisionReport> {
         .text()?;
     let key = hex_key()?;
     let current = env!("CARGO_PKG_VERSION");
-    core_fetch_decision(manifest_json.trim(), signature_hex.trim(), &key, current, prefs)
-        .map_err(|err| anyhow::anyhow!("{err}"))
+    core_fetch_decision(
+        manifest_json.trim(),
+        signature_hex.trim(),
+        &key,
+        current,
+        prefs,
+    )
+    .map_err(|err| anyhow::anyhow!("{err}"))
 }
 
 fn hex_key() -> Result<[u8; 32]> {
@@ -310,7 +340,10 @@ fn apply_flow(manifest: &UpdateManifest, prefs: &UpdatePrefs) -> Result<()> {
     // T3: arm the watchdog BEFORE the swap.
     write_pending_marker(
         &run_dir,
-        &PendingUpdate { version: manifest.version.clone(), started_epoch_ms: now_ms() },
+        &PendingUpdate {
+            version: manifest.version.clone(),
+            started_epoch_ms: now_ms(),
+        },
     )?;
     let client = reqwest::blocking::Client::new();
     let mut response = client
@@ -359,8 +392,3 @@ fn set_mode(path: &Path, mode: u32) -> Result<()> {
     std::fs::set_permissions(path, perms)?;
     Ok(())
 }
-
-/// Silence the unused-import lint for the typed deferral surface (the
-/// CLI prints `DeferReason` through its `Display`).
-#[allow(dead_code)]
-fn _deferred(_: DeferReason) {}
