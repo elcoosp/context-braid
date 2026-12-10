@@ -406,7 +406,6 @@ fn swap_bundles(app_dir: &Path, staged: &Path, prev_dir: &Path) -> Result<()> {
     copy_dir_recursive(app_dir, prev_dir)
 }
 
-
 /// M22 T3/A2 — the automatic rollback: when the watchdog decides the new
 /// daemon never became healthy within 10 s, the previous bundle swaps
 /// back into the live path (the reverse of [`swap_bundles`], same atomic
