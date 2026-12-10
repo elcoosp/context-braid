@@ -65,6 +65,7 @@ pub mod sync;
 pub mod sync_helpers;
 pub mod terminal_editors;
 pub mod turn;
+pub mod update;
 
 /// Renders a localized daemon-owned user-visible string (notifications,
 /// INV-07): the `CONTEXT_BRAID_LOCALE` override wins, else English.
