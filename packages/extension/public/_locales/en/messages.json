@@ -1,26 +1,106 @@
 {
-  "extName": {
-    "message": "ContextBraid"
-  },
-  "extDesc": {
-    "message": "Link AI browser tabs and coding sessions to your local Git repositories in Raycast."
-  },
-  "googleAiModeTitle": {
-    "message": "Google AI Mode in my country"
-  },
-  "googleAiModeDescription": {
-    "message": "Track Google AI Mode conversations on your country's Google domain. Nothing is requested at install time and plain Google searches stay untracked."
-  },
-  "googleAiModeStatusOn": {
-    "message": "Google AI Mode is enabled for your country's Google domain."
-  },
-  "googleAiModeStatusOff": {
-    "message": "Google AI Mode is off for your country's Google domain."
-  },
-  "platformSettingsTitle": {
-    "message": "Platforms"
-  },
-  "platformSettingsHint": {
-    "message": "Turning a platform off stops tracking it and removes its optional permissions."
-  }
+    "extName": {
+        "message": "ContextBraid"
+    },
+    "extDesc": {
+        "message": "Link AI browser tabs and coding sessions to your local Git repositories in Raycast."
+    },
+    "googleAiModeTitle": {
+        "message": "Google AI Mode in my country"
+    },
+    "googleAiModeDescription": {
+        "message": "Track Google AI Mode conversations on your country's Google domain. Nothing is requested at install time and plain Google searches stay untracked."
+    },
+    "googleAiModeStatusOn": {
+        "message": "Google AI Mode is enabled for your country's Google domain."
+    },
+    "googleAiModeStatusOff": {
+        "message": "Google AI Mode is off for your country's Google domain."
+    },
+    "platformSettingsTitle": {
+        "message": "Platforms"
+    },
+    "platformSettingsHint": {
+        "message": "Turning a platform off stops tracking it and removes its optional permissions."
+    },
+    "popupTitle": {
+        "message": "ContextBraid",
+        "description": "M52 popup"
+    },
+    "popupStateConnected": {
+        "message": "Connected to the daemon",
+        "description": "M52 popup"
+    },
+    "popupStateReconnecting": {
+        "message": "Daemon unreachable — reconnecting…",
+        "description": "M52 popup"
+    },
+    "popupExtensionId": {
+        "message": "Extension ID",
+        "description": "M52 popup"
+    },
+    "popupCopyExtensionId": {
+        "message": "Copy ID",
+        "description": "M52 popup"
+    },
+    "popupCopyHint": {
+        "message": "Pair by registering this ID with the daemon installer, then reload the extension.",
+        "description": "M52 popup"
+    },
+    "popupTabUnknown": {
+        "message": "No agent tab detected",
+        "description": "M52 popup"
+    },
+    "popupTabIdle": {
+        "message": "Idle",
+        "description": "M52 popup"
+    },
+    "popupTabWorking": {
+        "message": "Working",
+        "description": "M52 popup"
+    },
+    "popupTabNeedsAttention": {
+        "message": "Needs your attention",
+        "description": "M52 popup"
+    },
+    "popupTabCompleted": {
+        "message": "Completed",
+        "description": "M52 popup"
+    },
+    "popupRepoBinding": {
+        "message": "Matched repo",
+        "description": "M52 popup"
+    },
+    "popupNoBinding": {
+        "message": "No repo matched yet",
+        "description": "M52 popup"
+    },
+    "popupPinToRepo": {
+        "message": "Pin to repo…",
+        "description": "M52 popup"
+    },
+    "popupPlatformToggle": {
+        "message": "Report this platform",
+        "description": "M52 popup"
+    },
+    "popupAutoDownload": {
+        "message": "Auto-download agent ZIPs",
+        "description": "M52 popup"
+    },
+    "popupLogsTitle": {
+        "message": "Recent activity",
+        "description": "M52 popup"
+    },
+    "popupNoLogs": {
+        "message": "Nothing logged yet.",
+        "description": "M52 popup"
+    },
+    "popupCopyDiagnostics": {
+        "message": "Copy diagnostics",
+        "description": "M52 popup"
+    },
+    "popupDiagnosticsCopied": {
+        "message": "Copied",
+        "description": "M52 popup"
+    }
 }
