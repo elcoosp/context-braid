@@ -50,6 +50,7 @@ export class BraidClient {
   private nextId = 0;
   private pending = new Map<string, PendingRequest>();
   private lineHandler: ((env: Envelope) => void) | null = null;
+  private closeHandler: (() => void) | null = null;
   private closePromise: Promise<void> | null = null;
 
   constructor(options: ClientOptions = {}) {
@@ -76,6 +77,9 @@ export class BraidClient {
     });
     socket.on("close", () => {
       this.socket = null;
+      // M102 T1: the reconnecting callers need the loss signal — the socket
+      // knows when the daemon is gone, so it is the honest source for it.
+      this.closeHandler?.();
     });
     this.socket = socket;
     return socket;
@@ -140,6 +144,15 @@ export class BraidClient {
   /** Subscribes (or clears, with `null`) the connection-wide event handler (REQ-033 per-connection). */
   onEvent(handler: ((env: Envelope) => void) | null): void {
     this.lineHandler = handler;
+  }
+
+  /**
+   * Subscribes (or clears, with `null`) the connection-loss handler
+   * (M102 T1): invoked once per socket close, after pending requests have
+   * been rejected. The reconnect policy lives in the caller.
+   */
+  onClose(handler: (() => void) | null): void {
+    this.closeHandler = handler;
   }
 
   /** Handshake (REQ-013): returns the negotiated capabilities. */
