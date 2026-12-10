@@ -9,9 +9,9 @@
 //! edits — invalidates the signature (A1, fail closed).
 
 use anyhow::Result;
+use braid_store::store::BraidStore as _;
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use serde::{Deserialize, Serialize};
-use braid_store::store::BraidStore as _;
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
@@ -79,8 +79,7 @@ impl UpdateManifest {
     /// Returns an error when serde cannot serialize (cannot happen for
     /// this plain struct, but keeps the signature flow total).
     pub fn to_json(&self) -> Result<String, UpdateVerifyError> {
-        serde_json::to_string(self)
-            .map_err(|err| UpdateVerifyError::Malformed(err.to_string()))
+        serde_json::to_string(self).map_err(|err| UpdateVerifyError::Malformed(err.to_string()))
     }
 
     /// Parses the manifest JSON.
@@ -89,8 +88,7 @@ impl UpdateManifest {
     ///
     /// Returns [`UpdateVerifyError::Malformed`] for shape violations.
     pub fn from_json(raw: &str) -> Result<Self, UpdateVerifyError> {
-        serde_json::from_str(raw)
-            .map_err(|err| UpdateVerifyError::Malformed(err.to_string()))
+        serde_json::from_str(raw).map_err(|err| UpdateVerifyError::Malformed(err.to_string()))
     }
 }
 
@@ -110,7 +108,9 @@ impl SigningKeyMaterial {
     /// The 64-byte compressed public key.
     #[must_use]
     pub fn public(&self) -> [u8; 32] {
-        SigningKey::from_bytes(&self.seed).verifying_key().to_bytes()
+        SigningKey::from_bytes(&self.seed)
+            .verifying_key()
+            .to_bytes()
     }
 
     /// Signs `message`, returning the 64-byte signature as lowercase hex.
@@ -126,7 +126,7 @@ impl SigningKeyMaterial {
 pub enum UpdateVerifyError {
     /// The manifest JSON violates the schema.
     Malformed(String),
-    /// The EdDSA signature does not match the manifest bytes.
+    /// The `EdDSA` signature does not match the manifest bytes.
     BadSignature,
     /// The signature or key hex is not decodable.
     BadHexEncoding,
@@ -137,7 +137,10 @@ impl std::fmt::Display for UpdateVerifyError {
         match self {
             Self::Malformed(detail) => write!(f, "malformed update manifest: {detail}"),
             Self::BadSignature => {
-                write!(f, "update manifest signature mismatch (tamper or wrong key)")
+                write!(
+                    f,
+                    "update manifest signature mismatch (tamper or wrong key)"
+                )
             }
             Self::BadHexEncoding => write!(f, "signature or key hex undecodable"),
         }
@@ -146,7 +149,7 @@ impl std::fmt::Display for UpdateVerifyError {
 
 impl std::error::Error for UpdateVerifyError {}
 
-/// Verifies the EdDSA signature over the exact manifest bytes and parses
+/// Verifies the `EdDSA` signature over the exact manifest bytes and parses
 /// the manifest (A1: verification happens before any decision).
 ///
 /// # Errors
@@ -238,7 +241,10 @@ impl std::fmt::Display for DeferReason {
                 write!(f, "requires system {required}, running {current}")
             }
             Self::RolloutNotSelected { percent } => {
-                write!(f, "staged rollout has not reached this install ({percent}%)")
+                write!(
+                    f,
+                    "staged rollout has not reached this install ({percent}%)"
+                )
             }
         }
     }
@@ -281,12 +287,10 @@ pub fn plan_update(
             });
         }
     }
-    if let Some(percent) = manifest.rollout_percent {
-        if u16::from(rollout_bucket(&prefs.install_id, &manifest.version))
-            >= u16::from(percent)
-        {
-            return UpdateDecision::Defer(DeferReason::RolloutNotSelected { percent });
-        }
+    if let Some(percent) = manifest.rollout_percent
+        && u16::from(rollout_bucket(&prefs.install_id, &manifest.version)) >= u16::from(percent)
+    {
+        return UpdateDecision::Defer(DeferReason::RolloutNotSelected { percent });
     }
     UpdateDecision::Apply(manifest.clone())
 }
@@ -423,8 +427,8 @@ pub fn clear_pending_update(run_dir: &Path) -> Result<(), std::io::Error> {
 /// cannot be written.
 pub fn write_update_state(run_dir: &Path, state: &UpdateState) -> Result<(), std::io::Error> {
     std::fs::create_dir_all(run_dir)?;
-    let json =
-        serde_json::to_string_pretty(state).map_err(|err| std::io::Error::other(err.to_string()))?;
+    let json = serde_json::to_string_pretty(state)
+        .map_err(|err| std::io::Error::other(err.to_string()))?;
     std::fs::write(update_state_path(run_dir), json)
 }
 
@@ -489,8 +493,7 @@ pub fn post_update_selfcheck(
         .active_mutes(0)
         .map_err(|err| anyhow::anyhow!("mutes: {err}"))?;
     if config_path.exists() {
-        std::fs::read_to_string(config_path)
-            .map_err(|err| anyhow::anyhow!("config: {err}"))?;
+        std::fs::read_to_string(config_path).map_err(|err| anyhow::anyhow!("config: {err}"))?;
     }
     let pending = read_pending_update(base_dir)?.map(|pending| pending.version);
     let version = pending.unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string());
@@ -505,7 +508,7 @@ pub fn post_update_selfcheck(
 }
 
 fn hex_to_u8_slice(hex: &str) -> Option<Vec<u8>> {
-    if hex.len() % 2 != 0 {
+    if !hex.len().is_multiple_of(2) {
         return None;
     }
     (0..hex.len())
@@ -515,11 +518,11 @@ fn hex_to_u8_slice(hex: &str) -> Option<Vec<u8>> {
 }
 
 fn u8_slice_to_hex(bytes: &[u8]) -> String {
-    bytes
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect::<Vec<_>>()
-        .join("")
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        hex.push_str(&format!("{byte:02x}"));
+    }
+    hex
 }
 
 /// The report `fetch_decision` hands back to the CLI (signature verified
