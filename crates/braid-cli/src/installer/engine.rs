@@ -264,7 +264,15 @@ fn set_mode(path: &Path, mode: u32) -> Result<()> {
 }
 
 /// Assembles the staged bundle: executable, prebuilt icon (T3) and plist.
-fn stage_bundle(staged: &Path, target_bin: &Path) -> Result<()> {
+///
+/// M21 T3: the release pipeline calls this through `cargo xtask
+/// release-bundle` so the CI-built `ContextBraid.app` is byte-identical
+/// to the layout `braid install` stages locally.
+///
+/// # Errors
+///
+/// Returns an error when the directories or files cannot be written.
+pub fn stage_bundle(staged: &Path, target_bin: &Path) -> Result<()> {
     let macos = staged.join("Contents/MacOS");
     let resources = staged.join("Contents/Resources");
     fs::create_dir_all(&macos)?;
@@ -300,40 +308,58 @@ fn info_plist() -> String {
     )
 }
 
-/// M20 T1: the staged bundle is signed and verified before it can become
-/// live. macOS only — off-macOS there is no codesign binary and the call
-/// site skips the step.
+/// M20 T1 + M21 T1/T2/T4: the staged bundle is signed and verified before
+/// it can become live. macOS only — off-macOS there is no codesign binary
+/// and the call site skips the step. A release identity
+/// (`BRAID_CODESIGN_IDENTITY` ≠ `-`) signs with the hardened runtime and
+/// the minimal entitlements (`signing::release_sign_args`), and the
+/// M21 T4 gate re-reads the resulting `codesign -dv` report and refuses
+/// unsigned/ad-hoc output before the swap.
 #[cfg(target_os = "macos")]
 fn verify_staged_bundle(staged: &Path) -> Result<()> {
-    {
-        let sign = std::process::Command::new("codesign")
-            .args([
-                "--force",
-                "--deep",
-                "--sign",
-                &codesign_identity(),
-                &staged.to_string_lossy(),
-            ])
-            .output()
-            .context("running codesign to sign the staged bundle")?;
-        anyhow::ensure!(
-            sign.status.success(),
-            "signing the staged bundle failed: {}",
-            String::from_utf8_lossy(&sign.stderr).trim()
-        );
-        let verify = std::process::Command::new("codesign")
-            .args(["--verify", "--strict", &staged.to_string_lossy()])
-            .output()
-            .context("running codesign --verify on the staged bundle")?;
-        anyhow::ensure!(
-            verify.status.success(),
-            "codesign --verify rejected the staged bundle: {}",
-            String::from_utf8_lossy(&verify.stderr).trim()
-        );
+    use crate::installer::signing::{
+        CodesignProbe as _, LiveCodesignProbe, entitlements_plist, release_sign_args,
+        verify_release_report,
+    };
+
+    let identity = codesign_identity();
+    // M21 A3: the entitlements file rides the staging directory (next to,
+    // not inside, the bundle) and is materialised from the pinned plist
+    // before codesign consumes it.
+    let entitlements = staged.with_file_name("contextbraid.entitlements.plist");
+    let sign_args = release_sign_args(&identity, &entitlements);
+    let needs_entitlements = sign_args.iter().any(|arg| arg == "--entitlements");
+    if needs_entitlements {
+        fs::write(&entitlements, entitlements_plist())
+            .with_context(|| format!("writing {}", entitlements.display()))?;
     }
-    #[cfg(not(target_os = "macos"))]
-    {
-        let _ = staged;
+    let sign_args: Vec<&str> = sign_args.iter().map(String::as_str).collect();
+
+    let sign = std::process::Command::new("codesign")
+        .args(sign_args)
+        .output()
+        .context("running codesign to sign the staged bundle")?;
+    anyhow::ensure!(
+        sign.status.success(),
+        "signing the staged bundle failed: {}",
+        String::from_utf8_lossy(&sign.stderr).trim()
+    );
+    let verify = std::process::Command::new("codesign")
+        .args(["--verify", "--strict", &staged.to_string_lossy()])
+        .output()
+        .context("running codesign --verify on the staged bundle")?;
+    anyhow::ensure!(
+        verify.status.success(),
+        "codesign --verify rejected the staged bundle: {}",
+        String::from_utf8_lossy(&verify.stderr).trim()
+    );
+    // M21 T4: the post-build gate also applies to the installed bundle
+    // whenever a release identity produced it — ad-hoc output never
+    // reaches the live path under a release identity.
+    if identity != "-" {
+        let report = LiveCodesignProbe.display_report(staged)?;
+        verify_release_report(&report)
+            .map_err(|err| anyhow::anyhow!("M21 release gate rejected the staged bundle: {err}"))?;
     }
     Ok(())
 }
@@ -378,6 +404,36 @@ fn swap_bundles(app_dir: &Path, staged: &Path, prev_dir: &Path) -> Result<()> {
     fs::rename(staged, app_dir)
         .with_context(|| format!("placing bundle at {}", app_dir.display()))?;
     copy_dir_recursive(app_dir, prev_dir)
+}
+
+
+/// M22 T3/A2 — the automatic rollback: when the watchdog decides the new
+/// daemon never became healthy within 10 s, the previous bundle swaps
+/// back into the live path (the reverse of [`swap_bundles`], same atomic
+/// exchange with the two-rename fallback).
+///
+/// # Errors
+///
+/// Returns an error when the swap fails; the rollback copy stays intact.
+pub fn rollback_to_previous(layout: &InstallLayout) -> Result<bool> {
+    let app_dir = layout.app_bundle();
+    let prev_dir = layout.previous_bundle();
+    if !prev_dir.exists() {
+        return Ok(false);
+    }
+    if app_dir.exists() && exchange_dirs(&app_dir, &prev_dir)? {
+        // After the exchange `prev_dir` holds the (broken) new bundle.
+        fs::remove_dir_all(&prev_dir).context("clearing the rolled-back bundle")?;
+        return Ok(true);
+    }
+    if app_dir.exists() {
+        let broken = layout.staging_dir().join("ContextBraid.app.rolled-back");
+        fs::rename(&app_dir, &broken)
+            .with_context(|| format!("parking the broken bundle at {}", broken.display()))?;
+    }
+    fs::rename(&prev_dir, &app_dir)
+        .with_context(|| format!("restoring {} from the rollback copy", app_dir.display()))?;
+    Ok(true)
 }
 
 /// Atomic exchange of two directories via `renameat2(RENAME_EXCHANGE)`
