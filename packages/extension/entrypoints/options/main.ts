@@ -17,6 +17,7 @@ import {
 } from '../../src/core/google_ai_mode';
 import { loadPlatformSettings, setPlatformEnabled } from '../../src/core/platform_settings';
 import { PLATFORMS } from '../../src/core/registry.gen';
+import { redactForDisplay, type LogEntry } from '../../src/core/popup_state';
 
 const toggle = document.querySelector<HTMLInputElement>('#google-ai-mode-toggle');
 const status = document.querySelector<HTMLElement>('#google-ai-mode-status');
@@ -77,6 +78,62 @@ function main(): void {
   });
   void reflect();
   void renderPlatformToggles();
+  void renderActivityLog();
+}
+
+type PopupKey =
+  | 'popupLogsTitle'
+  | 'popupNoLogs'
+  | 'popupCopyDiagnostics'
+  | 'popupDiagnosticsCopied';
+
+/** M52 T1/A3: the activity ring from the worker's `cb_autodownload_logs`,
+ * rendered through the same redaction the daemon applies to its logs. */
+async function renderActivityLog(): Promise<void> {
+  const list = document.querySelector<HTMLUListElement>('#options-log-list');
+  const empty = document.querySelector<HTMLElement>('#options-no-logs');
+  if (!list) return;
+  let logs: LogEntry[] = [];
+  try {
+    const data = await browser.storage?.local?.get('cb_autodownload_logs');
+    if (Array.isArray(data?.cb_autodownload_logs)) {
+      logs = data.cb_autodownload_logs as LogEntry[];
+    }
+  } catch {}
+  list.replaceChildren();
+  for (const entry of logs.slice(-20)) {
+    const item = document.createElement('li');
+    item.textContent = Object.entries(redactForDisplay(entry))
+      .filter(([key]) => key !== 'ts')
+      .map(([key, value]) => `${key}=${String(value)}`)
+      .join(' ');
+    list.append(item);
+  }
+  if (empty) empty.hidden = logs.length > 0;
+  document
+    .querySelector<HTMLButtonElement>('#options-copy-diagnostics')
+    ?.addEventListener('click', () => {
+      const lines = logs
+        .slice(-20)
+        .map((entry) =>
+          Object.entries(redactForDisplay(entry))
+            .filter(([key]) => key !== 'ts')
+            .map(([key, value]) => `${key}=${String(value)}`)
+            .join(' '),
+        );
+      const text = ['linkState=see-popup', ...lines].join('\n');
+      void navigator.clipboard?.writeText(text).then(() => {
+        const button = document.querySelector<HTMLButtonElement>(
+          '#options-copy-diagnostics',
+        );
+        if (button) {
+          button.textContent = localized('popupDiagnosticsCopied' as MessageKey);
+          window.setTimeout(() => {
+            button.textContent = localized('popupCopyDiagnostics' as MessageKey);
+          }, 1200);
+        }
+      });
+    });
 }
 
 /** Builds the per-platform toggle rows (M42 T3). Platform names are brand
