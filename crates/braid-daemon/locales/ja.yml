@@ -1,4 +1,5 @@
 _version: 1
+remedy.update.rollback: "更新は自動的にロールバックされ、以前のバージョンが実行中です。原因を修正して `braid update --apply` を再実行するか、`braid doctor --bundle` で報告してください。"
 remedy.daemon.not_running: "`braid daemon` でデーモンを起動するか、`braid install` で再インストールしてください（launchd が常駐させます）。"
 remedy.perms.run_dir: "`braid doctor --fix` を実行し、プライベート実行ディレクトリの 0700 権限を復元してください。"
 remedy.perms.logs: "`braid doctor --fix` を実行し、ログディレクトリの 0700（ディレクトリ）と 0600（ファイル）を復元してください。"
