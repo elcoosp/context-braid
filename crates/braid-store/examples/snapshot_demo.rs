@@ -11,6 +11,21 @@ use braid_store::snapshot_export::{
 use std::io::Write as _;
 use std::sync::Arc;
 
+/// The M85 scanner adapter (A2: the secret-bearing file never rides
+/// the archive).
+struct DemoScanner;
+impl EntrySecretScanner for DemoScanner {
+    fn scan_entry(&self, entry_name: &str, text: &str) -> Vec<braid_store::inspection::SecretHint> {
+        if text.contains("super-secret") {
+            return vec![braid_store::inspection::SecretHint {
+                rule_id: "demo_secret".to_string(),
+                entry: entry_name.to_string(),
+            }];
+        }
+        Vec::new()
+    }
+}
+
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let root = tempfile::tempdir()?;
     std::fs::create_dir_all(root.path().join("src"))?;
@@ -27,24 +42,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         file.write_all(content.as_bytes())?;
     }
 
-    // The M85 scanner adapter (A2: the secret-bearing file never rides
-    // the archive).
-    struct DemoScanner;
-    impl EntrySecretScanner for DemoScanner {
-        fn scan_entry(
-            &self,
-            entry_name: &str,
-            text: &str,
-        ) -> Vec<braid_store::inspection::SecretHint> {
-            if text.contains("super-secret") {
-                return vec![braid_store::inspection::SecretHint {
-                    rule_id: "demo_secret".to_string(),
-                    entry: entry_name.to_string(),
-                }];
-            }
-            Vec::new()
-        }
-    }
     let exporter = ZipSnapshotExporter::new(SnapshotLimits::test_limits())
         .with_secret_scanner(Arc::new(DemoScanner));
 
@@ -75,10 +72,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     request.mode = SnapshotMode::Full;
     request.incremental_from = Some(first.manifest.clone());
     let second = exporter.export(&request)?;
+    // usize → f64 goes through u32 (`f64`'s mantissa is 52 bits) so the
+    // pedantic `cast_precision_loss` lint stays quiet.
+    let as_f64 = |bytes: usize| f64::from(u32::try_from(bytes).unwrap_or(u32::MAX));
     println!(
         "incremental: {} bytes ({:.1}% of full); base {}",
         second.zip_bytes.len(),
-        100.0 * second.zip_bytes.len() as f64 / first.zip_bytes.len() as f64,
+        100.0 * as_f64(second.zip_bytes.len()) / as_f64(first.zip_bytes.len()),
         second.manifest.incremental_base.as_deref().unwrap_or("-")
     );
     println!("changed files: {}", second.manifest.files.len());
