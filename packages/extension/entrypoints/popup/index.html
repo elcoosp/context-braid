@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ContextBraid</title>
+    <link rel="stylesheet" href="./popup.css" />
+  </head>
+  <body>
+    <main>
+      <h1 data-i18n="popupTitle">ContextBraid</h1>
+
+      <!-- M52 T1: the connection state surface (published by the M51 link
+           layer into storage.session; honest states, INV-15). -->
+      <p id="connection" role="status" aria-live="polite" data-state="unknown"></p>
+
+      <!-- M52 T2: pairing — the extension ID with a copy button; the
+           auto-pair daemon flow stays out of scope (M52 "where possible"). -->
+      <section aria-labelledby="pairing-title">
+        <h2 id="pairing-title" data-i18n="popupExtensionId">Extension ID</h2>
+        <code id="extension-id">…</code>
+        <button id="copy-extension-id" type="button" data-i18n="popupCopyExtensionId"></button>
+        <p class="hint" data-i18n="popupCopyHint"></p>
+      </section>
+
+      <!-- M52 T1: the current tab's status, adapter health and the
+           daemon-bound repo with the "Pin to repo…" action. -->
+      <section id="tab-section" aria-labelledby="tab-title">
+        <h2 id="tab-title" class="visually-hidden">Tab</h2>
+        <p id="tab-status" aria-live="polite"></p>
+        <p id="tab-url" class="hint"></p>
+        <p id="repo-binding"></p>
+        <button id="pin-repo" type="button" hidden data-i18n="popupPinToRepo"></button>
+      </section>
+
+      <!-- M52 T1: quick toggles — the current platform and the auto-download
+           policy (the latter routes through the daemon's config.set). -->
+      <section id="toggles" aria-labelledby="toggles-title">
+        <h2 id="toggles-title" class="visually-hidden">Toggles</h2>
+        <div id="platform-row" hidden>
+          <input type="checkbox" id="platform-toggle" />
+          <label id="platform-label" for="platform-toggle" data-i18n="popupPlatformToggle"></label>
+        </div>
+        <div>
+          <input type="checkbox" id="auto-download-toggle" />
+          <label for="auto-download-toggle" data-i18n="popupAutoDownload"></label>
+        </div>
+      </section>
+
+      <!-- M52 T1: the logs viewer over the worker's ring buffer, redacted
+           with the M15 daemon contract (A3), and copy diagnostics. -->
+      <section id="logs" aria-labelledby="logs-title">
+        <h2 id="logs-title" data-i18n="popupLogsTitle">Logs</h2>
+        <ul id="log-list" role="list"></ul>
+        <p id="no-logs" class="hint" data-i18n="popupNoLogs" hidden></p>
+        <button id="copy-diagnostics" type="button" data-i18n="popupCopyDiagnostics"></button>
+      </section>
+    </main>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
