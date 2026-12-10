@@ -111,6 +111,10 @@
   },
   "promptSelectors": [
    "[data-message-author-role='user']"
+  ],
+  "genericTitles": [
+   "chatgpt",
+   "new chat"
   ]
  },
  "artifacts": {
