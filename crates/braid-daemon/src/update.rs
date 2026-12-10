@@ -13,6 +13,7 @@ use braid_store::store::BraidStore as _;
 use ed25519_dalek::{Signature, Signer, SigningKey, Verifier, VerifyingKey};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 
 /// The update channels (M22 T2: "channel selection (stable/beta)").
@@ -520,7 +521,9 @@ fn hex_to_u8_slice(hex: &str) -> Option<Vec<u8>> {
 fn u8_slice_to_hex(bytes: &[u8]) -> String {
     let mut hex = String::with_capacity(bytes.len() * 2);
     for byte in bytes {
-        hex.push_str(&format!("{byte:02x}"));
+        // write! to a String is infallible (fmt::Write::write_fmt never
+        // errors on a String sink); the binding documents that.
+        let _ = write!(hex, "{byte:02x}");
     }
     hex
 }
