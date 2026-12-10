@@ -15,6 +15,7 @@ use braid_daemon::update::{
     plan_update as core_plan, read_update_state, write_pending_marker, write_update_state,
 };
 use sha2::{Digest, Sha256};
+use std::fmt::Write as _;
 use std::io::{Read as _, Write as _};
 
 use std::path::{Path, PathBuf};
@@ -181,9 +182,12 @@ pub fn rollback_to_previous(
 }
 
 fn read_pending_version(run_dir: &Path) -> Result<String> {
-    Ok(braid_daemon::update::read_pending_update(run_dir)?
-        .map(|pending| pending.version)
-        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string()))
+    Ok(
+        braid_daemon::update::read_pending_update(run_dir)?.map_or_else(
+            || env!("CARGO_PKG_VERSION").to_string(),
+            |pending| pending.version,
+        ),
+    )
 }
 
 /// The run directory the update markers live in (the private run dir,
@@ -224,10 +228,12 @@ fn now_ms() -> i64 {
 }
 
 fn u8_to_hex(bytes: &[u8]) -> String {
-    bytes
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect::<String>()
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        // write! to a String sink is infallible; the binding documents it.
+        let _ = write!(hex, "{byte:02x}");
+    }
+    hex
 }
 
 /// `braid update [check|apply|skip <version>|channel <stable|beta>]` — the
