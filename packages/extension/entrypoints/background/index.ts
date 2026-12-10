@@ -4,6 +4,7 @@ import {
   PLATFORM_SETTINGS_STORAGE_KEY,
   defaultPlatformSettings,
   loadPlatformSettings,
+  setPlatformEnabled,
   type PlatformSettings,
 } from '../../src/core/platform_settings';
 import { detectBrowserId, getOrCreateProfileId, ownsDaemonCommand } from '../../src/core/browser_identity';
@@ -26,6 +27,21 @@ import { StatusMachineV2 } from '../../src/core/status_machine';
 // the reconnecting native-port link (T3), bounded maps (T4/INV-13) and the
 // write-behind batching for storage.session (T1).
 import { BoundedMap, PortLink, createWriteBehind } from '../../src/core/worker_resilience';
+// M51 T2 (`docs/milestones/M51.md`): protocol v2 adoption — message ids with
+// expected acks, tab.sync idempotency keys and the popup-facing link state.
+import {
+  AckLink,
+  tabSyncIdempotencyKey,
+  type LinkState,
+} from '../../src/core/host_protocol';
+// M52 T1 (`docs/milestones/M52.md`): the popup/options state surface — the
+// matched-repo binding, the diagnostics bundle and the log redaction (A3).
+import {
+  bindingForTab,
+  buildDiagnostics,
+  redactForDisplay,
+  type LogEntry,
+} from '../../src/core/popup_state';
 import {
   type TaskObservationSource,
   type TaskPhase,
@@ -513,10 +529,29 @@ export default defineBackground(() => {
   const handleDaemonResponse = async (resp: unknown) => {
     const msg = resp as {
       type?: string;
+      id?: string;
       auto_download_zip?: boolean;
+      keys?: string[];
       commands?: Array<{ action: string; window_id: number; tab_id: number }>;
     };
+    // M51 T2: replies stamped with a tracked message id resolve the pending
+    // ack; daemon pushes (no tracked id) fall through to their handlers.
+    if (ackLink.handleResponse(msg)) {
+      return;
+    }
+    if (msg?.type === 'config.changed') {
+      // M51 T3: the authoritative config event — the daemon includes the
+      // auto-download flag so the flip applies without the deprecated
+      // payload-less shape. `sync_config` below stays as the fallback
+      // carrier for older daemons during the v1 shim window.
+      if (typeof msg.auto_download_zip === 'boolean') {
+        autoDownloadZip = msg.auto_download_zip;
+        browser.storage?.local?.set({ autoDownloadZip: msg.auto_download_zip }).catch(() => {});
+      }
+      return;
+    }
     if (msg?.type === 'sync_config' && typeof msg.auto_download_zip === 'boolean') {
+      // Deprecated (M51 T3): the pre-M51 push, kept for older daemons.
       autoDownloadZip = msg.auto_download_zip;
       browser.storage?.local?.set({ autoDownloadZip: msg.auto_download_zip }).catch(() => {});
       return;
@@ -550,6 +585,14 @@ export default defineBackground(() => {
   // drop-oldest buffer while disconnected and drains on reconnect — the
   // `ensurePort` null-and-hope pattern is gone (a daemon restart no longer
   // silently drops every push until the next tab event).
+  // M51 T2: the connection state surface the popup reads — persisted to
+  // storage.session (survives worker restarts) and broadcast to listeners.
+  let linkState: LinkState = 'reconnecting';
+  const publishLinkState = (state: LinkState): void => {
+    linkState = state;
+    void browser.storage?.session?.set({ linkState: state }).catch(() => {});
+    void browser.runtime?.sendMessage?.({ type: 'LINK_STATE', state }).catch(() => {});
+  };
   const link = new PortLink<Record<string, unknown>>({
     connect: () => {
       const p = browser.runtime.connectNative(HOST_NAME);
@@ -560,6 +603,10 @@ export default defineBackground(() => {
     baseDelayMs: 500,
     maxDelayMs: 30_000,
     queueCap: 50,
+    onStateChange: publishLinkState,
+  });
+  const ackLink = new AckLink<Record<string, unknown>>(link, {
+    ackTimeoutMs: 8_000,
   });
 
   interface WindowViewMeta {
@@ -635,10 +682,14 @@ export default defineBackground(() => {
         };
       });
       void profileReady.then(() => {
-        link.send({
+        // M51 T2: the batch carries its idempotency key (a redelivered
+        // snapshot after a reconnect is recognized as the same upload) and
+        // the message id the host echoes on the ack.
+        ackLink.send({
           type: 'sync_tabs',
           browser: browserName,
           profile_id: profileId,
+          idempotency_key: tabSyncIdempotencyKey(browserName, profileId, freshTabs),
           tabs: freshTabs,
         });
       });
@@ -650,7 +701,7 @@ export default defineBackground(() => {
       if (pendingCaptureOutcomes.length > 0) {
         const outcomes = pendingCaptureOutcomes.splice(0, pendingCaptureOutcomes.length);
         void profileReady.then(() => {
-          link.send({
+          ackLink.send({
             type: 'capture_report',
             browser: browserName,
             profile_id: profileId,
@@ -1389,7 +1440,105 @@ if (browser.downloads?.onChanged) {
   });
 }
 
-browser.runtime.onMessage.addListener((msg, sender) => {
+browser.runtime.onMessage.addListener(async (msg, sender) => {
+    // M52 T1: the popup state surface — one reply with everything the popup
+    // renders. The tab payload is the worker's own cache (the user's own
+    // screen); only the log rows cross a redaction boundary (A3).
+    if (msg?.type === 'GET_POPUP_STATE' && typeof msg.tabId === 'number') {
+      const cached = tabCache.get(msg.tabId);
+      const platform = typeof cached?.url === 'string' ? platformForUrl(cached.url) : undefined;
+      const settings = platform?.adapterId
+        ? await loadPlatformSettings(browser.storage.local, platform.id)
+        : null;
+      let logs: LogEntry[] = [];
+      try {
+        const data = await browser.storage?.local?.get(LOG_STORAGE_KEY);
+        if (Array.isArray(data?.[LOG_STORAGE_KEY])) logs = data[LOG_STORAGE_KEY] as LogEntry[];
+      } catch {}
+      return {
+        type: 'POPUP_STATE',
+        linkState,
+        extensionId: browser.runtime.id,
+        tab: cached ?? null,
+        platformId: platform?.adapterId ?? null,
+        platformEnabled: settings?.enabled ?? null,
+        autoDownloadZip,
+        logs: logs.map(redactForDisplay),
+      };
+    }
+    // M52 T1: the matched repo for the current tab, from a bounded
+    // dashboard query through the v2 link ("Pin to repo…").
+    if (msg?.type === 'GET_TAB_REPO' && typeof msg.tabId === 'number') {
+      const tracked = ackLink.send({ type: 'get_dashboard' });
+      try {
+        const reply = await tracked.reply;
+        const projects = ((reply as { projects?: unknown }).projects ?? []) as Array<{
+          repo_name?: string;
+          repo_path?: string;
+          tabs?: Array<{ tab_id?: number }>;
+        }>;
+        return { type: 'TAB_REPO', binding: bindingForTab(projects, msg.tabId) };
+      } catch {
+        return { type: 'TAB_REPO', binding: null };
+      }
+    }
+    // M52 T1: "Pin to repo…" — the allow-listed `repo.add` through the host.
+    if (msg?.type === 'REPO_PIN' && typeof msg.repoPath === 'string') {
+      ackLink.send({ type: 'repo_add', path: msg.repoPath });
+      return { type: 'REPO_PIN_QUEUED' };
+    }
+    // M52 T1: the popup's platform quick toggle reuses the options-page
+    // setting flip (permissions revoked with the platform, INV-09).
+    if (msg?.type === 'SET_PLATFORM_ENABLED' && typeof msg.platformId === 'string') {
+      await setPlatformEnabled(
+        browser.storage.local,
+        browser.permissions,
+        msg.platformId,
+        msg.enabled === true,
+      );
+      return { type: 'PLATFORM_SET' };
+    }
+    // M52 T1: the copy-diagnostics bundle — user-invoked, user-reviewed,
+    // redacted with the M15 contract (INV-08/D-09).
+    if (msg?.type === 'GET_DIAGNOSTICS') {
+      const tabId = typeof msg.tabId === 'number' ? msg.tabId : -1;
+      const cached = tabId > 0 ? (tabCache.get(tabId) ?? null) : null;
+      const platform = typeof cached?.url === 'string' ? platformForUrl(cached.url) : undefined;
+      const settings = platform?.adapterId
+        ? await loadPlatformSettings(browser.storage.local, platform.id)
+        : null;
+      let logs: LogEntry[] = [];
+      try {
+        const data = await browser.storage?.local?.get(LOG_STORAGE_KEY);
+        if (Array.isArray(data?.[LOG_STORAGE_KEY])) logs = data[LOG_STORAGE_KEY] as LogEntry[];
+      } catch {}
+      return {
+        type: 'DIAGNOSTICS',
+        diagnostics: buildDiagnostics({
+          linkState,
+          extensionId: browser.runtime.id,
+          tab: cached
+            ? {
+                tab_id: tabId,
+                url: typeof cached.url === 'string' ? cached.url : undefined,
+                title: typeof cached.title === 'string' ? cached.title : undefined,
+                status: typeof cached.status === 'string' ? cached.status : undefined,
+              }
+            : null,
+          platformId: platform?.adapterId ?? null,
+          platformEnabled: settings?.enabled ?? null,
+          autoDownloadZip,
+          logs,
+        }),
+      };
+    }
+    // M52 T1: the auto-download policy toggle routes through the daemon
+    // config (`config.set` via the host) — the push comes back
+    // authoritative (`config.changed` / deprecated `sync_config`).
+    if (msg?.type === 'UPDATE_AUTODOWNLOAD' && typeof msg.value === 'boolean') {
+      ackLink.send({ type: 'update_config', auto_download_zip: msg.value });
+      return { type: 'UPDATE_AUTODOWNLOAD_QUEUED' };
+    }
     if (msg?.type === 'AUTO_DOWNLOAD_LOG' && msg.entry) {
     void appendAutoDownloadLog(msg.entry);
     return;
