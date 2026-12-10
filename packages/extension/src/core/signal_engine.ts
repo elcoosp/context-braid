@@ -23,11 +23,15 @@ import {
   type AgentStatus,
   type ZipDownloadTarget,
   collectFastSnippet,
-  extractPageState,
-  findZipDownloadTargets,
   isVisible,
-  DEFAULT_RULES,
 } from './extractor.ts';
+import {
+  adapterDownloadValidator,
+  adapterPageState,
+  adapterRules,
+  evalCondition,
+  findZipDownloadTargets,
+} from './adapter_extraction.ts';
 import type {
   SignalEnvironment,
   TabSignal,
@@ -123,61 +127,10 @@ function monotonicNow(): number {
 }
 
 /**
- * Interprets one restricted condition (M33 T2 whitelist) against the tick
- * environment. No `eval`, no dynamic code — a structural walk over the
- * validated atom set (INV-11). Malformed regexes/selectors throw: the caller
- * turns that into the A3 kill-switch.
+ * The restricted condition interpreter (`evalCondition`) moved to
+ * `adapter_extraction.ts` (M36): the engine and the adapter seam share one
+ * structural walk (INV-11 — no eval, no dynamic code).
  */
-function evalCondition(node: Condition, doc: Document, env: SignalEnvironment): boolean {
-  if ('all' in node) {
-    return node.all.every((child) => evalCondition(child, doc, env));
-  }
-  if ('any' in node) {
-    return node.any.some((child) => evalCondition(child, doc, env));
-  }
-  if ('not' in node) {
-    return !evalCondition(node.not, doc, env);
-  }
-  if ('dom' in node) {
-    const state = node.dom.state ?? 'exists';
-    const el = doc.querySelector(node.dom.selector);
-    if (state === 'missing') return el === null;
-    if (el === null) return false;
-    return state === 'visible' ? isVisible(el) : true;
-  }
-  if ('url' in node) {
-    const part = node.url.part ?? 'href';
-    let subject = env.url;
-    try {
-      const parsed = new URL(env.url);
-      if (part === 'host') subject = parsed.hostname;
-      if (part === 'path') subject = parsed.pathname;
-    } catch {
-      return false;
-    }
-    return compileCachedRegex(node.url.matches).test(subject);
-  }
-  if ('title' in node) {
-    return (doc.title || '').toLowerCase().includes(node.title.contains.toLowerCase());
-  }
-  if ('network' in node) {
-    const wanted = node.network;
-    return env.networkEvents.some(
-      (event) =>
-        event.url.toLowerCase().includes(wanted.urlContains.toLowerCase()) &&
-        (!wanted.method || event.method.toUpperCase() === wanted.method),
-    );
-  }
-  if ('visibility' in node) {
-    const hidden = env.hidden;
-    return node.visibility.state === 'visible' ? !hidden : hidden;
-  }
-  if ('text' in node) {
-    const el = doc.querySelector(node.text.selector);
-    return (el?.textContent || '').toLowerCase().includes(node.text.contains.toLowerCase());
-  }
-  return false;
-}
 
 /** Collects the adapter selectors that anchor the scoped observer (T1). */
 function adapterAnchorSelectors(adapter: AdapterManifest): string[] {
@@ -335,9 +288,10 @@ function extractTaskProfile(
   return undefined;
 }
 
-/** Adapter prompt selectors first (T2), legacy snippet rules as fallback. */
-function adapterSnippet(doc: Document, adapter: AdapterManifest | null, title: string): string {
-  const selectors = adapter?.conversation?.promptSelectors ?? [];
+/** Adapter prompt selectors first (T2); the derived generic rules carry
+ * them, so the snippet falls back through the adapter-derived set. */
+function adapterSnippet(doc: Document, adapter: AdapterManifest, title: string): string {
+  const selectors = adapter.conversation?.promptSelectors ?? [];
   for (const selector of selectors) {
     try {
       const nodes = doc.querySelectorAll(selector);
@@ -346,10 +300,10 @@ function adapterSnippet(doc: Document, adapter: AdapterManifest | null, title: s
       const raw = (el.getAttribute('title') || el.textContent || '').trim();
       if (raw.length > 0) return raw.slice(0, 256);
     } catch {
-      // Invalid selector: fall through to the legacy rules.
+      // Invalid selector: fall through to the derived rules.
     }
   }
-  return collectFastSnippet(doc, title, DEFAULT_RULES).slice(0, 256);
+  return collectFastSnippet(doc, title, adapterRules(adapter)).slice(0, 256);
 }
 
 interface ExtractedTick {
@@ -361,11 +315,14 @@ interface ExtractedTick {
 
 /**
  * The single extraction pass (A2): one normalized read of the page that the
- * whole tick consumes — the legacy path ran the extractor twice per tick.
+ * whole tick consumes. M36 (`docs/milestones/M36.md`): the pass is
+ * adapter-driven — the rules, the download validation and the declared
+ * `zipDeniedWhen` suppression all derive from the adapter, not from the
+ * legacy vendor defaults.
  */
-function extractOnce(doc: Document, adapter: AdapterManifest | null): ExtractedTick {
-  const baseline = extractPageState(doc);
-  const targets = findZipDownloadTargets(doc);
+function extractOnce(doc: Document, adapter: AdapterManifest, env: SignalEnvironment): ExtractedTick {
+  const baseline = adapterPageState(doc, adapter, env);
+  const targets = findZipDownloadTargets(doc, adapterDownloadValidator(adapter));
   const title = (doc.title || '').trim();
   return {
     baselineStatus: baseline.status,
@@ -464,7 +421,7 @@ export class SignalEngine {
 
     const started = this.perfNow();
     const extracted = adapter
-      ? extractOnce(doc, adapter)
+      ? extractOnce(doc, adapter, env)
       : { baselineStatus: 'idle' as AgentStatus, snippet: '', zipDownloadUrl: null, targets: [] as ZipDownloadTarget[] };
     if (!adapter) reasons.push('no-adapter-matched');
     else {
@@ -723,7 +680,12 @@ export class SignalEngine {
     return { adapterId: adapter.id, state, failedChecks };
   }
 
-  /** ADR 0010 equivalence: the extractor baseline answers when adapters don't. */
+  /**
+   * M36: the derived page-state candidate answers when the declared signals
+   * don't — the rules derive from the active adapter, so the candidate is
+   * adapter-sourced (ADR 0010 equivalence holds through the M36 parity
+   * pins, `tests/unit/m36_parity.test.ts`).
+   */
   private baselineCandidate(
     extracted: ExtractedTick,
     candidates: TabSignalCandidate[],
@@ -731,12 +693,12 @@ export class SignalEngine {
   ): TabSignalCandidate | null {
     if (candidates.length > 0) return null;
     if (extracted.baselineStatus === 'idle') return null;
-    reasons.push('baseline:page-state');
+    reasons.push('baseline:adapter-page-state');
     return {
       status: extracted.baselineStatus,
       priority: 400,
-      signalId: 'page-state-baseline',
-      source: 'extractor',
+      signalId: 'adapter-page-state',
+      source: 'adapter',
     };
   }
 
