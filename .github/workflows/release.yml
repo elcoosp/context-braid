@@ -81,8 +81,10 @@ jobs:
           pnpm install --frozen-lockfile
           pnpm --filter @context-braid/extension build
           pnpm --filter @context-braid/extension build:firefox
+          pnpm --filter @context-braid/extension build:firefox-mv3
           pnpm --filter @context-braid/extension zip
           pnpm --filter @context-braid/extension zip:firefox
+          pnpm --filter @context-braid/extension zip:firefox-mv3
           cp packages/extension/.output/*.zip dist/
 
       # M21 T1/T2/T3/T4 (`docs/milestones/M21.md`): assemble the app bundle
