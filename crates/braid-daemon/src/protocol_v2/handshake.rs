@@ -61,6 +61,13 @@ pub(crate) fn resolve_repo_hint(
 }
 
 /// `session.open` (§4): negotiation + role registration (REQ-012/REQ-013).
+/// M23 T1 (`docs/milestones/M23.md`): the client's declared component
+/// identity is evaluated against the shipped `schema/compat.json` matrix and
+/// the verdict rides the capabilities reply
+/// (`ok | upgrade_client | upgrade_daemon | degraded(features)`). Verdicts
+/// are advisory — the one hard refusal is a peer whose declared protocol
+/// floor exceeds every major the daemon serves (`E2004`, REQ-001's
+/// version-unsupported semantics).
 pub(crate) async fn route_session_open(
     v: u16,
     id: &str,
@@ -75,9 +82,58 @@ pub(crate) async fn route_session_open(
             "client does not accept protocol v2",
         ));
     }
+    // M23 T1: the identity is only complete when a component is declared;
+    // pre-M23 clients (no `component`) keep the M7 capabilities shape with
+    // no verdict object at all.
+    let compatibility = match &p.component {
+        None => None,
+        Some(component) => {
+            let matrix = braid_proto::v2::CompatMatrix::embedded();
+            let served_max = matrix
+                .protocol_majors
+                .iter()
+                .filter_map(|major| major.strip_prefix('v').and_then(|n| n.parse::<u64>().ok()))
+                .max()
+                .unwrap_or(0);
+            // A peer whose floor exceeds every served major can never talk
+            // to this daemon: refuse with E2004 instead of an unusable
+            // verdict (REQ-001's version-unsupported semantics).
+            if let Some(min) = &p.protocol_min
+                && min
+                    .strip_prefix('v')
+                    .and_then(|n| n.parse::<u64>().ok())
+                    .is_some_and(|floor| floor > served_max)
+            {
+                return Err(V2Error::new(
+                    codes::VERSION_UNSUPPORTED,
+                    format!(
+                        "client requires protocol {min}; the daemon serves up to the majors in schema/compat.json"
+                    ),
+                ));
+            }
+            Some(braid_proto::v2::evaluate_compatibility(
+                &braid_proto::v2::EvaluatorIdentity {
+                    component: braid_proto::v2::DAEMON_COMPONENT.to_string(),
+                    version: env!("CARGO_PKG_VERSION").to_string(),
+                    protocol_majors: matrix.protocol_majors.clone(),
+                },
+                &braid_proto::v2::PeerIdentity {
+                    component: component.clone(),
+                    version: p.client_version.clone(),
+                    protocol_min: p.protocol_min.clone(),
+                    protocol_max: p.protocol_max.clone(),
+                },
+                &matrix,
+            ))
+        }
+    };
     session.open = true;
     session.role = Some(p.role);
-    result_envelope(v, id, &capabilities(conn.session, conn.clock.as_ref()))
+    result_envelope(
+        v,
+        id,
+        &capabilities(conn.session, conn.clock.as_ref(), compatibility),
+    )
 }
 
 /// `session.ping` (REQ-015/REQ-023): idempotent heartbeat answer.
