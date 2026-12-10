@@ -1,26 +1,106 @@
 {
-  "extName": {
-    "message": "ContextBraid"
-  },
-  "extDesc": {
-    "message": "Verknüpfe KI-Browser-Tabs und Coding-Sitzungen direkt mit deinen lokalen Git-Repositories in Raycast."
-  },
-  "googleAiModeTitle": {
-    "message": "Google AI Mode in meinem Land"
-  },
-  "googleAiModeDescription": {
-    "message": "Google-AI-Mode-Unterhaltungen auf der Google-Domain deines Landes verfolgen. Bei der Installation wird nichts angefragt und normale Google-Suchen bleiben ungetrackt."
-  },
-  "googleAiModeStatusOn": {
-    "message": "Google AI Mode ist für die Google-Domain deines Landes aktiviert."
-  },
-  "googleAiModeStatusOff": {
-    "message": "Google AI Mode ist für die Google-Domain deines Landes deaktiviert."
-  },
-  "platformSettingsTitle": {
-    "message": "Plattformen"
-  },
-  "platformSettingsHint": {
-    "message": "Wird eine Plattform deaktiviert, endet die Erfassung und ihre optionalen Berechtigungen werden entfernt."
-  }
+    "extName": {
+        "message": "ContextBraid"
+    },
+    "extDesc": {
+        "message": "Verknüpfe KI-Browser-Tabs und Coding-Sitzungen direkt mit deinen lokalen Git-Repositories in Raycast."
+    },
+    "googleAiModeTitle": {
+        "message": "Google AI Mode in meinem Land"
+    },
+    "googleAiModeDescription": {
+        "message": "Google-AI-Mode-Unterhaltungen auf der Google-Domain deines Landes verfolgen. Bei der Installation wird nichts angefragt und normale Google-Suchen bleiben ungetrackt."
+    },
+    "googleAiModeStatusOn": {
+        "message": "Google AI Mode ist für die Google-Domain deines Landes aktiviert."
+    },
+    "googleAiModeStatusOff": {
+        "message": "Google AI Mode ist für die Google-Domain deines Landes deaktiviert."
+    },
+    "platformSettingsTitle": {
+        "message": "Plattformen"
+    },
+    "platformSettingsHint": {
+        "message": "Wird eine Plattform deaktiviert, endet die Erfassung und ihre optionalen Berechtigungen werden entfernt."
+    },
+    "popupTitle": {
+        "message": "ContextBraid",
+        "description": "M52 popup"
+    },
+    "popupStateConnected": {
+        "message": "Mit dem Daemon verbunden",
+        "description": "M52 popup"
+    },
+    "popupStateReconnecting": {
+        "message": "Daemon nicht erreichbar – Verbindung wird wiederhergestellt…",
+        "description": "M52 popup"
+    },
+    "popupExtensionId": {
+        "message": "Erweiterungs-ID",
+        "description": "M52 popup"
+    },
+    "popupCopyExtensionId": {
+        "message": "ID kopieren",
+        "description": "M52 popup"
+    },
+    "popupCopyHint": {
+        "message": "Zum Koppeln diese ID beim Daemon-Installer registrieren und die Erweiterung neu laden.",
+        "description": "M52 popup"
+    },
+    "popupTabUnknown": {
+        "message": "Kein Agent-Tab erkannt",
+        "description": "M52 popup"
+    },
+    "popupTabIdle": {
+        "message": "Inaktiv",
+        "description": "M52 popup"
+    },
+    "popupTabWorking": {
+        "message": "Arbeitet",
+        "description": "M52 popup"
+    },
+    "popupTabNeedsAttention": {
+        "message": "Braucht Ihre Aufmerksamkeit",
+        "description": "M52 popup"
+    },
+    "popupTabCompleted": {
+        "message": "Abgeschlossen",
+        "description": "M52 popup"
+    },
+    "popupRepoBinding": {
+        "message": "Zugeordnetes Repository",
+        "description": "M52 popup"
+    },
+    "popupNoBinding": {
+        "message": "Noch kein Repository zugeordnet",
+        "description": "M52 popup"
+    },
+    "popupPinToRepo": {
+        "message": "An Repository anheften…",
+        "description": "M52 popup"
+    },
+    "popupPlatformToggle": {
+        "message": "Diese Plattform melden",
+        "description": "M52 popup"
+    },
+    "popupAutoDownload": {
+        "message": "Agenten-ZIPs automatisch herunterladen",
+        "description": "M52 popup"
+    },
+    "popupLogsTitle": {
+        "message": "Letzte Aktivität",
+        "description": "M52 popup"
+    },
+    "popupNoLogs": {
+        "message": "Noch nichts protokolliert.",
+        "description": "M52 popup"
+    },
+    "popupCopyDiagnostics": {
+        "message": "Diagnose kopieren",
+        "description": "M52 popup"
+    },
+    "popupDiagnosticsCopied": {
+        "message": "Kopiert",
+        "description": "M52 popup"
+    }
 }
