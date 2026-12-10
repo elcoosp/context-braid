@@ -69,12 +69,12 @@ PLIST="\$HOME/Library/LaunchAgents/com.contextbraid.daemon.plist"
 APP_BIN="\$HOME/Library/Application Support/ContextBraid/ContextBraid.app/Contents/MacOS/braid"
 CLI_BIN="\$HOME/Library/Application Support/ContextBraid/bin/braid"
 
-launchctl bootout "gui/(id -u)" "PLIST" 2>/dev/null || true
-cp -f target/release/braid "\$APP_BIN"
-cp -f target/release/braid "\$CLI_BIN"
-chmod +x "\(APP_BIN" "\)CLI_BIN"
-codesign --force --sign - "\(APP_BIN" "\)CLI_BIN"
-launchctl bootstrap "gui/(id -u)" "PLIST"
+launchctl bootout "gui/$(id -u)" "$PLIST" 2>/dev/null || true
+cp -f target/release/braid "$APP_BIN"
+cp -f target/release/braid "$CLI_BIN"
+chmod +x "$APP_BIN" "$CLI_BIN"
+codesign --force --sign - "$APP_BIN" "$CLI_BIN"
+launchctl bootstrap "gui/$(id -u)" "$PLIST"
 ```
 > Always `codesign --force --sign -` after replacing the binary on Apple Silicon, otherwise macOS Gatekeeper/AMFI will `SIGKILL` the process on launch.
 
