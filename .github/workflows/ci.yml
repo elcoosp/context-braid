@@ -124,6 +124,14 @@ jobs:
         run: pnpm --filter @context-braid/extension build
       - name: Build extension (firefox-mv2)
         run: pnpm --filter @context-braid/extension build:firefox
+      - name: Build extension (firefox-mv3, M49 T1)
+        run: pnpm --filter @context-braid/extension build:firefox-mv3
+      - name: web-ext lint (both Firefox targets, M49 A2 readiness)
+        run: |
+          pnpm --filter @context-braid/extension lint:firefox
+          pnpm --filter @context-braid/extension lint:firefox-mv2
+      - name: Firefox parity table up to date (M49 A1)
+        run: pnpm --filter @context-braid/extension firefox:parity && git diff --exit-code -- docs/firefox-parity.md
       - name: Build Raycast extension
         run: pnpm --filter context-braid-raycast run build
 
