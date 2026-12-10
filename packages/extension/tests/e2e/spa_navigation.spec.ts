@@ -3,6 +3,8 @@ import path from 'node:path';
 import os from 'node:os';
 import fs from 'node:fs';
 
+test.skip(({ browserName }) => browserName !== 'chromium', 'chromium-extension only');
+
 /**
  * M39 T4 — Playwright test with a mock SPA that switches conversations
  * containing old ZIP links (`docs/milestones/M39.md`).
