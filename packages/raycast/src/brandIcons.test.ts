@@ -22,13 +22,16 @@ describe("brandIcons (M24 T2: @raycast/api via the testkit mock)", () => {
     });
   });
 
-  it("falls back to Zed for unknown or empty favourites", () => {
+  it("resolves the M64 terminal editors and falls back to Zed for unknown ids", () => {
     expect(editorMeta("")).toEqual({ label: "Zed", icon: "brand-zed.png" });
-    expect(editorMeta("emacs")).toEqual({
+    // M64 added the terminal editors to the registry: emacs is a first-class
+    // editor entry now (builtin:Code icon), not a Zed fallback.
+    expect(editorMeta("emacs")).toEqual({ label: "Emacs", icon: Icon.Code });
+    expect(editorMeta("ZED")).toEqual({ label: "Zed", icon: "brand-zed.png" });
+    expect(editorMeta("not-an-editor")).toEqual({
       label: "Zed",
       icon: "brand-zed.png",
     });
-    expect(editorMeta("ZED")).toEqual({ label: "Zed", icon: "brand-zed.png" });
   });
 
   it("keeps the browser and alert tokens in the brand table", () => {
