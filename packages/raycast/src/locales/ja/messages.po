@@ -14,103 +14,108 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:186
-msgid "Clean"
-msgstr "クリーン"
-
-#. js-lingui-explicit-id
-#: src/menu-bar.tsx:208
+#: src/menu-bar.tsx:100
 msgid "Action"
 msgstr "アクション"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:210
+#: src/menu-bar.tsx:102
 msgid "Open in Editor"
 msgstr "エディタで開く"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:217
+#: src/menu-bar.tsx:109
 msgid "Open in Terminal"
 msgstr "ターミナルで開く"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:224
+#: src/menu-bar.tsx:116
 msgid "Open in Finder"
 msgstr "Finder で開く"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:230
+#: src/menu-bar.tsx:122
 msgid "Open Repository on GitHub"
 msgstr "GitHub でリポジトリを開く"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:237
+#: src/menu-bar.tsx:129
 msgid "Mute Repo Alerts (30m)"
 msgstr "リポジトリ通知をミュート（30分）"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:261
+#: src/menu-bar.tsx:153
 msgid "ContextBraid Engine Offline"
 msgstr "ContextBraid エンジンがオフラインです"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:263
-#: src/menu-bar.tsx:308
+#: src/menu-bar.tsx:155
+#: src/menu-bar.tsx:200
 msgid "Open Project Cockpit"
 msgstr "プロジェクトコックピットを開く"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:278
+#: src/menu-bar.tsx:170
 msgid "Jump to Next Agent Alert"
 msgstr "次のエージェント通知へ移動"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:288
+#: src/menu-bar.tsx:180
 msgid "Active"
 msgstr "アクティブ"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:293
+#: src/menu-bar.tsx:185
 msgid "Repositories"
 msgstr "リポジトリ"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:297
+#: src/menu-bar.tsx:189
 msgid "Preferences"
 msgstr "環境設定"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:301
+#: src/menu-bar.tsx:193
 msgid "Notifications: Always On"
 msgstr "通知: 常時オン"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:302
+#: src/menu-bar.tsx:194
 msgid "Notifications: Focus-Aware"
 msgstr "通知: フォーカス連動"
 
+#. js-lingui-explicit-id
+#: src/view-model/menuBar.ts:152
+msgid "Clean"
+msgstr "クリーン"
+
+#. js-lingui-explicit-id
+#: src/index.tsx:577
+#~ msgid "J9_E9D"
+#~ msgstr "アラートと準備完了のZIP"
+
 #. placeholder {0}: proj.dirty_files
-#: src/index.tsx:672
-#: src/index.tsx:778
+#: src/view-model/detail.ts:11
+#: src/view-model/rows.ts:47
 msgid "{0, plural, one {# modified} other {# modified}}"
 msgstr "{0, plural, one {# 件変更} other {# 件変更}}"
 
 #. placeholder {0}: proj.tabs.length
-#: src/index.tsx:683
+#: src/view-model/rows.ts:58
 msgid "{0, plural, one {# window} other {# windows}}"
 msgstr "{0, plural, one {# ウィンドウ} other {# ウィンドウ}}"
 
-#: src/index.tsx:208
+#: src/view-model/ages.ts:66
 msgid "{days}d ago"
 msgstr "{days}日前"
 
-#: src/index.tsx:172
-#: src/index.tsx:200
+#: src/view-model/ages.ts:29
+#: src/view-model/ages.ts:58
 msgid "{hrs}h ago"
 msgstr "{hrs}時間前"
 
-#: src/index.tsx:164
-#: src/index.tsx:191
+#: src/view-model/ages.ts:21
+#: src/view-model/ages.ts:49
 msgid "{mins}m ago"
 msgstr "{mins}分前"
 
@@ -126,48 +131,65 @@ msgid "32-character Extension ID"
 msgstr "32文字の拡張機能 ID"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:56
+#: src/lib/daemonActions.ts:20
 msgid "actionFailed"
 msgstr "操作に失敗しました"
 
-#: src/index.tsx:246
+#: src/view-model/status.ts:17
 msgid "Active"
 msgstr "アクティブ"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:577
-msgid "J9_E9D"
-msgstr "アラートと準備完了のZIP"
+#: src/components/DetailPane.tsx:89
+#: src/view-model/rows.ts:163
+msgid "m37DegradedTooltip"
+msgstr "アダプターが劣化しています"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:55
+msgid "m37ReportSection"
+msgstr "アダプターの状態"
 
 #: src/index.tsx:478
 #~ msgid "Alerts & Ready ZIPs"
 #~ msgstr "通知と準備完了 ZIP"
 
 #. placeholder {0}: proj.repo_name
-#: src/index.tsx:501
+#: src/index.tsx:105
 msgid "Alerts unmuted for {0}"
 msgstr "{0} の通知ミュートを解除しました"
 
 #: src/index.tsx:569
-msgid "All contexts"
-msgstr "すべてのコンテキスト"
+#~ msgid "All contexts"
+#~ msgstr "すべてのコンテキスト"
 
-#: src/index.tsx:679
+#. js-lingui-explicit-id
+#: src/components/DetailPane.tsx:85
+#: src/view-model/status.ts:28
+msgid "m37BlindBadge"
+msgstr "ページを読み取れません"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:84
+msgid "m102Recovering"
+msgstr "同期中…"
+
+#: src/view-model/rows.ts:54
 msgid "clean"
 msgstr "クリーン"
 
-#: src/index.tsx:786
+#: src/view-model/detail.ts:18
 msgid "Clean"
 msgstr "クリーン"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: CLIPBOARD_AUTO_CLEAR_SECONDS
-#: src/index.tsx:366
+#: src/lib/dropFlow.ts:171
 msgid "dropZipPromptConcealed"
 msgstr "保護付きコピー — {0}秒後に消去されます"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:655
+#: src/components/EmptyState.tsx:168
 msgid "wmVzS_"
 msgstr "拡張機能IDを設定"
 
@@ -175,33 +197,59 @@ msgstr "拡張機能IDを設定"
 #~ msgid "Configure Extension ID"
 #~ msgstr "拡張機能 ID を設定"
 
-#: src/index.tsx:622
-#: src/index.tsx:1155
+#: src/components/ActionsPanel.tsx:289
+#: src/components/EmptyState.tsx:154
+#: src/index.tsx:234
 msgid "Connect Browser Extension ID"
 msgstr "ブラウザ拡張機能 ID を接続"
 
-#: src/index.tsx:474
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:93
+msgid "m102Connecting"
+msgstr "ローカルエンジンに接続中…"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:45
+msgid "m102ConnLost"
+msgstr "接続が切断されました"
+
+#: src/index.tsx:77
 msgid "ContextBraid engine active"
 msgstr "ContextBraid エンジン稼働中"
 
-#: src/index.tsx:635
+#: src/components/EmptyState.tsx:32
 msgid "ContextBraid local engine is not running"
 msgstr "ContextBraid ローカルエンジンが起動していません"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: repoName
-#: src/index.tsx:361
+#: src/lib/dropFlow.ts:166
 msgid "dropZipPromptCopied"
 msgstr "ZIP ドロッププロンプトをコピーしました ({0})"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:1133
+#: src/components/EmptyState.tsx:161
+msgid "m102CopyDoctor"
+msgstr "`braid doctor` コマンドをコピー"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:143
+msgid "m102CopyReposAdd"
+msgstr "`braid repos add` コマンドをコピー"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:267
 msgid "dropZipPromptCmd"
 msgstr "エージェント ZIP ドロッププロンプトをコピー"
 
 #. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:61
+msgid "m37ReportAction"
+msgstr "壊れたアダプターのレポートをコピー"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: proj.last_commit_sha
-#: src/index.tsx:1021
+#: src/components/ActionsPanel.tsx:166
 msgid "_EYfiL"
 msgstr "HEADコミットSHAをコピー（{0}）"
 
@@ -209,25 +257,30 @@ msgstr "HEADコミットSHAをコピー（{0}）"
 #~ msgid "Copy HEAD Commit SHA ({0})"
 #~ msgstr "HEAD コミット SHA をコピー ({0})"
 
-#: src/index.tsx:1146
+#: src/components/ActionsPanel.tsx:280
 msgid "Copy Repository Path"
 msgstr "リポジトリパスをコピー"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:327
+#: src/show-logs.ts:26
+msgid "pX9nQs"
+msgstr "ログを開けませんでした"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:128
 msgid "dropZipNotConfiguredBody"
 msgstr "先に Application Support/ContextBraid/drop.json を作成してください（repo, release_id, token）。"
 
-#: src/index.tsx:865
+#: src/components/DetailPane.tsx:31
 msgid "Current Step"
 msgstr "現在のステップ"
 
-#: src/index.tsx:953
+#: src/components/ActionsPanel.tsx:103
 msgid "Cycle Project Windows"
 msgstr "プロジェクトウィンドウを切り替え"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:326
+#: src/lib/dropFlow.ts:124
 msgid "dropZipNotConfigured"
 msgstr "Drop Inbox が設定されていません"
 
@@ -239,20 +292,20 @@ msgstr "エラー"
 msgid "Extension registered! Click Reload (↻) in your browser."
 msgstr "拡張機能を登録しました！ブラウザで再読み込み (↻) をクリックしてください。"
 
-#: src/index.tsx:561
+#: src/index.tsx:206
 msgid "Filter by status"
 msgstr "ステータスで絞り込み"
 
 #: src/index.tsx:585
-msgid "Generating"
-msgstr "生成中"
+#~ msgid "Generating"
+#~ msgstr "生成中"
 
-#: src/index.tsx:877
+#: src/components/DetailPane.tsx:43
 msgid "Git"
 msgstr "Git"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:986
+#: src/components/ActionsPanel.tsx:131
 msgid "UsyU-l"
 msgstr "Git と GitHub"
 
@@ -261,7 +314,7 @@ msgstr "Git と GitHub"
 #~ msgstr "Git & GitHub"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:1119
+#: src/components/ActionsPanel.tsx:253
 msgid "IJOMB_"
 msgstr "詳細ペインを隠す"
 
@@ -273,15 +326,15 @@ msgstr "詳細ペインを隠す"
 msgid "How to find it"
 msgstr "確認方法"
 
-#: src/index.tsx:605
+#: src/index.tsx:223
 msgid "Install / Start Engine"
 msgstr "エンジンをインストール / 起動"
 
-#: src/index.tsx:647
+#: src/components/EmptyState.tsx:129
 msgid "Install and Start Now"
 msgstr "今すぐインストールして起動"
 
-#: src/index.tsx:481
+#: src/index.tsx:81
 msgid "Installation error"
 msgstr "インストールエラー"
 
@@ -289,7 +342,7 @@ msgstr "インストールエラー"
 msgid "Invalid ID (32 lowercase letters expected)"
 msgstr "無効な ID です（32文字の小文字英字が必要）"
 
-#: src/index.tsx:970
+#: src/components/ActionsPanel.tsx:116
 msgid "Jump to Next Agent Alert"
 msgstr "次のエージェント通知へ移動"
 
@@ -297,13 +350,13 @@ msgstr "次のエージェント通知へ移動"
 msgid "Jumped to next agent alert"
 msgstr "次のエージェント通知へ移動しました"
 
-#: src/index.tsx:158
-#: src/index.tsx:185
+#: src/view-model/ages.ts:15
+#: src/view-model/ages.ts:43
 msgid "just now"
 msgstr "たった今"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:741
+#: src/view-model/rows.ts:137
 msgid "4AKv0-"
 msgstr "最終アクティビティ"
 
@@ -312,7 +365,7 @@ msgstr "最終アクティビティ"
 #~ msgstr "最終アクティビティ"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:1079
+#: src/components/ActionsPanel.tsx:221
 msgid "6fzWH-"
 msgstr "リポジトリアラートをミュート（{muteMinutes}分）"
 
@@ -321,67 +374,97 @@ msgstr "リポジトリアラートをミュート（{muteMinutes}分）"
 #~ msgstr "リポジトリ通知をミュート ({muteMinutes}分)"
 
 #. placeholder {0}: proj.repo_name
-#: src/index.tsx:508
+#: src/index.tsx:106
 msgid "Muted {0} for {muteMinutes}m"
 msgstr "{0} を {muteMinutes} 分間ミュートしました"
 
-#: src/index.tsx:699
+#: src/view-model/rows.ts:71
 msgid "Muted {mutedRemainingMin}m"
 msgstr "ミュート中 {mutedRemainingMin}分"
 
-#: src/index.tsx:933
+#: src/components/ActionsPanel.tsx:85
 msgid "Navigation"
 msgstr "ナビゲーション"
 
-#: src/index.tsx:256
+#: src/view-model/status.ts:38
 msgid "Needs Help"
 msgstr "対応が必要"
 
-#: src/index.tsx:593
-msgid "Open editors"
-msgstr "開いているエディタ"
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:65
+msgid "m102NoSessions"
+msgstr "AI エージェントのセッションがまだありません"
 
-#: src/index.tsx:613
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:55
+msgid "m102NoRepos"
+msgstr "リポジトリがまだありません"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:102
+msgid "m102LiveUnexpected"
+msgstr "表示するものがありません"
+
+#: src/index.tsx:593
+#~ msgid "Open editors"
+#~ msgstr "開いているエディタ"
+
+#: src/index.tsx:228
 msgid "Open Extension Preferences"
 msgstr "拡張機能の設定を開く"
 
-#. placeholder {0}: favEditor.label
-#: src/index.tsx:1044
+#. placeholder {0}: row.editorLabel
+#: src/components/ActionsPanel.tsx:189
 msgid "Open in {0}"
 msgstr "{0} で開く"
 
-#: src/index.tsx:1097
+#: src/components/ActionsPanel.tsx:234
 msgid "Open in Terminal"
 msgstr "ターミナルで開く"
 
-#. placeholder {0}: latestPr.number
-#: src/index.tsx:993
+#. placeholder {0}: row.latestPr.number
+#: src/components/ActionsPanel.tsx:138
 msgid "Open Latest PR (#{0})"
 msgstr "最新の PR を開く (#{0})"
 
-#: src/index.tsx:1007
+#: src/components/ActionsPanel.tsx:152
 msgid "Open Repository on GitHub"
 msgstr "GitHub でリポジトリを開く"
 
-#. placeholder {0}: favEditor.label
-#: src/index.tsx:1061
+#. js-lingui-explicit-id
+#: src/show-logs.ts:19
+msgid "oW3vRk"
+msgstr "ContextBraidのログを開きました"
+
+#. placeholder {0}: row.editorLabel
+#: src/components/ActionsPanel.tsx:203
 msgid "Opened in {0}"
 msgstr "{0} で開きました"
 
-#: src/index.tsx:639
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:94
+msgid "m102ConnectingBody"
+msgstr "プライベートソケットを開き、プロトコルのハンドシェイクを交渉しています。"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:74
+msgid "m102Permissions"
+msgstr "権限が拒否されました"
+
+#: src/components/EmptyState.tsx:36
 msgid "Press Enter to automatically install and start the local background service."
 msgstr "Enter キーを押してローカルバックグラウンドサービスを自動インストール・起動します。"
 
-#: src/index.tsx:753
+#: src/view-model/rows.ts:149
 msgid "Private window"
 msgstr "プライベートウィンドウ"
 
-#: src/index.tsx:280
+#: src/view-model/status.ts:62
 msgid "Ready"
 msgstr "完了"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:813
+#: src/view-model/detail.ts:54
 msgid "so-RxJ"
 msgstr "最近マージされたPR"
 
@@ -402,84 +485,89 @@ msgstr "拡張機能を登録中…"
 #~ msgid "Registering extension..."
 #~ msgstr "拡張機能を登録中..."
 
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:75
+msgid "m37CopiedToast"
+msgstr "レポートをコピーしました。送信前に確認してください"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:66
+msgid "m102NoSessionsBody"
+msgstr "リポジトリは接続されていますが、AI エージェントのタブはまだ関連付けられていません。"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:136
+msgid "m102RetryNow"
+msgstr "今すぐ再試行"
+
 #: src/PairBrowserForm.tsx:65
 msgid "Save and Reconnect"
 msgstr "保存して再接続"
 
-#: src/index.tsx:555
+#: src/index.tsx:200
 msgid "Search a repo, branch, AI agent, or editor..."
 msgstr "リポジトリ、ブランチ、AI エージェント、エディタを検索..."
 
-#: src/index.tsx:905
+#: src/components/DetailPane.tsx:67
 msgid "Session"
 msgstr "セッション"
 
-#: src/index.tsx:1123
+#: src/components/ActionsPanel.tsx:257
 msgid "Show Detail Pane"
 msgstr "詳細ペインを表示"
 
-#: src/index.tsx:466
+#: src/index.tsx:72
 msgid "Starting ContextBraid engine..."
 msgstr "ContextBraid エンジンを起動中..."
 
 #. placeholder {0}: proj.repo_name
-#. placeholder {1}: role.name
-#: src/index.tsx:939
+#. placeholder {1}: row.role.name
+#: src/components/ActionsPanel.tsx:91
 msgid "Switch to {0} ({1})"
 msgstr "{0} ({1}) に切り替え"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:340
+#: src/components/EmptyState.tsx:103
+msgid "m102LiveUnexpectedBody"
+msgstr "ダッシュボードは稼働していますが、このフィルターに一致するセッションはありません。"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:56
+msgid "m102NoReposBody"
+msgstr "エンジンはリポジトリを検出していません。`braid repos add /path/to/repo` で追加してください。"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:75
+msgid "m102PermissionsBody"
+msgstr "エンジンがこのクライアントのロールまたは資格情報を拒否しました。`braid doctor` で診断してください。"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:46
+msgid "m102ConnLostBody"
+msgstr "ローカルエンジンが応答していません。今すぐ再試行するか、自動再接続をお待ちください。"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:85
+msgid "m102RecoveringBody"
+msgstr "サブスクリプションは取りこぼした更新の後に再同期しました。ビューを再構築しています。"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:142
 msgid "dropZipTokenRefused"
 msgstr "トークンを拒否しました"
 
-#: src/index.tsx:1075
+#: src/components/ActionsPanel.tsx:217
 msgid "Unmute Repo Alerts"
 msgstr "リポジトリ通知のミュート解除"
 
-#: src/index.tsx:272
+#: src/view-model/status.ts:54
 msgid "Working"
 msgstr "実行中"
 
-#: src/index.tsx:1038
+#: src/components/ActionsPanel.tsx:183
 msgid "Workspace"
 msgstr "ワークスペース"
 
-#: src/index.tsx:264
+#: src/view-model/status.ts:46
 msgid "ZIP Ready"
 msgstr "ZIP 準備完了"
-
-#. js-lingui-explicit-id
-#: src/show-logs.ts:16
-msgid "oW3vRk"
-msgstr "ContextBraidのログを開きました"
-
-#. js-lingui-explicit-id
-#: src/show-logs.ts:22
-msgid "pX9nQs"
-msgstr "ログを開けませんでした"
-
-#. js-lingui-explicit-id
-#: src/index.tsx (M37)
-msgid "m37BlindBadge"
-msgstr "ページを読み取れません"
-
-#. js-lingui-explicit-id
-#: src/index.tsx (M37)
-msgid "m37DegradedTooltip"
-msgstr "アダプターが劣化しています"
-
-#. js-lingui-explicit-id
-#: src/index.tsx (M37)
-msgid "m37ReportSection"
-msgstr "アダプターの状態"
-
-#. js-lingui-explicit-id
-#: src/index.tsx (M37)
-msgid "m37ReportAction"
-msgstr "壊れたアダプターのレポートをコピー"
-
-#. js-lingui-explicit-id
-#: src/index.tsx (M37)
-msgid "m37CopiedToast"
-msgstr "レポートをコピーしました。送信前に確認してください"
