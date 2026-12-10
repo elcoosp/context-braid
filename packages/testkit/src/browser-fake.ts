@@ -230,6 +230,8 @@ export class FakeBrowser {
     created: Array<{ name: string; periodInMinutes?: number; when?: number }>;
   };
   readonly runtime: {
+    /** Deterministic 32-char id pinned in the fake (M52 T2 pairing). */
+    id: string;
     onMessage: FakeEvent;
     onInstalled: FakeEvent;
     connectNative: (name: string) => FakeNativePort;
