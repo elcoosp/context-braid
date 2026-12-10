@@ -15,3 +15,4 @@ remedy.disk.space: "Schaffen Sie Speicherplatz; ContextBraid braucht Platz für 
 remedy.clock.skew: "Stellen Sie die Systemuhr richtig (Datum & Uhrzeit automatisch); Dateien mit Zukunftszeit stören die Planung."
 remedy.crash.safe_mode: "Der Daemon ist nach wiederholten Abstürzen in den abgesicherten Modus gewechselt. Prüfen Sie `braid crash list` und starten Sie ihn mit `braid daemon` neu (oder reinstallieren Sie mit `braid install`)."
 notify.safe_mode: "Der ContextBraid-Daemon ist nach wiederholten Abstürzen im abgesicherten Modus — führen Sie `braid doctor` zur Diagnose aus."
+remedy.drop.transport: "Führen Sie `braid doctor` aus, nachdem drop.json korrigiert wurde (Transport-Schlüssel, Ordnerpfad oder Anmeldedatum), damit die Drop Inbox wieder den konfigurierten Transport abfragt."
