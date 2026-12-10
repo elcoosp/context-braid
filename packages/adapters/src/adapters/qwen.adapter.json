@@ -53,6 +53,24 @@
           "method": "POST"
         }
       }
+    },
+    {
+      "id": "chats-surface-scan",
+      "priority": 100,
+      "when": {
+        "network": {
+          "urlContains": "/api/v2/chats/"
+        }
+      }
+    },
+    {
+      "id": "library-list-scan",
+      "priority": 100,
+      "when": {
+        "network": {
+          "urlContains": "/api/v2/library/list"
+        }
+      }
     }
   ],
   "conversation": {
@@ -61,6 +79,9 @@
     },
     "promptSelectors": [
       "[data-message-author-role='user']"
+    ],
+    "genericTitles": [
+      "qwen"
     ]
   },
   "artifacts": {
@@ -107,6 +128,7 @@
     "streaming": [
       "[data-slot='agent-thinking']",
       "button[aria-label*='Stop' i]"
-    ]
+    ],
+    "stepLabel": "[data-slot='agent-thinking-label']"
   }
 }
