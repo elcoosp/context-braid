@@ -334,6 +334,42 @@ fn tcc_screen_capture(context: &DoctorContext) -> CheckResult {
     )
 }
 
+
+/// M22 A2/T3 — the update self-check state: `rolled_back` fails the
+/// check (the previous bundle was restored automatically), `applied`
+/// passes, no state yet skips honestly (INV-15).
+fn update_selfcheck(_context: &DoctorContext) -> CheckResult {
+    let run_dir = braid_model::default_run_dir();
+    match crate::update::read_update_state(&run_dir) {
+        Ok(Some(state)) if state.status == crate::update::UpdateOutcome::RolledBack => result(
+            "update.selfcheck",
+            CheckStatus::Fail,
+            format!(
+                "the update to {} was rolled back automatically — the previous bundle is live",
+                state.version
+            ),
+        ),
+        Ok(Some(state)) => result(
+            "update.selfcheck",
+            CheckStatus::Pass,
+            format!(
+                "update to {} applied; the post-update self-check passed",
+                state.version
+            ),
+        ),
+        Ok(None) => result(
+            "update.selfcheck",
+            CheckStatus::Skipped,
+            "no update has been applied on this install",
+        ),
+        Err(err) => result(
+            "update.selfcheck",
+            CheckStatus::Warn,
+            format!("the update state is unreadable: {err}"),
+        ),
+    }
+}
+
 /// The configured repos root exists and holds at least one repository.
 fn repos_root(context: &DoctorContext) -> CheckResult {
     let root = super::expand_home(&context.config.repos.root_dir, &context.home_dir);
