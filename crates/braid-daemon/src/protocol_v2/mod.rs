@@ -252,10 +252,14 @@ pub(crate) fn result_envelope<T: serde::Serialize>(
 }
 
 /// The negotiated capabilities (REQ-013 + M7 T3 daemon version/server time).
+/// M23 T1 (`docs/milestones/M23.md`): `compatibility` carries the computed
+/// verdict when the client declared a component identity; `None` keeps the
+/// pre-M23 wire shape for identity-free clients.
 #[must_use]
 pub fn capabilities(
     config: SessionConfig,
     clock: &dyn braid_platform::Clock,
+    compatibility: Option<braid_proto::v2::CompatibilityVerdict>,
 ) -> SessionCapabilities {
     SessionCapabilities {
         protocol: "v2".to_string(),
@@ -285,6 +289,7 @@ pub fn capabilities(
         },
         daemon_version: env!("CARGO_PKG_VERSION").to_string(),
         server_time_ms: clock.now_millis(),
+        compatibility,
     }
 }
 
