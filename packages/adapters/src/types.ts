@@ -60,6 +60,21 @@ export interface AdapterConversation {
   title?: { from: 'dom'; selector: string; attribute?: string } | { from: 'title' };
   /** Selectors anchoring the user's own prompt bubble (snippet capture). */
   promptSelectors?: string[];
+  /**
+   * M36 T1 (`docs/milestones/M36.md`): product titles (or title prefixes)
+   * that carry no conversation context — the generic-title set ported from
+   * the legacy extractor's hard-coded list into adapter data. Lower-case
+   * compared against the document title.
+   */
+  genericTitles?: string[];
+  /** Prefixes treated like `genericTitles` (e.g. `z.ai - advanced`). */
+  genericTitlePrefixes?: string[];
+  /**
+   * M36 T1: the container selector the inline runtime-error heuristic
+   * scopes to (the legacy extractor hard-coded the z.ai turn root);
+   * defaults to `main` when absent.
+   */
+  inlineErrorRoot?: string;
 }
 
 /** Artifact (ZIP) download rules (T1). */
@@ -80,6 +95,13 @@ export interface AdapterArtifacts {
    * api-endpoint sources, byte-compatible with adapters shipped before M132.
    */
   sources?: AdapterArtifactSource[];
+  /**
+   * M36 T1: the restricted condition under which ZIP completion detection is
+   * suppressed entirely (the audited google `/search` behavior — a search
+   * results page may link arbitrary archives). Evaluated against the tick
+   * environment; pure data (INV-11).
+   */
+  zipDeniedWhen?: Condition;
 }
 
 /** The artifact-source kinds the capture pipeline understands (M132 T1). */
@@ -133,6 +155,12 @@ export interface AdapterTurnAnchors {
   composerLocked?: string[];
   /** The assistant message containers; their count marks turn output. */
   assistantMessage?: string[];
+  /**
+   * M36 T1: the live progress label inside the streaming indicator
+   * (e.g. the z.ai `agent-thinking-label`); its visible text prefixes the
+   * working-status snippet. Absent ⇒ no live-step enrichment.
+   */
+  stepLabel?: string;
 }
 
 /**
@@ -213,7 +241,41 @@ export interface AdapterTask {
 /** Optional host permissions and private-API disclosure (T1). */
 export interface AdapterPermissions {
   hostPermissions?: string[];
-  privateApi?: { used: boolean; justification?: string };
+  privateApi?: AdapterPrivateApi;
+}
+
+/**
+ * M36 T3 (`docs/milestones/M36.md`): the private-API disclosure gains the
+ * concrete endpoint surface the probe touches, so the runtime gate and the
+ * doctor both read the same data. `endpoints` are `urlContains` markers —
+ * never executable code (INV-11) — and probing stays disabled until the
+ * user enables it in the extension options (A3).
+ */
+export interface AdapterPrivateApi {
+  used: boolean;
+  justification?: string;
+  /** The request surfaces the opt-in probe reads, 1..16 entries. */
+  endpoints?: AdapterPrivateApiEndpoint[];
+}
+
+/** One declared private-API endpoint marker (M36 T3). */
+export interface AdapterPrivateApiEndpoint {
+  /** Case-insensitive URL substring the request must contain. */
+  urlContains: string;
+  /** Optional method narrowing (default: any method). */
+  method?: 'GET' | 'POST';
+  /**
+   * M36 T3: the request path template the opt-in probe builds, with
+   * `{conversation_id}` / `{key}` placeholders. Pure data substituted into
+   * a same-origin `fetch` — never executed (INV-11).
+   */
+  template?: string;
+  /**
+   * M36 T3: the semantic role the runtime consumes (`subagents`,
+   * `file-scan`, `file-download`) — the worker looks templates up by role
+   * so no endpoint path literal returns to the host code.
+   */
+  role?: string;
 }
 
 /**
