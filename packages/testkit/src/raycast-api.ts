@@ -50,20 +50,112 @@ export const Toast = {
     Success: 'success',
     Failure: 'failure',
     Alert: 'alert',
+    Animated: 'animated',
   },
   show: async (options: ToastCall): Promise<unknown> => {
     state.toasts.push(options);
-    return { id: `toast-${state.toasts.length}` };
+    return { id: `toast-${state.toasts.length}`, hide: async () => undefined };
   },
 } as const;
 
-/** Minimal `Icon` catalogue (values are opaque token objects). */
-export const Icon = {
+/**
+ * Opaque color tokens (M101/M102: the cockpit components resolve status
+ * colors through the seam; tests only need stable identities).
+ */
+export const Color = {
+  PrimaryText: 'color:primary-text',
+  SecondaryText: 'color:secondary-text',
+  Red: 'color:red',
+  Blue: 'color:blue',
+  Green: 'color:green',
+  Yellow: 'color:yellow',
+  Orange: 'color:orange',
+} as const;
+
+/** `Keyboard.Shortcut.Common` tokens used by the cockpit actions. */
+export const Keyboard = {
+  Shortcut: {
+    Common: {
+      Copy: { modifiers: ['cmd'], key: 'c' },
+      Edit: { modifiers: ['cmd'], key: 'e' },
+      SelectAll: { modifiers: ['cmd'], key: 'a' },
+    },
+  },
+} as const;
+
+/** Recorded alert/confirm and clipboard effects. */
+const effectState = {
+  confirmAlerts: [] as { title: string; message?: string; answer: boolean }[],
+  clipboardCopies: [] as { content: string; options?: unknown }[],
+  confirmAnswer: true,
+};
+
+export async function confirmAlert(options: {
+  title: string;
+  message?: string;
+  primaryAction?: unknown;
+}): Promise<boolean> {
+  effectState.confirmAlerts.push({
+    title: options.title,
+    message: options.message,
+    answer: effectState.confirmAnswer,
+  });
+  return effectState.confirmAnswer;
+}
+
+export const Clipboard = {
+  copy: async (content: string, options?: unknown): Promise<void> => {
+    effectState.clipboardCopies.push({ content, options });
+  },
+};
+
+export function openExtensionPreferences(): void {
+  state.opened.push('extension-preferences');
+}
+
+export const Alert = {
+  ActionStyle: {
+    Default: 'default',
+    Destructive: 'destructive',
+    Cancel: 'cancel',
+  },
+} as const;
+
+/** All recorded alert/clipboard effects since the last reset. */
+export function __recordedEffects(): typeof effectState {
+  return {
+    confirmAlerts: [...effectState.confirmAlerts],
+    clipboardCopies: [...effectState.clipboardCopies],
+    confirmAnswer: effectState.confirmAnswer,
+  };
+}
+
+/**
+ * Minimal `Icon` catalogue (values are opaque token objects). The explicit
+ * members below cover the icon keys the suites assert on; every other
+ * member resolves through the memoized fallback so any future icon import
+ * keeps working under the mock (M101/M102 component coverage).
+ */
+const explicitIcons = {
   Globe: { name: 'Globe' },
   Code: { name: 'Code' },
   Circle: { name: 'Circle' },
   Warning: { name: 'Warning' },
 } as const;
+
+const iconFallback = new Map<string, { name: string }>();
+export const Icon = new Proxy(explicitIcons, {
+  get(target, key: string | symbol): unknown {
+    if (typeof key !== 'string' || key in target) {
+      return target[key as keyof typeof explicitIcons];
+    }
+    const cached = iconFallback.get(key);
+    if (cached) return cached;
+    const token = { name: key };
+    iconFallback.set(key, token);
+    return token;
+  },
+}) as typeof explicitIcons & Record<string, { name: string }>;
 
 /** `Image.ImageLike` accepts plain string sources in tests. */
 export type ImageLike = string | { source: string };
@@ -152,6 +244,7 @@ export function __resetRaycastMock(
     environment?: Record<string, string | undefined>;
     openShouldFail?: boolean;
     launchShouldFail?: boolean;
+    confirmAnswer?: boolean;
   } = {},
 ): void {
   state.toasts = [];
@@ -162,4 +255,147 @@ export function __resetRaycastMock(
   state.environment = options.environment ?? {};
   state.openShouldFail = options.openShouldFail ?? false;
   state.launchShouldFail = options.launchShouldFail ?? false;
+  effectState.confirmAlerts = [];
+  effectState.clipboardCopies = [];
+  effectState.confirmAnswer = options.confirmAnswer ?? true;
+  __resetRenderCounts();
 }
+
+// ---------------------------------------------------------------------------
+// UI component seam (M101 T4 — snapshot + render-cost harness). The mock
+// renders inert `div` stubs carrying the meaningful props as data attributes,
+// and records every component invocation so the React render-cost harness can
+// count re-renders per component type.
+// ---------------------------------------------------------------------------
+
+import {
+  createElement,
+  type FunctionComponent,
+  type ReactNode,
+} from 'react';
+
+const renderCounts = new Map<string, number>();
+
+/** Resets the per-component invocation counters. */
+export function __resetRenderCounts(): void {
+  renderCounts.clear();
+}
+
+/** Invocations per component name since the last reset. */
+export function __renderCounts(): Record<string, number> {
+  return Object.fromEntries(renderCounts);
+}
+
+interface MockProps {
+  children?: ReactNode;
+  title?: string;
+  subtitle?: string | { value: string; tooltip?: string };
+  placeholder?: string;
+  [key: string]: unknown;
+}
+
+function mockComponent(
+  name: string,
+  testId: string,
+): FunctionComponent<MockProps> {
+  const component: FunctionComponent<MockProps> = (props) => {
+    renderCounts.set(name, (renderCounts.get(name) ?? 0) + 1);
+    const subtitle =
+      typeof props.subtitle === 'string'
+        ? props.subtitle
+        : props.subtitle?.value;
+    const attrs: Record<string, unknown> = {
+      'data-testid': testId,
+      'data-title': props.title,
+    };
+    if (subtitle !== undefined) attrs['data-subtitle'] = subtitle;
+    for (const key of [
+      'value',
+      'url',
+      'content',
+      'path',
+      'markdown',
+      'text',
+      'tooltip',
+      'placeholder',
+      'color',
+      'target',
+    ] as const) {
+      if (props[key] !== undefined && props[key] !== null) {
+        attrs[`data-${key}`] =
+          typeof props[key] === 'object'
+            ? JSON.stringify(props[key])
+            : String(props[key]);
+      }
+    }
+    // Element-typed props (detail, metadata, actions, searchBarAccessory,
+    // accessory children) render alongside the children so snapshots and
+    // DOM assertions see the whole tree.
+    const elementProps = ['detail', 'metadata', 'actions', 'searchBarAccessory']
+      .map((key) => props[key] as ReactNode | undefined)
+      .filter((el): el is ReactNode => Boolean(el));
+    return createElement(
+      'div',
+      attrs,
+      ...(elementProps.length > 0 ? [...elementProps, props.children] : [props.children]),
+    );
+  };
+  component.displayName = name;
+  return component;
+}
+
+export const List = Object.assign(mockComponent('List', 'raycast-list'), {
+  Item: Object.assign(mockComponent('List.Item', 'raycast-list-item'), {
+    Detail: Object.assign(
+      mockComponent('List.Item.Detail', 'raycast-list-detail'),
+      {
+        Metadata: Object.assign(
+          mockComponent('List.Item.Detail.Metadata', 'raycast-list-metadata'),
+          {
+            Label: mockComponent(
+              'List.Item.Detail.Metadata.Label',
+              'raycast-list-metadata-label',
+            ),
+            TagList: Object.assign(
+              mockComponent(
+                'List.Item.Detail.Metadata.TagList',
+                'raycast-list-metadata-tags',
+              ),
+              {
+                Item: mockComponent(
+                  'List.Item.Detail.Metadata.TagList.Item',
+                  'raycast-list-metadata-tag',
+                ),
+              },
+            ),
+          },
+        ),
+      },
+    ),
+  }),
+  Section: mockComponent('List.Section', 'raycast-list-section'),
+  EmptyView: mockComponent('List.EmptyView', 'raycast-list-empty'),
+  Dropdown: Object.assign(
+    mockComponent('List.Dropdown', 'raycast-list-dropdown'),
+    {
+      Item: mockComponent('List.Dropdown.Item', 'raycast-list-dropdown-item'),
+    },
+  ),
+});
+
+export const ActionPanel = Object.assign(
+  mockComponent('ActionPanel', 'raycast-action-panel'),
+  {
+    Section: mockComponent(
+      'ActionPanel.Section',
+      'raycast-action-panel-section',
+    ),
+  },
+);
+
+export const Action = Object.assign(mockComponent('Action', 'raycast-action'), {
+  OpenInBrowser: mockComponent('Action.OpenInBrowser', 'raycast-action-open'),
+  CopyToClipboard: mockComponent('Action.CopyToClipboard', 'raycast-action-copy'),
+  Push: mockComponent('Action.Push', 'raycast-action-push'),
+  ShowInFinder: mockComponent('Action.ShowInFinder', 'raycast-action-show'),
+});
