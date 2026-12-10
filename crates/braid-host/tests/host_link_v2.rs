@@ -16,6 +16,7 @@ use braid_host::host_link::{
 };
 use braid_proto::v2::CompatibilityStatus;
 use common::host_daemon::{FakeDaemon, reply_value, sink, sync_tabs_payload};
+use serde_json::Value;
 use std::io::Cursor;
 
 // ---------------------------------------------------------------------------
@@ -78,10 +79,10 @@ fn hello_envelope_declares_host_identity() {
     let line = hello_envelope("0.2.0-test");
     let value: serde_json::Value =
         serde_json::from_str(&line).expect("the hello envelope is valid JSON");
-    assert_eq!(value.get("v").and_then(|v| v.as_u64()), Some(2));
-    assert_eq!(value.get("kind").and_then(|k| k.as_str()), Some("request"));
+    assert_eq!(value.get("v").and_then(Value::as_u64), Some(2));
+    assert_eq!(value.get("kind").and_then(Value::as_str), Some("request"));
     assert_eq!(
-        value.get("method").and_then(|m| m.as_str()),
+        value.get("method").and_then(Value::as_str),
         Some("session.open")
     );
     let params = value
