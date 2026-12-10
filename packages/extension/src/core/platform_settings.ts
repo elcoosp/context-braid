@@ -140,3 +140,55 @@ export async function setPlatformEnabled(
   }
   return true;
 }
+
+/**
+ * M36 T3/A3 (`docs/milestones/M36.md`) — the private-API consent seam.
+ * Adapters that declare `permissions.privateApi.used` may probe site-private
+ * endpoints from inside the tab, but only when the user enabled it here:
+ * the consent flag defaults to **off** and lives in `storage.local` under
+ * `privateApiConsent.<platformId>` (same change-event wiring as the
+ * platform settings). Absent or malformed stored values resolve to
+ * `false` — the honest degraded mode (INV-15), never an implicit opt-in.
+ */
+
+/** `storage.local` key prefix for the private-API consent flags. */
+export const PRIVATE_API_CONSENT_STORAGE_KEY = 'privateApiConsent';
+
+/**
+ * Resolves one platform's private-API consent over the default (off).
+ * Pure so the options page and the background worker share one merge path.
+ */
+export function resolvePrivateApiConsent(stored: unknown, platformId: string): boolean {
+  if (typeof stored !== 'object' || stored === null) return false;
+  const raw = (stored as Record<string, unknown>)[
+    `${PRIVATE_API_CONSENT_STORAGE_KEY}.${platformId}`
+  ];
+  return raw === true;
+}
+
+/**
+ * Reads one platform's private-API consent from a `storage.local`-like
+ * handle; never throws (a failed read resolves to the default: off).
+ */
+export async function loadPrivateApiConsent(
+  storage: { get: (keys?: string | string[] | null) => Promise<Record<string, unknown>> },
+  platformId: string,
+): Promise<boolean> {
+  try {
+    return resolvePrivateApiConsent(
+      await storage.get(`${PRIVATE_API_CONSENT_STORAGE_KEY}.${platformId}`),
+      platformId,
+    );
+  } catch {
+    return false;
+  }
+}
+
+/** Persists one platform's private-API consent flag. */
+export async function savePrivateApiConsent(
+  storage: { set: (items: Record<string, unknown>) => Promise<void> },
+  platformId: string,
+  enabled: boolean,
+): Promise<void> {
+  await storage.set({ [`${PRIVATE_API_CONSENT_STORAGE_KEY}.${platformId}`]: enabled });
+}
