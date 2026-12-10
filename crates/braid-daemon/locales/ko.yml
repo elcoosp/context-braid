@@ -1,4 +1,5 @@
 _version: 1
+remedy.update.rollback: "업데이트가 자동으로 롤백되어 이전 버전이 실행 중입니다. 원인을 수정한 뒤 `braid update --apply`를 다시 실행하거나 `braid doctor --bundle`로 보고하세요."
 remedy.daemon.not_running: "`braid daemon` 으로 데몬을 시작하거나 `braid install` 로 다시 설치하세요(launchd 가 상시 실행합니다)."
 remedy.perms.run_dir: "`braid doctor --fix` 를 실행해 전용 실행 디렉터리의 0700 권한을 복원하세요."
 remedy.perms.logs: "`braid doctor --fix` 를 실행해 로그 디렉터리의 0700(디렉터리)과 0600(파일) 권한을 복원하세요."
