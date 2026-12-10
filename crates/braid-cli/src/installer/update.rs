@@ -10,10 +10,9 @@ use crate::installer::engine::{
 use crate::installer::layout::InstallLayout;
 use anyhow::{Context, Result};
 use braid_daemon::update::{
-    DecisionReport, DeferReason, PendingUpdate, UpdateChannel, UpdateDecision, UpdateManifest,
-    UpdateOutcome, UpdatePrefs, UpdateState, UpdateVerifyError,
-    fetch_decision as core_fetch_decision, plan_update as core_plan, read_update_state,
-    write_pending_marker, write_update_state,
+    DecisionReport, PendingUpdate, UpdateChannel, UpdateDecision, UpdateManifest, UpdateOutcome,
+    UpdatePrefs, UpdateState, UpdateVerifyError, fetch_decision as core_fetch_decision,
+    plan_update as core_plan, read_update_state, write_pending_marker, write_update_state,
 };
 use sha2::{Digest, Sha256};
 use std::io::{Read as _, Write as _};
