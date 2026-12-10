@@ -89,7 +89,13 @@ pub enum ClientRole {
     Plugin,
 }
 
-/// `session.open` params (REQ-012/REQ-014).
+/// `session.open` params (REQ-012/REQ-014). M23 T1
+/// (`docs/milestones/M23.md`): the handshake carries the client's component
+/// identity — which shipping component it is, its own release version
+/// (`client_version`) and the protocol majors it can speak — so the daemon
+/// computes the compatibility verdict and answers
+/// `ok | upgrade_client | upgrade_daemon | degraded(features)`. Every M23
+/// field is optional: pre-M23 clients keep the exact M7 wire shape.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct SessionOpenParams {
     pub role: ClientRole,
@@ -98,11 +104,23 @@ pub struct SessionOpenParams {
     /// Protocol majors the client accepts, e.g. `["v2", "v1-shim"]`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub accept: Vec<String>,
+    /// M23 T1: the shipping component declaring itself (`raycast`,
+    /// `extension`, `host`, `cli`, `app`, `plugin`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub component: Option<String>,
+    /// M23 T1: lowest protocol major the client speaks (e.g. `"v1"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub protocol_min: Option<String>,
+    /// M23 T1: highest protocol major the client speaks (e.g. `"v2"`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub protocol_max: Option<String>,
 }
 
 /// `session.open` result: the negotiated capabilities (REQ-013). The M7
 /// handshake additionally reports the daemon version and server time
-/// (`docs/milestones/M7.md` T3).
+/// (`docs/milestones/M7.md` T3). M23 T1: the computed compatibility verdict
+/// rides alongside — `None` for clients that declared no identity (the
+/// pre-M23 wire shape), `Some` verdict for every client that does.
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct SessionCapabilities {
     pub protocol: String,
@@ -114,6 +132,10 @@ pub struct SessionCapabilities {
     pub daemon_version: String,
     /// Server wall-clock epoch ms at handshake time (M7 T3).
     pub server_time_ms: u64,
+    /// M23 T1: the compatibility verdict the daemon computed from the
+    /// client's declared identity against `schema/compat.json`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub compatibility: Option<crate::v2_compat::CompatibilityVerdict>,
 }
 
 /// `session.ping` result (heartbeat answer, REQ-015).
@@ -453,3 +475,12 @@ pub struct EditorCatalogEntry {
 #[path = "v2_catalogue.rs"]
 mod v2_catalogue;
 pub use v2_catalogue::*;
+
+// M23 (`docs/milestones/M23.md`): the compatibility engine lives in
+// `crate::v2_compat` (own file for the M1 A3 source budget) and is
+// re-exported here so clients reach everything handshake-related through
+// the `v2` module.
+pub use crate::v2_compat::{
+    CompatMatrix, CompatibilityStatus, CompatibilityVerdict, ComponentCompat, DAEMON_COMPONENT,
+    EvaluatorIdentity, PeerIdentity, compare_versions, evaluate_compatibility,
+};
