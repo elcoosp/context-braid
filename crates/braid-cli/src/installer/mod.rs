@@ -12,6 +12,9 @@
 //! - [`engine`] — the staged, verified, atomic-swap install pipeline with
 //!   rollback and self-heal (M20 T1/T3) and the fault-injection seam the
 //!   A1 acceptance test uses.
+//! - [`signing`] — the M21 release-signing seam: codesign report
+//!   parsing, the release policy (Developer ID + hardened runtime), the
+//!   minimal entitlements and the designated requirement.
 //!
 //! `install_self` and [`uninstall_self`] stay the binary-facing entry
 //! points; the core moves to [`engine::run_install`] and
@@ -21,6 +24,8 @@
 pub mod engine;
 pub mod layout;
 pub mod registry;
+pub mod signing;
+pub mod update;
 
 pub use engine::{
     FaultInjection, InstallOptions, InstallReport, InstallStep, recover_interrupted_install,
@@ -32,6 +37,11 @@ pub use registry::{
     SHIPPED_EXTENSION_IDS, browser_registry, detected_targets, installed_targets,
     is_valid_extension_id, remove_native_messaging_manifests, write_native_messaging_manifests,
     write_native_messaging_manifests_for,
+};
+pub use signing::{
+    BUNDLE_IDENTIFIER, CodesignProbe, LiveCodesignProbe, ReleaseSignError, SignatureInfo,
+    assert_release_ready, designated_requirement, entitlements_plist, parse_codesign_display,
+    release_sign_args, verify_release_report,
 };
 
 use anyhow::Result;
