@@ -229,7 +229,8 @@ pub fn is_idempotent(v1_payload: &str) -> bool {
 pub fn unwrap_reply(request_id: &str, reply_line: &str) -> Option<String> {
     let value: Value = serde_json::from_str(reply_line).ok()?;
     match value.get("kind").and_then(Value::as_str)? {
-        "event" => None,
+        // Events ride no reply: they fall through to the catch-all `None`
+        // below (the doc contract of this function).
         "error" => {
             let error = value.get("error").cloned().unwrap_or(Value::Null);
             Some(
@@ -289,8 +290,7 @@ pub fn unreachable_reply(id: &str, queued: bool) -> String {
 #[must_use]
 pub fn is_event_line(line: &str) -> bool {
     serde_json::from_str::<Value>(line)
-        .ok()
-        .is_some_and(|v| v.get("kind").and_then(Value::as_str) == Some("event"))
+        .is_ok_and(|v| v.get("kind").and_then(Value::as_str) == Some("event"))
 }
 
 /// The v1 `type` tag of a payload, when present.
