@@ -108,10 +108,10 @@ jobs:
         run: |
           pnpm --filter @context-braid/extension typecheck
           pnpm --filter @context-braid/extension test:unit
-      - name: Raycast vitest (pure helpers + testkit-mocked commands, M24 T2)
-        run: pnpm --filter context-braid-raycast exec vitest run
       - name: Compile lingui catalogs (generated, gitignored)
         run: pnpm --filter context-braid-raycast exec lingui compile --typescript
+      - name: Raycast vitest (pure helpers, view-models and testkit-mocked commands, M24 T2 + M101 T4)
+        run: pnpm --filter context-braid-raycast exec vitest run
       - name: Raycast typecheck
         run: pnpm --filter context-braid-raycast exec tsc --noEmit
       - name: Locale/version sync + catalog completeness
