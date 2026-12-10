@@ -1288,6 +1288,7 @@ fn render_ci(ci: &PackCi) -> String {
         bound(&ci.state, 40)
     );
     for check in ci.failing_checks.iter().take(64) {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(
             text,
             "- {} ({})",
@@ -1776,21 +1777,28 @@ fn render_content(request: &PackRequest, sections: &RenderedSections) -> String 
 /// The Markdown rendering (T3, the default).
 fn render_markdown(request: &PackRequest, sections: &RenderedSections) -> String {
     let mut out = String::new();
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(out, "# Context pack — {}", bound(&request.repo_name, 120));
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(
         out,
         "Budget: {} tokens; format: markdown.\n",
         request.budget.total_tokens
     );
     if let Some(map) = &sections.repo_map {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "## Repository map\n");
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "{map}");
     }
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(out, "## Files\n");
     if sections.files.is_empty() {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "(no files fit the budget)\n");
     }
     for file in &sections.files {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(
             out,
             "### {} ({}; {} bytes; {} tokens{})",
@@ -1804,32 +1812,47 @@ fn render_markdown(request: &PackRequest, sections: &RenderedSections) -> String
                 ""
             }
         );
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "~~~~");
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "{}", file.content);
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "~~~~\n");
     }
     if let Some(diff) = &sections.diff {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "## Diff\n");
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "~~~~");
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "{diff}");
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "~~~~\n");
     }
     if let Some(commits) = &sections.commits {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "## Recent commits\n");
         for subject in commits {
+            // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
             let _ = writeln!(out, "- {subject}");
         }
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out);
     }
     if let Some(ci) = &sections.ci {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "## CI\n");
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "{ci}");
     }
     if let Some(issues) = &sections.issues {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "## Issues\n");
         for (label, text) in issues {
+            // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
             let _ = writeln!(out, "### {label}\n{text}");
         }
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out);
     }
     out
@@ -1838,6 +1861,7 @@ fn render_markdown(request: &PackRequest, sections: &RenderedSections) -> String
 /// The XML rendering (T3): structured, escaped elements.
 fn render_xml(request: &PackRequest, sections: &RenderedSections) -> String {
     let mut out = String::new();
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(
         out,
         "<context-pack repo=\"{}\" budget_tokens=\"{}\" format=\"xml\">",
@@ -1845,10 +1869,13 @@ fn render_xml(request: &PackRequest, sections: &RenderedSections) -> String {
         request.budget.total_tokens
     );
     if let Some(map) = &sections.repo_map {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "  <repo-map>\n{}\n  </repo-map>", escape_xml(map));
     }
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(out, "  <files>");
     for file in &sections.files {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(
             out,
             "    <file path=\"{}\" bytes=\"{}\" tokens=\"{}\" kind=\"{}\" truncated=\"{}\">",
@@ -1858,26 +1885,36 @@ fn render_xml(request: &PackRequest, sections: &RenderedSections) -> String {
             file.entry.kind.as_str(),
             file.entry.truncated
         );
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "{}", escape_xml(&file.content));
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "    </file>");
     }
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(out, "  </files>");
     if let Some(diff) = &sections.diff {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "  <diff>\n{}\n  </diff>", escape_xml(diff));
     }
     if let Some(commits) = &sections.commits {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "  <commits>");
         for subject in commits {
+            // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
             let _ = writeln!(out, "    <commit>{}</commit>", escape_xml(subject));
         }
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "  </commits>");
     }
     if let Some(ci) = &sections.ci {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "  <ci>\n{}\n  </ci>", escape_xml(ci));
     }
     if let Some(issues) = &sections.issues {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "  <issues>");
         for (label, text) in issues {
+            // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
             let _ = writeln!(
                 out,
                 "    <issue label=\"{}\">\n{}\n    </issue>",
@@ -1885,8 +1922,10 @@ fn render_xml(request: &PackRequest, sections: &RenderedSections) -> String {
                 escape_xml(text)
             );
         }
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "  </issues>");
     }
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(out, "</context-pack>");
     out
 }
@@ -1894,6 +1933,7 @@ fn render_xml(request: &PackRequest, sections: &RenderedSections) -> String {
 /// The manifest appendix in Markdown (A3: rendered into the pack).
 fn render_manifest_markdown(manifest: &PackManifest) -> String {
     let mut out = String::new();
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(
         out,
         "## Manifest\n\nrepo: {}; format: {}; budget: {} tokens; estimated: {}; sha256: {}{}\n",
@@ -1908,8 +1948,10 @@ fn render_manifest_markdown(manifest: &PackManifest) -> String {
             ""
         }
     );
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(out, "### Included\n");
     for entry in &manifest.included {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(
             out,
             "- `{}` — {} ({} bytes, {} tokens{})",
@@ -1921,10 +1963,13 @@ fn render_manifest_markdown(manifest: &PackManifest) -> String {
         );
     }
     if manifest.included.is_empty() {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "- (none)\n");
     }
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(out, "\n### Excluded\n");
     for exclusion in &manifest.excluded {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(
             out,
             "- `{}` — {} ({})",
@@ -1934,18 +1979,23 @@ fn render_manifest_markdown(manifest: &PackManifest) -> String {
         );
     }
     if manifest.excluded.is_empty() {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "- (none)");
     }
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(
         out,
         "\n### Budget\n\n- {} eligible file(s) skipped: budget exhausted\n",
         manifest.budget_skipped
     );
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(out, "### Ignore rules\n");
     for rule in &manifest.ignores {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "- `{}`", bound(rule, 80));
     }
     if manifest.ignores.is_empty() {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(out, "- (none)");
     }
     out
@@ -1954,6 +2004,7 @@ fn render_manifest_markdown(manifest: &PackManifest) -> String {
 /// The manifest appendix in XML (A3).
 fn render_manifest_xml(manifest: &PackManifest) -> String {
     let mut out = String::new();
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(
         out,
         "<manifest repo=\"{}\" format=\"{}\" budget_tokens=\"{}\" estimated_tokens=\"{}\" sha256=\"{}\" truncated=\"{}\">",
@@ -1964,8 +2015,10 @@ fn render_manifest_xml(manifest: &PackManifest) -> String {
         manifest.sha256,
         manifest.truncated
     );
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(out, "  <included>");
     for entry in &manifest.included {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(
             out,
             "    <entry path=\"{}\" kind=\"{}\" bytes=\"{}\" tokens=\"{}\" truncated=\"{}\"/>",
@@ -1976,9 +2029,12 @@ fn render_manifest_xml(manifest: &PackManifest) -> String {
             entry.truncated
         );
     }
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(out, "  </included>");
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(out, "  <excluded>");
     for exclusion in &manifest.excluded {
+        // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
         let _ = writeln!(
             out,
             "    <entry path=\"{}\" reason=\"{}\" detail=\"{}\"/>",
@@ -1987,7 +2043,9 @@ fn render_manifest_xml(manifest: &PackManifest) -> String {
             escape_xml(&exclusion.reason.detail())
         );
     }
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(out, "  </excluded>");
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = writeln!(
         out,
         "  <budget skipped=\"{}\"/>\n</manifest>",
