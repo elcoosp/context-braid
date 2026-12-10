@@ -22,7 +22,7 @@ use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use tokio::io::AsyncWriteExt;
+use tokio::io::{AsyncReadExt, AsyncSeekExt, AsyncWriteExt};
 use tracing::debug;
 
 /// The in-flight suffix (INV-06: `.part` → validate → atomic rename).
@@ -190,7 +190,6 @@ impl<T: HttpSource + ?Sized> HttpSource for Arc<T> {
 pub struct ReqwestHttpSource {
     client: reqwest::Client,
 }
-
 impl ReqwestHttpSource {
     /// Builds the source over an existing client (one client per daemon).
     #[must_use]
@@ -246,6 +245,148 @@ impl HttpTransfer for ReqwestTransfer {
             .get(reqwest::header::ACCEPT_RANGES)
             .and_then(|value| value.to_str().ok())
             .is_some_and(|value| value.contains("bytes"))
+    }
+}
+
+/// The local-file source (M135 T1/T3): serves `file://` URLs through the
+/// same [`HttpSource`] seam so watched-folder drops ride the full manager
+/// pipeline (`.part`, resume via `Range`, limits, inspection, atomic
+/// rename) exactly like the HTTP transports.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct LocalFileSource;
+
+/// Percent-decodes the minimal set a file path can carry (`%XX`); other
+/// bytes pass through. Untrusted URLs stay data (INV-11): no `..`
+/// collapsing happens here — the caller resolves the path against the
+/// configured root.
+#[must_use]
+fn percent_decode_path(raw: &str) -> String {
+    let bytes = raw.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut index = 0;
+    while index < bytes.len() {
+        if bytes[index] == b'%'
+            && index + 2 < bytes.len()
+            && let Ok(value) = u8::from_str_radix(
+                std::str::from_utf8(&bytes[index + 1..index + 3]).unwrap_or(""),
+                16,
+            )
+        {
+            out.push(value);
+            index += 3;
+        } else {
+            out.push(bytes[index]);
+            index += 1;
+        }
+    }
+    String::from_utf8_lossy(&out).into_owned()
+}
+
+#[async_trait::async_trait]
+impl HttpSource for LocalFileSource {
+    async fn open(
+        &self,
+        url: &str,
+        _headers: &[(String, String)],
+        range_start: Option<u64>,
+    ) -> Result<(u16, Box<dyn HttpTransfer + Send>)> {
+        let Some(path) = url.strip_prefix("file://") else {
+            return Err(anyhow!("local source requires a file:// URL, got {url}"));
+        };
+        let path = percent_decode_path(path);
+        let file = tokio::fs::File::open(&path)
+            .await
+            .with_context(|| format!("local drop source unreadable: {path}"))?;
+        let metadata = file
+            .metadata()
+            .await
+            .with_context(|| format!("local drop source stat failed: {path}"))?;
+        let total = metadata.len();
+        let start = range_start.unwrap_or(0);
+        if start > total {
+            return Err(anyhow!(
+                "local resume offset {start} past end of {path} ({total} bytes)"
+            ));
+        }
+        let mut seekable = file;
+        seekable
+            .seek(std::io::SeekFrom::Start(start))
+            .await
+            .with_context(|| format!("local seek to {start} failed: {path}"))?;
+        Ok((
+            200,
+            Box::new(LocalTransfer {
+                file: seekable,
+                remaining: total - start,
+            }),
+        ))
+    }
+}
+
+/// The opened local file as a chunk stream: 64 KiB reads off the async
+/// handle (INV-01: no blocking IO on the runtime loop).
+struct LocalTransfer {
+    file: tokio::fs::File,
+    remaining: u64,
+}
+
+#[async_trait::async_trait]
+impl HttpTransfer for LocalTransfer {
+    async fn next_chunk(&mut self) -> Result<Option<Vec<u8>>> {
+        if self.remaining == 0 {
+            return Ok(None);
+        }
+        let mut chunk = vec![0u8; 64 * 1024];
+        let read = self
+            .file
+            .read(&mut chunk)
+            .await
+            .context("local drop read failed")?;
+        if read == 0 {
+            return Ok(None);
+        }
+        chunk.truncate(read);
+        self.remaining = self.remaining.saturating_sub(read as u64);
+        Ok(Some(chunk))
+    }
+    fn content_length(&self) -> Option<u64> {
+        Some(self.remaining)
+    }
+    fn accepts_ranges(&self) -> bool {
+        true
+    }
+}
+
+/// The Drop Inbox routing source (M135 T1): `file://` URLs go to the
+/// [`LocalFileSource`]; everything else (the GitHub/S3 API descriptors)
+/// rides the production `HttpSource`. One seam — the manager pipeline is
+/// transport-agnostic by construction.
+#[derive(Debug, Clone)]
+pub struct RoutingHttpSource<S: HttpSource> {
+    remote: S,
+}
+
+impl<S: HttpSource> RoutingHttpSource<S> {
+    /// Builds the router over the production source.
+    #[must_use]
+    pub fn new(remote: S) -> Self {
+        Self { remote }
+    }
+}
+
+#[async_trait::async_trait]
+impl<S: HttpSource> HttpSource for RoutingHttpSource<S> {
+    async fn open(
+        &self,
+        url: &str,
+        headers: &[(String, String)],
+        range_start: Option<u64>,
+    ) -> Result<(u16, Box<dyn HttpTransfer + Send>)> {
+        if url.starts_with("file://") {
+            LocalFileSource.open(url, headers, range_start).await
+        } else {
+            self.remote.open(url, headers, range_start).await
+        }
     }
 }
 
