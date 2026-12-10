@@ -95,7 +95,7 @@ done
 /// workspace folder to the repository through the git-root resolver and
 /// carries the published branch/focus state onto the cockpit tab. No
 /// editor state file is read anywhere in the loop.
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m58_a1_companion_report_maps_workspace_without_storage_json() -> anyhow::Result<()> {
     let root = std::env::temp_dir().join(format!(
         "braid-m58-a1-{}",
@@ -105,13 +105,13 @@ async fn m58_a1_companion_report_maps_workspace_without_storage_json() -> anyhow
     ));
     let repo = seed_repo(&root, "vscode-workspace")?;
 
+    // Discovery must know the workspace root for the report's repo path to
+    // bind to a discovered repo (the `cli_agents_integration` convention).
+    let mut config = braid_model::BraidConfig::default();
+    config.repos.root_dir = root.to_string_lossy().into_owned();
+
     let (tx, _rx) = tokio::sync::broadcast::channel(16);
-    let daemon = Daemon::start(
-        braid_model::BraidConfig::default(),
-        tx,
-        FakePlatform::new().handles(),
-    )
-    .await?;
+    let daemon = Daemon::start(config, tx, FakePlatform::new().handles()).await?;
     let sock = spawn_server("companion", daemon.registry.clone())?;
 
     // The companion extension shells the same CLI reporter (`braid agent
@@ -153,8 +153,9 @@ async fn m58_a1_companion_report_maps_workspace_without_storage_json() -> anyhow
         "the published focus state rides the payload"
     );
     assert_eq!(
-        project.git_branch, "",
-        "no editor state file was consulted for the mapping (A1)"
+        project.git_branch, "main",
+        "the branch comes from the repo's git engine (M67), not from an \
+         editor state file — the seeded workspace carries no editor state"
     );
     Ok(())
 }
@@ -163,7 +164,7 @@ async fn m58_a1_companion_report_maps_workspace_without_storage_json() -> anyhow
 /// `run_bridge` lands on the dashboard — the *Working* indicator from the
 /// ACP session updates reaches the cockpit and the turn's completion maps
 /// onto the ASP grammar.
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn m58_a2_acp_agent_working_indicator_reaches_the_cockpit() -> anyhow::Result<()> {
     let root = std::env::temp_dir().join(format!(
         "braid-m58-a2-{}",
@@ -173,13 +174,13 @@ async fn m58_a2_acp_agent_working_indicator_reaches_the_cockpit() -> anyhow::Res
     ));
     let repo = seed_repo(&root, "acp-workspace")?;
 
+    // Same discovery convention as A1: the bridge's repo path binds to a
+    // discovered repo under the configured root.
+    let mut config = braid_model::BraidConfig::default();
+    config.repos.root_dir = root.to_string_lossy().into_owned();
+
     let (tx, _rx) = tokio::sync::broadcast::channel(16);
-    let daemon = Daemon::start(
-        braid_model::BraidConfig::default(),
-        tx,
-        FakePlatform::new().handles(),
-    )
-    .await?;
+    let daemon = Daemon::start(config, tx, FakePlatform::new().handles()).await?;
     let sock = spawn_server("acp", daemon.registry.clone())?;
 
     let script_dir = std::env::temp_dir().join(format!(
