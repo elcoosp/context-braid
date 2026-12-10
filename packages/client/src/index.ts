@@ -12,3 +12,6 @@ export * from "./socket";
 export * from "./subscription";
 export * from "./react";
 export { PROTOCOL_SCHEMA_HASH, PROTOCOL_SCHEMA_VERSION } from "./generated/schema-version";
+// M29 T1: the generated error-code registry (code → title/remedy/doc) is
+// public API — M102's coded action toasts consume it client-side.
+export * from "./generated/error-codes";
