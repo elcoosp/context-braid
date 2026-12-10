@@ -1,4 +1,5 @@
 _version: 1
+remedy.update.rollback: "La mise à jour a été annulée automatiquement ; la version précédente est active. Relancez `braid update --apply` après correction, ou signalez l'échec via `braid doctor --bundle`."
 remedy.daemon.not_running: "Démarrez le démon avec `braid daemon` ou réinstallez via `braid install` (launchd le maintient actif)."
 remedy.perms.run_dir: "Lancez `braid doctor --fix` pour rétablir les permissions 0700 du répertoire d'exécution privé."
 remedy.perms.logs: "Lancez `braid doctor --fix` pour rétablir 0700 (répertoire) et 0600 (fichiers) sur le répertoire de journaux."
