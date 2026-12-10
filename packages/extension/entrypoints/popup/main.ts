@@ -1,0 +1,227 @@
+/**
+ * M52 — the popup entrypoint (`docs/milestones/M52.md` T1/T2): connection
+ * state, pairing (extension ID + copy), the current tab's status with the
+ * daemon-bound repo ("Pin to repo…"), quick toggles and the redacted logs
+ * viewer with copy diagnostics. DOM glue only — the testable logic lives in
+ * `src/core/popup_state.ts` and the state surface in the M51 background.
+ *
+ * M52 T3: every user-visible string comes from `_locales` (7 locales,
+ * INV-07).
+ */
+import { popupViewModel, type LogEntry } from '../../src/core/popup_state';
+
+type MessageKey =
+  | 'popupTitle'
+  | 'popupStateConnected'
+  | 'popupStateReconnecting'
+  | 'popupExtensionId'
+  | 'popupCopyExtensionId'
+  | 'popupCopyHint'
+  | 'popupTabUnknown'
+  | 'popupTabIdle'
+  | 'popupTabWorking'
+  | 'popupTabNeedsAttention'
+  | 'popupTabCompleted'
+  | 'popupRepoBinding'
+  | 'popupNoBinding'
+  | 'popupPinToRepo'
+  | 'popupPlatformToggle'
+  | 'popupAutoDownload'
+  | 'popupLogsTitle'
+  | 'popupNoLogs'
+  | 'popupCopyDiagnostics'
+  | 'popupDiagnosticsCopied';
+
+interface PopupStateReply {
+  type?: string;
+  linkState?: 'connected' | 'reconnecting';
+  extensionId?: string;
+  tab?: { tab_id?: number; url?: string; title?: string; status?: string } | null;
+  platformId?: string | null;
+  platformEnabled?: boolean | null;
+  autoDownloadZip?: boolean;
+  logs?: LogEntry[];
+}
+
+interface TabRepoReply {
+  type?: string;
+  binding?: { repoName: string; repoPath: string } | null;
+}
+
+function localized(key: MessageKey): string {
+  try {
+    return browser.i18n.getMessage(key) || key;
+  } catch {
+    return key;
+  }
+}
+
+function localizeStatic(): void {
+  document.title = localized('popupTitle');
+  for (const el of document.querySelectorAll<HTMLElement>('[data-i18n]')) {
+    const key = el.dataset.i18n as MessageKey | undefined;
+    if (key) el.textContent = localized(key);
+  }
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function main(): Promise<void> {
+  localizeStatic();
+
+  const tabs = await browser.tabs.query({ active: true, currentWindow: true });
+  const tabId = typeof tabs[0]?.id === 'number' ? (tabs[0].id as number) : -1;
+
+  // The M51 background owns the state; one message carries everything the
+  // popup renders.
+  const state = (await browser.runtime
+    .sendMessage({ type: 'GET_POPUP_STATE', tabId })
+    .catch(() => null)) as PopupStateReply | null;
+  if (!state) return;
+
+  const connection = document.querySelector<HTMLElement>('#connection');
+  const localize = (key: string): string => localized(key as MessageKey);
+  const model = popupViewModel(
+    {
+      linkState: state.linkState ?? 'reconnecting',
+      extensionId: state.extensionId ?? '',
+      tab: state.tab ?? null,
+      platformId: state.platformId ?? null,
+      platformEnabled: state.platformEnabled ?? null,
+      autoDownloadZip: state.autoDownloadZip ?? false,
+      logs: state.logs ?? [],
+      repoBinding: null,
+    },
+    localize,
+  );
+
+  if (connection) {
+    connection.textContent = localized(model.connectionKey as MessageKey);
+    connection.dataset.state = state.linkState ?? 'reconnecting';
+  }
+
+  const extensionIdEl = document.querySelector<HTMLElement>('#extension-id');
+  if (extensionIdEl) extensionIdEl.textContent = model.extensionId;
+  document
+    .querySelector<HTMLButtonElement>('#copy-extension-id')
+    ?.addEventListener('click', () => {
+      void copyText(model.extensionId).then((ok) => {
+        if (ok) flashCopied('#copy-extension-id');
+      });
+    });
+
+  const tabStatus = document.querySelector<HTMLElement>('#tab-status');
+  if (tabStatus) {
+    tabStatus.textContent = localized(model.tabStatusKey as MessageKey);
+    if (state.tab?.title) tabStatus.title = state.tab.title;
+  }
+  const tabUrl = document.querySelector<HTMLElement>('#tab-url');
+  if (tabUrl) tabUrl.textContent = model.tabUrlRedacted ?? '';
+
+  // M52 T1: the matched repo — one bounded dashboard query through the v2
+  // link; the pin rides the allow-listed `repo.add`.
+  const pinButton = document.querySelector<HTMLButtonElement>('#pin-repo');
+  const bindingEl = document.querySelector<HTMLElement>('#repo-binding');
+  if (tabId > 0) {
+    const repo = (await browser.runtime
+      .sendMessage({ type: 'GET_TAB_REPO', tabId })
+      .catch(() => null)) as TabRepoReply | null;
+    const binding = repo?.binding ?? null;
+    if (bindingEl) {
+      bindingEl.textContent = binding
+        ? `${localized('popupRepoBinding')}: ${binding.repoName}`
+        : localized('popupNoBinding');
+    }
+    if (pinButton && binding) {
+      pinButton.hidden = false;
+      pinButton.dataset.repoPath = binding.repoPath;
+      pinButton.addEventListener('click', () => {
+        void browser.runtime
+          .sendMessage({ type: 'REPO_PIN', repoPath: pinButton.dataset.repoPath })
+          .catch(() => {});
+      });
+    }
+  }
+
+  // M52 T1: quick toggles. The platform toggle flips the per-platform
+  // setting the worker already honors; the auto-download toggle routes
+  // through the daemon (`update_config` → `config.set`).
+  const platformRow = document.querySelector<HTMLElement>('#platform-row');
+  const platformToggle = document.querySelector<HTMLInputElement>('#platform-toggle');
+  if (platformRow && platformToggle && model.platformId) {
+    platformRow.hidden = false;
+    const label = document.querySelector<HTMLLabelElement>('#platform-label');
+    if (label) label.textContent = `${localized('popupPlatformToggle')} (${model.platformId})`;
+    platformToggle.checked = model.platformEnabled === true;
+    platformToggle.addEventListener('change', () => {
+      void browser.runtime
+        .sendMessage({
+          type: 'SET_PLATFORM_ENABLED',
+          platformId: model.platformId,
+          enabled: platformToggle.checked,
+        })
+        .catch(() => {});
+    });
+  }
+
+  const autoToggle = document.querySelector<HTMLInputElement>('#auto-download-toggle');
+  if (autoToggle) {
+    autoToggle.checked = model.autoDownloadZip;
+    autoToggle.addEventListener('change', () => {
+      void browser.runtime
+        .sendMessage({ type: 'UPDATE_AUTODOWNLOAD', value: autoToggle.checked })
+        .catch(() => {});
+    });
+  }
+
+  // M52 T1/A3: the logs viewer — the rows arrive pre-redacted from the
+  // worker (the M15 daemon contract applied before they cross the surface).
+  const logList = document.querySelector<HTMLUListElement>('#log-list');
+  const noLogs = document.querySelector<HTMLElement>('#no-logs');
+  if (logList) {
+    logList.replaceChildren();
+    for (const row of model.logRows) {
+      const item = document.createElement('li');
+      item.textContent = Object.entries(row)
+        .filter(([key]) => key !== 'ts')
+        .map(([key, value]) => `${key}=${String(value)}`)
+        .join(' ');
+      logList.append(item);
+    }
+    if (noLogs) noLogs.hidden = model.logRows.length > 0;
+  }
+
+  document
+    .querySelector<HTMLButtonElement>('#copy-diagnostics')
+    ?.addEventListener('click', () => {
+      void browser.runtime.sendMessage({ type: 'GET_DIAGNOSTICS', tabId }).then((reply) => {
+        const text = (reply as { diagnostics?: string } | null)?.diagnostics;
+        if (typeof text === 'string') {
+          void copyText(text).then((ok) => {
+            if (ok) flashCopied('#copy-diagnostics');
+          });
+        }
+      }, () => {});
+    });
+}
+
+/** Brief visual acknowledgement on a copy button (no color-only meaning —
+ * the label itself changes). */
+function flashCopied(selector: string): void {
+  const button = document.querySelector<HTMLButtonElement>(selector);
+  if (!button) return;
+  const original = button.textContent;
+  button.textContent = localized('popupDiagnosticsCopied');
+  window.setTimeout(() => {
+    button.textContent = original;
+  }, 1200);
+}
+
+void main();
