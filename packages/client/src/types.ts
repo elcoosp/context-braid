@@ -53,6 +53,26 @@ export interface SessionOpenParams {
   role: ClientRole;
   client_version?: string;
   accept?: string[];
+  /** M23 T1: the shipping component declaring itself. */
+  component?: string;
+  /** M23 T1: lowest protocol major the client speaks (e.g. "v1"). */
+  protocol_min?: string;
+  /** M23 T1: highest protocol major the client speaks (e.g. "v2"). */
+  protocol_max?: string;
+}
+
+/** M23 T1 (`docs/milestones/M23.md`): what the evaluator should tell the
+ * user — the status names the artifact to update, so the UI renders exactly
+ * one "Update X" call-to-action from it (see `updateCallToAction`). */
+export type CompatibilityStatus = "ok" | "upgrade_client" | "upgrade_daemon" | "degraded";
+
+/** M23 T1: the computed verdict riding the `session.open` capabilities. */
+export interface CompatibilityVerdict {
+  status: CompatibilityStatus;
+  /** Features unavailable to the peer's protocol range (`degraded` only). */
+  degraded_features: string[];
+  /** One actionable technical reason naming versions/components. */
+  reason: string;
 }
 
 export interface SessionCapabilities {
@@ -65,6 +85,9 @@ export interface SessionCapabilities {
   daemon_version: string;
   /** Server wall-clock epoch ms at handshake time (M7 T3). */
   server_time_ms: number;
+  /** M23 T1: the compatibility verdict — absent for clients that declared
+   * no component identity (the pre-M23 wire shape). */
+  compatibility?: CompatibilityVerdict;
 }
 
 export interface SessionPingResult {
