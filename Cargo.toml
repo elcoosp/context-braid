@@ -68,6 +68,9 @@ zeroize = "1.8"
 # total on untrusted input (INV-11); roxmltree is a small, non-panicking XML
 # reader for that untrusted IDE state file.
 roxmltree = "0.20"
+# M135 (docs/milestones/M135.md): the S3-compatible Drop transport signs its
+# API calls with AWS SigV4 — HMAC-SHA256 over the canonical request.
+hmac = "0.12"
 # M22 (docs/milestones/M22.md): the update manifests are EdDSA-signed
 # (Ed25519); clients verify fail-closed before any decision (A1).
 ed25519-dalek = "2"
