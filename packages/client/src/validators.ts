@@ -39,6 +39,25 @@ export const sessionOpenParamsSchema = z.object({
   role: clientRoleSchema,
   client_version: z.string().optional(),
   accept: z.array(z.string()).default([]),
+  // M23 T1 (`docs/milestones/M23.md`): the declared component identity.
+  component: z.string().optional(),
+  protocol_min: z.string().optional(),
+  protocol_max: z.string().optional(),
+});
+
+// M23 T1: the handshake verdict — `ok | upgrade_client | upgrade_daemon |
+// degraded(features)` (snake_case on the wire, matching the Rust enum).
+export const compatibilityStatusSchema = z.enum([
+  "ok",
+  "upgrade_client",
+  "upgrade_daemon",
+  "degraded",
+]);
+
+export const compatibilityVerdictSchema = z.object({
+  status: compatibilityStatusSchema,
+  degraded_features: z.array(z.string()),
+  reason: z.string(),
 });
 
 export const sessionCapabilitiesSchema = z.object({
@@ -49,6 +68,8 @@ export const sessionCapabilitiesSchema = z.object({
   features: z.array(z.string()),
   daemon_version: z.string(),
   server_time_ms: z.number().int().min(0),
+  // M23 T1: the compatibility verdict, absent for identity-free clients.
+  compatibility: compatibilityVerdictSchema.optional(),
 });
 
 export const sessionPingResultSchema = z.object({
@@ -104,6 +125,7 @@ export const tabContextPayloadSchema = z.object({
 
 export const tabSyncParamsSchema = z.object({
   browser: z.string(),
+  profile_id: z.string().optional(),
   tabs: z.array(tabContextPayloadSchema),
 });
 
@@ -114,19 +136,22 @@ export const tabSyncResultSchema = z.object({
 
 export const tabFocusParamsSchema = z.object({
   browser: z.string(),
-  window_id: z.number().int(),
-  tab_id: z.number().int(),
+  profile_id: z.string().optional(),
+  tab_id: z.number().int().min(0),
+  window_id: z.number().int().min(0),
 });
 
 export const focusCommandSchema = z.object({
   action: z.string(),
-  window_id: z.number().int(),
-  tab_id: z.number().int(),
+  profile_id: z.string().optional(),
+  tab_id: z.number().int().min(0),
+  window_id: z.number().int().min(0),
 });
 
 export const tabFocusEventSchema = z.object({
   browser: z.string(),
   commands: z.array(focusCommandSchema),
+  profile_id: z.string().optional(),
 });
 
 export const mergedPrSchema = z.object({
@@ -154,8 +179,194 @@ export const projectWorkspaceSchema = z.object({
   muted_until_ms: z.number().int().min(0).optional(),
 });
 
+// M6 A1 drift repair: validators for the schema types the Learning /
+// Project / Receipts / Session families added to the Rust projection
+// without a zod counterpart, plus the M23 verdict types
+// (generated from schema/protocol.v2.json; topo-ordered).
+
+export const learningAliasRemoveParamsSchema = z.object({
+  alias: z.string(),
+});
+
+export const learningAliasRemoveResultSchema = z.object({
+  removed: z.boolean(),
+});
+
+export const correctionActionSchema = z.object({
+});
+
+export const learningCorrectParamsSchema = z.object({
+  action: correctionActionSchema,
+  conversation_id: z.string(),
+  platform: z.string(),
+});
+
+export const learningCorrectResultSchema = z.object({
+  applied: z.boolean(),
+  learned_aliases: z.number().int().min(0),
+});
+
+export const learningExportResultSchema = z.object({
+  document: z.string(),
+});
+
+export const learningImportParamsSchema = z.object({
+  document: z.string(),
+});
+
+export const learningImportResultSchema = z.object({
+  aliases: z.number().int().min(0),
+  corrections: z.number().int().min(0),
+  projects: z.number().int().min(0),
+});
+
+export const aliasEntrySchema = z.object({
+  alias: z.string(),
+  repo: z.string(),
+  updated_ms: z.number().int().min(0),
+  weight: z.number(),
+});
+
+export const conversationKeySchema = z.object({
+  conversation_id: z.string(),
+  platform: z.string(),
+});
+
+export const matchCorrectionSchema = z.object({
+  action: correctionActionSchema,
+  key: conversationKeySchema,
+  updated_ms: z.number().int().min(0),
+});
+
+export const learningListResultSchema = z.object({
+  aliases: z.array(aliasEntrySchema),
+  corrections: z.array(matchCorrectionSchema),
+});
+
+export const learningResetResultSchema = z.object({
+  aliases_cleared: z.number().int().min(0),
+  corrections_cleared: z.number().int().min(0),
+});
+
+export const learningUnpinParamsSchema = z.object({
+  conversation_id: z.string(),
+  platform: z.string(),
+});
+
+export const learningUnpinResultSchema = z.object({
+  removed: z.boolean(),
+});
+
+export const projectGroupSchema = z.object({
+  aliases: z.array(z.string()).optional(),
+  color: z.string().optional(),
+  favorite: z.boolean().optional(),
+  icon: z.string().optional(),
+  name: z.string(),
+  repos: z.array(z.string()),
+  updated_ms: z.number().int().min(0),
+});
+
+export const projectListResultSchema = z.object({
+  groups: z.array(projectGroupSchema),
+});
+
+export const projectMuteParamsSchema = z.object({
+  duration_ms: z.number().int().min(0),
+  name: z.string(),
+});
+
+export const projectMutedRepoSchema = z.object({
+  muted_until_ms: z.number().int().min(0),
+  repo: z.string(),
+});
+
+export const projectMuteResultSchema = z.object({
+  muted: z.array(projectMutedRepoSchema),
+});
+
+export const projectRemoveParamsSchema = z.object({
+  name: z.string(),
+});
+
+export const projectRemoveResultSchema = z.object({
+  removed: z.boolean(),
+});
+
+export const projectSetParamsSchema = z.object({
+  group: projectGroupSchema,
+});
+
+export const projectSuggestResultSchema = z.object({
+  suggestions: z.array(projectGroupSchema),
+});
+
+export const receiptsSeenParamsSchema = z.object({
+  repo: z.string(),
+});
+
+export const receiptsSeenResultSchema = z.object({
+  repo: z.string(),
+  seen_at_ms: z.number().int().min(0),
+});
+
+export const sessionArchiveParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const sessionArchiveResultSchema = z.object({
+  archived: z.boolean(),
+});
+
+export const sessionGetParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const sessionKindSchema = z.object({
+});
+
+export const sessionStatusSchema = z.object({
+});
+
+export const sessionSummarySchema = z.object({
+  agent_id: z.string(),
+  archived: z.boolean(),
+  artifact_count: z.number().int().min(0),
+  conversation_id: z.string(),
+  id: z.string(),
+  kind: sessionKindSchema,
+  last_activity_ms: z.number().int().min(0),
+  profile: z.string().optional(),
+  repo: z.string().nullable().optional(),
+  started_at_ms: z.number().int().min(0),
+  status: sessionStatusSchema,
+  title: z.string().nullable().optional(),
+  turn_count: z.number().int().min(0),
+});
+
+export const sessionGetResultSchema = z.object({
+  session: sessionSummarySchema.nullable().optional(),
+});
+
+export const sessionListParamsSchema = z.object({
+  kind: z.string().nullable().optional(),
+  status: z.string().nullable().optional(),
+});
+
+export const sessionListResultSchema = z.object({
+  sessions: z.array(sessionSummarySchema),
+});
+
+export const editorCatalogEntrySchema = z.object({
+  custom: z.boolean(),
+  id: z.string(),
+  installed: z.boolean(),
+  label: z.string(),
+});
+
 export const dashboardPayloadSchema = z.object({
   projects: z.array(projectWorkspaceSchema),
+  sessions: z.array(sessionSummarySchema).optional(),
 });
 
 export const dashboardSubscribeParamsSchema = z.object({
@@ -186,9 +397,10 @@ export const repoSetRootParamsSchema = z.object({
 });
 
 export const configSetParamsSchema = z.object({
-  auto_download_zip: z.boolean().optional(),
-  favorite_editor: z.string().optional(),
-  notify_when_focused: z.boolean().optional(),
+  auto_download_zip: z.boolean().nullable().optional(),
+  favorite_editor: z.string().nullable().optional(),
+  notify_when_focused: z.boolean().nullable().optional(),
+  terminal: z.string().nullable().optional(),
 });
 
 export const configSetResultSchema = z.object({
@@ -217,9 +429,10 @@ export const dashboardUpdatedEventSchema = z.object({
 
 export const configGetResultSchema = z.object({
   auto_download_zip: z.boolean(),
+  editors: z.array(editorCatalogEntrySchema),
   favorite_editor: z.string(),
-  notify_when_focused: z.boolean(),
   min_working_ms: z.number().int().min(0),
+  notify_when_focused: z.boolean(),
 });
 
 export const metricSampleSchema = z.object({
@@ -257,14 +470,16 @@ export const aspProgressSchema = z.object({
 });
 
 export const aspReportParamsSchema = z.object({
-  state: aspStateSchema,
   agent: z.string(),
-  session_id: z.string(),
-  repo: z.string().nullable().optional(),
+  branch: z.string().nullable().optional(),
   cwd: z.string().nullable().optional(),
+  focused: z.boolean().nullable().optional(),
+  progress: aspProgressSchema.nullable().optional(),
+  repo: z.string().nullable().optional(),
+  session_id: z.string(),
+  state: aspStateSchema,
   title: z.string().nullable().optional(),
   url: z.string().nullable().optional(),
-  progress: aspProgressSchema.nullable().optional(),
 });
 
 export const aspReportResultSchema = z.object({
@@ -280,6 +495,9 @@ export const VALIDATORS = {
   ClientRole: clientRoleSchema,
   SessionOpenParams: sessionOpenParamsSchema,
   SessionCapabilities: sessionCapabilitiesSchema,
+  // M23 T1: the verdict types join the drift-checked registry.
+  CompatibilityStatus: compatibilityStatusSchema,
+  CompatibilityVerdict: compatibilityVerdictSchema,
   SessionPingResult: sessionPingResultSchema,
   TabSyncParams: tabSyncParamsSchema,
   TabSyncResult: tabSyncResultSchema,
@@ -306,4 +524,31 @@ export const VALIDATORS = {
   DashboardUpdatedEvent: dashboardUpdatedEventSchema,
   MetricSample: metricSampleSchema,
   MetricsGetResult: metricsGetResultSchema,
+  LearningAliasRemoveParams: learningAliasRemoveParamsSchema,
+  LearningAliasRemoveResult: learningAliasRemoveResultSchema,
+  LearningCorrectParams: learningCorrectParamsSchema,
+  LearningCorrectResult: learningCorrectResultSchema,
+  LearningExportResult: learningExportResultSchema,
+  LearningImportParams: learningImportParamsSchema,
+  LearningImportResult: learningImportResultSchema,
+  LearningListResult: learningListResultSchema,
+  LearningResetResult: learningResetResultSchema,
+  LearningUnpinParams: learningUnpinParamsSchema,
+  LearningUnpinResult: learningUnpinResultSchema,
+  ProjectListResult: projectListResultSchema,
+  ProjectMuteParams: projectMuteParamsSchema,
+  ProjectMuteResult: projectMuteResultSchema,
+  ProjectRemoveParams: projectRemoveParamsSchema,
+  ProjectRemoveResult: projectRemoveResultSchema,
+  ProjectSetParams: projectSetParamsSchema,
+  ProjectSuggestResult: projectSuggestResultSchema,
+  ReceiptsSeenParams: receiptsSeenParamsSchema,
+  ReceiptsSeenResult: receiptsSeenResultSchema,
+  SessionArchiveParams: sessionArchiveParamsSchema,
+  SessionArchiveResult: sessionArchiveResultSchema,
+  SessionGetParams: sessionGetParamsSchema,
+  SessionGetResult: sessionGetResultSchema,
+  SessionListParams: sessionListParamsSchema,
+  SessionListResult: sessionListResultSchema,
+  SessionSummary: sessionSummarySchema,
 } as const;
