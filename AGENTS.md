@@ -97,9 +97,10 @@ launchctl bootstrap "gui/$(id -u)" "$PLIST"
    - Always truncate tab titles (`<= 38 chars`) with full text in `tooltip` so long Google AI / search queries never stretch the macOS menu bar popover across the screen.
    - Note that `@raycast/api`'s `MenuBarExtra.Submenu` does **not** accept a `subtitle` prop; encode compact status badges (`●`, `⚡`, `✓`, `~dirty`) into `title`.
 
-6. **Agent ZIP Drop Inbox (`crates/braid-daemon/src/drop_inbox.rs`):**
-   - `spawn_sync_drop_inbox()` runs asynchronously on daemon startup and whenever a tracked AI session transitions out of `Working` (`confirmed_working`), executing two non-blocking passes (`0s` and `12s` delay) configured via `~/Library/Application Support/ContextBraid/drop.json`.
-   - Always stream downloads to a `.part` file before atomic rename into `~/Downloads`, delete processed GitHub release assets via `DELETE /repos/{repo}/releases/assets/{id}` so archives are never re-downloaded, and keep `-x "*.git*"` in the `⌘U` prompt template so downstream ship tools accept the archive cleanly.
+6. **Agent ZIP Drop Inbox (`crates/braid-daemon/src/drop_inbox.rs` + `drop_transport.rs` + `drop_scheduler.rs`, M135):**
+   - `spawn_sync_drop_inbox()` runs whenever a tracked AI session transitions out of `Working` (`confirmed_working`, `sync.rs`), executing at most three polls per completed turn on the `PollWindows` schedule (`0s`, `12s`, `48s` — exponential, capped) with conditional requests; an unconfigured drop makes zero API calls (M135 A2). The transport (GitHub release / GitHub repo branch / local or iCloud Drive folder / S3-compatible bucket) is selected by the `transport` key in `~/Library/Application Support/ContextBraid/drop.json`; a legacy file without the key keeps working as the GitHub release transport (A3).
+   - Every transport lands archives through the same download manager pipeline (`DownloadManager` over the routing source): stream to a `.part` file, the M134 inspection gate, atomic rename into `~/Downloads`, then delete the remote artifact (INV-06: never re-download; a failed delete marks the entry consumed for the session). The archive also ingests into the M131 artifact store (origin `drop_inbox`, best-effort).
+   - Keep `-x "*.git*"` in the `⌘U` prompt template so downstream ship tools accept the archive cleanly.
 
 ---
 
