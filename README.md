@@ -41,10 +41,11 @@ Open **Project Cockpit** in Raycast and press **Enter** on **Install and Start E
 
 ```bash
 pnpm --filter @context-braid/extension build
-pnpm --filter @context-braid/extension build:firefox
+pnpm --filter @context-braid/extension build:firefox        # firefox-mv2 (fallback)
+pnpm --filter @context-braid/extension build:firefox-mv3    # firefox-mv3 (M49)
 ```
 
-Load `packages/extension/.output/chrome-mv3` in `chrome://extensions` or `brave://extensions` (or `packages/extension/.output/firefox-mv2` in `about:debugging`), copy the 32-character Extension ID, and run **Connect Browser Extension ID** in Raycast.
+Load `packages/extension/.output/chrome-mv3` in `chrome://extensions` or `brave://extensions` (or `packages/extension/.output/firefox-mv3` in `about:debugging`; the MV2 fallback lives at `packages/extension/.output/firefox-mv2`), copy the 32-character Extension ID, and run **Connect Browser Extension ID** in Raycast.
 
 ### 3. Optional: Configure the Agent ZIP Drop Inbox (`⌘U`)
 
@@ -106,7 +107,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -140,7 +141,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -174,7 +175,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -208,7 +209,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -242,7 +243,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -276,7 +277,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -310,7 +311,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -344,7 +345,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -378,7 +379,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -412,7 +413,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -446,7 +447,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -480,7 +481,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -514,7 +515,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -548,7 +549,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -582,7 +583,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -616,7 +617,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -650,7 +651,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -684,7 +685,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -718,7 +719,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -752,7 +753,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -786,7 +787,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -820,7 +821,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -854,7 +855,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -888,7 +889,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -922,7 +923,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -956,7 +957,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -990,7 +991,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1024,7 +1025,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1058,7 +1059,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1092,7 +1093,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1126,7 +1127,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1160,7 +1161,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1194,7 +1195,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1228,7 +1229,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1262,7 +1263,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1296,7 +1297,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1330,7 +1331,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1364,7 +1365,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1398,7 +1399,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1432,7 +1433,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1466,7 +1467,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1500,7 +1501,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1534,7 +1535,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1568,7 +1569,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1602,7 +1603,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1636,7 +1637,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1670,7 +1671,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1704,7 +1705,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1738,7 +1739,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1772,7 +1773,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1806,7 +1807,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1840,7 +1841,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1874,7 +1875,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1908,7 +1909,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1942,7 +1943,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -1976,7 +1977,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -2010,7 +2011,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -2044,7 +2045,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -2078,7 +2079,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -2112,7 +2113,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -2146,7 +2147,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -2180,7 +2181,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -2214,7 +2215,7 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
 
@@ -2248,6 +2249,6 @@ Inside **Project Cockpit**, press **`⌘U`** to copy the **Agent ZIP Drop Prompt
 ## Status
 
 > [!NOTE]
-> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV2 (`140.0+`).
+> Active beta on macOS (`v0.2.0`). Tested with Node.js 24, Rust stable, Raycast API `1.104+`, Chrome/Brave MV3, and Firefox MV3 (`140.0+`, MV2 fallback).
 
 For architectural invariants and local binary deployment steps, see [`AGENTS.md`](AGENTS.md) and [`PRIVACY.md`](PRIVACY.md).
