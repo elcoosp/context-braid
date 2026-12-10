@@ -1,4 +1,5 @@
 _version: 1
+remedy.update.rollback: "更新已自动回滚，正在运行之前的版本。修复原因后重新运行 `braid update --apply`，或通过 `braid doctor --bundle` 报告故障。"
 remedy.daemon.not_running: "用 `braid daemon` 启动守护进程，或通过 `braid install` 重新安装（launchd 会保持其常驻）。"
 remedy.perms.run_dir: "运行 `braid doctor --fix` 恢复私有运行目录的 0700 权限。"
 remedy.perms.logs: "运行 `braid doctor --fix` 恢复日志目录的 0700（目录）与 0600（文件）权限。"
