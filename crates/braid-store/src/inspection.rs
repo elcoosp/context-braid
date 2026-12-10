@@ -247,6 +247,7 @@ impl ArchiveReport {
             self.findings.len()
         );
         for finding in self.findings.iter().take(6) {
+            // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
             let _ = write!(
                 notes,
                 ", {}{}",
