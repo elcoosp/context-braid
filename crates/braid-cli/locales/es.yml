@@ -21,6 +21,7 @@ cli.snapshot.about: "Exportar un archivo de instantánea limpio y determinista d
 cli.doctor.about: "Ejecutar las comprobaciones de instalación y el diagnóstico"
 cli.install.about: "Instalar el binario, los manifiestos y el paquete de la app"
 cli.uninstall.about: "Eliminar los artefactos instalados"
+cli.update.about: "Comprueba, aplica u omite actualizaciones mediante el manifiesto firmado"
 cli.db.about: "Mantener el almacén SQLite integrado"
 cli.crash.about: "Inspeccionar los informes de fallos locales"
 cli.completions.about: "Imprimir los scripts de completado de shell"
