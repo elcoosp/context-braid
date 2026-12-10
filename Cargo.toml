@@ -60,7 +60,7 @@ criterion = { version = "0.8", default-features = false, features = ["cargo_benc
 # subprocess with a native reqwest (rustls) client — no native-tls, no
 # process spawning for forge data (A1).
 async-trait = "0.1"
-reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls", "json", "blocking"] }
 # M74 (docs/milestones/M74.md): vaulted forge tokens are zeroized in memory
 # when their handles drop (T1: "Keychain wrapper … zeroize in memory").
 zeroize = "1.8"
@@ -68,6 +68,9 @@ zeroize = "1.8"
 # total on untrusted input (INV-11); roxmltree is a small, non-panicking XML
 # reader for that untrusted IDE state file.
 roxmltree = "0.20"
+# M22 (docs/milestones/M22.md): the update manifests are EdDSA-signed
+# (Ed25519); clients verify fail-closed before any decision (A1).
+ed25519-dalek = "2"
 # M131 (docs/milestones/M131.md): the content-addressed artifact store
 # (CAS) names blobs by their SHA-256 (T1/T2).
 sha2 = "0.10"
