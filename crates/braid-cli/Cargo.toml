@@ -30,6 +30,10 @@ anyhow.workspace = true
 dirs.workspace = true
 tokio.workspace = true
 serde.workspace = true
+# M22 (docs/milestones/M22.md): the updater verifies the artifact SHA-256 (A1)
+# and fetches the signed manifest over rustls.
+sha2.workspace = true
+reqwest.workspace = true
 serde_json.workspace = true
 
 [build-dependencies]
@@ -49,6 +53,18 @@ harness = false
 
 [[bench]]
 name = "install_engine_bench"
+harness = false
+
+# M21 (`docs/milestones/M21.md` T4): the post-build release gate — report
+# parse + release policy (INV-16).
+[[bench]]
+name = "release_signing_bench"
+harness = false
+
+# M22 (`docs/milestones/M22.md` A1): the update check — verify + plan +
+# rollout bucket (INV-16).
+[[bench]]
+name = "update_manifest_bench"
 harness = false
 
 [package.metadata.i18n]
