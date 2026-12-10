@@ -14,103 +14,108 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:186
-msgid "Clean"
-msgstr "Propre"
-
-#. js-lingui-explicit-id
-#: src/menu-bar.tsx:208
+#: src/menu-bar.tsx:100
 msgid "Action"
 msgstr "Action"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:210
+#: src/menu-bar.tsx:102
 msgid "Open in Editor"
 msgstr "Ouvrir dans l’éditeur"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:217
+#: src/menu-bar.tsx:109
 msgid "Open in Terminal"
 msgstr "Ouvrir dans le terminal"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:224
+#: src/menu-bar.tsx:116
 msgid "Open in Finder"
 msgstr "Ouvrir dans le Finder"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:230
+#: src/menu-bar.tsx:122
 msgid "Open Repository on GitHub"
 msgstr "Ouvrir le dépôt sur GitHub"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:237
+#: src/menu-bar.tsx:129
 msgid "Mute Repo Alerts (30m)"
 msgstr "Couper les alertes du dépôt (30 min)"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:261
+#: src/menu-bar.tsx:153
 msgid "ContextBraid Engine Offline"
 msgstr "Moteur ContextBraid hors ligne"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:263
-#: src/menu-bar.tsx:308
+#: src/menu-bar.tsx:155
+#: src/menu-bar.tsx:200
 msgid "Open Project Cockpit"
 msgstr "Ouvrir le cockpit de projets"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:278
+#: src/menu-bar.tsx:170
 msgid "Jump to Next Agent Alert"
 msgstr "Aller à l’alerte agent suivante"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:288
+#: src/menu-bar.tsx:180
 msgid "Active"
 msgstr "Actifs"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:293
+#: src/menu-bar.tsx:185
 msgid "Repositories"
 msgstr "Dépôts"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:297
+#: src/menu-bar.tsx:189
 msgid "Preferences"
 msgstr "Préférences"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:301
+#: src/menu-bar.tsx:193
 msgid "Notifications: Always On"
 msgstr "Notifications : Toujours actives"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:302
+#: src/menu-bar.tsx:194
 msgid "Notifications: Focus-Aware"
 msgstr "Notifications : Selon le focus"
 
+#. js-lingui-explicit-id
+#: src/view-model/menuBar.ts:152
+msgid "Clean"
+msgstr "Propre"
+
+#. js-lingui-explicit-id
+#: src/index.tsx:577
+#~ msgid "J9_E9D"
+#~ msgstr "Alertes & ZIP prêts"
+
 #. placeholder {0}: proj.dirty_files
-#: src/index.tsx:672
-#: src/index.tsx:778
+#: src/view-model/detail.ts:11
+#: src/view-model/rows.ts:47
 msgid "{0, plural, one {# modified} other {# modified}}"
 msgstr "{0, plural, one {# modifié} other {# modifiés}}"
 
 #. placeholder {0}: proj.tabs.length
-#: src/index.tsx:683
+#: src/view-model/rows.ts:58
 msgid "{0, plural, one {# window} other {# windows}}"
 msgstr "{0, plural, one {# fenêtre} other {# fenêtres}}"
 
-#: src/index.tsx:208
+#: src/view-model/ages.ts:66
 msgid "{days}d ago"
 msgstr "il y a {days}j"
 
-#: src/index.tsx:172
-#: src/index.tsx:200
+#: src/view-model/ages.ts:29
+#: src/view-model/ages.ts:58
 msgid "{hrs}h ago"
 msgstr "il y a {hrs}h"
 
-#: src/index.tsx:164
-#: src/index.tsx:191
+#: src/view-model/ages.ts:21
+#: src/view-model/ages.ts:49
 msgid "{mins}m ago"
 msgstr "il y a {mins}m"
 
@@ -129,48 +134,65 @@ msgid "32-character Extension ID"
 msgstr "ID Extension (32 caractères)"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:56
+#: src/lib/daemonActions.ts:20
 msgid "actionFailed"
 msgstr "Échec de l'action"
 
-#: src/index.tsx:246
+#: src/view-model/status.ts:17
 msgid "Active"
 msgstr "Actif"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:577
-msgid "J9_E9D"
-msgstr "Alertes & ZIP prêts"
+#: src/components/DetailPane.tsx:89
+#: src/view-model/rows.ts:163
+msgid "m37DegradedTooltip"
+msgstr "Adaptateur dégradé"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:55
+msgid "m37ReportSection"
+msgstr "Santé de l'adaptateur"
 
 #: src/index.tsx:478
 #~ msgid "Alerts & Ready ZIPs"
 #~ msgstr "Alertes & ZIP Prêts"
 
 #. placeholder {0}: proj.repo_name
-#: src/index.tsx:501
+#: src/index.tsx:105
 msgid "Alerts unmuted for {0}"
 msgstr "Alertes réactivées pour {0}"
 
 #: src/index.tsx:569
-msgid "All contexts"
-msgstr "Tous les contextes"
+#~ msgid "All contexts"
+#~ msgstr "Tous les contextes"
 
-#: src/index.tsx:679
+#. js-lingui-explicit-id
+#: src/components/DetailPane.tsx:85
+#: src/view-model/status.ts:28
+msgid "m37BlindBadge"
+msgstr "Page illisible"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:84
+msgid "m102Recovering"
+msgstr "Resynchronisation…"
+
+#: src/view-model/rows.ts:54
 msgid "clean"
 msgstr "propre"
 
-#: src/index.tsx:786
+#: src/view-model/detail.ts:18
 msgid "Clean"
 msgstr "Propre"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: CLIPBOARD_AUTO_CLEAR_SECONDS
-#: src/index.tsx:366
+#: src/lib/dropFlow.ts:171
 msgid "dropZipPromptConcealed"
 msgstr "Copie masquée — effacée dans {0}s"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:655
+#: src/components/EmptyState.tsx:168
 msgid "wmVzS_"
 msgstr "Configurer l'ID d'extension"
 
@@ -178,33 +200,59 @@ msgstr "Configurer l'ID d'extension"
 #~ msgid "Configure Extension ID"
 #~ msgstr "Configurer un ID d'extension"
 
-#: src/index.tsx:622
-#: src/index.tsx:1155
+#: src/components/ActionsPanel.tsx:289
+#: src/components/EmptyState.tsx:154
+#: src/index.tsx:234
 msgid "Connect Browser Extension ID"
 msgstr "Connecter un ID d'extension navigateur"
 
-#: src/index.tsx:474
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:93
+msgid "m102Connecting"
+msgstr "Connexion au moteur local…"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:45
+msgid "m102ConnLost"
+msgstr "Connexion perdue"
+
+#: src/index.tsx:77
 msgid "ContextBraid engine active"
 msgstr "Moteur ContextBraid actif"
 
-#: src/index.tsx:635
+#: src/components/EmptyState.tsx:32
 msgid "ContextBraid local engine is not running"
 msgstr "Moteur local ContextBraid non démarré"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: repoName
-#: src/index.tsx:361
+#: src/lib/dropFlow.ts:166
 msgid "dropZipPromptCopied"
 msgstr "Prompt de dépôt ZIP copié ({0})"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:1133
+#: src/components/EmptyState.tsx:161
+msgid "m102CopyDoctor"
+msgstr "Copier la commande `braid doctor`"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:143
+msgid "m102CopyReposAdd"
+msgstr "Copier la commande `braid repos add`"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:267
 msgid "dropZipPromptCmd"
 msgstr "Copier le prompt de dépôt ZIP de l’agent"
 
 #. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:61
+msgid "m37ReportAction"
+msgstr "Copier le rapport d'adaptateur cassé"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: proj.last_commit_sha
-#: src/index.tsx:1021
+#: src/components/ActionsPanel.tsx:166
 msgid "_EYfiL"
 msgstr "Copier le SHA du commit HEAD ({0})"
 
@@ -212,25 +260,30 @@ msgstr "Copier le SHA du commit HEAD ({0})"
 #~ msgid "Copy HEAD Commit SHA ({0})"
 #~ msgstr "Copier le SHA HEAD ({0})"
 
-#: src/index.tsx:1146
+#: src/components/ActionsPanel.tsx:280
 msgid "Copy Repository Path"
 msgstr "Copier le chemin du dépôt"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:327
+#: src/show-logs.ts:26
+msgid "pX9nQs"
+msgstr "Impossible d'ouvrir les journaux"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:128
 msgid "dropZipNotConfiguredBody"
 msgstr "Créez d'abord Application Support/ContextBraid/drop.json (repo, release_id, token)."
 
-#: src/index.tsx:865
+#: src/components/DetailPane.tsx:31
 msgid "Current Step"
 msgstr "Étape en cours"
 
-#: src/index.tsx:953
+#: src/components/ActionsPanel.tsx:103
 msgid "Cycle Project Windows"
 msgstr "Rotation fenêtres du projet"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:326
+#: src/lib/dropFlow.ts:124
 msgid "dropZipNotConfigured"
 msgstr "Drop Inbox non configuré"
 
@@ -242,20 +295,20 @@ msgstr "Erreur"
 msgid "Extension registered! Click Reload (↻) in your browser."
 msgstr "Extension enregistrée ! Cliquez sur Recharger (↻) dans votre navigateur."
 
-#: src/index.tsx:561
+#: src/index.tsx:206
 msgid "Filter by status"
 msgstr "Filtrer par état"
 
 #: src/index.tsx:585
-msgid "Generating"
-msgstr "En cours de génération"
+#~ msgid "Generating"
+#~ msgstr "En cours de génération"
 
-#: src/index.tsx:877
+#: src/components/DetailPane.tsx:43
 msgid "Git"
 msgstr "Git"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:986
+#: src/components/ActionsPanel.tsx:131
 msgid "UsyU-l"
 msgstr "Git & GitHub"
 
@@ -264,7 +317,7 @@ msgstr "Git & GitHub"
 #~ msgstr "Git & GitHub"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:1119
+#: src/components/ActionsPanel.tsx:253
 msgid "IJOMB_"
 msgstr "Masquer le volet de détail"
 
@@ -276,15 +329,15 @@ msgstr "Masquer le volet de détail"
 msgid "How to find it"
 msgstr "Comment le trouver"
 
-#: src/index.tsx:605
+#: src/index.tsx:223
 msgid "Install / Start Engine"
 msgstr "Installer / Démarrer le moteur"
 
-#: src/index.tsx:647
+#: src/components/EmptyState.tsx:129
 msgid "Install and Start Now"
 msgstr "Installer et démarrer maintenant"
 
-#: src/index.tsx:481
+#: src/index.tsx:81
 msgid "Installation error"
 msgstr "Erreur d'installation"
 
@@ -292,7 +345,7 @@ msgstr "Erreur d'installation"
 msgid "Invalid ID (32 lowercase letters expected)"
 msgstr "ID invalide (32 lettres minuscules attendues)"
 
-#: src/index.tsx:970
+#: src/components/ActionsPanel.tsx:116
 msgid "Jump to Next Agent Alert"
 msgstr "Sauter vers la prochaine alerte"
 
@@ -300,13 +353,13 @@ msgstr "Sauter vers la prochaine alerte"
 msgid "Jumped to next agent alert"
 msgstr "Saut vers la prochaine alerte"
 
-#: src/index.tsx:158
-#: src/index.tsx:185
+#: src/view-model/ages.ts:15
+#: src/view-model/ages.ts:43
 msgid "just now"
 msgstr "à l’instant"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:741
+#: src/view-model/rows.ts:137
 msgid "4AKv0-"
 msgstr "Dernière activité"
 
@@ -315,7 +368,7 @@ msgstr "Dernière activité"
 #~ msgstr "Dernière activité"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:1079
+#: src/components/ActionsPanel.tsx:221
 msgid "6fzWH-"
 msgstr "Muter les alertes du dépôt ({muteMinutes}m)"
 
@@ -324,67 +377,97 @@ msgstr "Muter les alertes du dépôt ({muteMinutes}m)"
 #~ msgstr "Mettre le dépôt en sourdine ({muteMinutes}m)"
 
 #. placeholder {0}: proj.repo_name
-#: src/index.tsx:508
+#: src/index.tsx:106
 msgid "Muted {0} for {muteMinutes}m"
 msgstr "{0} en sourdine pendant {muteMinutes}m"
 
-#: src/index.tsx:699
+#: src/view-model/rows.ts:71
 msgid "Muted {mutedRemainingMin}m"
 msgstr "Sourdine {mutedRemainingMin}m"
 
-#: src/index.tsx:933
+#: src/components/ActionsPanel.tsx:85
 msgid "Navigation"
 msgstr "Navigation"
 
-#: src/index.tsx:256
+#: src/view-model/status.ts:38
 msgid "Needs Help"
 msgstr "Alerte"
 
-#: src/index.tsx:593
-msgid "Open editors"
-msgstr "Éditeurs ouverts"
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:65
+msgid "m102NoSessions"
+msgstr "Aucune session d'agent IA pour l'instant"
 
-#: src/index.tsx:613
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:55
+msgid "m102NoRepos"
+msgstr "Aucun dépôt pour l'instant"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:102
+msgid "m102LiveUnexpected"
+msgstr "Rien à afficher"
+
+#: src/index.tsx:593
+#~ msgid "Open editors"
+#~ msgstr "Éditeurs ouverts"
+
+#: src/index.tsx:228
 msgid "Open Extension Preferences"
 msgstr "Ouvrir les préférences de l’extension"
 
-#. placeholder {0}: favEditor.label
-#: src/index.tsx:1044
+#. placeholder {0}: row.editorLabel
+#: src/components/ActionsPanel.tsx:189
 msgid "Open in {0}"
 msgstr "Ouvrir dans {0}"
 
-#: src/index.tsx:1097
+#: src/components/ActionsPanel.tsx:234
 msgid "Open in Terminal"
 msgstr "Ouvrir dans le Terminal"
 
-#. placeholder {0}: latestPr.number
-#: src/index.tsx:993
+#. placeholder {0}: row.latestPr.number
+#: src/components/ActionsPanel.tsx:138
 msgid "Open Latest PR (#{0})"
 msgstr "Ouvrir la dernière PR (#{0})"
 
-#: src/index.tsx:1007
+#: src/components/ActionsPanel.tsx:152
 msgid "Open Repository on GitHub"
 msgstr "Ouvrir le dépôt sur GitHub"
 
-#. placeholder {0}: favEditor.label
-#: src/index.tsx:1061
+#. js-lingui-explicit-id
+#: src/show-logs.ts:19
+msgid "oW3vRk"
+msgstr "Journaux ContextBraid ouverts"
+
+#. placeholder {0}: row.editorLabel
+#: src/components/ActionsPanel.tsx:203
 msgid "Opened in {0}"
 msgstr "Ouvert dans {0}"
 
-#: src/index.tsx:639
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:94
+msgid "m102ConnectingBody"
+msgstr "Ouverture du socket privé et négociation de la poignée de main du protocole."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:74
+msgid "m102Permissions"
+msgstr "Accès refusé"
+
+#: src/components/EmptyState.tsx:36
 msgid "Press Enter to automatically install and start the local background service."
 msgstr "Appuyez sur Entrée pour installer et démarrer automatiquement le service local."
 
-#: src/index.tsx:753
+#: src/view-model/rows.ts:149
 msgid "Private window"
 msgstr "Fenêtre privée"
 
-#: src/index.tsx:280
+#: src/view-model/status.ts:62
 msgid "Ready"
 msgstr "Prêt"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:813
+#: src/view-model/detail.ts:54
 msgid "so-RxJ"
 msgstr "PRs récemment fusionnées"
 
@@ -405,84 +488,89 @@ msgstr "Enregistrement de l'extension…"
 #~ msgid "Registering extension..."
 #~ msgstr "Enregistrement de l'extension..."
 
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:75
+msgid "m37CopiedToast"
+msgstr "Rapport copié — vérifiez avant l'envoi"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:66
+msgid "m102NoSessionsBody"
+msgstr "Les dépôts sont connectés, mais aucun onglet d'agent IA n'est encore associé."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:136
+msgid "m102RetryNow"
+msgstr "Réessayer maintenant"
+
 #: src/PairBrowserForm.tsx:65
 msgid "Save and Reconnect"
 msgstr "Enregistrer et reconnecter"
 
-#: src/index.tsx:555
+#: src/index.tsx:200
 msgid "Search a repo, branch, AI agent, or editor..."
 msgstr "Rechercher un dépôt, une branche, un agent ou un éditeur..."
 
-#: src/index.tsx:905
+#: src/components/DetailPane.tsx:67
 msgid "Session"
 msgstr "Session"
 
-#: src/index.tsx:1123
+#: src/components/ActionsPanel.tsx:257
 msgid "Show Detail Pane"
 msgstr "Afficher le panneau détail"
 
-#: src/index.tsx:466
+#: src/index.tsx:72
 msgid "Starting ContextBraid engine..."
 msgstr "Démarrage moteur ContextBraid..."
 
 #. placeholder {0}: proj.repo_name
-#. placeholder {1}: role.name
-#: src/index.tsx:939
+#. placeholder {1}: row.role.name
+#: src/components/ActionsPanel.tsx:91
 msgid "Switch to {0} ({1})"
 msgstr "Basculer vers {0} ({1})"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:340
+#: src/components/EmptyState.tsx:103
+msgid "m102LiveUnexpectedBody"
+msgstr "Le tableau de bord est actif mais aucune session ne correspond à ce filtre."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:56
+msgid "m102NoReposBody"
+msgstr "Le moteur n'a découvert aucun dépôt. Ajoutez-en un avec `braid repos add /chemin/vers/depot`."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:75
+msgid "m102PermissionsBody"
+msgstr "Le moteur a refusé le rôle ou les identifiants de ce client. Lancez `braid doctor` pour diagnostiquer."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:46
+msgid "m102ConnLostBody"
+msgstr "Le moteur local ne répond plus — réessayez maintenant ou attendez la reconnexion automatique."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:85
+msgid "m102RecoveringBody"
+msgstr "L'abonnement s'est resynchronisé après des mises à jour manquées — la vue se reconstruit."
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:142
 msgid "dropZipTokenRefused"
 msgstr "Jeton refusé"
 
-#: src/index.tsx:1075
+#: src/components/ActionsPanel.tsx:217
 msgid "Unmute Repo Alerts"
 msgstr "Réactiver les alertes"
 
-#: src/index.tsx:272
+#: src/view-model/status.ts:54
 msgid "Working"
 msgstr "En cours"
 
-#: src/index.tsx:1038
+#: src/components/ActionsPanel.tsx:183
 msgid "Workspace"
 msgstr "Espace de travail"
 
-#: src/index.tsx:264
+#: src/view-model/status.ts:46
 msgid "ZIP Ready"
 msgstr "ZIP Prêt"
-
-#. js-lingui-explicit-id
-#: src/show-logs.ts:16
-msgid "oW3vRk"
-msgstr "Journaux ContextBraid ouverts"
-
-#. js-lingui-explicit-id
-#: src/show-logs.ts:22
-msgid "pX9nQs"
-msgstr "Impossible d'ouvrir les journaux"
-
-#. js-lingui-explicit-id
-#: src/index.tsx (M37)
-msgid "m37BlindBadge"
-msgstr "Page illisible"
-
-#. js-lingui-explicit-id
-#: src/index.tsx (M37)
-msgid "m37DegradedTooltip"
-msgstr "Adaptateur dégradé"
-
-#. js-lingui-explicit-id
-#: src/index.tsx (M37)
-msgid "m37ReportSection"
-msgstr "Santé de l'adaptateur"
-
-#. js-lingui-explicit-id
-#: src/index.tsx (M37)
-msgid "m37ReportAction"
-msgstr "Copier le rapport d'adaptateur cassé"
-
-#. js-lingui-explicit-id
-#: src/index.tsx (M37)
-msgid "m37CopiedToast"
-msgstr "Rapport copié — vérifiez avant l'envoi"
