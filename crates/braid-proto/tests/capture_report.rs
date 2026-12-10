@@ -5,7 +5,7 @@
 //!
 //! The extension reports every capture attempt over the native-messaging
 //! path as a `capture_report` IPC message; these tests pin the serde shape
-//! (snake_case tagging, `profile_id` default per M46) and the bounded-payload
+//! (`snake_case` tagging, `profile_id` default per M46) and the bounded-payload
 //! helpers the daemon handler enforces (INV-10: every input is size-bounded).
 
 use braid_proto::{
