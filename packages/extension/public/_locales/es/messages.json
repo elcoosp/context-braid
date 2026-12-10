@@ -1,106 +1,115 @@
 {
-    "extName": {
-        "message": "ContextBraid"
-    },
-    "extDesc": {
-        "message": "Vincula tus pestañas de IA y sesiones de código con tus repositorios Git locales en Raycast."
-    },
-    "googleAiModeTitle": {
-        "message": "Google AI Mode en mi país"
-    },
-    "googleAiModeDescription": {
-        "message": "Sigue las conversaciones de Google AI Mode en el dominio de Google de tu país. No se solicita nada durante la instalación y las búsquedas normales de Google no se rastrean."
-    },
-    "googleAiModeStatusOn": {
-        "message": "Google AI Mode está activado en el dominio de Google de tu país."
-    },
-    "googleAiModeStatusOff": {
-        "message": "Google AI Mode está desactivado en el dominio de Google de tu país."
-    },
-    "platformSettingsTitle": {
-        "message": "Plataformas"
-    },
-    "platformSettingsHint": {
-        "message": "Desactivar una plataforma detiene su seguimiento y elimina sus permisos opcionales."
-    },
-    "popupTitle": {
-        "message": "ContextBraid",
-        "description": "M52 popup"
-    },
-    "popupStateConnected": {
-        "message": "Conectado al demonio",
-        "description": "M52 popup"
-    },
-    "popupStateReconnecting": {
-        "message": "Demonio inaccesible — reconectando…",
-        "description": "M52 popup"
-    },
-    "popupExtensionId": {
-        "message": "ID de la extensión",
-        "description": "M52 popup"
-    },
-    "popupCopyExtensionId": {
-        "message": "Copiar ID",
-        "description": "M52 popup"
-    },
-    "popupCopyHint": {
-        "message": "Para emparejar, registre este ID en el instalador del demonio y recargue la extensión.",
-        "description": "M52 popup"
-    },
-    "popupTabUnknown": {
-        "message": "No se detectó ninguna pestaña de agente",
-        "description": "M52 popup"
-    },
-    "popupTabIdle": {
-        "message": "Inactivo",
-        "description": "M52 popup"
-    },
-    "popupTabWorking": {
-        "message": "Trabajando",
-        "description": "M52 popup"
-    },
-    "popupTabNeedsAttention": {
-        "message": "Necesita tu atención",
-        "description": "M52 popup"
-    },
-    "popupTabCompleted": {
-        "message": "Completado",
-        "description": "M52 popup"
-    },
-    "popupRepoBinding": {
-        "message": "Repositorio asociado",
-        "description": "M52 popup"
-    },
-    "popupNoBinding": {
-        "message": "Aún no hay repositorio asociado",
-        "description": "M52 popup"
-    },
-    "popupPinToRepo": {
-        "message": "Fijar al repositorio…",
-        "description": "M52 popup"
-    },
-    "popupPlatformToggle": {
-        "message": "Informar de esta plataforma",
-        "description": "M52 popup"
-    },
-    "popupAutoDownload": {
-        "message": "Descargar ZIPs automáticamente",
-        "description": "M52 popup"
-    },
-    "popupLogsTitle": {
-        "message": "Actividad reciente",
-        "description": "M52 popup"
-    },
-    "popupNoLogs": {
-        "message": "Aún no hay registros.",
-        "description": "M52 popup"
-    },
-    "popupCopyDiagnostics": {
-        "message": "Copiar diagnóstico",
-        "description": "M52 popup"
-    },
-    "popupDiagnosticsCopied": {
-        "message": "Copiado",
-        "description": "M52 popup"
-    }
+  "extName": {
+    "message": "ContextBraid"
+  },
+  "extDesc": {
+    "message": "Vincula tus pestañas de IA y sesiones de código con tus repositorios Git locales en Raycast."
+  },
+  "googleAiModeTitle": {
+    "message": "Google AI Mode en mi país"
+  },
+  "googleAiModeDescription": {
+    "message": "Sigue las conversaciones de Google AI Mode en el dominio de Google de tu país. No se solicita nada durante la instalación y las búsquedas normales de Google no se rastrean."
+  },
+  "googleAiModeStatusOn": {
+    "message": "Google AI Mode está activado en el dominio de Google de tu país."
+  },
+  "googleAiModeStatusOff": {
+    "message": "Google AI Mode está desactivado en el dominio de Google de tu país."
+  },
+  "platformSettingsTitle": {
+    "message": "Plataformas"
+  },
+  "platformSettingsHint": {
+    "message": "Desactivar una plataforma detiene su seguimiento y elimina sus permisos opcionales."
+  },
+  "popupTitle": {
+    "message": "ContextBraid",
+    "description": "M52 popup"
+  },
+  "popupStateConnected": {
+    "message": "Conectado al demonio",
+    "description": "M52 popup"
+  },
+  "popupStateReconnecting": {
+    "message": "Demonio inaccesible — reconectando…",
+    "description": "M52 popup"
+  },
+  "popupExtensionId": {
+    "message": "ID de la extensión",
+    "description": "M52 popup"
+  },
+  "popupCopyExtensionId": {
+    "message": "Copiar ID",
+    "description": "M52 popup"
+  },
+  "popupCopyHint": {
+    "message": "Para emparejar, registre este ID en el instalador del demonio y recargue la extensión.",
+    "description": "M52 popup"
+  },
+  "popupTabUnknown": {
+    "message": "No se detectó ninguna pestaña de agente",
+    "description": "M52 popup"
+  },
+  "popupTabIdle": {
+    "message": "Inactivo",
+    "description": "M52 popup"
+  },
+  "popupTabWorking": {
+    "message": "Trabajando",
+    "description": "M52 popup"
+  },
+  "popupTabNeedsAttention": {
+    "message": "Necesita tu atención",
+    "description": "M52 popup"
+  },
+  "popupTabCompleted": {
+    "message": "Completado",
+    "description": "M52 popup"
+  },
+  "popupRepoBinding": {
+    "message": "Repositorio asociado",
+    "description": "M52 popup"
+  },
+  "popupNoBinding": {
+    "message": "Aún no hay repositorio asociado",
+    "description": "M52 popup"
+  },
+  "popupPinToRepo": {
+    "message": "Fijar al repositorio…",
+    "description": "M52 popup"
+  },
+  "popupPlatformToggle": {
+    "message": "Informar de esta plataforma",
+    "description": "M52 popup"
+  },
+  "popupAutoDownload": {
+    "message": "Descargar ZIPs automáticamente",
+    "description": "M52 popup"
+  },
+  "popupLogsTitle": {
+    "message": "Actividad reciente",
+    "description": "M52 popup"
+  },
+  "popupNoLogs": {
+    "message": "Aún no hay registros.",
+    "description": "M52 popup"
+  },
+  "popupCopyDiagnostics": {
+    "message": "Copiar diagnóstico",
+    "description": "M52 popup"
+  },
+  "popupDiagnosticsCopied": {
+    "message": "Copiado",
+    "description": "M52 popup"
+  },
+  "privateApiTitle": {
+    "message": "Consulta de artefactos por API privada"
+  },
+  "privateApiHint": {
+    "message": "Algunos sitios solo exponen los archivos generados por su API privada. La consulta está desactivada por defecto y solo se ejecuta para las plataformas que actives."
+  },
+  "privateApiToggle": {
+    "message": "Permitir la consulta por API privada"
+  }
 }
