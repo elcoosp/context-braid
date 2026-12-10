@@ -88,7 +88,35 @@
       "status": "working",
       "when": {
         "network": {
-          "urlContains": "/api/chat/continue"
+          "urlContains": "/api/chat/continue",
+          "method": "POST"
+        }
+      }
+    },
+    {
+      "id": "storage-files-scan",
+      "priority": 100,
+      "when": {
+        "network": {
+          "urlContains": "/files/by-message"
+        }
+      }
+    },
+    {
+      "id": "messages-batch-scan",
+      "priority": 100,
+      "when": {
+        "network": {
+          "urlContains": "/messages/batch"
+        }
+      }
+    },
+    {
+      "id": "chats-pagination-scan",
+      "priority": 100,
+      "when": {
+        "network": {
+          "urlContains": "/api/v1/chats/?page="
         }
       }
     }
@@ -105,7 +133,14 @@
     "promptSelectors": [
       "[data-user-bubble='true']",
       ".VndcI"
-    ]
+    ],
+    "genericTitles": [
+      "z.ai"
+    ],
+    "genericTitlePrefixes": [
+      "z.ai - advanced"
+    ],
+    "inlineErrorRoot": "main [data-scope-id='turn']:last-of-type"
   },
   "artifacts": {
     "downloadSelectors": [
@@ -168,7 +203,24 @@
     ],
     "privateApi": {
       "used": true,
-      "justification": "M0 H-012 (opt-in): the in-tab probe of the z.ai storage API (/api/v1/storage/chats/{id}/files) using the site session token is the only way to locate generated ZIP artifacts on z.ai; it runs only when the user enables it and treats every response as data (INV-11)."
+      "justification": "M0 H-012 (opt-in): the in-tab probe of the z.ai storage API (/api/v1/storage/chats/{id}/files) using the site session token is the only way to locate generated ZIP artifacts on z.ai; it runs only when the user enables it and treats every response as data (INV-11).",
+      "endpoints": [
+        {
+          "urlContains": "/api/v1/chats/subagents",
+          "template": "/api/v1/chats/subagents?chat_id={conversation_id}",
+          "role": "subagents"
+        },
+        {
+          "urlContains": "/api/v1/storage/chats/",
+          "template": "/api/v1/storage/chats/{conversation_id}/files/by-message?prefix=download&limit=20",
+          "role": "file-scan"
+        },
+        {
+          "urlContains": "/files/download",
+          "template": "/api/v1/storage/chats/{conversation_id}/files/download?key={key}",
+          "role": "file-download"
+        }
+      ]
     }
   },
   "i18n": {
@@ -180,6 +232,7 @@
       "[data-slot='agent-thinking']",
       "button[aria-label*='Stop' i]",
       ".terminal-loading"
-    ]
+    ],
+    "stepLabel": "[data-slot='agent-thinking-label']"
   }
 }
