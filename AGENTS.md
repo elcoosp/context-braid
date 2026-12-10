@@ -91,8 +91,8 @@ launchctl bootstrap "gui/$(id -u)" "$PLIST"
    - `content/index.ts` captures a baseline of pre-existing `.zip` links on mount (`2.6s` after boot) so historical conversation artifacts are never re-downloaded.
    - `FORCE_CONTEXT_PROBE` (triggered every 6s via `browser.alarms` and on `webRequest.onCompleted`) must always invoke `safeEvaluate(true)` so new ZIPs auto-download even when browser tabs are hidden or windows are minimized.
    - Background telemetry (`cb_autodownload_logs` in `browser.storage.local`) is flushed in batches every `1500ms` in `entrypoints/background/index.ts` — never revert to synchronous per-event `storage.local.set`.
-4. **Reference-Stable Raycast Polling (`packages/raycast/src/index.tsx`):**
-   - `usePromise` polls `get_dashboard` every `1500ms`. Always compare `JSON.stringify(next)` against `lastSnapshotRef` and return the previous array reference when unchanged to prevent idle React tree re-renders.
+4. **Reference-Stable Raycast Dashboard (`packages/raycast/src/lib/live.ts`):**
+   - Since M102 the cockpit consumes `dashboard.subscribe` through the shared client (`LiveDashboard`) instead of polling every 1500 ms. Keep the composite snapshot reference-stable (INV-04): unchanged feed state keeps the previous array reference so idle React trees never re-render.
 5. **Menu Bar Submenu Width (`packages/raycast/src/menu-bar.tsx`):**
    - Always truncate tab titles (`<= 38 chars`) with full text in `tooltip` so long Google AI / search queries never stretch the macOS menu bar popover across the screen.
    - Note that `@raycast/api`'s `MenuBarExtra.Submenu` does **not** accept a `subtitle` prop; encode compact status badges (`●`, `⚡`, `✓`, `~dirty`) into `title`.
