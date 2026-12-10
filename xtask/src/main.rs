@@ -53,7 +53,9 @@ mod error_codes_gen;
 mod error_lint;
 mod loadtest;
 mod registry_gen;
+mod release_sign;
 mod soak;
+mod update_manifest;
 
 fn fnv1a64(data: &[u8]) -> u64 {
     let mut hash: u64 = 0xcbf2_9ce4_8422_2325;
@@ -438,6 +440,15 @@ fn main() -> Result<()> {
         Some("chaos") => soak::run_chaos_cli(&args[1..]),
         // M28 T1/A1: the wall-clock soak with the > 5 %/h growth budget.
         Some("soak") => soak::run_soak_cli(&args[1..]),
+        // M21 T4 (`docs/milestones/M21.md`): the post-build release gate —
+        // fails on unsigned/ad-hoc output before notarization; plus the
+        // T3 bundle assembly and the A3 entitlements emission.
+        Some("release-verify") => release_sign::run_release_verify_cli(&args[1..]),
+        Some("release-bundle") => release_sign::run_release_bundle_cli(&args[1..]),
+        Some("release-entitlements") => release_sign::run_release_entitlements_cli(&args[1..]),
+        // M22 T1 (`docs/milestones/M22.md`): the CI appcast signer —
+        // EdDSA-signed update manifests from the built artifact.
+        Some("update-manifest") => update_manifest::run_update_manifest_cli(&args[1..]),
         _ => codegen(args.iter().any(|a| a == "--check")),
     }
 }
