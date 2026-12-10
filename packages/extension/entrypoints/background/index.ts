@@ -22,6 +22,10 @@ import { loadBundledAdapter, normalizeCaptureJobs } from '@context-braid/adapter
 import type { AdapterArtifactSource } from '@context-braid/adapters';
 import { CaptureQueue, type CaptureJob, type CaptureOutcome } from '../../src/core/capture';
 import { StatusMachineV2 } from '../../src/core/status_machine';
+// M50 (`docs/milestones/M50.md`): the service-worker resilience primitives —
+// the reconnecting native-port link (T3), bounded maps (T4/INV-13) and the
+// write-behind batching for storage.session (T1).
+import { BoundedMap, PortLink, createWriteBehind } from '../../src/core/worker_resilience';
 import {
   type TaskObservationSource,
   type TaskPhase,
@@ -87,10 +91,11 @@ export default defineBackground(() => {
       profileId = id;
       return id;
     });
-  let port: ReturnType<typeof browser.runtime.connectNative> | null = null;
-  const tabCache = new Map<number, Record<string, unknown>>();
+  // M50 T4/INV-13: every global map is bounded — an MV3 worker that misses
+  // an `onRemoved` cannot grow unbounded (A3: flat memory).
+  const tabCache = new BoundedMap<number, Record<string, unknown>>(500);
   const pollDebounce = new Map<number, ReturnType<typeof setTimeout>>();
-  const activeNetworkRequests = new Map<number, Set<string>>();
+  const activeNetworkRequests = new BoundedMap<number, Set<string>>(500);
 
   // M38 T2 (`docs/milestones/M38.md`): one status machine per tab. Every
   // status flip goes through it (engine ticks, network requests, artifacts,
@@ -99,14 +104,14 @@ export default defineBackground(() => {
   // flap damping live in the machine, mirrored rule-for-rule from
   // crates/braid-model/src/status_machine and pinned by the shared vectors
   // in packages/testkit/src/vectors/agent-status-v2.json.
-  const statusMachines = new Map<number, StatusMachineV2>();
+  const statusMachines = new BoundedMap<number, StatusMachineV2>(500);
 
   // M43 T1 (`docs/milestones/M43.md`): one long-running task machine per
   // tab, mirroring crates/braid-model/src/task_machine and pinned by the
   // shared `agent-task-v1.json` vectors. Coding-agent tasks outlive chat
   // turns; the machine's phase-entry transitions are what the daemon turns
   // into "PR ready for review" / "task failed" alerts (T3).
-  const taskMachines = new Map<number, TaskMachineV1>();
+  const taskMachines = new BoundedMap<number, TaskMachineV1>(500);
   const taskMachineFor = (tabId: number, seed?: { taskId: string; phase: TaskPhase; prUrl?: string; repoRef?: string }) => {
     let machine = taskMachines.get(tabId);
     if (!machine) {
@@ -204,20 +209,22 @@ export default defineBackground(() => {
   // service-worker restart mid-stream keeps the open turn (T2); the
   // emitted turn.started/turn.completed events feed the tab's status
   // machine (T3, the analytics surface itself lands with M185).
-  const turnTrackers = new Map<number, TurnTracker>();
+  const turnTrackers = new BoundedMap<number, TurnTracker>(500);
   const TURN_STORE_KEY = 'turnTracker';
   type TurnStore = Array<{ tabId: number; state: TurnPersistenceState }>;
+  // M50 T1: the turn store's authoritative mirror lives worker-side; the
+  // write-behind batcher carries it into storage.session in one set() per
+  // interval (the per-event get-modify-set round trips are gone).
+  const turnStoreMirror = new Map<number, TurnPersistenceState>();
+  const sessionWriteBehind = createWriteBehind(
+    browser.storage?.session ?? { set: async () => undefined },
+    { intervalMs: 1_000 },
+  );
   const turnPersistence = (tabId: number): TurnPersistence => ({
     save: (state) => {
-      browser.storage?.session
-        ?.get([TURN_STORE_KEY])
-        .then((res: Record<string, unknown>) => {
-          const list = Array.isArray(res?.[TURN_STORE_KEY]) ? (res[TURN_STORE_KEY] as TurnStore) : [];
-          const next = list.filter((entry) => entry.tabId !== tabId);
-          next.push({ tabId, state });
-          browser.storage.session.set({ [TURN_STORE_KEY]: next.slice(-100) }).catch(() => {});
-        })
-        .catch(() => {});
+      turnStoreMirror.set(tabId, state);
+      const next: TurnStore = Array.from(turnStoreMirror, ([id, persisted]) => ({ tabId: id, state: persisted }));
+      sessionWriteBehind.set(TURN_STORE_KEY, next.slice(-100));
     },
     load: async () => {
       const res = await browser.storage.session.get([TURN_STORE_KEY]);
@@ -333,8 +340,8 @@ export default defineBackground(() => {
     }
   };
   const downloadedZips = new Set<string>();
-  const knownChatZips = new Map<string, Set<string>>();
-  const lastServerProbeAt = new Map<number, number>();
+  const knownChatZips = new BoundedMap<string, Set<string>>(100);
+  const lastServerProbeAt = new BoundedMap<number, number>(500);
   let autoDownloadZip = false;
 
   // M42 T3 (docs/milestones/M42.md): per-platform settings, cached
@@ -538,23 +545,29 @@ export default defineBackground(() => {
     }
   };
 
-  const ensurePort = () => {
-    if (!port) {
-      port = browser.runtime.connectNative(HOST_NAME);
-      port.onMessage.addListener(handleDaemonResponse);
-      port.onDisconnect.addListener(() => {
-        port = null;
-      });
-    }
-    return port;
-  };
+  // M50 T3 (`docs/milestones/M50.md`): the native-port link reconnects
+  // with exponential backoff + full jitter, queues sends into a bounded
+  // drop-oldest buffer while disconnected and drains on reconnect — the
+  // `ensurePort` null-and-hope pattern is gone (a daemon restart no longer
+  // silently drops every push until the next tab event).
+  const link = new PortLink<Record<string, unknown>>({
+    connect: () => {
+      const p = browser.runtime.connectNative(HOST_NAME);
+      p.onMessage.addListener(handleDaemonResponse);
+      return p;
+    },
+    onSend: (message, port) => port.postMessage(message),
+    baseDelayMs: 500,
+    maxDelayMs: 30_000,
+    queueCap: 50,
+  });
 
   interface WindowViewMeta {
     activeTabId: number;
     visible: boolean;
     bounds: { left: number; top: number; width: number; height: number } | null;
   }
-  const windowViews = new Map<number, WindowViewMeta>();
+  const windowViews = new BoundedMap<number, WindowViewMeta>(100);
 
   const refreshWindowViews = async () => {
     try {
@@ -622,37 +635,27 @@ export default defineBackground(() => {
         };
       });
       void profileReady.then(() => {
-        try {
-          ensurePort().postMessage({
-            type: 'sync_tabs',
-            browser: browserName,
-            profile_id: profileId,
-            tabs: freshTabs,
-          });
-        } catch {
-          port = null;
-        }
+        link.send({
+          type: 'sync_tabs',
+          browser: browserName,
+          profile_id: profileId,
+          tabs: freshTabs,
+        });
       });
-      // M0 H-050: keep a session-scoped snapshot for MV3 worker restarts.
-      if (browser.storage?.session) {
-        const snapshot = Array.from(tabCache.values()).slice(-100);
-        browser.storage.session.set({ tabCache: snapshot }).catch(() => {});
-      }
+      // M0 H-050 + M50 T1: the session-scoped snapshot for MV3 worker
+      // restarts rides the write-behind batcher (one set() per interval).
+      sessionWriteBehind.set('tabCache', Array.from(tabCache.values()).slice(-100));
       // M132 T4: the drained capture outcomes ride the same flush as a
       // `capture_report` IPC message (bounded batch, INV-13).
       if (pendingCaptureOutcomes.length > 0) {
         const outcomes = pendingCaptureOutcomes.splice(0, pendingCaptureOutcomes.length);
         void profileReady.then(() => {
-          try {
-            ensurePort().postMessage({
-              type: 'capture_report',
-              browser: browserName,
-              profile_id: profileId,
-              outcomes,
-            });
-          } catch {
-            port = null;
-          }
+          link.send({
+            type: 'capture_report',
+            browser: browserName,
+            profile_id: profileId,
+            outcomes,
+          });
         });
       }
     });
@@ -661,17 +664,13 @@ export default defineBackground(() => {
   const notifyFocused = (windowId?: number, tabId?: number) => {
     if (windowId == null || tabId == null) return;
     void profileReady.then(() => {
-      try {
-        ensurePort().postMessage({
-          type: 'notify_tab_focused',
-          browser: browserName,
-          profile_id: profileId,
-          window_id: windowId,
-          tab_id: tabId,
-        });
-      } catch {
-        port = null;
-      }
+      link.send({
+        type: 'notify_tab_focused',
+        browser: browserName,
+        profile_id: profileId,
+        window_id: windowId,
+        tab_id: tabId,
+      });
     });
   };
 
@@ -1000,7 +999,7 @@ export default defineBackground(() => {
   // with the PR deep link (A1).
   const TASK_POLL_ALARM = 'contextbraid-task-poll';
   const TASK_POLL_THROTTLE_MS = 60_000;
-  const taskPollThrottle = new Map<number, number>();
+  const taskPollThrottle = new BoundedMap<number, number>(500);
   const bundledAdapters = expandAdapterAiModeUrls(loadBundledAdaptersData());
 
   const adapterForUrl = (url: string) =>
