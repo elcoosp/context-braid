@@ -9,13 +9,19 @@
     "dev:firefox": "wxt -b firefox",
     "build": "wxt build",
     "build:firefox": "wxt build -b firefox",
+    "build:firefox-mv3": "wxt build -b firefox --mv3",
     "typecheck": "wxt prepare && tsgo --noEmit",
     "test:browser": "wxt prepare && vitest run --config vitest.browser.config.ts",
     "test:unit": "wxt prepare && vitest run --config vitest.unit.config.ts",
     "test:e2e": "playwright test",
+    "test:e2e:firefox": "playwright test --project=firefox-engine",
     "zip": "wxt zip",
     "zip:firefox": "wxt zip -b firefox",
-    "fixtures:capture": "node scripts/fixtures-capture.mts"
+    "zip:firefox-mv3": "wxt zip -b firefox --mv3",
+    "lint:firefox": "web-ext lint --source-dir .output/firefox-mv3",
+    "lint:firefox-mv2": "web-ext lint --source-dir .output/firefox-mv2",
+    "fixtures:capture": "node scripts/fixtures-capture.mts",
+    "firefox:parity": "node scripts/firefox-parity.mts"
   },
   "dependencies": {
     "@context-braid/adapters": "workspace:*",
@@ -28,6 +34,7 @@
     "@vitest/browser-playwright": "^5.1.1",
     "linkedom": "^0.18.15",
     "vite": "^8.3.8",
-    "vitest": "^5.1.1"
+    "vitest": "^5.1.1",
+    "web-ext": "^10.9.0"
   }
 }
