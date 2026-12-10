@@ -323,13 +323,14 @@ pub async fn run_bridge(config: BridgeConfig) -> anyhow::Result<BridgeTurns> {
         }
         if stopped {
             // One turn per invocation: end the agent's stdin stream so the
-            // process sees an orderly end-of-input and exits.
-            stdin.shutdown().await?;
+            // process sees an orderly end-of-input and exits. tokio's
+            // `AsyncWrite::shutdown` only flushes a `ChildStdin` — the pipe
+            // stays open — so the EOF the agent waits for needs the drop.
+            drop(stdin);
             break;
         }
     }
-    stdin.shutdown().await.ok();
-    // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
+    // String writes cannot fail: the io::Result is deliberately discarded (M29 T2).
     let _ = child.wait().await;
     Ok(turns)
 }
