@@ -42,7 +42,7 @@ impl EntrySecretScanner for MarkerScanner {
             let mut hits = self
                 .hits
                 .lock()
-                .unwrap_or_else(|poisoned| poisoned.into_inner());
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             *hits += 1;
             return vec![braid_store::inspection::SecretHint {
                 rule_id: "generic_assignment".to_string(),
@@ -65,33 +65,32 @@ fn exporter() -> ZipSnapshotExporter {
 /// LFS pointer and a secret-bearing file.
 fn fixture_repo() -> std::io::Result<tempfile::TempDir> {
     let root = tempfile::tempdir()?;
-    put(root.path(), ".gitignore", "build/\nnode_modules/\n").expect("fixture");
+    put(root.path(), ".gitignore", "build/\nnode_modules/\n")?;
     put(
         root.path(),
         "src/main.rs",
         "fn alpha() -> u32 {\n    1\n}\n",
-    );
-    put(root.path(), "src/lib.rs", "pub mod main;\n").expect("fixture");
-    put(root.path(), "docs/readme.md", "# demo\n").expect("fixture");
+    )?;
+    put(root.path(), "src/lib.rs", "pub mod main;\n")?;
+    put(root.path(), "docs/readme.md", "# demo\n")?;
     for index in 0..8 {
         put(
             root.path(),
             &format!("src/gen_{index}.rs"),
             &format!("fn gen_{index}() {{}}\n"),
-        )
-        .expect("fixture");
+        )?;
     }
-    put(root.path(), "build/out.bin", "generated junk\n").expect("fixture");
+    put(root.path(), "build/out.bin", "generated junk\n")?;
     put(
         root.path(),
         "assets/logo.bin",
         "\u{0}\u{1}\u{2}binary blob\n",
-    );
+    )?;
     put(
         root.path(),
         "assets/model.bin",
         "version https://git-lfs.github.com/spec/v1\noid sha256:abc\n",
-    );
+    )?;
     put(
         root.path(),
         "config/creds.env",
@@ -189,7 +188,7 @@ fn modes_full_selected_paths() {
     let full = exporter()
         .export(&SnapshotRequest::new(root.path(), "demo"))
         .expect("full export");
-    assert!(full.manifest.mode == "full");
+    assert_eq!(full.manifest.mode, "full");
     assert!(
         full.entry_names()
             .expect("entry names")
@@ -292,7 +291,7 @@ fn incremental_ten_file_change_under_one_percent() {
         let mut blob = Vec::with_capacity(32 * 1024);
         for _ in 0..32 * 1024 {
             state = state.wrapping_mul(1_103_515_245).wrapping_add(12_345);
-            blob.push((1 + ((state >> 24) % 255)) as u8);
+            blob.push(u8::try_from(1 + ((state >> 24) % 255)).expect("in 1..=255"));
         }
         std::fs::write(root.path().join(format!("data/big_{index:03}.bin")), &blob).expect("blob");
     }
@@ -315,13 +314,14 @@ fn incremental_ten_file_change_under_one_percent() {
     let mut incremental = SnapshotRequest::new(root.path(), "big");
     incremental.incremental_from = Some(full.manifest.clone());
     let export = exporter().export(&incremental).expect("incremental export");
-    let ratio = export.zip_bytes.len() as f64 / full.zip_bytes.len() as f64;
+    // A2: the incremental delta stays under 1 % of the full export
+    // (integer form — `100 × incremental < full` — to keep the pedantic
+    // `cast_precision_loss` lint out of the assertion).
     assert!(
-        ratio < 0.01,
-        "A2: incremental ({} bytes) must stay under 1% of full ({} bytes), got {:.3}",
+        export.zip_bytes.len() * 100 < full.zip_bytes.len(),
+        "A2: incremental ({} bytes) must stay under 1% of full ({} bytes)",
         export.zip_bytes.len(),
-        full.zip_bytes.len(),
-        ratio
+        full.zip_bytes.len()
     );
 }
 
