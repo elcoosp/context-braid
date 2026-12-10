@@ -15,13 +15,20 @@ import {
   enableGoogleAiMode,
   googleAiModeOrigins,
 } from '../../src/core/google_ai_mode';
-import { loadPlatformSettings, setPlatformEnabled } from '../../src/core/platform_settings';
+import {
+  loadPlatformSettings,
+  loadPrivateApiConsent,
+  savePrivateApiConsent,
+  setPlatformEnabled,
+} from '../../src/core/platform_settings';
+import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { PLATFORMS } from '../../src/core/registry.gen';
 import { redactForDisplay, type LogEntry } from '../../src/core/popup_state';
 
 const toggle = document.querySelector<HTMLInputElement>('#google-ai-mode-toggle');
 const status = document.querySelector<HTMLElement>('#google-ai-mode-status');
 const platformList = document.querySelector<HTMLDivElement>('#platform-toggles');
+const privateApiList = document.querySelector<HTMLDivElement>('#private-api-toggles');
 
 type MessageKey =
   | 'googleAiModeTitle'
@@ -29,13 +36,49 @@ type MessageKey =
   | 'googleAiModeStatusOn'
   | 'googleAiModeStatusOff'
   | 'platformSettingsTitle'
-  | 'platformSettingsHint';
+  | 'platformSettingsHint'
+  | 'privateApiTitle'
+  | 'privateApiHint'
+  | 'privateApiToggle';
 
 function localized(key: MessageKey): string {
   try {
     return browser.i18n.getMessage(key) || key;
   } catch {
     return key;
+  }
+}
+
+/**
+ * M36 T3/A3 (`docs/milestones/M36.md`): the private-API consent surface.
+ * One toggle per adapter that declares `permissions.privateApi.used` (the
+ * z.ai storage probe today); the flag defaults to OFF and the background
+ * worker re-reads it on storage changes.
+ */
+const PRIVATE_API_LABELS: Record<string, string> = {};
+
+async function renderPrivateApiToggles(): Promise<void> {
+  if (!privateApiList) return;
+  const declaring = loadBundledAdaptersData().filter(
+    (adapter) => adapter.permissions?.privateApi?.used === true,
+  );
+  privateApiList.textContent = '';
+  for (const adapter of declaring) {
+    PRIVATE_API_LABELS[adapter.id] = adapter.name;
+    const row = document.createElement('label');
+    row.className = 'platform-row';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.dataset.privateApi = adapter.id;
+    box.checked = await loadPrivateApiConsent(browser.storage.local, adapter.id);
+    box.addEventListener('change', () => {
+      void savePrivateApiConsent(browser.storage.local, adapter.id, box.checked);
+    });
+    const text = document.createElement('span');
+    text.textContent = `${localized('privateApiToggle')} — ${adapter.name}`;
+    text.dataset.i18nSkip = 'true';
+    row.append(box, text);
+    privateApiList.append(row);
   }
 }
 
@@ -177,3 +220,6 @@ async function renderPlatformToggles(): Promise<void> {
 }
 
 main();
+
+// M36 T3: render the private-API consent toggles on load.
+void renderPrivateApiToggles();
