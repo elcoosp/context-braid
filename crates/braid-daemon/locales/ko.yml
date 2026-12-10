@@ -15,3 +15,4 @@ remedy.disk.space: "디스크 여유 공간을 확보하세요. 스토어·로�
 remedy.clock.skew: "시스템 시계를 수정하세요(날짜 및 시간 자동 설정). 미래 시각의 파일은 스케줄링을 망칩니다."
 remedy.crash.safe_mode: "데몬이 반복된 크래시로 안전 모드에 진입했습니다. `braid crash list`를 확인한 뒤 `braid daemon`으로 재시작하세요(`braid install`로 재설치할 수도 있습니다)."
 notify.safe_mode: "ContextBraid 데몬이 반복된 크래시로 안전 모드에 진입했습니다 — `braid doctor`로 진단하세요."
+remedy.drop.transport: "drop.json을 수정한 후(transport 키, 폴더 경로 또는 자격 증명) `braid doctor`를 실행하면 Drop Inbox가 구성된 전송 방식을 다시 폴링합니다."
