@@ -56,3 +56,37 @@ jobs:
           name: playwright-report
           path: packages/extension/playwright-report/
           if-no-files-found: ignore
+
+  # M49 T3 (`docs/milestones/M49.md`): the Firefox-engine e2e leg. The
+  # firefox-mv3 content script runs headless on real Firefox against the
+  # mock SPA (Playwright cannot load extensions into Firefox — the worker
+  # half stays on the chromium leg and the browser-fake unit suite).
+  playwright-firefox:
+    name: extension e2e (Firefox engine)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+        with:
+          version: 9
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile=false
+      - name: Build firefox-mv3
+        run: pnpm --filter @context-braid/extension build:firefox-mv3
+      - name: Install Playwright firefox
+        run: pnpm --filter @context-braid/extension exec playwright install --with-deps firefox
+      - name: Run Firefox-engine e2e suite
+        run: pnpm --filter @context-braid/extension test:e2e:firefox
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: playwright-report-firefox
+          path: packages/extension/playwright-report/
+          if-no-files-found: ignore
