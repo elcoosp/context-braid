@@ -639,10 +639,20 @@ mod tests {
     /// traversal is reduced to the basename, hidden names are rejected.
     #[test]
     fn part_basename_is_sanitized() {
+        // INV-11: the untrusted name is data — the traversal path never
+        // rides the label; the inference only ever sees the sanitized
+        // basename (the `drop_inbox` gate composes the two).
         assert_eq!(
             repo_label_from("../escape/artifact.zip"),
-            "escape",
-            "traversal still yields the basename's stem"
+            "drop",
+            "a traversal path carries no repo label"
+        );
+        assert_eq!(
+            repo_label_from(
+                &sanitize_basename("../escape/artifact.zip").expect("visible basename")
+            ),
+            "drop",
+            "the sanitized basename labels as a plain artifact"
         );
         assert_eq!(
             sanitize_basename("../escape/artifact.zip").as_deref(),
