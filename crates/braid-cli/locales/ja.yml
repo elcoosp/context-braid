@@ -21,6 +21,7 @@ cli.snapshot.about: "リポジトリのクリーンで決定論的なスナッ�
 cli.doctor.about: "インストールチェックと診断を実行"
 cli.install.about: "バイナリ・マニフェスト・アプリバンドルをインストール"
 cli.uninstall.about: "インストール済みのアーティファクトを削除"
+cli.update.about: "署名済みマニフェストによる更新の確認・適用・スキップ"
 cli.db.about: "組み込みSQLiteストアを管理"
 cli.crash.about: "ローカルのクラッシュレポートを確認"
 cli.completions.about: "シェル補完スクリプトを出力"
