@@ -1,6 +1,15 @@
-import { isAiGenerationRequest, isDirectZipDownloadUrl, validateZipDownloadPayload } from '../../src/core/extractor';
+import { validateZipDownloadPayload } from '../../src/core/extractor';
 import { grantedPlatformOrigins, syncPlatformRegistrations } from '../../src/core/platform_registration';
 import {
+  adapterConversationId,
+  adapterDownloadValidator,
+  adapterGenerationRequest,
+  adapterNetworkMarker,
+  adapterPrivateApi,
+  isAdapterDirectDownload,
+} from '../../src/core/adapter_extraction';
+import {
+  loadPrivateApiConsent,
   PLATFORM_SETTINGS_STORAGE_KEY,
   defaultPlatformSettings,
   loadPlatformSettings,
@@ -18,7 +27,7 @@ import {
   syncGoogleAiModeRegistration,
 } from '../../src/core/google_ai_mode';
 import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
-import { urlMatchesAdapter } from '@context-braid/adapters/match';
+import { urlMatchesAdapter, urlMatchesAdapterHost } from '@context-braid/adapters/match';
 import { loadBundledAdapter, normalizeCaptureJobs } from '@context-braid/adapters';
 import type { AdapterArtifactSource } from '@context-braid/adapters';
 import { CaptureQueue, type CaptureJob, type CaptureOutcome } from '../../src/core/capture';
@@ -57,11 +66,12 @@ import {
 } from '../../src/core/turn_tracker';
 
 // M35 A3: the private-API endpoint hosts build from the registry, so no
-// platform literal stays in the identity surfaces.
-const qwenHost =
-  PLATFORMS.find((platform) => platform.id === 'qwen')?.hosts[0] ?? '';
-const zaiHost =
-  PLATFORMS.find((platform) => platform.id === 'zai')?.hosts[0] ?? '';
+// platform literal stays in the identity surfaces. M36 (`docs/milestones/
+// M36.md`): the remaining vendor branches (generation markers, completion
+// scans, the z.ai storage probe, the conversation re-baseline regex) read
+// the bundled adapter declarations instead — no endpoint path or host
+// literal returns to this file (A2).
+const bundledAdapters = expandAdapterAiModeUrls(loadBundledAdaptersData());
 
 /** Narrows a cached status field onto the machine's observed grammar. */
 const asStatus = (value: unknown) =>
@@ -467,6 +477,23 @@ export default defineBackground(() => {
     }
   };
 
+  // M36 T1: request URLs (API endpoints, not page URLs) attribute to their
+  // adapter by host — the page match patterns' path rules don't apply to
+  // same-origin API paths.
+  const adapterForRequestUrl = (requestUrl: string | undefined) => {
+    if (!requestUrl) return null;
+    return (
+      bundledAdapters.find((adapter) => urlMatchesAdapterHost(adapter, requestUrl)) ?? null
+    );
+  };
+
+  /** The adapter conversation id for any tab URL (M36 T1: the rule is
+   * adapter data, not a literal regex). */
+  const conversationIdForUrl = (url: string | undefined): string | null => {
+    if (!url) return null;
+    return adapterConversationId(bundledAdapterFor(url) ?? adapterForRequestUrl(url), url);
+  };
+
   const declaredZipSources = (tabUrl: string | undefined): AdapterArtifactSource[] => {
     return bundledAdapterFor(tabUrl)?.artifacts?.sources ?? [];
   };
@@ -752,8 +779,10 @@ export default defineBackground(() => {
   const triggerZipDownload = (tabId: number, zipUrl: string, conversationId: string) => {
     const tabUrl = tabCache.get(tabId)?.url as string | undefined;
     const platformId = (tabUrl ? platformForUrl(tabUrl)?.adapterId : undefined) ?? 'unknown';
+    // M36 T4: the download-route validation reads the tab's adapter
+    // declarations (urlRules/pathDenyPrefixes), not host literals.
     const directUrl =
-      zipUrl && isDirectZipDownloadUrl(zipUrl) ? zipUrl : undefined;
+      zipUrl && isAdapterDirectDownload(bundledAdapterFor(tabUrl), zipUrl) ? zipUrl : undefined;
     if (directUrl) {
       const job: CaptureJob = {
         platformId,
@@ -789,9 +818,20 @@ export default defineBackground(() => {
     void captureQueue.enqueue(job).then(() => {});
   };
 
-  // Interroge l'API storage & subagents z.ai DANS le contexte de l'onglet (avec localStorage.token)
-  // pour détecter tout `.zip` dès sa création serveur même lorsque la fenêtre est minimisée !
-    const pendingZipRetries = new Map<string, ReturnType<typeof setTimeout>>();
+  // M36 T3: the opt-in private-API probe. The adapter declares the surface
+  // (`permissions.privateApi.endpoints`, templates + roles) and the user
+  // enables it in the extension options; the probe substitutes the
+  // conversation id into the declared templates and treats every response
+  // as data (INV-11). Every gate fails closed.
+  const privateApiEndpointTemplate = (
+    privateApi: NonNullable<ReturnType<typeof adapterPrivateApi>>,
+    role: string,
+  ): string | null => {
+    const endpoint = privateApi.endpoints?.find((entry) => entry.role === role);
+    return endpoint?.template ?? null;
+  };
+
+  const pendingZipRetries = new Map<string, ReturnType<typeof setTimeout>>();
   const awaitingZipTabs = new Map<number, { chatId: string; baselineCount: number; attempts: number }>();
   const countDownloadedForTab = (tabId: number) =>
     Array.from(downloadedZips).filter((k) => k.startsWith(`${tabId}|http`)).length;
@@ -819,7 +859,7 @@ export default defineBackground(() => {
         awaitingZipTabs.delete(tabId);
         return;
       }
-      void probeZaiServerStorage(tabId, typeof cached.url === 'string' ? cached.url : undefined, true).then(() => {
+      void probeDeclaredServerStorage(tabId, typeof cached.url === 'string' ? cached.url : undefined, true).then(() => {
         const cur = awaitingZipTabs.get(tabId);
         if (!cur) return;
         if (countDownloadedForTab(tabId) > cur.baselineCount) {
@@ -832,21 +872,26 @@ export default defineBackground(() => {
     pendingZipRetries.set(retryKey, timer);
   };
 
-  const probeZaiServerStorage = async (tabId: number, tabUrl?: string, bypassThrottle = false) => {
+  const probeDeclaredServerStorage = async (tabId: number, tabUrl?: string, bypassThrottle = false) => {
     const resolvedUrl = tabUrl || (tabCache.get(tabId)?.url as string | undefined) || '';
-    // M35 A3: the z.ai conversation gate builds its host from the registry.
-    if (!resolvedUrl.includes(`chat.${zaiHost}/c/`)) return;
-    // M42 A2: a disabled platform is never probed (its tabs are not even
-    // reported while disabled).
+    const adapter = bundledAdapterFor(resolvedUrl) ?? adapterForRequestUrl(resolvedUrl);
+    // M36 T3: only adapters that DECLARE the private-API surface probe, and
+    // only when the user enabled it in the extension options (A3: disabled
+    // by default). The daemon-side auto-download policy still gates too.
+    const privateApi = adapterPrivateApi(adapter);
+    if (!privateApi) return;
+    const subagentsTemplate = privateApiEndpointTemplate(privateApi, 'subagents');
+    const storageTemplate = privateApiEndpointTemplate(privateApi, 'file-scan');
+    const downloadTemplate = privateApiEndpointTemplate(privateApi, 'file-download');
+    if (!subagentsTemplate || !storageTemplate || !downloadTemplate) return;
     if (isPlatformDisabled(resolvedUrl)) return;
-    // M0 H-012: the storage probing reads site-private API data inside the
-    // tab (localStorage token) — it only runs when the user opted into
-    // auto-download, never for passive status tracking.
+    const consented = await loadPrivateApiConsent(browser.storage.local, adapter!.id);
+    if (!consented) return;
     if (!autoDownloadZip && !bypassThrottle) return;
     const now = Date.now();
     if (!bypassThrottle && now - (lastServerProbeAt.get(tabId) ?? 0) < 6000) return;
     lastServerProbeAt.set(tabId, now);
-    const chatId = new URL(resolvedUrl).pathname.match(/^\/c\/([^/?#]+)/)?.at(1);
+    const chatId = conversationIdForUrl(resolvedUrl) ?? '';
     if (!chatId || chatId.length < 8) return;
     // M132: the capture pipeline keys artifacts per (platform, conversation).
     const platformId = platformForUrl(resolvedUrl)?.adapterId ?? 'unknown';
@@ -854,14 +899,21 @@ export default defineBackground(() => {
     try {
       const execResults = await browser.scripting.executeScript({
         target: { tabId },
-        func: async (cid: string) => {
+        func: async (
+          cid: string,
+          probe: { subagents: string; storage: string; download: string },
+        ) => {
+          const fill = (template: string, key: string) =>
+            template
+              .replace('{conversation_id}', encodeURIComponent(cid))
+              .replace('{key}', encodeURIComponent(key));
           const token = localStorage.getItem('token') || '';
           const headers: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
           const [subRes, storageRes] = await Promise.all([
-            fetch(`/api/v1/chats/subagents?chat_id=${cid}`, { credentials: 'include', headers })
+            fetch(fill(probe.subagents, ''), { credentials: 'include', headers })
               .then((r) => (r.ok ? r.json() : null))
               .catch(() => null),
-            fetch(`/api/v1/storage/chats/${cid}/files/by-message?prefix=download&limit=20`, {
+            fetch(fill(probe.storage, ''), {
               credentials: 'include',
               headers,
             })
@@ -878,10 +930,10 @@ export default defineBackground(() => {
               if (lastZip.download_url || lastZip.url) {
                 signedZipUrl = String(lastZip.download_url || lastZip.url);
               } else if (lastZip.key) {
-                const dlRes = await fetch(
-                  `/api/v1/storage/chats/${cid}/files/download?key=${encodeURIComponent(lastZip.key)}`,
-                  { credentials: 'include', headers },
-                );
+                const dlRes = await fetch(fill(probe.download, lastZip.key), {
+                  credentials: 'include',
+                  headers,
+                });
                 if (dlRes.ok) {
                   const dlText = await dlRes.text();
                   const m = dlText.match(/https?:\/\/[^"'\s]+/i);
@@ -892,7 +944,7 @@ export default defineBackground(() => {
           } catch {}
           return { subRes, storageRes, signedZipUrl };
         },
-        args: [chatId],
+        args: [chatId, { subagents: subagentsTemplate, storage: storageTemplate, download: downloadTemplate }],
       });
 
       const payload = execResults?.at(0)?.result as
@@ -1010,7 +1062,7 @@ export default defineBackground(() => {
         });
       } catch {}
     }
-    await probeZaiServerStorage(tabId, tabUrl);
+    await probeDeclaredServerStorage(tabId, tabUrl);
   };
 
   const probeAllOpenAiTabs = async () => {
@@ -1051,7 +1103,6 @@ export default defineBackground(() => {
   const TASK_POLL_ALARM = 'contextbraid-task-poll';
   const TASK_POLL_THROTTLE_MS = 60_000;
   const taskPollThrottle = new BoundedMap<number, number>(500);
-  const bundledAdapters = expandAdapterAiModeUrls(loadBundledAdaptersData());
 
   const adapterForUrl = (url: string) =>
     bundledAdapters.find((adapter) => urlMatchesAdapter(adapter, url)) ?? null;
@@ -1156,8 +1207,10 @@ export default defineBackground(() => {
     const cached = tabCache.get(tabId);
     if (!cached) return;
     const newUrl = changeInfo.url;
-    const oldChatId = typeof cached.url === 'string' ? cached.url.match(/\/c\/([^/?#]+)/)?.at(1) : undefined;
-    const newChatId = newUrl.match(/\/c\/([^/?#]+)/)?.at(1);
+    // M36 T1: the conversation re-baseline reads the adapter's declared id
+    // rule instead of a literal path regex.
+    const oldChatId = conversationIdForUrl(typeof cached.url === 'string' ? cached.url : undefined);
+    const newChatId = conversationIdForUrl(newUrl);
     if (typeof cached.url === 'string' && cached.url === newUrl) return;
     tabCache.set(tabId, {
       ...cached,
@@ -1235,8 +1288,8 @@ function appendAutoDownloadLog(entry: Record<string, unknown>) {
   }
 }
 
-async function verifyRemoteZipBeforeDownload(url: string): Promise<{ valid: boolean; reason: string }> {
-  if (!isDirectZipDownloadUrl(url)) {
+async function verifyRemoteZipBeforeDownload(url: string, pageUrl?: string): Promise<{ valid: boolean; reason: string }> {
+  if (!isAdapterDirectDownload(bundledAdapterFor(pageUrl), url)) {
     return { valid: false, reason: 'blocked_spa_internal_path' };
   }
   try {
@@ -1324,7 +1377,9 @@ function triggerBackgroundZipDownload(
   url: string,
   meta: { pageUrl?: string; hidden?: boolean; source?: string; tabId?: number } = {},
 ) {
-  if (!isDirectZipDownloadUrl(url)) {
+  // M36 T4: the download-route validation rides the page's adapter
+  // declarations; URLs without a resolvable adapter keep the generic checks.
+  if (!isAdapterDirectDownload(bundledAdapterFor(meta.pageUrl), url)) {
     void appendAutoDownloadLog({
       ts: new Date().toISOString(),
       source: "background",
@@ -1376,7 +1431,7 @@ function triggerBackgroundZipDownload(
     return;
   }
 
-  void verifyRemoteZipBeforeDownload(url).then((check) => {
+  void verifyRemoteZipBeforeDownload(url, meta.pageUrl).then((check) => {
     if (!check.valid) {
       void appendAutoDownloadLog({
         ts: new Date().toISOString(),
@@ -1645,7 +1700,8 @@ const googleAiWebOrigins = (): string[] => [
 
 const onBeforeAiRequest = (details: { tabId: number; method: string; url: string; requestId: string }): undefined => {
   if (details.tabId <= 0) return undefined;
-  if (isAiGenerationRequest(details.method, details.url)) {
+  // M36 T1: the generation markers are adapter-declared network signals.
+  if (adapterGenerationRequest(adapterForRequestUrl(details.url), details.method, details.url)) {
     markNetworkRequestStart(details.tabId, details.requestId, details.url, details.method);
   }
   return undefined;
@@ -1660,22 +1716,14 @@ const onErrorAiRequest = (details: { tabId: number; requestId: string; url: stri
 const onCompletedAiRequest = (details: { tabId: number; requestId: string; url: string; method: string; statusCode: number; type?: string }): undefined => {
   if (details.tabId <= 0) return undefined;
   markNetworkRequestEnd(details.tabId, details.requestId, details.url, details.method);
-  const isZaiCompletionOrStorage =
-    details.url.includes('/files/by-message') ||
-    details.url.includes('/messages/batch') ||
-    details.url.includes('/api/chat/continue') ||
-    details.url.includes('/api/chat/completions') ||
-    details.url.includes('/api/v1/chats/?page=');
-  const isQwenApi =
-    details.url.includes('/api/v2/chat/completions') ||
-    details.url.includes(`chat.${qwenHost}/api/v2/chats/`) ||
-    details.url.includes(`chat.${qwenHost}/api/v2/library/list`);
+  // M36 T1: the completion-cycle surface is adapter-declared (the z.ai
+  // storage scans, the qwen chats/library endpoints, the google async
+  // stream); the google_ai_mode seam keeps its ccTLD origins (M44).
+  const adapter = adapterForRequestUrl(details.url);
+  const isAdapterSurface = adapterNetworkMarker(adapter, details.method, details.url);
   const isGoogleAi =
-    details.url.includes('/async/folif') ||
-    details.url.includes('/async/folic') ||
-    // M44 T2: the /async/ stream gate covers the enabled ccTLD variants.
     (googleAiEnabledOrigins.length > 0 && isGoogleAiAsyncUrl(details.url));
-  if (!isZaiCompletionOrStorage && !isQwenApi && !isGoogleAi && details.type !== 'xmlhttprequest') {
+  if (!isAdapterSurface && !isGoogleAi && details.type !== 'xmlhttprequest') {
     return undefined;
   }
   if (
