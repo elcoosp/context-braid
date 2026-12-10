@@ -1,106 +1,115 @@
 {
-    "extName": {
-        "message": "ContextBraid"
-    },
-    "extDesc": {
-        "message": "Raycast에서 AI 브라우저 탭과 코딩 세션을 로컬 Git 저장소와 자동으로 연결합니다."
-    },
-    "googleAiModeTitle": {
-        "message": "내 국가의 Google AI Mode"
-    },
-    "googleAiModeDescription": {
-        "message": "내 국가의 Google 도메인에서 Google AI Mode 대화를 추적합니다. 설치 시에는 아무 권한도 요청하지 않으며 일반 Google 검색은 추적하지 않습니다."
-    },
-    "googleAiModeStatusOn": {
-        "message": "내 국가의 Google 도메인에서 Google AI Mode가 사용 설정되었습니다."
-    },
-    "googleAiModeStatusOff": {
-        "message": "내 국가의 Google 도메인에서 Google AI Mode가 사용 중지되었습니다."
-    },
-    "platformSettingsTitle": {
-        "message": "플랫폼"
-    },
-    "platformSettingsHint": {
-        "message": "플랫폼을 끄면 추적이 중단되고 선택적 권한이 제거됩니다."
-    },
-    "popupTitle": {
-        "message": "ContextBraid",
-        "description": "M52 popup"
-    },
-    "popupStateConnected": {
-        "message": "데몬에 연결됨",
-        "description": "M52 popup"
-    },
-    "popupStateReconnecting": {
-        "message": "데몬에 접근할 수 없음 — 재연결 중…",
-        "description": "M52 popup"
-    },
-    "popupExtensionId": {
-        "message": "확장 ID",
-        "description": "M52 popup"
-    },
-    "popupCopyExtensionId": {
-        "message": "ID 복사",
-        "description": "M52 popup"
-    },
-    "popupCopyHint": {
-        "message": "이 ID를 데몬 설치 프로그램에 등록하여 페어링한 뒤 확장을 다시 로드하세요.",
-        "description": "M52 popup"
-    },
-    "popupTabUnknown": {
-        "message": "감지된 에이전트 탭이 없습니다",
-        "description": "M52 popup"
-    },
-    "popupTabIdle": {
-        "message": "대기 중",
-        "description": "M52 popup"
-    },
-    "popupTabWorking": {
-        "message": "작업 중",
-        "description": "M52 popup"
-    },
-    "popupTabNeedsAttention": {
-        "message": "주의가 필요합니다",
-        "description": "M52 popup"
-    },
-    "popupTabCompleted": {
-        "message": "완료됨",
-        "description": "M52 popup"
-    },
-    "popupRepoBinding": {
-        "message": "매칭된 저장소",
-        "description": "M52 popup"
-    },
-    "popupNoBinding": {
-        "message": "아직 매칭된 저장소가 없습니다",
-        "description": "M52 popup"
-    },
-    "popupPinToRepo": {
-        "message": "저장소에 고정…",
-        "description": "M52 popup"
-    },
-    "popupPlatformToggle": {
-        "message": "이 플랫폼 보고",
-        "description": "M52 popup"
-    },
-    "popupAutoDownload": {
-        "message": "에이전트 ZIP 자동 다운로드",
-        "description": "M52 popup"
-    },
-    "popupLogsTitle": {
-        "message": "최근 활동",
-        "description": "M52 popup"
-    },
-    "popupNoLogs": {
-        "message": "아직 기록이 없습니다.",
-        "description": "M52 popup"
-    },
-    "popupCopyDiagnostics": {
-        "message": "진단 정보 복사",
-        "description": "M52 popup"
-    },
-    "popupDiagnosticsCopied": {
-        "message": "복사됨",
-        "description": "M52 popup"
-    }
+  "extName": {
+    "message": "ContextBraid"
+  },
+  "extDesc": {
+    "message": "Raycast에서 AI 브라우저 탭과 코딩 세션을 로컬 Git 저장소와 자동으로 연결합니다."
+  },
+  "googleAiModeTitle": {
+    "message": "내 국가의 Google AI Mode"
+  },
+  "googleAiModeDescription": {
+    "message": "내 국가의 Google 도메인에서 Google AI Mode 대화를 추적합니다. 설치 시에는 아무 권한도 요청하지 않으며 일반 Google 검색은 추적하지 않습니다."
+  },
+  "googleAiModeStatusOn": {
+    "message": "내 국가의 Google 도메인에서 Google AI Mode가 사용 설정되었습니다."
+  },
+  "googleAiModeStatusOff": {
+    "message": "내 국가의 Google 도메인에서 Google AI Mode가 사용 중지되었습니다."
+  },
+  "platformSettingsTitle": {
+    "message": "플랫폼"
+  },
+  "platformSettingsHint": {
+    "message": "플랫폼을 끄면 추적이 중단되고 선택적 권한이 제거됩니다."
+  },
+  "popupTitle": {
+    "message": "ContextBraid",
+    "description": "M52 popup"
+  },
+  "popupStateConnected": {
+    "message": "데몬에 연결됨",
+    "description": "M52 popup"
+  },
+  "popupStateReconnecting": {
+    "message": "데몬에 접근할 수 없음 — 재연결 중…",
+    "description": "M52 popup"
+  },
+  "popupExtensionId": {
+    "message": "확장 ID",
+    "description": "M52 popup"
+  },
+  "popupCopyExtensionId": {
+    "message": "ID 복사",
+    "description": "M52 popup"
+  },
+  "popupCopyHint": {
+    "message": "이 ID를 데몬 설치 프로그램에 등록하여 페어링한 뒤 확장을 다시 로드하세요.",
+    "description": "M52 popup"
+  },
+  "popupTabUnknown": {
+    "message": "감지된 에이전트 탭이 없습니다",
+    "description": "M52 popup"
+  },
+  "popupTabIdle": {
+    "message": "대기 중",
+    "description": "M52 popup"
+  },
+  "popupTabWorking": {
+    "message": "작업 중",
+    "description": "M52 popup"
+  },
+  "popupTabNeedsAttention": {
+    "message": "주의가 필요합니다",
+    "description": "M52 popup"
+  },
+  "popupTabCompleted": {
+    "message": "완료됨",
+    "description": "M52 popup"
+  },
+  "popupRepoBinding": {
+    "message": "매칭된 저장소",
+    "description": "M52 popup"
+  },
+  "popupNoBinding": {
+    "message": "아직 매칭된 저장소가 없습니다",
+    "description": "M52 popup"
+  },
+  "popupPinToRepo": {
+    "message": "저장소에 고정…",
+    "description": "M52 popup"
+  },
+  "popupPlatformToggle": {
+    "message": "이 플랫폼 보고",
+    "description": "M52 popup"
+  },
+  "popupAutoDownload": {
+    "message": "에이전트 ZIP 자동 다운로드",
+    "description": "M52 popup"
+  },
+  "popupLogsTitle": {
+    "message": "최근 활동",
+    "description": "M52 popup"
+  },
+  "popupNoLogs": {
+    "message": "아직 기록이 없습니다.",
+    "description": "M52 popup"
+  },
+  "popupCopyDiagnostics": {
+    "message": "진단 정보 복사",
+    "description": "M52 popup"
+  },
+  "popupDiagnosticsCopied": {
+    "message": "복사됨",
+    "description": "M52 popup"
+  },
+  "privateApiTitle": {
+    "message": "프라이빗 API 아티팩트 조회"
+  },
+  "privateApiHint": {
+    "message": "일부 사이트는 생성된 파일을 프라이빗 API로만 공개합니다. 조회는 기본적으로 꺼져 있으며, 사용자가 켠 플랫폼에서만 실행됩니다."
+  },
+  "privateApiToggle": {
+    "message": "프라이빗 API 조회 허용"
+  }
 }
