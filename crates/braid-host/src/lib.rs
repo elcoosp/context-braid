@@ -11,9 +11,18 @@
 //! (H-007), only an allow-list of message types is forwarded and the browser
 //! declares its own identity (H-011), and retries are idempotent with real
 //! error replies instead of fabricated acks (H-062).
+//!
+//! M51 (`docs/milestones/M51.md`): the shim becomes a thin protocol-v2
+//! transport ([`host_link::HostLink`]) — the main connection performs the
+//! `session.open` hello, forwards allow-listed frames as request envelopes
+//! and stamps real acks with the caller's message id; idempotent snapshots
+//! are queued (bounded) across daemon outages and reconnects follow
+//! exponential backoff with full jitter instead of the 200 ms spin loop.
 
+pub mod host_link;
 pub mod testhost;
 
+use crate::host_link::{FrameRead, HostLink, HostLinkConfig, read_frame_lenient};
 use anyhow::Result;
 use braid_model::BraidConfig;
 use std::io::{self, BufRead, BufReader, Read, Write};
@@ -25,17 +34,25 @@ use std::time::Duration;
 /// H-007: a native-messaging inbound frame larger than 8 MiB is refused.
 pub const MAX_INBOUND_FRAME_BYTES: usize = 8 * 1024 * 1024;
 /// M46 T1: how often the push thread wakes to notice a profile
-/// re-declaration from the observed extension traffic.
+/// re-declaration from the observed extension traffic. This is a bounded
+/// blocking-read timeout while *connected* (M46 A1 re-declare latency), not
+/// the reconnect loop — the M51 reconnect path follows the backoff schedule
+/// instead of spinning.
 const PUSH_REDECLARE_TICK: Duration = Duration::from_millis(200);
 /// H-007: the browser never accepts outbound frames larger than 1 MiB.
 pub const MAX_OUTBOUND_FRAME_BYTES: usize = 1024 * 1024;
 
 /// H-011: the only message types the browser may send through the host shim.
-const FORWARD_ALLOW_LIST: [&str; 4] = [
+/// M52 T1 (`docs/milestones/M52.md`): the popup's "Pin to repo…" and the
+/// auto-download policy toggle ride `repo_add` / `update_config` through the
+/// v2 catalogue (`repo.add` / `config.set`).
+const FORWARD_ALLOW_LIST: [&str; 6] = [
     "sync_tabs",
     "notify_tab_focused",
     "subscribe_host",
     "get_dashboard",
+    "repo_add",
+    "update_config",
 ];
 
 /// Reads one 4-byte little-endian length-prefixed frame, or `None` on clean
@@ -198,28 +215,16 @@ pub(crate) fn request_reply(sock: &mut UnixStream, trimmed: &str) -> Option<Stri
     None
 }
 
-fn connect_with_retry(sock_path: &str) -> Result<UnixStream> {
-    let mut last_err = None;
-    for _ in 0..30 {
-        match UnixStream::connect(sock_path) {
-            Ok(s) => return Ok(s),
-            Err(e) => {
-                last_err = Some(e);
-                thread::sleep(Duration::from_millis(100));
-            }
-        }
-    }
-    Err(anyhow::anyhow!(
-        "E1005: socket inaccessible ({sock_path}): {last_err:?}"
-    ))
-}
-
-/// Runs the native-messaging host loop: forwards allow-listed framed stdin
-/// messages to the daemon and mirrors daemon push traffic to framed stdout.
+/// Runs the native-messaging host loop: a thin protocol-v2 transport (M51)
+/// that forwards allow-listed framed stdin messages to the daemon through
+/// the helloed main connection and mirrors daemon push traffic to framed
+/// stdout. Daemon outages queue idempotent snapshots (bounded) and pace
+/// reconnect attempts on the backoff schedule (M51 A1/A3).
 ///
 /// # Errors
 ///
-/// Returns an error when the daemon socket is unreachable.
+/// Returns an error when the browser pipe fails or the daemon socket is
+/// unusable in a way the transport cannot recover from.
 pub fn run_host() -> Result<()> {
     run_host_with_args(&std::env::args().collect::<Vec<_>>())
 }
@@ -228,7 +233,7 @@ pub fn run_host() -> Result<()> {
 ///
 /// # Errors
 ///
-/// Returns an error when the daemon socket is unreachable.
+/// Returns an error when the browser pipe fails.
 pub fn run_host_with_args(args: &[String]) -> Result<()> {
     let cfg = BraidConfig::load_or_default()?;
     let sock_path = cfg.daemon.socket_path.clone();
@@ -240,14 +245,24 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
     // commands — with the real browser identity (H-011) and profile (M46
     // T2), so the daemon can route commands to this extension's profile
     // only (H-019 + M46 A1 daemon side).
+    //
+    // M51 T1/A3: reconnects follow the backoff schedule (exponential, full
+    // jitter, 30 s cap) instead of the 200 ms spin loop — with the daemon
+    // absent the thread wakes only on the schedule (idle CPU ≈ 0). The
+    // re-declare tick is a bounded blocking-read timeout while connected
+    // (M46 T1), not a spin.
     let push_sock_path = sock_path.clone();
     let push_stdout = Arc::clone(&stdout_lock);
     let push_browser = browser.clone();
     let push_profile = Arc::new(Mutex::new(profile.clone()));
     let observed_profile = Arc::clone(&push_profile);
     thread::spawn(move || {
+        let mut backoff =
+            host_link::Backoff::new(host_link::BACKOFF_BASE_MS, host_link::BACKOFF_CAP_MS);
         loop {
-            if let Ok(mut sub) = connect_with_retry(&push_sock_path) {
+            let mut redeclared = false;
+            if let Ok(mut sub) = UnixStream::connect(&push_sock_path) {
+                backoff.reset();
                 let current = push_profile.lock().map_or_else(
                     // The mutex is only poisoned by a panicked process.
                     |_| braid_proto::DEFAULT_PROFILE_ID.to_string(),
@@ -266,6 +281,7 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
                 let mut reader = BufReader::new(sub);
                 let mut line = String::new();
                 loop {
+                    line.clear();
                     match reader.read_line(&mut line) {
                         Ok(0) => break,
                         Ok(_) => {
@@ -276,10 +292,10 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
                                 // H-007: frames over the browser ceiling are dropped, not
                                 // written into the native-messaging pipe.
                                 if write_frame(&mut *out, trimmed).is_err() {
-                                    break;
+                                    // The browser pipe is gone; the loop dies with it.
+                                    return;
                                 }
                             }
-                            line.clear();
                         }
                         // Read tick: re-declare when the extension declared a
                         // different profile than the one subscribed.
@@ -287,72 +303,60 @@ pub fn run_host_with_args(args: &[String]) -> Result<()> {
                             let Ok(guard) = push_profile.lock() else {
                                 continue;
                             };
-                            if *guard != current
-                                && redeclare_identity(
+                            if *guard != current {
+                                redeclared = redeclare_identity(
                                     reader.get_mut(),
                                     &push_browser,
                                     &guard.clone(),
-                                )
-                            {
+                                );
                                 break;
                             }
                         }
                     }
                 }
             }
-            thread::sleep(Duration::from_millis(200));
+            if redeclared {
+                // The daemon is up: re-subscribe with the new identity at
+                // once (M46 A1 re-declare latency is preserved).
+                continue;
+            }
+            // The daemon is absent or dropped the subscription: wait on the
+            // backoff schedule before the next attempt (M51 A3).
+            thread::sleep(Duration::from_millis(backoff.next_delay_ms()));
         }
     });
 
-    let mut sock = connect_with_retry(&sock_path)?;
+    // M51 T1: the main connection is a `HostLink` — hello on connect,
+    // envelope-wrapped requests, stamped acks, bounded redelivery queue and
+    // backoff-paced reconnects. The transport survives daemon restarts; the
+    // browser pipe (stdin EOF) ends the loop.
+    let mut link = HostLink::new(HostLinkConfig::default());
+    let _ = link.connect(&sock_path);
     let stdin = io::stdin();
     let mut in_l = stdin.lock();
 
-    while let Some(msg) = read_frame(&mut in_l)? {
-        let trimmed = msg.trim().to_string();
-        // H-011: only the allow-listed types cross the shim.
-        if !forward_allowed(&trimmed) {
-            if let Ok(mut out) = stdout_lock.lock() {
-                let _ = write_frame(&mut *out, &refusal_frame()); // best-effort write to a dying peer.
+    loop {
+        match read_frame_lenient(&mut in_l)? {
+            FrameRead::Eof => break,
+            FrameRead::TooLarge { bytes } => {
+                // M51 A2: an oversized frame is rejected locally with a clear
+                // error — the port survives and the stream stays synced.
+                let reply = host_link::oversized_inbound_reply(bytes);
+                let mut out = stdout_lock.lock().map_err(|e| anyhow::anyhow!("{e}"))?;
+                write_frame(&mut *out, &reply)?;
             }
-            continue;
-        }
-        // H-062: only `sync_tabs` is retried (idempotent snapshot upload);
-        // everything else gets exactly one attempt and a real error reply on
-        // failure instead of a fabricated ack.
-        let idempotent = serde_json::from_str::<serde_json::Value>(&trimmed)
-            .is_ok_and(|v| v.get("type").and_then(|t| t.as_str()) == Some("sync_tabs"));
-        // M46 T1: observe the extension-declared profile so the push
-        // subscription tracks the profile the extension actually serves.
-        if let Some(observed) = declared_profile(&trimmed)
-            && let Ok(mut guard) = observed_profile.lock()
-        {
-            *guard = observed;
-        }
-        let mut resp = request_reply(&mut sock, &trimmed);
-        let mut attempt = 0u32;
-        while resp.is_none() {
-            let may_retry = idempotent && attempt < 2;
-            if !may_retry {
-                break;
+            FrameRead::Frame(payload) => {
+                let trimmed = payload.trim().to_string();
+                // M46 T1: observe the extension-declared profile so the push
+                // subscription tracks the profile the extension actually serves.
+                if let Some(observed) = declared_profile(&trimmed)
+                    && let Ok(mut guard) = observed_profile.lock()
+                {
+                    *guard = observed;
+                }
+                let mut out = stdout_lock.lock().map_err(|e| anyhow::anyhow!("{e}"))?;
+                link.handle_frame(&sock_path, &trimmed, &mut *out)?;
             }
-            attempt += 1;
-            // H-062: exponential backoff with jitter.
-            let jitter = u64::from(std::process::id() % 50);
-            thread::sleep(Duration::from_millis(100 * u64::from(attempt) + jitter));
-            sock = connect_with_retry(&sock_path)?;
-            resp = request_reply(&mut sock, &trimmed);
-        }
-        let reply = resp.unwrap_or_else(|| {
-            serde_json::json!({
-                "type": "error",
-                "code": 1000,
-                "message": "daemon did not answer the request"
-            })
-            .to_string()
-        });
-        if let Ok(mut out) = stdout_lock.lock() {
-            write_frame(&mut *out, &reply)?;
         }
     }
     Ok(())
@@ -421,7 +425,15 @@ mod tests {
         assert!(!forward_allowed(
             r#"{"type":"open_editor","repo_path":"/tmp"}"#
         ));
-        assert!(!forward_allowed(r#"{"type":"update_config"}"#));
+        // M52 T1: the popup's repo pin and auto-download toggle joined the
+        // allow-list; unknown types are still refused.
+        assert!(forward_allowed(
+            r#"{"type":"repo_add","path":"/code/parser"}"#
+        ));
+        assert!(forward_allowed(
+            r#"{"type":"update_config","auto_download_zip":true}"#
+        ));
+        assert!(!forward_allowed(r#"{"type":"jump_next_alert"}"#));
         assert!(!forward_allowed("not json"));
         assert!(!forward_allowed(r#"{"kind":"sync_tabs"}"#));
     }
