@@ -36,6 +36,10 @@ pub fn run_all(context: &DoctorContext) -> Vec<CheckResult> {
         clock_skew(context),
         crate::crash::doctor_check(context),
         forge_credentials(context),
+        // M22 A2/T3 — the update self-check (commit c420ded registered the
+        // remedy mapping but the check itself never joined `run_all`, which
+        // also left the function dead on HEAD).
+        update_selfcheck(context),
     ]
 }
 
@@ -333,7 +337,6 @@ fn tcc_screen_capture(context: &DoctorContext) -> CheckResult {
         &*context.handles.permissions,
     )
 }
-
 
 /// M22 A2/T3 — the update self-check state: `rolled_back` fails the
 /// check (the previous bundle was restored automatically), `applied`
