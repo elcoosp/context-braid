@@ -2,15 +2,20 @@
 //! material only — the release key rotates per
 //! `docs/security/key-rotation.md`) and signed update manifests.
 
-use braid_daemon::update::{sign_manifest, SigningKeyMaterial};
+use braid_daemon::update::{SigningKeyMaterial, sign_manifest};
 
 /// The in-test keypair: the seed is public test material, never the
 /// release signing key.
-pub static KEYPAIR: SigningKeyMaterial = SigningKeyMaterial::from_seed(&[
-    0x63, 0xb5, 0x12, 0x3e, 0xa1, 0xd2, 0x9c, 0x44, 0x58, 0x71, 0x0f, 0x23, 0x9a, 0xbb, 0x04,
-    0xe5, 0x11, 0x76, 0x88, 0x3a, 0xcf, 0x21, 0x9d, 0x50, 0x7e, 0x2c, 0x60, 0x14, 0xf3, 0x8b,
-    0xa5, 0x39,
-]);
+pub fn keypair() -> &'static SigningKeyMaterial {
+    static KEYPAIR: std::sync::OnceLock<SigningKeyMaterial> = std::sync::OnceLock::new();
+    KEYPAIR.get_or_init(|| {
+        SigningKeyMaterial::from_seed(&[
+            0x63, 0xb5, 0x12, 0x3e, 0xa1, 0xd2, 0x9c, 0x44, 0x58, 0x71, 0x0f, 0x23, 0x9a, 0xbb,
+            0x04, 0xe5, 0x11, 0x76, 0x88, 0x3a, 0xcf, 0x21, 0x9d, 0x50, 0x7e, 0x2c, 0x60, 0x14,
+            0xf3, 0x8b, 0xa5, 0x39,
+        ])
+    })
+}
 
 /// The artifact digest the default manifest pins (matches nothing on disk).
 pub const DEFAULT_SHA: &str = "0011223344556677889900112233445566778899001122334455667788990011";
@@ -19,7 +24,7 @@ pub const DEFAULT_SHA: &str = "0011223344556677889900112233445566778899001122334
 /// stable, rollout 100 %).
 #[must_use]
 pub fn signed_default_manifest() -> (String, String) {
-    manifest_json(&KEYPAIR, "1.1.0", "stable", DEFAULT_SHA, 100)
+    manifest_json(keypair(), "1.1.0", "stable", DEFAULT_SHA, 100)
 }
 
 /// Builds a signed manifest with the given fields (deterministic bytes).
