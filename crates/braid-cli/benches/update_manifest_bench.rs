@@ -6,16 +6,15 @@
 //! Runs with `cargo test -p braid-cli --bench update_manifest_bench`.
 
 use braid_daemon::update::{
-    plan_update, rollout_bucket, verify_manifest_signature, SigningKeyMaterial, UpdateChannel,
-    UpdatePrefs,
+    SigningKeyMaterial, UpdateChannel, UpdatePrefs, plan_update, rollout_bucket,
+    verify_manifest_signature,
 };
 use criterion::{Criterion, criterion_group, criterion_main};
 use std::hint::black_box;
 
 static KEY_SEED: [u8; 32] = [
-    0x63, 0xb5, 0x12, 0x3e, 0xa1, 0xd2, 0x9c, 0x44, 0x58, 0x71, 0x0f, 0x23, 0x9a, 0xbb, 0x04,
-    0xe5, 0x11, 0x76, 0x88, 0x3a, 0xcf, 0x21, 0x9d, 0x50, 0x7e, 0x2c, 0x60, 0x14, 0xf3, 0x8b,
-    0xa5, 0x39,
+    0x63, 0xb5, 0x12, 0x3e, 0xa1, 0xd2, 0x9c, 0x44, 0x58, 0x71, 0x0f, 0x23, 0x9a, 0xbb, 0x04, 0xe5,
+    0x11, 0x76, 0x88, 0x3a, 0xcf, 0x21, 0x9d, 0x50, 0x7e, 0x2c, 0x60, 0x14, 0xf3, 0x8b, 0xa5, 0x39,
 ];
 
 fn bench_update(c: &mut Criterion) {
@@ -39,7 +38,12 @@ fn bench_update(c: &mut Criterion) {
         });
     });
     group.bench_function("rollout_bucket", |b| {
-        b.iter(|| black_box(rollout_bucket(black_box("bench-install"), black_box("1.1.0"))));
+        b.iter(|| {
+            black_box(rollout_bucket(
+                black_box("bench-install"),
+                black_box("1.1.0"),
+            ))
+        });
     });
     group.finish();
 }
