@@ -6,8 +6,8 @@
 //! Run: `cargo run -p braid-cli --example update_manifest_roundtrip`
 
 use braid_daemon::update::{
-    plan_update, sign_manifest, verify_manifest_signature, SigningKeyMaterial, UpdateChannel,
-    UpdatePrefs,
+    SigningKeyMaterial, UpdateChannel, UpdatePrefs, plan_update, sign_manifest,
+    verify_manifest_signature,
 };
 
 fn main() {
@@ -20,7 +20,11 @@ fn main() {
     );
     let signature = sign_manifest(&key, manifest.as_bytes());
     match verify_manifest_signature(&manifest, &signature, &key.public()) {
-        Ok(manifest) => println!("verified manifest for {} ({})", manifest.version, manifest.channel.as_str()),
+        Ok(manifest) => println!(
+            "verified manifest for {} ({})",
+            manifest.version,
+            manifest.channel.as_str()
+        ),
         Err(err) => println!("rejected: {err}"),
     }
     let tampered = manifest.replace("\"0.3.0\"", "\"9.9.9\"");
