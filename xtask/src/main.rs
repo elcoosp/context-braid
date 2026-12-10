@@ -31,19 +31,20 @@
 
 use anyhow::{Context, Result, bail};
 use braid_proto::v2::{
-    AspProgress, AspReportParams, AspReportResult, AspState, ClientRole, ConfigGetResult,
-    ConfigSetParams, ConfigSetResult, DashboardPatch, DashboardPatchOp, DashboardPayload,
-    DashboardSubscribeParams, DashboardSubscribeResult, DashboardUnsubscribeParams,
-    DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand, LearningAliasRemoveParams,
-    LearningAliasRemoveResult, LearningCorrectParams, LearningCorrectResult, LearningExportResult,
-    LearningImportParams, LearningImportResult, LearningListResult, LearningResetResult,
-    LearningUnpinParams, LearningUnpinResult, MetricSample, MetricsGetResult, ProjectListResult,
-    ProjectMuteParams, ProjectMuteResult, ProjectRemoveParams, ProjectRemoveResult,
-    ProjectSetParams, ProjectSuggestResult, ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult,
-    RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams, SessionArchiveParams,
-    SessionArchiveResult, SessionCapabilities, SessionGetParams, SessionGetResult,
-    SessionListParams, SessionListResult, SessionOpenParams, SessionPingResult, SessionSummary,
-    TabFocusEvent, TabFocusParams, TabSyncParams, TabSyncResult,
+    AspProgress, AspReportParams, AspReportResult, AspState, ClientRole, CompatibilityStatus,
+    CompatibilityVerdict, ConfigGetResult, ConfigSetParams, ConfigSetResult, DashboardPatch,
+    DashboardPatchOp, DashboardPayload, DashboardSubscribeParams, DashboardSubscribeResult,
+    DashboardUnsubscribeParams, DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand,
+    LearningAliasRemoveParams, LearningAliasRemoveResult, LearningCorrectParams,
+    LearningCorrectResult, LearningExportResult, LearningImportParams, LearningImportResult,
+    LearningListResult, LearningResetResult, LearningUnpinParams, LearningUnpinResult,
+    MetricSample, MetricsGetResult, ProjectListResult, ProjectMuteParams, ProjectMuteResult,
+    ProjectRemoveParams, ProjectRemoveResult, ProjectSetParams, ProjectSuggestResult,
+    ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult, RepoMuteParams, RepoMuteResult,
+    RepoOpenParams, RepoSetRootParams, SessionArchiveParams, SessionArchiveResult,
+    SessionCapabilities, SessionGetParams, SessionGetResult, SessionListParams, SessionListResult,
+    SessionOpenParams, SessionPingResult, SessionSummary, TabFocusEvent, TabFocusParams,
+    TabSyncParams, TabSyncResult,
 };
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
@@ -88,6 +89,10 @@ fn schema_body() -> Result<String> {
         ClientRole,
         SessionOpenParams,
         SessionCapabilities,
+        // M23 T1 (`docs/milestones/M23.md`): the compatibility verdict joins
+        // the schema-first projection with the handshake types it answers.
+        CompatibilityStatus,
+        CompatibilityVerdict,
         SessionPingResult,
         TabSyncParams,
         TabSyncResult,
