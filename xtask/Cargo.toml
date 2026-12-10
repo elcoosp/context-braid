@@ -16,6 +16,8 @@ clap_mangen.workspace = true
 toml.workspace = true
 serde.workspace = true
 tempfile.workspace = true
+# M22 T1: the manifest pins the artifact SHA-256.
+sha2.workspace = true
 braid-platform = { path = "../crates/braid-platform" }
 braid-daemon = { path = "../crates/braid-daemon" }
 braid-store = { path = "../crates/braid-store" }
