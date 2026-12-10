@@ -15,3 +15,4 @@ remedy.disk.space: "释放磁盘空间；ContextBraid 需要空间存放存储�
 remedy.clock.skew: "修正系统时钟（开启自动日期与时间）；时间戳落在未来的文件会破坏调度。"
 remedy.crash.safe_mode: "守护进程在反复崩溃后进入安全模式。请查看 `braid crash list`，然后用 `braid daemon` 重启（或用 `braid install` 重新安装）。"
 notify.safe_mode: "ContextBraid 守护进程在反复崩溃后进入安全模式 — 请运行 `braid doctor` 进行诊断。"
+remedy.drop.transport: "修正 drop.json（transport 键、文件夹路径或凭据）后重新运行 `braid doctor`，Drop Inbox 即会恢复对已配置传输的轮询。"
