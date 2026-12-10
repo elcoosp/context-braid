@@ -21,6 +21,7 @@ cli.snapshot.about: "Ein sauberes, deterministisches Repository-Snapshot-Archiv 
 cli.doctor.about: "Installationsprüfungen und Diagnose ausführen"
 cli.install.about: "Binärdatei, Manifests und App-Bundle installieren"
 cli.uninstall.about: "Installierte Artefakte entfernen"
+cli.update.about: "Updates über das signierte Manifest prüfen, anwenden oder überspringen"
 cli.db.about: "Den eingebetteten SQLite-Speicher warten"
 cli.crash.about: "Die lokalen Absturzberichte einsehen"
 cli.completions.about: "Shell-Vervollständigungsskripte ausgeben"
