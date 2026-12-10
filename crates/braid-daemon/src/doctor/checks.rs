@@ -40,10 +40,13 @@ pub fn run_all(context: &DoctorContext) -> Vec<CheckResult> {
         // remedy mapping but the check itself never joined `run_all`, which
         // also left the function dead on HEAD).
         update_selfcheck(context),
+        // M135 T3 — the per-transport Drop Inbox health (the doctor names
+        // the configured transport and its credential/folder state).
+        super::drop_transports_check::drop_transports(context),
     ]
 }
 
-fn result(id: &str, status: CheckStatus, evidence: impl Into<String>) -> CheckResult {
+pub(super) fn result(id: &str, status: CheckStatus, evidence: impl Into<String>) -> CheckResult {
     CheckResult {
         id: id.to_string(),
         status,
