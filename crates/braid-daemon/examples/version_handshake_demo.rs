@@ -61,7 +61,7 @@ async fn main() -> anyhow::Result<()> {
     std::fs::create_dir_all(&dir)?;
     let sock = demo_daemon(&dir).await?;
     demo_wire(&sock).await?;
-    demo_client_side()?;
+    demo_client_side();
     println!("demo complete; socket closed");
     let _ = std::fs::remove_dir_all(&dir);
     Ok(())
@@ -172,7 +172,7 @@ async fn demo_wire(sock: &std::path::Path) -> anyhow::Result<()> {
 /// The client half (M23 A1): a new component evaluates the daemon it
 /// negotiated against the matrix *it* ships — the raw material of the T3
 /// "Update X" call-to-action.
-fn demo_client_side() -> anyhow::Result<()> {
+fn demo_client_side() {
     println!("— M23 A1 (client side): new raycast vs old daemon —");
     // The 0.3.0 Raycast's matrix: daemon support starts at its own release.
     let raycast_matrix = CompatMatrix {
@@ -203,5 +203,4 @@ fn demo_client_side() -> anyhow::Result<()> {
         "verdict: {:?} — CTA: \"Update the daemon\" ({})",
         verdict.status, verdict.reason
     );
-    Ok(())
 }
