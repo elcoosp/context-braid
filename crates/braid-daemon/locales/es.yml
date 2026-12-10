@@ -15,3 +15,4 @@ remedy.disk.space: "Libere espacio en disco; ContextBraid necesita sitio para su
 remedy.clock.skew: "Corrija el reloj del sistema (active fecha y hora automáticas); los archivos con fecha futura rompen la planificación."
 remedy.crash.safe_mode: "El daemon entró en modo seguro tras fallos repetidos. Revise `braid crash list` y reinícielo con `braid daemon` (o reinstale con `braid install`)."
 notify.safe_mode: "El daemon de ContextBraid entró en modo seguro tras fallos repetidos — ejecute `braid doctor` para diagnosticarlo."
+remedy.drop.transport: "Ejecute `braid doctor` después de corregir drop.json (la clave de transporte, la ruta de la carpeta o la credencial) para que la Drop Inbox vuelva a consultar el transporte configurado."
