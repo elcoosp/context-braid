@@ -1,4 +1,5 @@
 _version: 1
+remedy.update.rollback: "The update was rolled back automatically; the previous version is running. Re-run `braid update --apply` after fixing the cause, or report the failure via `braid doctor --bundle`."
 remedy.daemon.not_running: "Start the daemon with `braid daemon`, or reinstall via `braid install` (launchd keeps it running)."
 remedy.perms.run_dir: "Run `braid doctor --fix` to restore 0700 permissions on the private run directory."
 remedy.perms.logs: "Run `braid doctor --fix` to restore 0700 (directory) and 0600 (files) on the log directory."
