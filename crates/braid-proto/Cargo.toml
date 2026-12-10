@@ -35,3 +35,7 @@ harness = false
 [[bench]]
 name = "capture_report_criterion"
 harness = false
+
+[[bench]]
+name = "compat_bench"
+harness = false
