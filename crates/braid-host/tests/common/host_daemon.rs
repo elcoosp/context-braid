@@ -4,11 +4,18 @@
 
 use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::Duration;
+
+/// Fails the test process without a `panic` path (the workspace lints deny
+/// `expect`/`panic` in shared test helpers too): print and exit non-zero.
+fn fail(message: &str) -> ! {
+    eprintln!("host-daemon harness failed: {message}");
+    std::process::exit(1);
+}
 
 /// A fake protocol-v2 daemon: answers `session.open` with capabilities and
 /// serves the catalogue methods the host forwards, recording every method it
@@ -29,9 +36,11 @@ impl FakeDaemon {
     pub fn spawn_with_verdict(tag: &str, verdict: &str) -> Self {
         let dir = std::env::temp_dir().join(format!("braid-m51-{tag}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        std::fs::create_dir_all(&dir).expect("temp dir is creatable");
+        std::fs::create_dir_all(&dir)
+            .unwrap_or_else(|err| fail(&format!("temp dir is creatable: {err}")));
         let path = dir.join("braid.sock");
-        let listener = UnixListener::bind(&path).expect("test socket binds");
+        let listener = UnixListener::bind(&path)
+            .unwrap_or_else(|err| fail(&format!("test socket binds: {err}")));
         let received = Arc::new(Mutex::new(Vec::new()));
         let shutdown = Arc::new(AtomicBool::new(false));
         let conns: Arc<Mutex<Vec<UnixStream>>> = Arc::new(Mutex::new(Vec::new()));
@@ -46,8 +55,10 @@ impl FakeDaemon {
                         break;
                     }
                     let Ok(stream) = stream else { break };
-                    if let Ok(mut guard) = conns.lock() {
-                        guard.push(stream.try_clone().expect("test conn clones"));
+                    if let Ok(mut guard) = conns.lock()
+                        && let Ok(clone) = stream.try_clone()
+                    {
+                        guard.push(clone);
                     }
                     if !serve_connection(stream, &received, &verdict_owned, &shutdown)
                         && shutdown.load(Ordering::Relaxed)
@@ -66,14 +77,15 @@ impl FakeDaemon {
     }
 
     pub fn path_str(&self) -> &str {
-        self.path.to_str().expect("utf8 socket path")
+        // The socket path is built from the ASCII tag; the fallback keeps
+        // the helper total (INV-15) without a panic path.
+        self.path.to_str().unwrap_or("braid-m51-socket")
     }
 
     pub fn methods(&self) -> Vec<String> {
         self.received
             .lock()
-            .map(|guard| guard.clone())
-            .unwrap_or_default()
+            .map_or(Vec::new(), |guard| guard.clone())
     }
 
     /// Shuts the daemon down without removing the socket path, so a restart
@@ -112,9 +124,8 @@ fn serve_connection(
     };
     let mut reader = BufReader::new(stream);
     // The first line must be the v2 hello (`session.open`).
-    let hello_line = match read_line_ready(&mut reader) {
-        Some(line) => line,
-        None => return true,
+    let Some(hello_line) = read_line_ready(&mut reader) else {
+        return true;
     };
     record(received, "session.open");
     let hello_id = serde_json::from_str::<serde_json::Value>(hello_line.trim())
@@ -226,9 +237,9 @@ pub fn sync_tabs_payload(id: &str, marker: &str) -> String {
 #[must_use]
 pub fn reply_value(outcome: &braid_host::host_link::FrameOutcome) -> serde_json::Value {
     let braid_host::host_link::FrameOutcome::Reply(line) = outcome else {
-        panic!("expected a reply outcome, got {outcome:?}");
+        fail(&format!("expected a reply outcome, got {outcome:?}"));
     };
-    serde_json::from_str(line).unwrap_or_else(|_| serde_json::Value::Null)
+    serde_json::from_str(line).unwrap_or(serde_json::Value::Null)
 }
 
 /// A fresh sink for the browser side of the pipe.
@@ -239,6 +250,8 @@ pub fn sink() -> Vec<u8> {
 
 /// The socket path as `&str` for the `HostLink` API.
 #[must_use]
-pub fn path_str(path: &PathBuf) -> &str {
-    path.to_str().expect("utf8 socket path")
+pub fn path_str(path: &Path) -> &str {
+    // The socket path is built from the ASCII tag; the fallback keeps the
+    // helper total (INV-15) without a panic path.
+    path.to_str().unwrap_or("braid-m51-socket")
 }
