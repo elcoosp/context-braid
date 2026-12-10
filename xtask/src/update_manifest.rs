@@ -4,7 +4,7 @@
 //! environment variable (never printed, never logged).
 
 use anyhow::{Context, Result};
-use braid_daemon::update::{sign_manifest, SigningKeyMaterial, UpdateChannel, UpdateManifest};
+use braid_daemon::update::{SigningKeyMaterial, UpdateChannel, UpdateManifest, sign_manifest};
 use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 
@@ -31,16 +31,31 @@ pub fn run_update_manifest_cli(args: &[String]) -> Result<()> {
                 channel = UpdateChannel::parse(rest.next().context("--channel needs a value")?)
                     .context("unknown channel")?;
             }
-            "--artifact" => artifact = Some(PathBuf::from(rest.next().context("--artifact needs a path")?)),
+            "--artifact" => {
+                artifact = Some(PathBuf::from(
+                    rest.next().context("--artifact needs a path")?,
+                ))
+            }
             "--url" => url = Some(rest.next().context("--url needs a value")?.clone()),
-            "--rollout" => rollout = Some(rest.next().context("--rollout needs a value")?.parse::<u8>().context("rollout percent")?),
-            "--min-system" => min_system = Some(rest.next().context("--min-system needs a value")?.clone()),
+            "--rollout" => {
+                rollout = Some(
+                    rest.next()
+                        .context("--rollout needs a value")?
+                        .parse::<u8>()
+                        .context("rollout percent")?,
+                )
+            }
+            "--min-system" => {
+                min_system = Some(rest.next().context("--min-system needs a value")?.clone())
+            }
             "--out" => out = Some(PathBuf::from(rest.next().context("--out needs a dir")?)),
             other => anyhow::bail!("unknown update-manifest flag: {other}"),
         }
     }
-    let version = version.context("usage: update-manifest --version <v> --artifact <path> --out <dir>")?;
-    let artifact = artifact.context("usage: update-manifest --version <v> --artifact <path> --out <dir>")?;
+    let version =
+        version.context("usage: update-manifest --version <v> --artifact <path> --out <dir>")?;
+    let artifact =
+        artifact.context("usage: update-manifest --version <v> --artifact <path> --out <dir>")?;
     let out = out.context("usage: update-manifest --version <v> --artifact <path> --out <dir>")?;
     let bytes = std::fs::read(&artifact)
         .with_context(|| format!("reading the artifact {}", artifact.display()))?;
@@ -52,14 +67,17 @@ pub fn run_update_manifest_cli(args: &[String]) -> Result<()> {
             "https://github.com/elcoosp/context-braid/releases/latest/download/braid-macos-universal".to_string()
         }),
         artifact_sha256: digest,
-        min_system,
-        rollout,
+        min_system_version: min_system,
+        rollout_percent: rollout,
         notes: None,
     };
     let json = manifest.to_json()?;
     let seed_hex = std::env::var("CONTEXTBRAID_UPDATE_SIGNING_KEY")
         .context("CONTEXTBRAID_UPDATE_SIGNING_KEY (the EdDSA seed hex) must be set")?;
-    anyhow::ensure!(seed_hex.len() == 64, "the signing seed must be 64 hex chars");
+    anyhow::ensure!(
+        seed_hex.len() == 64,
+        "the signing seed must be 64 hex chars"
+    );
     let mut seed = [0_u8; 32];
     for (index, byte) in seed.iter_mut().enumerate() {
         *byte = u8::from_str_radix(&seed_hex[index * 2..index * 2 + 2], 16).context("seed hex")?;
@@ -80,7 +98,10 @@ pub fn run_update_manifest_cli(args: &[String]) -> Result<()> {
 }
 
 fn u8_to_hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect::<String>()
+    bytes
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>()
 }
 
 #[allow(dead_code)]
