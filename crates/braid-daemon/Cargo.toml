@@ -33,6 +33,9 @@ sha2.workspace = true
 # M22 (docs/milestones/M22.md): EdDSA-signed update manifests (A1).
 ed25519-dalek.workspace = true
 async-trait.workspace = true
+# M135 T1: the S3-compatible Drop transport (sigv4 signing + list XML).
+hmac.workspace = true
+roxmltree.workspace = true
 
 
 [dev-dependencies]
@@ -119,4 +122,10 @@ harness = false
 
 [[bench]]
 name = "download_criterion"
+harness = false
+
+# M135 (`docs/milestones/M135.md`): the transport seam hot paths — the
+# sigv4 signing chain, the folder sweep and the GitHub listing parse.
+[[bench]]
+name = "drop_transport_criterion"
 harness = false
