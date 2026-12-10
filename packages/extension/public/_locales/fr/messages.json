@@ -1,26 +1,106 @@
 {
-  "extName": {
-    "message": "ContextBraid"
-  },
-  "extDesc": {
-    "message": "Reliez vos onglets IA et sessions de code à vos dépôts Git locaux dans Raycast."
-  },
-  "googleAiModeTitle": {
-    "message": "Google AI Mode dans mon pays"
-  },
-  "googleAiModeDescription": {
-    "message": "Suivre les conversations Google AI Mode sur le domaine Google de votre pays. Rien n'est demandé à l'installation et les recherches Google ordinaires restent non suivies."
-  },
-  "googleAiModeStatusOn": {
-    "message": "Google AI Mode est activé sur le domaine Google de votre pays."
-  },
-  "googleAiModeStatusOff": {
-    "message": "Google AI Mode est désactivé sur le domaine Google de votre pays."
-  },
-  "platformSettingsTitle": {
-    "message": "Plateformes"
-  },
-  "platformSettingsHint": {
-    "message": "Désactiver une plateforme arrête son suivi et retire ses permissions optionnelles."
-  }
+    "extName": {
+        "message": "ContextBraid"
+    },
+    "extDesc": {
+        "message": "Reliez vos onglets IA et sessions de code à vos dépôts Git locaux dans Raycast."
+    },
+    "googleAiModeTitle": {
+        "message": "Google AI Mode dans mon pays"
+    },
+    "googleAiModeDescription": {
+        "message": "Suivre les conversations Google AI Mode sur le domaine Google de votre pays. Rien n'est demandé à l'installation et les recherches Google ordinaires restent non suivies."
+    },
+    "googleAiModeStatusOn": {
+        "message": "Google AI Mode est activé sur le domaine Google de votre pays."
+    },
+    "googleAiModeStatusOff": {
+        "message": "Google AI Mode est désactivé sur le domaine Google de votre pays."
+    },
+    "platformSettingsTitle": {
+        "message": "Plateformes"
+    },
+    "platformSettingsHint": {
+        "message": "Désactiver une plateforme arrête son suivi et retire ses permissions optionnelles."
+    },
+    "popupTitle": {
+        "message": "ContextBraid",
+        "description": "M52 popup"
+    },
+    "popupStateConnected": {
+        "message": "Connecté au démon",
+        "description": "M52 popup"
+    },
+    "popupStateReconnecting": {
+        "message": "Démon injoignable — reconnexion…",
+        "description": "M52 popup"
+    },
+    "popupExtensionId": {
+        "message": "ID de l'extension",
+        "description": "M52 popup"
+    },
+    "popupCopyExtensionId": {
+        "message": "Copier l'ID",
+        "description": "M52 popup"
+    },
+    "popupCopyHint": {
+        "message": "Associez en enregistrant cet ID auprès de l'installateur du démon, puis rechargez l'extension.",
+        "description": "M52 popup"
+    },
+    "popupTabUnknown": {
+        "message": "Aucun onglet d'agent détecté",
+        "description": "M52 popup"
+    },
+    "popupTabIdle": {
+        "message": "Inactif",
+        "description": "M52 popup"
+    },
+    "popupTabWorking": {
+        "message": "En cours",
+        "description": "M52 popup"
+    },
+    "popupTabNeedsAttention": {
+        "message": "Nécessite votre attention",
+        "description": "M52 popup"
+    },
+    "popupTabCompleted": {
+        "message": "Terminé",
+        "description": "M52 popup"
+    },
+    "popupRepoBinding": {
+        "message": "Dépôt associé",
+        "description": "M52 popup"
+    },
+    "popupNoBinding": {
+        "message": "Aucun dépôt associé pour l'instant",
+        "description": "M52 popup"
+    },
+    "popupPinToRepo": {
+        "message": "Épingler au dépôt…",
+        "description": "M52 popup"
+    },
+    "popupPlatformToggle": {
+        "message": "Signaler cette plateforme",
+        "description": "M52 popup"
+    },
+    "popupAutoDownload": {
+        "message": "Télécharger les ZIP automatiquement",
+        "description": "M52 popup"
+    },
+    "popupLogsTitle": {
+        "message": "Activité récente",
+        "description": "M52 popup"
+    },
+    "popupNoLogs": {
+        "message": "Rien n'est journalisé pour l'instant.",
+        "description": "M52 popup"
+    },
+    "popupCopyDiagnostics": {
+        "message": "Copier les diagnostics",
+        "description": "M52 popup"
+    },
+    "popupDiagnosticsCopied": {
+        "message": "Copié",
+        "description": "M52 popup"
+    }
 }
