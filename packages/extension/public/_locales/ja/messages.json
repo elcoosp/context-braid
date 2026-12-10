@@ -1,26 +1,106 @@
 {
-  "extName": {
-    "message": "ContextBraid"
-  },
-  "extDesc": {
-    "message": "AI ブラウザタブとコーディングセッションを Raycast のローカル Git リポジトリに自動連携。"
-  },
-  "googleAiModeTitle": {
-    "message": "自国の Google AI Mode"
-  },
-  "googleAiModeDescription": {
-    "message": "自国の Google ドメイン上の Google AI Mode の会話を追跡します。インストール時には権限を要求せず、通常の Google 検索は追跡しません。"
-  },
-  "googleAiModeStatusOn": {
-    "message": "自国の Google ドメインで Google AI Mode が有効です。"
-  },
-  "googleAiModeStatusOff": {
-    "message": "自国の Google ドメインで Google AI Mode は無効です。"
-  },
-  "platformSettingsTitle": {
-    "message": "プラットフォーム"
-  },
-  "platformSettingsHint": {
-    "message": "プラットフォームをオフにすると追跡が停止し、オプション権限が取り消されます。"
-  }
+    "extName": {
+        "message": "ContextBraid"
+    },
+    "extDesc": {
+        "message": "AI ブラウザタブとコーディングセッションを Raycast のローカル Git リポジトリに自動連携。"
+    },
+    "googleAiModeTitle": {
+        "message": "自国の Google AI Mode"
+    },
+    "googleAiModeDescription": {
+        "message": "自国の Google ドメイン上の Google AI Mode の会話を追跡します。インストール時には権限を要求せず、通常の Google 検索は追跡しません。"
+    },
+    "googleAiModeStatusOn": {
+        "message": "自国の Google ドメインで Google AI Mode が有効です。"
+    },
+    "googleAiModeStatusOff": {
+        "message": "自国の Google ドメインで Google AI Mode は無効です。"
+    },
+    "platformSettingsTitle": {
+        "message": "プラットフォーム"
+    },
+    "platformSettingsHint": {
+        "message": "プラットフォームをオフにすると追跡が停止し、オプション権限が取り消されます。"
+    },
+    "popupTitle": {
+        "message": "ContextBraid",
+        "description": "M52 popup"
+    },
+    "popupStateConnected": {
+        "message": "デーモンに接続済み",
+        "description": "M52 popup"
+    },
+    "popupStateReconnecting": {
+        "message": "デーモンに到達できません——再接続中…",
+        "description": "M52 popup"
+    },
+    "popupExtensionId": {
+        "message": "拡張機能 ID",
+        "description": "M52 popup"
+    },
+    "popupCopyExtensionId": {
+        "message": "ID をコピー",
+        "description": "M52 popup"
+    },
+    "popupCopyHint": {
+        "message": "この ID をデーモンのインストーラに登録してペアリングし、拡張機能を再読み込みしてください。",
+        "description": "M52 popup"
+    },
+    "popupTabUnknown": {
+        "message": "エージェントのタブは検出されていません",
+        "description": "M52 popup"
+    },
+    "popupTabIdle": {
+        "message": "アイドル",
+        "description": "M52 popup"
+    },
+    "popupTabWorking": {
+        "message": "作業中",
+        "description": "M52 popup"
+    },
+    "popupTabNeedsAttention": {
+        "message": "注意が必要です",
+        "description": "M52 popup"
+    },
+    "popupTabCompleted": {
+        "message": "完了",
+        "description": "M52 popup"
+    },
+    "popupRepoBinding": {
+        "message": "対応するリポジトリ",
+        "description": "M52 popup"
+    },
+    "popupNoBinding": {
+        "message": "まだリポジトリは一致していません",
+        "description": "M52 popup"
+    },
+    "popupPinToRepo": {
+        "message": "リポジトリにピン留め…",
+        "description": "M52 popup"
+    },
+    "popupPlatformToggle": {
+        "message": "このプラットフォームを報告",
+        "description": "M52 popup"
+    },
+    "popupAutoDownload": {
+        "message": "エージェントの ZIP を自動ダウンロード",
+        "description": "M52 popup"
+    },
+    "popupLogsTitle": {
+        "message": "最近のアクティビティ",
+        "description": "M52 popup"
+    },
+    "popupNoLogs": {
+        "message": "まだログはありません。",
+        "description": "M52 popup"
+    },
+    "popupCopyDiagnostics": {
+        "message": "診断情報をコピー",
+        "description": "M52 popup"
+    },
+    "popupDiagnosticsCopied": {
+        "message": "コピーしました",
+        "description": "M52 popup"
+    }
 }
