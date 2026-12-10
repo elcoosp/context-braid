@@ -115,7 +115,7 @@ async fn handshake_reports_ok_verdict_for_in_window_client() -> anyhow::Result<(
     assert!(
         verdict["degraded_features"]
             .as_array()
-            .is_none_or(|f| f.is_empty()),
+            .is_none_or(Vec::is_empty),
         "an in-window v2 client loses nothing: {verdict}"
     );
     Ok(())
