@@ -1,106 +1,115 @@
 {
-    "extName": {
-        "message": "ContextBraid"
-    },
-    "extDesc": {
-        "message": "在 Raycast 中将 AI 浏览器标签页和编程会话与本地 Git 仓库自动关联。"
-    },
-    "googleAiModeTitle": {
-        "message": "在我所在国家/地区启用 Google AI Mode"
-    },
-    "googleAiModeDescription": {
-        "message": "跟踪贵国 Google 域名上的 Google AI Mode 会话。安装时不会请求任何权限，普通 Google 搜索也不会被跟踪。"
-    },
-    "googleAiModeStatusOn": {
-        "message": "已在贵国 Google 域名上启用 Google AI Mode。"
-    },
-    "googleAiModeStatusOff": {
-        "message": "已在贵国 Google 域名上停用 Google AI Mode。"
-    },
-    "platformSettingsTitle": {
-        "message": "平台"
-    },
-    "platformSettingsHint": {
-        "message": "关闭平台将停止跟踪，并撤销其可选权限。"
-    },
-    "popupTitle": {
-        "message": "ContextBraid",
-        "description": "M52 popup"
-    },
-    "popupStateConnected": {
-        "message": "已连接到守护进程",
-        "description": "M52 popup"
-    },
-    "popupStateReconnecting": {
-        "message": "守护进程不可达——正在重连…",
-        "description": "M52 popup"
-    },
-    "popupExtensionId": {
-        "message": "扩展 ID",
-        "description": "M52 popup"
-    },
-    "popupCopyExtensionId": {
-        "message": "复制 ID",
-        "description": "M52 popup"
-    },
-    "popupCopyHint": {
-        "message": "在守护进程安装器中注册此 ID 完成配对，然后重新加载扩展。",
-        "description": "M52 popup"
-    },
-    "popupTabUnknown": {
-        "message": "未检测到智能体标签页",
-        "description": "M52 popup"
-    },
-    "popupTabIdle": {
-        "message": "空闲",
-        "description": "M52 popup"
-    },
-    "popupTabWorking": {
-        "message": "运行中",
-        "description": "M52 popup"
-    },
-    "popupTabNeedsAttention": {
-        "message": "需要你的注意",
-        "description": "M52 popup"
-    },
-    "popupTabCompleted": {
-        "message": "已完成",
-        "description": "M52 popup"
-    },
-    "popupRepoBinding": {
-        "message": "匹配的仓库",
-        "description": "M52 popup"
-    },
-    "popupNoBinding": {
-        "message": "尚未匹配到仓库",
-        "description": "M52 popup"
-    },
-    "popupPinToRepo": {
-        "message": "固定到仓库…",
-        "description": "M52 popup"
-    },
-    "popupPlatformToggle": {
-        "message": "上报此平台",
-        "description": "M52 popup"
-    },
-    "popupAutoDownload": {
-        "message": "自动下载智能体 ZIP",
-        "description": "M52 popup"
-    },
-    "popupLogsTitle": {
-        "message": "最近活动",
-        "description": "M52 popup"
-    },
-    "popupNoLogs": {
-        "message": "暂无日志。",
-        "description": "M52 popup"
-    },
-    "popupCopyDiagnostics": {
-        "message": "复制诊断信息",
-        "description": "M52 popup"
-    },
-    "popupDiagnosticsCopied": {
-        "message": "已复制",
-        "description": "M52 popup"
-    }
+  "extName": {
+    "message": "ContextBraid"
+  },
+  "extDesc": {
+    "message": "在 Raycast 中将 AI 浏览器标签页和编程会话与本地 Git 仓库自动关联。"
+  },
+  "googleAiModeTitle": {
+    "message": "在我所在国家/地区启用 Google AI Mode"
+  },
+  "googleAiModeDescription": {
+    "message": "跟踪贵国 Google 域名上的 Google AI Mode 会话。安装时不会请求任何权限，普通 Google 搜索也不会被跟踪。"
+  },
+  "googleAiModeStatusOn": {
+    "message": "已在贵国 Google 域名上启用 Google AI Mode。"
+  },
+  "googleAiModeStatusOff": {
+    "message": "已在贵国 Google 域名上停用 Google AI Mode。"
+  },
+  "platformSettingsTitle": {
+    "message": "平台"
+  },
+  "platformSettingsHint": {
+    "message": "关闭平台将停止跟踪，并撤销其可选权限。"
+  },
+  "popupTitle": {
+    "message": "ContextBraid",
+    "description": "M52 popup"
+  },
+  "popupStateConnected": {
+    "message": "已连接到守护进程",
+    "description": "M52 popup"
+  },
+  "popupStateReconnecting": {
+    "message": "守护进程不可达——正在重连…",
+    "description": "M52 popup"
+  },
+  "popupExtensionId": {
+    "message": "扩展 ID",
+    "description": "M52 popup"
+  },
+  "popupCopyExtensionId": {
+    "message": "复制 ID",
+    "description": "M52 popup"
+  },
+  "popupCopyHint": {
+    "message": "在守护进程安装器中注册此 ID 完成配对，然后重新加载扩展。",
+    "description": "M52 popup"
+  },
+  "popupTabUnknown": {
+    "message": "未检测到智能体标签页",
+    "description": "M52 popup"
+  },
+  "popupTabIdle": {
+    "message": "空闲",
+    "description": "M52 popup"
+  },
+  "popupTabWorking": {
+    "message": "运行中",
+    "description": "M52 popup"
+  },
+  "popupTabNeedsAttention": {
+    "message": "需要你的注意",
+    "description": "M52 popup"
+  },
+  "popupTabCompleted": {
+    "message": "已完成",
+    "description": "M52 popup"
+  },
+  "popupRepoBinding": {
+    "message": "匹配的仓库",
+    "description": "M52 popup"
+  },
+  "popupNoBinding": {
+    "message": "尚未匹配到仓库",
+    "description": "M52 popup"
+  },
+  "popupPinToRepo": {
+    "message": "固定到仓库…",
+    "description": "M52 popup"
+  },
+  "popupPlatformToggle": {
+    "message": "上报此平台",
+    "description": "M52 popup"
+  },
+  "popupAutoDownload": {
+    "message": "自动下载智能体 ZIP",
+    "description": "M52 popup"
+  },
+  "popupLogsTitle": {
+    "message": "最近活动",
+    "description": "M52 popup"
+  },
+  "popupNoLogs": {
+    "message": "暂无日志。",
+    "description": "M52 popup"
+  },
+  "popupCopyDiagnostics": {
+    "message": "复制诊断信息",
+    "description": "M52 popup"
+  },
+  "popupDiagnosticsCopied": {
+    "message": "已复制",
+    "description": "M52 popup"
+  },
+  "privateApiTitle": {
+    "message": "私有 API 工件探测"
+  },
+  "privateApiHint": {
+    "message": "部分站点仅通过私有 API 暴露生成的文件。探测默认关闭，仅对你启用的平台运行。"
+  },
+  "privateApiToggle": {
+    "message": "允许私有 API 探测"
+  }
 }
