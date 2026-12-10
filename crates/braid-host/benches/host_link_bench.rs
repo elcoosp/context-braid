@@ -11,7 +11,7 @@ use std::hint::black_box;
 use std::sync::Arc;
 use std::time::Instant;
 
-/// A realistic snapshot batch: 40 tabs across windows — the sync_tabs
+/// A realistic snapshot batch: 40 tabs across windows — the `sync_tabs`
 /// payload the extension flushes per 1.5 s cycle at the "50 repos, 20 tabs"
 /// scale with headroom.
 fn snapshot_payload(tab_count: usize) -> String {
@@ -108,5 +108,5 @@ fn main() -> anyhow::Result<()> {
 /// Placeholder probe so the reset path is exercised: every 1024th iteration
 /// models a successful reconnect.
 fn backoff_reset_probe() -> bool {
-    (std::process::id() % 1024) == 0
+    std::process::id().is_multiple_of(1024)
 }
