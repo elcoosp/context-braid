@@ -214,6 +214,58 @@
       "title": "ClientRole",
       "type": "string"
     },
+    "CompatibilityStatus": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "What the evaluator should tell the user (M23 T1). The status names the\n**artifact to update** — `upgrade_client` = update the (non-daemon)\nclient component, `upgrade_daemon` = update the daemon — regardless of\nwhich side computed the verdict, so the UI renders exactly one \"Update X\"\ncall-to-action from it alone. Variant semantics (kept doc-free so\nschemars projects a plain string enum, matching the other wire enums):\n`ok` fully compatible within the shipped window; `upgrade_client` the\nclient component must move; `upgrade_daemon` the daemon must move;\n`degraded` compatible but some features are unavailable to the peer's\nprotocol range (`degraded(features)` in the M23 wording).",
+      "enum": [
+        "ok",
+        "upgrade_client",
+        "upgrade_daemon",
+        "degraded"
+      ],
+      "title": "CompatibilityStatus",
+      "type": "string"
+    },
+    "CompatibilityVerdict": {
+      "$defs": {
+        "CompatibilityStatus": {
+          "description": "What the evaluator should tell the user (M23 T1). The status names the\n**artifact to update** — `upgrade_client` = update the (non-daemon)\nclient component, `upgrade_daemon` = update the daemon — regardless of\nwhich side computed the verdict, so the UI renders exactly one \"Update X\"\ncall-to-action from it alone. Variant semantics (kept doc-free so\nschemars projects a plain string enum, matching the other wire enums):\n`ok` fully compatible within the shipped window; `upgrade_client` the\nclient component must move; `upgrade_daemon` the daemon must move;\n`degraded` compatible but some features are unavailable to the peer's\nprotocol range (`degraded(features)` in the M23 wording).",
+          "enum": [
+            "ok",
+            "upgrade_client",
+            "upgrade_daemon",
+            "degraded"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "The computed verdict (M23 T1): the status, the named degraded features\nand one actionable English reason — the raw material of the T3 \"Update\nX\" call-to-action. Reasons are technical strings (REQ-047: stable\nEnglish, localized by the UI layer, never hard-coded per locale here).",
+      "properties": {
+        "degraded_features": {
+          "description": "Features unavailable to the peer's protocol range (`degraded` only).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "reason": {
+          "description": "One actionable technical reason naming versions/components.",
+          "type": "string"
+        },
+        "status": {
+          "$ref": "#/$defs/CompatibilityStatus",
+          "description": "What the evaluator should tell the user."
+        }
+      },
+      "required": [
+        "status",
+        "degraded_features",
+        "reason"
+      ],
+      "title": "CompatibilityVerdict",
+      "type": "object"
+    },
     "ConfigGetResult": {
       "$defs": {
         "EditorCatalogEntry": {
@@ -5473,9 +5525,58 @@
       "type": "object"
     },
     "SessionCapabilities": {
+      "$defs": {
+        "CompatibilityStatus": {
+          "description": "What the evaluator should tell the user (M23 T1). The status names the\n**artifact to update** — `upgrade_client` = update the (non-daemon)\nclient component, `upgrade_daemon` = update the daemon — regardless of\nwhich side computed the verdict, so the UI renders exactly one \"Update X\"\ncall-to-action from it alone. Variant semantics (kept doc-free so\nschemars projects a plain string enum, matching the other wire enums):\n`ok` fully compatible within the shipped window; `upgrade_client` the\nclient component must move; `upgrade_daemon` the daemon must move;\n`degraded` compatible but some features are unavailable to the peer's\nprotocol range (`degraded(features)` in the M23 wording).",
+          "enum": [
+            "ok",
+            "upgrade_client",
+            "upgrade_daemon",
+            "degraded"
+          ],
+          "type": "string"
+        },
+        "CompatibilityVerdict": {
+          "description": "The computed verdict (M23 T1): the status, the named degraded features\nand one actionable English reason — the raw material of the T3 \"Update\nX\" call-to-action. Reasons are technical strings (REQ-047: stable\nEnglish, localized by the UI layer, never hard-coded per locale here).",
+          "properties": {
+            "degraded_features": {
+              "description": "Features unavailable to the peer's protocol range (`degraded` only).",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "reason": {
+              "description": "One actionable technical reason naming versions/components.",
+              "type": "string"
+            },
+            "status": {
+              "$ref": "#/$defs/CompatibilityStatus",
+              "description": "What the evaluator should tell the user."
+            }
+          },
+          "required": [
+            "status",
+            "degraded_features",
+            "reason"
+          ],
+          "type": "object"
+        }
+      },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "description": "`session.open` result: the negotiated capabilities (REQ-013). The M7\nhandshake additionally reports the daemon version and server time\n(`docs/milestones/M7.md` T3).",
+      "description": "`session.open` result: the negotiated capabilities (REQ-013). The M7\nhandshake additionally reports the daemon version and server time\n(`docs/milestones/M7.md` T3). M23 T1: the computed compatibility verdict\nrides alongside — `None` for clients that declared no identity (the\npre-M23 wire shape), `Some` verdict for every client that does.",
       "properties": {
+        "compatibility": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CompatibilityVerdict"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "M23 T1: the compatibility verdict the daemon computed from the\nclient's declared identity against `schema/compat.json`."
+        },
         "daemon_version": {
           "description": "Daemon crate version serving the session (M7 T3).",
           "type": "string"
@@ -5887,7 +5988,7 @@
         }
       },
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "description": "`session.open` params (REQ-012/REQ-014).",
+      "description": "`session.open` params (REQ-012/REQ-014). M23 T1\n(`docs/milestones/M23.md`): the handshake carries the client's component\nidentity — which shipping component it is, its own release version\n(`client_version`) and the protocol majors it can speak — so the daemon\ncomputes the compatibility verdict and answers\n`ok | upgrade_client | upgrade_daemon | degraded(features)`. Every M23\nfield is optional: pre-M23 clients keep the exact M7 wire shape.",
       "properties": {
         "accept": {
           "description": "Protocol majors the client accepts, e.g. `[\"v2\", \"v1-shim\"]`.",
@@ -5897,6 +5998,27 @@
           "type": "array"
         },
         "client_version": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "component": {
+          "description": "M23 T1: the shipping component declaring itself (`raycast`,\n`extension`, `host`, `cli`, `app`, `plugin`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "protocol_max": {
+          "description": "M23 T1: highest protocol major the client speaks (e.g. `\"v2\"`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "protocol_min": {
+          "description": "M23 T1: lowest protocol major the client speaks (e.g. `\"v1\"`).",
           "type": [
             "string",
             "null"
