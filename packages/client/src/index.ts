@@ -7,6 +7,7 @@
  */
 export * from "./types";
 export * from "./validators";
+export * from "./update-cta";
 export * from "./socket";
 export * from "./subscription";
 export * from "./react";
