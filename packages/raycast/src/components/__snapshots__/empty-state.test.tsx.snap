@@ -1,0 +1,140 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`M102 T3 — EmptyState rendering > renders the daemon_missing state snapshot 1`] = `
+<div>
+  <div
+    data-testid="raycast-list-empty"
+    data-title="ContextBraid local engine is not running"
+  >
+    <div
+      data-testid="raycast-action-panel"
+    >
+      <div
+        data-testid="raycast-action"
+        data-title="Install and Start Now"
+      />
+      <div
+        data-target="{"type":"div","key":null,"props":{"data-testid":"pair-form-target"},"_owner":null,"_store":{}}"
+        data-testid="raycast-action-push"
+        data-title="Configure Extension ID"
+      />
+    </div>
+  </div>
+</div>
+`;
+
+exports[`M102 T3 — EmptyState rendering > renders the daemon_stopped state snapshot 1`] = `
+<div>
+  <div
+    data-testid="raycast-list-empty"
+    data-title="Connection lost"
+  >
+    <div
+      data-testid="raycast-action-panel"
+    >
+      <div
+        data-testid="raycast-action"
+        data-title="Retry Now"
+      />
+      <div
+        data-target="{"type":"div","key":null,"props":{"data-testid":"pair-form-target"},"_owner":null,"_store":{}}"
+        data-testid="raycast-action-push"
+        data-title="Configure Extension ID"
+      />
+    </div>
+  </div>
+</div>
+`;
+
+exports[`M102 T3 — EmptyState rendering > renders the no_repos state snapshot 1`] = `
+<div>
+  <div
+    data-testid="raycast-list-empty"
+    data-title="No repositories yet"
+  >
+    <div
+      data-testid="raycast-action-panel"
+    >
+      <div
+        data-testid="raycast-action"
+        data-title="Copy \`braid repos add\` Command"
+      />
+      <div
+        data-target="{"type":"div","key":null,"props":{"data-testid":"pair-form-target"},"_owner":null,"_store":{}}"
+        data-testid="raycast-action-push"
+        data-title="Configure Extension ID"
+      />
+    </div>
+  </div>
+</div>
+`;
+
+exports[`M102 T3 — EmptyState rendering > renders the no_sessions state snapshot 1`] = `
+<div>
+  <div
+    data-testid="raycast-list-empty"
+    data-title="No AI agent sessions yet"
+  >
+    <div
+      data-testid="raycast-action-panel"
+    >
+      <div
+        data-target="{"type":"div","key":null,"props":{"data-testid":"pair-form-target"},"_owner":null,"_store":{}}"
+        data-testid="raycast-action-push"
+        data-title="Connect Browser Extension ID"
+      />
+      <div
+        data-target="{"type":"div","key":null,"props":{"data-testid":"pair-form-target"},"_owner":null,"_store":{}}"
+        data-testid="raycast-action-push"
+        data-title="Configure Extension ID"
+      />
+    </div>
+  </div>
+</div>
+`;
+
+exports[`M102 T3 — EmptyState rendering > renders the permissions_missing state snapshot 1`] = `
+<div>
+  <div
+    data-testid="raycast-list-empty"
+    data-title="Permission denied"
+  >
+    <div
+      data-testid="raycast-action-panel"
+    >
+      <div
+        data-testid="raycast-action"
+        data-title="Copy \`braid doctor\` Command"
+      />
+      <div
+        data-target="{"type":"div","key":null,"props":{"data-testid":"pair-form-target"},"_owner":null,"_store":{}}"
+        data-testid="raycast-action-push"
+        data-title="Configure Extension ID"
+      />
+    </div>
+  </div>
+</div>
+`;
+
+exports[`M102 T3 — EmptyState rendering > renders the recovering state snapshot 1`] = `
+<div>
+  <div
+    data-testid="raycast-list-empty"
+    data-title="Catching up…"
+  >
+    <div
+      data-testid="raycast-action-panel"
+    >
+      <div
+        data-testid="raycast-action"
+        data-title="Retry Now"
+      />
+      <div
+        data-target="{"type":"div","key":null,"props":{"data-testid":"pair-form-target"},"_owner":null,"_store":{}}"
+        data-testid="raycast-action-push"
+        data-title="Configure Extension ID"
+      />
+    </div>
+  </div>
+</div>
+`;
