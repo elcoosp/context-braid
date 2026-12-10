@@ -15,6 +15,7 @@
 
 pub mod bundle;
 pub mod checks;
+pub mod drop_transports_check;
 pub mod fix;
 
 use anyhow::Result;
@@ -254,6 +255,7 @@ pub fn remedy_for(check_id: &str) -> Option<&'static str> {
         "disk.space" => Some("remedy.disk.space"),
         "clock.skew" => Some("remedy.clock.skew"),
         "crash.loop" => Some("remedy.crash.safe_mode"),
+        "drop.transports" => Some("remedy.drop.transport"),
         _ => None,
     }
 }
