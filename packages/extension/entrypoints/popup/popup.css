@@ -1,0 +1,132 @@
+/*
+ * M52 — popup styling (`docs/milestones/M52.md` T1/T3): a compact,
+ * keyboard-accessible surface. Reduced-motion and increased-contrast
+ * respected; no color-only meaning (statuses carry text, not just hue).
+ */
+
+:root {
+  color-scheme: light dark;
+  --border: rgba(0, 0, 0, 0.18);
+  --muted: rgba(0, 0, 0, 0.62);
+  --accent: #0d1628;
+  --ok: #1c7c43;
+  --warn: #8a5a00;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --border: rgba(255, 255, 255, 0.22);
+    --muted: rgba(255, 255, 255, 0.66);
+    --accent: #d8e2f2;
+    --ok: #6fd795;
+    --warn: #e0b45c;
+  }
+}
+
+body {
+  min-width: 320px;
+  max-width: 380px;
+  margin: 0;
+  padding: 12px;
+  font: 13px/1.45 system-ui, sans-serif;
+}
+
+h1 {
+  font-size: 15px;
+  margin: 0 0 8px;
+}
+
+h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin: 12px 0 4px;
+}
+
+#connection {
+  margin: 0 0 4px;
+  font-weight: 600;
+}
+
+#connection[data-state='connected'] {
+  color: var(--ok);
+}
+
+#connection[data-state='reconnecting'] {
+  color: var(--warn);
+}
+
+section {
+  border-top: 1px solid var(--border);
+  padding-top: 6px;
+  margin-top: 10px;
+}
+
+#extension-id {
+  display: block;
+  font-size: 11px;
+  word-break: break-all;
+  margin: 2px 0 6px;
+}
+
+button {
+  font: inherit;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+}
+
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+#tab-status {
+  margin: 0;
+  font-weight: 600;
+}
+
+#repo-binding {
+  margin: 2px 0;
+}
+
+.toggles {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 4px 0;
+}
+
+#log-list {
+  max-height: 120px;
+  overflow: auto;
+  margin: 4px 0;
+  padding: 0 0 0 16px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 11px;
+  margin: 2px 0 6px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
