@@ -5,6 +5,7 @@ import { expandAdapterAiModeUrls } from '../../src/core/google_ai_mode';
 import { loadPlatformSettings } from '../../src/core/platform_settings';
 import { detectBrowserId } from '../../src/core/browser_identity';
 import { platformForUrl } from '../../src/core/registry.gen';
+import { registrationMode } from '../../src/core/content_registration';
 import {
   ConversationBaselines,
   LEGACY_KEY_PREFIX,
@@ -97,7 +98,11 @@ export default defineContentScript({
   // (INV-09). Firefox MV2 declares the patterns in the manifest — MV2
   // content scripts need no host permission.
   matches: AI_OPTIONAL_MATCH_PATTERNS,
-  registration: import.meta.env.BROWSER === 'firefox' ? 'manifest' : 'runtime',
+  // M49 T1: the mode follows the manifest version (MV3 → runtime
+  // registration, MV2 → manifest declaration) — not the browser name,
+  // which conflated "firefox" with "MV2". firefox-mv3 registers at
+  // runtime exactly like chrome-mv3.
+  registration: registrationMode(import.meta.env.MANIFEST_VERSION),
   runAt: 'document_idle',
   async main() {
     // M42 T3/A2 (docs/milestones/M42.md): a disabled platform runs inert —
