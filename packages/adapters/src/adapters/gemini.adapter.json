@@ -9,7 +9,10 @@
     }
   ],
   "capabilities": [
-    "dom-state"
+    "dom-state",
+    "zip-download",
+    "network-signals",
+    "conversation-id"
   ],
   "signals": [
     {
@@ -17,18 +20,55 @@
       "priority": 700,
       "status": "working",
       "when": {
-        "dom": {
-          "selector": "button[aria-label*='Stop' i]"
+        "any": [
+          {
+            "dom": {
+              "selector": "button[aria-label*='Stop' i]"
+            }
+          },
+          {
+            "dom": {
+              "selector": "[data-slot='agent-thinking']"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "generation-request",
+      "priority": 600,
+      "status": "working",
+      "when": {
+        "network": {
+          "urlContains": "streamgenerate",
+          "method": "POST"
         }
       }
     }
   ],
   "conversation": {
+    "id": {
+      "from": "url-path",
+      "pattern": "^/app/([^/?#]+)",
+      "group": 1
+    },
     "title": {
       "from": "title"
-    }
+    },
+    "promptSelectors": [
+      "[data-role='user']"
+    ],
+    "genericTitles": [
+      "gemini"
+    ],
+    "inlineErrorRoot": "main"
   },
   "artifacts": {
+    "downloadSelectors": [
+      "a[download$='.zip']",
+      "a[href*='.zip']",
+      "button[data-testid='download-zip']"
+    ],
     "allowedDownloadHosts": [
       "gemini.google.com"
     ]
@@ -54,7 +94,9 @@
   },
   "turn": {
     "streaming": [
-      "button[aria-label*='Stop' i]"
-    ]
+      "button[aria-label*='Stop' i]",
+      "[data-slot='agent-thinking']"
+    ],
+    "stepLabel": "[data-slot='agent-thinking-label']"
   }
 }
