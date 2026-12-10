@@ -21,6 +21,7 @@ cli.snapshot.about: "매니페스트와 함께 저장소의 깨끗하고 결정�
 cli.doctor.about: "설치 검사 및 진단 실행"
 cli.install.about: "바이너리, 매니페스트 및 앱 번들 설치"
 cli.uninstall.about: "설치된 아티팩트 제거"
+cli.update.about: "서명된 매니페스트를 통한 업데이트 확인, 적용 또는 건너뛰기"
 cli.db.about: "내장 SQLite 스토어 유지 관리"
 cli.crash.about: "로컬 크래시 리포트 확인"
 cli.completions.about: "셸 완성 스크립트 출력"
