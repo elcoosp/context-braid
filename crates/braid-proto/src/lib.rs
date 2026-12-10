@@ -19,6 +19,11 @@ pub mod v2;
 /// The M77 receipts methods (re-exported through `v2`; own file for the
 /// M1 A3 source budget).
 pub mod v2_asp;
+/// The M23 compatibility engine (`docs/milestones/M23.md`): the pure
+/// version-skew evaluator and the embedded `schema/compat.json` matrix,
+/// shared by the daemon and every client — own file for the M1 A3 source
+/// budget, re-exported through `v2`.
+pub mod v2_compat;
 pub mod v2_learning;
 pub mod v2_receipts;
 
