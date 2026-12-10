@@ -17,5 +17,9 @@ braid-daemon = { path = "../braid-daemon" }
 braid-platform = { path = "../braid-platform" }
 tokio.workspace = true
 
+[[bench]]
+name = "host_link_bench"
+harness = false
+
 [lints]
 workspace = true
