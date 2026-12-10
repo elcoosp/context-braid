@@ -412,6 +412,9 @@ export class FakeBrowser {
 
     const runtime = this;
     this.runtime = {
+      // Real WebExtensions always expose a 32-character ID; the fake pins a
+      // deterministic one so pairing surfaces (M52 T2) can assert on it.
+      id: 'a'.repeat(16) + 'b'.repeat(16),
       onMessage: new FakeEvent(),
       onInstalled: new FakeEvent(),
       connectNative(name) {
