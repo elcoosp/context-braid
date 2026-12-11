@@ -160,6 +160,36 @@ pub struct ForgeV2 {
     pub offline: bool,
 }
 
+/// One `[remote.trusted_hosts]` entry (M209 T1/T3, `docs/milestones/M209.md`):
+/// a trusted SSH-forwarded host's capability token and the optional local
+/// repo alias its sessions bind to. The token is the secret the operator
+/// mints with `braid remote install` and the remote reporter presents.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemoteHostV2 {
+    /// The local repo name the host's sessions appear under (`None` keeps the
+    /// reporter's own location hint).
+    #[serde(default)]
+    pub repo_alias: Option<String>,
+    /// The per-host capability token (constant-time compared by the registry).
+    #[serde(default)]
+    pub token: String,
+}
+
+/// `[remote]` in v2 — M209 T1/T3: trusted SSH-forwarded hosts, gated off by
+/// default (the privacy-impacting-features-default-off convention from
+/// `PrivacyV2`). The daemon builds a [`crate::remote_host::RemoteHostRegistry`]
+/// from this section at startup and on every config reload.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct RemoteV2 {
+    /// Whether the remote-reporter ingress listens at all (T3 disable-by-
+    /// default; `false` until the operator explicitly opts in).
+    #[serde(default)]
+    pub enabled: bool,
+    /// Trusted hosts keyed by their normalized host id.
+    #[serde(default)]
+    pub trusted_hosts: BTreeMap<String, RemoteHostV2>,
+}
+
 /// The full, effective v2 configuration (all layers merged).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct ConfigV2 {
@@ -188,6 +218,11 @@ pub struct ConfigV2 {
     /// M78 T3: per-host forge provider overrides (`[forge]`).
     #[serde(default)]
     pub forge: ForgeV2,
+    /// M209 T1/T3 (`docs/milestones/M209.md`): trusted SSH-forwarded hosts
+    /// (`[remote]`), off by default — the daemon builds the remote host
+    /// trust registry from this section.
+    #[serde(default)]
+    pub remote: RemoteV2,
     /// M15 T1: structured logging (`[logs]`) — format, levels, rotation,
     /// redaction. Not present in v1 (M15 adopts the new section).
     #[serde(default)]
@@ -221,6 +256,7 @@ impl Default for ConfigV2 {
             drop: DropV2::default(),
             shortcuts: ShortcutsV2::default(),
             forge: ForgeV2::default(),
+            remote: RemoteV2::default(),
             logs: crate::config::LogsConfig::default(),
             issue_links: crate::issues::IssueLinkConfig::default(),
         }
