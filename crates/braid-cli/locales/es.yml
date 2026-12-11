@@ -18,6 +18,7 @@ cli.commit-msg.about: "Redacta un mensaje de commit convencional o una descripci
 cli.artifacts.about: "Gestionar el almacén local de artefactos (listar, incorporar, ver, descartar, exportar, purgar)"
 cli.pack.about: "Crear un paquete de contexto presupuestado y sin secretos para un repositorio (Markdown, XML o archivo)"
 cli.snapshot.about: "Exportar un archivo de instantánea limpio y determinista del repositorio, con manifiesto"
+cli.drop.about: "Gestionar sesiones de subida de Drop Inbox (listar, revocar, subida retransmitida)"
 cli.doctor.about: "Ejecutar las comprobaciones de instalación y el diagnóstico"
 cli.install.about: "Instalar el binario, los manifiestos y el paquete de la app"
 cli.uninstall.about: "Eliminar los artefactos instalados"
