@@ -44,6 +44,7 @@ pub mod drop_auth;
 pub mod drop_inbox;
 pub mod drop_ingestor;
 pub mod drop_prompt;
+pub mod drop_relay;
 pub mod drop_scheduler;
 pub mod drop_settings;
 pub mod drop_transport;
