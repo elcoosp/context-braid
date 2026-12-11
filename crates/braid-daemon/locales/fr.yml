@@ -16,3 +16,5 @@ remedy.clock.skew: "Corrigez l'horloge système (activez la date et l'heure auto
 remedy.crash.safe_mode: "Le daemon est entré en mode sans échec après des crashes répétés. Consultez `braid crash list`, puis redémarrez-le avec `braid daemon` (ou réinstallez via `braid install`)."
 notify.safe_mode: "Le daemon ContextBraid est entré en mode sans échec après des crashes répétés — lancez `braid doctor` pour un diagnostic."
 remedy.drop.transport: "Relancez `braid doctor` après avoir corrigé drop.json (clé de transport, chemin du dossier ou identifiants) pour que la Drop Inbox interroge à nouveau le transport configuré."
+remedy.drop.sessions: "Listez les sessions de dépôt en cours avec `braid drop sessions` et révoquez avec `braid drop revoke` celles qui ne doivent pas rester valides (M136)."
+remedy.drop.rotation: "Effectuez la rotation du credential Drop Inbox et re-migrez-le pour que l'enregistrement de provenance soit à jour (M136 T3)."
