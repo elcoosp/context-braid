@@ -12,6 +12,10 @@ braid-git = { path = "../braid-git" }
 # M66 (docs/milestones/M66.md): fixtures init real repositories via gix.
 gix.workspace = true
 braid-store = { path = "../braid-store" }
+# M138 (docs/milestones/M138.md): the daemon mints relay upload grants in
+# the relay's own token format — one auditable implementation on both
+# sides of the seam.
+braid-relay = { path = "../braid-relay" }
 arc-swap.workspace = true
 tokio.workspace = true
 serde.workspace = true
@@ -144,4 +148,10 @@ harness = false
 # HMAC manifest sign/verify chain and the three capability templates.
 [[bench]]
 name = "drop_prompt_criterion"
+harness = false
+
+# M138 (`docs/milestones/M138.md`): the relay seam hot paths — the signed
+# grant mint/verify chain and the manifest poll parse (INV-16).
+[[bench]]
+name = "drop_relay_criterion"
 harness = false
