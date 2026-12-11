@@ -242,12 +242,7 @@ impl DefaultHandoffBuilder {
 
     /// Renders one list section, returning the rendered bytes and how many
     /// rows were dropped for the cap (INV-13).
-    fn render_list(
-        &self,
-        heading: &str,
-        rows: &[String],
-        out: &mut String,
-    ) -> (usize, usize) {
+    fn render_list(&self, heading: &str, rows: &[String], out: &mut String) -> (usize, usize) {
         let kept = rows.iter().take(self.limits.list_rows);
         let mut rendered_bytes = 0;
         let _ = writeln!(out, "## {heading}");
@@ -284,13 +279,12 @@ impl HandoffPackBuilder for DefaultHandoffBuilder {
         });
         body.push_str(&section);
 
-        let (dec_bytes, dec_dropped) =
-            self.render_list("Decisions", &request.decisions, &mut body);
+        let (dec_bytes, dec_dropped) = self.render_list("Decisions", &request.decisions, &mut body);
         if dec_bytes > 0 {
             sections.push(HandoffSection {
                 kind: HandoffSectionKind::Decisions,
                 bytes: dec_bytes,
-                preview: Self::preview(body[body.len() - dec_bytes..].as_bytes()),
+                preview: Self::preview(&body.as_bytes()[body.len() - dec_bytes..]),
             });
         }
 
@@ -321,7 +315,7 @@ impl HandoffPackBuilder for DefaultHandoffBuilder {
             sections.push(HandoffSection {
                 kind: HandoffSectionKind::OpenQuestions,
                 bytes: q_bytes,
-                preview: Self::preview(body[body.len() - q_bytes..].as_bytes()),
+                preview: Self::preview(&body.as_bytes()[body.len() - q_bytes..]),
             });
         }
 
@@ -331,7 +325,7 @@ impl HandoffPackBuilder for DefaultHandoffBuilder {
             sections.push(HandoffSection {
                 kind: HandoffSectionKind::RelevantFiles,
                 bytes: f_bytes,
-                preview: Self::preview(body[body.len() - f_bytes..].as_bytes()),
+                preview: Self::preview(&body.as_bytes()[body.len() - f_bytes..]),
             });
         }
 
@@ -380,13 +374,13 @@ fn truncate_bytes(text: &str, max_bytes: usize) -> String {
         end -= 1;
     }
     let mut out = text[..end].to_string();
-    out.push_str("…");
+    out.push('…');
     out
 }
 
 #[cfg(test)]
 mod tests {
-    //! The build() invariants are pinned here; the ROADMAP acceptance
+    //! The `build()` invariants are pinned here; the ROADMAP acceptance
     //! criteria (A1 raw conversation, A2 linking) are pinned in the
     //! integration suite under `tests/`.
 
@@ -396,7 +390,7 @@ mod tests {
     fn truncate_respects_char_boundary() {
         let truncated = truncate_bytes("héllo world", 4);
         assert!(truncated.ends_with('…'));
-        assert!(truncate_bytes("abc", 10) == "abc");
+        assert_eq!(truncate_bytes("abc", 10), "abc");
     }
 
     #[test]
