@@ -36,6 +36,9 @@ async-trait.workspace = true
 # M135 T1: the S3-compatible Drop transport (sigv4 signing + list XML).
 hmac.workspace = true
 roxmltree.workspace = true
+# M136 (docs/milestones/M136.md): session upload tokens zeroize in memory
+# when their handles drop (the M74 vault posture carried to the Drop seam).
+zeroize.workspace = true
 
 
 [dev-dependencies]
@@ -128,4 +131,17 @@ harness = false
 # sigv4 signing chain, the folder sweep and the GitHub listing parse.
 [[bench]]
 name = "drop_transport_criterion"
+harness = false
+
+# M136 (`docs/milestones/M136.md`): the Drop session-credential hot paths
+# — mint/validate/consume over the hash-only registry and the relayed
+# upload gate (INV-16).
+[[bench]]
+name = "drop_auth_criterion"
+harness = false
+
+# M137 (`docs/milestones/M137.md`): the prompt generator hot paths — the
+# HMAC manifest sign/verify chain and the three capability templates.
+[[bench]]
+name = "drop_prompt_criterion"
 harness = false
