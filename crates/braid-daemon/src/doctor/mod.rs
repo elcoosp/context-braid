@@ -256,6 +256,8 @@ pub fn remedy_for(check_id: &str) -> Option<&'static str> {
         "clock.skew" => Some("remedy.clock.skew"),
         "crash.loop" => Some("remedy.crash.safe_mode"),
         "drop.transports" => Some("remedy.drop.transport"),
+        "drop.sessions" => Some("remedy.drop.sessions"),
+        "drop.rotation" => Some("remedy.drop.rotation"),
         _ => None,
     }
 }
