@@ -1496,6 +1496,31 @@ if (browser.downloads?.onChanged) {
 }
 
 browser.runtime.onMessage.addListener(async (msg, sender) => {
+    // M146 T1 (`docs/milestones/M146.md`): the composer-delivery request
+    // is the user's explicit action; the worker forwards it to the
+    // matched tab's content script, which resolves the adapter's
+    // `composer` capability and inserts the text. The content script
+    // inserts but never submits (A2) and degrades to the clipboard on
+    // unsupported platforms (A3) — the worker only relays the typed
+    // outcome.
+    if (
+      msg?.type === 'DELIVER_CONTEXT' &&
+      typeof msg.tabId === 'number' &&
+      typeof msg.text === 'string'
+    ) {
+      try {
+        const outcome = await browser.tabs.sendMessage(msg.tabId, {
+          type: 'DELIVER_CONTEXT',
+          text: msg.text,
+        });
+        return { type: 'DELIVER_CONTEXT_RESULT', outcome };
+      } catch {
+        return {
+          type: 'DELIVER_CONTEXT_RESULT',
+          outcome: { kind: 'composer-not-found' },
+        };
+      }
+    }
     // M52 T1: the popup state surface — one reply with everything the popup
     // renders. The tab payload is the worker's own cache (the user's own
     // screen); only the log rows cross a redaction boundary (A3).
