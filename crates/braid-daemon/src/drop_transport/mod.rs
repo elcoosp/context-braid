@@ -248,6 +248,16 @@ pub enum DropSettings {
         /// The secret access key.
         secret_access_key: String,
     },
+    /// The optional self-hosted Drop Relay (M138): one-time uploads land
+    /// on a user-owned relay endpoint; the daemon polls with a read key
+    /// and deletes after ingestion (INV-06).
+    Relay {
+        /// The relay base URL (`https://relay.example.test`).
+        endpoint: String,
+        /// The read key the daemon presents (vault-first, like the S3
+        /// secret key — the plaintext document migrates on load).
+        read_key: String,
+    },
 }
 
 impl DropSettings {
@@ -259,6 +269,7 @@ impl DropSettings {
             Self::GitHubRepo { .. } => "github_repo",
             Self::Folder { .. } => "folder",
             Self::S3 { .. } => "s3",
+            Self::Relay { .. } => "relay",
         }
     }
 
@@ -287,6 +298,7 @@ struct RawDropDoc {
     prefix: Option<String>,
     access_key_id: Option<String>,
     secret_access_key: Option<String>,
+    read_key: Option<String>,
 }
 
 /// Expands a leading `~` to the user's home directory (folder roots are
@@ -349,6 +361,10 @@ pub fn parse_drop_settings(raw: &str) -> Option<DropSettings> {
             prefix: non_empty(doc.prefix.as_deref())?,
             access_key_id: non_empty(doc.access_key_id.as_deref())?,
             secret_access_key: non_empty(doc.secret_access_key.as_deref())?,
+        }),
+        Some("relay") => Some(DropSettings::Relay {
+            endpoint: non_empty(doc.endpoint.as_deref())?,
+            read_key: non_empty(doc.read_key.as_deref())?,
         }),
         Some(_) => None,
     }
@@ -421,6 +437,11 @@ pub fn build_transport(
             access_key_id.clone(),
             secret_access_key.clone(),
         ))),
+        DropSettings::Relay { endpoint, read_key } => Ok(Box::new(RelayTransport::new(
+            http,
+            endpoint.as_str(),
+            read_key.as_str(),
+        )?)),
     }
 }
 
@@ -468,10 +489,15 @@ pub(crate) fn response_header(response: &DropHttpResponse, name: &str) -> Option
 
 mod folder;
 mod github;
+mod relay;
 mod s3;
 
 pub use folder::FolderTransport;
 pub use github::{GitHubReleaseTransport, GitHubRepoTransport};
+// M138 (`docs/milestones/M138.md`): the relay transport is public so the
+// doctor, the CLI and the round-trip test name the seam directly; the
+// manifest parse is public so the bench prices the poll path (INV-16).
+pub use relay::{RelayTransport, parse_relay_manifest};
 pub(crate) use s3::aws_uri_encode;
 pub use s3::{S3_REGION, S3Transport};
 
