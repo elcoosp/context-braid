@@ -224,6 +224,13 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// Manage the Drop Inbox upload sessions (list, revoke, relayed
+    /// upload with a session token; M136 T1/T3).
+    Drop {
+        /// Arguments passed through to the drop session manager.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
     /// Installation checks, fixes and the redacted support bundle.
     Doctor {
         /// Arguments passed through to the doctor.
@@ -424,6 +431,7 @@ mod tests {
             "cli.artifacts.about",
             "cli.pack.about",
             "cli.snapshot.about",
+            "cli.drop.about",
             "cli.doctor.about",
             "cli.install.about",
             "cli.uninstall.about",
