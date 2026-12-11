@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "platforms": [
+    {
+      "platform": "codex-cli",
+      "https_egress": true,
+      "can_reach_github": true,
+      "can_reach_arbitrary_https": true,
+      "has_shell": true,
+      "has_python": true
+    },
+    {
+      "platform": "python-only-sandbox",
+      "https_egress": true,
+      "can_reach_github": false,
+      "can_reach_arbitrary_https": true,
+      "has_shell": false,
+      "has_python": true
+    },
+    {
+      "platform": "claude-code-web",
+      "https_egress": true,
+      "can_reach_github": false,
+      "can_reach_arbitrary_https": true,
+      "has_shell": false,
+      "has_python": false
+    },
+    {
+      "platform": "locked-sandbox",
+      "https_egress": false,
+      "can_reach_github": false,
+      "can_reach_arbitrary_https": false,
+      "has_shell": false,
+      "has_python": false
+    }
+  ]
+}
