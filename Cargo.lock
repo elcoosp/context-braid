@@ -311,6 +311,7 @@ dependencies = [
  "braid-model",
  "braid-platform",
  "braid-proto",
+ "braid-relay",
  "braid-store",
  "criterion",
  "dirs",
@@ -431,6 +432,25 @@ dependencies = [
  "schemars",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "braid-relay"
+version = "0.2.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "criterion",
+ "hmac",
+ "reqwest",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tempfile",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+ "zeroize",
 ]
 
 [[package]]
