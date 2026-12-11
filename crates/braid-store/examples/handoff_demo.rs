@@ -8,28 +8,48 @@
 //! Run: `cargo run -p braid-store --example handoff_demo`
 
 use anyhow::Result;
+use braid_store::InMemoryStore;
 use braid_store::handoff::{DefaultHandoffBuilder, HandoffPackBuilder, HandoffRequest};
 use braid_store::store::{BraidStore, StoredHandoffLink};
-use braid_store::InMemoryStore;
 
 fn main() -> Result<()> {
     let builder = DefaultHandoffBuilder::default();
-    let mut request = HandoffRequest::new("continue the off-lock streaming refactor in another agent");
-    request.decisions.push("snapshot under the lock, stream outside it".to_string());
-    request.open_questions.push("cancel token: tokio CancellationToken?".to_string());
-    request.relevant_files.push("crates/braid-store/src/cas.rs".to_string());
-    request.current_diff = Some("--- a/cas.rs\n+++ b/cas.rs\n@@\n-std::fs::read\n+streaming_read\n".to_string());
+    let mut request =
+        HandoffRequest::new("continue the off-lock streaming refactor in another agent");
+    request
+        .decisions
+        .push("snapshot under the lock, stream outside it".to_string());
+    request
+        .open_questions
+        .push("cancel token: tokio CancellationToken?".to_string());
+    request
+        .relevant_files
+        .push("crates/braid-store/src/cas.rs".to_string());
+    request.current_diff =
+        Some("--- a/cas.rs\n+++ b/cas.rs\n@@\n-std::fs::read\n+streaming_read\n".to_string());
     request.source_session = Some("sess-claude".to_string());
     request.target_session = Some("sess-chatgpt".to_string());
 
     let pack = builder.build(&request)?;
-    println!("--- hand-off pack ({}, sha256 {}) ---", pack.manifest.estimated_tokens, &pack.manifest.sha256[..12]);
+    println!(
+        "--- hand-off pack ({}, sha256 {}) ---",
+        pack.manifest.estimated_tokens,
+        &pack.manifest.sha256[..12]
+    );
     println!("{}", String::from_utf8(pack.bytes.clone())?);
     println!("--- manifest (A1 preview) ---");
     for section in &pack.manifest.sections {
-        println!("  {} — {} bytes — {}…", section.kind.heading(), section.bytes, section.preview.lines().next().unwrap_or(""));
+        println!(
+            "  {} — {} bytes — {}…",
+            section.kind.heading(),
+            section.bytes,
+            section.preview.lines().next().unwrap_or("")
+        );
     }
-    println!("included_raw_conversation = {} (A1)", pack.manifest.included_raw_conversation);
+    println!(
+        "included_raw_conversation = {} (A1)",
+        pack.manifest.included_raw_conversation
+    );
 
     // T3: record the link and prove A2 (visible from both endpoints).
     let store = InMemoryStore::new();
@@ -45,6 +65,10 @@ fn main() -> Result<()> {
     let from_target = store.handoff_links_for_session("sess-chatgpt")?;
     assert_eq!(from_source.len(), 1, "A2: source timeline sees the link");
     assert_eq!(from_target.len(), 1, "A2: target timeline sees the link");
-    println!("--- A2: link visible from both endpoints ({}/{}) ---", from_source.len(), from_target.len());
+    println!(
+        "--- A2: link visible from both endpoints ({}/{}) ---",
+        from_source.len(),
+        from_target.len()
+    );
     Ok(())
 }
