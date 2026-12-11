@@ -17,11 +17,14 @@
 
 use crate::download::{HttpSource, PreRenameCheck, ReqwestHttpSource, RoutingHttpSource};
 pub use crate::drop_ingestor::DropIngestor;
+// The settings migration lives in `drop_settings.rs` (the M1 A3
+// source-file budget); the audited import paths stay here.
 use crate::drop_scheduler::PollWindows;
-use crate::drop_transport::{
-    DropHttp, DropSettings, ReqwestDropHttp, TransportPollState, build_transport,
-    parse_drop_settings,
+pub use crate::drop_settings::{
+    SettingsMigrationOutcome, load_settings_with_store, migrate_drop_settings, resolve_settings,
+    s3_secret_account,
 };
+use crate::drop_transport::{DropHttp, ReqwestDropHttp, TransportPollState, build_transport};
 use anyhow::{Context, Result, anyhow};
 use braid_platform::secrets::SecretStore;
 use serde::{Deserialize, Serialize};
@@ -29,7 +32,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tracing::{info, warn};
 
 static SYNC_IN_FLIGHT: AtomicBool = AtomicBool::new(false);
@@ -107,6 +110,16 @@ pub fn migrate_drop_token(raw: &str, store: &dyn SecretStore) -> MigrationOutcom
                     plain.as_bytes(),
                 )
                 .is_ok();
+            // M136 T3: record the credential's issuance provenance so the
+            // rotation reminder has a real timestamp to compare against.
+            if stored {
+                let now_ms = SystemTime::now()
+                    .duration_since(UNIX_EPOCH)
+                    .map_or(0_u64, |duration| {
+                        u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
+                    });
+                let _ = crate::drop_auth::record_credential_issued_at(store, now_ms);
+            }
             (plain.clone(), stored)
         }
         Some(plain) => (plain.clone(), false),
@@ -156,47 +169,6 @@ pub fn migrate_drop_token(raw: &str, store: &dyn SecretStore) -> MigrationOutcom
 #[must_use]
 pub fn drop_config_path() -> Option<PathBuf> {
     dirs::data_dir().map(|dir| dir.join("ContextBraid").join("drop.json"))
-}
-
-/// M135 T4 — loads the transport settings and, for the GitHub transports,
-/// resolves the credential exactly the way M74 taught (vault first, then a
-/// legacy plaintext migration). Any missing or unparseable document reads
-/// as *unconfigured* — the caller schedules zero polls (A2).
-fn load_settings_with_store(store: &dyn SecretStore) -> Option<(DropSettings, Option<String>)> {
-    let path = drop_config_path()?;
-    let raw = fs::read_to_string(path).ok()?;
-    let settings = parse_drop_settings(&raw)?;
-    let token = if settings.needs_github_credential() {
-        // Fail closed, the audited posture: a GitHub drop without a
-        // resolvable credential is unconfigured, not guessed (INV-15).
-        Some(resolve_github_token(&raw, store)?)
-    } else {
-        None
-    };
-    Some((settings, token))
-}
-
-/// Vault-first credential resolution (M135 T4): the secret store carries
-/// the migrated token; a legacy plaintext document migrates on this pass
-/// (the M74 write-and-scrub) and yields the token for the session.
-fn resolve_github_token(raw: &str, store: &dyn SecretStore) -> Option<String> {
-    if let Some(bytes) = store
-        .get(
-            braid_git::vault::DROP_SERVICE,
-            braid_git::vault::GITHUB_ACCOUNT,
-        )
-        .ok()
-        .flatten()
-    {
-        let token = String::from_utf8_lossy(&bytes).into_owned();
-        if !token.trim().is_empty() {
-            return Some(token);
-        }
-    }
-    migrate_drop_token(raw, store)
-        .config
-        .map(|config| config.token)
-        .filter(|token| !token.trim().is_empty())
 }
 
 /// M25 (`docs/milestones/M25.md` T1): public so the fuzz target and the
