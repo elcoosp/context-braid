@@ -1,0 +1,43 @@
+# M138 T3 — Fly.io deployment template for the self-hosted Drop relay.
+#
+# Deploy with:
+#   fly deploy --image braid-drop-relay --env UPLOAD_SECRET="$(openssl rand -hex 32)"
+#
+# The relay is stateless and in-memory: no volume is needed (a restart drops
+# outstanding uploads, which the daemon re-uploads on the next agent turn).
+
+app = "braid-drop-relay"
+primary_region = "iad"
+
+[build]
+  # Build the single binary from the workspace, then copy it into the image.
+  # The Dockerfile builds `cargo build --release -p braid-drop-relay`.
+  dockerfile = "Dockerfile"
+
+[env]
+  BIND = "0.0.0.0:7780"
+  MAX_BYTES = "67108864"        # 64 MiB
+  TTL_SECS = "28800"            # 8 h (matches the token cap)
+
+# Fly terminates TLS at the edge; the relay speaks plain HTTP behind it.
+# The daemon's `drop.json` endpoint must be the public https URL.
+
+[[services]]
+  internal_port = 7780
+  protocol = "tcp"
+
+  [services.concurrency]
+    hard_limit = 25
+    soft_limit = 20
+    type = "connections"
+
+  [[services.ports]]
+    handlers = ["tls", "http"]
+    port = 443
+
+  [[services.ports]]
+    handlers = ["http"]
+    port = 80
+
+# UPLOAD_SECRET is a secret — set it out of band, never in this file:
+#   fly secrets set UPLOAD_SECRET="$(openssl rand -hex 32)"
