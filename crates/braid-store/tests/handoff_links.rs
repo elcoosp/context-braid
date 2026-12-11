@@ -41,8 +41,16 @@ fn in_memory_link_is_visible_from_both_endpoints() {
     let from_target = store
         .handoff_links_for_session("sess-target")
         .expect("read target");
-    assert_eq!(from_source.len(), 1, "A2: the source timeline sees the link");
-    assert_eq!(from_target.len(), 1, "A2: the target timeline sees the link");
+    assert_eq!(
+        from_source.len(),
+        1,
+        "A2: the source timeline sees the link"
+    );
+    assert_eq!(
+        from_target.len(),
+        1,
+        "A2: the target timeline sees the link"
+    );
     assert_eq!(from_source[0], link);
     assert_eq!(from_target[0], link);
 
@@ -80,12 +88,8 @@ fn sqlite_link_is_visible_from_both_endpoints() {
     let link = sample_link("sess-a", "sess-b", "cafef00d", 7_000);
     assert!(store.record_handoff_link(&link).expect("record sqlite"));
 
-    let from_a = store
-        .handoff_links_for_session("sess-a")
-        .expect("read a");
-    let from_b = store
-        .handoff_links_for_session("sess-b")
-        .expect("read b");
+    let from_a = store.handoff_links_for_session("sess-a").expect("read a");
+    let from_b = store.handoff_links_for_session("sess-b").expect("read b");
     assert_eq!(from_a.len(), 1, "A2: sqlite source timeline");
     assert_eq!(from_b.len(), 1, "A2: sqlite target timeline");
     assert_eq!(from_a[0], link);
