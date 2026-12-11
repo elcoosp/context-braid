@@ -44,13 +44,13 @@ pub mod cli_commit_msg;
 /// — shared by the binary dispatch.
 pub mod cli_drop;
 pub mod cli_git;
-/// The `braid pack` builder command (M145 T3, `docs/milestones/M145.md`)
-/// — shared by the binary dispatch.
-pub mod cli_pack;
 /// The `braid handoff` command (M150 T2/T3, `docs/milestones/M150.md`) —
 /// the agent hand-off pack builder's CLI surface; shared by the binary
 /// dispatch.
 pub mod cli_handoff;
+/// The `braid pack` builder command (M145 T3, `docs/milestones/M145.md`)
+/// — shared by the binary dispatch.
+pub mod cli_pack;
 mod cli_run;
 /// The `braid snapshot` exporter command (M147 T1–T3,
 /// `docs/milestones/M147.md`) — shared by the binary dispatch.
