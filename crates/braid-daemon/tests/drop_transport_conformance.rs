@@ -499,6 +499,7 @@ async fn conformance_suite_passes_for_every_transport() -> anyhow::Result<()> {
     let settings = DropSettings::Relay {
         endpoint: "https://relay.example.test".into(),
         read_key: "read-key".into(),
+        upload_secret: b"conformance-secret".to_vec(),
     };
     let relay_transport = build_transport(&settings, Arc::clone(&http) as Arc<dyn DropHttp>, None)?;
     conformance_script(
