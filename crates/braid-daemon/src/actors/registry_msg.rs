@@ -3,8 +3,10 @@
 use crate::actors::registry::{ConfigView, TabSyncOutcome};
 use crate::state::{DashboardInputs, PeerAudit, RepoDiscovery, RepoMatch};
 use braid_git::discovery::{DiscoveredRepo, RepoRoot};
+use braid_model::remote_host::{HostToken, RemoteHostId, RemoteHostPolicy};
 use braid_model::{BraidConfig, ProjectWorkspace, TabContextPayload};
 use std::path::PathBuf;
+use std::sync::Arc;
 use tokio::sync::oneshot;
 
 /// Typed messages driving the registry actor. Every variant carries its own
@@ -177,6 +179,25 @@ pub enum RegistryMsg {
         repo: Option<PathBuf>,
         uid: Option<u32>,
         reply: oneshot::Sender<Result<braid_proto::v2::AspReportResult, String>>,
+    },
+    /// M209 T1/T3 (`docs/milestones/M209.md`): one `asp.report` arriving over
+    /// the SSH-forwarded remote ingress. The ingress parsed the host + token
+    /// from the frame; the actor admits via [`RemoteHostPolicy`], rate-limits
+    /// per host, resolves the repo alias and feeds the report through the
+    /// same ASP pipeline a local report uses. A refusal carries the coded
+    /// `E2001`/`E4005` wire string like a local rejection.
+    AspRemoteReport {
+        host: RemoteHostId,
+        token: HostToken,
+        params: braid_proto::v2::AspReportParams,
+        reply: oneshot::Sender<Result<braid_proto::v2::AspReportResult, String>>,
+    },
+    /// M209 T3 + M14 T3: a reloaded `[remote]` section — the live trust policy
+    /// is swapped so the ingress consults the new registry on the next frame
+    /// without a restart (mirrors `ApplyReloadedConfig`).
+    ApplyRemoteHosts {
+        policy: Arc<dyn RemoteHostPolicy>,
+        reply: oneshot::Sender<bool>,
     },
     /// M71 T2 (`docs/milestones/M71.md`): upsert one validated project
     /// group (create or edit) — the actor owns the directory; the mirror
