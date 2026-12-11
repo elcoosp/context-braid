@@ -16,3 +16,5 @@ remedy.clock.skew: "システム時計を修正してください（日付と時
 remedy.crash.safe_mode: "デーモンは繰り返しのクラッシュによりセーフモードに入りました。`braid crash list` で確認し、`braid daemon` で再起動してください（`braid install` での再インストールも可能です）。"
 notify.safe_mode: "ContextBraid デーモンが繰り返しのクラッシュによりセーフモードに入りました — `braid doctor` で診断してください。"
 remedy.drop.transport: "drop.json を修正した後（transport キー、フォルダーのパス、資格情報）に `braid doctor` を実行すると、Drop Inbox が設定済みトランスポートのポーリングを再開します。"
+remedy.drop.sessions: "`braid drop sessions` で未完了のアップロードセッションを一覧表示し、`braid drop revoke` で有効のままにすべきでないセッションを取り消してください (M136)。"
+remedy.drop.rotation: "Drop Inbox の資格情報をローテーションし、出所の記録が最新になるよう再移行してください (M136 T3)。"
