@@ -12,7 +12,8 @@
     "dom-state",
     "zip-download",
     "network-signals",
-    "conversation-id"
+    "conversation-id",
+    "composer"
   ],
   "signals": [
     {
@@ -98,5 +99,13 @@
       "[data-slot='agent-thinking']"
     ],
     "stepLabel": "[data-slot='agent-thinking-label']"
+  },
+  "composer": {
+    "input": [
+      "#mock-composer"
+    ],
+    "fileInput": [
+      "#mock-file-input"
+    ]
   }
 }
