@@ -1,0 +1,52 @@
+# M31 T1 (`docs/milestones/M31.md`): git-cliff config — release notes are
+# generated from Conventional Commits, never hand-written. Tagging a release
+# runs `git-cliff --tag vX.Y.Z -o CHANGELOG.md` (or `--unreleased` for a
+# dry-run); see `docs/releasing.md`.
+#
+# The body groups are the ContextBraid conventional-commit prefixes
+# (feat / fix / docs / refactor / perf / chore / build / test / ci / style /
+# revert), mapped to the headings a release note reads cleanly under.
+
+[changelog]
+header = """
+# Changelog\n
+All notable changes to ContextBraid are generated from Conventional Commits
+by [git-cliff](https://git-cliff.com) (M31). The daemon, CLI, extension and
+Raycast package share one workspace version (`[workspace.package].version`),
+verified by `cargo run -p xtask -- version-check` before any tag lands.\n
+"""
+body = """
+{% for version, set in grouped_commits %}
+## [{{ version }}] - {{ timestamp | date(format="%Y-%m-%d") }}
+{% for group, commits in set %}
+### {{ group | upper_first }}
+{% for commit in commits %}
+- {{ commit.message | upper_first }} ({{ commit.id | truncate(length=7, end="") }})
+{% endfor %}
+{% endfor %}
+{% endfor %}
+"""
+trim = true
+footer = ""
+
+[git]
+conventional_commits = true
+filter_unconventional = true
+split_commits = false
+commit_parsers = [
+  { message = "^feat", group = "Features" },
+  { message = "^fix", group = "Bug Fixes" },
+  { message = "^perf", group = "Performance" },
+  { message = "^refactor", group = "Refactor" },
+  { message = "^docs", group = "Documentation" },
+  { message = "^test", group = "Tests" },
+  { message = "^ci", group = "CI" },
+  { message = "^build", group = "Build" },
+  { message = "^style", group = "Style" },
+  { message = "^chore", group = "Miscellaneous" },
+  { message = "^revert", group = "Reverts" },
+]
+protect_breaking_commits = false
+filter_commits = false
+tag_pattern = "v[0-9].*"
+sort_commits = "oldest"
