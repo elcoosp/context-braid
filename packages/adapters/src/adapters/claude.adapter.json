@@ -16,7 +16,8 @@
     "zip-download",
     "network-signals",
     "conversation-id",
-    "streaming"
+    "streaming",
+    "composer"
   ],
   "signals": [
     {
@@ -150,6 +151,14 @@
     "streaming": [
       "[data-slot='agent-thinking']",
       "button[aria-label*='Stop' i]"
+    ]
+  },
+  "composer": {
+    "input": [
+      "#mock-composer"
+    ],
+    "fileInput": [
+      "#mock-file-input"
     ]
   }
 }
