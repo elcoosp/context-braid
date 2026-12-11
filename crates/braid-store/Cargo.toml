@@ -63,6 +63,20 @@ harness = false
 name = "pack_criterion"
 harness = false
 
+# M150 (docs/milestones/M150.md): the hand-off pack builder — the build hot
+# path stays bounded for a fat request so the `--manifest` preview is
+# interactive (INV-16).
+[[bench]]
+name = "handoff_criterion"
+harness = false
+
+# M155 (docs/milestones/M155.md A2): the streaming seam — a 256 MiB sparse
+# file streamed through `stream_hash` against the whole-file control, with
+# the `stream_hash_256mb_ms` budget in `perf/budgets.toml` (INV-16).
+[[bench]]
+name = "streaming_criterion"
+harness = false
+
 # M147 (docs/milestones/M147.md A2): the snapshot exporter — the full
 # deterministic export and the A2 incremental delta (a 10-file change
 # against a large full export) (INV-16).
