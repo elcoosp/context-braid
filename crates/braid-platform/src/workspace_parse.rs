@@ -98,27 +98,33 @@ pub enum RemoteKind {
     DevContainer,
     /// `wsl` / `wsl-remote` — a Windows Subsystem for Linux distro.
     Wsl,
-    /// Any other authority (`tunnel`, codespaces, a future kind): preserved
-    /// verbatim instead of dropped.
+    /// `codespaces` — a GitHub Codespaces workspace (M210 T1/T2,
+    /// `docs/milestones/M210.md`): promoted out of [`RemoteKind::Other`] so
+    /// the resolver can map it to an owner/repo forge ref for the dashboard.
+    Codespaces,
+    /// Any other authority (`tunnel`, a future kind): preserved verbatim
+    /// instead of dropped.
     Other(String),
 }
 
 impl RemoteKind {
     /// The authority string this kind was parsed from (`ssh-remote`,
-    /// `dev-container`, `wsl`, …) — round-trips [`remote_kind_from_authority`].
+    /// `dev-container`, `wsl`, `codespaces`, …) — round-trips
+    /// [`remote_kind_from_authority`].
     #[must_use]
     pub fn authority(&self) -> &str {
         match self {
             RemoteKind::Ssh => "ssh-remote",
             RemoteKind::DevContainer => "dev-container",
             RemoteKind::Wsl => "wsl",
+            RemoteKind::Codespaces => "codespaces",
             RemoteKind::Other(kind) => kind,
         }
     }
 }
 
 /// Maps a `vscode-remote` authority's kind segment (`ssh-remote`, `wsl-remote`,
-/// …) onto the typed [`RemoteKind`]; unknown kinds survive as
+/// `codespaces`, …) onto the typed [`RemoteKind`]; unknown kinds survive as
 /// [`RemoteKind::Other`] (total parser, INV-11).
 #[must_use]
 pub fn remote_kind_from_authority(kind: &str) -> RemoteKind {
@@ -126,6 +132,7 @@ pub fn remote_kind_from_authority(kind: &str) -> RemoteKind {
         "ssh-remote" => RemoteKind::Ssh,
         "dev-container" | "attached-container" => RemoteKind::DevContainer,
         "wsl" | "wsl-remote" => RemoteKind::Wsl,
+        "codespaces" => RemoteKind::Codespaces,
         other => RemoteKind::Other(other.to_string()),
     }
 }
