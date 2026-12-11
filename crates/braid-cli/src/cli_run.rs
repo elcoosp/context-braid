@@ -194,6 +194,9 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::Pack { args } => {
             delegated(crate::cli_pack::run_pack_command, args)?;
         }
+        Command::Handoff { args } => {
+            delegated(crate::cli_handoff::run_handoff_command, args)?;
+        }
         Command::Snapshot { args } => {
             delegated(crate::cli_snapshot::run_snapshot_command, args)?;
         }
