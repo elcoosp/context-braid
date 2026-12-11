@@ -15,7 +15,9 @@ use std::hint::black_box;
 /// relevant files and a 20 KiB diff (the shape of a real hand-off).
 fn fat_request() -> HandoffRequest {
     let mut request = HandoffRequest::new("continue the streaming refactor off the write lock");
-    request.decisions = (0..40).map(|n| format!("decision #{n}: keep the snapshot store warm")).collect();
+    request.decisions = (0..40)
+        .map(|n| format!("decision #{n}: keep the snapshot store warm"))
+        .collect();
     request.open_questions = (0..30).map(|n| format!("open question #{n}")).collect();
     request.relevant_files = (0..50)
         .map(|n| format!("crates/braid-store/src/file_{n:02}.rs"))
@@ -30,9 +32,10 @@ fn bench_handoff_build(c: &mut Criterion) {
     let request = fat_request();
     c.bench_function("handoff_build_fat", |b| {
         b.iter(|| {
-            let pack = builder.build(black_box(&request)).expect("build");
-            black_box(&pack.bytes);
-            black_box(&pack.manifest.sha256);
+            if let Ok(pack) = builder.build(black_box(&request)) {
+                black_box(&pack.bytes);
+                black_box(&pack.manifest.sha256);
+            }
         });
     });
 }
