@@ -18,6 +18,7 @@ cli.commit-msg.about: "Draft a conventional commit message or PR description fro
 cli.artifacts.about: "Manage the local artifact store (list, ingest, get, discard, export, prune)"
 cli.pack.about: "Build a budgeted, secret-scrubbed context pack for a repository (Markdown, XML or archive)"
 cli.snapshot.about: "Export a clean, deterministic repo snapshot archive with a manifest"
+cli.drop.about: "Manage Drop Inbox upload sessions (list, revoke, relayed upload)"
 cli.doctor.about: "Run the installation checks and diagnostics"
 cli.install.about: "Install the binary, manifests and app bundle"
 cli.uninstall.about: "Remove the installed artifacts"
