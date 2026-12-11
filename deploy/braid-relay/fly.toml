@@ -1,0 +1,34 @@
+# The Drop Relay on Fly.io (M138 T3): one shared-CPU machine, one volume.
+app = "braid-relay"
+primary_region = "ams"
+
+[build]
+  dockerfile = "Dockerfile"
+
+[env]
+  # braid-relay binds 127.0.0.1:0 inside the process; the fly proxy
+  # terminates TLS in front of it and forwards to the app process.
+  RUST_LOG = "warn"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  auto_stop_machines = true
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "requests"
+    soft_limit = 40
+    hard_limit = 80
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "256mb"
+
+[mounts]
+  source = "braid_relay_data"
+  destination = "/var/lib/braid-relay"
+
+# Secrets (never in this file):
+#   fly secrets set RELAY_SECRET=$(openssl rand -hex 32) READ_KEY=$(openssl rand -hex 16)
