@@ -1,0 +1,55 @@
+# ContextBraid docs index
+
+M30 T3: a single entry point for the `docs/` tree so contributors do not have to
+`ls` their way to the right spec.
+
+## Roadmap & milestones
+
+- [`../ROADMAP.md`](../ROADMAP.md) — the multi-year plan (phases, lanes,
+  invariants §12, risk register §13, status tracking §16).
+- [`milestones/`](milestones/) — one self-contained work order per milestone
+  (`M0.md` hardening, `M1.md`…`M218.md`). Each carries goal, why, tasks,
+  acceptance criteria, verification, risks, and (when shipped) completion notes.
+- [`../AGENTS.md`](../AGENTS.md) — architecture, build/deploy commands,
+  performance invariants, conventions.
+- [`../CONTRIBUTING.md`](../CONTRIBUTING.md) — how to run the gates, pick the
+  next milestone, and land a change.
+
+## Specifications
+
+- [`protocol/v2.md`](protocol/v2.md) — the line-delimited JSON IPC protocol v2
+  (the `schema/protocol.v2.json` is its schemars projection; `cargo run -p
+  xtask -- codegen` regenerates both).
+- [`asp.md`](asp.md) — the Agent Status Protocol v1 (tiny open reporting
+  protocol, M54).
+- [`state-machine.md`](state-machine.md) — the agent status state machine.
+- [`terminals.md`](terminals.md) — terminal/multiplexer focus integration.
+- [`forge-capabilities.md`](forge-capabilities.md) — forge provider capability
+  matrix (M73/M78/M79).
+- [`firefox-parity.md`](firefox-parity.md) — Firefox MV3 parity plan (M49).
+
+## Drop Relay & transports
+
+- [`drop-relay.md`](drop-relay.md) — the self-hosted Drop Relay reference.
+- [`drop-relay/`](drop-relay/) — transport specs.
+- [`drop-compat/`](drop-compat/) — compatibility canaries.
+
+## Architecture decisions (ADRs)
+
+- [`adr/`](adr/) — Architecture Decision Records (numbered, immutable). Open a
+  new ADR for any decision that becomes a long-term constraint.
+
+## Releases & security
+
+- [`releases/`](releases/) — release notes per version (generated from
+  Conventional Commits by `git-cliff`, M31).
+- [`security/`](security/) — threat model, audit notes.
+- [`../PRIVACY.md`](../PRIVACY.md) — the data inventory and zero-telemetry
+  promise (INV-08).
+- [`releasing.md`](releasing.md) — the release train (M31).
+
+## Operations
+
+- [`man/`](man/) — generated man pages (`cargo run -p xtask -- man-pages`, M19).
+- [`../scripts/deploy-local.sh`](../scripts/deploy-local.sh) — local macOS daemon
+  deploy (M30 T2).
