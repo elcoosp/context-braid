@@ -23,6 +23,19 @@ braid-daemon = { path = "../crates/braid-daemon" }
 braid-store = { path = "../crates/braid-store" }
 tokio.workspace = true
 
+[dev-dependencies]
+# M30 T1 (`docs/milestones/M30.md`): the docs-lint hot-path bench. The
+# workspace criterion ships `cargo_bench_support` only (no plotters/html).
+criterion.workspace = true
+
+[[bench]]
+name = "docs_lint_bench"
+harness = false
+
+[[bench]]
+name = "version_check_bench"
+harness = false
+
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 renamed_and_removed_lints = "allow"
