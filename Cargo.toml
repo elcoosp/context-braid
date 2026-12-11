@@ -9,6 +9,15 @@ members = [
     "crates/braid-store",
     "crates/braid-cli",
     "crates/braid-core",
+    # M138 (`docs/milestones/M138.md`): the optional self-hosted Drop
+    # Relay — a single-binary reference implementation the daemon's relay
+    # transport talks to. Restored alongside `braid-drop-relay` (the
+    # client-side transport types): `drop_relay.rs` mints the relay's
+    # signed upload grants through this crate's `mint_upload_token` /
+    # `UploadGrantParams` / `MAX_GRANT_TTL_MS` / `MAX_NAME_BYTES` API,
+    # while `drop_transport/relay.rs` uses `braid-drop-relay`'s
+    # `OneTimeUploadToken` / `RelayListingEntry` types.
+    "crates/braid-relay",
     "crates/braid-drop-relay",
     "xtask",
 ]
