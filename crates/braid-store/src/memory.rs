@@ -3,7 +3,8 @@
 
 use crate::store::{
     BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredCorrection,
-    StoredEvent, StoredNotification, StoredProjectGroup, StoredSessionRecord, WriteOp,
+    StoredEvent, StoredHandoffLink, StoredNotification, StoredProjectGroup, StoredSessionRecord,
+    WriteOp,
 };
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
@@ -22,6 +23,7 @@ struct MemoryState {
     corrections: BTreeMap<(String, String), StoredCorrection>,
     aliases: BTreeMap<String, StoredAlias>,
     artifacts: BTreeMap<String, StoredArtifact>,
+    handoff_links: Vec<StoredHandoffLink>,
 }
 
 /// Thread-safe in-memory store.
@@ -385,5 +387,38 @@ impl BraidStore for InMemoryStore {
     fn delete_artifact(&self, id: &str) -> Result<bool> {
         let mut state = self.lock()?;
         Ok(state.artifacts.remove(id).is_some())
+    }
+
+    /// M150 T3 (record link; idempotent on the source/target/sha triple,
+    /// INV-14 exactly-once — a retry inserts nothing).
+    fn record_handoff_link(&self, link: &StoredHandoffLink) -> Result<bool> {
+        let mut state = self.lock()?;
+        let already = state.handoff_links.iter().any(|existing| {
+            existing.source_session == link.source_session
+                && existing.target_session == link.target_session
+                && existing.handoff_sha256 == link.handoff_sha256
+        });
+        if already {
+            return Ok(false);
+        }
+        state.handoff_links.push(link.clone());
+        Ok(true)
+    }
+
+    /// M150 T3 A2 (links visible from either endpoint, newest first).
+    fn handoff_links_for_session(&self, session_id: &str) -> Result<Vec<StoredHandoffLink>> {
+        let state = self.lock()?;
+        let mut rows: Vec<StoredHandoffLink> = state
+            .handoff_links
+            .iter()
+            .filter(|link| link.source_session == session_id || link.target_session == session_id)
+            .cloned()
+            .collect();
+        rows.sort_by(|a, b| {
+            b.created_ms
+                .cmp(&a.created_ms)
+                .then_with(|| a.source_session.cmp(&b.source_session))
+        });
+        Ok(rows)
     }
 }
