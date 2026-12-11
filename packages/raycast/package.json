@@ -102,7 +102,7 @@
       "title": "Auto-Download ZIP Artifacts",
       "label": "Automatically download newly generated .zip files from AI agent tabs",
       "description": "Synced live with the local ContextBraid daemon and browser extension.",
-      "default": true,
+      "default": false,
       "required": false
     },
     {
