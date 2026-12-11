@@ -217,6 +217,14 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// Build a structured agent hand-off pack (goal, decisions, current
+    /// diff, open questions, relevant files) and link source/target sessions
+    /// for provenance (M150 T2/T3).
+    Handoff {
+        /// Arguments passed through to the hand-off builder.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
     /// Export a clean, deterministic repo snapshot archive with a
     /// manifest (M147 T1–T3).
     Snapshot {
