@@ -55,7 +55,9 @@ fn bench_grant_chain(criterion: &mut Criterion) {
 fn bench_manifest_parse(criterion: &mut Criterion) {
     let mut group = criterion.benchmark_group("drop_relay_transport");
     // A 64-entry manifest: the poll parse cost scales with the relay's
-    // outstanding payloads (bounded by the server's own caps).
+    // outstanding payloads (bounded by the server's own caps). The body is
+    // the bare JSON array the daemon deserializes on every poll
+    // (`drop_transport/relay.rs` → `Vec<RelayListingEntry>`).
     let entries: Vec<String> = (0..64)
         .map(|index| {
             format!(
@@ -63,10 +65,11 @@ fn bench_manifest_parse(criterion: &mut Criterion) {
             )
         })
         .collect();
-    let body = format!(r#"{{"entries": [{}]}}"#, entries.join(", "));
+    let body = format!("[{}]", entries.join(", "));
     group.bench_function("parse_64_entry_manifest", |b| {
         b.iter(|| {
-            let _ = braid_daemon::drop_transport::parse_relay_manifest(body.as_bytes());
+            let _ =
+                serde_json::from_slice::<Vec<braid_drop_relay::RelayListingEntry>>(body.as_bytes());
         });
     });
     group.finish();
