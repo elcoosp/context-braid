@@ -18,6 +18,7 @@ cli.commit-msg.about: "Entwirf eine konventionelle Commit-Nachricht oder PR-Besc
 cli.artifacts.about: "Lokalen Artefaktspeicher verwalten (auflisten, aufnehmen, anzeigen, verwerfen, exportieren, bereinigen)"
 cli.pack.about: "Ein budgetiertes, von Geheimnissen gesäubertes Kontextpaket für ein Repository erstellen (Markdown, XML oder Archiv)"
 cli.snapshot.about: "Ein sauberes, deterministisches Repository-Snapshot-Archiv mit Manifest exportieren"
+cli.drop.about: "Drop-Inbox-Upload-Sitzungen verwalten (auflisten, widerrufen, weitergeleitetes Hochladen)"
 cli.doctor.about: "Installationsprüfungen und Diagnose ausführen"
 cli.install.about: "Binärdatei, Manifests und App-Bundle installieren"
 cli.uninstall.about: "Installierte Artefakte entfernen"
