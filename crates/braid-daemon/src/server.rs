@@ -125,9 +125,15 @@ fn user_config_path() -> PathBuf {
 ///
 /// M15: the `[logs]` section travels alongside the v1 projection so the
 /// subscriber can be built from it; load notices are returned for emission
-/// *after* the logger exists (otherwise they would be lost).
-async fn load_effective_config()
--> Result<(BraidConfig, braid_model::config::LogsConfig, Vec<String>)> {
+/// *after* the logger exists (otherwise they would be lost). M209: the
+/// `[remote]` section travels alongside too so the trust registry is built
+/// from the same layered view (the v1 projection has no remote field).
+async fn load_effective_config() -> Result<(
+    BraidConfig,
+    braid_model::config::LogsConfig,
+    Vec<String>,
+    braid_model::config_v2::RemoteV2,
+)> {
     let user_path = user_config_path();
     let runtime = braid_model::config_v2::RuntimeOverrides::from_env();
     let report = tokio::task::spawn_blocking(move || {
@@ -148,11 +154,12 @@ async fn load_effective_config()
     let runtime = braid_model::config_v2::RuntimeOverrides::from_env();
     let effective = report.effective_config(&runtime);
     let logs = effective.logs.clone();
+    let remote = effective.remote.clone();
     // M88 T2: the "work offline" setting publishes at startup — the forge
     // worker gates every refresh attempt on it (`config_watch` keeps it
     // current on reloads).
     braid_git::set_forge_offline(effective.forge.offline);
-    Ok((effective.to_v1(), logs, notices))
+    Ok((effective.to_v1(), logs, notices, remote))
 }
 
 /// Opens the production store at the private run directory (`braid.db`,
@@ -195,7 +202,7 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     // M15 T1/A1: the layered config loads first — the `[logs]` section
     // drives the structured subscriber (rotation, JSON, per-module levels,
     // redaction), so no line can be emitted before the logger exists.
-    let (config, logs, notices) = load_effective_config().await?;
+    let (config, logs, notices, remote) = load_effective_config().await?;
     let log_settings = crate::logging::LogSettings::from_config(&logs, debug_unsafe);
     let _log_guard = crate::logging::init(&log_settings)?;
     for notice in notices {
@@ -272,6 +279,41 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     daemon.with_socket_path(sock_path.clone());
     let registry = daemon.registry.clone();
     let shutdown = daemon.shutdown_subscriber();
+
+    // M209 T1/T3: install the remote-host trust policy built from the layered
+    // `[remote]` section, then bind the forwarded-socket ingress when the
+    // operator opted in. The policy swap is a fire-and-forget actor message so
+    // the first frame is admitted against the live registry (the reply is only
+    // awaited on hot reload by `config_watch`).
+    let remote_policy: std::sync::Arc<dyn braid_model::remote_host::RemoteHostPolicy> =
+        std::sync::Arc::new(braid_model::remote_host::RemoteHostRegistry::from_config(
+            &remote,
+        ));
+    let (apply_reply, _apply_rx) = tokio::sync::oneshot::channel();
+    let _ = registry
+        .tx
+        .send(crate::actors::registry::RegistryMsg::ApplyRemoteHosts {
+            policy: std::sync::Arc::clone(&remote_policy),
+            reply: apply_reply,
+        }); // M209: install trust policy before the ingress binds; reply unused at startup.
+    if remote.enabled {
+        let remote_socket = sock_path.with_file_name("braid-remote.sock");
+        let ingress_tx = registry.tx.clone();
+        let ingress_shutdown = shutdown.clone();
+        tokio::spawn(async move {
+            if let Err(err) = crate::remote_ingress::spawn_remote_ingress(
+                remote_socket,
+                ingress_tx,
+                ingress_shutdown,
+            )
+            .await
+            {
+                warn!("remote reporter ingress stopped: {err:#}");
+            }
+        });
+    } else {
+        info!("[remote].enabled is false — remote reporter ingress stays off (M209 T3 default)");
+    }
 
     // M18 T2: when the crash loop trips safe mode, surface it to the user
     // (notification with the doctor hint) — the router refuses sensing and
