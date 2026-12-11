@@ -1,0 +1,29 @@
+# The Drop Relay as a hardened systemd service (M138 T3).
+[Unit]
+Description=ContextBraid Drop Relay (one-time agent uploads)
+After=network-online.target
+
+[Service]
+User=braid-relay
+Group=braid-relay
+ExecStart=/usr/local/bin/braid-relay \
+  --data-dir /var/lib/braid-relay \
+  --secret-file /etc/braid-relay/secret.hex \
+  --read-key-file /etc/braid-relay/read-key.txt
+Restart=on-failure
+RestartSec=5
+
+# Hardening: the relay only needs its data dir and its secret files.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6
+ReadWritePaths=/var/lib/braid-relay
+ReadOnlyPaths=/etc/braid-relay
+
+[Install]
+WantedBy=multi-user.target
