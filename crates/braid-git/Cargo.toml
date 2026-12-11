@@ -149,3 +149,9 @@ harness = false
 [[bench]]
 name = "graphics_criterion"
 harness = false
+
+# M210 (`docs/milestones/M210.md`): the remote-workspace resolution hot path
+# (alias + forge-ref over ssh-remote / dev-container / codespaces authorities).
+[[bench]]
+name = "remote_workspace_criterion"
+harness = false
