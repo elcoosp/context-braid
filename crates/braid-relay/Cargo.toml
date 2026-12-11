@@ -1,0 +1,37 @@
+[package]
+name = "braid-relay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+description = "The optional self-hosted Drop Relay (M138): a tiny, auditable one-time upload endpoint."
+
+[dependencies]
+anyhow.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+# M138 (`docs/milestones/M138.md`): upload grants are HMAC-SHA256-signed
+# (the M136/M137 signing posture carried to the relay seam).
+hmac.workspace = true
+sha2.workspace = true
+zeroize.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+clap.workspace = true
+
+[dev-dependencies]
+criterion.workspace = true
+tempfile.workspace = true
+reqwest.workspace = true
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "relay_criterion"
+harness = false
+
+[[bin]]
+name = "braid-relay"
+path = "src/main.rs"
