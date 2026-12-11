@@ -30,6 +30,7 @@ const TOP_LEVEL_FIELDS = [
   'permissions',
   'hooks',
   'i18n',
+  'composer',
 ] as const;
 const REQUIRED_FIELDS = [
   'format',
@@ -50,6 +51,8 @@ const CAPABILITIES = [
   'conversation-id',
   'streaming',
   'long-running-task',
+  // M146 T1 (`docs/milestones/M146.md`): the composer-delivery surface.
+  'composer',
 ] as const;
 const STATUSES = ['idle', 'working', 'needs_attention', 'completed'] as const;
 /** The M43 task lifecycle phases (`docs/milestones/M43.md` T1). */
@@ -621,6 +624,61 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
             );
           }
         }
+      }
+    }
+  }
+
+  // composer-delivery surface (M146 T1): data-only selectors the
+  // delivery engine interprets structurally (no code, no eval). The
+  // section is optional; a declared section must carry the `composer`
+  // capability so the runtime surface and the data stay in sync.
+  const composer = manifest['composer'];
+  if (composer !== undefined) {
+    if (!isRecord(composer)) {
+      issues.push(issue('composer', 'invalid-type', 'composer must be an object'));
+    } else {
+      for (const key of Object.keys(composer)) {
+        if (key !== 'input' && key !== 'fileInput') {
+          issues.push(issue(`composer.${key}`, 'unknown-field', 'unknown field in composer'));
+        }
+      }
+      const selectorGroups: Array<[string, unknown, boolean]> = [
+        ['input', composer['input'], true],
+        ['fileInput', composer['fileInput'], false],
+      ];
+      for (const [group, selectors, required] of selectorGroups) {
+        if (selectors === undefined) {
+          if (required) {
+            issues.push(
+              issue(
+                `composer.${group}`,
+                'missing-field',
+                `composer.${group} must be a non-empty array of at most 8 selectors`,
+              ),
+            );
+          }
+          continue;
+        }
+        const at = `composer.${group}`;
+        if (!Array.isArray(selectors) || selectors.length === 0 || selectors.length > 8) {
+          issues.push(
+            issue(at, 'invalid-selectors', `${group} must be a non-empty array of at most 8 selectors`),
+          );
+          continue;
+        }
+        for (const [index, selector] of selectors.entries()) {
+          if (typeof selector !== 'string' || selector.length === 0 || selector.length > 256) {
+            issues.push(
+              issue(`${at}[${index}]`, 'invalid-selector', 'selector must be a non-empty string of at most 256 chars'),
+            );
+          }
+        }
+      }
+      const capabilities = manifest['capabilities'];
+      if (Array.isArray(capabilities) && !capabilities.includes('composer')) {
+        issues.push(
+          issue('composer', 'missing-capability', 'a composer section requires the "composer" capability'),
+        );
       }
     }
   }
