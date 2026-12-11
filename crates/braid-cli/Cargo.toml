@@ -46,6 +46,8 @@ criterion.workspace = true
 serde_json.workspace = true
 tempfile.workspace = true
 image.workspace = true
+# M136 (docs/milestones/M136.md): the drop-CLI tests drive the DropHttp seam.
+async-trait.workspace = true
 
 [[bench]]
 name = "cli_render_bench"
