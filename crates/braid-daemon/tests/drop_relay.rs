@@ -84,6 +84,7 @@ async fn relay_round_trip_ingests_the_uploaded_archive() -> anyhow::Result<()> {
     let settings = DropSettings::Relay {
         endpoint: endpoint.clone(),
         read_key: "round-trip-read".to_owned(),
+        upload_secret: b"round-trip-secret".to_vec(),
     };
     let http: Arc<dyn DropHttp> = Arc::new(ReqwestDropHttp::new(reqwest::Client::new()));
     let transport = build_transport(&settings, Arc::clone(&http), None)?;
@@ -156,6 +157,7 @@ fn relay_transport_requires_the_read_key_and_https() {
         &DropSettings::Relay {
             endpoint: "https://relay.example.test".to_owned(),
             read_key: "  ".to_owned(),
+            upload_secret: b"k".to_vec(),
         },
         Arc::clone(&http),
         None,
@@ -168,6 +170,7 @@ fn relay_transport_requires_the_read_key_and_https() {
         &DropSettings::Relay {
             endpoint: "relay.example.test".to_owned(),
             read_key: "key".to_owned(),
+            upload_secret: b"k".to_vec(),
         },
         Arc::clone(&http),
         None,
@@ -183,7 +186,7 @@ fn relay_transport_requires_the_read_key_and_https() {
 /// scrubbed document drops the plaintext.
 #[test]
 fn relay_settings_migrate_the_read_key_vault_first() -> anyhow::Result<()> {
-    let raw = r#"{"transport": "relay", "endpoint": "https://relay.example.test", "read_key": "read-me"}"#;
+    let raw = r#"{"transport": "relay", "endpoint": "https://relay.example.test", "read_key": "read-me", "upload_secret": "upload-secret"}"#;
     let store = MemorySecretStore::default();
     store.set_persistent(true);
     let outcome = migrate_drop_settings(raw, &store);
@@ -219,6 +222,7 @@ fn relay_settings_migrate_the_read_key_vault_first() -> anyhow::Result<()> {
         DropSettings::Relay {
             endpoint: "https://relay.example.test".to_owned(),
             read_key: "read-me".to_owned(),
+            upload_secret: b"upload-secret".to_vec(),
         },
         "the parsed settings carry the relay transport"
     );
@@ -253,6 +257,7 @@ fn the_minter_targets_a_configured_relay_transport() -> anyhow::Result<()> {
     let relay = DropSettings::Relay {
         endpoint: "https://relay.example.test".to_owned(),
         read_key: "k".to_owned(),
+        upload_secret: b"k".to_vec(),
     };
     assert_eq!(
         braid_daemon::drop_relay::relay_endpoint(Some(&relay))?,
