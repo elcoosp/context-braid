@@ -15,6 +15,7 @@
 
 use anyhow::Result;
 use braid_git::discovery::DiscoveredRepo;
+use braid_model::remote_host::{RemoteHostPolicy, RemoteHostRegistry};
 use braid_model::{BraidConfig, ProjectDirectory, RepoRecency, TabContextPayload};
 use braid_platform::PlatformHandles;
 use braid_store::{BindingKey, BraidStore, RepoBinding, WriteOp};
@@ -23,6 +24,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::{broadcast, watch};
 
+use crate::remote_ingress::RemoteReporterRates;
 use crate::session::{
     AlertDedup, BindingCache, DEDUP_RETENTION_MS, DEFAULT_PROFILE, TAB_TTL_MS, TabKey,
     TabSessionCache,
@@ -116,6 +118,15 @@ pub struct DaemonState {
     /// ASP session registry (M54, `docs/milestones/M54.md`): bounded
     /// reporter budgets and TTL'd sessions feeding the tab pipeline.
     pub asp: crate::asp::AspRegistry,
+    /// M209 T1/T3 (`docs/milestones/M209.md`): the remote-host trust policy —
+    /// built from the `[remote]` v2 section at startup and swapped on every
+    /// config reload. The forwarded-socket ingress admits a remote reporter
+    /// through this; a local report never consults it.
+    pub remote_hosts: Arc<dyn RemoteHostPolicy>,
+    /// M209 T3: the per-remote-host token bucket (mirrors the ASP per-uid
+    /// `ReporterRates`); a flood from one trusted host cannot starve the
+    /// daemon or disguise itself as another host.
+    pub remote_rates: RemoteReporterRates,
     /// M71 T1 (`docs/milestones/M71.md`): the user's project groups — the
     /// in-memory authority rehydrated from the store (T4) and mirrored
     /// into every dashboard assembly (A2).
@@ -183,6 +194,8 @@ impl DaemonState {
             capture_events: std::collections::VecDeque::with_capacity(CAPTURE_EVENT_CAP),
             turn_events: crate::turn::TurnEventsHandle::default(),
             asp: crate::asp::AspRegistry::new(),
+            remote_hosts: Arc::new(RemoteHostRegistry::empty()),
+            remote_rates: RemoteReporterRates::default(),
             project_directory: ProjectDirectory::new(),
             corrections: braid_model::corrections::CorrectionLayer::new(),
             learned_aliases: braid_model::corrections::LearnedAliases::new(),
