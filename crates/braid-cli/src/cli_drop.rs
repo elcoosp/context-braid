@@ -84,6 +84,21 @@ pub enum DropSubcommand {
         #[arg(long)]
         reveal: bool,
     },
+    /// Mint a one-time relay upload URL (M138 T2): the signed grant an
+    /// agent posts to once. Requires the relay transport configured and
+    /// the relay secret in the vault (`relay/secret`).
+    RelayMint {
+        /// The archive display name (a sanitized `.zip` basename).
+        #[arg(long, value_name = "NAME")]
+        name: Option<String>,
+        /// The grant TTL in minutes (capped at 60).
+        #[arg(long, value_name = "MINUTES", default_value_t = 30)]
+        ttl_minutes: u64,
+        /// Declare the payload encrypted client-side (recommended; the
+        /// plaintext mode prints an explicit warning).
+        #[arg(long)]
+        encrypted: bool,
+    },
 }
 
 /// The prompt capability argument (M137 T1).
@@ -282,7 +297,55 @@ pub async fn run_drop(args: &DropArgs, context: &DropContext) -> Result<()> {
             );
             Ok(())
         }
+        DropSubcommand::RelayMint {
+            name,
+            ttl_minutes,
+            encrypted,
+        } => relay_mint_command(context, name.as_deref(), *ttl_minutes, *encrypted),
     }
+}
+
+/// The relay-mint path (M138 T2): resolves the relay endpoint and the
+/// vault-held shared secret, mints the one-time upload grant and prints
+/// the agent-facing snippet (plaintext mode carries the explicit
+/// warning, T1).
+fn relay_mint_command(
+    context: &DropContext,
+    name: Option<&str>,
+    ttl_minutes: u64,
+    encrypted: bool,
+) -> Result<()> {
+    let endpoint = braid_daemon::drop_relay::relay_endpoint(context.settings.as_ref())?;
+    let ttl_ms = ttl_minutes
+        .checked_mul(60_000)
+        .ok_or_else(|| anyhow!("the ttl in minutes overflows"))?;
+    if ttl_ms == 0 || ttl_ms > braid_daemon::drop_relay::MAX_GRANT_TTL_MS {
+        bail!(
+            "the grant TTL must be within {} minutes (T2)",
+            braid_daemon::drop_relay::MAX_GRANT_TTL_MS / 60_000
+        );
+    }
+    let name = name
+        .map(str::trim)
+        .filter(|value| !value.is_empty())
+        .ok_or_else(|| anyhow!("the grant needs --name (a sanitized `.zip` basename)"))?;
+    let secret = braid_daemon::drop_relay::relay_secret(context.store.as_ref())?;
+    let minter = braid_daemon::drop_relay::RelayUploadMinter::new(secret)?;
+    let grant = minter.mint(
+        &endpoint,
+        name,
+        braid_daemon::drop_relay::MAX_GRANT_BYTES,
+        ttl_ms,
+        encrypted,
+        now_ms(),
+    )?;
+    println!(
+        "minted a one-time relay upload grant for {endpoint} (expires in {} ms, cap {} bytes)",
+        grant.expires_at_ms.saturating_sub(now_ms()),
+        grant.max_bytes
+    );
+    print!("{}", braid_daemon::drop_relay::relay_upload_snippet(&grant));
+    Ok(())
 }
 
 /// Verifies the presented manifest (M137 T2/A2): the signature must match
