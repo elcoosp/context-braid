@@ -8,7 +8,7 @@ use crate::config::BraidConfig;
 use crate::config_edit::config_error;
 use crate::config_v2::{
     AdaptersV2, CONFIG_SCHEMA_VERSION, ConfigError, ConfigV2, DropV2, EditorsV2, ForgeV2,
-    PrivacyV2, ReposV2, ShortcutsV2, TerminalsV2,
+    PrivacyV2, RemoteV2, ReposV2, ShortcutsV2, TerminalsV2,
 };
 use anyhow::{Context, Result};
 use serde::Deserialize;
@@ -187,6 +187,7 @@ impl ConfigV2 {
             drop: DropV2::default(),
             shortcuts: ShortcutsV2::default(),
             forge: ForgeV2::default(),
+            remote: RemoteV2::default(),
             logs: crate::config::LogsConfig::default(),
             issue_links: crate::issues::IssueLinkConfig::default(),
         }
@@ -285,6 +286,9 @@ pub struct PartialSections {
     /// M78 T3: the `[forge]` per-host provider overrides layer.
     #[serde(default)]
     pub forge: Option<ForgeV2>,
+    /// M209 T1/T3: the `[remote]` trusted-hosts layer (off by default).
+    #[serde(default)]
+    pub remote: Option<RemoteV2>,
     /// M80: the `[issue_links]` section (off by default, A2).
     #[serde(default)]
     pub issue_links: Option<crate::issues::IssueLinkConfig>,
@@ -307,6 +311,7 @@ impl PartialSections {
             drop: higher.drop.or(self.drop.clone()),
             shortcuts: higher.shortcuts.or(self.shortcuts.clone()),
             forge: higher.forge.or(self.forge.clone()),
+            remote: higher.remote.or(self.remote.clone()),
             issue_links: higher.issue_links.or(self.issue_links.clone()),
             logs: higher.logs.or(self.logs.clone()),
         };
@@ -327,6 +332,7 @@ impl PartialSections {
             drop: self.drop.unwrap_or_else(|| defaults.drop.clone()),
             shortcuts: self.shortcuts.unwrap_or_else(|| defaults.shortcuts.clone()),
             forge: self.forge.unwrap_or_else(|| defaults.forge.clone()),
+            remote: self.remote.unwrap_or_else(|| defaults.remote.clone()),
             issue_links: self
                 .issue_links
                 .unwrap_or_else(|| defaults.issue_links.clone()),
@@ -352,6 +358,9 @@ pub fn v1_specified(v1: &BraidConfig) -> PartialSections {
         shortcuts: Some(full.shortcuts),
         // M78: the v1 shape has no `[forge]` section — it never overrides one.
         forge: None,
+        // M209: the v1 shape has no `[remote]` section — it never overrides
+        // one (the v2 defaults keep remote reporting off, T3).
+        remote: None,
         // M15: the v1 shape has no `[logs]` section — it never overrides one.
         logs: None,
         // M80: the v1 shape has no `[issue_links]` section — it never
