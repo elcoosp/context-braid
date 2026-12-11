@@ -27,3 +27,37 @@ screenshots:
 
 icons:
     ./scripts/sync-icons.sh
+
+# M30 A1 (`docs/milestones/M30.md`): a fresh clone + `just check` works on a
+# clean Mac and on the platform-independent Ubuntu subset (cargo + xtask
+# gates). The pnpm/browser suites are separate (`just test`, `just sync-check`)
+# so a Linux box without Node still runs the Rust signal.
+check: docs-lint version-check
+    cargo fmt --all -- --check
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
+    cargo test --workspace --all-features
+    cargo test --workspace --benches
+    cargo run -p xtask -- codegen --check
+    cargo run -p xtask -- registry --check
+    cargo run -p xtask -- error-lint
+    cargo run -p xtask -- divergent-defaults
+    cargo run -p xtask -- ci-pin
+
+# M30 T2: rebuild + swap the launchd-managed daemon binary (macOS only).
+deploy-local:
+    ./scripts/deploy-local.sh
+
+# M30 A2/A3: the docs-accuracy drift gate — constants cited in docs match code,
+# every invariant maps to a named test, deploy snippet externalized.
+docs-lint:
+    cargo run -p xtask -- docs-lint
+
+# M31 A2: the version-parity gate — every component version matches the Cargo
+# workspace version the release PR sets.
+version-check:
+    cargo run -p xtask -- version-check
+
+# M26 fixture capture — declared ahead of the TS harness; today a no-op the
+# extension test harness (M26) will fill in.
+fixtures:
+    @echo "fixtures: pending M26 (packages/extension fixture capture)"
