@@ -22,6 +22,12 @@
 //! - **M135 A3** — "Existing users' drops keep working after upgrade."
 //!   (see `legacy_drop_json_maps_to_the_github_release_transport` — the
 //!   migration matrix itself lives in `drop_config_migration.rs`)
+//! - **M138 A1** — "Round trip upload → ingestion works in the transport
+//!   conformance suite with the relay." The relay transport runs the
+//!   same scenario script (transport #5 in
+//!   `conformance_suite_passes_for_every_transport`); the full
+//!   upload→ingest round trip against the real relay server lives in
+//!   `drop_relay.rs`.
 
 use braid_daemon::download::{DownloadManager, DownloadRequest, HttpSource, HttpTransfer};
 use braid_daemon::drop_inbox::DropIngestor;
@@ -36,10 +42,13 @@ use std::sync::{Arc, Mutex};
 const ZIP_BYTES: &[u8] = &[0x50, 0x4B, 0x03, 0x04, 0x14, 0x00, 0x00, 0x00, 0xFA, 0xCE];
 
 /// The post-consumption listing body for a route: GitHub shapes read `[]`,
-/// S3 shapes read an empty page (the delete-clears wiring picks by route).
+/// S3 shapes read an empty page, the relay reads an empty manifest
+/// (the delete-clears wiring picks by route).
 fn cleared_body_for(suffix: &str) -> Vec<u8> {
     if suffix == "list-type=2" {
         b"<ListBucketResult><IsTruncated>false</IsTruncated></ListBucketResult>".to_vec()
+    } else if suffix == "/api/v1/manifest" {
+        br#"{"entries": []}"#.to_vec()
     } else {
         b"[]".to_vec()
     }
@@ -471,6 +480,30 @@ async fn conformance_suite_passes_for_every_transport() -> anyhow::Result<()> {
     conformance_script(
         "s3",
         s3_transport.as_ref(),
+        Arc::new(FakeHttpSource::default()),
+    )
+    .await?;
+
+    // 5. The self-hosted Drop Relay (M138 T1: "Round trip upload →
+    //    ingestion works in the transport conformance suite with the
+    //    relay"). The manifest/payload/delete routes replay the relay's
+    //    wire shape over the shared fake seam.
+    let manifest_body =
+        br#"{"entries": [{"id": "nonce-1", "name": "report.zip", "size": 10, "encrypted": true, "expires_at_ms": 9999999999999}]}"#;
+    let http = FakeDropHttp::with(vec![
+        ("GET", "/api/v1/manifest", 200, manifest_body),
+        ("DELETE", "/api/v1/payload/nonce-1", 204, b""),
+    ]);
+    http.set_headers("/api/v1/manifest", &[("ETag", "W/\"relay-v1\"")])?;
+    http.set_delete_clears("/api/v1/payload/nonce-1", "/api/v1/manifest")?;
+    let settings = DropSettings::Relay {
+        endpoint: "https://relay.example.test".into(),
+        read_key: "read-key".into(),
+    };
+    let relay_transport = build_transport(&settings, Arc::clone(&http) as Arc<dyn DropHttp>, None)?;
+    conformance_script(
+        "relay",
+        relay_transport.as_ref(),
         Arc::new(FakeHttpSource::default()),
     )
     .await?;
