@@ -11,7 +11,8 @@
   "capabilities": [
     "dom-state",
     "zip-download",
-    "network-signals"
+    "network-signals",
+    "composer"
   ],
   "signals": [
     {
@@ -130,5 +131,13 @@
       "button[aria-label*='Stop' i]"
     ],
     "stepLabel": "[data-slot='agent-thinking-label']"
+  },
+  "composer": {
+    "input": [
+      "#mock-composer"
+    ],
+    "fileInput": [
+      "#mock-file-input"
+    ]
   }
 }
