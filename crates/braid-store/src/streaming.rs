@@ -28,8 +28,8 @@ use sha2::{Digest, Sha256};
 use std::fmt::Write as _;
 use std::io::Read;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 /// The default chunk size: 64 KiB. A 2 GB stream therefore makes ~32 k
 /// reads, each reusing one 64 KiB buffer — the peak heap contribution of
@@ -82,6 +82,7 @@ impl CancelToken {
     }
 
     /// Whether a cancel has been requested.
+    #[must_use]
     pub fn is_cancelled(&self) -> bool {
         self.cancelled.load(Ordering::Acquire)
     }
@@ -141,7 +142,11 @@ pub struct StreamHash {
 /// # Errors
 ///
 /// [`StreamError`] for cancel/cap; [`anyhow::Error`] for I/O.
-pub fn stream_hash<R: Read>(reader: &mut R, cfg: &StreamConfig, cancel: &CancelToken) -> Result<StreamHash> {
+pub fn stream_hash<R: Read>(
+    reader: &mut R,
+    cfg: &StreamConfig,
+    cancel: &CancelToken,
+) -> Result<StreamHash> {
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; cfg.chunk_bytes];
     let mut size: u64 = 0;
@@ -153,8 +158,7 @@ pub fn stream_hash<R: Read>(reader: &mut R, cfg: &StreamConfig, cancel: &CancelT
         if read == 0 {
             break;
         }
-        size = size
-            .saturating_add(u64::try_from(read).unwrap_or(u64::MAX));
+        size = size.saturating_add(u64::try_from(read).unwrap_or(u64::MAX));
         if size > cfg.max_bytes {
             bail!(
                 "{}",
@@ -202,8 +206,13 @@ pub fn stream_magic<R: Read>(reader: &mut R, n: usize) -> Result<Vec<u8>> {
 /// # Errors
 ///
 /// [`StreamError`] for cancel/cap; [`anyhow::Error`] for open/I/O.
-pub fn stream_hash_file(path: &Path, cfg: &StreamConfig, cancel: &CancelToken) -> Result<StreamHash> {
-    let mut file = std::fs::File::open(path).with_context(|| format!("opening {}", path.display()))?;
+pub fn stream_hash_file(
+    path: &Path,
+    cfg: &StreamConfig,
+    cancel: &CancelToken,
+) -> Result<StreamHash> {
+    let mut file =
+        std::fs::File::open(path).with_context(|| format!("opening {}", path.display()))?;
     stream_hash(&mut file, cfg, cancel)
 }
 
