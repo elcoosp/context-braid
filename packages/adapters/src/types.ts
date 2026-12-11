@@ -15,7 +15,31 @@ export type AdapterCapability =
   | 'network-signals'
   | 'conversation-id'
   | 'streaming'
-  | 'long-running-task';
+  | 'long-running-task'
+  | 'composer';
+
+/**
+ * The composer-delivery surface (M146 T1, `docs/milestones/M146.md`):
+ * adapter-declared selectors that locate the input the delivery engine
+ * inserts a context pack or prompt into, plus the optional file
+ * attachment target. Everything stays data — the engine interprets it
+ * structurally and never auto-submits (A2: nothing is sent without the
+ * user pressing send).
+ */
+export interface AdapterComposerCapability {
+  /**
+   * Selectors locating the composer input (textarea/input); the first
+   * match wins. `null` resolution ⇒ the platform degrades to the
+   * clipboard fallback (A3).
+   */
+  input: string[];
+  /**
+   * Selectors locating the file input / drop zone for artifact
+   * attachments where the platform supports it; absent ⇒ text-only
+   * delivery.
+   */
+  fileInput?: string[];
+}
 
 /** One URL rule: a Chrome match pattern plus optional path regex rules. */
 export interface AdapterUrlRule {
@@ -319,6 +343,11 @@ export interface AdapterManifest {
   health: AdapterHealth;
   /** Turn-tracking anchors (M40 T1); absent ⇒ network-only turn tracking. */
   turn?: AdapterTurnAnchors;
+  /**
+   * Composer-delivery selectors (M146 T1); absent ⇒ the platform is not
+   * a delivery target (the caller degrades to the clipboard, A3).
+   */
+  composer?: AdapterComposerCapability;
   /** Long-running task surface (M43 T1); absent ⇒ not a coding-agent task. */
   task?: AdapterTask;
   /** Optional host permissions / private-API disclosure (T1). */
