@@ -43,6 +43,10 @@ pub fn run_all(context: &DoctorContext) -> Vec<CheckResult> {
         // M135 T3 — the per-transport Drop Inbox health (the doctor names
         // the configured transport and its credential/folder state).
         super::drop_transports_check::drop_transports(context),
+        // M136 T3/A2 — the Drop upload-session audit and the rotation
+        // reminder (scoped credentials, revocation, credential age).
+        super::drop_transports_check::drop_sessions(context),
+        super::drop_transports_check::drop_rotation(context),
     ]
 }
 
