@@ -161,6 +161,24 @@ pub static MIGRATIONS: &[Migration] = &[
               CREATE INDEX artifacts_created ON artifacts(created_ms);
               DROP TABLE artifacts_stub;",
     },
+    // M150 T3 (`docs/milestones/M150.md`): the hand-off provenance edge —
+    // one row per `(source_session, target_session, handoff_sha256)` link,
+    // idempotent on that triple (INV-14 exactly-once). The two indexed
+    // session columns let `handoff_links_for_session` answer from either
+    // endpoint so a link is visible in both timelines (A2).
+    Migration {
+        version: 7,
+        sql: "CREATE TABLE handoff_links (
+                source_session       TEXT    NOT NULL,
+                target_session       TEXT    NOT NULL,
+                handoff_artifact_id  TEXT,
+                handoff_sha256       TEXT    NOT NULL,
+                created_ms           INTEGER NOT NULL,
+                PRIMARY KEY (source_session, target_session, handoff_sha256)
+              );
+              CREATE INDEX handoff_links_source ON handoff_links(source_session);
+              CREATE INDEX handoff_links_target ON handoff_links(target_session);",
+    },
 ];
 
 /// The newest schema version this build understands.
