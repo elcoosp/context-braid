@@ -22,6 +22,8 @@ pub mod match_signals;
 pub mod match_v2;
 pub mod matching;
 pub mod projects;
+/// M209 (`docs/milestones/M209.md`): remote host trust registry.
+pub mod remote_host;
 pub mod session_identity;
 pub mod status_machine;
 pub mod task_machine;
