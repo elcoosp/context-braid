@@ -62,21 +62,11 @@ The active daemon binary is **NOT** run from `target/release/braid` or `packages
 - `~/Library/Application Support/ContextBraid/ContextBraid.app/Contents/MacOS/braid`
 - `~/Library/Application Support/ContextBraid/bin/braid`
 
-Whenever Rust code in `crates/` changes, redeploy locally with:
+Whenever Rust code in `crates/` changes, redeploy locally with `./scripts/deploy-local.sh` (M30 T2 — the snippet was externalized out of this file because the markdown escaping corrupted `\$HOME` into a literal, so copy-paste set `PLIST` to the string `$HOME/…` instead of the home dir):
 ```bash
-cargo build --release --package braid-cli
-PLIST="\$HOME/Library/LaunchAgents/com.contextbraid.daemon.plist"
-APP_BIN="\$HOME/Library/Application Support/ContextBraid/ContextBraid.app/Contents/MacOS/braid"
-CLI_BIN="\$HOME/Library/Application Support/ContextBraid/bin/braid"
-
-launchctl bootout "gui/$(id -u)" "$PLIST" 2>/dev/null || true
-cp -f target/release/braid "$APP_BIN"
-cp -f target/release/braid "$CLI_BIN"
-chmod +x "$APP_BIN" "$CLI_BIN"
-codesign --force --sign - "$APP_BIN" "$CLI_BIN"
-launchctl bootstrap "gui/$(id -u)" "$PLIST"
+./scripts/deploy-local.sh
 ```
-> Always `codesign --force --sign -` after replacing the binary on Apple Silicon, otherwise macOS Gatekeeper/AMFI will `SIGKILL` the process on launch.
+> Always `codesign --force --sign -` after replacing the binary on Apple Silicon, otherwise macOS Gatekeeper/AMFI will `SIGKILL` the process on launch. The script does this for you; only skip it if you sign with a Developer ID beforehand.
 
 ---
 
