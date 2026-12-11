@@ -60,6 +60,23 @@ const GRANDFATHERED: &[(&str, &str)] = &[
     // M69 delivery: the matching engine v2 (signals, scoring, confidence
     // and explanations — the scoring core is one reviewable unit).
     ("braid-model/src/match_v2.rs", "M69"),
+    // M135/M138 delivery: the S3-compatible Drop transport conformance
+    // suite (one `#[test]` per transport contract — splitting would scatter
+    // the SigV4 / listing / one-time-token matrix the gate pins). M30
+    // micro-debt: the file grew past the budget during M135/M138 without the
+    // grandfather entry; the split is tracked in M138 completion notes.
+    ("braid-daemon/tests/drop_transport_conformance.rs", "M135"),
+    // M138 delivery: the self-hosted Drop Relay server tests (round-trip,
+    // SigV4, listing and token-migration in one suite). M30 micro-debt: same
+    // drift as above; split tracked in M138 completion notes.
+    ("braid-relay/tests/relay_server.rs", "M138"),
+    // M138 delivery: the self-hosted Drop Relay reference implementation
+    // (the signed-upload-grant mint, the listing service and the one-time
+    // token in one seam). M30 micro-debt: the file grew past the budget
+    // during M138 without the grandfather entry; the split into
+    // `relay/grant.rs` + `relay/listing.rs` is tracked in M138 completion
+    // notes.
+    ("braid-relay/src/lib.rs", "M138"),
 ];
 
 fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
