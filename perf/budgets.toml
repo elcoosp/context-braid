@@ -52,3 +52,15 @@ budget = 300.0
 tolerance = 0.10
 enforce = false
 baseline = "M66 A3/T4 target (5,000-directory tree < 300 ms warm); measured by repo_discovery_criterion"
+
+# M155 (`docs/milestones/M155.md` A2): the streaming hash of a 256 MiB
+# sparse file must stay under 600 ms (the streaming path reuses one 64 KiB
+# buffer; the whole-file control is the regression baseline). Recorded, not
+# enforced yet — the M27 loadtest measures the daemon hot paths, not this
+# bench; `benches/streaming_criterion.rs` is the measurement, run by
+# `cargo test --workspace --benches` (INV-16).
+[budgets.stream_hash_256mb_ms]
+budget = 600.0
+tolerance = 0.10
+enforce = false
+baseline = "M155 A2 target (256 MiB sparse file streamed < 600 ms); measured by streaming_criterion"
