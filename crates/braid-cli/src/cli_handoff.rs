@@ -153,7 +153,7 @@ pub fn run_handoff(args: &HandoffArgs, service: Option<&ArtifactService>) -> Res
     let wants_link = args.link
         || (args.ingest && args.source_session.is_some() && args.target_session.is_some());
     if wants_link {
-        let (Some(source)) = args.source_session.as_ref() else {
+        let Some(source) = args.source_session.as_ref() else {
             anyhow::bail!("--link requires --source-session");
         };
         let Some(target) = args.target_session.as_ref() else {
@@ -230,8 +230,7 @@ fn run_list_links(session: &str) -> Result<()> {
 fn now_ms() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map(|d| d.as_millis().try_into().unwrap_or(0))
-        .unwrap_or(0)
+        .map_or(0, |d| d.as_millis().try_into().unwrap_or(0))
 }
 
 #[cfg(test)]
