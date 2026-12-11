@@ -7,6 +7,7 @@
 use crate::actors::effects::Effect;
 use crate::actors::registry::RegistryMsg;
 use crate::state::DaemonState;
+use braid_model::remote_host::{HostToken, RemoteAdmission, RemoteHostId};
 use std::path::PathBuf;
 use std::sync::Arc;
 use tokio::sync::{mpsc, oneshot};
@@ -95,6 +96,67 @@ pub(crate) async fn process_asp_report(
             let _ = reply.send(Err(rejection.to_wire_string()));
         }
     }
+}
+
+/// Applies one remote `asp.report` (M209 T1/T3, `docs/milestones/M209.md`):
+/// the SSH-forwarded ingress parsed the host + token; the actor admits the
+/// reporter against the live [`braid_model::remote_host::RemoteHostPolicy`],
+/// rate-limits per host, rewrites the agent id to carry the host (so the
+/// identity grammar never collides with a local session — A2 anti-spoof),
+/// resolves the repo alias (A1) and then delegates to [`process_asp_report`]
+/// so the session surfaces through the same pipeline a local report uses.
+pub(crate) async fn process_asp_remote_report(
+    st: &mut DaemonState,
+    host: RemoteHostId,
+    token: HostToken,
+    mut params: braid_proto::v2::AspReportParams,
+    effects: &mpsc::Sender<Effect>,
+    reply: oneshot::Sender<Result<braid_proto::v2::AspReportResult, String>>,
+) {
+    let now = st.platform.clock.now_millis();
+    // A2: refuse untrusted/disabled/wrong-token reporters before any state
+    // mutation. Reuses the M5 `E2001` transport-auth code so the reporter
+    // client surfaces the same remedy as a foreign-uid peer.
+    if let RemoteAdmission::Refuse(reason) = st.remote_hosts.admit(&host, Some(&token)) {
+        let _ = reply.send(Err(format!(
+            "E2001 remote host {host} refused ({reason:?}); see M209 A2"
+        ))); // refuse the untrusted remote reporter; nothing to handle.
+        return;
+    }
+    // T3: per-host token bucket — one runaway host cannot starve the daemon.
+    if !st.remote_rates.take(&host, now) {
+        let _ = reply.send(Err(
+            "E4005 remote host rate limited; slow the reporter (M209 T3)".to_string(),
+        ));
+        return;
+    }
+    // A1: the repo alias the cockpit groups the session under; A2: the agent
+    // id carries the host so `cli:{agent}@{host}|{conversation}` is distinct
+    // from a local session with the same conversation id.
+    let repo = st
+        .remote_hosts
+        .resolve_repo_alias(&host)
+        .map(|alias| PathBuf::from(alias.as_str()));
+    params.agent = format!("{}@{}", params.agent, host);
+    // apply_report requires a verified uid; remote reporters have no local
+    // uid, so a stable FNV-1a of the host stands in (the per-host bucket
+    // above is the real bound; this keeps the per-uid map from refusing).
+    let synthetic_uid = stable_remote_uid(&host);
+    process_asp_report(st, params, repo, Some(synthetic_uid), effects, reply).await;
+}
+
+/// Deterministic FNV-1a 32-bit of `host` — the synthetic per-uid key a remote
+/// reporter uses in the ASP rate map (stable within a run so one host maps to
+/// one bucket; the per-host [`crate::remote_ingress::RemoteReporterRates`] is
+/// the primary bound).
+#[must_use]
+fn stable_remote_uid(host: &RemoteHostId) -> u32 {
+    let mut hash: u32 = 0x811c_9dc5;
+    for byte in host.as_str().as_bytes() {
+        hash ^= u32::from(*byte);
+        hash = hash.wrapping_mul(0x0100_0193);
+    }
+    hash
 }
 
 /// Admin/seam message group: off-actor pipeline inputs, scanner and audit
@@ -249,6 +311,25 @@ pub async fn process_admin_msg(
             reply,
         } => {
             process_asp_report(st, params, repo, uid, effects, reply).await;
+        }
+        RegistryMsg::AspRemoteReport {
+            host,
+            token,
+            params,
+            reply,
+        } => {
+            // M209 T1/T3 (`docs/milestones/M209.md`): a report arriving over
+            // the SSH-forwarded ingress — admit against the live trust policy,
+            // rate-limit per host, resolve the repo alias, then reuse the
+            // local `asp.report` pipeline so the session surfaces identically.
+            process_asp_remote_report(st, host, token, params, effects, reply).await;
+        }
+        RegistryMsg::ApplyRemoteHosts { policy, reply } => {
+            // M209 T3 + M14 T3: swap the trust policy so the ingress consults
+            // the reloaded `[remote]` registry on the next frame.
+            let changed = !Arc::ptr_eq(&policy, &st.remote_hosts);
+            st.remote_hosts = policy;
+            let _ = reply.send(changed); // M209: confirm the policy swap.
         }
         RegistryMsg::ReceiptsSeen { repo, reply } => {
             // M77 T3: record the visit and persist the bounded mirror (the
