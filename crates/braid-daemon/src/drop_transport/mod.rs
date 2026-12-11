@@ -19,8 +19,9 @@
 //! wires [`ReqwestDropHttp`], tests and the demo drive in-memory fakes
 //! (M24 discipline — deterministic, no network, no sleeps).
 //!
-//! The relay transport is deliberately absent: the plan assigns it to
-//! M138, and the trait is the seam it will implement.
+//! The relay transport (M138, `docs/milestones/M138.md`) is the optional
+//! self-hosted relay — the `braid-drop-relay` binary on the wire, this
+//! crate's [`RelayTransport`] polling it. It rounds out the plan-named set.
 
 pub(crate) use anyhow::{Context, Result, anyhow};
 use serde::Deserialize;
@@ -248,15 +249,18 @@ pub enum DropSettings {
         /// The secret access key.
         secret_access_key: String,
     },
-    /// The optional self-hosted Drop Relay (M138): one-time uploads land
-    /// on a user-owned relay endpoint; the daemon polls with a read key
-    /// and deletes after ingestion (INV-06).
+    /// A self-hosted Drop relay (M138, `docs/milestones/M138.md`): a tiny
+    /// user-owned HTTP relay the daemon polls by `read_key`. The daemon mints
+    /// signed one-time upload URLs against `upload_secret` (shared with the
+    /// relay) for the agent prompt; the relay stores opaque bytes with a TTL
+    /// and deletes them on fetch.
     Relay {
-        /// The relay base URL (`https://relay.example.test`).
+        /// The relay root (`https://relay.example.test`).
         endpoint: String,
-        /// The read key the daemon presents (vault-first, like the S3
-        /// secret key — the plaintext document migrates on load).
+        /// The daemon's poll key (the relay lists entries by it).
         read_key: String,
+        /// The HMAC secret shared with the relay (signs one-time upload URLs).
+        upload_secret: Vec<u8>,
     },
 }
 
@@ -299,6 +303,7 @@ struct RawDropDoc {
     access_key_id: Option<String>,
     secret_access_key: Option<String>,
     read_key: Option<String>,
+    upload_secret: Option<String>,
 }
 
 /// Expands a leading `~` to the user's home directory (folder roots are
@@ -365,6 +370,7 @@ pub fn parse_drop_settings(raw: &str) -> Option<DropSettings> {
         Some("relay") => Some(DropSettings::Relay {
             endpoint: non_empty(doc.endpoint.as_deref())?,
             read_key: non_empty(doc.read_key.as_deref())?,
+            upload_secret: non_empty(doc.upload_secret.as_deref())?.into_bytes(),
         }),
         Some(_) => None,
     }
@@ -437,11 +443,15 @@ pub fn build_transport(
             access_key_id.clone(),
             secret_access_key.clone(),
         ))),
-        DropSettings::Relay { endpoint, read_key } => Ok(Box::new(RelayTransport::new(
+        DropSettings::Relay {
+            endpoint,
+            read_key,
+            upload_secret: _,
+        } => Ok(Box::new(RelayTransport::new(
             http,
-            endpoint.as_str(),
-            read_key.as_str(),
-        )?)),
+            endpoint.clone(),
+            read_key.clone(),
+        ))),
     }
 }
 
@@ -494,10 +504,7 @@ mod s3;
 
 pub use folder::FolderTransport;
 pub use github::{GitHubReleaseTransport, GitHubRepoTransport};
-// M138 (`docs/milestones/M138.md`): the relay transport is public so the
-// doctor, the CLI and the round-trip test name the seam directly; the
-// manifest parse is public so the bench prices the poll path (INV-16).
-pub use relay::{RelayTransport, parse_relay_manifest};
+pub use relay::{RelayTransport, mint_relay_upload_url};
 pub(crate) use s3::aws_uri_encode;
 pub use s3::{S3_REGION, S3Transport};
 
