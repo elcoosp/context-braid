@@ -19,9 +19,15 @@ use braid_store::handoff::{
 fn no_raw_conversation_unless_the_user_pastes_it() {
     let builder = DefaultHandoffBuilder::default();
     let mut request = HandoffRequest::new("continue the migration off the global lock");
-    request.decisions.push("adopt the snapshot store (M11)".to_string());
-    request.open_questions.push("do we keep the v1 shim?".to_string());
-    request.relevant_files.push("crates/braid-daemon/src/main.rs".to_string());
+    request
+        .decisions
+        .push("adopt the snapshot store (M11)".to_string());
+    request
+        .open_questions
+        .push("do we keep the v1 shim?".to_string());
+    request
+        .relevant_files
+        .push("crates/braid-daemon/src/main.rs".to_string());
     request.current_diff = Some("--- a/a\n+++ b/a\n@@\n-x\n+y\n".to_string());
 
     let pack = builder.build(&request).expect("hand-off pack builds");
@@ -50,10 +56,8 @@ fn no_raw_conversation_unless_the_user_pastes_it() {
 fn pasted_conversation_is_the_only_raw_channel_and_is_previewed() {
     let builder = DefaultHandoffBuilder::default();
     let mut request = HandoffRequest::new("hand off the perf investigation");
-    request.pasted_conversation = Some(
-        "agent: I think the lock is the bottleneck\nuser: can you prove it?"
-            .to_string(),
-    );
+    request.pasted_conversation =
+        Some("agent: I think the lock is the bottleneck\nuser: can you prove it?".to_string());
 
     let pack = builder.build(&request).expect("hand-off pack builds");
     assert!(
@@ -84,8 +88,12 @@ fn every_rendered_section_is_listed_with_a_preview() {
     let builder = DefaultHandoffBuilder::default();
     let mut request = HandoffRequest::new("ship the streaming refactor");
     request.decisions.push("stream the hash".to_string());
-    request.open_questions.push("cancel token shape?".to_string());
-    request.relevant_files.push("crates/braid-store/src/cas.rs".to_string());
+    request
+        .open_questions
+        .push("cancel token shape?".to_string());
+    request
+        .relevant_files
+        .push("crates/braid-store/src/cas.rs".to_string());
 
     let pack = builder.build(&request).expect("hand-off pack builds");
     assert!(
