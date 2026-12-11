@@ -266,6 +266,7 @@ name = "braid-cli"
 version = "0.2.0"
 dependencies = [
  "anyhow",
+ "async-trait",
  "braid-daemon",
  "braid-git",
  "braid-host",
@@ -331,6 +332,7 @@ dependencies = [
  "tracing-appender",
  "tracing-core",
  "tracing-subscriber",
+ "zeroize",
  "zip",
 ]
 
