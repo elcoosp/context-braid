@@ -54,6 +54,7 @@ async fn main() -> anyhow::Result<()> {
     let settings = DropSettings::Relay {
         endpoint: endpoint.clone(),
         read_key: "demo-read-key".to_owned(),
+        upload_secret: b"demo-upload-secret".to_vec(),
     };
     let http: Arc<dyn braid_daemon::drop_transport::DropHttp> =
         Arc::new(ReqwestDropHttp::new(reqwest::Client::new()));
