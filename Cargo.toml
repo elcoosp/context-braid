@@ -9,10 +9,7 @@ members = [
     "crates/braid-store",
     "crates/braid-cli",
     "crates/braid-core",
-    # M138 (`docs/milestones/M138.md`): the optional self-hosted Drop
-    # Relay — a single-binary reference implementation the daemon's relay
-    # transport talks to.
-    "crates/braid-relay",
+    "crates/braid-drop-relay",
     "xtask",
 ]
 resolver = "2"
@@ -107,3 +104,10 @@ panic = "deny"
 # milestone more than the count hurts review; the relaxation stays here, in
 # the lints config, with this rationale (the M0 gate convention).
 too_many_lines = "allow"
+# M157 (`docs/milestones/M157.md`): the sandbox-capability matrix models a
+# platform's tools and egress as honest booleans (has_shell, has_python,
+# can_reach_github, can_reach_arbitrary_https, https_egress) — collapsing
+# them into a bitfield or nested sub-structs would obscure the JSON shape
+# the community-maintained matrix file ships. The relaxation stays here, in
+# the lints config, with this rationale (the M0 gate convention).
+struct_excessive_bools = "allow"
