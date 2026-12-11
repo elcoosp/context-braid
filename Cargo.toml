@@ -9,6 +9,10 @@ members = [
     "crates/braid-store",
     "crates/braid-cli",
     "crates/braid-core",
+    # M138 (`docs/milestones/M138.md`): the optional self-hosted Drop
+    # Relay — a single-binary reference implementation the daemon's relay
+    # transport talks to.
+    "crates/braid-relay",
     "xtask",
 ]
 resolver = "2"
