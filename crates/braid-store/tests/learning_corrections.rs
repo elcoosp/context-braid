@@ -206,10 +206,10 @@ fn corrections_persist_across_a_sqlite_close_and_reopen() -> anyhow::Result<()> 
 fn the_latest_migration_stamps_the_schema() -> anyhow::Result<()> {
     assert_eq!(
         braid_store::migrations::LATEST_VERSION,
-        6,
-        "M131 adds the v6 artifacts schema"
+        7,
+        "M150 adds the v7 handoff_links schema on top of the M131 v6 artifacts schema"
     );
-    let path = temp_db("v6");
+    let path = temp_db("v7");
     let (store, notice) = braid_store::SqliteStore::open(&path)?;
     assert_eq!(notice, RecoveryNotice::Clean);
     let report = store.check()?;
