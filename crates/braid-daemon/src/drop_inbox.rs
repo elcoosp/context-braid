@@ -21,8 +21,8 @@ pub use crate::drop_ingestor::DropIngestor;
 // source-file budget); the audited import paths stay here.
 use crate::drop_scheduler::PollWindows;
 pub use crate::drop_settings::{
-    SettingsMigrationOutcome, load_settings_with_store, migrate_drop_settings, resolve_settings,
-    s3_secret_account,
+    SettingsMigrationOutcome, load_settings_with_store, migrate_drop_settings,
+    relay_read_key_account, resolve_settings, s3_secret_account,
 };
 use crate::drop_transport::{DropHttp, ReqwestDropHttp, TransportPollState, build_transport};
 use anyhow::{Context, Result, anyhow};
