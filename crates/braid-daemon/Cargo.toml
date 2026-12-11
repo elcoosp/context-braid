@@ -12,10 +12,6 @@ braid-git = { path = "../braid-git" }
 # M66 (docs/milestones/M66.md): fixtures init real repositories via gix.
 gix.workspace = true
 braid-store = { path = "../braid-store" }
-# M138 (docs/milestones/M138.md): the daemon mints relay upload grants in
-# the relay's own token format — one auditable implementation on both
-# sides of the seam.
-braid-relay = { path = "../braid-relay" }
 arc-swap.workspace = true
 tokio.workspace = true
 serde.workspace = true
@@ -43,6 +39,10 @@ roxmltree.workspace = true
 # M136 (docs/milestones/M136.md): session upload tokens zeroize in memory
 # when their handles drop (the M74 vault posture carried to the Drop seam).
 zeroize.workspace = true
+# M138 (`docs/milestones/M138.md`): the self-hosted Drop relay transport
+# polls a user-owned relay over the DropHttp seam, and the daemon mints the
+# signed one-time upload URLs the relay verifies (T2) through this crate.
+braid-drop-relay = { path = "../braid-drop-relay" }
 
 
 [dev-dependencies]
@@ -150,8 +150,8 @@ harness = false
 name = "drop_prompt_criterion"
 harness = false
 
-# M138 (`docs/milestones/M138.md`): the relay seam hot paths — the signed
-# grant mint/verify chain and the manifest poll parse (INV-16).
+# M157 (`docs/milestones/M157.md`): the compat suite hot path — the matrix
+# method selection the prompt generator consults (T3).
 [[bench]]
-name = "drop_relay_criterion"
+name = "drop_compat_criterion"
 harness = false
