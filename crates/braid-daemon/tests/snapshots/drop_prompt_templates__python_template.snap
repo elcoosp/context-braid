@@ -1,0 +1,35 @@
+---
+source: crates/braid-daemon/tests/drop_prompt_templates.rs
+expression: output.prompt
+---
+# ContextBraid Drop prompt (M137) — capability: python
+# Deliverable for project `my-project` → release 42 of elcoosp/agent-drops.
+# The upload credential is a per-session token scoped to ONE upload; it
+# expires at epoch-ms 4600000 and ContextBraid can revoke it at any time (M136).
+# 1. Package the deliverable, excluding VCS state (.git never ships).
+import datetime
+import hashlib
+import os
+import subprocess
+import zipfile
+
+project = "my-project"
+stamp = datetime.datetime.now().strftime("%Y%m%d-%H%M%S")
+zip_path = "/tmp/{project}--{stamp}.zip".format(project=project, stamp=stamp)
+with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as bundle:
+    for root, dirs, files in os.walk("."):
+        dirs[:] = [entry for entry in dirs if entry != ".git"]
+        for name in files:
+            path = os.path.join(root, name)
+            bundle.write(path, os.path.relpath(path, "."))
+# 2. Compute and print the checksum for confirmation.
+with open(zip_path, "rb") as payload:
+    print("sha256:", hashlib.sha256(payload.read()).hexdigest())
+# 3. Upload through the ContextBraid relay (one scoped upload).
+environment = dict(os.environ, BRAID_DROP_TOKEN="drop-session-fixed0:b7e21a9f0c4d5e863a92f10c5d6b7e8a9f0a1b2c3d4e5f6a7b8c9d0e1f2a3b4c")
+subprocess.run(
+    ["braid", "drop", "upload", "--file", zip_path, "--manifest", "7b2270726f6d70745f6964223a2264726f702d70726f6d70742d666978656430222c227265706f223a22656c636f6f73702f6167656e742d64726f7073222c2272656c656173655f6964223a34322c226973737565645f61745f6d73223a313030303030302c22657870697265735f61745f6d73223a343630303030302c226e6f6e6365223a2239663865376436633562346133323130222c227369676e6174757265223a2261616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161227d"],
+    check=True,
+    env=environment,
+)
+print("delivered:", zip_path)
