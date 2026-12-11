@@ -1,0 +1,31 @@
+[package]
+name = "braid-drop-relay"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Optional self-hosted Drop relay (M138) — a tiny, auditable HTTP relay for one-time encrypted uploads from sandboxed agents."
+
+[dependencies]
+# M138 (`docs/milestones/M138.md`): the relay is a single deployable binary
+# with a minimal, audited dependency surface — tokio for the TCP loop,
+# hmac + sha2 for the signed one-time upload tokens, serde + serde_json for
+# the listing contract. No new licenses enter the graph (deny.toml M4).
+tokio.workspace = true
+hmac.workspace = true
+sha2.workspace = true
+anyhow.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+# The loopback round-trip test drives the real HTTP server through reqwest's
+# blocking client (a dedicated worker thread runs the tokio accept loop).
+reqwest.workspace = true
+criterion.workspace = true
+
+[lints]
+workspace = true
+
+[[bench]]
+name = "relay_token_criterion"
+harness = false
