@@ -4677,6 +4677,7 @@ dependencies = [
  "braid-proto",
  "braid-store",
  "clap_mangen",
+ "criterion",
  "schemars",
  "serde",
  "serde_json",
