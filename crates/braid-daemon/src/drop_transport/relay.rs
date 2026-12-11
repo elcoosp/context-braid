@@ -1,114 +1,66 @@
-//! The relay transport (M138, `docs/milestones/M138.md`): the
-//! `DropTransport` implementation for the optional self-hosted Drop
-//! Relay — the seam M135 explicitly reserved ("The relay transport is
-//! deliberately absent: the plan assigns it to M138, and the trait is
-//! the seam it will implement").
+//! The self-hosted relay transport (M138, `docs/milestones/M138.md`): polls
+//! a user-owned Drop relay over the [`DropHttp`](super::DropHttp) seam —
+//! `GET /u/<read_key>` (list), `GET /u/<read_key>/<id>` (fetch) and
+//! `DELETE /u/<read_key>/<id>` (consume). The relay binary itself lives in
+//! the `braid-drop-relay` crate; this transport is the daemon's view of it.
 //!
 //! Plan contract:
 //!
-//! > **T1.** Reference implementation … `POST /u/<one-time-token>` stores
-//! > ciphertext with TTL; daemon polls with a read key; …
+//! > **T1.** Reference implementation (Rust, deployable as a single
+//! > binary/Worker): `POST /u/<one-time-token>` stores ciphertext with TTL;
+//! > daemon polls with a read key …
 //! > **T2.** One-time URL minting from the daemon (signed), size caps,
 //! > rate limits, deletion after fetch.
 //!
-//! The daemon answers the same three verbs as every other transport —
-//! [`DropTransport::list`] (conditional via the relay's manifest `ETag`,
-//! T2), [`DropTransport::fetch_plan`] (a descriptor the download
-//! manager's `HttpSource` seam consumes, so `.part`/resume/limits/
-//! inspection/rename stay the one audited pipeline) and
-//! [`DropTransport::delete`] (INV-06: deletion after fetch, never
-//! re-download). All HTTP rides the [`DropHttp`] seam: production wires
-//! [`crate::drop_transport::ReqwestDropHttp`], the conformance suite and
-//! the tests drive the deterministic fakes (M24 discipline — no
-//! network, no sleeps).
+//! The transport answers the same three verbs every Drop transport answers,
+//! so it slots into the M135 conformance suite unchanged; the signed one-time
+//! upload URL the daemon mints ([`mint_relay_upload_url`]) is the T2 seam the
+//! relay verifies (the `braid-drop-relay` crate owns the HMAC format).
 
-use super::{DropEntry, DropFetchPlan, DropHttp, DropListing, DropTransport, TransportPollState};
-pub(crate) use anyhow::{Context, Result, anyhow};
-use serde::Deserialize;
+use super::{
+    DropEntry, DropFetchPlan, DropHttp, DropListing, DropTransport, TransportPollState,
+    response_header,
+};
+use anyhow::{Context, Result, anyhow};
+use braid_drop_relay::{OneTimeUploadToken, RelayListingEntry};
 use std::sync::Arc;
 
-/// One manifest entry the relay answers (`GET /api/v1/manifest`).
-#[derive(Debug, Deserialize)]
-struct RelayManifestEntry {
-    id: String,
-    name: String,
-    size: u64,
-}
-
-/// The relay manifest document.
-#[derive(Debug, Deserialize)]
-struct RelayManifest {
-    #[serde(default)]
-    entries: Vec<RelayManifestEntry>,
-}
-
-/// The relay transport: one object per configured relay endpoint.
+/// The self-hosted relay transport (M138 T1): one object per configured
+/// relay endpoint + read key. The relay stores opaque bytes the daemon
+/// fetches through the download manager's unified pipeline (M135 T3).
 pub struct RelayTransport {
     http: Arc<dyn DropHttp>,
-    base: String,
+    endpoint: String,
     read_key: String,
 }
 
 impl RelayTransport {
-    /// Builds the transport over a normalized relay base URL (scheme +
-    /// host, no trailing slash).
-    ///
-    /// # Errors
-    ///
-    /// Fails when the endpoint is not an `http(s)` URL.
-    pub(crate) fn new(http: Arc<dyn DropHttp>, base: &str, read_key: &str) -> Result<Self> {
-        let base = base.trim().trim_end_matches('/').to_owned();
-        if !base.starts_with("https://") && !base.starts_with("http://") {
-            return Err(anyhow!(
-                "the relay endpoint must be an http(s) URL (M138 T1)"
-            ));
-        }
-        if read_key.trim().is_empty() {
-            return Err(anyhow!(
-                "the relay transport requires a read key (the daemon polls with it, T1)"
-            ));
-        }
-        Ok(Self {
+    /// Builds the transport over the shared HTTP seam (production wires
+    /// [`ReqwestDropHttp`](super::ReqwestDropHttp); tests drive fakes).
+    pub(crate) fn new(http: Arc<dyn DropHttp>, endpoint: String, read_key: String) -> Self {
+        Self {
             http,
-            base,
-            read_key: read_key.trim().to_owned(),
-        })
+            endpoint,
+            read_key,
+        }
     }
 
-    /// The read-surface headers (the bearer the relay's router checks).
-    fn read_headers(&self) -> Vec<(String, String)> {
-        vec![(
-            "Authorization".to_owned(),
-            format!("Bearer {}", self.read_key),
-        )]
+    fn list_url(&self) -> String {
+        format!(
+            "{}/u/{}",
+            self.endpoint.trim_end_matches('/'),
+            self.read_key
+        )
     }
-}
 
-/// The daemon polls with a read key; expired payloads answer 410 and
-/// read as absent (the manifest excludes them already).
-fn status_error(what: &str, status: u16) -> Result<()> {
-    Err(anyhow!("{what} failed: HTTP {status} (M138 T1)"))
-}
-
-/// Parses a relay manifest body into transport entries. Public so the
-/// bench prices the poll parse (INV-16) and the tests pin the wire
-/// shape the daemon accepts.
-///
-/// # Errors
-///
-/// Fails when the body is not the relay's manifest JSON.
-pub fn parse_relay_manifest(body: &[u8]) -> Result<Vec<DropEntry>> {
-    let manifest: RelayManifest =
-        serde_json::from_slice(body).context("the relay manifest parse failed")?;
-    Ok(manifest
-        .entries
-        .into_iter()
-        .map(|entry| DropEntry {
-            id: entry.id,
-            name: entry.name,
-            size: entry.size,
-        })
-        .collect())
+    fn entry_url(&self, id: &str) -> String {
+        format!(
+            "{}/u/{}/{}",
+            self.endpoint.trim_end_matches('/'),
+            self.read_key,
+            id
+        )
+    }
 }
 
 #[async_trait::async_trait]
@@ -121,23 +73,17 @@ impl DropTransport for RelayTransport {
         &self,
         state: Option<&TransportPollState>,
     ) -> Result<(DropListing, TransportPollState)> {
-        let mut headers = self.read_headers();
-        if let Some(condition) = state.and_then(|state| state.condition.as_deref()) {
-            headers.push(("If-None-Match".to_owned(), condition.to_owned()));
+        let mut headers = Vec::new();
+        if let Some(condition) = state.and_then(|previous| previous.condition.as_ref()) {
+            headers.push(("If-None-Match".to_string(), condition.clone()));
         }
         let response = self
             .http
-            .request(
-                "GET",
-                &format!("{}/api/v1/manifest", self.base),
-                &headers,
-                None,
-            )
+            .request("GET", &self.list_url(), &headers, None)
             .await
-            .context("the relay manifest request failed")?;
+            .context("the relay list request failed")?;
+        // M135 T2 — a conditional 304 short-circuits the turn without fetches.
         if response.status == 304 {
-            // The conditional poll: the manifest is unchanged, the turn
-            // costs nothing (the M135 T2 budget seam carried over).
             return Ok((
                 DropListing {
                     entries: Vec::new(),
@@ -147,19 +93,19 @@ impl DropTransport for RelayTransport {
             ));
         }
         if response.status < 200 || response.status >= 300 {
-            status_error("the relay listing", response.status)?;
+            return Err(anyhow!(
+                "the relay list was refused (HTTP {})",
+                response.status
+            ));
         }
-        let entries = parse_relay_manifest(&response.body)?;
+        let entries: Vec<RelayListingEntry> =
+            serde_json::from_slice(&response.body).context("the relay listing is not JSON")?;
         let next = TransportPollState {
-            condition: response
-                .headers
-                .iter()
-                .find(|(name, _)| name.eq_ignore_ascii_case("ETag"))
-                .map(|(_, value)| value.clone()),
+            condition: response_header(&response, "ETag"),
         };
         Ok((
             DropListing {
-                entries,
+                entries: entries.into_iter().map(into_drop_entry).collect(),
                 unchanged: false,
             },
             next,
@@ -167,31 +113,58 @@ impl DropTransport for RelayTransport {
     }
 
     async fn fetch_plan(&self, entry: &DropEntry) -> Result<DropFetchPlan> {
-        if entry.id.trim().is_empty() {
-            return Err(anyhow!("the relay entry carries no payload id"));
-        }
         Ok(DropFetchPlan {
-            url: format!("{}/api/v1/payload/{}", self.base, entry.id.trim()),
-            headers: self.read_headers(),
+            url: self.entry_url(&entry.id),
+            headers: Vec::new(),
         })
     }
 
     async fn delete(&self, entry: &DropEntry) -> Result<()> {
         let response = self
             .http
-            .request(
-                "DELETE",
-                &format!("{}/api/v1/payload/{}", self.base, entry.id.trim()),
-                &self.read_headers(),
-                None,
-            )
+            .request("DELETE", &self.entry_url(&entry.id), &[], None)
             .await
             .context("the relay delete request failed")?;
-        // 204 consumed, 404 already gone — both end the artifact's life
-        // (INV-06: the archive never re-downloads).
+        // 204 (removed) and 404 (already fetched — INV-06: never re-download)
+        // are both success: the entry is gone either way.
         if response.status == 204 || response.status == 404 {
             return Ok(());
         }
-        status_error("the relay delete", response.status)
+        if response.status < 200 || response.status >= 300 {
+            return Err(anyhow!(
+                "the relay delete was refused (HTTP {})",
+                response.status
+            ));
+        }
+        Ok(())
     }
+}
+
+/// Maps one relay listing entry to the transport-agnostic [`DropEntry`] (the
+/// ingestor derives its idempotency key from it).
+fn into_drop_entry(entry: RelayListingEntry) -> DropEntry {
+    DropEntry {
+        id: entry.id,
+        name: entry.name,
+        size: entry.size,
+    }
+}
+
+/// M138 T2 — mints the signed one-time upload URL the daemon hands to the
+/// agent prompt: `<endpoint>/u/<token>`, where `<token>` is an HMAC-signed
+/// one-time token binding the relay `read_key` and an expiry. The relay
+/// verifies it before storing the ciphertext (see `braid-drop-relay`).
+///
+/// # Errors
+///
+/// Bubbles a non-positive TTL (capped at the session lifetime internally).
+pub fn mint_relay_upload_url(
+    endpoint: &str,
+    secret: &[u8],
+    now_ms: u64,
+    ttl_ms: u64,
+    read_key: &str,
+) -> Result<String> {
+    let token = OneTimeUploadToken::mint(secret, now_ms, ttl_ms, read_key)?;
+    Ok(format!("{}/u/{token}", endpoint.trim_end_matches('/')))
 }
