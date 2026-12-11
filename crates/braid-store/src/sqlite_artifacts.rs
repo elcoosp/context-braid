@@ -4,7 +4,7 @@
 //! The trait methods ride the same single-writer transaction convention
 //! as every other family.
 
-use crate::store::StoredArtifact;
+use crate::store::{StoredArtifact, StoredHandoffLink};
 use anyhow::{Context, Result};
 use rusqlite::Connection;
 
@@ -114,5 +114,61 @@ pub(crate) fn parse_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredArtif
         document: row.get(8)?,
         created_ms: u64::try_from(row.get::<_, i64>(9)?).unwrap_or(0),
         updated_ms: u64::try_from(row.get::<_, i64>(10)?).unwrap_or(0),
+    })
+}
+
+/// Inserts one hand-off link row inside the caller's write path (M150 T3).
+/// Idempotent on `(source, target, sha256)` (INV-14 exactly-once): a retry
+/// inserts nothing and returns `false`.
+pub(crate) fn record_handoff_link(tx: &Connection, link: &StoredHandoffLink) -> Result<bool> {
+    let inserted = tx
+        .execute(
+            "INSERT OR IGNORE INTO handoff_links
+               (source_session, target_session, handoff_artifact_id, handoff_sha256, created_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5)",
+            rusqlite::params![
+                link.source_session,
+                link.target_session,
+                link.handoff_artifact_id,
+                link.handoff_sha256,
+                i64::try_from(link.created_ms).unwrap_or(i64::MAX),
+            ],
+        )
+        .context("inserting handoff link")?;
+    Ok(inserted > 0)
+}
+
+/// Lists hand-off links visible from `session_id` (M150 T3 A2: both
+/// endpoints), newest first, inside the caller's read path.
+pub(crate) fn handoff_links_for_session(
+    conn: &Connection,
+    session_id: &str,
+) -> Result<Vec<StoredHandoffLink>> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT source_session, target_session, handoff_artifact_id, handoff_sha256, created_ms
+             FROM handoff_links
+             WHERE source_session = ?1 OR target_session = ?1
+             ORDER BY created_ms DESC, source_session, target_session",
+        )
+        .context("preparing handoff link query")?;
+    let rows = stmt
+        .query_map([session_id], parse_handoff_row)
+        .context("querying handoff links")?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row.context("reading handoff link row")?);
+    }
+    Ok(out)
+}
+
+/// Parses one hand-off link row (column order matches the migration).
+pub(crate) fn parse_handoff_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredHandoffLink> {
+    Ok(StoredHandoffLink {
+        source_session: row.get(0)?,
+        target_session: row.get(1)?,
+        handoff_artifact_id: row.get(2)?,
+        handoff_sha256: row.get(3)?,
+        created_ms: u64::try_from(row.get::<_, i64>(4)?).unwrap_or(0),
     })
 }
