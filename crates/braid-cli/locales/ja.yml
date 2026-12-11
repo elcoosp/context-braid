@@ -18,6 +18,7 @@ cli.commit-msg.about: "ステージング済みの変更から規約に沿った
 cli.artifacts.about: "ローカルのアーティファクトストアを管理します（一覧・取り込み・表示・破棄・書き出し・整理）"
 cli.pack.about: "リポジトリの予算内・シークレット除去済みコンテキストパックを構築します（Markdown・XML・アーカイブ）"
 cli.snapshot.about: "リポジトリのクリーンで決定論的なスナップショットアーカイブをマニフェスト付きで書き出します"
+cli.drop.about: "Drop Inbox のアップロードセッションを管理します（一覧、取り消し、中継アップロード）"
 cli.doctor.about: "インストールチェックと診断を実行"
 cli.install.about: "バイナリ・マニフェスト・アプリバンドルをインストール"
 cli.uninstall.about: "インストール済みのアーティファクトを削除"
