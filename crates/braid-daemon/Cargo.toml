@@ -43,6 +43,14 @@ zeroize.workspace = true
 # polls a user-owned relay over the DropHttp seam, and the daemon mints the
 # signed one-time upload URLs the relay verifies (T2) through this crate.
 braid-drop-relay = { path = "../braid-drop-relay" }
+# M138 (`docs/milestones/M138.md`): the daemon's `drop_relay` arm mints the
+# relay's HMAC-signed one-time upload grants (`mint_upload_token` /
+# `UploadGrantParams`, bounded by `MAX_GRANT_TTL_MS` / `MAX_NAME_BYTES`)
+# through this crate — the deployable relay binary's twin seam. Restored:
+# the incomplete rename that swapped the workspace member for
+# `braid-drop-relay` left `drop_relay.rs`'s `braid_relay::` references
+# dangling.
+braid-relay = { path = "../braid-relay" }
 
 
 [dev-dependencies]
