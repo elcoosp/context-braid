@@ -472,6 +472,7 @@ mod s3;
 
 pub use folder::FolderTransport;
 pub use github::{GitHubReleaseTransport, GitHubRepoTransport};
+pub(crate) use s3::aws_uri_encode;
 pub use s3::{S3_REGION, S3Transport};
 
 #[cfg(test)]
