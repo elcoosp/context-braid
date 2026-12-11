@@ -16,3 +16,5 @@ remedy.clock.skew: "修正系统时钟（开启自动日期与时间）；时间
 remedy.crash.safe_mode: "守护进程在反复崩溃后进入安全模式。请查看 `braid crash list`，然后用 `braid daemon` 重启（或用 `braid install` 重新安装）。"
 notify.safe_mode: "ContextBraid 守护进程在反复崩溃后进入安全模式 — 请运行 `braid doctor` 进行诊断。"
 remedy.drop.transport: "修正 drop.json（transport 键、文件夹路径或凭据）后重新运行 `braid doctor`，Drop Inbox 即会恢复对已配置传输的轮询。"
+remedy.drop.sessions: "用 `braid drop sessions` 列出未完成的上传会话，并用 `braid drop revoke` 撤销不应继续保持有效的会话（M136）。"
+remedy.drop.rotation: "轮换 Drop Inbox 凭据并重新迁移，使来源记录保持最新（M136 T3）。"
