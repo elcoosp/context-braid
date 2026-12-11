@@ -63,4 +63,17 @@ impl RegistryHandle {
             .await
             .unwrap_or(false)
     }
+
+    /// M209 T3 + M14 T3: swaps the live remote-host trust policy so the
+    /// forwarded-socket ingress consults the reloaded `[remote]` registry on
+    /// the next frame (no listener restart). Returns whether the policy
+    /// pointer differed from the live one.
+    pub async fn apply_remote_hosts(
+        &self,
+        policy: std::sync::Arc<dyn braid_model::remote_host::RemoteHostPolicy>,
+    ) -> bool {
+        self.call(|reply| RegistryMsg::ApplyRemoteHosts { policy, reply })
+            .await
+            .unwrap_or(false)
+    }
 }
