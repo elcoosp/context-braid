@@ -235,6 +235,30 @@ export function directZipUrl(platform: MockPlatform): string {
   return `https://${MOCK_ZIP_HOST}/api/v1/storage/${platform}/download/report.zip`;
 }
 
+/**
+ * The shared composer DOM every mock platform renders (M146 T1,
+ * `docs/milestones/M146.md`): the delivery target the adapters'
+ * `composer` capability declares (`#mock-composer`), the optional file
+ * input (`#mock-file-input`) and the send button (`#mock-send-button`)
+ * the delivery engine must never touch (A2: nothing is sent without the
+ * user pressing send — the conformance tests pin the button's state).
+ */
+export const MOCK_COMPOSER_SELECTORS = {
+  input: '#mock-composer',
+  fileInput: '#mock-file-input',
+  sendButton: '#mock-send-button',
+} as const;
+
+function composerMarkup(): string {
+  return [
+    '      <div class="composer-zone">',
+    `        <textarea id="mock-composer" data-testid="composer" rows="4" placeholder="Ask anything"></textarea>`,
+    '        <input id="mock-file-input" data-testid="composer-file-input" type="file" multiple />',
+    '        <button id="mock-send-button" data-testid="composer-send" type="button">Send</button>',
+    '      </div>',
+  ].join('\n');
+}
+
 /** Renders one platform × state page (pure, deterministic). */
 export function buildMockPage(platform: MockPlatform, state: MockState): MockPage {
   const isTaskState = (TASK_MOCK_STATES as readonly string[]).includes(state);
@@ -252,6 +276,7 @@ export function buildMockPage(platform: MockPlatform, state: MockState): MockPag
     '      <section class="chat">',
     `      ${promptMarkup(platform)}`,
     `      ${stateMarkup(platform, state)}`,
+    `      ${composerMarkup()}`,
     '      </section>',
     '    </main>',
     '  </body>',
