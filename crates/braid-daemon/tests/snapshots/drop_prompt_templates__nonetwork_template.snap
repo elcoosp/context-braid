@@ -1,0 +1,15 @@
+---
+source: crates/braid-daemon/tests/drop_prompt_templates.rs
+expression: output.prompt
+---
+# ContextBraid Drop prompt (M137) — capability: no-network
+# Deliverable for project `my-project` → release 42 of elcoosp/agent-drops.
+# The upload credential is a per-session token scoped to ONE upload; it
+# expires at epoch-ms 4600000 and ContextBraid can revoke it at any time (M136).
+# 1. Package the deliverable, excluding VCS state (.git never ships).
+set -euo pipefail
+ZIP_PATH="$HOME/Downloads/agent-drops/my-project--$(date +%Y%m%d-%H%M%S).zip"
+(cd "$(pwd)" && zip -r "$ZIP_PATH" . -x "*.git*")
+# 2. Compute and print the checksum for confirmation.
+sha256sum "$ZIP_PATH" | awk '{ print "sha256:", $1 }'
+echo "ContextBraid watches $HOME/Downloads/agent-drops — the archive lands without any upload (no-network capability)."
