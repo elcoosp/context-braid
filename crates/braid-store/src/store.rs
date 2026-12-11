@@ -106,7 +106,24 @@ pub struct StoredArtifact {
     pub updated_ms: u64,
 }
 
-/// One persisted learned alias (M70 T2, `docs/milestones/M70.md`): a
+/// One persisted hand-off link (M150 T3, `docs/milestones/M150.md`): the
+/// provenance edge between a source session and a target session, anchored
+/// to the hand-off artifact's id and SHA-256. Listed from either endpoint
+/// so a linked session is visible in both timelines (A2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredHandoffLink {
+    /// The session the hand-off left from (T3 source).
+    pub source_session: String,
+    /// The session the hand-off continued into (T3 target).
+    pub target_session: String,
+    /// The artifact id of the ingested hand-off pack (`None` when the pack
+    /// was written to a file or clipboard without ingestion).
+    pub handoff_artifact_id: Option<String>,
+    /// The reproducible SHA-256 of the hand-off pack bytes (T3 anchor).
+    pub handoff_sha256: String,
+    /// When the link was recorded (epoch ms).
+    pub created_ms: u64,
+}
 /// token that keeps meaning `repo` for this user, with its inspectable
 /// logistic weight.
 #[derive(Debug, Clone, PartialEq)]
@@ -448,4 +465,24 @@ pub trait BraidStore: Send + Sync {
     ///
     /// Returns an error when the underlying storage fails.
     fn delete_artifact(&self, id: &str) -> Result<bool>;
+
+    /// Records a hand-off link between two sessions (M150 T3). The link is
+    /// queryable from either endpoint so it is visible in both timelines
+    /// (A2). Re-recording the same `(source, target, sha256)` edge is
+    /// idempotent (INV-14: exactly-once user-visible effect — one link row
+    /// per hand-off, not one per retry).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn record_handoff_link(&self, link: &StoredHandoffLink) -> Result<bool>;
+
+    /// Lists the hand-off links visible from `session_id` — both the links
+    /// where it is the source and the links where it is the target (M150 T3
+    /// A2: "Linked sessions are visible in both timelines"), newest first.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn handoff_links_for_session(&self, session_id: &str) -> Result<Vec<StoredHandoffLink>>;
 }
