@@ -58,6 +58,8 @@ jobs:
           fi
       - name: error-handling hygiene (M29 T2/A2)
         run: cargo run -p xtask -- error-lint
+      - name: divergent preference defaults (M108 A2)
+        run: cargo run -p xtask -- divergent-defaults
       - name: schema-first codegen drift check (M6 A1)
         run: cargo run -p xtask -- codegen --check
       - name: platform registry codegen drift + host-literal lint (M35 A1/A3)
