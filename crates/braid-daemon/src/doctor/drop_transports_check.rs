@@ -144,6 +144,50 @@ pub(super) fn drop_transports(context: &DoctorContext) -> CheckResult {
                 ),
             }
         }
+        crate::drop_transport::DropSettings::Relay { endpoint, .. } => {
+            // M138 (`docs/milestones/M138.md`): the relay read key
+            // follows the M136 posture — vault-first, plaintext warned.
+            let vaulted = context.secret_store.as_ref().is_some_and(|store| {
+                store
+                    .get(
+                        braid_git::vault::DROP_SERVICE,
+                        &crate::drop_inbox::relay_read_key_account(endpoint),
+                    )
+                    .ok()
+                    .flatten()
+                    .is_some_and(|bytes| !bytes.is_empty())
+            });
+            let plaintext = raw.contains("read_key");
+            let detail = format!("transport relay at {endpoint}");
+            match (vaulted, plaintext) {
+                (true, false) => result(
+                    "drop.transports",
+                    CheckStatus::Pass,
+                    format!("{detail} — read key in the secret store (M138)"),
+                ),
+                (true, true) => result(
+                    "drop.transports",
+                    CheckStatus::Warn,
+                    format!(
+                        "{detail} — the read key is vaulted but drop.json still carries it in plaintext; rewrite the file from the migrated document (M138)"
+                    ),
+                ),
+                (false, true) => result(
+                    "drop.transports",
+                    CheckStatus::Warn,
+                    format!(
+                        "{detail} — the relay read key rides drop.json in plaintext (session-only store: the honest degraded mode, INV-15); keep the file 0600"
+                    ),
+                ),
+                (false, false) => result(
+                    "drop.transports",
+                    CheckStatus::Warn,
+                    format!(
+                        "{detail} — no resolvable relay read key in the secret store — the transport will not poll (M138)"
+                    ),
+                ),
+            }
+        }
     }
 }
 
