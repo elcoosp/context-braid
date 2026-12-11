@@ -1,5 +1,6 @@
 import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { SignalEngine } from '../../src/core/signal_engine';
+import { composerCapabilityOf, deliverContextToComposer } from '../../src/core/composer_delivery';
 import { AI_OPTIONAL_MATCH_PATTERNS } from '../../src/core/origins';
 import { expandAdapterAiModeUrls } from '../../src/core/google_ai_mode';
 import { loadPlatformSettings } from '../../src/core/platform_settings';
@@ -304,10 +305,37 @@ export default defineContentScript({
       if (!document.hidden) engine.evaluate(document, env(), { force: true });
     };
 
-    const onRuntimeMessage = (msg: { type?: string }) => {
+    // M146 T1 (`docs/milestones/M146.md`): the delivery request arrives
+    // from the worker (the user's explicit action); the content script
+    // resolves the active adapter's `composer` capability and inserts
+    // the text with the shared engine. Insertion never submits (A2)
+    // and unsupported platforms degrade to the clipboard (A3). The
+    // returned outcome rides the messaging reply back to the caller.
+    const onRuntimeMessage = (msg: { type?: string; text?: unknown }) => {
       if (msg?.type === 'PING_EXTRACT') {
         engine.evaluate(document, env(), { force: true });
+        return undefined;
       }
+      if (msg?.type === 'DELIVER_CONTEXT' && typeof msg.text === 'string') {
+        const platform = platformForUrl(window.location.href);
+        const adapter = platform
+          ? loadBundledAdaptersData().find(
+              (candidate) => candidate.id === platform.adapterId,
+            )
+          : undefined;
+        const capability = composerCapabilityOf(adapter);
+        return deliverContextToComposer(
+          document,
+          capability ?? { input: [] },
+          msg.text,
+          {
+            composerLockedSelectors: adapter?.turn?.composerLocked,
+            clipboard:
+              typeof navigator !== 'undefined' ? navigator.clipboard : null,
+          },
+        );
+      }
+      return undefined;
     };
 
     // INV-03 (AGENTS.md §4.3): the probe path never stops — a forced
