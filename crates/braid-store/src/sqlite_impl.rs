@@ -7,12 +7,14 @@
 
 use crate::sqlite::SqliteStore;
 use crate::sqlite_artifacts::{
-    artifact, delete_artifact, list_artifacts, record_artifact, set_artifact_state,
+    artifact, delete_artifact, handoff_links_for_session, list_artifacts, record_artifact,
+    record_handoff_link, set_artifact_state,
 };
 use crate::sqlite_ops::{apply_binding_upsert, apply_op};
 use crate::store::{
     BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredCorrection,
-    StoredEvent, StoredNotification, StoredProjectGroup, StoredSessionRecord, WriteOp,
+    StoredEvent, StoredHandoffLink, StoredNotification, StoredProjectGroup, StoredSessionRecord,
+    WriteOp,
 };
 use anyhow::{Context, Result};
 
@@ -414,5 +416,17 @@ impl BraidStore for SqliteStore {
     /// rides the service, which checks remaining references first).
     fn delete_artifact(&self, id: &str) -> Result<bool> {
         self.write(|tx| delete_artifact(tx, id))
+    }
+
+    /// Records one hand-off link (M150 T3); idempotent on the
+    /// `(source, target, sha256)` triple (INV-14).
+    fn record_handoff_link(&self, link: &StoredHandoffLink) -> Result<bool> {
+        self.write(|tx| record_handoff_link(tx, link))
+    }
+
+    /// Lists hand-off links visible from `session_id` (M150 T3 A2: both
+    /// endpoints), newest first.
+    fn handoff_links_for_session(&self, session_id: &str) -> Result<Vec<StoredHandoffLink>> {
+        self.read(|conn| handoff_links_for_session(conn, session_id))
     }
 }
