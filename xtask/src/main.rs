@@ -50,6 +50,7 @@ use schemars::schema_for;
 use std::path::{Path, PathBuf};
 
 mod budgets;
+mod divergent_defaults;
 mod error_codes_gen;
 mod error_lint;
 mod loadtest;
@@ -433,6 +434,10 @@ fn main() -> Result<()> {
         // M29 T2/A2: the error-handling hygiene gate (bare `catch {}` in TS,
         // uncommented `let _ =` in Rust).
         Some("error-lint") => error_lint::run_error_lint(),
+        // M108 A2 (`docs/milestones/M108.md`): the divergent-defaults gate —
+        // Raycast preference defaults must match `ConfigV2::default()`. `--check`
+        // is a no-op alias so the CI step mirrors the `codegen --check` spelling.
+        Some("divergent-defaults") => divergent_defaults::run_divergent_defaults(),
         // M19 T3: regenerate `docs/man/*.1` from the localized CLI definition.
         Some("man-pages") => man_pages(&args[1..]),
         // M27 T1 (`docs/milestones/M27.md`): the end-to-end load generator —
