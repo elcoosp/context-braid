@@ -54,6 +54,8 @@ mod health_signals;
 pub mod issue_connectors;
 pub mod monorepo;
 pub mod nested;
+/// M210 (`docs/milestones/M210.md`): remote-workspace → repo/forge resolver.
+pub mod remote_workspace;
 pub mod safe_ops;
 mod safe_ops_exec;
 pub mod sparkline;
