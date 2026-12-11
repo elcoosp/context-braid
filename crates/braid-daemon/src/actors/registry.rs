@@ -402,6 +402,8 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::FlushStore { .. }
         | RegistryMsg::ApplyReloadedConfig { .. }
         | RegistryMsg::AspReport { .. }
+        | RegistryMsg::AspRemoteReport { .. }
+        | RegistryMsg::ApplyRemoteHosts { .. }
         | RegistryMsg::ReceiptsSeen { .. }
         | RegistryMsg::CatalogueView { .. }
         | RegistryMsg::RecordCatalogue { .. }
