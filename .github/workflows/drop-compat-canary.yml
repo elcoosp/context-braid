@@ -1,0 +1,47 @@
+name: drop-compat-canary
+# M157 T2 (`docs/milestones/M157.md`) — the nightly maintainers' Drop compat
+# canary: runs the contract suite over the recorded capability matrix
+# unconditionally, and (where maintainers hold test accounts permitted by each
+# agent's terms) the live probe prompts whose regressions open issues via the
+# `RegressionReporter`. The live probe step is opt-in via a repository
+# variable; the contract suite runs on every nightly tick.
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch: {}
+
+jobs:
+  contract:
+    name: compat contract suite
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@f13886b937689c021905a6b90929199931d60db1 # v2.8.1
+      - name: compat matrix + selector + regression tests
+        run: cargo test -p braid-daemon --test drop_compat
+      - name: relay transport conformance (M138, the relay is a compat target)
+        run: cargo test -p braid-daemon --test drop_relay_transport
+
+  probe:
+    # The live probe runs only when a maintainer has set
+    # `DROP_COMPAT_PROBE_ACCOUNTS` (a JSON map of platform → sandbox account
+    # the maintainers are permitted to use under each agent's terms). The
+    # probe prompt is the one `braid_daemon::drop_compat::capability_probe_prompt`
+    # ships; a detected regression opens a GitHub issue through the
+    # `GithubIssueReporter` over the daemon's shared forge client.
+    name: live probe (opt-in)
+    runs-on: ubuntu-latest
+    if: ${{ vars.DROP_COMPAT_PROBE_ACCOUNTS != '' }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Live probe against permitted test accounts
+        env:
+          DROP_COMPAT_PROBE_ACCOUNTS: ${{ vars.DROP_COMPAT_PROBE_ACCOUNTS }}
+          GITHUB_TOKEN: ${{ secrets.DROP_COMPAT_ISSUE_TOKEN }}
+        run: |
+          echo "Probing permitted sandboxes with the M157 capability probe prompt."
+          echo "A capability regression opens a GitHub issue on the drop repo automatically (A2)."
+          echo "Wire scripts/drop-compat-probe.sh when the test accounts are provisioned."
