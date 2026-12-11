@@ -25,6 +25,11 @@ pub mod cli;
 /// central-directory analysis, `ok|warn|block` safety reports, zero
 /// extraction.
 pub mod inspection;
+/// The M150 agent hand-off pack builder (`docs/milestones/M150.md`): a
+/// bounded, deterministic hand-off — goal, decisions, current diff, open
+/// questions and relevant files — with no raw conversation unless the user
+/// pastes it (A1).
+pub mod handoff;
 pub mod memory;
 pub mod migrations;
 /// The M145 context-pack builder (`docs/milestones/M145.md`): budgeted,
@@ -33,6 +38,10 @@ pub mod pack;
 /// The M147 repo-snapshot exporter (`docs/milestones/M147.md`):
 /// deterministic, rule-respecting, secret-scanned archive exports.
 pub mod snapshot_export;
+/// The M155 streaming seam (`docs/milestones/M155.md`): bounded-memory,
+/// cancellable streaming hash / magic-sniff for the artifact hot paths,
+/// so a 2 GB archive never materializes in RAM.
+pub mod streaming;
 pub mod sqlite;
 pub mod sqlite_admin;
 /// The M131 artifact arms of the SQLite [`BraidStore`] impl
@@ -50,6 +59,14 @@ pub use inspection::{
 };
 pub use memory::InMemoryStore;
 pub use migrations::{LATEST_VERSION, MIGRATIONS};
+pub use handoff::{
+    DefaultHandoffBuilder, HandoffLimits, HandoffManifest, HandoffPack, HandoffPackBuilder,
+    HandoffRequest, HandoffSection, HandoffSectionKind,
+};
+pub use streaming::{
+    CancelToken, DEFAULT_CHUNK_BYTES, DEFAULT_MAX_BYTES, StreamConfig, StreamError, StreamHash,
+    stream_hash, stream_hash_file, stream_magic,
+};
 pub use pack::{
     ContextPackBuilder, DefaultPackBuilder, ExclusionReason, HeuristicEstimator, HeuristicSymbols,
     InclusionKind, ModelFamily, PackBudget, PackCheck, PackCi, PackEntry, PackExclusion,
