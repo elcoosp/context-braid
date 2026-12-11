@@ -66,6 +66,10 @@ jobs:
         run: cargo run -p xtask -- registry --check
       - name: action SHA-pinning check (M3 A4)
         run: cargo run -p xtask -- ci-pin --check
+      - name: docs-accuracy gate (M30 A2/A3)
+        run: cargo run -p xtask -- docs-lint
+      - name: version-parity gate (M31 A2)
+        run: cargo run -p xtask -- version-check
       - name: tests (--all-features)
         run: cargo test --workspace --all-features
       - name: benches
