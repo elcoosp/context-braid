@@ -40,6 +40,9 @@ pub mod cli_auth;
 /// The `braid commit-msg` drafter (M84 T3, `docs/milestones/M84.md`) —
 /// shared by the binary dispatch.
 pub mod cli_commit_msg;
+/// The `braid drop` session manager (M136 T1/T3, `docs/milestones/M136.md`)
+/// — shared by the binary dispatch.
+pub mod cli_drop;
 pub mod cli_git;
 /// The `braid pack` builder command (M145 T3, `docs/milestones/M145.md`)
 /// — shared by the binary dispatch.
