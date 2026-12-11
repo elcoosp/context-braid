@@ -19,6 +19,13 @@ pub fn s3_secret_account(bucket: &str) -> String {
     format!("s3/{}", bucket.trim())
 }
 
+/// The secret-store account of one relay transport's read key (M138:
+/// the per-endpoint item the migrated `read_key` lives in).
+#[must_use]
+pub fn relay_read_key_account(endpoint: &str) -> String {
+    format!("relay/{}", endpoint.trim())
+}
+
 /// The M136 transport-settings migration outcome (`docs/milestones/M136.md`):
 /// the pre-M136 doctor flagged the S3 transport with "the keys ride
 /// `drop.json` in plaintext until the M136 credential hardening" — this
@@ -57,6 +64,46 @@ pub fn migrate_drop_settings(raw: &str, store: &dyn SecretStore) -> SettingsMigr
         .get("transport")
         .and_then(serde_json::Value::as_str)
         .map_or("", str::trim);
+    // M138 (`docs/milestones/M138.md`): the relay's read key migrates
+    // vault-first exactly like the S3 key (the M136 T1 posture — the
+    // credential never rides `drop.json` once a persistent store exists).
+    if transport == "relay" {
+        let endpoint = doc
+            .get("endpoint")
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        let read_key = doc
+            .get("read_key")
+            .and_then(serde_json::Value::as_str)
+            .map(str::trim)
+            .filter(|value| !value.is_empty());
+        let (Some(endpoint), Some(read_key)) = (endpoint, read_key) else {
+            return none(parse_drop_settings(raw));
+        };
+        if !store.persistent() {
+            return none(parse_drop_settings(raw));
+        }
+        if store
+            .set(
+                braid_git::vault::DROP_SERVICE,
+                &relay_read_key_account(endpoint),
+                read_key.as_bytes(),
+            )
+            .is_err()
+        {
+            return none(parse_drop_settings(raw));
+        }
+        let mut scrubbed_doc = doc;
+        if let Some(object) = scrubbed_doc.as_object_mut() {
+            object.remove("read_key");
+        }
+        return SettingsMigrationOutcome {
+            settings: parse_drop_settings(raw),
+            migrated: true,
+            scrubbed: serde_json::to_string(&scrubbed_doc).ok(),
+        };
+    }
     let secret = doc
         .get("secret_access_key")
         .and_then(serde_json::Value::as_str)
@@ -135,6 +182,22 @@ pub fn resolve_settings(
             && !from_vault.trim().is_empty()
         {
             *secret_access_key = from_vault;
+        }
+        None
+    } else if let DropSettings::Relay { endpoint, read_key } = &mut settings {
+        // M138: the relay read key resolves vault-first too — the
+        // plaintext document migrates on load, the store item wins.
+        if let Some(bytes) = store
+            .get(
+                braid_git::vault::DROP_SERVICE,
+                &relay_read_key_account(endpoint),
+            )
+            .ok()
+            .flatten()
+            && let Ok(from_vault) = String::from_utf8(bytes)
+            && !from_vault.trim().is_empty()
+        {
+            *read_key = from_vault;
         }
         None
     } else {
