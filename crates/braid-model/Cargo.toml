@@ -47,6 +47,12 @@ harness = false
 name = "projects_criterion"
 harness = false
 
+# M209 (`docs/milestones/M209.md`): the remote-host trust + alias + SSH-session
+# resolution hot paths (admit, resolve_repo_alias, match_ssh_sessions).
+[[bench]]
+name = "remote_host_bench"
+harness = false
+
 # M70 (`docs/milestones/M70.md`): the correction-lookup hot path and the
 # logistic alias updates.
 [[bench]]
