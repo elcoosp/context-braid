@@ -48,6 +48,10 @@ use braid_proto::v2::{
 };
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
+// `docs_lint` and `version_check` live in the `xtask` lib target (src/lib.rs)
+// so examples and benches share the CI gate's implementation; the bin re-uses
+// them here.
+use xtask::{docs_lint, version_check};
 
 mod budgets;
 mod divergent_defaults;
@@ -438,6 +442,18 @@ fn main() -> Result<()> {
         // Raycast preference defaults must match `ConfigV2::default()`. `--check`
         // is a no-op alias so the CI step mirrors the `codegen --check` spelling.
         Some("divergent-defaults") => divergent_defaults::run_divergent_defaults(),
+        // M30 A2/A3 (`docs/milestones/M30.md`): the docs-accuracy gate —
+        // constants cited in docs match code, every invariant maps to a named
+        // test, and the macOS deploy snippet is externalized to
+        // `scripts/deploy-local.sh`. `--check` is a no-op alias so the CI step
+        // mirrors the `codegen --check` spelling.
+        Some("docs-lint") => docs_lint::run_docs_lint(&args[1..]),
+        // M31 A2 (`docs/milestones/M31.md`): the version-parity gate — every
+        // component version (Cargo workspace, every package.json, the
+        // store-listing zip name) matches the Cargo workspace version the
+        // release PR sets. `--check` is a no-op alias so the CI step mirrors
+        // the `codegen --check` spelling.
+        Some("version-check") => version_check::run_version_check(&args[1..]),
         // M19 T3: regenerate `docs/man/*.1` from the localized CLI definition.
         Some("man-pages") => man_pages(&args[1..]),
         // M27 T1 (`docs/milestones/M27.md`): the end-to-end load generator —
