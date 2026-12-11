@@ -58,6 +58,8 @@ pub mod menubar;
 pub mod metrics;
 pub mod protocol_v2;
 pub mod receipts;
+/// M209 (`docs/milestones/M209.md`): remote-reporter ingress.
+pub mod remote_ingress;
 pub mod repo_alerts;
 pub mod repo_watch;
 pub mod scopes;
