@@ -41,6 +41,7 @@ pub mod dispatch;
 pub mod doctor;
 pub mod download;
 pub mod drop_auth;
+pub mod drop_compat;
 pub mod drop_inbox;
 pub mod drop_ingestor;
 pub mod drop_prompt;
