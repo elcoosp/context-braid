@@ -98,6 +98,16 @@ async fn reload_and_apply(path: &std::path::Path, registry: &RegistryHandle) {
     // M80 A2: the `[issue_links]` gate publishes the same way — the
     // connectors stay off (nothing dials out) until the user enables them.
     braid_git::set_issue_link_settings(&effective.issue_links);
+    // M209 T3: the `[remote]` trust registry reloads the same way — a
+    // `[remote].enabled` flip or a trusted-hosts edit lands within one poll
+    // tick without restarting the ingress listener.
+    let remote_policy: std::sync::Arc<dyn braid_model::remote_host::RemoteHostPolicy> =
+        std::sync::Arc::new(braid_model::remote_host::RemoteHostRegistry::from_config(
+            &effective.remote,
+        ));
+    if registry.apply_remote_hosts(remote_policy).await {
+        debug!("[remote] trust policy reloaded from {}", path.display());
+    }
     let config = effective.to_v1();
     if registry.apply_reloaded_config(config).await {
         debug!("config reloaded from {}", path.display());
