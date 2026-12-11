@@ -184,7 +184,7 @@ pub fn resolve_settings(
             *secret_access_key = from_vault;
         }
         None
-    } else if let DropSettings::Relay { endpoint, read_key } = &mut settings {
+    } else if let DropSettings::Relay { endpoint, read_key, .. } = &mut settings {
         // M138: the relay read key resolves vault-first too — the
         // plaintext document migrates on load, the store item wins.
         if let Some(bytes) = store
