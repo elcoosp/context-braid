@@ -4,22 +4,39 @@
   "id": "google",
   "name": "Google AI Mode",
   "urls": [
-    { "match": "https://www.google.com/search*" },
-    { "match": "https://www.google.com/async/*" }
+    {
+      "match": "https://www.google.com/search*"
+    },
+    {
+      "match": "https://www.google.com/async/*"
+    }
   ],
-  "capabilities": ["dom-state", "zip-download", "network-signals"],
+  "capabilities": [
+    "dom-state",
+    "zip-download",
+    "network-signals",
+    "composer"
+  ],
   "signals": [
     {
       "id": "ai-mode-stream",
       "priority": 600,
       "status": "working",
-      "when": { "network": { "urlContains": "/async/folif" } }
+      "when": {
+        "network": {
+          "urlContains": "/async/folif"
+        }
+      }
     },
     {
       "id": "ai-mode-follow-up",
       "priority": 600,
       "status": "working",
-      "when": { "network": { "urlContains": "/async/folic" } }
+      "when": {
+        "network": {
+          "urlContains": "/async/folic"
+        }
+      }
     },
     {
       "id": "agent-thinking",
@@ -42,18 +59,44 @@
     }
   ],
   "conversation": {
-    "title": { "from": "title" },
-    "promptSelectors": ["nav span[title]"],
-    "genericTitles": ["google"]
+    "title": {
+      "from": "title"
+    },
+    "promptSelectors": [
+      "nav span[title]"
+    ],
+    "genericTitles": [
+      "google"
+    ]
   },
   "artifacts": {
-    "downloadSelectors": ["a[download$='.zip']", "a[href*='.zip']"],
-    "urlRules": [{ "hostSuffix": "google.com", "pathPattern": "\\.zip$" }],
-    "allowedDownloadHosts": ["google.com"],
+    "downloadSelectors": [
+      "a[download$='.zip']",
+      "a[href*='.zip']"
+    ],
+    "urlRules": [
+      {
+        "hostSuffix": "google.com",
+        "pathPattern": "\\.zip$"
+      }
+    ],
+    "allowedDownloadHosts": [
+      "google.com"
+    ],
     "zipDeniedWhen": {
       "all": [
-        { "url": { "part": "host", "matches": "(^|\\.)google\\.com$" } },
-        { "url": { "part": "path", "matches": "^/search" } }
+        {
+          "url": {
+            "part": "host",
+            "matches": "(^|\\.)google\\.com$"
+          }
+        },
+        {
+          "url": {
+            "part": "path",
+            "matches": "^/search"
+          }
+        }
       ]
     }
   },
@@ -68,14 +111,28 @@
     ]
   },
   "permissions": {
-    "hostPermissions": ["https://www.google.com/search*", "https://www.google.com/async/*"]
+    "hostPermissions": [
+      "https://www.google.com/search*",
+      "https://www.google.com/async/*"
+    ]
   },
   "i18n": {
     "displayName": "Google AI Mode",
     "displayNameNote": "brand name; not translated"
   },
   "turn": {
-    "streaming": ["[data-slot='agent-thinking']", "button[aria-label*='Stop' i]"],
+    "streaming": [
+      "[data-slot='agent-thinking']",
+      "button[aria-label*='Stop' i]"
+    ],
     "stepLabel": "[data-slot='agent-thinking-label']"
+  },
+  "composer": {
+    "input": [
+      "#mock-composer"
+    ],
+    "fileInput": [
+      "#mock-file-input"
+    ]
   }
 }
