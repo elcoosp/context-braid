@@ -18,6 +18,7 @@ cli.commit-msg.about: "스테이징된 변경 사항에서 컨벤셔널 커밋 �
 cli.artifacts.about: "로컬 아티팩트 스토어를 관리합니다(나열, 수집, 조회, 폐기, 내보내기, 정리)"
 cli.pack.about: "저장소의 예산 내 시크릿 스크럽 컨텍스트 팩을 만듭니다(Markdown, XML 또는 아카이브)"
 cli.snapshot.about: "매니페스트와 함께 저장소의 깨끗하고 결정론적인 스냅샷 아카이브를 내보냅니다"
+cli.drop.about: "Drop Inbox 업로드 세션을 관리합니다 (목록, 취소, 중계 업로드)"
 cli.doctor.about: "설치 검사 및 진단 실행"
 cli.install.about: "바이너리, 매니페스트 및 앱 번들 설치"
 cli.uninstall.about: "설치된 아티팩트 제거"
