@@ -35,6 +35,12 @@ pub mod migrations;
 /// The M145 context-pack builder (`docs/milestones/M145.md`): budgeted,
 /// deterministic, secret-scrubbed repo context in Markdown/XML/archive.
 pub mod pack;
+/// The M189 semantic-search index (`docs/milestones/M189.md`): a local
+/// FTS5 full-text index over session metadata, artifact manifests and
+/// commit subjects with a deterministic Jaccard semantic re-ranker
+/// (T1), incremental indexing with budgets (T1), source deletion (A2)
+/// and the T3 privacy bar (no raw conversation text).
+pub mod search;
 /// The M147 repo-snapshot exporter (`docs/milestones/M147.md`):
 /// deterministic, rule-respecting, secret-scanned archive exports.
 pub mod snapshot_export;
