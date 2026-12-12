@@ -35,7 +35,7 @@ fn start_session(det: &AnomalyDetector, platform: &str, id: &str) {
         EventSubject::session(&format!("{id}@{platform}")),
         T0,
     );
-    det.ingest(&ev, T0);
+    let _ = det.ingest(&ev, T0);
 }
 
 // ---------------------------------------------------------------------------
@@ -66,7 +66,7 @@ fn a1_injected_stuck_cases_are_detected() {
             detected += 1;
         }
     }
-    let rate = (detected as f64) / (total as f64) * 100.0;
+    let rate = f64::from(detected) / f64::from(total) * 100.0;
     assert!(
         rate >= 90.0,
         "A1 detection rate {rate:.0}% >= 90% ({detected}/{total})"
@@ -95,7 +95,7 @@ fn a1_false_positive_rate_is_under_5_percent() {
             false_positives += 1;
         }
     }
-    let fp_rate = (false_positives as f64) / (total as f64) * 100.0;
+    let fp_rate = f64::from(false_positives) / f64::from(total) * 100.0;
     assert!(
         fp_rate < 5.0,
         "A1 false-positive rate {fp_rate:.0}% < 5% ({false_positives}/{total})"
@@ -115,7 +115,11 @@ fn a2_suppression_stops_verdicts_per_session_and_platform() {
     for _ in 0..5 {
         det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
     }
-    let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s1@claude"), T0);
+    let ev = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s1@claude"),
+        T0,
+    );
     assert!(
         det.ingest(&ev, T0).is_none(),
         "suppressed session emits no verdict"
@@ -125,15 +129,29 @@ fn a2_suppression_stops_verdicts_per_session_and_platform() {
     for _ in 0..5 {
         det.record_signal("s9@claude", AnomalySignal::RepeatedError, T0);
     }
-    let ev9 = Event::new(EventKind::SessionUpdated, EventSubject::session("s9@claude"), T0);
-    assert!(det.ingest(&ev9, T0).is_some(), "other session still detected");
+    let ev9 = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s9@claude"),
+        T0,
+    );
+    assert!(
+        det.ingest(&ev9, T0).is_some(),
+        "other session still detected"
+    );
     // The same session on a different platform is NOT suppressed.
     start_session(&det, "chatgpt", "s1");
     for _ in 0..5 {
         det.record_signal("s1@chatgpt", AnomalySignal::RepeatedError, T0);
     }
-    let evx = Event::new(EventKind::SessionUpdated, EventSubject::session("s1@chatgpt"), T0);
-    assert!(det.ingest(&evx, T0).is_some(), "same session other platform detected");
+    let evx = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s1@chatgpt"),
+        T0,
+    );
+    assert!(
+        det.ingest(&evx, T0).is_some(),
+        "same session other platform detected"
+    );
 }
 
 // ---------------------------------------------------------------------------
@@ -147,7 +165,11 @@ fn t1_repeated_errors_classify_as_stuck() {
     for _ in 0..3 {
         det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
     }
-    let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s1@claude"), T0);
+    let ev = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s1@claude"),
+        T0,
+    );
     let v = det.ingest(&ev, T0).expect("verdict");
     assert_eq!(v.kind, AnomalyKind::Stuck);
 }
@@ -159,7 +181,11 @@ fn t1_http_429_classifies_as_rate_limited() {
     for _ in 0..2 {
         det.record_signal("s2@chatgpt", AnomalySignal::Http429, T0);
     }
-    let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s2@chatgpt"), T0);
+    let ev = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s2@chatgpt"),
+        T0,
+    );
     let v = det.ingest(&ev, T0).expect("verdict");
     assert_eq!(v.kind, AnomalyKind::RateLimited);
 }
@@ -169,7 +195,11 @@ fn t1_http_403_classifies_as_needs_login() {
     let det = AnomalyDetector::new(Sensitivity::Medium);
     start_session(&det, "codex", "s3");
     det.record_signal("s3@codex", AnomalySignal::Http403, T0);
-    let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s3@codex"), T0);
+    let ev = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s3@codex"),
+        T0,
+    );
     let v = det.ingest(&ev, T0).expect("verdict");
     assert_eq!(v.kind, AnomalyKind::NeedsLogin);
 }
@@ -184,7 +214,11 @@ fn t1_needs_login_outranks_rate_limited() {
         det.record_signal("s4@codex", AnomalySignal::Http429, T0);
     }
     det.record_signal("s4@codex", AnomalySignal::Http403, T0);
-    let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s4@codex"), T0);
+    let ev = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s4@codex"),
+        T0,
+    );
     let v = det.ingest(&ev, T0).expect("verdict");
     assert_eq!(v.kind, AnomalyKind::NeedsLogin);
 }
@@ -196,7 +230,11 @@ fn t1_repeated_captcha_classifies_as_rate_limited() {
     for _ in 0..2 {
         det.record_signal("s5@gemini", AnomalySignal::RepeatedCaptcha, T0);
     }
-    let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s5@gemini"), T0);
+    let ev = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s5@gemini"),
+        T0,
+    );
     let v = det.ingest(&ev, T0).expect("verdict");
     assert_eq!(v.kind, AnomalyKind::RateLimited);
 }
@@ -210,7 +248,7 @@ fn t1_no_progress_signals_are_counted() {
         EventSubject::session("s6@claude"),
         T0,
     );
-    det.ingest(&ev, T0);
+    let _ = det.ingest(&ev, T0);
     assert_eq!(det.signal_count("s6@claude", AnomalySignal::NoProgress), 1);
 }
 
@@ -225,14 +263,20 @@ fn t2_verdict_carries_roadmap_suggestions() {
     for _ in 0..3 {
         det.record_signal("s7@claude", AnomalySignal::RepeatedError, T0);
     }
-    let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s7@claude"), T0);
+    let ev = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s7@claude"),
+        T0,
+    );
     let v = det.ingest(&ev, T0).expect("verdict");
     assert!(!v.suggestions.is_empty(), "verdict carries suggestions");
     for s in &v.suggestions {
         assert!(
             matches!(
                 s,
-                Suggestion::Refresh | Suggestion::OpenTab | Suggestion::SwitchAgent
+                Suggestion::Refresh
+                    | Suggestion::OpenTab
+                    | Suggestion::SwitchAgent
                     | Suggestion::HandOff
             ),
             "suggestion from the roadmap set"
@@ -251,8 +295,15 @@ fn t3_high_sensitivity_detects_earlier() {
     for _ in 0..2 {
         det.record_signal("s8@claude", AnomalySignal::RepeatedError, T0);
     }
-    let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s8@claude"), T0);
-    assert!(det.ingest(&ev, T0).is_some(), "high sensitivity detects at 2");
+    let ev = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s8@claude"),
+        T0,
+    );
+    assert!(
+        det.ingest(&ev, T0).is_some(),
+        "high sensitivity detects at 2"
+    );
 }
 
 #[test]
@@ -262,8 +313,15 @@ fn t3_low_sensitivity_detects_later() {
     for _ in 0..3 {
         det.record_signal("s9@claude", AnomalySignal::RepeatedError, T0);
     }
-    let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s9@claude"), T0);
-    assert!(det.ingest(&ev, T0).is_none(), "low sensitivity does not detect at 3");
+    let ev = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s9@claude"),
+        T0,
+    );
+    assert!(
+        det.ingest(&ev, T0).is_none(),
+        "low sensitivity does not detect at 3"
+    );
 }
 
 #[test]
@@ -273,13 +331,21 @@ fn t3_false_positive_feedback_suppresses_the_class() {
     for _ in 0..3 {
         det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
     }
-    let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s1@claude"), T0);
+    let ev = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s1@claude"),
+        T0,
+    );
     let v = det.ingest(&ev, T0).expect("verdict");
     det.record_feedback(&v.session_id, v.kind, Feedback::FalsePositive);
     for _ in 0..5 {
         det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
     }
-    let ev2 = Event::new(EventKind::SessionUpdated, EventSubject::session("s1@claude"), T0);
+    let ev2 = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("s1@claude"),
+        T0,
+    );
     assert!(
         det.ingest(&ev2, T0).is_none(),
         "false-positive feedback suppresses the class"
@@ -295,11 +361,19 @@ fn t1_long_turn_against_a_platform_baseline() {
     let det = AnomalyDetector::new(Sensitivity::Medium);
     det.register_baseline(PlatformBaseline::new("claude", 60_000));
     start_session(&det, "claude", "sL");
-    let ev = Event::new(EventKind::TurnStarted, EventSubject::session("sL@claude"), T0);
-    det.ingest(&ev, T0);
+    let ev = Event::new(
+        EventKind::TurnStarted,
+        EventSubject::session("sL@claude"),
+        T0,
+    );
+    let _ = det.ingest(&ev, T0);
     // A long turn is reported by the sensor as a signal.
     det.record_signal("sL@claude", AnomalySignal::LongTurn, T0);
-    let ev2 = Event::new(EventKind::SessionUpdated, EventSubject::session("sL@claude"), T0);
+    let ev2 = Event::new(
+        EventKind::SessionUpdated,
+        EventSubject::session("sL@claude"),
+        T0,
+    );
     let v = det.ingest(&ev2, T0).expect("verdict");
     assert_eq!(v.kind, AnomalyKind::Stuck);
     assert!(v.signals.contains(&AnomalySignal::LongTurn));
