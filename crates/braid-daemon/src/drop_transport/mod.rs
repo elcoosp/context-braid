@@ -447,11 +447,22 @@ pub fn build_transport(
             endpoint,
             read_key,
             upload_secret: _,
-        } => Ok(Box::new(RelayTransport::new(
-            http,
-            endpoint.clone(),
-            read_key.clone(),
-        ))),
+        } => {
+            // M138 T1 fail-closed (INV-15): refuse an empty read key or a
+            // scheme-less endpoint so the daemon never silently no-ops.
+            let read_key = read_key.trim();
+            let endpoint = endpoint.trim();
+            if read_key.is_empty() {
+                anyhow::bail!("the relay drop transport requires a non-empty read key");
+            } else if !endpoint.starts_with("https://") && !endpoint.starts_with("http://") {
+                anyhow::bail!("the relay drop endpoint must be an http(s) URL");
+            }
+            Ok(Box::new(RelayTransport::new(
+                http,
+                endpoint.to_owned(),
+                read_key.to_owned(),
+            )))
+        }
     }
 }
 
