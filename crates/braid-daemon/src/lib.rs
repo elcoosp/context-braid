@@ -95,6 +95,14 @@ pub mod rules_engine;
 /// confirmation, constrained shell execution and escape-attack
 /// defence (argument injection, PATH tricks).
 pub mod sandbox;
+/// The M183 time, Focus and calendar-aware context gate
+/// (`docs/milestones/M183.md`): injects a `FocusCalendarProvider` as
+/// `Arc<dyn …>` (the M2 platform seam), reads a privacy-safe snapshot
+/// at the deterministic clock, and gates the M178 rules engine's
+/// firings with the T2 condition set (`in_meeting()`,
+/// `focus_is("Work")`, `after("18:00")`), denying gracefully on a
+/// revoked calendar/Focus grant (A2).
+pub mod schedule;
 pub mod scopes;
 pub mod server;
 pub mod session;
@@ -111,6 +119,14 @@ pub mod state;
 pub mod state_ops;
 pub mod state_timing;
 pub mod subscription;
+/// The M192 proactive-suggestions advisor with fatigue controls
+/// (`docs/milestones/M192.md`): injects `SuggestionSource`s as
+/// `Arc<dyn …>` (the M2 platform seam), folds every source's
+/// candidates through the fatigue state machine, and admits the rare,
+/// explainable suggestions the daemon surfaces — per-type budgets,
+/// cooldowns, learn-from-dismissals and the global weekly cap (A1:
+/// ≤ 2/week) plus the global off switch (T1).
+pub mod suggestions;
 pub mod sync;
 pub mod sync_helpers;
 pub mod terminal_editors;
