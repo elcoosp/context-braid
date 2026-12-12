@@ -610,7 +610,9 @@ fn fire_outcome_carries_the_action_reference() {
     engine.reload(vec![r], &[Span::new(1, 1)]);
     let fires = engine.evaluate(&ci_failed("braid", T0));
     assert_eq!(fires.len(), 1);
-    let FireOutcome { action, rule_id, .. } = &fires[0];
+    let FireOutcome {
+        action, rule_id, ..
+    } = &fires[0];
     assert_eq!(action.name, "notify");
     assert_eq!(rule_id, "act");
 }
