@@ -37,6 +37,12 @@ pub mod alert_delivery;
 /// local-only analytics about sessions and turns with strict privacy
 /// controls, folded from the M177 event bus.
 pub mod analytics;
+/// The M191 stuck-agent and anomaly detector
+/// (`docs/milestones/M191.md`): heuristics over the M177 event
+/// catalogue that classify stuck, rate-limited and needs-login
+/// sessions and emit suggested actions, with per-session+platform
+/// suppression and false-positive feedback tracking.
+pub mod anomaly;
 pub mod asp;
 pub mod assembly;
 pub mod catalogue;
@@ -79,6 +85,11 @@ pub mod repo_watch;
 /// trigger → condition → action engine with dry-run, audit and safe
 /// defaults, evaluated against the M177 event catalogue.
 pub mod rules_engine;
+/// The M180 action sandboxing and permission prompts
+/// (`docs/milestones/M180.md`): declared capabilities, first-run
+/// confirmation, constrained shell execution and escape-attack
+/// defence (argument injection, PATH tricks).
+pub mod sandbox;
 pub mod scopes;
 pub mod server;
 pub mod session;
