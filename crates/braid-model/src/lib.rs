@@ -5,7 +5,14 @@
 //! (`docs/milestones/M1.md`). This crate is pure domain logic: it must never
 //! depend on Apple frameworks, `libc`, or the Tokio runtime.
 
+/// The M179 action-library model (`docs/milestones/M179.md` T2): the
+/// safety classification, parameter schema and preview shape for the
+/// curated set of actions the daemon's action library resolves.
+pub mod actions;
 pub mod agent_registry;
+/// The M185 session-analytics model (`docs/milestones/M185.md` T1):
+/// privacy-safe aggregate records derived from the M177 event catalogue.
+pub mod analytics;
 /// The M131 artifact model (`docs/milestones/M131.md` T1).
 pub mod artifact;
 pub mod config;
@@ -17,6 +24,10 @@ pub mod corrections;
 pub mod datafile;
 pub mod discovery;
 pub mod domain;
+/// The M177 event catalogue (`docs/milestones/M177.md` T1): the typed,
+/// versioned, replayable internal event stream the daemon's event bus,
+/// rules, analytics, plugins and the local API consume.
+pub mod event_catalogue;
 pub mod issues;
 pub mod match_signals;
 pub mod match_v2;
@@ -24,11 +35,16 @@ pub mod matching;
 pub mod projects;
 /// M209 (`docs/milestones/M209.md`): remote host trust registry.
 pub mod remote_host;
+/// The M178 rules-engine model (`docs/milestones/M178.md` T1): the
+/// declarative trigger → condition → action DSL the daemon's rules
+/// engine evaluates against the M177 event catalogue.
+pub mod rules;
 pub mod session_identity;
 pub mod status_machine;
 pub mod task_machine;
 pub mod turn;
 
+pub use actions::{ActionSpec, ParamSpec, SafetyClass, builtin_action, builtin_actions};
 pub use agent_registry::{AgentProcessEvent, AgentSignature, AgentSignatureRegistry};
 pub use config::{BraidConfig, CustomEditor, RepoRootSpec, TerminalsConfig, default_run_dir};
 pub use corrections::{
@@ -41,6 +57,9 @@ pub use domain::{
     ForgeFreshnessPayload, IssueLinkPayload, MergedPr, PrEventPayload, PrPayload, ProjectWorkspace,
     SubProjectPayload, TabContextPayload, TabMatchDetail, TaskHints, TaskPhase, WindowBounds,
 };
+pub use event_catalogue::{
+    CATALOGUE_VERSION, Event, EventEnvelope, EventKind, EventSubject, SubjectKind,
+};
 pub use issues::{IssueKey, IssueLinkConfig, IssueSystem, issue_key_prefixes, parse_issue_keys};
 pub use match_v2::{
     MatchCandidate, MatchContext, MatchDecision, MatchOutcome, RepoIntel, RepoRecency, match_tab_v2,
@@ -49,6 +68,10 @@ pub use matching::match_tab_to_repo;
 pub use projects::{
     CO_EDIT_MIN_WEIGHT, ProjectBinding, ProjectDirectory, ProjectError, ProjectGroup,
     ProjectRefPayload, RepoDescriptor, suggest_groups,
+};
+pub use rules::{
+    ActionRef, Condition, MAX_RULES, Rule, RuleError, RuleErrorKind, Scope, Span, Throttle,
+    Trigger, validate,
 };
 pub use session_identity::{
     SESSION_STALE_AFTER_MS, SESSION_TTL_MS, SESSION_TURNS_CAP, SessionKind, SessionRecord,
