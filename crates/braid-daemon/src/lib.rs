@@ -104,6 +104,17 @@ pub mod sandbox;
 /// revoked calendar/Focus grant (A2).
 pub mod schedule;
 pub mod scopes;
+/// The M189 semantic-search seam (`docs/milestones/M189.md`): the
+/// daemon-side twin of [`braid_store::search`]. The [`SearchGuard`]
+/// injects a [`SearchIndex`](braid_store::search::SearchIndex) as
+/// `Arc<…>` (the M2 platform seam), routes index/query/delete calls
+/// through the observability seam, and exposes the bulk-ingest path the
+/// A1 100 k-document bench drives; the FTS5 lexical index, the
+/// deterministic Jaccard re-ranker (T1) and the source-delete path (A2)
+/// live in the store.
+///
+/// [`SearchGuard`]: search::SearchGuard
+pub mod search;
 pub mod server;
 pub mod session;
 pub mod session_caches;
@@ -127,6 +138,17 @@ pub mod subscription;
 /// cooldowns, learn-from-dismissals and the global weekly cap (A1:
 /// ≤ 2/week) plus the global off switch (T1).
 pub mod suggestions;
+/// The M188 on-device summarization seam (`docs/milestones/M188.md`
+/// T1/T2/T3): the daemon-side twin of [`braid_model::summarize`]. The
+/// [`Summarizer`] injects a [`ModelRuntime`](braid_model::summarize::ModelRuntime)
+/// as `Arc<dyn …>` (the M2 platform seam), enforces the strict opt-in
+/// gate (T1) before any inference runs (A1: "no inference runs" while
+/// off), and produces a title/handoff/digest summary over user-approved
+/// metadata within the token budget (T2); the heuristic fallback (T3)
+/// backs every path until the real Foundation/MLX/llama runtime lands.
+///
+/// [`Summarizer`]: summarize::Summarizer
+pub mod summarize;
 pub mod sync;
 pub mod sync_helpers;
 pub mod terminal_editors;
