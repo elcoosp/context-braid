@@ -55,6 +55,13 @@ pub mod remote_host;
 /// declarative trigger → condition → action DSL the daemon's rules
 /// engine evaluates against the M177 event catalogue.
 pub mod rules;
+/// The M183 time, Focus and calendar-aware automation model
+/// (`docs/milestones/M183.md` T1/T2/T3): the privacy-safe context
+/// snapshot, the provider seam, the T2 condition set
+/// (`in_meeting()`, `focus_is("Work")`, `after("18:00")`) and the
+/// pure context gate the daemon's schedule guard evaluates against
+/// the M178 rules engine's firings.
+pub mod schedule;
 pub mod session_identity;
 /// The M184 shell-integration and command-completion-tracking model
 /// (`docs/milestones/M184.md` T1/T2): the prompt-report shape, the
@@ -63,6 +70,12 @@ pub mod session_identity;
 /// command tracker emit.
 pub mod shell;
 pub mod status_machine;
+/// The M192 proactive-suggestions model (`docs/milestones/M192.md`
+/// T1/T2/T3): the suggestion-kind and candidate shapes, the fatigue
+/// configuration (per-type budgets, cooldowns, the global weekly cap
+/// and off switch) and the pure admit/record state machine the
+/// daemon's suggestion advisor drives.
+pub mod suggestions;
 pub mod task_machine;
 pub mod turn;
 
@@ -105,6 +118,15 @@ pub use rules::{
     ActionRef, Condition, MAX_RULES, Rule, RuleError, RuleErrorKind, Scope, Span, Throttle,
     Trigger, validate,
 };
+pub use schedule::{
+    AccessState, ConditionResult, ContextGate, ContextSnapshot, FakeProvider,
+    FocusCalendarProvider, FocusMode, GateOutcome, ScheduleCondition, ScheduleError, TimeOfDay,
+    evaluate_conditions,
+};
+// NOTE: `schedule::DenyReason` is intentionally *not* re-exported at
+// the crate root — `ci_loop::DenyReason` (the M182 loop-guard deny
+// reason) already holds that name. The schedule gate's deny reason
+// stays `braid_model::schedule::DenyReason`.
 pub use session_identity::{
     SESSION_STALE_AFTER_MS, SESSION_TTL_MS, SESSION_TURNS_CAP, SessionKind, SessionRecord,
     SessionStatus, TurnStamp, compose_session_id,
@@ -113,6 +135,10 @@ pub use shell::{CommandNotification, LongCommandConfig, PromptReport, RcInstallP
 pub use status_machine::{
     AttentionKind, CompletionKind, MachineConfig, MachineOutcome, ObservedKind, ObservedStatus,
     Source, StatusMachineV2, StatusObservation, StatusV2,
+};
+pub use suggestions::{
+    Budget, DAY_MS, FatigueConfig, FatigueState, ProactiveSuggestion, SuggestionCandidate,
+    SuggestionKind, SuggestionOutcome, SuggestionSource, VecCandidateSource, WEEK_MS,
 };
 pub use task_machine::TaskMachineV1;
 pub use turn::TurnEvent;
