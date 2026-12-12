@@ -162,6 +162,20 @@ harness = false
 name = "shell_criterion"
 harness = false
 
+# M183 (`docs/milestones/M183.md`): the time/Focus/calendar context
+# gate hot paths — the decide path for an all-satisfied rule set and a
+# calendar-revoked deny.
+[[bench]]
+name = "schedule_criterion"
+harness = false
+
+# M192 (`docs/milestones/M192.md`): the proactive-suggestion advisor
+# hot paths — the propose (admit) path for a fresh week and a
+# cooldown-suppressed second pass.
+[[bench]]
+name = "suggestions_criterion"
+harness = false
+
 [[bench]]
 name = "adapter_health_criterion"
 harness = false
