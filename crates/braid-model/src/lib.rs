@@ -25,6 +25,12 @@ pub mod artifact;
 /// fingerprint that detects capability drift, and the validation that
 /// rejects a capability model the sandbox cannot honour.
 pub mod capabilities;
+/// The M182 CI-failure-to-agent-loop model
+/// (`docs/milestones/M182.md` T1/T2/T3): the failure context pack, the
+/// loop-guard configuration, the proposal shape and the fix-success
+/// metrics the daemon's CI loop emits when a CI run fails on an agent's
+/// branch.
+pub mod ci_loop;
 pub mod config;
 pub mod config_edit;
 pub mod config_layers;
@@ -50,6 +56,12 @@ pub mod remote_host;
 /// engine evaluates against the M177 event catalogue.
 pub mod rules;
 pub mod session_identity;
+/// The M184 shell-integration and command-completion-tracking model
+/// (`docs/milestones/M184.md` T1/T2): the prompt-report shape, the
+/// rc-install plan, the long-command threshold config and the
+/// command-completion notification the daemon's shell integrator +
+/// command tracker emit.
+pub mod shell;
 pub mod status_machine;
 pub mod task_machine;
 pub mod turn;
@@ -61,6 +73,10 @@ pub use capabilities::{
     CapabilityModel, DEFAULT_OUTPUT_LIMIT_BYTES, DEFAULT_TIMEOUT_MS, MAX_ALLOWED_BINARIES,
     MAX_ENV_SCRUB_KEYS, MAX_NETWORK_HOSTS, MAX_OUTPUT_LIMIT_BYTES, MAX_TIMEOUT_MS, MAX_WRITE_DIRS,
     validate as validate_capabilities,
+};
+pub use ci_loop::{
+    AttemptDecision, CiFailureContext, CiLoopConfig, CiLoopMetrics, CiLoopOutcome, CiLoopProposal,
+    DenyReason, FailedCheck,
 };
 pub use config::{BraidConfig, CustomEditor, RepoRootSpec, TerminalsConfig, default_run_dir};
 pub use corrections::{
@@ -93,6 +109,7 @@ pub use session_identity::{
     SESSION_STALE_AFTER_MS, SESSION_TTL_MS, SESSION_TURNS_CAP, SessionKind, SessionRecord,
     SessionStatus, TurnStamp, compose_session_id,
 };
+pub use shell::{CommandNotification, LongCommandConfig, PromptReport, RcInstallPlan, ShellKind};
 pub use status_machine::{
     AttentionKind, CompletionKind, MachineConfig, MachineOutcome, ObservedKind, ObservedStatus,
     Source, StatusMachineV2, StatusObservation, StatusV2,
