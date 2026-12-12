@@ -134,6 +134,20 @@ harness = false
 name = "actions_criterion"
 harness = false
 
+# M180 (`docs/milestones/M180.md`): the sandbox gate hot paths — the
+# consent + allow-list + escape-scan check for allow, unlisted-binary
+# deny, injection deny and the consent fingerprint comparison.
+[[bench]]
+name = "sandbox_criterion"
+harness = false
+
+# M191 (`docs/milestones/M191.md`): the anomaly detector hot paths —
+# the ingest + classify path for a clean session and a session with
+# repeated signals.
+[[bench]]
+name = "anomaly_criterion"
+harness = false
+
 [[bench]]
 name = "adapter_health_criterion"
 harness = false
