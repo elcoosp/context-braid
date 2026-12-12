@@ -30,7 +30,7 @@ fn bench_ingest_clean(c: &mut Criterion) {
 fn bench_ingest_with_signals(c: &mut Criterion) {
     // The classify path: a session with repeated errors.
     let det = AnomalyDetector::new(Sensitivity::Medium);
-    det.ingest(
+    let _ = det.ingest(
         &Event::new(
             EventKind::SessionStarted,
             EventSubject::session("s2@claude"),
