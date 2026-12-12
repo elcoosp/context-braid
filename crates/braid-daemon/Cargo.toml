@@ -176,6 +176,20 @@ harness = false
 name = "suggestions_criterion"
 harness = false
 
+# M188 (`docs/milestones/M188.md`): the on-device summarization hot
+# paths — the heuristic render of a Title (gate ON) and the A1
+# feature-off short-circuit (gate OFF, no inference).
+[[bench]]
+name = "summarize_criterion"
+harness = false
+
+# M189 (`docs/milestones/M189.md`): the semantic-search query hot path
+# at 100 k documents (A1: p95 < 100 ms) — a broad MATCH and a
+# source-filtered MATCH, both re-ranked by the Jaccard score.
+[[bench]]
+name = "search_criterion"
+harness = false
+
 [[bench]]
 name = "adapter_health_criterion"
 harness = false
