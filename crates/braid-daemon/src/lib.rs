@@ -48,6 +48,11 @@ pub mod assembly;
 pub mod catalogue;
 pub mod chaos;
 pub mod chaos_scenarios;
+/// The M182 CI-failure-to-agent loop (`docs/milestones/M182.md`):
+/// assembles a failure context pack and proposes sending it to the
+/// owning agent session with one confirmation, behind a loop guard
+/// (max attempts, cooldown, stop switch) with fix-success metrics.
+pub mod ci_loop;
 pub mod codec;
 pub mod commands;
 pub mod config_watch;
@@ -94,6 +99,12 @@ pub mod scopes;
 pub mod server;
 pub mod session;
 pub mod session_caches;
+/// The M184 shell-integration and command-completion-tracking daemon
+/// (`docs/milestones/M184.md`): zsh/fish/bash prompt hooks installed
+/// via `braid integrate shell` with backup/uninstall, plus a command
+/// tracker that raises one notification per long command completed in
+/// an unfocused terminal.
+pub mod shell;
 pub mod snapshot;
 pub mod soak;
 pub mod state;
