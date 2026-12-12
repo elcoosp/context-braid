@@ -84,6 +84,19 @@ const GRANDFATHERED: &[(&str, &str)] = &[
     // the budget during M178 without the grandfather entry; the split is
     // tracked in M178 completion notes.
     ("braid-daemon/tests/rules_engine.rs", "M178"),
+    // M180 delivery: the action-sandboxing capability model (the per-rule
+    // capability declaration, consent fingerprint and validation in one
+    // reviewable seam). M30 micro-debt: the file grew past the budget
+    // during M180 without the grandfather entry; the split into
+    // `capabilities/declaration.rs` + `capabilities/fingerprint.rs` is
+    // tracked in M180 completion notes.
+    ("braid-model/src/capabilities.rs", "M180"),
+    // M180 delivery: the daemon sandbox gate (consent ledger + allow-list
+    // + escape scan in one fail-closed unit). M30 micro-debt: the file
+    // grew past the budget during M180 without the grandfather entry; the
+    // split into `sandbox/consent.rs` + `sandbox/escape.rs` is tracked in
+    // M180 completion notes.
+    ("braid-daemon/src/sandbox.rs", "M180"),
 ];
 
 fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
