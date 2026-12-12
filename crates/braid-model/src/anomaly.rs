@@ -32,8 +32,13 @@ use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 
 /// The anomaly classification (T1: "classify (stuck, rate-limited,
-/// needs login)").
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, JsonSchema)]
+/// needs login)"). Derives `Ord` so the M191 daemon's per-session
+/// feedback ledger (`BTreeMap<(String, AnomalyKind), Feedback>`) is a
+/// sound key — the sibling [`AnomalySignal`] already derives `Ord` for
+/// the same reason.
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum AnomalyKind {
     /// The session is stuck: a turn is far past its platform baseline
@@ -61,7 +66,9 @@ impl AnomalyKind {
 /// One signal the heuristics match on (T1: "Heuristics on turn
 /// duration vs per-platform baselines, repeated captchas, repeated
 /// errors, no-progress snapshots, and 429/403 signals").
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord, Serialize, Deserialize, JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum AnomalySignal {
     /// A turn ran past the platform baseline (T1: "turn duration vs
@@ -109,12 +116,26 @@ impl AnomalySignal {
 /// false positives); a lower sensitivity raises them. The defaults
 /// are tuned for the A1 target (≥ 90 % detection, < 5 % FP on the
 /// recorded trace set).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[derive(
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    Default,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+)]
 #[serde(rename_all = "snake_case")]
 pub enum Sensitivity {
     /// Fewer detections, fewer false positives.
     Low,
     /// The A1-tuned default.
+    #[default]
     Medium,
     /// More detections, more false positives.
     High,
@@ -164,13 +185,13 @@ impl Sensitivity {
         }
     }
 
-    /// The 403 count (T1: "403 signals").
+    /// The 403 count (T1: "403 signals"). `Medium` and `High` both flag
+    /// after one 403 (a single forbidden response is already actionable).
     #[must_use]
     pub fn http_403_count(self) -> u32 {
         match self {
             Self::Low => 2,
-            Self::Medium => 1,
-            Self::High => 1,
+            Self::Medium | Self::High => 1,
         }
     }
 
@@ -182,12 +203,6 @@ impl Sensitivity {
             Self::Medium => 3,
             Self::High => 2,
         }
-    }
-}
-
-impl Default for Sensitivity {
-    fn default() -> Self {
-        Self::Medium
     }
 }
 
@@ -243,9 +258,12 @@ impl Suggestion {
 #[must_use]
 pub fn suggestions_for(kind: AnomalyKind) -> Vec<Suggestion> {
     match kind {
-        AnomalyKind::Stuck => vec![Suggestion::OpenTab, Suggestion::HandOff],
+        // Stuck and NeedsLogin both surface the same two actions: open
+        // the tab to inspect, and hand off to the user (T2).
+        AnomalyKind::Stuck | AnomalyKind::NeedsLogin => {
+            vec![Suggestion::OpenTab, Suggestion::HandOff]
+        }
         AnomalyKind::RateLimited => vec![Suggestion::Refresh, Suggestion::SwitchAgent],
-        AnomalyKind::NeedsLogin => vec![Suggestion::OpenTab, Suggestion::HandOff],
     }
 }
 
@@ -297,7 +315,10 @@ mod tests {
         assert_eq!(AnomalySignal::LongTurn.class(), AnomalyKind::Stuck);
         assert_eq!(AnomalySignal::RepeatedError.class(), AnomalyKind::Stuck);
         assert_eq!(AnomalySignal::NoProgress.class(), AnomalyKind::Stuck);
-        assert_eq!(AnomalySignal::RepeatedCaptcha.class(), AnomalyKind::RateLimited);
+        assert_eq!(
+            AnomalySignal::RepeatedCaptcha.class(),
+            AnomalyKind::RateLimited
+        );
         assert_eq!(AnomalySignal::Http429.class(), AnomalyKind::RateLimited);
         assert_eq!(AnomalySignal::Http403.class(), AnomalyKind::NeedsLogin);
     }
@@ -306,9 +327,15 @@ mod tests {
     fn t3_high_sensitivity_lowers_every_threshold() {
         // T3: "Configurable sensitivity". High sensitivity lowers every
         // threshold (more detections); Low raises them.
-        assert!(Sensitivity::High.long_turn_multiplier() < Sensitivity::Medium.long_turn_multiplier());
-        assert!(Sensitivity::Medium.long_turn_multiplier() < Sensitivity::Low.long_turn_multiplier());
-        assert!(Sensitivity::High.repeated_error_count() < Sensitivity::Medium.repeated_error_count());
+        assert!(
+            Sensitivity::High.long_turn_multiplier() < Sensitivity::Medium.long_turn_multiplier()
+        );
+        assert!(
+            Sensitivity::Medium.long_turn_multiplier() < Sensitivity::Low.long_turn_multiplier()
+        );
+        assert!(
+            Sensitivity::High.repeated_error_count() < Sensitivity::Medium.repeated_error_count()
+        );
         assert!(Sensitivity::High.http_429_count() <= Sensitivity::Medium.http_429_count());
     }
 
@@ -316,12 +343,22 @@ mod tests {
     fn t2_suggestions_cover_the_roadmap_action_set() {
         // T2: "refresh, open tab, switch agent, hand-off". Every class
         // gets suggestions drawn from that set.
-        for kind in [AnomalyKind::Stuck, AnomalyKind::RateLimited, AnomalyKind::NeedsLogin] {
+        for kind in [
+            AnomalyKind::Stuck,
+            AnomalyKind::RateLimited,
+            AnomalyKind::NeedsLogin,
+        ] {
             let sugg = suggestions_for(kind);
             assert!(!sugg.is_empty(), "{kind:?} has suggestions");
             for s in &sugg {
                 assert!(
-                    matches!(s, Suggestion::Refresh | Suggestion::OpenTab | Suggestion::SwitchAgent | Suggestion::HandOff),
+                    matches!(
+                        s,
+                        Suggestion::Refresh
+                            | Suggestion::OpenTab
+                            | Suggestion::SwitchAgent
+                            | Suggestion::HandOff
+                    ),
                     "suggestion is from the roadmap set"
                 );
             }
