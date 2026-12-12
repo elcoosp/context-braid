@@ -13,8 +13,18 @@ pub mod agent_registry;
 /// The M185 session-analytics model (`docs/milestones/M185.md` T1):
 /// privacy-safe aggregate records derived from the M177 event catalogue.
 pub mod analytics;
+/// The M191 stuck-agent and anomaly-detection model
+/// (`docs/milestones/M191.md` T1/T3): the anomaly classification, the
+/// signal taxonomy, the sensitivity configuration and the suggestion
+/// shape the daemon's anomaly detector emits.
+pub mod anomaly;
 /// The M131 artifact model (`docs/milestones/M131.md` T1).
 pub mod artifact;
+/// The M180 action-sandboxing model (`docs/milestones/M180.md` T1/T2):
+/// the per-rule capability declaration a rule pack ships, the consent
+/// fingerprint that detects capability drift, and the validation that
+/// rejects a capability model the sandbox cannot honour.
+pub mod capabilities;
 pub mod config;
 pub mod config_edit;
 pub mod config_layers;
@@ -46,6 +56,12 @@ pub mod turn;
 
 pub use actions::{ActionSpec, ParamSpec, SafetyClass, builtin_action, builtin_actions};
 pub use agent_registry::{AgentProcessEvent, AgentSignature, AgentSignatureRegistry};
+pub use capabilities::{
+    AllowedBinary, BRAID_EXECUTOR, CapabilityError, CapabilityErrorKind, CapabilityFingerprint,
+    CapabilityModel, DEFAULT_OUTPUT_LIMIT_BYTES, DEFAULT_TIMEOUT_MS, MAX_ALLOWED_BINARIES,
+    MAX_ENV_SCRUB_KEYS, MAX_NETWORK_HOSTS, MAX_OUTPUT_LIMIT_BYTES, MAX_TIMEOUT_MS, MAX_WRITE_DIRS,
+    validate as validate_capabilities,
+};
 pub use config::{BraidConfig, CustomEditor, RepoRootSpec, TerminalsConfig, default_run_dir};
 pub use corrections::{
     AliasEntry, ConversationKey, CorrectionAction, CorrectionLayer, LearnedAliases, MatchCorrection,
