@@ -24,10 +24,19 @@
 
 rust_i18n::i18n!();
 
+/// The M179 built-in action library (`docs/milestones/M179.md`): a
+/// curated set of actions resolved from the M178 `ActionRef`, with a
+/// per-rule enablement gate for restricted actions (A2) and a
+/// capability check (T2). Reusable across CLI, UI and plugins (T3).
+pub mod actions;
 pub mod actors;
 pub mod agent_sessions;
 pub mod agents;
 pub mod alert_delivery;
+/// The M185 session-analytics collector (`docs/milestones/M185.md`):
+/// local-only analytics about sessions and turns with strict privacy
+/// controls, folded from the M177 event bus.
+pub mod analytics;
 pub mod asp;
 pub mod assembly;
 pub mod catalogue;
@@ -51,6 +60,10 @@ pub mod drop_settings;
 pub mod drop_transport;
 pub mod drop_upload;
 pub mod editor_agents;
+/// The M177 event bus (`docs/milestones/M177.md`): a typed, persisted,
+/// replayable internal event stream — bounded broadcast ring plus
+/// durable cursor replay over the `braid_store::BraidStore` event log.
+pub mod event_bus;
 pub mod focus_commands;
 pub mod learning_commands;
 pub mod logging;
@@ -62,6 +75,10 @@ pub mod receipts;
 pub mod remote_ingress;
 pub mod repo_alerts;
 pub mod repo_watch;
+/// The M178 rules engine (`docs/milestones/M178.md`): a declarative
+/// trigger → condition → action engine with dry-run, audit and safe
+/// defaults, evaluated against the M177 event catalogue.
+pub mod rules_engine;
 pub mod scopes;
 pub mod server;
 pub mod session;
