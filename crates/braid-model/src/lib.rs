@@ -76,6 +76,17 @@ pub mod status_machine;
 /// and off switch) and the pure admit/record state machine the
 /// daemon's suggestion advisor drives.
 pub mod suggestions;
+/// The M188 on-device summarization model (`docs/milestones/M188.md`
+/// T1/T2/T3): the summary-kind vocabulary, the strict opt-in feature
+/// gate (T1), the [`ModelRuntime`] abstraction (Foundation/MLX/llama.cpp
+/// with provenance and checksum), the token/time budgets (T2), the
+/// prompt templates operating on user-approved metadata (T2) and the
+/// deterministic [`HeuristicRuntime`] fallback (T3) the daemon's
+/// summarizer drives.
+///
+/// [`ModelRuntime`]: summarize::ModelRuntime
+/// [`HeuristicRuntime`]: summarize::HeuristicRuntime
+pub mod summarize;
 pub mod task_machine;
 pub mod turn;
 
@@ -139,6 +150,10 @@ pub use status_machine::{
 pub use suggestions::{
     Budget, DAY_MS, FatigueConfig, FatigueState, ProactiveSuggestion, SuggestionCandidate,
     SuggestionKind, SuggestionOutcome, SuggestionSource, VecCandidateSource, WEEK_MS,
+};
+pub use summarize::{
+    ApprovedMetadata, HeuristicRuntime, ModelProvenance, ModelRuntime, ModelSource, SummaryError,
+    SummaryFeatureGate, SummaryKind, SummaryOutput, SummaryRequest, TokenBudget, estimate_tokens,
 };
 pub use task_machine::TaskMachineV1;
 pub use turn::TurnEvent;
