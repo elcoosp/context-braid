@@ -148,6 +148,20 @@ harness = false
 name = "anomaly_criterion"
 harness = false
 
+# M182 (`docs/milestones/M182.md`): the CI-failure-to-agent loop hot
+# paths — the ingest + guard + confirm path for an allowed failure, a
+# guard-denied failure and the mock-composer delivery.
+[[bench]]
+name = "ci_loop_criterion"
+harness = false
+
+# M184 (`docs/milestones/M184.md`): the shell-integration +
+# command-tracking hot paths — the precmd/preexec fold (A1: < 5 ms p95)
+# and the hook-script generation per install.
+[[bench]]
+name = "shell_criterion"
+harness = false
+
 [[bench]]
 name = "adapter_health_criterion"
 harness = false
