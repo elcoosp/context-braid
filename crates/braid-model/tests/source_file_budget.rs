@@ -77,6 +77,13 @@ const GRANDFATHERED: &[(&str, &str)] = &[
     // `relay/grant.rs` + `relay/listing.rs` is tracked in M138 completion
     // notes.
     ("braid-relay/src/lib.rs", "M138"),
+    // M178 delivery: the rules-engine acceptance suite (the 68-row fire
+    // matrix + idempotency/loop/throttle/audit/dry-run/explain/reload
+    // coverage in one file — splitting would scatter the trigger→condition
+    // →action matrix the gate pins). M30 micro-debt: the file grew past
+    // the budget during M178 without the grandfather entry; the split is
+    // tracked in M178 completion notes.
+    ("braid-daemon/tests/rules_engine.rs", "M178"),
 ];
 
 fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
