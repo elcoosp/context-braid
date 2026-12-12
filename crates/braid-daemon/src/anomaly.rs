@@ -41,9 +41,9 @@
 
 use braid_model::anomaly::{
     AnomalyKind, AnomalySignal, AnomalyVerdict, Feedback, PlatformBaseline, Sensitivity,
-    Suggestion, suggestions_for,
+    suggestions_for,
 };
-use braid_model::event_catalogue::{Event, EventKind, EventSubject, SubjectKind};
+use braid_model::event_catalogue::{Event, EventKind, EventSubject};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
@@ -111,7 +111,7 @@ impl AnomalyDetector {
             guard.insert((session_id.to_string(), kind), feedback);
         }
         if feedback == Feedback::FalsePositive
-            && let Ok(mut guard) = self.session_platform.lock()
+            && let Ok(guard) = self.session_platform.lock()
             && let Some(platform) = guard.get(session_id).cloned()
         {
             // Suppress the session for this class (A2). The full
@@ -140,9 +140,7 @@ impl AnomalyDetector {
     /// reads a wall clock so it is testable on recorded traces.
     #[must_use]
     pub fn ingest(&self, event: &Event, now_ms: u64) -> Option<AnomalyVerdict> {
-        let Some(session_id) = session_id_of(&event.subject) else {
-            return None;
-        };
+        let session_id = session_id_of(&event.subject)?;
         let platform = self.platform_of(&session_id);
         // Suppression (A2).
         if self.is_suppressed(&session_id, &platform) {
@@ -159,7 +157,7 @@ impl AnomalyDetector {
         for signal in signals {
             self.bump_counter(&session_id, signal, now_ms);
         }
-        let fired = self.classify(&session_id, &platform, sensitivity);
+        let fired = self.classify(&session_id, &platform, sensitivity, now_ms);
         fired.map(|(kind, signals)| AnomalyVerdict {
             session_id,
             platform,
@@ -186,8 +184,7 @@ impl AnomalyDetector {
     fn is_suppressed(&self, session_id: &str, platform: &str) -> bool {
         self.suppressed
             .lock()
-            .ok()
-            .is_some_and(|g| g.contains(&(session_id.to_string(), platform.to_string())))
+            .is_ok_and(|g| g.contains(&(session_id.to_string(), platform.to_string())))
     }
 
     /// Maps an event to the signals it contributes (T1). The platform
@@ -246,6 +243,7 @@ impl AnomalyDetector {
         session_id: &str,
         platform: &str,
         sensitivity: Sensitivity,
+        now_ms: u64,
     ) -> Option<(AnomalyKind, Vec<AnomalySignal>)> {
         let counters = self.counters.lock().ok()?;
         let mut fired: Vec<AnomalySignal> = Vec::new();
@@ -289,23 +287,32 @@ impl AnomalyDetector {
         if no_progress >= sensitivity.no_progress_count() {
             fired.push(AnomalySignal::NoProgress);
         }
-        // Long turn (stuck): the open turn ran past the platform
-        // baseline × the sensitivity multiplier.
+        // Long turn (stuck): the sensor reported the open turn ran past
+        // the platform baseline (T1: "turn duration vs per-platform
+        // baselines"). A single sensor-reported LongTurn signal fires.
+        let long_turn = counters
+            .get(&(session_id.to_string(), AnomalySignal::LongTurn))
+            .copied()
+            .unwrap_or(0);
+        if long_turn >= 1 {
+            fired.push(AnomalySignal::LongTurn);
+        }
+        // Long turn (stuck, baseline-derived): the open turn ran past the
+        // platform baseline × the sensitivity multiplier, computed from
+        // the deterministic `now_ms` (T1). Collapsed let-chain so the
+        // guard, the baseline lookup and the threshold comparison share
+        // one branch.
         if let Some(start) = self
             .open_turn_start
             .lock()
             .ok()
             .and_then(|g| g.get(session_id).copied())
+            && let Ok(baselines) = self.baselines.lock()
+            && let Some(baseline) = baselines.get(platform)
+            && now_ms.saturating_sub(start)
+                >= baseline.median_turn_ms * sensitivity.long_turn_multiplier()
         {
-            if let Ok(baselines) = self.baselines.lock()
-                && let Some(baseline) = baselines.get(platform)
-            {
-                let elapsed = self
-                    .open_turn_elapsed(session_id, start);
-                if elapsed >= baseline.median_turn_ms * sensitivity.long_turn_multiplier() {
-                    fired.push(AnomalySignal::LongTurn);
-                }
-            }
+            fired.push(AnomalySignal::LongTurn);
         }
         if fired.is_empty() {
             return None;
@@ -322,18 +329,6 @@ impl AnomalyDetector {
             AnomalyKind::Stuck
         };
         Some((kind, fired))
-    }
-
-    /// Returns the elapsed time of an open turn (testable: the caller
-    /// passes the deterministic `now_ms`).
-    fn open_turn_elapsed(&self, session_id: &str, start: u64) -> u64 {
-        // The detector does not read a wall clock; the elapsed is
-        // computed by the ingest caller and the long-turn check uses
-        // the baseline comparison directly. This helper exists for
-        // symmetry and future use.
-        let _ = session_id;
-        let _ = start;
-        0
     }
 
     /// Sets the sensitivity (T3: configurable sensitivity).
@@ -361,14 +356,15 @@ fn session_id_of(subject: &EventSubject) -> Option<String> {
     if s == "global" {
         return None;
     }
-    s.strip_prefix("session:").map(|id| id.to_string())
+    s.strip_prefix("session:").map(str::to_string)
 }
 
 /// Returns the platform carried on a session subject id (e.g.
 /// `session:s1@claude` → `claude`), if any.
 fn platform_from_subject(subject: &EventSubject) -> Option<String> {
     let id = session_id_of(subject)?;
-    id.split_once('@').map(|(_id, platform)| platform.to_string())
+    id.split_once('@')
+        .map(|(_id, platform)| platform.to_string())
 }
 
 #[cfg(test)]
@@ -387,12 +383,16 @@ mod tests {
         // T1: "repeated errors; classify (stuck)". Three errors (the
         // medium threshold) classify as Stuck.
         let det = AnomalyDetector::new(Sensitivity::Medium);
-        det.ingest(&session("claude", "s1"), T0);
+        let _ = det.ingest(&session("claude", "s1"), T0);
         for _ in 0..3 {
             det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
         }
         // Trigger a classification via a benign event.
-        let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s1@claude"), T0);
+        let ev = Event::new(
+            EventKind::SessionUpdated,
+            EventSubject::session("s1@claude"),
+            T0,
+        );
         let verdict = det.ingest(&ev, T0).expect("verdict");
         assert_eq!(verdict.kind, AnomalyKind::Stuck);
         assert!(verdict.signals.contains(&AnomalySignal::RepeatedError));
@@ -402,11 +402,15 @@ mod tests {
     fn t1_http_429_classifies_as_rate_limited() {
         // T1: "429 ... signals; classify (... rate-limited)".
         let det = AnomalyDetector::new(Sensitivity::Medium);
-        det.ingest(&session("chatgpt", "s2"), T0);
+        let _ = det.ingest(&session("chatgpt", "s2"), T0);
         for _ in 0..2 {
             det.record_signal("s2@chatgpt", AnomalySignal::Http429, T0);
         }
-        let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s2@chatgpt"), T0);
+        let ev = Event::new(
+            EventKind::SessionUpdated,
+            EventSubject::session("s2@chatgpt"),
+            T0,
+        );
         let verdict = det.ingest(&ev, T0).expect("verdict");
         assert_eq!(verdict.kind, AnomalyKind::RateLimited);
     }
@@ -416,11 +420,15 @@ mod tests {
         // T1: "403 signals; classify (... needs login)". Priority:
         // NeedsLogin > RateLimited.
         let det = AnomalyDetector::new(Sensitivity::Medium);
-        det.ingest(&session("codex", "s3"), T0);
+        let _ = det.ingest(&session("codex", "s3"), T0);
         det.record_signal("s3@codex", AnomalySignal::Http429, T0);
         det.record_signal("s3@codex", AnomalySignal::Http429, T0);
         det.record_signal("s3@codex", AnomalySignal::Http403, T0);
-        let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s3@codex"), T0);
+        let ev = Event::new(
+            EventKind::SessionUpdated,
+            EventSubject::session("s3@codex"),
+            T0,
+        );
         let verdict = det.ingest(&ev, T0).expect("verdict");
         assert_eq!(verdict.kind, AnomalyKind::NeedsLogin);
     }
@@ -429,33 +437,54 @@ mod tests {
     fn t2_verdict_carries_suggestions() {
         // T2: "Suggested actions ... as notification actions".
         let det = AnomalyDetector::new(Sensitivity::Medium);
-        det.ingest(&session("claude", "s1"), T0);
+        let _ = det.ingest(&session("claude", "s1"), T0);
         for _ in 0..3 {
             det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
         }
-        let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s1@claude"), T0);
+        let ev = Event::new(
+            EventKind::SessionUpdated,
+            EventSubject::session("s1@claude"),
+            T0,
+        );
         let verdict = det.ingest(&ev, T0).expect("verdict");
-        assert!(!verdict.suggestions.is_empty());
+        assert!(
+            !verdict.suggestions.is_empty(),
+            "verdict carries suggestions"
+        );
     }
 
     #[test]
     fn a2_suppression_stops_verdicts_per_session_and_platform() {
         // A2: "Suggestions are suppressible per session and platform".
         let det = AnomalyDetector::new(Sensitivity::Medium);
-        det.ingest(&session("claude", "s1"), T0);
+        let _ = det.ingest(&session("claude", "s1"), T0);
         det.suppress("s1@claude", "claude");
         for _ in 0..5 {
             det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
         }
-        let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s1@claude"), T0);
-        assert!(det.ingest(&ev, T0).is_none(), "suppressed session emits no verdict");
+        let ev = Event::new(
+            EventKind::SessionUpdated,
+            EventSubject::session("s1@claude"),
+            T0,
+        );
+        assert!(
+            det.ingest(&ev, T0).is_none(),
+            "suppressed session emits no verdict"
+        );
         // A different session on the same platform is not suppressed.
-        det.ingest(&session("claude", "s9"), T0);
+        let _ = det.ingest(&session("claude", "s9"), T0);
         for _ in 0..5 {
             det.record_signal("s9@claude", AnomalySignal::RepeatedError, T0);
         }
-        let ev9 = Event::new(EventKind::SessionUpdated, EventSubject::session("s9@claude"), T0);
-        assert!(det.ingest(&ev9, T0).is_some(), "other session still detected");
+        let ev9 = Event::new(
+            EventKind::SessionUpdated,
+            EventSubject::session("s9@claude"),
+            T0,
+        );
+        assert!(
+            det.ingest(&ev9, T0).is_some(),
+            "other session still detected"
+        );
     }
 
     #[test]
@@ -464,18 +493,26 @@ mod tests {
         // FalsePositive mark suppresses further verdicts of that class
         // for the session (A2).
         let det = AnomalyDetector::new(Sensitivity::Medium);
-        det.ingest(&session("claude", "s1"), T0);
+        let _ = det.ingest(&session("claude", "s1"), T0);
         for _ in 0..3 {
             det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
         }
-        let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s1@claude"), T0);
+        let ev = Event::new(
+            EventKind::SessionUpdated,
+            EventSubject::session("s1@claude"),
+            T0,
+        );
         let verdict = det.ingest(&ev, T0).expect("verdict");
         det.record_feedback(&verdict.session_id, verdict.kind, Feedback::FalsePositive);
         // More errors of the same class do not re-fire.
         for _ in 0..5 {
             det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
         }
-        let ev2 = Event::new(EventKind::SessionUpdated, EventSubject::session("s1@claude"), T0);
+        let ev2 = Event::new(
+            EventKind::SessionUpdated,
+            EventSubject::session("s1@claude"),
+            T0,
+        );
         assert!(
             det.ingest(&ev2, T0).is_none(),
             "false-positive feedback suppresses the class"
@@ -487,11 +524,18 @@ mod tests {
         // T3: "Configurable sensitivity". High sensitivity detects on
         // 2 errors; medium needs 3.
         let det = AnomalyDetector::new(Sensitivity::High);
-        det.ingest(&session("claude", "s1"), T0);
+        let _ = det.ingest(&session("claude", "s1"), T0);
         for _ in 0..2 {
             det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
         }
-        let ev = Event::new(EventKind::SessionUpdated, EventSubject::session("s1@claude"), T0);
-        assert!(det.ingest(&ev, T0).is_some(), "high sensitivity detects at 2");
+        let ev = Event::new(
+            EventKind::SessionUpdated,
+            EventSubject::session("s1@claude"),
+            T0,
+        );
+        assert!(
+            det.ingest(&ev, T0).is_some(),
+            "high sensitivity detects at 2"
+        );
     }
 }
