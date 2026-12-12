@@ -109,6 +109,31 @@ harness = false
 name = "turn_events_criterion"
 harness = false
 
+# M177 (`docs/milestones/M177.md`): the event bus hot paths — publish
+# with durable append and cursor replay over the typed catalogue.
+[[bench]]
+name = "event_bus_criterion"
+harness = false
+
+# M185 (`docs/milestones/M185.md`): the analytics collector hot paths —
+# the ingest fold and the CSV/JSON export.
+[[bench]]
+name = "analytics_criterion"
+harness = false
+
+# M178 (`docs/milestones/M178.md`): the rules engine hot paths —
+# evaluate (match a typed event against a ruleset), dry-run and reload.
+[[bench]]
+name = "rules_engine_criterion"
+harness = false
+
+# M179 (`docs/milestones/M179.md`): the action library hot paths — the
+# resolve+gate+execute path for safe and restricted actions and the
+# specs gallery the UI renders.
+[[bench]]
+name = "actions_criterion"
+harness = false
+
 [[bench]]
 name = "adapter_health_criterion"
 harness = false
