@@ -60,6 +60,17 @@ pub mod completions;
 pub mod config_cmd;
 /// The installer (`braid install`/`uninstall`) — shared by the binary dispatch.
 pub mod installer;
+/// The M198 local API (`docs/milestones/M198.md`) — the stable REST
+/// surface over HTTP-over-UDS: the route table, the OpenAPI 3.1 document
+/// and the generated TypeScript/Python SDKs all render from one source
+/// of truth, with M9 bearer auth and scoped capabilities.
+pub mod local_api;
+/// The M196 MCP server (`docs/milestones/M196.md`) — the Model Context
+/// Protocol surface (`braid mcp`): the JSON-RPC 2.0 layer, the five
+/// plan-named tools and resources over the [`mcp_server::McpBackend`]
+/// seam, the T2 permission model (write gate, client allowlists, rate
+/// limits, audit log) and both transports (stdio, HTTP-over-UDS).
+pub mod mcp_server;
 pub mod query;
 mod query_report;
 /// Human-facing renderers (`render_status`, `render_repos`,
