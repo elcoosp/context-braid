@@ -206,6 +206,9 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::LocalApi { args } => {
             delegated(crate::local_api::run_local_api_command, args)?;
         }
+        Command::Events { args } => {
+            delegated(crate::cli_events::run_events_command, args)?;
+        }
         Command::Drop { args } => {
             delegated(crate::cli_drop::run_drop_command, args)?;
         }
