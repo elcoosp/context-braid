@@ -59,6 +59,7 @@ fn tab(url: String, title: String, snippet: String, opener: Option<i64>) -> TabC
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
