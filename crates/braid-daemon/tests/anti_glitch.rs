@@ -34,6 +34,7 @@ async fn test_anti_glitch_and_focused_suppression() {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     };
     process_sync_tabs(
         &mut st,
