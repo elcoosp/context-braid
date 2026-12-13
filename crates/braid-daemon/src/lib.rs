@@ -83,6 +83,12 @@ pub mod logging;
 /// `[matching].embedding_signal` opt-in, feeding the M69 scorer a weak
 /// topical channel (off by default).
 pub mod match_embedding;
+/// The M197 MCP client bridge for rules (`docs/milestones/M197.md`):
+/// the `mcp.call` action executor over the `[mcp]` config section —
+/// allow-listed tools only (A1), outputs carried as data (A1/T3),
+/// graceful denials (A2), stdio/HTTP transports behind the
+/// [`mcp_bridge::McpClient`] seam.
+pub mod mcp_bridge;
 pub mod menubar;
 pub mod metrics;
 pub mod protocol_v2;
