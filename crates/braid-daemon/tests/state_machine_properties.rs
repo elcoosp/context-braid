@@ -43,6 +43,7 @@ fn payload(status: Status, is_focused: bool, at: u64) -> TabContextPayload {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
