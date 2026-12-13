@@ -76,4 +76,14 @@ impl RegistryHandle {
             .await
             .unwrap_or(false)
     }
+
+    /// M190 T3 + M14 T3: swaps the live `[matching].embedding_signal`
+    /// opt-in so the next dashboard assembly attaches (or drops) the
+    /// vocabulary-embedding channel (no restart). Returns whether the
+    /// flag differed from the live one.
+    pub async fn apply_match_embedding_policy(&self, enabled: bool) -> bool {
+        self.call(|reply| RegistryMsg::ApplyMatchEmbeddingPolicy { enabled, reply })
+            .await
+            .unwrap_or(false)
+    }
 }
