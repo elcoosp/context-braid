@@ -1,0 +1,14 @@
+{
+  "id": "{{PLUGIN_ID}}",
+  "name": "{{PLUGIN_NAME}}",
+  "version": "0.1.0",
+  "api_version": 1,
+  "entry": {
+    "command": "{{ENTRY_COMMAND}}",
+    "args": {{ENTRY_ARGS}}
+  },
+  "capabilities": {
+    "actions": ["echo"]
+  },
+  "provides": ["actions"]
+}
