@@ -861,6 +861,7 @@ fn one_tab() -> braid_model::domain::TabContextPayload {
         tty: None,
         branch: Some("main".to_string()),
         conversation_id: None,
+        remote_host: None,
     }
 }
 
