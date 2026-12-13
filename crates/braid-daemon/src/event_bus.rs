@@ -90,6 +90,16 @@ impl ReplayCursor {
         Self { after: -1 }
     }
 
+    /// A cursor pointing after a raw sequence id — the resume seam the
+    /// M199 streaming surfaces (`GET /v1/events?cursor=N`, `braid events
+    /// --after S`) hand back from their last read
+    /// (`docs/milestones/M199.md` A1: a reconnecting client receives
+    /// every missed event within retention).
+    #[must_use]
+    pub fn from_seq(after: i64) -> Self {
+        Self { after }
+    }
+
     /// A cursor pointing after `envelope`'s sequence id (replay the tail).
     #[must_use]
     pub fn after(envelope: &EventEnvelope) -> Self {
