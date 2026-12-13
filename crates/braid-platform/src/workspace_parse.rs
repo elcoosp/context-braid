@@ -150,6 +150,28 @@ pub struct RemoteWorkspace {
     pub path: String,
 }
 
+impl RemoteWorkspace {
+    /// Rebuilds the `vscode-remote://AUTHORITY/PATH` folder URI (M210 T3):
+    /// the editor CLI open path passes it verbatim to `--folder-uri`, so a
+    /// round-trip through [`parse_remote_workspace`] reconstructs the same
+    /// authority the editor declared. The authority is rebuilt from the
+    /// typed kind, so a percent-encoded input normalizes to its decoded
+    /// `kind+host` form.
+    #[must_use]
+    pub fn uri(&self) -> String {
+        // The parser normalizes `path` to a leading `/`, so strip it here to
+        // keep the reconstruction single-slashed (and collapse a legacy
+        // multi-slash decode).
+        let path = self.path.trim_start_matches('/');
+        format!(
+            "vscode-remote://{}+{}/{}",
+            self.kind.authority(),
+            self.host,
+            path
+        )
+    }
+}
+
 /// The M62 workspace answer for one editor state: local repositories strictly
 /// inside the repos root plus the remote sessions the editor declared.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
@@ -231,6 +253,16 @@ fn local_folder_from_uri(uri: &str, repos_root: &Path) -> Option<PathBuf> {
     } else {
         None
     }
+}
+
+/// Parses one workspace URI into a typed remote workspace (M210 T1,
+/// `docs/milestones/M210.md`: "Parse remote authorities (ssh-remote,
+/// dev-container, codespaces, WSL not applicable)"). The public entry the
+/// daemon's ASP hint resolver consults before falling back to the local
+/// path check. `None` for anything that is not a remote authority.
+#[must_use]
+pub fn parse_remote_workspace(uri: &str) -> Option<RemoteWorkspace> {
+    remote_session_from_uri(uri)
 }
 
 /// Parses a `vscode-remote://AUTHORITY/PATH` URI — or the legacy
