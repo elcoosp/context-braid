@@ -104,6 +104,26 @@ const GRANDFATHERED: &[(&str, &str)] = &[
     // `schedule/conditions.rs` + `schedule/snapshot.rs` is tracked in the
     // M183 completion notes.
     ("braid-model/src/schedule.rs", "M183"),
+    // M193 delivery: the usage-limit/rate-limit awareness model (the
+    // per-platform banner parsers and reset schedules in one seam). M30
+    // micro-debt: delivered past the budget without the grandfather
+    // entry; the split is tracked in the M193 completion notes.
+    ("braid-model/src/rate_limit.rs", "M193"),
+    // M196 delivery: the MCP server (JSON-RPC layer, tools catalogue,
+    // permission model and both transports in one seam). M30 micro-debt:
+    // delivered past the budget without the grandfather entry; the split
+    // is tracked in the M196 completion notes.
+    ("braid-cli/src/mcp_server.rs", "M196"),
+    // M196 delivery: the MCP server acceptance suite (the tool/resource/
+    // permission matrix in one file — splitting would scatter the
+    // contract the gate pins). M30 micro-debt: same drift as above.
+    ("braid-cli/tests/mcp_server_acceptance.rs", "M196"),
+    // M198 delivery: the local API (route table, dispatcher, OpenAPI
+    // renderer and the SDK emitters rendering from one source of truth).
+    // M199 grew it with the `/v1/events` stream planner and serve-loop
+    // branch; the split into `local_api/openapi.rs` + `local_api/sdk.rs`
+    // is tracked in the M199 completion notes (M30 micro-debt).
+    ("braid-cli/src/local_api.rs", "M198"),
 ];
 
 fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
