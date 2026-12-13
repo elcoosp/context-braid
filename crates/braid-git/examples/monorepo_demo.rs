@@ -108,6 +108,7 @@ async fn main() -> anyhow::Result<()> {
         tty: None,
         branch: Some("feat/LEDGER-88-totals".into()),
         conversation_id: None,
+        remote_host: None,
     };
     let decision = match_tab_v2(&tab, &ctx);
     println!("\nmatch decision for the ledger session:");
