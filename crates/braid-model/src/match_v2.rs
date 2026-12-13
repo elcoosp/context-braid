@@ -43,6 +43,7 @@ use crate::corrections::{
 };
 use crate::domain::TabContextPayload;
 use crate::issues::{IssueLinkConfig, key_prefix, parse_issue_keys};
+use crate::match_embedding::{EMBEDDING_SIGNAL_WEIGHT, EmbeddingHit, RepoEmbeddings};
 use crate::projects::ProjectDirectory;
 use std::collections::{BTreeMap, HashMap};
 use std::path::PathBuf;
@@ -187,6 +188,11 @@ pub struct MatchContext<'a, S: std::hash::BuildHasher = std::collections::hash_m
     /// Extra configured issue-key prefixes (M80 T1 "with configurable
     /// patterns"); `None` keeps the built-in tracker shapes only.
     pub issue_prefixes: Option<&'a [String]>,
+    /// The M190 opt-in vocabulary-embedding channel (`docs/milestones/
+    /// M190.md` T3 "Strictly opt-in and local"): attached only when the
+    /// `[matching].embedding_signal` config opt-in is on; `None` (the
+    /// default) scores exactly like the M69 engine.
+    pub embeddings: Option<&'a RepoEmbeddings>,
 }
 
 impl<'a, S: std::hash::BuildHasher> MatchContext<'a, S> {
@@ -207,6 +213,7 @@ impl<'a, S: std::hash::BuildHasher> MatchContext<'a, S> {
             projects: None,
             corrections: None,
             issue_prefixes: None,
+            embeddings: None,
         }
     }
 
@@ -253,6 +260,15 @@ impl<'a, S: std::hash::BuildHasher> MatchContext<'a, S> {
     #[must_use]
     pub fn issue_prefixes(mut self, prefixes: &'a [String]) -> Self {
         self.issue_prefixes = Some(prefixes);
+        self
+    }
+
+    /// Builder-style vocabulary-embedding attach (M190 T3: the opt-in
+    /// local channel — the daemon attaches only when
+    /// `[matching].embedding_signal` is enabled).
+    #[must_use]
+    pub fn embeddings(mut self, embeddings: &'a RepoEmbeddings) -> Self {
+        self.embeddings = Some(embeddings);
         self
     }
 }
@@ -395,6 +411,22 @@ fn score_candidate<S: std::hash::BuildHasher>(
             reasons.push(format!("issue key {} names {name}", key.key));
             break;
         }
+    }
+
+    // M190 T1 (`docs/milestones/M190.md`): the opt-in local vocabulary-
+    // embedding channel — a weak topical signal ("similar to README
+    // topic: …") that fires when lexical evidence is thin (the evidence
+    // describes a project's purpose instead of its name). The
+    // contribution is capped strictly below the bind threshold θ so the
+    // channel corroborates and surfaces, never binds alone; and it only
+    // exists when the caller attached the embeddings (the
+    // `[matching].embedding_signal` opt-in — absent, the engine scores
+    // exactly like M69).
+    if let Some(embeddings) = ctx.embeddings
+        && let Some(EmbeddingHit { score, topic }) = embeddings.similarity(name, &ev.combined)
+    {
+        confidence += EMBEDDING_SIGNAL_WEIGHT * score;
+        reasons.push(format!("similar to README topic: {topic}"));
     }
 
     // Opener-tab inheritance (T1), scoped to the exact browser window
