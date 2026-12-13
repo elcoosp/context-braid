@@ -6,6 +6,7 @@
 
 use braid_proto::v2::AspState;
 use clap::{Subcommand, ValueEnum};
+use std::path::PathBuf;
 
 /// The `braid repos add|remove` subcommands (M66 T3): pin/unpin
 /// repositories in the daemon catalogue, persisted through the daemon
@@ -188,4 +189,78 @@ pub enum IntegrateAction {
     Preview,
     /// Remove the integration (byte-for-byte restore from the backup).
     Uninstall,
+}
+
+/// The scaffold language for `braid plugin new` (M203 T1: the three
+/// SDKs — Rust, TypeScript, Python).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum PluginLang {
+    /// The Rust SDK (`crates/braid-plugin-sdk`).
+    Rust,
+    /// The TypeScript SDK (`docs/plugins/sdk/braid-plugin-sdk.mjs`).
+    Ts,
+    /// The Python SDK (`docs/plugins/sdk/braid_plugin_sdk.py`).
+    Python,
+}
+
+impl std::fmt::Display for PluginLang {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let name = self
+            .to_possible_value()
+            .map_or("rust".to_string(), |value| value.get_name().to_string());
+        f.write_str(&name)
+    }
+}
+
+/// The `braid plugin` subcommands (M203 T1): new/dev/test/pack — the
+/// 30-minute plugin path (A1) with the conformance + security gate
+/// (A2).
+#[derive(Debug, Clone, Subcommand)]
+pub enum PluginCommand {
+    /// Scaffold a plugin project from the embedded templates.
+    New {
+        /// The plugin id (kebab-case; also the directory name).
+        name: String,
+        /// The parent directory (default: the current directory).
+        #[arg(long, value_name = "DIR")]
+        path: Option<PathBuf>,
+        /// The SDK language to scaffold.
+        #[arg(long, value_enum, default_value_t = PluginLang::Rust, value_name = "LANG")]
+        lang: PluginLang,
+        /// The Rust SDK crate path (the workspace checkout, e.g.
+        /// `<repo>/crates/braid-plugin-sdk`); falls back to
+        /// `BRAID_PLUGIN_SDK_PATH`.
+        #[arg(long, value_name = "DIR")]
+        sdk_path: Option<PathBuf>,
+    },
+    /// Drive the plugin child through the conformance gate (re-run on
+    /// every source change with --watch — the hot-reload dev mode).
+    Dev {
+        /// The plugin directory (with its manifest.json).
+        path: PathBuf,
+        /// Re-run the gate on source changes.
+        #[arg(long)]
+        watch: bool,
+        /// The maximum re-runs in --watch mode (INV-13: bounded loop).
+        #[arg(long, default_value_t = 16, value_name = "N")]
+        max_restarts: usize,
+    },
+    /// Run the conformance suite and the security lint over a plugin
+    /// directory (A2).
+    Test {
+        /// The plugin directory (with its manifest.json).
+        path: PathBuf,
+    },
+    /// Pack the plugin directory into a distributable `.cbplugin`
+    /// archive (with CONTENTS.sha256, optionally EdDSA-signed).
+    Pack {
+        /// The plugin directory (with its manifest.json).
+        path: PathBuf,
+        /// The archive output path (default: inside the plugin dir).
+        #[arg(long, value_name = "FILE")]
+        out: Option<PathBuf>,
+        /// An Ed25519 seed as 64 hex chars — signs the manifest (T3).
+        #[arg(long, value_name = "HEX")]
+        sign_key: Option<String>,
+    },
 }
