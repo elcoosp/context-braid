@@ -141,6 +141,13 @@ impl ActionLibrary {
             lib.executors
                 .insert(spec.name.clone(), Box::new(BuiltinExecutor(spec.clone())));
         }
+        // M197 (docs/milestones/M197.md): the `mcp.call` action is
+        // resolved by the MCP bridge executor, not the record-only
+        // built-in — the disabled default (no servers, a refusing
+        // transport) denies every call until the operator configures
+        // `[mcp]` and installs the bridge (`mcp_bridge::install`), so
+        // the unconfigured catalogue never fakes a tool run (A1/T2).
+        lib.register(Box::new(crate::mcp_bridge::McpCallExecutor::disabled()));
         lib
     }
 
