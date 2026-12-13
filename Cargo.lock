@@ -288,6 +288,7 @@ dependencies = [
  "clap_complete",
  "criterion",
  "dirs",
+ "ed25519-dalek",
  "gix",
  "image",
  "reqwest",
@@ -300,6 +301,7 @@ dependencies = [
  "tokio",
  "toml_edit 0.24.1+spec-1.1.0",
  "tracing",
+ "zip",
 ]
 
 [[package]]
@@ -411,6 +413,7 @@ dependencies = [
  "anyhow",
  "criterion",
  "dirs",
+ "ed25519-dalek",
  "proptest",
  "schemars",
  "serde",
@@ -446,6 +449,16 @@ dependencies = [
  "serde",
  "serde_json",
  "sys-locale",
+ "tempfile",
+]
+
+[[package]]
+name = "braid-plugin-sdk"
+version = "0.2.0"
+dependencies = [
+ "braid-model",
+ "serde",
+ "serde_json",
  "tempfile",
 ]
 
