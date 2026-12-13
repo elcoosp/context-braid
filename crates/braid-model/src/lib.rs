@@ -62,6 +62,10 @@ pub mod remote_host;
 /// declarative trigger → condition → action DSL the daemon's rules
 /// engine evaluates against the M177 event catalogue.
 pub mod rules;
+/// The M207 multi-Mac sync domain model (`docs/milestones/M207.md`):
+/// vector clocks, the syncable category catalogue (T2: never sessions,
+/// artifacts or logs) and the LWW-by-key record merge.
+pub mod sync;
 /// The M183 time, Focus and calendar-aware automation model
 /// (`docs/milestones/M183.md` T1/T2/T3): the privacy-safe context
 /// snapshot, the provider seam, the T2 condition set
