@@ -62,6 +62,7 @@ fn tab(
         tty: None,
         branch: None,
         conversation_id: Some(conversation.to_string()),
+        remote_host: None,
     }
 }
 
