@@ -42,8 +42,8 @@ use braid_model::event_catalogue::EventEnvelope;
 use braid_store::{BraidStore, SqliteStore};
 use std::io::Write as _;
 use std::path::Path;
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 /// The default replay limit when none is given.
@@ -474,9 +474,7 @@ mod tests {
         // the in-memory store may differ); assertions stay relative.
         let all = feed.replay_since(-1, usize::MAX).expect("replay");
         assert_eq!(all.len(), 5, "the full retained tail");
-        let after_third = feed
-            .replay_since(all[2].seq, usize::MAX)
-            .expect("replay");
+        let after_third = feed.replay_since(all[2].seq, usize::MAX).expect("replay");
         let seqs: Vec<i64> = after_third.iter().map(|envelope| envelope.seq).collect();
         assert_eq!(
             seqs,
@@ -484,7 +482,10 @@ mod tests {
             "A1: only the missed events, in append order"
         );
         // The resume cursor is the last seen seq.
-        assert_eq!(after_third.last().map(|envelope| envelope.seq), all.last().map(|envelope| envelope.seq));
+        assert_eq!(
+            after_third.last().map(|envelope| envelope.seq),
+            all.last().map(|envelope| envelope.seq)
+        );
     }
 
     #[test]
