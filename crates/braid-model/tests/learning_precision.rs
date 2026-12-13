@@ -60,6 +60,7 @@ fn tab(url: &str, title: &str) -> TabContextPayload {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
