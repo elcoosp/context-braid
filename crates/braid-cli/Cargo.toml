@@ -86,6 +86,13 @@ harness = false
 name = "local_api_criterion"
 harness = false
 
+# M199 (`docs/milestones/M199.md`): the event streaming hot paths — the
+# NDJSON/SSE encoders, the T1 filter grammar, the durable replay and the
+# full non-follow stream drain (the A1 reconnect path).
+[[bench]]
+name = "events_stream_criterion"
+harness = false
+
 [package.metadata.i18n]
 available-locales = ["en", "fr", "de", "es", "ja", "ko", "zh-CN"]
 default-locale = "en"
