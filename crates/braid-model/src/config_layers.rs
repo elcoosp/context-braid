@@ -191,6 +191,7 @@ impl ConfigV2 {
             logs: crate::config::LogsConfig::default(),
             issue_links: crate::issues::IssueLinkConfig::default(),
             matching: crate::config_v2::MatchingV2::default(),
+            mcp: crate::config_v2::McpV2::default(),
         }
     }
 
@@ -296,6 +297,10 @@ pub struct PartialSections {
     /// M190 T3: the `[matching]` embedding-signal opt-in layer.
     #[serde(default)]
     pub matching: Option<crate::config_v2::MatchingV2>,
+    /// M197 T1: the `[mcp]` server list layer (off by default — the
+    /// bridge denies every `mcp.call` until an operator lists servers).
+    #[serde(default)]
+    pub mcp: Option<crate::config_v2::McpV2>,
     #[serde(default)]
     pub logs: Option<crate::config::LogsConfig>,
 }
@@ -318,6 +323,7 @@ impl PartialSections {
             remote: higher.remote.or(self.remote.clone()),
             issue_links: higher.issue_links.or(self.issue_links.clone()),
             matching: higher.matching.or(self.matching.clone()),
+            mcp: higher.mcp.or(self.mcp.clone()),
             logs: higher.logs.or(self.logs.clone()),
         };
     }
@@ -342,6 +348,7 @@ impl PartialSections {
                 .issue_links
                 .unwrap_or_else(|| defaults.issue_links.clone()),
             matching: self.matching.unwrap_or_else(|| defaults.matching.clone()),
+            mcp: self.mcp.unwrap_or_else(|| defaults.mcp.clone()),
             logs: self.logs.unwrap_or_else(|| defaults.logs.clone()),
         }
     }
@@ -375,6 +382,9 @@ pub fn v1_specified(v1: &BraidConfig) -> PartialSections {
         // M190: the v1 shape has no `[matching]` section — it never
         // overrides one (the v2 defaults keep the embedding opt-in off, T3).
         matching: None,
+        // M197: the v1 shape has no `[mcp]` section — it never overrides
+        // one (the v2 default keeps the bridge off; nothing runs).
+        mcp: None,
     }
 }
 
