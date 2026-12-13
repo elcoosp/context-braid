@@ -168,9 +168,6 @@ impl InProcessWire {
         Ok(queue.frames.pop_front())
     }
 
-    fn record(captured: &Mutex<Vec<WireFrame>>, frame: &WireFrame) {
-        captured.lock().expect("capture lock").push(frame.clone());
-    }
 }
 
 impl Default for InProcessWire {
