@@ -124,6 +124,43 @@ pub struct StoredHandoffLink {
     /// When the link was recorded (epoch ms).
     pub created_ms: u64,
 }
+
+/// One paired sync device (M207 T1/T2): the trust registry row a
+/// handshake must match before any state moves. `revoked` devices lose
+/// access immediately (A1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredSyncDevice {
+    /// The stable device id (derived from the device's identity key).
+    pub device_id: String,
+    /// The operator-facing name (e.g. "studio", "laptop").
+    pub name: String,
+    /// The device's Ed25519 public key bytes.
+    pub pubkey: Vec<u8>,
+    /// When the pairing was recorded (epoch ms).
+    pub paired_at_ms: u64,
+    /// Whether the device is revoked (T2: "revoke devices").
+    pub revoked: bool,
+}
+
+/// One replicated sync record row (M207 T1): the durable state of one
+/// `(category, key)` pair with its vector clock. `clock_json` carries
+/// the device→counter map (`braid_model::sync::VectorClock`), `value`
+/// the category-shaped JSON payload.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredSyncRecord {
+    /// The syncable category name (`settings`/`bindings`/`prompts`/`rules`).
+    pub category: String,
+    /// The key within the category.
+    pub key: String,
+    /// The category-shaped JSON value.
+    pub value: String,
+    /// The serialized vector clock (`{"device": counter, …}`).
+    pub clock_json: String,
+    /// The device id of the last writer.
+    pub device: String,
+    /// The writer's epoch-ms at the change (T3: skew-tolerant tiebreak).
+    pub updated_ms: u64,
+}
 /// token that keeps meaning `repo` for this user, with its inspectable
 /// logistic weight.
 #[derive(Debug, Clone, PartialEq)]
@@ -485,4 +522,64 @@ pub trait BraidStore: Send + Sync {
     ///
     /// Returns an error when the underlying storage fails.
     fn handoff_links_for_session(&self, session_id: &str) -> Result<Vec<StoredHandoffLink>>;
+
+    /// Upserts one sync record (M207 T1: "conflict-free replication …
+    /// last-writer-wins by key with vector clocks") — the durable
+    /// per-`(category, key)` row the sync engine's anti-entropy rounds
+    /// read and write.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn save_sync_record(&self, record: &StoredSyncRecord) -> Result<()>;
+
+    /// Loads every sync record, ordered by `(category, key)` (M207 T1
+    /// rehydration and the anti-entropy state snapshot).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn load_sync_records(&self) -> Result<Vec<StoredSyncRecord>>;
+
+    /// Upserts one paired device (M207 T1 pairing; the trust registry the
+    /// handshake checks before any state moves).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn remember_sync_device(&self, device: &StoredSyncDevice) -> Result<()>;
+
+    /// Lists every paired device, oldest pairing first (M207 T2 device
+    /// management).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn list_sync_devices(&self) -> Result<Vec<StoredSyncDevice>>;
+
+    /// Revokes one paired device (M207 T2: "revoke devices"); returns
+    /// whether a paired, not-yet-revoked row matched. A revoked device's
+    /// next handshake is refused (A1).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn revoke_sync_device(&self, device_id: &str, revoked_at_ms: u64) -> Result<bool>;
+
+    /// Enables or disables one sync category (M207 T2: "per-category
+    /// toggles"); unknown categories are recorded as-is so the toggle
+    /// list round-trips.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn set_sync_category_enabled(&self, category: &str, enabled: bool) -> Result<()>;
+
+    /// Reads the per-category toggles (M207 T2); a category with no row
+    /// defaults to enabled.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn sync_category_enableds(&self) -> Result<Vec<(String, bool)>>;
 }
