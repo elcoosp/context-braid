@@ -4,7 +4,7 @@
 use crate::store::{
     BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredCorrection,
     StoredEvent, StoredHandoffLink, StoredNotification, StoredProjectGroup, StoredSessionRecord,
-    WriteOp,
+    StoredSyncDevice, StoredSyncRecord, WriteOp,
 };
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
@@ -24,6 +24,12 @@ struct MemoryState {
     aliases: BTreeMap<String, StoredAlias>,
     artifacts: BTreeMap<String, StoredArtifact>,
     handoff_links: Vec<StoredHandoffLink>,
+    /// M207: the sync trust registry (device id → row).
+    sync_devices: HashMap<String, StoredSyncDevice>,
+    /// M207: the replicated records ((category, key) → row).
+    sync_records: HashMap<(String, String), StoredSyncRecord>,
+    /// M207: the per-category toggles (absent = enabled).
+    sync_category_toggles: HashMap<String, bool>,
 }
 
 /// Thread-safe in-memory store.
@@ -420,5 +426,67 @@ impl BraidStore for InMemoryStore {
                 .then_with(|| a.source_session.cmp(&b.source_session))
         });
         Ok(rows)
+    }
+
+    fn save_sync_record(&self, record: &StoredSyncRecord) -> Result<()> {
+        self.lock()?.sync_records.insert(
+            (record.category.clone(), record.key.clone()),
+            record.clone(),
+        );
+        Ok(())
+    }
+
+    fn load_sync_records(&self) -> Result<Vec<StoredSyncRecord>> {
+        let mut records: Vec<StoredSyncRecord> =
+            self.lock()?.sync_records.values().cloned().collect();
+        records.sort_by(|a, b| {
+            a.category
+                .cmp(&b.category)
+                .then_with(|| a.key.cmp(&b.key))
+        });
+        Ok(records)
+    }
+
+    fn remember_sync_device(&self, device: &StoredSyncDevice) -> Result<()> {
+        self.lock()?
+            .sync_devices
+            .insert(device.device_id.clone(), device.clone());
+        Ok(())
+    }
+
+    fn list_sync_devices(&self) -> Result<Vec<StoredSyncDevice>> {
+        let mut devices: Vec<StoredSyncDevice> =
+            self.lock()?.sync_devices.values().cloned().collect();
+        devices.sort_by(|a, b| a.paired_at_ms.cmp(&b.paired_at_ms).then_with(|| a.device_id.cmp(&b.device_id)));
+        Ok(devices)
+    }
+
+    fn revoke_sync_device(&self, device_id: &str, _revoked_at_ms: u64) -> Result<bool> {
+        let mut state = self.lock()?;
+        Ok(match state.sync_devices.get_mut(device_id) {
+            Some(device) if !device.revoked => {
+                device.revoked = true;
+                true
+            }
+            _ => false,
+        })
+    }
+
+    fn set_sync_category_enabled(&self, category: &str, enabled: bool) -> Result<()> {
+        self.lock()?
+            .sync_category_toggles
+            .insert(category.to_string(), enabled);
+        Ok(())
+    }
+
+    fn sync_category_enableds(&self) -> Result<Vec<(String, bool)>> {
+        let mut toggles: Vec<(String, bool)> = self
+            .lock()?
+            .sync_category_toggles
+            .iter()
+            .map(|(category, enabled)| (category.clone(), *enabled))
+            .collect();
+        toggles.sort();
+        Ok(toggles)
     }
 }
