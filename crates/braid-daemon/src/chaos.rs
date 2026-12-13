@@ -283,6 +283,7 @@ pub fn probe_tab(tab_id: i64) -> TabContextPayload {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
