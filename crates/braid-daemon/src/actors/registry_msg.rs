@@ -199,6 +199,14 @@ pub enum RegistryMsg {
         policy: Arc<dyn RemoteHostPolicy>,
         reply: oneshot::Sender<bool>,
     },
+    /// M190 T3 (`docs/milestones/M190.md`): a reloaded `[matching]`
+    /// section — the embedding-signal opt-in is swapped so the next
+    /// dashboard assembly attaches (or drops) the vocabulary-embedding
+    /// channel without a restart (mirrors `ApplyRemoteHosts`).
+    ApplyMatchEmbeddingPolicy {
+        enabled: bool,
+        reply: oneshot::Sender<bool>,
+    },
     /// M71 T2 (`docs/milestones/M71.md`): upsert one validated project
     /// group (create or edit) — the actor owns the directory; the mirror
     /// batch rides the effects executor (T4).
