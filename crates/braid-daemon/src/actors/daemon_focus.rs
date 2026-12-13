@@ -26,7 +26,9 @@ impl RegistryHandle {
 
     /// Focuses a terminal-backed session through the configured terminal's
     /// driver (M57 T1/T2); the spawns run on the effects executor and the
-    /// reply carries the honest-state focus report.
+    /// reply carries the honest-state focus report. M209 T2: a `remote_host`
+    /// address resolves the local `ssh <host>` tab through the M53 sweep
+    /// instead of a caller-known tty/pid.
     ///
     /// # Errors
     ///
@@ -38,9 +40,15 @@ impl RegistryHandle {
         &self,
         tty: Option<String>,
         pid: Option<u32>,
+        remote_host: Option<String>,
     ) -> Result<braid_platform::terminal::FocusReport> {
-        self.call(|reply| RegistryMsg::FocusTerminal { tty, pid, reply })
-            .await?
-            .map_err(|err| anyhow::anyhow!(err))
+        self.call(|reply| RegistryMsg::FocusTerminal {
+            tty,
+            pid,
+            remote_host,
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
     }
 }
