@@ -27,6 +27,7 @@ fuzz_target!(|data: &[u8]| {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     };
     let repos = vec![
         ("oxide-core".to_string(), std::path::PathBuf::from("/repos/oxide-core")),
