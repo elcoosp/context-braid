@@ -159,6 +159,7 @@ fn tab(browser: &str, id: i64, url: &str, title: &str, status: AgentStatus) -> T
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
