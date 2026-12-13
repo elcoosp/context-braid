@@ -67,7 +67,7 @@ fn t3_schedule_persistence_round_trips_through_settings() {
         T0,
         0,
     );
-    assert!(guard.due_resets(T0 + 60_000).len() == 1);
+    assert_eq!(guard.due_resets(T0 + 60_000).len(), 1);
     let doc = guard.persist_doc();
     let restarted = braid_daemon::rate_limit::RateLimitGuard::new();
     restarted.restore(&doc);
