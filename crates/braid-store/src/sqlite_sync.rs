@@ -114,9 +114,7 @@ pub fn save_sync_record(conn: &Connection, record: &StoredSyncRecord) -> Result<
 /// Returns an error when the read fails.
 pub fn load_sync_records(conn: &Connection) -> Result<Vec<StoredSyncRecord>> {
     let mut statement = conn
-        .prepare(
-            "SELECT category, key, value, clock_json, device, updated_ms FROM sync_records",
-        )
+        .prepare("SELECT category, key, value, clock_json, device, updated_ms FROM sync_records")
         .context("loading sync records")?;
     let rows = statement
         .query_map([], |row| {
@@ -160,10 +158,7 @@ pub fn sync_category_enableds(conn: &Connection) -> Result<Vec<(String, bool)>> 
         .context("reading sync category toggles")?;
     let rows = statement
         .query_map([], |row| {
-            Ok((
-                row.get::<_, String>(0)?,
-                row.get::<_, i64>(1)? != 0,
-            ))
+            Ok((row.get::<_, String>(0)?, row.get::<_, i64>(1)? != 0))
         })
         .context("reading sync category toggle rows")?;
     let mut toggles: Vec<(String, bool)> = rows
