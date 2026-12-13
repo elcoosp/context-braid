@@ -18,6 +18,14 @@ use crate::window_discovery::CgWindow;
 pub trait Clock: Send + Sync {
     /// Current epoch milliseconds.
     fn now_millis(&self) -> u64;
+
+    /// The machine's local UTC offset in seconds (the M193 reset-time
+    /// seam: banners name local wall times). Defaults to UTC (`0`) —
+    /// a platform whose locale data is unavailable answers `0` honestly
+    /// rather than guessing.
+    fn utc_offset_seconds(&self) -> i64 {
+        0
+    }
 }
 
 /// Plays the alert sound associated with an agent alert.
