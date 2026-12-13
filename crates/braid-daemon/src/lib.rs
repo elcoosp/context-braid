@@ -75,6 +75,7 @@ pub mod editor_agents;
 /// replayable internal event stream — bounded broadcast ring plus
 /// durable cursor replay over the `braid_store::BraidStore` event log.
 pub mod event_bus;
+
 pub mod focus_commands;
 pub mod learning_commands;
 pub mod logging;
@@ -166,6 +167,10 @@ pub mod suggestions;
 /// [`Summarizer`]: summarize::Summarizer
 pub mod summarize;
 pub mod sync;
+/// The M207 multi-Mac sync engine (`docs/milestones/M207.md`) — the
+/// pairing/PSK handshake, the encrypted session channel, the wire
+/// transport seam and the anti-entropy engine over the M207 LWW merge.
+pub mod macsync;
 pub mod sync_helpers;
 pub mod terminal_editors;
 pub mod turn;
