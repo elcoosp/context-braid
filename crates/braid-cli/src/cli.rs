@@ -13,7 +13,8 @@
 //!   parse errors exit 2 too).
 
 pub use crate::cli_args::{
-    AgentCommand, AspStateArg, HookAgentArg, IntegrateAction, IntegrateCommand, ReposCommand,
+    AgentCommand, AspStateArg, HookAgentArg, IntegrateAction, IntegrateCommand, PluginCommand,
+    ReposCommand,
 };
 use crate::cli_auth::AuthCommand;
 use crate::cli_run::dispatch;
@@ -366,6 +367,12 @@ pub enum Command {
         /// The initial payload JSON the agent app was launched with.
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
+    },
+    /// Scaffold, run, test and pack plugins (M203, `docs/milestones/M203.md`).
+    Plugin {
+        /// The plugin subcommand (new|dev|test|pack).
+        #[command(subcommand)]
+        command: PluginCommand,
     },
 }
 
