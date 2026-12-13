@@ -17,6 +17,10 @@ dirs.workspace = true
 anyhow.workspace = true
 tracing.workspace = true
 schemars.workspace = true
+# M202 (`docs/milestones/M202.md` T3): the plugin-manifest signature is
+# EdDSA (Ed25519) over the canonical manifest bytes — the same pinned
+# crate the M22 update manifests already verify with.
+ed25519-dalek.workspace = true
 
 [dev-dependencies]
 criterion.workspace = true
