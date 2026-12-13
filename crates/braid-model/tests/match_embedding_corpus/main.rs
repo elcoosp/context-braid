@@ -323,6 +323,7 @@ fn m190_a2_scoring_cost_smoke() {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     };
     let ctx = {
         let mut ctx = MatchContext::new(&repos, &inherited).intel(&intel);
