@@ -130,6 +130,13 @@ pub struct TabContextPayload {
     /// `tty`/`task`/`branch`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub conversation_id: Option<String>,
+    /// M209 T2 (`docs/milestones/M209.md`): the remote host the session's
+    /// local SSH connection targets — `terminal.focus` and the jump
+    /// decision resolve the tab through the M53 sweep's `ssh <host>`
+    /// classification. `None` for local sessions. Additive like
+    /// `tty`/`branch`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remote_host: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
