@@ -1,5 +1,5 @@
 //! M207 session channel (`docs/milestones/M207.md` T1): the per-round
-//! ChaCha20Poly1305 channel derived from the pairing PSK.
+//! `ChaCha20Poly1305` channel derived from the pairing PSK.
 //!
 //! Both Macs derive the same two direction keys from the PSK and the
 //! round's handshake transcript (HKDF-SHA256), so a peer holding a
@@ -63,7 +63,7 @@ impl RoundKeys {
     /// # Errors
     ///
     /// Returns an error when the AEAD seal fails (a programming bug —
-    /// ChaCha20Poly1305 sealing of a bounded payload cannot fail).
+    /// `ChaCha20Poly1305` sealing of a bounded payload cannot fail).
     pub fn seal(&self, seq: u64, plaintext: &[u8]) -> Result<Vec<u8>> {
         self.outbound
             .encrypt(
@@ -111,7 +111,7 @@ fn salted(parts: &[&[u8]]) -> Vec<u8> {
     salt
 }
 
-/// Builds the ChaCha20Poly1305 cipher from raw key bytes.
+/// Builds the `ChaCha20Poly1305` cipher from raw key bytes.
 fn cipher(key: &[u8; 32]) -> ChaCha20Poly1305 {
     ChaCha20Poly1305::new(&Key::from(*key))
 }
