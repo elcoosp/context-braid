@@ -146,6 +146,11 @@ fn process_sync_tabs_inner(
             }
         }
     }
+    // M193 (`docs/milestones/M193.md`): scan the burst's adapter text
+    // for limit banners (T1) and deliver the once-per-reset
+    // notifications (T2/A2) with the T3 persistence ops. The scan reads
+    // the payloads, so it runs before the per-tab move loop.
+    ops.extend(crate::rate_limit::observe_and_notify(st, &tabs, now));
     for t in tabs {
         ops.extend(sync_one_tab(st, t, profile, now, &mut cached_repos));
     }
