@@ -39,6 +39,14 @@ serde_json.workspace = true
 # process — its audit trail rides the workspace's structured-logging
 # convention (M15) so the cockpit log view shows every call (A2).
 tracing.workspace = true
+# M203 (`docs/milestones/M203.md` T1): `braid plugin pack` builds the
+# `.cbplugin` archive (deflate) — the pinned workspace zip crate the
+# Drop transports already use.
+zip.workspace = true
+# M203 (`docs/milestones/M203.md` T3): `braid plugin pack --sign-key`
+# signs the manifest EdDSA (Ed25519) — the same pinned crate the M22
+# update manifests verify with.
+ed25519-dalek.workspace = true
 
 [build-dependencies]
 image.workspace = true
