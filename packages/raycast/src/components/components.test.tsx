@@ -2,7 +2,7 @@
 // @vitest-environment jsdom
 import { createElement } from "react";
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Color } from "@raycast/api";
 import { __renderCounts, __resetRaycastMock } from "@context-braid/testkit/raycast-api";
 import { RepoSection } from "./RepoSection";
@@ -24,11 +24,22 @@ import type { ProjectWorkspace } from "@context-braid/client";
  * update, and counts `List.Item` invocations through the testkit mock's
  * render counters. The memoized tree must stay at or below one third of
  * the monolith's count (15 rows → ≤ 5 renders).
+ *
+ * The relative-age labels in the snapshots (`ages.ts` defaults to
+ * `Date.now()`) are clock-dependent, so the suite freezes the system time:
+ * the snapshots stay byte-stable on every machine and in CI instead of
+ * drifting with the wall clock.
  */
+beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date("2026-01-01T12:00:00Z"));
+});
+
 afterEach(() => {
   cleanup();
   __resetRaycastMock();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 function makeActions(): SessionActions {
