@@ -331,6 +331,15 @@ pub async fn process_admin_msg(
             st.remote_hosts = policy;
             let _ = reply.send(changed); // M209: confirm the policy swap.
         }
+        RegistryMsg::ApplyMatchEmbeddingPolicy { enabled, reply } => {
+            // M190 T3 + M14 T3: swap the `[matching].embedding_signal`
+            // opt-in so the next dashboard assembly attaches (or drops)
+            // the vocabulary-embedding channel; the index invalidates its
+            // cache on a flip.
+            let changed = st.match_embeddings.enabled() != enabled;
+            st.match_embeddings.set_enabled(enabled);
+            let _ = reply.send(changed); // M190: confirm the policy swap.
+        }
         RegistryMsg::ReceiptsSeen { repo, reply } => {
             // M77 T3: record the visit and persist the bounded mirror (the
             // browser-epochs pattern — one JSON setting).
