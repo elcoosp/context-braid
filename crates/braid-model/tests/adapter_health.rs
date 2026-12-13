@@ -69,6 +69,7 @@ fn m37_t1_blind_health_round_trips_snake_case() -> Result<(), serde_json::Error>
             failed_checks: vec!["prompt-bubble".into()],
         }),
         conversation_id: None,
+        remote_host: None,
     };
     let encoded = serde_json::to_string(&payload)?;
     assert!(
