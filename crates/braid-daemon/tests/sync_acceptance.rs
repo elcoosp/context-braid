@@ -22,7 +22,7 @@ use anyhow::Result;
 use braid_daemon::macsync::engine::SyncEngine;
 use braid_daemon::macsync::pairing::{DeviceIdentity, PairingSecret};
 use braid_daemon::macsync::record::SyncCategory;
-use braid_daemon::macsync::transport::{InProcessWire, SyncWire, WireFrame};
+use braid_daemon::macsync::transport::{InProcessWire, WireFrame};
 use braid_model::sync::SyncRecord;
 use braid_store::InMemoryStore;
 use std::sync::Arc;
@@ -47,8 +47,8 @@ fn paired_pair() -> Result<(SyncEngine, SyncEngine)> {
     let secret = PairingSecret::from_code(CODE);
     let a = engine("studio", &secret)?;
     let b = engine("laptop", &secret)?;
-    a.remember_device(&b.paired_self());
-    b.remember_device(&a.paired_self());
+    a.remember_device(&b.paired_self())?;
+    b.remember_device(&a.paired_self())?;
     Ok((a, b))
 }
 
@@ -60,13 +60,17 @@ fn exchange(
     wire: &std::sync::Arc<InProcessWire>,
 ) -> Result<()> {
     let (mut initiator_end, mut responder_end) = InProcessWire::ends(wire);
-    let responder_thread = std::thread::scope(|scope| {
-        scope.spawn(move || responder.respond_round(&mut responder_end))
-    });
-    let stats = initiator.sync_round(&mut initiator_end)?;
-    let responded = responder_thread
-        .join()
-        .map_err(|err| anyhow::anyhow!("responder panicked: {err:?}"))??;
+    // A `ScopedJoinHandle` cannot escape `thread::scope` (the scope
+    // borrow ends with the closure), so the initiator's round and the
+    // join both run inside the scope.
+    let (stats, peer_result) = std::thread::scope(|scope| {
+        let responder_thread = scope.spawn(move || responder.respond_round(&mut responder_end));
+        let stats = initiator.sync_round(&mut initiator_end)?;
+        let responder_out = responder_thread
+            .join()
+            .map_err(|err| anyhow::anyhow!("responder panicked: {err:?}"))??;
+        Ok::<_, anyhow::Error>((stats, peer_result))
+    })?;
     assert!(
         stats.records_sent > 0 || stats.records_received > 0 || responded.records_sent > 0,
         "the exchange moved state"
@@ -174,8 +178,9 @@ fn a1_two_macs_converge_within_5s() -> Result<()> {
     Ok(())
 }
 
-/// Renders records to a comparable form (key → value + winning device).
-fn render(records: &[SyncRecord]) -> Vec<(String, serde_json::Value, String)> {
+/// Renders records to a comparable form (key → serialized value +
+/// winning device).
+fn render(records: &[SyncRecord]) -> Vec<(String, String, String)> {
     let mut rendered: Vec<(String, String, String)> = records
         .iter()
         .map(|record| {
@@ -210,14 +215,19 @@ fn a1_revoked_device_loses_access_immediately() -> Result<()> {
         "the device was paired"
     );
 
-    // B's responder refuses the revoked peer.
+    // B's responder refuses the revoked peer (the join runs inside the
+    // scope — a `ScopedJoinHandle` cannot escape it).
     let wire = InProcessWire::new();
     let (mut a_end, mut b_end) = InProcessWire::ends(&wire);
-    let b_thread = std::thread::scope(|scope| scope.spawn(|| b.respond_round(&mut b_end)));
-    let refused = a.sync_round(&mut a_end);
-    let b_result = b_thread
-        .join()
-        .map_err(|err| anyhow::anyhow!("responder panicked: {err:?}"))?;
+    let (refused, b_result) = std::thread::scope(|scope| {
+        let b_thread = scope.spawn(|| b.respond_round(&mut b_end));
+        let refused = a.sync_round(&mut a_end);
+        let b_result = b_thread
+            .join()
+            .map_err(|err| anyhow::anyhow!("responder panicked: {err:?}"));
+        (refused, b_result)
+    });
+    let b_result = b_result?;
     assert!(
         refused.is_err() || b_result.is_err(),
         "the revoked device loses access immediately (A1): initiator={refused:?}, responder={b_result:?}"
@@ -239,20 +249,20 @@ fn a1_revoked_device_loses_access_immediately() -> Result<()> {
 fn a2_wrong_psk_never_completes_the_handshake() -> Result<()> {
     let secret = PairingSecret::from_code(CODE);
     let impostor_secret = PairingSecret::from_code("000000");
-    let (a, b) = {
+    let (a, mut b) = {
         let a = engine("studio", &secret)?;
         let b = engine("laptop", &secret)?;
         // The impostor's identity is *registered* (paired) but it
         // derives its handshake from the wrong short code — the
         // transcript binding must fail the round.
-        a.remember_device(&b.paired_self());
-        b.remember_device(&a.paired_self());
+        a.remember_device(&b.paired_self())?;
+        b.remember_device(&a.paired_self())?;
         (a, b)
     };
     let impostor = engine("studio-impostor", &impostor_secret)?;
     // The impostor claims A's device id with its own (wrong-PSK) keys.
-    let impostor_as_a = impostor.with_device_id(a.device_id());
-    b.remember_device(&impostor_as_a.paired_self());
+    let mut impostor_as_a = impostor.with_device_id(a.device_id());
+    b.remember_device(&impostor_as_a.paired_self())?;
 
     a.local_change(
         SyncCategory::Settings,
@@ -263,11 +273,15 @@ fn a2_wrong_psk_never_completes_the_handshake() -> Result<()> {
 
     let wire = InProcessWire::new();
     let (mut i_end, mut r_end) = InProcessWire::ends(&wire);
-    let b_thread = std::thread::scope(|scope| scope.spawn(|| b.respond_round(&mut r_end)));
-    let outcome = impostor_as_a.sync_round(&mut i_end);
-    let b_outcome = b_thread
-        .join()
-        .map_err(|err| anyhow::anyhow!("responder panicked: {err:?}"))?;
+    let (outcome, b_outcome) = std::thread::scope(|scope| {
+        let b_thread = scope.spawn(|| b.respond_round(&mut r_end));
+        let outcome = impostor_as_a.sync_round(&mut i_end);
+        let b_outcome = b_thread
+            .join()
+            .map_err(|err| anyhow::anyhow!("responder panicked: {err:?}"));
+        (outcome, b_outcome)
+    });
+    let b_outcome = b_outcome?;
     assert!(
         outcome.is_err() || b_outcome.is_err(),
         "A2: a wrong short code never completes the handshake"
@@ -294,11 +308,14 @@ fn a2_wire_frames_are_ciphertext_to_anyone_unpaired() -> Result<()> {
 
     let wire = InProcessWire::new();
     let (mut a_end, mut b_end) = InProcessWire::ends(&wire);
-    let b_thread = std::thread::scope(|scope| scope.spawn(|| b.respond_round(&mut b_end)));
-    a.sync_round(&mut a_end)?;
-    b_thread
-        .join()
-        .map_err(|err| anyhow::anyhow!("responder panicked: {err:?}"))??;
+    std::thread::scope(|scope| {
+        let b_thread = scope.spawn(|| b.respond_round(&mut b_end));
+        a.sync_round(&mut a_end)?;
+        b_thread
+            .join()
+            .map_err(|err| anyhow::anyhow!("responder panicked: {err:?}"))??;
+        Ok::<_, anyhow::Error>(())
+    })?;
 
     // A "network capture": every frame that crossed the wire.
     let captured = wire.captured_frames();
