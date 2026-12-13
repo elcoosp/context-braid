@@ -139,6 +139,30 @@ pub fn is_editor_browser(browser: &str) -> bool {
     EDITOR_BROWSER_IDS.contains(&b.as_str())
 }
 
+/// Builds the editor-CLI argv that opens a remote editor workspace (M210
+/// T3, `docs/milestones/M210.md`: "Open/focus actions via editor CLIs").
+/// VS Code-family CLIs address a remote workspace by its folder URI, not a
+/// local path, so the argv is `['<cli>', '--folder-uri', '<uri>']` — the
+/// workspace's round-tripped [`RemoteWorkspace::uri`] rides as ONE argument,
+/// and a hostile authority can never split into extra argv elements
+/// (INV-11). WSL is not applicable (T1) — `None` and the caller keeps its
+/// local behavior.
+#[must_use]
+pub fn remote_workspace_open_argv(
+    spec: &EditorSpec,
+    workspace: &crate::workspace_parse::RemoteWorkspace,
+) -> Option<Vec<String>> {
+    if matches!(workspace.kind, crate::workspace_parse::RemoteKind::Wsl) {
+        return None;
+    }
+    let program = spec.cli_names.first().copied().unwrap_or(spec.id);
+    Some(vec![
+        program.to_string(),
+        "--folder-uri".to_string(),
+        workspace.uri(),
+    ])
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
