@@ -248,6 +248,13 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// Replay or follow the durable event log (NDJSON or text) with
+    /// cursor resume and kind filters (M199 T1).
+    Events {
+        /// Arguments passed through to the events reader.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
     /// Manage the Drop Inbox upload sessions (list, revoke, relayed
     /// upload with a session token; M136 T1/T3).
     Drop {
@@ -453,6 +460,10 @@ mod tests {
             "cli.git.about",
             "cli.commit-msg.about",
             "cli.artifacts.about",
+            "cli.handoff.about",
+            "cli.mcp.about",
+            "cli.local-api.about",
+            "cli.events.about",
             "cli.pack.about",
             "cli.snapshot.about",
             "cli.drop.about",
