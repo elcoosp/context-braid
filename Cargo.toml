@@ -19,6 +19,11 @@ members = [
     # `OneTimeUploadToken` / `RelayListingEntry` types.
     "crates/braid-relay",
     "crates/braid-drop-relay",
+    # M203 (`docs/milestones/M203.md` T1): the Rust plugin SDK — the
+    # plugin-side half of the M202 host protocol (`serve` loop +
+    # `PluginHandler`), the `braid plugin` templates' dependency and
+    # one of the three shipped SDKs (Rust, TypeScript, Python).
+    "crates/braid-plugin-sdk",
     "xtask",
 ]
 resolver = "2"
