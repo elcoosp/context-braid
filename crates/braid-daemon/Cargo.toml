@@ -39,6 +39,10 @@ roxmltree.workspace = true
 # M136 (docs/milestones/M136.md): session upload tokens zeroize in memory
 # when their handles drop (the M74 vault posture carried to the Drop seam).
 zeroize.workspace = true
+# M207 (docs/milestones/M207.md): the pairing PSK stretches through
+# HKDF-SHA256 and the sync session frames are ChaCha20Poly1305 AEAD.
+hkdf = "0.12"
+chacha20poly1305 = "0.10"
 # M138 (`docs/milestones/M138.md`): the self-hosted Drop relay transport
 # polls a user-owned relay over the DropHttp seam, and the daemon mints the
 # signed one-time upload URLs the relay verifies (T2) through this crate.
