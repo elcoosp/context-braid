@@ -509,11 +509,13 @@ async fn route_method(
         // M57 T1/T2 (`docs/milestones/M57.md`): raise the tab/pane hosting a
         // detected session through the configured terminal's driver — the
         // daemon degrades honestly (A2) and answers with the focus report.
+        // M209 T2: an SSH-forwarded session addresses by `remote_host` and
+        // the daemon resolves the local `ssh <host>` tab from the sweep.
         "terminal.focus" => {
             let p: TerminalFocusParams = params(raw_params)?;
             let result = conn
                 .registry
-                .focus_terminal(p.tty, p.pid)
+                .focus_terminal(p.tty, p.pid, p.remote_host)
                 .await
                 .map_err(V2Error::from)?;
             result_envelope(v, id, &result)
