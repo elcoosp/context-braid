@@ -36,6 +36,7 @@ fn synthetic_dashboard() -> DashboardPayload {
                     tty: None,
                     branch: None,
                     conversation_id: None,
+                    remote_host: None,
                 })
                 .collect();
             braid_model::domain::ProjectWorkspace {
