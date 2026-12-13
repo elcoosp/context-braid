@@ -10,13 +10,11 @@
 //! is `GET /v1/events?follow=1` over the local API socket
 //! (`braid local-api --uds-http … --scope events`).
 
-use braid_cli::cli_events::{
-    EventStreamFormat, EventStreamOptions, StoreEventFeed, stream_events,
-};
+use braid_cli::cli_events::{EventStreamFormat, EventStreamOptions, StoreEventFeed, stream_events};
 use braid_model::event_catalogue::{Event, EventKind, EventSubject};
 use braid_store::{BraidStore, InMemoryStore};
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 fn main() -> anyhow::Result<()> {
     let store: Arc<dyn BraidStore> = Arc::new(InMemoryStore::new());
