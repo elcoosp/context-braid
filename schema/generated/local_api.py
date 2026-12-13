@@ -36,6 +36,29 @@ class ContextBraidLocalApi:
             raise RuntimeError(f"{response.status} {data}")
         return parsed
 
+    def _stream(self, path: str):
+        """Yields every payload of a long-lived NDJSON/SSE response
+        (M199 ``/v1/events``) as it arrives."""
+        conn = http.client.HTTPConnection("context-braid", timeout=None)
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.connect(self.socket_path)
+        conn.sock = sock
+        headers = {}
+        if self.token is not None:
+            headers["Authorization"] = f"Bearer {self.token}"
+        conn.request("GET", path, headers=headers)
+        response = conn.getresponse()
+        if response.status >= 400:
+            raise RuntimeError(f"{response.status}")
+        for raw_line in response:
+            line = raw_line.decode().strip()
+            if not line:
+                continue
+            if line.startswith("data: "):
+                line = line[len("data: "):]
+            if line.startswith("{"):
+                yield json.loads(line)
+
     """Liveness and server version (open, no auth)."""
     def getHealth(self):
         return self._request("GET", "/v1/health")
@@ -59,6 +82,10 @@ class ContextBraidLocalApi:
     """List the stored artifacts newest first (limit query parameter, default 20)."""
     def getArtifacts(self):
         return self._request("GET", "/v1/artifacts")
+
+    """Stream the durable event log as NDJSON (or SSE with Accept: text/event-stream); cursor= resumes after a seq, follow=1 tails appends, filter= narrows kinds (M199)."""
+    def stream_events(self, query: str = ""):
+        yield from self._stream("/v1/events" + ("?" + query if query else ""))
 
     """Focus the agent tab of one repository (write route; requires the focus scope)."""
     def createFocus(self):
