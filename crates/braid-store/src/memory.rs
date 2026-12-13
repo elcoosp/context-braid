@@ -439,11 +439,7 @@ impl BraidStore for InMemoryStore {
     fn load_sync_records(&self) -> Result<Vec<StoredSyncRecord>> {
         let mut records: Vec<StoredSyncRecord> =
             self.lock()?.sync_records.values().cloned().collect();
-        records.sort_by(|a, b| {
-            a.category
-                .cmp(&b.category)
-                .then_with(|| a.key.cmp(&b.key))
-        });
+        records.sort_by(|a, b| a.category.cmp(&b.category).then_with(|| a.key.cmp(&b.key)));
         Ok(records)
     }
 
@@ -457,7 +453,11 @@ impl BraidStore for InMemoryStore {
     fn list_sync_devices(&self) -> Result<Vec<StoredSyncDevice>> {
         let mut devices: Vec<StoredSyncDevice> =
             self.lock()?.sync_devices.values().cloned().collect();
-        devices.sort_by(|a, b| a.paired_at_ms.cmp(&b.paired_at_ms).then_with(|| a.device_id.cmp(&b.device_id)));
+        devices.sort_by(|a, b| {
+            a.paired_at_ms
+                .cmp(&b.paired_at_ms)
+                .then_with(|| a.device_id.cmp(&b.device_id))
+        });
         Ok(devices)
     }
 
