@@ -18,7 +18,8 @@
 //! - [`RemoteHostRegistry::from_config`] — built from the `[remote]` v2
 //!   section at startup and on every config reload.
 //! - [`remote_install_script`] — the `braid remote install` helper script (T1).
-//! - [`match_ssh_sessions`] — resolves the local SSH tab for a host (T2).
+//! - [`ssh_session_from_argv`] / [`match_ssh_sessions`] — classify the M53
+//!   process sweep into SSH sessions and resolve the local tab for a host (T2).
 //!
 //! `ROADMAP.md` §M209 pins the milestone:
 //! > **A1.** A remote agent session appears with the correct local terminal
@@ -390,4 +391,72 @@ pub fn match_ssh_sessions(host: &RemoteHostId, sessions: &[SshSession]) -> Optio
         .iter()
         .find(|session| &session.host == host)
         .cloned()
+}
+
+/// Classifies one M53 process-sample argv into a local `ssh <host>` session
+/// (M209 T2, `docs/milestones/M209.md`: "Terminal focus for SSH sessions
+/// (focus the local terminal tab hosting the SSH connection)"). The daemon
+/// maps its M53 process sweep (`braid_platform::ProcessTable::snapshot`)
+/// through this classifier before consulting [`match_ssh_sessions`], so a
+/// `terminal.focus` addressed by `remote_host` finds the tab that hosts the
+/// connection without the caller knowing a tty or pid.
+///
+/// INV-11: the argv is untrusted process metadata — the classification is
+/// string-only and total (never panics): the program name must be `ssh`
+/// (directory components stripped), flag-value pairs (`-p 2222`) are skipped
+/// to the first bare destination, an attached value (`-p2222`) or a combined
+/// flag cluster never swallows the destination, and a `user@host` login binds
+/// to its host part. The destination is normalized the same way as
+/// [`RemoteHostId`], so config casing never splits a trust entry from its
+/// local SSH tab.
+#[must_use]
+pub fn ssh_session_from_argv(pid: u32, tty: Option<&str>, argv: &[String]) -> Option<SshSession> {
+    // Short flags whose value is the next argv element (OpenSSH's
+    // value-taking options; `-N`/`-T`/`-v` clusters take none). Unknown bare
+    // short flags are treated as valueless — a sweep is evidence, not a
+    // parser oracle (INV-11).
+    const VALUE_FLAGS: [&str; 12] =
+        ["p", "L", "i", "F", "D", "b", "c", "e", "J", "l", "O", "W"];
+    let program = argv.first()?.rsplit('/').next()?;
+    if program != "ssh" {
+        return None;
+    }
+    let mut rest = argv[1..].iter();
+    let mut destination: Option<&str> = None;
+    while let Some(arg) = rest.next() {
+        if arg == "--" {
+            destination = rest.next().map(String::as_str);
+            break;
+        }
+        if arg.starts_with("--") {
+            // Long flags carry their value attached (`--bind-address=…`) or
+            // are valueless in the sweeps this classifier sees.
+            continue;
+        }
+        if let Some(short) = arg.strip_prefix('-') {
+            if short.len() > 1 {
+                // Attached value (`-p2222`) or a flag cluster — the whole
+                // element is consumed, the destination comes later.
+                continue;
+            }
+            if VALUE_FLAGS.contains(&short) {
+                let _ = rest.next(); // the flag's separate value
+            }
+            continue;
+        }
+        destination = Some(arg.as_str());
+        break;
+    }
+    let destination = destination?;
+    // `user@host` (and any deeper `jump@jumper@host` chains) bind to the
+    // final `@` segment; a dangling `user@` has no host to bind.
+    let host_part = destination.rsplit('@').next().unwrap_or(destination);
+    if host_part.is_empty() {
+        return None;
+    }
+    Some(SshSession {
+        pid,
+        tty: tty.map(str::to_string),
+        host: RemoteHostId::new(host_part),
+    })
 }
