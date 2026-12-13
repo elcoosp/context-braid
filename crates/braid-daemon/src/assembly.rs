@@ -19,6 +19,7 @@ use braid_model::{
 use braid_platform::{PlatformHandles, resolve_editor_spec};
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::sync::Arc;
 
 use crate::catalogue::RepoDiscovery;
 use crate::state::RepoMatch;
@@ -49,6 +50,11 @@ pub struct DashboardInputs {
     pub corrections: braid_model::corrections::CorrectionLayer,
     /// M70 T2: the learned aliases feeding the matcher's alias channel.
     pub learned_aliases: braid_model::corrections::LearnedAliases,
+    /// M190 (`docs/milestones/M190.md`): the vocabulary-embedding index
+    /// behind the `[matching].embedding_signal` opt-in; the assembly
+    /// consults it inside the blocking pass (the snapshot build reads
+    /// repo-local files, which is `spawn_blocking` work).
+    pub match_embeddings: Arc<crate::match_embedding::MatchEmbeddingIndex>,
     pub now_millis: u64,
     pub platform: PlatformHandles,
     pub discovery: RepoDiscovery,
@@ -75,14 +81,23 @@ pub type TabGroups = (
 /// declared project-alias channel. M70: the persisted corrections decide
 /// first (pin/never/ignore) and the learned aliases feed the alias
 /// channel.
+/// The matcher channels beyond the core `(repos, history)` inputs,
+/// bundled so `group_tabs_by_repo` stays under the pedantic arity limit
+/// (the M13 sink-struct convention). The M190 embedding snapshot rides
+/// the bundle: `None` keeps the engine at the M69 baseline.
+struct MatchChannels<'a> {
+    recency: &'a RepoRecency,
+    projects: &'a braid_model::projects::ProjectDirectory,
+    corrections: &'a braid_model::corrections::CorrectionLayer,
+    aliases: &'a braid_model::corrections::LearnedAliases,
+    embeddings: Option<std::sync::Arc<braid_model::match_embedding::RepoEmbeddings>>,
+}
+
 fn group_tabs_by_repo(
     tabs: &[TabContextPayload],
     repos: &[(String, PathBuf)],
     history: &HashMap<(String, i64, i64), String>,
-    recency: &RepoRecency,
-    projects: &braid_model::projects::ProjectDirectory,
-    corrections: &braid_model::corrections::CorrectionLayer,
-    learned_aliases: &braid_model::corrections::LearnedAliases,
+    channels: &MatchChannels<'_>,
 ) -> TabGroups {
     let mut grouped: HashMap<String, Vec<TabContextPayload>> = HashMap::new();
     let mut learned: Vec<(String, i64, i64, String)> = Vec::new();
@@ -99,12 +114,15 @@ fn group_tabs_by_repo(
             .packages
             .extend(braid_git::monorepo::repo_intel(repo_name, &report).packages);
     }
-    let ctx = MatchContext::new(repos, history)
-        .recency(recency)
+    let mut ctx = MatchContext::new(repos, history)
+        .recency(channels.recency)
         .intel(&intel)
-        .projects(projects)
-        .aliases(learned_aliases)
-        .corrections(corrections);
+        .projects(channels.projects)
+        .aliases(channels.aliases)
+        .corrections(channels.corrections);
+    if let Some(embeddings) = channels.embeddings.as_deref() {
+        ctx.embeddings = Some(embeddings);
+    }
     for tab in tabs {
         let decision = match_tab_v2(tab, &ctx);
         if let MatchDecision::Bind(outcome) = decision {
@@ -156,6 +174,7 @@ pub fn assemble_dashboard(
         project_directory,
         corrections,
         learned_aliases,
+        match_embeddings,
         now_millis,
         platform,
         discovery,
@@ -172,14 +191,23 @@ pub fn assemble_dashboard(
         &config.editor.favorite,
     );
 
+    // M190 (`docs/milestones/M190.md`): the opt-in vocabulary-embedding
+    // channel — the snapshot build reads repo-local files, which is why
+    // the index is consulted here inside the blocking pass and not under
+    // the daemon locks. Off by default: the snapshot is `None` and the
+    // engine scores exactly like the M69 baseline (A1).
+    let embeddings = match_embeddings.snapshot_for(&repos);
     let (mut grouped, learned, mut details) = group_tabs_by_repo(
         &tabs,
         &repos,
         &history,
-        &recency,
-        &project_directory,
-        &corrections,
-        &learned_aliases,
+        &MatchChannels {
+            recency: &recency,
+            projects: &project_directory,
+            corrections: &corrections,
+            aliases: &learned_aliases,
+            embeddings,
+        },
     );
 
     let mut projects: Vec<ProjectWorkspace> = repos
