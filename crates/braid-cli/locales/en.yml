@@ -68,3 +68,4 @@ cli.integrate.codex.uninstalled: "Removed the Codex CLI integration from %{path}
 cli.integrate.opencode.installed: "Installed the opencode status plugin at %{path}"
 cli.integrate.opencode.preview: "Would write the opencode plugin at %{path}:"
 cli.integrate.opencode.uninstalled: "Removed the opencode plugin at %{path} (backup restored: %{restored})"
+cli.plugin.about: "Mission control for plugins: scaffold (new), run the conformance gate (dev), test conformance + security linting, pack the distributable archive"
