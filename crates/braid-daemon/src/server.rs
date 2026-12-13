@@ -133,6 +133,7 @@ async fn load_effective_config() -> Result<(
     braid_model::config::LogsConfig,
     Vec<String>,
     braid_model::config_v2::RemoteV2,
+    braid_model::config_v2::MatchingV2,
 )> {
     let user_path = user_config_path();
     let runtime = braid_model::config_v2::RuntimeOverrides::from_env();
@@ -155,11 +156,15 @@ async fn load_effective_config() -> Result<(
     let effective = report.effective_config(&runtime);
     let logs = effective.logs.clone();
     let remote = effective.remote.clone();
+    // M190 T3: the `[matching]` section travels alongside (the v1
+    // projection has no matching field) so the embedding opt-in applies
+    // at startup from the same layered view.
+    let matching = effective.matching.clone();
     // M88 T2: the "work offline" setting publishes at startup — the forge
     // worker gates every refresh attempt on it (`config_watch` keeps it
     // current on reloads).
     braid_git::set_forge_offline(effective.forge.offline);
-    Ok((effective.to_v1(), logs, notices, remote))
+    Ok((effective.to_v1(), logs, notices, remote, matching))
 }
 
 /// Opens the production store at the private run directory (`braid.db`,
@@ -202,7 +207,7 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     // M15 T1/A1: the layered config loads first — the `[logs]` section
     // drives the structured subscriber (rotation, JSON, per-module levels,
     // redaction), so no line can be emitted before the logger exists.
-    let (config, logs, notices, remote) = load_effective_config().await?;
+    let (config, logs, notices, remote, matching) = load_effective_config().await?;
     let log_settings = crate::logging::LogSettings::from_config(&logs, debug_unsafe);
     let _log_guard = crate::logging::init(&log_settings)?;
     for notice in notices {
@@ -296,6 +301,17 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
             policy: std::sync::Arc::clone(&remote_policy),
             reply: apply_reply,
         }); // M209: install trust policy before the ingress binds; reply unused at startup.
+    // M190 T3 (`docs/milestones/M190.md`): install the `[matching]
+    // .embedding_signal` opt-in before the first dashboard assembly; off
+    // by default, so the fire-and-forget apply is the only cost until the
+    // user opts in.
+    let (embedding_reply, _embedding_rx) = tokio::sync::oneshot::channel();
+    let _ = registry.tx.send(
+        crate::actors::registry::RegistryMsg::ApplyMatchEmbeddingPolicy {
+            enabled: matching.embedding_signal,
+            reply: embedding_reply,
+        },
+    ); // M190: install the matching opt-in; reply unused at startup.
     if remote.enabled {
         let remote_socket = sock_path.with_file_name("braid-remote.sock");
         let ingress_tx = registry.tx.clone();
