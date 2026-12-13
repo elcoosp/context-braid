@@ -26,10 +26,18 @@ pub(crate) async fn route_asp_report(
     conn: &V2Conn,
 ) -> Result<RouteOutcome, V2Error> {
     let p: braid_proto::v2::AspReportParams = params(raw_params)?;
-    let repo = resolve_repo_hint(&p)?;
+    let hint = resolve_repo_hint(&p)?;
+    let (repo, remote) = match hint {
+        RepoHint::None => (None, None),
+        RepoHint::Local(path) => (Some(path), None),
+        // M210 T1: the hint is a `vscode-remote://` workspace — the actor
+        // resolves the repo alias (M209 trust policy) and the forge ref
+        // (M73 parser) instead of a local path check.
+        RepoHint::Remote(workspace) => (None, Some(workspace)),
+    };
     let result = conn
         .registry
-        .asp_report(p, repo, conn.peer_uid)
+        .asp_report(p, repo, remote, conn.peer_uid)
         .await
         .map_err(V2Error::from)?;
     result_envelope(v, id, &result)
@@ -40,13 +48,44 @@ pub(crate) async fn route_asp_report(
 /// seam, `docs/milestones/M53.md`). Bad paths are `E3004` rejections before
 /// any side effect (REQ-022); the resolution itself stays out of the actor
 /// (INV-01) — the registry receives a ready repo path.
+/// The resolved location hint of one `asp.report` (M54 T1 + M210 T1): a
+/// local path (resolved through the git root when the reporter sent a
+/// working directory), a typed remote workspace (`vscode-remote://…`), or
+/// nothing.
+pub(crate) enum RepoHint {
+    /// No hint at all.
+    None,
+    /// A local repo path the ASP pipeline binds the session to.
+    Local(std::path::PathBuf),
+    /// A remote editor workspace the M210 resolver maps (M210 T1).
+    Remote(braid_platform::workspace_parse::RemoteWorkspace),
+}
+
 pub(crate) fn resolve_repo_hint(
     params: &braid_proto::v2::AspReportParams,
-) -> Result<Option<std::path::PathBuf>, V2Error> {
+) -> Result<RepoHint, V2Error> {
     let hint = params.repo.as_ref().or(params.cwd.as_ref());
     let Some(raw) = hint else {
-        return Ok(None);
+        return Ok(RepoHint::None);
     };
+    // M210 T1: a `vscode-remote://` hint parses to the typed workspace the
+    // actor resolves against the `[remote]` trust policy — WSL stays
+    // not-applicable and keeps the local-path rejection (the parser's WSL
+    // kind is not a container/host the cockpit can map on macOS).
+    if let Some(workspace) = braid_platform::workspace_parse::parse_remote_workspace(raw) {
+        if matches!(
+            workspace.kind,
+            braid_platform::workspace_parse::RemoteKind::Wsl
+        ) {
+            return Err(V2Error::new(
+                codes::PARAMS_INVALID,
+                format!(
+                    "asp.report: the location hint '{raw}' is a WSL workspace (M210 T1: not applicable)"
+                ),
+            ));
+        }
+        return Ok(RepoHint::Remote(workspace));
+    }
     let path = std::path::PathBuf::from(raw);
     if !path.is_dir() {
         return Err(V2Error::new(
@@ -55,9 +94,14 @@ pub(crate) fn resolve_repo_hint(
         ));
     }
     if params.repo.is_some() {
-        return Ok(Some(path));
+        return Ok(RepoHint::Local(path));
     }
-    Ok(braid_model::discovery::git_root_containing(&path))
+    // A working-directory hint binds only when it lives inside a git root
+    // (M54 T1); otherwise the session surfaces without a fabricated repo.
+    match braid_model::discovery::git_root_containing(&path) {
+        Some(root) => Ok(RepoHint::Local(root)),
+        None => Ok(RepoHint::None),
+    }
 }
 
 /// `session.open` (§4): negotiation + role registration (REQ-012/REQ-013).
