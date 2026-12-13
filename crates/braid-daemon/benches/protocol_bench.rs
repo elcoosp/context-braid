@@ -41,6 +41,7 @@ fn bench_tab(browser: &str, window: i64, tab: i64) -> TabContextPayload {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
