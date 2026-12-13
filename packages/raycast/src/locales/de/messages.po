@@ -571,3 +571,462 @@ msgstr "Arbeitsbereich"
 #: src/view-model/status.ts:46
 msgid "ZIP Ready"
 msgstr "ZIP bereit"
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportEmpty"
+msgstr "Doctor-Ausgabe ist leer"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportTooLarge"
+msgstr "Doctor-Ausgabe ist zu groß"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportNotJson"
+msgstr "Doctor-Ausgabe ist kein JSON"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportNotArray"
+msgstr "Doctor-Ausgabe ist kein Prüffeld"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportEntry"
+msgstr "Doctor-Ausgabe enthält einen fehlerhaften Prüfeintrag"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportStatus"
+msgstr "Doctor-Prüfung hat einen unbekannten Status"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportId"
+msgstr "Doctor-Prüfung ohne Kennung"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardSkipped"
+msgstr "vom Benutzer übersprungen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardNoRepos"
+msgstr "noch keine Repositories gefunden"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardReposFound"
+msgstr "Repositories gefunden"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestNotified"
+msgstr "Testbenachrichtigung angezeigt"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardDoctorGreen"
+msgstr "Doctor ist grün"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEngineTitle"
+msgstr "Installation & Aktualisierung der Engine"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEngineSubtitle"
+msgstr "Prüft, ob der Daemon lebt und die Update-Selbstprüfung besteht"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepRepoRootsTitle"
+msgstr "Repository-Stammverzeichnisse wählen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepRepoRootsSubtitle"
+msgstr "Listet die unter Ihren Stammverzeichnissen gefundenen Repositories auf"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPairBrowsersTitle"
+msgstr "Browser koppeln"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPairBrowsersSubtitle"
+msgstr "Prüft die Native-Messaging-Manifeste Ihrer installierten Browser"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEnablePlatformsTitle"
+msgstr "Plattformen aktivieren"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEnablePlatformsSubtitle"
+msgstr "Prüft die mit dem Daemon synchronisierten Erkennungseinstellungen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPermissionsTitle"
+msgstr "Berechtigungen erteilen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPermissionsSubtitle"
+msgstr "Prüft das private Laufzeitverzeichnis und die macOS-Berechtigungen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepTestNotificationTitle"
+msgstr "Testbenachrichtigung senden"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepTestNotificationSubtitle"
+msgstr "Zeigt eine Testwarnung, damit Sie ContextBraids Benachrichtigungen erkennen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFinalHealthTitle"
+msgstr "Abschließender Gesundheitscheck"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFinalHealthSubtitle"
+msgstr "Führt den vollständigen Doctor aus und verlangt null Fehler"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusPass"
+msgstr "Erledigt"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusFail"
+msgstr "Braucht Aufmerksamkeit"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusSkip"
+msgstr "Übersprungen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusPending"
+msgstr "Noch nicht ausgeführt"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallGreen"
+msgstr "Einrichtung abgeschlossen — Doctor ist grün"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallAttention"
+msgstr "Einrichtung unvollständig — Schritte übersprungen oder offen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallBlocked"
+msgstr "Einrichtung blockiert — fehlgeschlagene Schritte beheben"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionRunStep"
+msgstr "Schritt ausführen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionRerunStep"
+msgstr "Schritt erneut ausführen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryPassed"
+msgstr "bestanden"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryWarned"
+msgstr "Warnungen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryFailed"
+msgstr "Fehler"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummarySkipped"
+msgstr "übersprungen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryChecks"
+msgstr "Prüfungen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestToastTitle"
+msgstr "ContextBraid beobachtet Ihre Agents"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestToastMessage"
+msgstr "So sieht eine Agent-Warnung aus"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFailedToast"
+msgstr "Schritt braucht Aufmerksamkeit"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepSkippedToast"
+msgstr "Schritt übersprungen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepCrashedToast"
+msgstr "Schritt abgestürzt"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardFixRerunToast"
+msgstr "Doctor-Korrekturdurchlauf fertig — fehlgeschlagene Schritte erneut ausgeführt"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardFixFailedToast"
+msgstr "Doctor --fix fehlgeschlagen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardResetToast"
+msgstr "Assistent zurückgesetzt"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardSearchPlaceholder"
+msgstr "Einrichtungsschritte filtern"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardNoEvidence"
+msgstr "Noch keine Evidenz — Schritt ausführen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionSkipStep"
+msgstr "Schritt überspringen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionFix"
+msgstr "Probleme beheben (doctor --fix)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionReset"
+msgstr "Assistent zurücksetzen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonNeedsAttention"
+msgstr "Braucht Hilfe"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonZipReady"
+msgstr "ZIP bereit"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonProjectAlert"
+msgstr "Repo-Warnung"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinCandidateNoMatch"
+msgstr "Keine automatischen Signale — pinnen, um den Matcher zu lehren"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinCandidateMatchedOn"
+msgstr "Übereinstimmung über {fields} · Wertung {score}"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindWeb"
+msgstr "Web-Agent"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindCli"
+msgstr "CLI-Agent"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindEditor"
+msgstr "Editor-Agent"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionAgeNow"
+msgstr "gerade eben"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionAgeMinutes"
+msgstr "vor {minutes} Min."
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionRepoUnknown"
+msgstr "nicht zugeordnet"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionTurns"
+msgstr "Züge"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSearchPlaceholder"
+msgstr "Warteschlange filtern"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSectionTitle"
+msgstr "Warten auf Sie"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxEmpty"
+msgstr "Nichts erfordert Sie"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxEmptyHint"
+msgstr "Agent-Warnungen erscheinen hier — bestätigen oder schlummern Sie sie"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionAck"
+msgstr "Bestätigen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxAckedToast"
+msgstr "Bestätigt — derselbe Zustand bleibt still"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionSnooze"
+msgstr "Repo 30 Min. schlummern (stumm)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSnoozedToast"
+msgstr "Repository für 30 Minuten schlummert"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionUnack"
+msgstr "Bestätigung löschen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherSearchPlaceholder"
+msgstr "Workspaces nach Repo, Branch oder Agent-Aufgabe durchsuchen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherNoMatch"
+msgstr "Kein passender Workspace"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherNoMatchHint"
+msgstr "Das Cockpit zeigt jedes verbundene Repo mit seinen Agent-Tabs"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherFocusAgent"
+msgstr "Agent-Tab fokussieren"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherOpenEditor"
+msgstr "Im Editor öffnen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherOpenTerminal"
+msgstr "Im Terminal öffnen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinnedToast"
+msgstr "Gepinnt — der Matcher lernt (M70)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabSearchPlaceholder"
+msgstr "Agent-Tabs filtern"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCandidatesPlaceholder"
+msgstr "Kandidaten-Repos filtern"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCandidatesTitle"
+msgstr "An Repository pinnen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinTo"
+msgstr "An Repo pinnen…"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinAction"
+msgstr "An dieses Repo pinnen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCopyLink"
+msgstr "Konversationslink kopieren"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsSearchPlaceholder"
+msgstr "Sitzungen nach Titel, Agent oder Repo durchsuchen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsNoMatch"
+msgstr "Keine passenden Sitzungen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsNoMatchHint"
+msgstr "Sitzungen erscheinen, sobald Agents über den Daemon melden"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsOpenRepo"
+msgstr "Zugeordnetes Repo im Editor öffnen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsCopyId"
+msgstr "Sitzungs-ID kopieren"
