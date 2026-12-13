@@ -68,3 +68,4 @@ cli.integrate.codex.uninstalled: "Eliminada la integración de Codex CLI de %{pa
 cli.integrate.opencode.installed: "Plugin de estado de opencode instalado en %{path}"
 cli.integrate.opencode.preview: "Se escribiría el plugin de opencode en %{path}:"
 cli.integrate.opencode.uninstalled: "Eliminado el plugin de opencode en %{path} (backup restaurado: %{restored})"
+cli.plugin.about: "Centro de control de plugins: crear el andamio (new), ejecutar la puerta de conformidad (dev), prueba de conformidad + análisis de seguridad, empaquetar el archivo distribuido"
