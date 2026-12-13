@@ -480,6 +480,7 @@ impl AspRegistry {
             tty: None,
             branch: effective_branch,
             conversation_id: None,
+            remote_host: None,
         };
         Ok(AspApplied {
             result: AspReportResult {
