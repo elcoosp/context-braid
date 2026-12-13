@@ -20,7 +20,7 @@ exports[`M101 T4 — cockpit component rendering > renders a repository section 
 
 ![](file:///tmp/spark.png)
 
-**HEAD** \`abc1234\` · feat: add the streaming seam *(1122d ago)*"
+**HEAD** \`abc1234\` · feat: add the streaming seam *(778d ago)*"
         data-testid="raycast-list-detail"
       >
         <div
@@ -161,7 +161,7 @@ exports[`M101 T4 — cockpit component rendering > renders a repository section 
 
 ![](file:///tmp/spark.png)
 
-**HEAD** \`abc1234\` · feat: add the streaming seam *(1122d ago)*"
+**HEAD** \`abc1234\` · feat: add the streaming seam *(778d ago)*"
         data-testid="raycast-list-detail"
       >
         <div
@@ -297,7 +297,7 @@ exports[`M101 T4 — cockpit component rendering > renders a repository section 
 
 ![](file:///tmp/spark.png)
 
-**HEAD** \`abc1234\` · feat: add the streaming seam *(1122d ago)*"
+**HEAD** \`abc1234\` · feat: add the streaming seam *(778d ago)*"
         data-testid="raycast-list-detail"
       >
         <div
@@ -454,7 +454,7 @@ exports[`M101 T4 — cockpit component rendering > renders the session detail pa
 
 ![](file:///tmp/spark.png)
 
-**HEAD** \`abc1234\` · feat: add the streaming seam *(1122d ago)*"
+**HEAD** \`abc1234\` · feat: add the streaming seam *(778d ago)*"
       data-testid="raycast-list-detail"
     >
       <div
