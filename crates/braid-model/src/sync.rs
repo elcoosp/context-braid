@@ -133,9 +133,10 @@ impl VectorClock {
             strictly_greater |= own > *counter;
         }
         strictly_greater
-            || self.0.keys().any(|device| {
-                other.counter_of(device) == 0 && self.counter_of(device) > 0
-            })
+            || self
+                .0
+                .keys()
+                .any(|device| other.counter_of(device) == 0 && self.counter_of(device) > 0)
     }
 
     /// Whether neither clock dominates the other (concurrent writes —
@@ -146,7 +147,6 @@ impl VectorClock {
     }
 
     /// The devices in the clock's causal history.
-    #[must_use]
     pub fn devices(&self) -> impl Iterator<Item = &str> {
         self.0.keys().map(String::as_str)
     }
