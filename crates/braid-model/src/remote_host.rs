@@ -415,8 +415,7 @@ pub fn ssh_session_from_argv(pid: u32, tty: Option<&str>, argv: &[String]) -> Op
     // value-taking options; `-N`/`-T`/`-v` clusters take none). Unknown bare
     // short flags are treated as valueless — a sweep is evidence, not a
     // parser oracle (INV-11).
-    const VALUE_FLAGS: [&str; 12] =
-        ["p", "L", "i", "F", "D", "b", "c", "e", "J", "l", "O", "W"];
+    const VALUE_FLAGS: [&str; 12] = ["p", "L", "i", "F", "D", "b", "c", "e", "J", "l", "O", "W"];
     let program = argv.first()?.rsplit('/').next()?;
     if program != "ssh" {
         return None;
