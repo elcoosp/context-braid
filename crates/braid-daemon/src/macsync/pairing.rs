@@ -130,11 +130,7 @@ impl DeviceIdentity {
     /// # Errors
     ///
     /// Returns an error when the signature does not verify.
-    pub fn verify(
-        pubkey_bytes: &[u8],
-        message: &[u8],
-        signature: &Signature,
-    ) -> Result<()> {
+    pub fn verify(pubkey_bytes: &[u8], message: &[u8], signature: &Signature) -> Result<()> {
         let bytes: [u8; 32] = pubkey_bytes
             .try_into()
             .map_err(|_| anyhow::anyhow!("sync device pubkey must be 32 bytes"))?;
@@ -153,11 +149,7 @@ use std::io::Read as _;
 /// it from its registry row + its own PSK — a peer with a different
 /// short code or an unregistered key cannot produce a valid signature.
 #[must_use]
-pub fn handshake_message(
-    device_id: &str,
-    pubkey: &[u8; 32],
-    psk_digest: &[u8; 32],
-) -> Vec<u8> {
+pub fn handshake_message(device_id: &str, pubkey: &[u8; 32], psk_digest: &[u8; 32]) -> Vec<u8> {
     let mut message = Vec::with_capacity(HANDSHAKE_DOMAIN.len() + device_id.len() + 64);
     message.extend_from_slice(HANDSHAKE_DOMAIN);
     message.extend_from_slice(device_id.as_bytes());
