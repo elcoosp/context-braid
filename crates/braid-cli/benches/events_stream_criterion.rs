@@ -13,8 +13,8 @@ use braid_model::event_catalogue::{Event, EventEnvelope, EventKind, EventSubject
 use braid_store::{BraidStore, InMemoryStore};
 use criterion::{Criterion, criterion_group, criterion_main};
 use std::hint::black_box;
-use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
+use std::sync::atomic::AtomicBool;
 
 /// Builds a feed holding `count` catalogue events (the §4 target scale
 /// for one day of a busy cockpit, with headroom).
@@ -112,8 +112,7 @@ fn bench_stream_drain(c: &mut Criterion) {
         b.iter(|| {
             let mut sink = Vec::<u8>::new();
             black_box(
-                stream_events(black_box(feed.as_ref()), &options, &mut sink, &stop)
-                    .expect("drain"),
+                stream_events(black_box(feed.as_ref()), &options, &mut sink, &stop).expect("drain"),
             );
             sink
         })
