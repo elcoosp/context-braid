@@ -123,6 +123,9 @@ fn inputs_for(tabs: usize) -> DashboardInputs {
         project_directory: braid_model::projects::ProjectDirectory::new(),
         corrections: braid_model::corrections::CorrectionLayer::new(),
         learned_aliases: braid_model::corrections::LearnedAliases::new(),
+        match_embeddings: std::sync::Arc::new(
+            braid_daemon::match_embedding::MatchEmbeddingIndex::new(),
+        ),
         now_millis: 1_760_000_000_000,
         platform: FakePlatform::new().handles(),
         roots: Vec::new(),
