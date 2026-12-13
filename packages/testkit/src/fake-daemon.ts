@@ -6,9 +6,14 @@
  *
  * Handled catalogue methods: `session.open`, `dashboard.subscribe`,
  * `dashboard.unsubscribe`, `dashboard.get`, `repo.mute`, `tab.focus`,
- * `repo.open`, `config.set`. Unknown v2 requests answer `{ok: true}`; a
- * scripted failure (see {@linkcode FakeBraidDaemon.failNextRequest}) is
- * served before the default handler.
+ * `repo.open`, `config.set`, `config.get`, `repo.list`, `repo.add`,
+ * `repo.set_root`, `session.list`, `learning.correct`, `learning.unpin`,
+ * `learning.list` (the M103/M105 command surfaces consume these; the
+ * learning store keeps its corrections for the fake's lifetime so the
+ * M105 A2 "corrections persist" test reads them back over a fresh
+ * connection). Unknown v2 requests answer `{ok: true}`; a scripted
+ * failure (see {@linkcode FakeBraidDaemon.failNextRequest}) is served
+ * before the default handler.
  */
 import * as fs from "node:fs";
 import * as os from "node:os";
@@ -32,6 +37,21 @@ export class FakeBraidDaemon {
   private server: net.Server | null = null;
   private readonly connections = new Set<net.Socket>();
   private snapshot: { projects: unknown[] } = { projects: [] };
+  private repos: unknown[] = [];
+  private rootDir: string | null = null;
+  private sessions: unknown[] = [];
+  private config: Record<string, unknown> = {
+    auto_download_zip: false,
+    favorite_editor: "zed",
+    notify_when_focused: false,
+    min_working_ms: 30_000,
+    editors: [],
+  };
+  /** The M105 A2 store: corrections survive across client connections. */
+  private readonly corrections = new Map<
+    string,
+    { action: unknown; key: { platform: string; conversation_id: string }; updated_ms: number }
+  >();
   private seq = 0;
   private readonly requestLog: RecordedRequest[] = [];
   private readonly scripted: ScriptedFailure[] = [];
@@ -75,6 +95,31 @@ export class FakeBraidDaemon {
   /** Replaces the snapshot served by `dashboard.subscribe` / `dashboard.get`. */
   setSnapshot(projects: unknown[]): void {
     this.snapshot = { projects };
+  }
+
+  /** Replaces the repository catalogue served by `repo.list`. */
+  setRepos(repos: unknown[]): void {
+    this.repos = repos;
+  }
+
+  /** Replaces the session summaries served by `session.list`. */
+  setSessions(sessions: unknown[]): void {
+    this.sessions = sessions;
+  }
+
+  /** Merges into the config served by `config.get` / patched by `config.set`. */
+  setConfig(patch: Record<string, unknown>): void {
+    this.config = { ...this.config, ...patch };
+  }
+
+  /** The root dir recorded via `repo.set_root` (M103 wizard assertion). */
+  getRootDir(): string | null {
+    return this.rootDir;
+  }
+
+  /** The corrections recorded via `learning.correct` (M105 A2 readback). */
+  getCorrections(): { action: unknown; key: { platform: string; conversation_id: string }; updated_ms: number }[] {
+    return [...this.corrections.values()].sort((a, b) => a.updated_ms - b.updated_ms);
   }
 
   /** Broadcasts one `dashboard.updated` event to every connected client. */
@@ -194,8 +239,67 @@ export class FakeBraidDaemon {
       case "repo.open":
         this.reply(socket, req, { result: { opened: true } });
         return;
-      case "config.set":
-        this.reply(socket, req, { result: { changed: ["favorite_editor"] } });
+      case "config.set": {
+        const params = (req.params ?? {}) as Record<string, unknown>;
+        const changed = Object.keys(params).filter((key) => key in this.config);
+        this.config = { ...this.config, ...params };
+        this.reply(socket, req, { result: { changed } });
+        return;
+      }
+      case "config.get":
+        this.reply(socket, req, { result: this.config });
+        return;
+      case "repo.list":
+        this.reply(socket, req, { result: { repos: this.repos } });
+        return;
+      case "repo.add": {
+        const params = (req.params ?? {}) as { path?: string };
+        const path = params.path ?? "";
+        const name = path.split("/").filter(Boolean).pop() ?? "repo";
+        const entry = { name, path, pinned: true };
+        this.repos = [...this.repos, entry];
+        this.reply(socket, req, { result: entry });
+        return;
+      }
+      case "repo.set_root": {
+        const params = (req.params ?? {}) as { root_dir?: string };
+        this.rootDir = params.root_dir ?? null;
+        this.reply(socket, req, { result: { ok: true } });
+        return;
+      }
+      case "session.list":
+        this.reply(socket, req, { result: { sessions: this.sessions } });
+        return;
+      case "learning.correct": {
+        const params = (req.params ?? {}) as {
+          platform?: string;
+          conversation_id?: string;
+          action?: unknown;
+        };
+        const platform = params.platform ?? "";
+        const conversationId = params.conversation_id ?? "";
+        const key = `${platform}|${conversationId}`;
+        this.corrections.set(key, {
+          action: params.action,
+          key: { platform, conversation_id: conversationId },
+          updated_ms: Date.now(),
+        });
+        this.reply(socket, req, { result: { applied: true, learned_aliases: 0 } });
+        return;
+      }
+      case "learning.unpin": {
+        const params = (req.params ?? {}) as { platform?: string; conversation_id?: string };
+        const removed = this.corrections.delete(`${params.platform ?? ""}|${params.conversation_id ?? ""}`);
+        this.reply(socket, req, { result: { removed } });
+        return;
+      }
+      case "learning.list":
+        this.reply(socket, req, {
+          result: {
+            corrections: this.getCorrections().map((c) => ({ ...c })),
+            aliases: [],
+          },
+        });
         return;
       default:
         this.reply(socket, req, { result: { ok: true } });
