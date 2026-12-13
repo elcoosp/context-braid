@@ -34,7 +34,11 @@ const CODE: &str = "482913";
 /// Builds one engine over a fresh in-memory store.
 fn engine(name: &str, secret: &PairingSecret) -> anyhow::Result<SyncEngine> {
     let store: Arc<dyn braid_store::BraidStore> = Arc::new(InMemoryStore::new());
-    Ok(SyncEngine::new(DeviceIdentity::generate(name)?, secret.clone(), store))
+    Ok(SyncEngine::new(
+        DeviceIdentity::generate(name)?,
+        secret.clone(),
+        store,
+    ))
 }
 
 /// Two engines sharing one pairing secret, with each device registered
@@ -80,10 +84,30 @@ fn a1_two_macs_converge_within_5s() -> Result<()> {
 
     // Simultaneous edits: the same key on both Macs (the CRDT's hard
     // case) plus distinct keys per Mac.
-    a.local_change(SyncCategory::Settings, "editor", &serde_json::json!("vscode"), 1_000)?;
-    b.local_change(SyncCategory::Settings, "editor", &serde_json::json!("neovim"), 1_100)?;
-    a.local_change(SyncCategory::Settings, "theme", &serde_json::json!("dark"), 1_200)?;
-    b.local_change(SyncCategory::Bindings, "repo:cb", &serde_json::json!({"repo": "context-braid"}), 1_300)?;
+    a.local_change(
+        SyncCategory::Settings,
+        "editor",
+        &serde_json::json!("vscode"),
+        1_000,
+    )?;
+    b.local_change(
+        SyncCategory::Settings,
+        "editor",
+        &serde_json::json!("neovim"),
+        1_100,
+    )?;
+    a.local_change(
+        SyncCategory::Settings,
+        "theme",
+        &serde_json::json!("dark"),
+        1_200,
+    )?;
+    b.local_change(
+        SyncCategory::Bindings,
+        "repo:cb",
+        &serde_json::json!({"repo": "context-braid"}),
+        1_300,
+    )?;
 
     let started = Instant::now();
     let wire = InProcessWire::new();
@@ -103,15 +127,25 @@ fn a1_two_macs_converge_within_5s() -> Result<()> {
         a_settings.len(),
         2,
         "editor (one winner) + theme on A: {:?}",
-        a_settings.iter().map(|record| record.key.clone()).collect::<Vec<_>>()
+        a_settings
+            .iter()
+            .map(|record| record.key.clone())
+            .collect::<Vec<_>>()
     );
     assert_eq!(
         render(&a_settings),
         render(&b_settings),
         "convergence: identical settings state on both Macs"
     );
-    let editor = a_settings.iter().find(|r| r.key == "editor").ok_or_else(|| anyhow::anyhow!("editor missing"))?;
-    let expected = if editor.device == a.device_id() { "vscode" } else { "neovim" };
+    let editor = a_settings
+        .iter()
+        .find(|r| r.key == "editor")
+        .ok_or_else(|| anyhow::anyhow!("editor missing"))?;
+    let expected = if editor.device == a.device_id() {
+        "vscode"
+    } else {
+        "neovim"
+    };
     assert_eq!(
         editor.value,
         serde_json::json!(expected),
@@ -119,7 +153,12 @@ fn a1_two_macs_converge_within_5s() -> Result<()> {
     );
 
     // A later edit converges in one more round.
-    a.local_change(SyncCategory::Settings, "theme", &serde_json::json!("light"), 2_000)?;
+    a.local_change(
+        SyncCategory::Settings,
+        "theme",
+        &serde_json::json!("light"),
+        2_000,
+    )?;
     let wire = InProcessWire::new();
     exchange(&mut a, &mut b, &wire)?;
     let b_theme = b
@@ -127,7 +166,11 @@ fn a1_two_macs_converge_within_5s() -> Result<()> {
         .into_iter()
         .find(|record| record.key == "theme")
         .ok_or_else(|| anyhow::anyhow!("theme missing on B"))?;
-    assert_eq!(b_theme.value, serde_json::json!("light"), "the follow-up edit replicated");
+    assert_eq!(
+        b_theme.value,
+        serde_json::json!("light"),
+        "the follow-up edit replicated"
+    );
     Ok(())
 }
 
@@ -154,7 +197,12 @@ fn render(records: &[SyncRecord]) -> Vec<(String, serde_json::Value, String)> {
 #[test]
 fn a1_revoked_device_loses_access_immediately() -> Result<()> {
     let (mut a, mut b) = paired_pair()?;
-    a.local_change(SyncCategory::Settings, "editor", &serde_json::json!("vscode"), 1_000)?;
+    a.local_change(
+        SyncCategory::Settings,
+        "editor",
+        &serde_json::json!("vscode"),
+        1_000,
+    )?;
 
     // B revokes A.
     assert!(
@@ -206,7 +254,12 @@ fn a2_wrong_psk_never_completes_the_handshake() -> Result<()> {
     let impostor_as_a = impostor.with_device_id(a.device_id());
     b.remember_device(&impostor_as_a.paired_self());
 
-    a.local_change(SyncCategory::Settings, "editor", &serde_json::json!("vscode"), 1_000)?;
+    a.local_change(
+        SyncCategory::Settings,
+        "editor",
+        &serde_json::json!("vscode"),
+        1_000,
+    )?;
 
     let wire = InProcessWire::new();
     let (mut i_end, mut r_end) = InProcessWire::ends(&wire);
@@ -250,7 +303,9 @@ fn a2_wire_frames_are_ciphertext_to_anyone_unpaired() -> Result<()> {
     // A "network capture": every frame that crossed the wire.
     let captured = wire.captured_frames();
     assert!(
-        captured.iter().any(|frame| matches!(frame, WireFrame::Ciphertext { .. })),
+        captured
+            .iter()
+            .any(|frame| matches!(frame, WireFrame::Ciphertext { .. })),
         "state moved as ciphertext frames: {captured:?}"
     );
     for frame in &captured {
@@ -274,7 +329,12 @@ fn a2_wire_frames_are_ciphertext_to_anyone_unpaired() -> Result<()> {
 fn t2_toggles_never_sync_disabled_categories() -> Result<()> {
     let (mut a, mut b) = paired_pair()?;
     a.set_category_enabled(SyncCategory::Settings, false)?;
-    a.local_change(SyncCategory::Settings, "editor", &serde_json::json!("vscode"), 1_000)?;
+    a.local_change(
+        SyncCategory::Settings,
+        "editor",
+        &serde_json::json!("vscode"),
+        1_000,
+    )?;
     a.local_change(
         SyncCategory::Bindings,
         "repo:cb",
@@ -298,7 +358,12 @@ fn t2_toggles_never_sync_disabled_categories() -> Result<()> {
     let catalogue = SyncCategory::syncable();
     assert_eq!(
         catalogue,
-        [SyncCategory::Settings, SyncCategory::Bindings, SyncCategory::Prompts, SyncCategory::Rules],
+        [
+            SyncCategory::Settings,
+            SyncCategory::Bindings,
+            SyncCategory::Prompts,
+            SyncCategory::Rules
+        ],
         "T2: the syncable scope is settings, bindings, prompts, rules — never sessions/artifacts/logs"
     );
     Ok(())
@@ -312,8 +377,18 @@ fn t2_toggles_never_sync_disabled_categories() -> Result<()> {
 fn t3_clock_skew_and_simultaneous_edits_converge() -> Result<()> {
     let (mut a, mut b) = paired_pair()?;
     // A's clock is an hour behind B's.
-    a.local_change(SyncCategory::Settings, "editor", &serde_json::json!("vscode"), 1_000_000)?;
-    b.local_change(SyncCategory::Settings, "editor", &serde_json::json!("neovim"), 1_000_000 + 3_600_000)?;
+    a.local_change(
+        SyncCategory::Settings,
+        "editor",
+        &serde_json::json!("vscode"),
+        1_000_000,
+    )?;
+    b.local_change(
+        SyncCategory::Settings,
+        "editor",
+        &serde_json::json!("neovim"),
+        1_000_000 + 3_600_000,
+    )?;
 
     let wire = InProcessWire::new();
     exchange(&mut a, &mut b, &wire)?;
@@ -351,8 +426,18 @@ fn t3_clock_skew_and_simultaneous_edits_converge() -> Result<()> {
 #[test]
 fn t3_flaky_wire_duplicates_still_converge() -> Result<()> {
     let (mut a, mut b) = paired_pair()?;
-    a.local_change(SyncCategory::Settings, "editor", &serde_json::json!("vscode"), 1_000)?;
-    b.local_change(SyncCategory::Settings, "theme", &serde_json::json!("dark"), 1_100)?;
+    a.local_change(
+        SyncCategory::Settings,
+        "editor",
+        &serde_json::json!("vscode"),
+        1_000,
+    )?;
+    b.local_change(
+        SyncCategory::Settings,
+        "theme",
+        &serde_json::json!("dark"),
+        1_100,
+    )?;
 
     let wire = InProcessWire::new().with_duplication();
     exchange(&mut a, &mut b, &wire)?;
@@ -361,6 +446,10 @@ fn t3_flaky_wire_duplicates_still_converge() -> Result<()> {
     let a_state = render(&a.records(SyncCategory::Settings)?);
     let b_state = render(&b.records(SyncCategory::Settings)?);
     assert_eq!(a_state, b_state, "T3: duplicated frames still converge");
-    assert_eq!(a_state.len(), 2, "the duplicate frames never produced phantom records");
+    assert_eq!(
+        a_state.len(),
+        2,
+        "the duplicate frames never produced phantom records"
+    );
     Ok(())
 }
