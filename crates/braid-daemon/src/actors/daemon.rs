@@ -329,12 +329,14 @@ impl RegistryHandle {
         &self,
         params: braid_proto::v2::AspReportParams,
         repo: Option<PathBuf>,
+        remote: Option<braid_platform::workspace_parse::RemoteWorkspace>,
         uid: Option<u32>,
     ) -> Result<braid_proto::v2::AspReportResult> {
         self.call(|reply| crate::actors::registry::RegistryMsg::AspReport {
             params,
             repo,
             uid,
+            remote,
             reply,
         })
         .await?
