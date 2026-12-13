@@ -38,6 +38,7 @@ fn main() {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     };
     // Recency: guiwright was active an hour ago (the decay bump, T1).
     let now = 1_760_000_000_000_u64;
