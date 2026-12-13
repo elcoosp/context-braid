@@ -56,3 +56,21 @@ Issue and ticket linking reads only data you already own:
 - **Forge issue fetch:** when `[issue_links].enabled` is set (the gate is **off by default**), the daemon fetches the title and open/closed state of issues your branch/PR/commit text references — from the same forge host your repository's own remote already points at (e.g. `api.github.com`). No other destination, no telemetry.
 - **Optional Linear/Jira connectors:** configured per user in `[issue_links.linear]` / `[issue_links.jira]` (base URL + token, both absent by default — nothing dials out). When configured, the daemon talks only to the endpoint you configured, sending only the ticket key (`ABC-123`) to resolve its title/state. Your token is stored in the local config file, never logged, and leaves the machine only toward its own endpoint.
 - **What stays local:** the key parsing (branch/PR/commit text) is pure and offline; issue keys surface in the local cockpit payload only. Nothing is sent anywhere except the fetches above.
+
+## Plugins (M202/M203)
+
+Plugins are user-installed programs that run **out of process** on your machine and talk to the
+daemon over its local stdio JSON-RPC protocol:
+
+- **Nothing is automatic.** A plugin loads only from the manifest you install; its first run asks
+  for your consent, and any change to its declared capabilities re-prompts. A global kill switch
+  and a per-plugin disable stop every plugin instantly (INV-09 — least privilege).
+- **Declared capabilities only.** The manifest's declared events, actions, network hosts and write
+  directories are the entire gate surface: requests beyond them are refused *before the plugin
+  process is ever contacted*. There are no wildcards.
+- **Egress stays yours.** A plugin may contact only the exact network hosts its manifest declares —
+  the same class of user-configured destination the M180 action sandbox already allows. Plugins
+  introduce no new daemon destinations and no telemetry (INV-08).
+- **Failures stay contained.** A crashing or hanging plugin cannot take the daemon down: every
+  exchange is a bounded child process that is reaped on failure and quarantined past its failure
+  budget.
