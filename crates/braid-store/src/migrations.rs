@@ -179,6 +179,35 @@ pub static MIGRATIONS: &[Migration] = &[
               CREATE INDEX handoff_links_source ON handoff_links(source_session);
               CREATE INDEX handoff_links_target ON handoff_links(target_session);",
     },
+    // M207 T1/T2 (`docs/milestones/M207.md`): the multi-Mac sync state —
+    // the paired-device trust registry (A1: revoked devices lose access
+    // immediately), the replicated records (LWW by key with vector
+    // clocks) and the per-category toggles (T2: never sessions, artifacts
+    // or logs).
+    Migration {
+        version: 8,
+        sql: "CREATE TABLE sync_devices (
+                device_id    TEXT    NOT NULL PRIMARY KEY,
+                name         TEXT    NOT NULL,
+                pubkey       BLOB    NOT NULL,
+                paired_at_ms INTEGER NOT NULL,
+                revoked      INTEGER NOT NULL DEFAULT 0
+              );
+              CREATE TABLE sync_records (
+                category   TEXT    NOT NULL,
+                key        TEXT    NOT NULL,
+                value      TEXT    NOT NULL,
+                clock_json TEXT    NOT NULL,
+                device     TEXT    NOT NULL,
+                updated_ms INTEGER NOT NULL,
+                PRIMARY KEY (category, key)
+              );
+              CREATE INDEX sync_records_category ON sync_records(category);
+              CREATE TABLE sync_category_enableds (
+                category TEXT    NOT NULL PRIMARY KEY,
+                enabled  INTEGER NOT NULL
+              );",
+    },
 ];
 
 /// The newest schema version this build understands.
