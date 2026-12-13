@@ -58,6 +58,7 @@ fn synthetic_tabs(count: usize, now: u64) -> Vec<TabContextPayload> {
                 tty: None,
                 branch: None,
                 conversation_id: None,
+                remote_host: None,
             }
         })
         .collect()
