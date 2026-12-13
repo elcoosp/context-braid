@@ -129,6 +129,135 @@ pub struct MatchingV2 {
     pub embedding_signal: bool,
 }
 
+/// `[mcp]` in v2 — M197 T1 (`docs/milestones/M197.md`: "Configure
+/// servers (stdio/HTTP) with sandboxing and per-tool permissions"):
+/// the user-configured MCP servers rules may call through the
+/// `mcp.call` action. Empty by default — the bridge is off until an
+/// operator lists servers, and every listed tool call stays local
+/// (INV-08).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct McpV2 {
+    /// The user-configured MCP servers (T1). Empty = the bridge denies
+    /// every `mcp.call` (A1/A2: nothing runs without configuration).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub servers: Vec<McpServerV2>,
+}
+
+impl McpV2 {
+    /// Validates the section (T1): unique non-empty server names,
+    /// transport endpoints well-formed, and the T1 timeouts and output
+    /// limits inside their mandatory bounds.
+    ///
+    /// # Errors
+    ///
+    /// A message naming the offending field when any server entry is
+    /// malformed.
+    pub fn validate(&self) -> Result<(), String> {
+        let mut seen = std::collections::BTreeSet::new();
+        for server in &self.servers {
+            if server.name.trim().is_empty() {
+                return Err("mcp.servers[].name must not be empty".to_string());
+            }
+            if !seen.insert(server.name.clone()) {
+                return Err(format!(
+                    "mcp.servers: duplicate server name {:?}",
+                    server.name
+                ));
+            }
+            match &server.transport {
+                McpTransportV2::Stdio { command, .. } => {
+                    if command.trim().is_empty() {
+                        return Err(format!(
+                            "mcp.servers.{}.transport.stdio: command must not be empty",
+                            server.name
+                        ));
+                    }
+                }
+                McpTransportV2::Http { url } => {
+                    if !(url.starts_with("http://") || url.starts_with("https://")) {
+                        return Err(format!(
+                            "mcp.servers.{}.transport.http: url must be http(s), got {url:?}",
+                            server.name
+                        ));
+                    }
+                }
+            }
+            if server.timeout_ms == 0 || server.timeout_ms > MCP_MAX_TIMEOUT_MS {
+                return Err(format!(
+                    "mcp.servers.{}.timeout_ms must be 1..={} (got {})",
+                    server.name, MCP_MAX_TIMEOUT_MS, server.timeout_ms
+                ));
+            }
+            if server.max_output_bytes == 0 || server.max_output_bytes > MCP_MAX_OUTPUT_BYTES {
+                return Err(format!(
+                    "mcp.servers.{}.max_output_bytes must be 1..={} (got {})",
+                    server.name, MCP_MAX_OUTPUT_BYTES, server.max_output_bytes
+                ));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// The M197 timeout ceiling (ms): a `mcp.call` never wedges a rule for
+/// longer than two minutes (T1: "timeouts ... are mandatory").
+pub const MCP_MAX_TIMEOUT_MS: u64 = 120_000;
+
+/// The M197 output ceiling (bytes): tool output is data (A1) and is
+/// capped before it ever reaches an audit line (T1: "output limits").
+pub const MCP_MAX_OUTPUT_BYTES: usize = 4 * 1024 * 1024;
+
+/// One user-configured MCP server (T1): the transport, the per-tool
+/// allowlist (A1: only allow-listed tools run) and the mandatory
+/// timeout/output bounds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct McpServerV2 {
+    /// The stable server name a rule's `mcp.call` argument references.
+    pub name: String,
+    /// The transport (T1: stdio or HTTP; the call runs locally).
+    pub transport: McpTransportV2,
+    /// The per-tool allowlist (A1). Empty = no tool may run.
+    #[serde(default)]
+    pub allowed_tools: Vec<String>,
+    /// The call timeout in ms (T1; default 10 s, bounded by
+    /// [`MCP_MAX_TIMEOUT_MS`]).
+    #[serde(default = "default_mcp_timeout_ms")]
+    pub timeout_ms: u64,
+    /// The output cap in bytes (T1; default 256 KiB, bounded by
+    /// [`MCP_MAX_OUTPUT_BYTES`]).
+    #[serde(default = "default_mcp_max_output_bytes")]
+    pub max_output_bytes: usize,
+}
+
+fn default_mcp_timeout_ms() -> u64 {
+    10_000
+}
+
+fn default_mcp_max_output_bytes() -> usize {
+    256 * 1024
+}
+
+/// The M197 transport endpoint (T1: "stdio/HTTP"). Both stay local: the
+/// stdio argv spawns a process directly (never a shell, INV-01), the
+/// HTTP endpoint is the operator's own local server.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum McpTransportV2 {
+    /// Spawn the MCP server process and speak JSON-RPC over its stdio.
+    Stdio {
+        /// The executable path (argv direct, never a shell).
+        command: String,
+        /// The argv elements (no shell interpolation).
+        #[serde(default)]
+        args: Vec<String>,
+    },
+    /// POST JSON-RPC to a local HTTP endpoint.
+    Http {
+        /// The server URL (http/https; validated in [`McpV2::validate`]).
+        url: String,
+    },
+}
+
 /// `[drop]` in v2 — forward-declared for M135–M138.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DropV2 {
@@ -252,6 +381,11 @@ pub struct ConfigV2 {
     /// opt-in (`[matching]`) — off by default.
     #[serde(default)]
     pub matching: MatchingV2,
+    /// M197 T1 (`docs/milestones/M197.md`): the MCP client bridge's
+    /// user-configured servers (`[mcp]`) — empty by default, the bridge
+    /// denies every `mcp.call` until an operator lists servers.
+    #[serde(default)]
+    pub mcp: McpV2,
 }
 
 fn default_daemon() -> crate::config::DaemonConfig {
@@ -279,6 +413,7 @@ impl Default for ConfigV2 {
             logs: crate::config::LogsConfig::default(),
             issue_links: crate::issues::IssueLinkConfig::default(),
             matching: MatchingV2::default(),
+            mcp: McpV2::default(),
         }
     }
 }
