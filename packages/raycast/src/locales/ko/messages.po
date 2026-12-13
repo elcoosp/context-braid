@@ -571,3 +571,462 @@ msgstr "작업 공간"
 #: src/view-model/status.ts:46
 msgid "ZIP Ready"
 msgstr "ZIP 준비 완료"
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportEmpty"
+msgstr "doctor 출력이 비어 있습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportTooLarge"
+msgstr "doctor 출력이 너무 큽니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportNotJson"
+msgstr "doctor 출력이 JSON이 아닙니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportNotArray"
+msgstr "doctor 출력이 검사 배열이 아닙니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportEntry"
+msgstr "doctor 출력에 잘못된 검사 항목이 있습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportStatus"
+msgstr "doctor 검사에 알 수 없는 상태가 있습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportId"
+msgstr "doctor 검사에 식별자가 없습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardSkipped"
+msgstr "사용자가 건너뜀"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardNoRepos"
+msgstr "아직 발견된 저장소가 없습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardReposFound"
+msgstr "저장소를 발견했습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestNotified"
+msgstr "테스트 알림을 표시했습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardDoctorGreen"
+msgstr "doctor가 정상입니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEngineTitle"
+msgstr "설치 및 업데이트 엔진"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEngineSubtitle"
+msgstr "데몬이 살아 있고 업데이트 자체 점검을 통과하는지 확인합니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepRepoRootsTitle"
+msgstr "저장소 루트 선택"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepRepoRootsSubtitle"
+msgstr "구성한 루트 아래에서 발견된 저장소를 나열합니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPairBrowsersTitle"
+msgstr "브라우저 페어링"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPairBrowsersSubtitle"
+msgstr "설치된 브라우저의 네이티브 메시징 매니페스트를 확인합니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEnablePlatformsTitle"
+msgstr "플랫폼 활성화"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEnablePlatformsSubtitle"
+msgstr "데몬과 동기화되는 감지 설정을 검토합니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPermissionsTitle"
+msgstr "권한 부여"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPermissionsSubtitle"
+msgstr "개인 실행 디렉터리와 macOS 권한을 확인합니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepTestNotificationTitle"
+msgstr "테스트 알림 보내기"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepTestNotificationSubtitle"
+msgstr "ContextBraid 알림을 알아볼 수 있도록 테스트 경고를 표시합니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFinalHealthTitle"
+msgstr "최종 상태 점검"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFinalHealthSubtitle"
+msgstr "전체 doctor를 실행하고 실패 0을 요구합니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusPass"
+msgstr "완료"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusFail"
+msgstr "주의 필요"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusSkip"
+msgstr "건너뜀"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusPending"
+msgstr "아직 실행하지 않음"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallGreen"
+msgstr "설정 완료 — doctor가 정상입니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallAttention"
+msgstr "설정 미완료 — 단계가 건너뛰어졌거나 대기 중입니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallBlocked"
+msgstr "설정 차단됨 — 실패한 단계를 수정하세요"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionRunStep"
+msgstr "단계 실행"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionRerunStep"
+msgstr "단계 재실행"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryPassed"
+msgstr "통과"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryWarned"
+msgstr "경고"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryFailed"
+msgstr "실패"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummarySkipped"
+msgstr "건너뜀"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryChecks"
+msgstr "검사"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestToastTitle"
+msgstr "ContextBraid가 에이전트를 감시하고 있습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestToastMessage"
+msgstr "에이전트 경고는 이렇게 표시됩니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFailedToast"
+msgstr "단계에 주의가 필요합니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepSkippedToast"
+msgstr "단계를 건너뛰었습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepCrashedToast"
+msgstr "단계가 중단되었습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardFixRerunToast"
+msgstr "doctor 수정 완료 — 실패한 단계를 다시 실행했습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardFixFailedToast"
+msgstr "doctor --fix가 실패했습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardResetToast"
+msgstr "마법사를 초기화했습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardSearchPlaceholder"
+msgstr "설정 단계 필터링"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardNoEvidence"
+msgstr "증거 없음 — 단계를 실행하세요"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionSkipStep"
+msgstr "단계 건너뛰기"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionFix"
+msgstr "문제 수정 (doctor --fix)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionReset"
+msgstr "마법사 초기화"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonNeedsAttention"
+msgstr "도움 필요"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonZipReady"
+msgstr "ZIP 준비됨"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonProjectAlert"
+msgstr "저장소 경고"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinCandidateNoMatch"
+msgstr "자동 신호 없음 — 고정하여 매처를 학습시킵니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinCandidateMatchedOn"
+msgstr "{fields} 일치 · 점수 {score}"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindWeb"
+msgstr "웹 에이전트"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindCli"
+msgstr "CLI 에이전트"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindEditor"
+msgstr "에디터 에이전트"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionAgeNow"
+msgstr "방금 전"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionAgeMinutes"
+msgstr "{minutes}분 전"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionRepoUnknown"
+msgstr "미매칭"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionTurns"
+msgstr "턴"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSearchPlaceholder"
+msgstr "주의 대기열 필터링"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSectionTitle"
+msgstr "사용자 대기 중"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxEmpty"
+msgstr "주의가 필요한 항목이 없습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxEmptyHint"
+msgstr "에이전트 경고가 여기에 표시됩니다 — 확인하거나 스누즈하세요"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionAck"
+msgstr "확인"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxAckedToast"
+msgstr "확인됨 — 같은 상태는 조용히 유지됩니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionSnooze"
+msgstr "저장소 30분 스누즈(음소거)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSnoozedToast"
+msgstr "저장소를 30분 스누즈했습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionUnack"
+msgstr "확인 해제"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherSearchPlaceholder"
+msgstr "저장소, 브랜치 또는 에이전트 작업으로 워크스페이스 검색"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherNoMatch"
+msgstr "일치하는 워크스페이스가 없습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherNoMatchHint"
+msgstr "콕핏은 연결된 각 저장소와 에이전트 탭을 표시합니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherFocusAgent"
+msgstr "에이전트 탭 포커스"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherOpenEditor"
+msgstr "에디터에서 열기"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherOpenTerminal"
+msgstr "터미널에서 열기"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinnedToast"
+msgstr "고정됨 — 매처가 학습합니다 (M70)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabSearchPlaceholder"
+msgstr "에이전트 탭 필터링"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCandidatesPlaceholder"
+msgstr "후보 저장소 필터링"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCandidatesTitle"
+msgstr "저장소에 고정"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinTo"
+msgstr "저장소에 고정…"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinAction"
+msgstr "이 저장소에 고정"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCopyLink"
+msgstr "대화 링크 복사"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsSearchPlaceholder"
+msgstr "제목, 에이전트 또는 저장소로 세션 검색"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsNoMatch"
+msgstr "일치하는 세션이 없습니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsNoMatchHint"
+msgstr "에이전트가 데몬을 통해 보고하면 세션이 표시됩니다"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsOpenRepo"
+msgstr "바인딩된 저장소를 에디터에서 열기"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsCopyId"
+msgstr "세션 ID 복사"
