@@ -45,10 +45,17 @@ pub mod domain;
 /// rules, analytics, plugins and the local API consume.
 pub mod event_catalogue;
 pub mod issues;
+/// M190 (`docs/milestones/M190.md`): the opt-in local vocabulary-
+/// embedding signal feeding the M69 matcher as a weak topical channel.
+pub mod match_embedding;
 pub mod match_signals;
 pub mod match_v2;
 pub mod matching;
 pub mod projects;
+/// M193 (`docs/milestones/M193.md`): usage-limit and rate-limit
+/// awareness — the locale-aware banner parser and the per-platform
+/// reset schedule with once-semantics.
+pub mod rate_limit;
 /// M209 (`docs/milestones/M209.md`): remote host trust registry.
 pub mod remote_host;
 /// The M178 rules-engine model (`docs/milestones/M178.md` T1): the
@@ -117,6 +124,9 @@ pub use event_catalogue::{
     CATALOGUE_VERSION, Event, EventEnvelope, EventKind, EventSubject, SubjectKind,
 };
 pub use issues::{IssueKey, IssueLinkConfig, IssueSystem, issue_key_prefixes, parse_issue_keys};
+pub use match_embedding::{
+    EMBEDDING_DIM, EMBEDDING_FLOOR, EMBEDDING_SIGNAL_WEIGHT, EmbeddingHit, RepoEmbeddings,
+};
 pub use match_v2::{
     MatchCandidate, MatchContext, MatchDecision, MatchOutcome, RepoIntel, RepoRecency, match_tab_v2,
 };
@@ -124,6 +134,10 @@ pub use matching::match_tab_to_repo;
 pub use projects::{
     CO_EDIT_MIN_WEIGHT, ProjectBinding, ProjectDirectory, ProjectError, ProjectGroup,
     ProjectRefPayload, RepoDescriptor, suggest_groups,
+};
+pub use rate_limit::{
+    PendingReset, RateLimitNotice, RateLimitSchedule, ResetDue, ResetTimeOfDay, SUPPORTED_LOCALES,
+    detect_limit_banner, next_reset_epoch_ms, parse_limit_banner, parse_reset_time,
 };
 pub use rules::{
     ActionRef, Condition, MAX_RULES, Rule, RuleError, RuleErrorKind, Scope, Span, Throttle,
