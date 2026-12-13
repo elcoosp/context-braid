@@ -82,6 +82,7 @@ fn main() -> anyhow::Result<()> {
             tty: None,
             branch: Some("main".to_string()),
             conversation_id: None,
+            remote_host: None,
         }],
     )?;
     for _ in 0..100 {
