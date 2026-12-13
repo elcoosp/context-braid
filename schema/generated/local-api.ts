@@ -50,6 +50,38 @@ export class ContextBraidLocalApi {
     });
   }
 
+  /** Streams one long-lived response (M199 `/v1/events`): every NDJSON
+    * line (or SSE `data:` payload) lands in `onEvent` as it arrives. */
+  private stream(path: string, onEvent: (event: unknown) => void): void {
+    const headers: Record<string, string | number | undefined> = {};
+    if (this.options.token !== undefined) {
+      headers.Authorization = `Bearer ${this.options.token}`;
+      headers.Accept = "text/event-stream";
+    }
+    const req = http.request(
+      { socketPath: this.options.socketPath, path, method: "GET", headers },
+      (res) => {
+        let buffered = "";
+        res.on("data", (chunk: string) => {
+          buffered += chunk;
+          const lines = buffered.split("\\n");
+          buffered = String(lines.pop());
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (trimmed.startsWith("data: ")) {
+              const payload = trimmed.slice("data: ".length);
+              try { onEvent(JSON.parse(payload)); } catch { /* skip partial frame */ }
+            } else if (trimmed.startsWith("{")) {
+              try { onEvent(JSON.parse(trimmed)); } catch { /* skip partial line */ }
+            }
+          }
+        });
+      },
+    );
+    req.on("error", () => { /* the stream ended (server closed) */ });
+    req.end();
+  }
+
   /** Liveness and server version (open, no auth). */
   getHealth(): Promise<unknown> {
     return this.request("GET", "/v1/health");
@@ -78,6 +110,11 @@ export class ContextBraidLocalApi {
   /** List the stored artifacts newest first (limit query parameter, default 20). */
   getArtifacts(): Promise<unknown> {
     return this.request("GET", "/v1/artifacts");
+  }
+
+  /** Stream the durable event log as NDJSON (or SSE with Accept: text/event-stream); cursor= resumes after a seq, follow=1 tails appends, filter= narrows kinds (M199). */
+  streamEvents(onEvent: (event: unknown) => void, query = ""): void {
+    this.stream(`/v1/events${query ? `?${query}` : ""}`, onEvent);
   }
 
   /** Focus the agent tab of one repository (write route; requires the focus scope). */
