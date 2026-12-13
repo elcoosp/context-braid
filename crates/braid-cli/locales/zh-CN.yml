@@ -68,3 +68,4 @@ cli.integrate.codex.uninstalled: "已从 %{path} 移除 Codex CLI 集成（备�
 cli.integrate.opencode.installed: "已在 %{path} 安装 opencode 状态插件"
 cli.integrate.opencode.preview: "将把 opencode 插件写入 %{path}："
 cli.integrate.opencode.uninstalled: "已移除 %{path} 的 opencode 插件（备份已还原： %{restored}）"
+cli.plugin.about: "插件任务台：脚手架（new）、运行一致性门（dev）、一致性测试 + 安全检查、打包发布归档"
