@@ -36,6 +36,7 @@ pub(crate) async fn process_asp_report(
     params: braid_proto::v2::AspReportParams,
     repo: Option<PathBuf>,
     uid: Option<u32>,
+    remote_host: Option<String>,
     effects: &mpsc::Sender<Effect>,
     reply: oneshot::Sender<Result<braid_proto::v2::AspReportResult, String>>,
 ) {
@@ -45,7 +46,7 @@ pub(crate) async fn process_asp_report(
         .asp
         .apply_report(&params, repo.as_deref(), url.as_deref(), uid, now)
     {
-        Ok(applied) => {
+        Ok(mut applied) => {
             let mut ops: Vec<braid_store::WriteOp> = Vec::new();
             // M72 T1 (`docs/milestones/M72.md`): the ASP report derives its
             // CLI session — the stable id keys on the reporter's session
@@ -87,6 +88,10 @@ pub(crate) async fn process_asp_report(
                 )];
                 ops.extend(st.learn_repo_matches(&learn, now));
             }
+            // M209 T2: the tab carries the remote host so both focus paths
+            // (the `terminal.focus` route and the jump decision) resolve the
+            // local `ssh <host>` tab — A1's "the correct local terminal".
+            applied.tab.remote_host = remote_host;
             ops.extend(crate::sync::process_report_tabs(st, vec![applied.tab]));
             crate::menubar::maybe_refresh_raycast_menubar(st);
             send_store_batch(st, effects, ops).await;
@@ -142,7 +147,16 @@ pub(crate) async fn process_asp_remote_report(
     // uid, so a stable FNV-1a of the host stands in (the per-host bucket
     // above is the real bound; this keeps the per-uid map from refusing).
     let synthetic_uid = stable_remote_uid(&host);
-    process_asp_report(st, params, repo, Some(synthetic_uid), effects, reply).await;
+    process_asp_report(
+        st,
+        params,
+        repo,
+        Some(synthetic_uid),
+        Some(host.as_str().to_string()),
+        effects,
+        reply,
+    )
+    .await;
 }
 
 /// Deterministic FNV-1a 32-bit of `host` — the synthetic per-uid key a remote
@@ -157,6 +171,35 @@ fn stable_remote_uid(host: &RemoteHostId) -> u32 {
         hash = hash.wrapping_mul(0x0100_0193);
     }
     hash
+}
+
+/// Resolves a `vscode-remote://` hint to the repo it binds to (M210 T1,
+/// `docs/milestones/M210.md`): the repo alias via the live `[remote]` trust
+/// policy (A1: the dev container binds to the right repo) and the forge ref
+/// via the report's remote URL (T2). Alias-less hosts bind to their forge
+/// repo segment; an untrusted host resolves neither and the session surfaces
+/// unbound (INV-15 honest state). Pure map lookup + URL parse — no I/O, so
+/// it stays on the actor (INV-01).
+#[must_use]
+pub(crate) fn resolve_remote_hint(
+    st: &DaemonState,
+    workspace: &braid_platform::workspace_parse::RemoteWorkspace,
+    remote_url: Option<&str>,
+) -> Option<PathBuf> {
+    use braid_git::remote_workspace::RemoteWorkspaceResolver as _;
+    let resolved = braid_git::remote_workspace::RemoteWorkspaceResolverImpl::new(
+        std::sync::Arc::clone(&st.remote_hosts),
+    )
+    .resolve(workspace, remote_url);
+    resolved
+        .repo_alias
+        .map(|alias| PathBuf::from(alias.as_str()))
+        .or_else(|| {
+            resolved
+                .forge_ref
+                .as_ref()
+                .map(|forge| PathBuf::from(format!("{}/{}", forge.owner, forge.repo)))
+        })
 }
 
 /// Admin/seam message group: off-actor pipeline inputs, scanner and audit
@@ -233,14 +276,22 @@ pub async fn process_admin_msg(
             };
             let _ = effects.send(effect).await;
         }
-        RegistryMsg::FocusTerminal { tty, pid, reply } => {
+        RegistryMsg::FocusTerminal {
+            tty,
+            pid,
+            remote_host,
+            reply,
+        } => {
             // M57 T1/T2: the spawns (process sweep, query, raise) run on the
-            // effects executor — the actor stays I/O-free (INV-01).
+            // effects executor — the actor stays I/O-free (INV-01). M209 T2:
+            // a remote-host address resolves through the same sweep on the
+            // executor side.
             let _ = effects
                 .send(Effect::TerminalFocus {
                     terminal: st.config.terminals.default.clone(),
                     tty,
                     pid,
+                    remote_host,
                     reply: Some(reply),
                 })
                 .await;
@@ -308,9 +359,15 @@ pub async fn process_admin_msg(
             params,
             repo,
             uid,
+            remote,
             reply,
         } => {
-            process_asp_report(st, params, repo, uid, effects, reply).await;
+            let repo = repo.or_else(|| {
+                remote
+                    .as_ref()
+                    .and_then(|ws| resolve_remote_hint(st, ws, params.url.as_deref()))
+            });
+            process_asp_report(st, params, repo, uid, None, effects, reply).await;
         }
         RegistryMsg::AspRemoteReport {
             host,
