@@ -200,6 +200,12 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::Snapshot { args } => {
             delegated(crate::cli_snapshot::run_snapshot_command, args)?;
         }
+        Command::Mcp { args } => {
+            delegated(crate::mcp_server::run_mcp_command, args)?;
+        }
+        Command::LocalApi { args } => {
+            delegated(crate::local_api::run_local_api_command, args)?;
+        }
         Command::Drop { args } => {
             delegated(crate::cli_drop::run_drop_command, args)?;
         }
