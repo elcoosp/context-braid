@@ -82,6 +82,15 @@ pub mod local_api;
 /// seam, the T2 permission model (write gate, client allowlists, rate
 /// limits, audit log) and both transports (stdio, HTTP-over-UDS).
 pub mod mcp_server;
+/// The M203 `braid plugin` surface (`docs/milestones/M203.md` T1/T3):
+/// `new` scaffolds from the embedded templates, `pack` builds the
+/// distributable archive (optional EdDSA manifest signature) and the
+/// shared security lint backs `plugin test` (A2).
+pub mod plugin_cmd;
+/// The M203 conformance + dev-mode engine (`docs/milestones/M203.md`
+/// T1/A2): the real-child conformance drive behind `plugin test` and
+/// the bounded hot-reload dev loop.
+pub mod plugin_devtest;
 pub mod query;
 mod query_report;
 /// Human-facing renderers (`render_status`, `render_repos`,
