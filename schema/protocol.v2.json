@@ -1003,6 +1003,13 @@
                 "null"
               ]
             },
+            "remote_host": {
+              "description": "M209 T2 (`docs/milestones/M209.md`): the remote host the session's\nlocal SSH connection targets — `terminal.focus` and the jump\ndecision resolve the tab through the M53 sweep's `ssh <host>`\nclassification. `None` for local sessions. Additive like\n`tty`/`branch`.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
             "status": {
               "$ref": "#/$defs/AgentStatus"
             },
@@ -1983,6 +1990,13 @@
               "format": "int64",
               "type": [
                 "integer",
+                "null"
+              ]
+            },
+            "remote_host": {
+              "description": "M209 T2 (`docs/milestones/M209.md`): the remote host the session's\nlocal SSH connection targets — `terminal.focus` and the jump\ndecision resolve the tab through the M53 sweep's `ssh <host>`\nclassification. `None` for local sessions. Additive like\n`tty`/`branch`.",
+              "type": [
+                "string",
                 "null"
               ]
             },
@@ -2988,6 +3002,13 @@
               "format": "int64",
               "type": [
                 "integer",
+                "null"
+              ]
+            },
+            "remote_host": {
+              "description": "M209 T2 (`docs/milestones/M209.md`): the remote host the session's\nlocal SSH connection targets — `terminal.focus` and the jump\ndecision resolve the tab through the M53 sweep's `ssh <host>`\nclassification. `None` for local sessions. Additive like\n`tty`/`branch`.",
+              "type": [
+                "string",
                 "null"
               ]
             },
@@ -4027,6 +4048,13 @@
               "format": "int64",
               "type": [
                 "integer",
+                "null"
+              ]
+            },
+            "remote_host": {
+              "description": "M209 T2 (`docs/milestones/M209.md`): the remote host the session's\nlocal SSH connection targets — `terminal.focus` and the jump\ndecision resolve the tab through the M53 sweep's `ssh <host>`\nclassification. `None` for local sessions. Additive like\n`tty`/`branch`.",
+              "type": [
+                "string",
                 "null"
               ]
             },
@@ -6364,6 +6392,13 @@
               "format": "int64",
               "type": [
                 "integer",
+                "null"
+              ]
+            },
+            "remote_host": {
+              "description": "M209 T2 (`docs/milestones/M209.md`): the remote host the session's\nlocal SSH connection targets — `terminal.focus` and the jump\ndecision resolve the tab through the M53 sweep's `ssh <host>`\nclassification. `None` for local sessions. Additive like\n`tty`/`branch`.",
+              "type": [
+                "string",
                 "null"
               ]
             },
