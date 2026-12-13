@@ -404,6 +404,7 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::AspReport { .. }
         | RegistryMsg::AspRemoteReport { .. }
         | RegistryMsg::ApplyRemoteHosts { .. }
+        | RegistryMsg::ApplyMatchEmbeddingPolicy { .. }
         | RegistryMsg::ReceiptsSeen { .. }
         | RegistryMsg::CatalogueView { .. }
         | RegistryMsg::RecordCatalogue { .. }
