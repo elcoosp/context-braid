@@ -31,8 +31,8 @@ use braid_model::event_catalogue::{Event, EventEnvelope, EventKind, EventSubject
 use braid_store::InMemoryStore;
 use std::io::{BufReader, Read, Write};
 use std::os::unix::net::{UnixListener, UnixStream};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 /// A deterministic backend — the events stream rides the same server as
@@ -83,7 +83,9 @@ impl McpBackend for FakeBackend {
 /// Publishes one synthetic event and returns it.
 fn publish(feed: &StoreEventFeed, kind: EventKind, id: &str, at_ms: u64) {
     let event = Event::new(kind, EventSubject::session(id), at_ms);
-    feed.bus().publish(&event).expect("publish onto the test bus");
+    feed.bus()
+        .publish(&event)
+        .expect("publish onto the test bus");
 }
 
 /// An events-scoped server over `feed` (the documented `--scope events`
@@ -234,7 +236,12 @@ fn a2_slow_clients_cannot_affect_the_daemon() -> Result<()> {
     // A1) collapses re-fires of the same (kind, subject), which would
     // collapse this synthetic burst.
     for index in 0..8 {
-        publish(&feed, EventKind::GitDirty, &format!("repo-{index}"), 1_000 + index);
+        publish(
+            &feed,
+            EventKind::GitDirty,
+            &format!("repo-{index}"),
+            1_000 + index,
+        );
     }
 
     let dir = tempfile::tempdir()?;
@@ -275,7 +282,12 @@ fn a2_slow_clients_cannot_affect_the_daemon() -> Result<()> {
         // slow client holds the slot — the bus and store are untouched
         // by it.
         for index in 0..300 {
-            publish(&feed, EventKind::GitClean, &format!("repo-{index}"), 2_000 + index);
+            publish(
+                &feed,
+                EventKind::GitClean,
+                &format!("repo-{index}"),
+                2_000 + index,
+            );
         }
         let drained = feed.replay_since(-1, usize::MAX)?;
         assert_eq!(
@@ -344,9 +356,15 @@ fn t1_ndjson_sse_filters_and_resume() -> Result<()> {
         let all_seqs = seqs_of(body);
         assert_eq!(all_seqs.len(), 3, "every event frames once: {body}");
         for seq in &all_seqs {
-            assert!(body.contains(&format!("id: {seq}")), "SSE frames carry the seq as id: {body}");
+            assert!(
+                body.contains(&format!("id: {seq}")),
+                "SSE frames carry the seq as id: {body}"
+            );
         }
-        assert!(body.contains("data: "), "SSE frames carry the payload: {body}");
+        assert!(
+            body.contains("data: "),
+            "SSE frames carry the payload: {body}"
+        );
 
         // Last-Event-ID resumes where the client left off (the A1 story
         // for EventSource consumers).
@@ -441,7 +459,10 @@ fn t2_scopes_limit_event_reads() -> Result<()> {
             "GET /v1/events HTTP/1.1\r\nHost: braid\r\n\r\n",
         )?;
         let (head, body) = split_response(&raw);
-        assert!(head.starts_with("HTTP/1.1 403"), "out-of-scope read: {head}");
+        assert!(
+            head.starts_with("HTTP/1.1 403"),
+            "out-of-scope read: {head}"
+        );
         assert!(
             body.contains("events"),
             "the refusal names the missing scope: {body}"
@@ -538,8 +559,7 @@ fn t1_stream_events_follows_until_stop() -> Result<()> {
     // is the store's business, so compare against the stream itself.
     let streamed = seqs_of(&body);
     assert_eq!(
-        cursor,
-        streamed[1],
+        cursor, streamed[1],
         "the returned cursor is the resume point (A1)"
     );
     Ok(())
