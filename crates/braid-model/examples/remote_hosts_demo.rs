@@ -8,7 +8,7 @@
 use braid_model::config_v2::{RemoteHostV2, RemoteV2};
 use braid_model::remote_host::{
     HostToken, RemoteHostId, RemoteHostPolicy, RemoteHostRegistry, RepoAlias, SshSession,
-    match_ssh_sessions, remote_install_script,
+    match_ssh_sessions, remote_install_script, ssh_session_from_argv,
 };
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -55,12 +55,32 @@ fn main() {
             .map(RepoAlias::as_str)
     );
 
-    // M209 T2: the local SSH session the daemon focuses when buildbot reports.
-    let sessions = [SshSession {
-        pid: 1_001,
-        tty: Some("/dev/ttys001".to_string()),
-        host: RemoteHostId::new("buildbot.lab"),
-    }];
+    // M209 T2: the local SSH session the daemon focuses when buildbot
+    // reports. In the daemon this list comes from the M53 process sweep
+    // classified through `ssh_session_from_argv`; the demo feeds the same
+    // sweep shape (argv samples) to show the classification end to end.
+    let sweep: [(u32, Option<&str>, Vec<String>); 3] = [
+        (
+            1_001,
+            Some("/dev/ttys001"),
+            vec!["ssh".to_string(), "buildbot.lab".to_string()],
+        ),
+        (
+            1_002,
+            Some("/dev/ttys002"),
+            vec![
+                "ssh".to_string(),
+                "-p".to_string(),
+                "2222".to_string(),
+                "gpu-box".to_string(),
+            ],
+        ),
+        (1_003, None, vec!["vim".to_string(), "notes.md".to_string()]),
+    ];
+    let sessions: Vec<SshSession> = sweep
+        .iter()
+        .filter_map(|(pid, tty, argv)| ssh_session_from_argv(*pid, *tty, argv))
+        .collect();
     if let Some(session) = match_ssh_sessions(&buildbot, &sessions) {
         println!(
             "matched local SSH terminal: pid={} tty={:?}",
