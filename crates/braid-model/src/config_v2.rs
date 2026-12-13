@@ -114,6 +114,21 @@ pub struct AdaptersV2 {
     pub registry: Option<String>,
 }
 
+/// `[matching]` in v2 — M190 T3 (`docs/milestones/M190.md`: "Strictly
+/// opt-in and local"): the matcher's embedding-signal opt-in. Off by
+/// default; when enabled, the daemon folds per-repo README/package/
+/// commit vocabulary into local hashed embeddings and attaches them to
+/// the M69 scorer as a weak topical channel — no network, no model
+/// download (INV-08).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct MatchingV2 {
+    /// Enable the M190 vocabulary-embedding signal in the matcher.
+    /// Defaults **off** (T3/A1) — the engine scores identically to the
+    /// M69 baseline until this is set.
+    #[serde(default)]
+    pub embedding_signal: bool,
+}
+
 /// `[drop]` in v2 — forward-declared for M135–M138.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DropV2 {
@@ -233,6 +248,10 @@ pub struct ConfigV2 {
     /// (M80 A2: connectors are optional and off by default).
     #[serde(default)]
     pub issue_links: crate::issues::IssueLinkConfig,
+    /// M190 T3 (`docs/milestones/M190.md`): the matcher's embedding
+    /// opt-in (`[matching]`) — off by default.
+    #[serde(default)]
+    pub matching: MatchingV2,
 }
 
 fn default_daemon() -> crate::config::DaemonConfig {
@@ -259,6 +278,7 @@ impl Default for ConfigV2 {
             remote: RemoteV2::default(),
             logs: crate::config::LogsConfig::default(),
             issue_links: crate::issues::IssueLinkConfig::default(),
+            matching: MatchingV2::default(),
         }
     }
 }
