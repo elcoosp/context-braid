@@ -145,6 +145,7 @@ pub(crate) fn tab(case: &Case) -> TabContextPayload {
         tty: None,
         branch: case.branch.clone(),
         conversation_id: None,
+        remote_host: None,
     }
 }
 
