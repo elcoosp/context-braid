@@ -250,3 +250,10 @@ harness = false
 [[bench]]
 name = "rate_limit_criterion"
 harness = false
+
+# M197 (`docs/milestones/M197.md`): the MCP client bridge hot paths —
+# the allow-listed `mcp.call` through the transport seam, the allow-list
+# deny, the unconfigured-bridge deny and the parse+gate half.
+[[bench]]
+name = "mcp_bridge_criterion"
+harness = false
