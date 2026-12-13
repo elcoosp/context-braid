@@ -216,7 +216,7 @@ pub fn envelope_json(envelope: &EventEnvelope) -> String {
 
 /// Encodes one envelope onto the wire: NDJSON is one JSON object per
 /// line; SSE frames carry the seq as the `id:` resume marker (A1 for
-/// EventSource consumers) and the payload as `data:`.
+/// `EventSource` consumers) and the payload as `data:`.
 #[must_use]
 pub fn encode_envelope(envelope: &EventEnvelope, format: EventStreamFormat) -> String {
     let payload = envelope_json(envelope);
@@ -522,7 +522,7 @@ mod tests {
         assert_eq!(parsed.limit, DEFAULT_LIMIT);
         assert_eq!(parsed.after, -1);
         assert!(!parsed.follow);
-        assert!(parsed.filters.is_empty());
+        assert_eq!(parsed.filters.len(), 0);
     }
 
     #[test]
