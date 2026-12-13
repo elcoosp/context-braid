@@ -143,7 +143,8 @@ impl ActionSpec {
 /// The catalogue covers: `notify`, `focus_session`, `focus_repo`,
 /// `focus_tab`, `open_editor`, `open_terminal`, `mute`, `snooze`,
 /// `apply_artifact`, `run_checks`, `create_pr`, `copy_clipboard`,
-/// `speak`, `open_url`, `run_shell` (restricted), `set_focus_preset`,
+/// `speak`, `open_url`, `run_shell` (restricted), `mcp.call`
+/// (restricted, M197), `set_focus_preset`,
 /// `send_prompt`.
 #[must_use]
 pub fn builtin_actions() -> Vec<ActionSpec> {
@@ -288,6 +289,21 @@ pub fn builtin_actions() -> Vec<ActionSpec> {
             )],
             "Run shell: {arg}",
             vec!["shell".to_string()],
+        ),
+        ActionSpec::new(
+            "mcp.call",
+            SafetyClass::Restricted,
+            "Call one allow-listed tool on a user-configured MCP server (M197).",
+            vec![
+                ParamSpec::new("server", "The configured MCP server name ([mcp] section)."),
+                ParamSpec::new(
+                    "tool",
+                    "The tool name — must be on the server's allow-list.",
+                ),
+                ParamSpec::new("arguments", "The JSON object passed to the tool."),
+            ],
+            "MCP call: {arg}",
+            vec!["mcp".to_string()],
         ),
         ActionSpec::new(
             "set_focus_preset",
