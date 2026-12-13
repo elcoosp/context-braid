@@ -51,6 +51,7 @@ fn conversation_tab(url: &str, title: &str, conversation_id: Option<&str>) -> Ta
         tty: None,
         branch: None,
         conversation_id: conversation_id.map(str::to_string),
+        remote_host: None,
     }
 }
 
