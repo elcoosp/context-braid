@@ -138,6 +138,14 @@ pub struct DaemonState {
     /// M70 T2: the learned aliases (product-name ↔ repo), rehydrated from
     /// the store and fed into the matcher's alias channel.
     pub learned_aliases: braid_model::corrections::LearnedAliases,
+    /// M190 (`docs/milestones/M190.md`): the vocabulary-embedding index
+    /// behind the `[matching].embedding_signal` opt-in — disabled by
+    /// default (T3); the dashboard assembly consults it per pass.
+    pub match_embeddings: Arc<crate::match_embedding::MatchEmbeddingIndex>,
+    /// M193 (`docs/milestones/M193.md`): the per-platform rate-limit
+    /// schedule — banner observations fold here and the once-per-reset
+    /// marks survive restarts through the T3 settings persistence.
+    pub rate_limit: crate::rate_limit::RateLimitGuard,
     /// M72 T1/T2 (`docs/milestones/M72.md`): the durable session registry —
     /// web/CLI/editor records keyed by the stable identity grammar, capped
     /// (INV-13), mirrored into the store behind the effects executor.
@@ -199,6 +207,8 @@ impl DaemonState {
             project_directory: ProjectDirectory::new(),
             corrections: braid_model::corrections::CorrectionLayer::new(),
             learned_aliases: braid_model::corrections::LearnedAliases::new(),
+            match_embeddings: Arc::new(crate::match_embedding::MatchEmbeddingIndex::new()),
+            rate_limit: crate::rate_limit::RateLimitGuard::new(),
             session_registry: crate::agent_sessions::SessionRegistry::new(),
             dashboard_changes: Arc::new(watch::Sender::new(0)),
         }
@@ -465,6 +475,9 @@ impl DaemonState {
             // inside the engine.
             corrections: self.corrections.clone(),
             learned_aliases: self.learned_aliases.clone(),
+            // M190: the embedding index rides every assembly — the pass
+            // consults it for the (opt-in) topical channel snapshot.
+            match_embeddings: Arc::clone(&self.match_embeddings),
             now_millis: self.platform.clock.now_millis(),
             platform: self.platform.clone(),
             roots: crate::catalogue::config_roots(&self.config),
