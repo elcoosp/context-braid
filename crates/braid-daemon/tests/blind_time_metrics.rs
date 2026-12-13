@@ -61,6 +61,7 @@ fn payload(now: u64, health: Option<AdapterHealth>) -> TabContextPayload {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
