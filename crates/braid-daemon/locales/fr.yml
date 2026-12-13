@@ -18,3 +18,4 @@ notify.safe_mode: "Le daemon ContextBraid est entré en mode sans échec après 
 remedy.drop.transport: "Relancez `braid doctor` après avoir corrigé drop.json (clé de transport, chemin du dossier ou identifiants) pour que la Drop Inbox interroge à nouveau le transport configuré."
 remedy.drop.sessions: "Listez les sessions de dépôt en cours avec `braid drop sessions` et révoquez avec `braid drop revoke` celles qui ne doivent pas rester valides (M136)."
 remedy.drop.rotation: "Effectuez la rotation du credential Drop Inbox et re-migrez-le pour que l'enregistrement de provenance soit à jour (M136 T3)."
+notify.rate_limit.reset: "La limite d'utilisation de {platform} s'est réinitialisée — la session peut continuer."
