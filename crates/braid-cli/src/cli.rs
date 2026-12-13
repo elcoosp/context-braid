@@ -255,6 +255,14 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// Mint the `braid remote install` helper for an SSH-forwarded agent
+    /// host (M209 T1): the per-host `ssh -R` forwarding script built from
+    /// the layered `[remote]` trust config.
+    Remote {
+        /// Arguments passed through to the remote manager.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
     /// Manage the Drop Inbox upload sessions (list, revoke, relayed
     /// upload with a session token; M136 T1/T3).
     Drop {
@@ -464,6 +472,7 @@ mod tests {
             "cli.mcp.about",
             "cli.local-api.about",
             "cli.events.about",
+            "cli.remote.about",
             "cli.pack.about",
             "cli.snapshot.about",
             "cli.drop.about",
