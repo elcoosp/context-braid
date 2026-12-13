@@ -78,6 +78,10 @@ pub enum Effect {
         /// The session's process id, when the tty must be resolved from the
         /// process sweep first (M53 evidence).
         pid: Option<u32>,
+        /// The remote host whose local `ssh <host>` tab hosts the session
+        /// (M209 T2): the sweep classifies and matches before the driver
+        /// runs.
+        remote_host: Option<String>,
         reply: Option<oneshot::Sender<Result<braid_platform::terminal::FocusReport, String>>>,
     },
     /// M13 T2: apply one batch of durable mirror ops to the store
@@ -239,15 +243,18 @@ pub(crate) async fn effects_executor(
                 terminal,
                 tty,
                 pid,
+                remote_host,
                 reply,
             } => {
                 // M57 T1/T2 (`docs/milestones/M57.md`): resolve the
                 // configured terminal, address the session (tty directly,
-                // pid through the M53 sweep) and run the driver flow. The
-                // coded errors mirror the catalogue: `E3003` for an unknown
-                // configured terminal, `E3004` for an unaddressable target,
-                // `E5001` when even the fallback failed.
-                let outcome = terminal_focus_arm(&platform, &terminal, tty, pid);
+                // pid through the M53 sweep, remote host through the
+                // sweep's SSH classification — M209 T2) and run the driver
+                // flow. The coded errors mirror the catalogue: `E3003` for
+                // an unknown configured terminal, `E3004` for an
+                // unaddressable target, `E5001` when even the fallback
+                // failed.
+                let outcome = terminal_focus_arm(&platform, &terminal, tty, pid, remote_host);
                 if let Some(reply) = reply {
                     let _ = reply.send(outcome);
                 } else {
@@ -272,27 +279,31 @@ pub(crate) async fn effects_executor(
 
 /// The M57 terminal-focus arm (`docs/milestones/M57.md` T1/T2): resolves
 /// the configured terminal through the registry, addresses the session
-/// (tty directly, pid through the M53 sweep) and runs the driver flow on
-/// the executor's schedule. Coded errors mirror the catalogue: `E3003` for
-/// an unknown configured terminal, `E3004` for an unaddressable target,
-/// `E5001` when the session raise and its fallback both failed.
+/// (tty directly, pid through the M53 sweep, and — M209 T2 — a remote host
+/// through the sweep's `ssh <host>` classification) and runs the driver
+/// flow on the executor's schedule. Coded errors mirror the catalogue:
+/// `E3003` for an unknown configured terminal, `E3004` for an
+/// unaddressable target, `E5001` when the session raise and its fallback
+/// both failed.
 fn terminal_focus_arm(
     platform: &PlatformHandles,
     terminal: &str,
     tty: Option<String>,
     pid: Option<u32>,
+    remote_host: Option<String>,
 ) -> Result<braid_platform::terminal::FocusReport, String> {
+    use braid_model::remote_host::{RemoteHostId, match_ssh_sessions, ssh_session_from_argv};
     use braid_platform::terminal::{self, TerminalTarget};
     let entry =
         terminal::resolve_terminal(terminal).map_err(|reason| format!("E3003: {reason}"))?;
-    let target = match (tty, pid) {
-        (Some(tty), _) => {
+    let target = match (tty, pid, remote_host) {
+        (Some(tty), _, _) => {
             // INV-11: untrusted process metadata is validated before it
             // reaches any driver; the rejection is a coded params error.
             terminal::sanitize_tty(&tty).map_err(|reason| format!("E3004: {reason}"))?;
             TerminalTarget::Tty(tty)
         }
-        (None, Some(pid)) => {
+        (None, Some(pid), _) => {
             let sample = platform
                 .processes
                 .snapshot()
@@ -305,7 +316,34 @@ fn terminal_focus_arm(
                 .ok_or_else(|| format!("E3004: process {pid} has no controlling terminal"))?;
             TerminalTarget::Tty(tty)
         }
-        (None, None) => return Err("E3004: terminal.focus needs a tty or a pid".to_string()),
+        // M209 T2: the SSH-forwarded session has no local tty or pid — the
+        // sweep classifies `ssh <host>` invocations and the matched session's
+        // tty is the address (A1: "the correct local terminal"). An unknown
+        // host or a headless session refuses honestly (INV-15).
+        (None, None, Some(host)) => {
+            let host_id = RemoteHostId::new(&host);
+            let sessions: Vec<_> = platform
+                .processes
+                .snapshot()
+                .iter()
+                .filter_map(|sample| {
+                    ssh_session_from_argv(sample.pid, sample.tty.as_deref(), &sample.args)
+                })
+                .collect();
+            let matched = match_ssh_sessions(&host_id, &sessions).ok_or_else(|| {
+                format!("E3004: no local ssh session for host '{host}' (M209 T2)")
+            })?;
+            let tty = matched.tty.ok_or_else(|| {
+                format!("E3004: the ssh session for '{host}' has no controlling terminal")
+            })?;
+            // The sweep's tty is untrusted metadata — validated like any
+            // caller-supplied one (INV-11).
+            terminal::sanitize_tty(&tty).map_err(|reason| format!("E3004: {reason}"))?;
+            TerminalTarget::Tty(tty)
+        }
+        (None, None, None) => {
+            return Err("E3004: terminal.focus needs a tty, a pid or a remote_host".to_string());
+        }
     };
     terminal::focus_session_entry(&*platform.activator, entry, &target)
         .map_err(|err| format!("E5001: {err}"))
