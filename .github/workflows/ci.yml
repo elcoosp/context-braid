@@ -70,6 +70,8 @@ jobs:
         run: cargo run -p xtask -- docs-lint
       - name: version-parity gate (M31 A2)
         run: cargo run -p xtask -- version-check
+      - name: local API OpenAPI drift check (M198 A2)
+        run: cargo run -p xtask -- api-diff --check
       - name: tests (--all-features)
         run: cargo test --workspace --all-features
       - name: benches
