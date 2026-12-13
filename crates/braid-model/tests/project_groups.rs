@@ -246,6 +246,7 @@ fn project_alias_evidence_binds_the_member_repo() {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     };
     let repos = vec![
         (
