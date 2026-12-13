@@ -138,6 +138,7 @@ fn tab_for(repo_name: &str) -> braid_model::TabContextPayload {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
