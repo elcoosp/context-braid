@@ -41,16 +41,23 @@
 //! MCP surface and the REST surface share one tested backend and tests
 //! inject the same deterministic fake.
 
+use crate::cli_events::{EventFeed, EventStreamOptions, DEFAULT_MAX_EVENT_STREAMS};
 use crate::mcp_server::{McpBackend, McpToolError};
 use clap::Parser as _;
 use serde_json::json;
 use std::io::{Read as _, Write};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Arc;
 
 /// The scope every read route requires (the M9 scoped-capability
 /// grammar; granted by default).
 pub const SCOPE_READ: &str = "read";
 /// The scope the one write route requires (never granted by default).
 pub const SCOPE_FOCUS: &str = "focus";
+/// The scope the event stream route requires (M199 T2: "scopes limit
+/// which events a client may read" — granted only by explicit
+/// `--scope events`, never by the safe default).
+pub const SCOPE_EVENTS: &str = "events";
 
 /// The operator policy (T1): the bearer token and the granted scopes.
 /// The zero value is the safe default — no token (the run directory is
@@ -136,6 +143,15 @@ pub fn route_table() -> Vec<RouteDef> {
             body: false,
         },
         RouteDef {
+            method: "GET",
+            path: "/v1/events",
+            summary: "Stream the durable event log as NDJSON (or SSE with Accept: \
+                      text/event-stream); cursor= resumes after a seq, follow=1 tails \
+                      appends, filter= narrows kinds (M199).",
+            scope: Some(SCOPE_EVENTS),
+            body: false,
+        },
+        RouteDef {
             method: "POST",
             path: "/v1/focus",
             summary: "Focus the agent tab of one repository (write route; requires the focus scope).",
@@ -188,17 +204,69 @@ pub struct AuthState {
     pub token: Option<String>,
 }
 
-/// The local API server (M198): the REST layer over any [`McpBackend`].
+/// The M199 stream plan: the parsed [`EventStreamOptions`] plus the
+/// response head's content type — everything `serve_until` needs to
+/// hand the connection to its stream thread.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EventStreamPlan {
+    /// The response head's `Content-Type` (the negotiated wire format).
+    pub content_type: &'static str,
+    /// The parsed stream options (cursor, follow, filters, format,
+    /// poll interval).
+    pub options: EventStreamOptions,
+}
+
+/// The local API server (M198): the REST layer over any [`McpBackend`],
+/// with the optional M199 event stream attached.
 pub struct LocalApiServer<B: McpBackend> {
     backend: B,
     config: LocalApiConfig,
+    /// The M199 event feed (`None` = `/v1/events` answers `503`).
+    events: Option<Arc<dyn EventFeed>>,
+    /// The live event-stream count (INV-13: the stream cap is enforced
+    /// against this, never against an unbounded thread pool).
+    active_event_streams: Arc<AtomicUsize>,
+    /// The concurrent-stream cap for `/v1/events`.
+    max_event_streams: usize,
 }
 
 impl<B: McpBackend> LocalApiServer<B> {
     /// Builds a server over `backend` under `config`.
     #[must_use]
     pub fn new(backend: B, config: LocalApiConfig) -> Self {
-        Self { backend, config }
+        Self {
+            backend,
+            config,
+            events: None,
+            active_event_streams: Arc::new(AtomicUsize::new(0)),
+            max_event_streams: DEFAULT_MAX_EVENT_STREAMS,
+        }
+    }
+
+    /// Attaches the M199 event feed (the `/v1/events` stream source).
+    #[must_use]
+    pub fn with_events(mut self, feed: Arc<dyn EventFeed>) -> Self {
+        self.events = Some(feed);
+        self
+    }
+
+    /// Caps the concurrent `/v1/events` streams (INV-13; default
+    /// [`DEFAULT_MAX_EVENT_STREAMS`]).
+    #[must_use]
+    pub fn with_event_stream_cap(mut self, cap: usize) -> Self {
+        self.max_event_streams = cap.max(1);
+        self
+    }
+
+    /// Whether the request carries the configured bearer token (M9:
+    /// `None` configured = the run directory is the only gate).
+    fn token_ok(&self, headers: &[(String, String)]) -> bool {
+        headers.iter().any(|(name, value)| {
+            name == "authorization"
+                && value
+                    .strip_prefix("Bearer ")
+                    .is_some_and(|bearer| Some(bearer.to_string()) == self.config.token)
+        })
     }
 
     /// Handles one request (pure and testable — both the UDS accept loop
@@ -217,12 +285,7 @@ impl<B: McpBackend> LocalApiServer<B> {
         // probes; everything else demands the bearer token when one is
         // configured.
         let open = method == "GET" && path == "/v1/health";
-        let token_present = headers.iter().any(|(name, value)| {
-            name == "authorization"
-                && value
-                    .strip_prefix("Bearer ")
-                    .is_some_and(|bearer| Some(bearer.to_string()) == self.config.token)
-        });
+        let token_present = self.token_ok(headers);
         if !open && self.config.token.is_some() && !token_present {
             return HttpResponse::json(
                 401,
@@ -340,6 +403,16 @@ impl<B: McpBackend> LocalApiServer<B> {
                     &json!({ "error": "the JSON body must carry a \"repo\" field" }),
                 ),
             },
+            // The dispatcher is a one-shot JSON surface: the M199 event
+            // stream streams over the serve loop. The auth/scope gates
+            // above already ran, so reaching this arm means the caller
+            // is in scope but bypassed `serve`/`serve_until`.
+            ("GET", "/v1/events") => HttpResponse::json(
+                503,
+                "Service Unavailable",
+                &json!({ "error": "/v1/events streams over the serve loop — dispatch it \
+                         through LocalApiServer::serve (an events feed may be unconfigured)" }),
+            ),
             _ => HttpResponse::json(
                 404,
                 "Not Found",
@@ -358,40 +431,253 @@ impl<B: McpBackend> LocalApiServer<B> {
         )
     }
 
-    /// Extracts one string field from a JSON body (`None` when absent or
-    /// not a string — never a panic on untrusted input).
-    fn body_field(body: &str, field: &str) -> Option<String> {
-        serde_json::from_str::<serde_json::Value>(body)
-            .ok()?
-            .get(field)?
-            .as_str()
-            .map(str::to_string)
+    /// The pure M199 stream planner: runs the same M9 gates as the REST
+    /// dispatcher (bearer token, then method, then the `events` scope —
+    /// T2) and parses the query into [`EventStreamOptions`]. `Ok` means
+    /// "stream it"; the `Err` response is the refusal the client sees.
+    ///
+    /// # Errors
+    ///
+    /// Returns the JSON refusal (`401`/`403`/`405`/`400`) as the error
+    /// side.
+    pub fn plan_events_request(
+        &self,
+        method: &str,
+        query: &str,
+        headers: &[(String, String)],
+    ) -> Result<EventStreamPlan, HttpResponse> {
+        if self.config.token.is_some() && !self.token_ok(headers) {
+            return Err(HttpResponse::json(
+                401,
+                "Unauthorized",
+                &json!({ "error": "missing or invalid bearer token" }),
+            ));
+        }
+        if method != "GET" {
+            return Err(HttpResponse::json(
+                405,
+                "Method Not Allowed",
+                &json!({ "error": format!("{method} expects GET") }),
+            ));
+        }
+        if !self.config.has_scope(SCOPE_EVENTS) {
+            return Err(HttpResponse::json(
+                403,
+                "Forbidden",
+                &json!({ "error": "this server was not started with the \"events\" scope" }),
+            ));
+        }
+
+        let mut options = EventStreamOptions::default();
+        for pair in query.split('&').filter(|pair| !pair.is_empty()) {
+            let Some((name, value)) = pair.split_once('=') else {
+                continue;
+            };
+            match name {
+                "cursor" => {
+                    options.cursor = value.parse::<i64>().map_err(|_| {
+                        HttpResponse::json(
+                            400,
+                            "Bad Request",
+                            &json!({ "error": "cursor must be an integer seq (-1 = from the \
+                                     oldest retained event)" }),
+                        )
+                    })?;
+                }
+                "follow" => options.follow = value == "1" || value == "true",
+                "filter" => {
+                    options.filters = value
+                        .split(',')
+                        .filter(|token| !token.is_empty())
+                        .map(str::to_string)
+                        .collect();
+                }
+                "poll-ms" => {
+                    options.poll_ms = value.parse::<u64>().map_err(|_| {
+                        HttpResponse::json(
+                            400,
+                            "Bad Request",
+                            &json!({ "error": "poll-ms must be an integer of milliseconds" }),
+                        )
+                    })?;
+                }
+                "format" => match value {
+                    "ndjson" => {}
+                    "sse" => options.format = crate::cli_events::EventStreamFormat::Sse,
+                    _ => {
+                        return Err(HttpResponse::json(
+                            400,
+                            "Bad Request",
+                            &json!({ "error": "format must be ndjson or sse" }),
+                        ));
+                    }
+                },
+                // Unknown query keys are ignored (forward compatibility).
+                _ => {}
+            }
+        }
+        // SSE negotiation (T1): the Accept header wins over the default,
+        // `?format=` stays the explicit spelling for scripts.
+        if headers
+            .iter()
+            .any(|(name, value)| name == "accept" && value.contains("text/event-stream"))
+        {
+            options.format = crate::cli_events::EventStreamFormat::Sse;
+        }
+        // EventSource resume (A1): the browser sends the last seen `id:`
+        // back as `Last-Event-ID` — honour it when no explicit cursor.
+        if options.cursor < 0
+            && let Some(marker) = headers.iter().find_map(|(name, value)| {
+                (name == "last-event-id").then_some(value.as_str())
+            })
+        {
+            options.cursor = marker.parse::<i64>().map_err(|_| {
+                HttpResponse::json(
+                    400,
+                    "Bad Request",
+                    &json!({ "error": "Last-Event-ID must be an integer seq" }),
+                )
+            })?;
+        }
+        Ok(EventStreamPlan {
+            content_type: options.format.content_type(),
+            options,
+        })
     }
 
     /// Serves the API over one UDS listener (T1): the accept loop parses
     /// one HTTP request per connection, dispatches through
-    /// [`Self::handle_request`] and writes the response.
+    /// [`Self::handle_request`] and writes the response; `GET /v1/events`
+    /// streams on its own connection thread with the bounded stream cap
+    /// (M199 A2: a slow client blocks only itself).
     ///
     /// # Errors
     ///
     /// [`std::io::Error`] when the accept loop fails; per-connection
     /// failures answer `400` and keep serving.
     pub fn serve(&self, listener: &std::os::unix::net::UnixListener) -> std::io::Result<()> {
+        let stop = std::sync::atomic::AtomicBool::new(false);
+        self.serve_until(listener, &stop)
+    }
+
+    /// [`Self::serve`] with a stop flag: the accept loop exits cleanly
+    /// between connections once `stop` flips (the test seam; production
+    /// runs [`Self::serve`]).
+    ///
+    /// # Errors
+    ///
+    /// [`std::io::Error`] when the accept loop fails; per-connection
+    /// failures answer `400` and keep serving.
+    pub fn serve_until(
+        &self,
+        listener: &std::os::unix::net::UnixListener,
+        stop: &std::sync::atomic::AtomicBool,
+    ) -> std::io::Result<()> {
         for stream in listener.incoming() {
+            if stop.load(Ordering::SeqCst) {
+                return Ok(());
+            }
             let mut stream = stream?;
-            let request = read_request(&mut stream)?;
-            let Some(request) = request else {
-                stream.write_all(
-                    HttpResponse::json(
-                        400,
-                        "Bad Request",
-                        &json!({ "error": "unparseable request" }),
-                    )
-                    .to_http()
-                    .as_bytes(),
-                )?;
-                continue;
+            if stop.load(Ordering::SeqCst) {
+                return Ok(());
+            }
+            let request = match read_request(&mut stream) {
+                Ok(Some(request)) => request,
+                Ok(None) => {
+                    stream.write_all(
+                        HttpResponse::json(
+                            400,
+                            "Bad Request",
+                            &json!({ "error": "unparseable request" }),
+                        )
+                        .to_http()
+                        .as_bytes(),
+                    )?;
+                    continue;
+                }
+                Err(err) => return Err(err),
             };
+
+            // M199: the event stream is long-lived — plan it inline
+            // (pure gates), then hand the connection to its own thread so
+            // a slow or stalled client blocks only itself (A2), under the
+            // bounded stream cap (INV-13).
+            if request.method == "GET" && request.path == "/v1/events" {
+                let plan = match self.plan_events_request(
+                    &request.method,
+                    &request.query,
+                    &request.headers,
+                ) {
+                    Ok(plan) => plan,
+                    Err(refusal) => {
+                        stream.write_all(refusal.to_http().as_bytes())?;
+                        stream.flush()?;
+                        continue;
+                    }
+                };
+                let Some(feed) = &self.events else {
+                    stream.write_all(
+                        HttpResponse::json(
+                            503,
+                            "Service Unavailable",
+                            &json!({ "error": "the events feed is not configured" }),
+                        )
+                        .to_http()
+                        .as_bytes(),
+                    )?;
+                    stream.flush()?;
+                    continue;
+                };
+                if self.active_event_streams.fetch_add(1, Ordering::SeqCst)
+                    >= self.max_event_streams
+                {
+                    self.active_event_streams.fetch_sub(1, Ordering::SeqCst);
+                    stream.write_all(
+                        HttpResponse::json(
+                            503,
+                            "Service Unavailable",
+                            &json!({ "error": format!(
+                                "too many concurrent event streams (cap {})",
+                                self.max_event_streams
+                            ) }),
+                        )
+                        .to_http()
+                        .as_bytes(),
+                    )?;
+                    stream.flush()?;
+                    continue;
+                }
+                let feed = Arc::clone(feed);
+                let active = Arc::clone(&self.active_event_streams);
+                // The thread owns the connection, the feed handle and the
+                // plan; its write failures (a vanished consumer) end the
+                // stream and free the slot — the accept loop never waits
+                // on it.
+                std::thread::spawn(move || {
+                    let head = format!(
+                        "HTTP/1.1 200 OK\r\nContent-Type: {}\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n",
+                        plan.content_type
+                    );
+                    let never_stop = std::sync::atomic::AtomicBool::new(false);
+                    let outcome = (|| {
+                        stream.write_all(head.as_bytes())?;
+                        stream.flush()?;
+                        crate::cli_events::stream_events(
+                            feed.as_ref(),
+                            &plan.options,
+                            &mut stream,
+                            &never_stop,
+                        )
+                        .map(|_| ())
+                    })();
+                    if let Err(error) = outcome {
+                        tracing::debug!(%error, "event stream ended");
+                    }
+                    active.fetch_sub(1, Ordering::SeqCst);
+                });
+                continue;
+            }
+
             let response = self.handle_request(
                 &request.method,
                 &request.path,
@@ -403,6 +689,16 @@ impl<B: McpBackend> LocalApiServer<B> {
             stream.flush()?;
         }
         Ok(())
+    }
+
+    /// Extracts one string field from a JSON body (`None` when absent or
+    /// not a string — never a panic on untrusted input).
+    fn body_field(body: &str, field: &str) -> Option<String> {
+        serde_json::from_str::<serde_json::Value>(body)
+            .ok()?
+            .get(field)?
+            .as_str()
+            .map(str::to_string)
     }
 }
 
@@ -530,15 +826,32 @@ pub fn openapi_document() -> serde_json::Value {
                 }),
             );
         }
-        operation.insert(
-            "responses".to_string(),
-            json!({
-                "200": { "description": route.summary,
-                         "content": { "application/json": { "schema": { "type": "object" } } } },
-                "401": { "description": "missing or invalid bearer token" },
-                "403": { "description": "the server was not started with the required scope" },
-            }),
-        );
+        if route.path == "/v1/events" {
+            // The M199 stream route answers 200 with a never-ending
+            // NDJSON or SSE body, not one JSON object.
+            operation.insert(
+                "responses".to_string(),
+                json!({
+                    "200": { "description": route.summary,
+                             "content": {
+                                 "application/x-ndjson": { "schema": { "type": "string" } },
+                                 "text/event-stream": { "schema": { "type": "string" } }
+                             } },
+                    "401": { "description": "missing or invalid bearer token" },
+                    "403": { "description": "the server was not started with the required scope" },
+                }),
+            );
+        } else {
+            operation.insert(
+                "responses".to_string(),
+                json!({
+                    "200": { "description": route.summary,
+                             "content": { "application/json": { "schema": { "type": "object" } } } },
+                    "401": { "description": "missing or invalid bearer token" },
+                    "403": { "description": "the server was not started with the required scope" },
+                }),
+            );
+        }
         let parameters = route_params(&route);
         if !parameters.is_empty() {
             operation.insert("parameters".to_string(), json!(parameters));
@@ -648,6 +961,34 @@ fn route_params(route: &RouteDef) -> Vec<serde_json::Value> {
             "description": "Maximum entries returned",
         }));
     }
+    if route.path == "/v1/events" {
+        params.push(json!({
+            "name": "cursor", "in": "query", "required": false,
+            "schema": { "type": "integer", "default": -1 },
+            "description": "Resume after this seq (-1 = from the oldest retained event; \
+                            A1: a reconnecting client receives all missed events)",
+        }));
+        params.push(json!({
+            "name": "follow", "in": "query", "required": false,
+            "schema": { "type": "boolean", "default": false },
+            "description": "Keep streaming appends until the client disconnects",
+        }));
+        params.push(json!({
+            "name": "filter", "in": "query", "required": false,
+            "schema": { "type": "string" },
+            "description": "Comma-separated kind names or prefixes (e.g. turn.completed,ci)",
+        }));
+        params.push(json!({
+            "name": "poll-ms", "in": "query", "required": false,
+            "schema": { "type": "integer", "default": 250 },
+            "description": "Follow poll interval in milliseconds (10..=5000)",
+        }));
+        params.push(json!({
+            "name": "format", "in": "query", "required": false,
+            "schema": { "type": "string", "enum": ["ndjson", "sse"] },
+            "description": "Wire format; text/event-stream via Accept also selects SSE",
+        }));
+    }
     params
 }
 
@@ -665,6 +1006,16 @@ pub fn typescript_sdk() -> anyhow::Result<String> {
     let mut methods = String::new();
     for route in route_table() {
         let name = sdk_method_name(&route);
+        if route.path == "/v1/events" {
+            // The M199 stream route: a callback-based streaming method,
+            // not a buffered request (follow=1 never ends).
+            write!(
+                methods,
+                "  /** {} */\n  streamEvents(onEvent: (event: unknown) => void, query = \"\"): void {{\n    this.stream(`/v1/events${{query ? `?${{query}}` : \"\"}}`, onEvent);\n  }}\n\n",
+                route.summary
+            )?;
+            continue;
+        }
         let param_decl = if route.path.contains("{session}") {
             "session: string"
         } else if route.body {
@@ -744,6 +1095,38 @@ export class ContextBraidLocalApi {{
     }});
   }}
 
+  /** Streams one long-lived response (M199 `/v1/events`): every NDJSON
+    * line (or SSE `data:` payload) lands in `onEvent` as it arrives. */
+  private stream(path: string, onEvent: (event: unknown) => void): void {{
+    const headers: Record<string, string | number | undefined> = {{}};
+    if (this.options.token !== undefined) {{
+      headers.Authorization = `Bearer ${{this.options.token}}`;
+      headers.Accept = "text/event-stream";
+    }}
+    const req = http.request(
+      {{ socketPath: this.options.socketPath, path, method: "GET", headers }},
+      (res) => {{
+        let buffered = "";
+        res.on("data", (chunk: string) => {{
+          buffered += chunk;
+          const lines = buffered.split("\\n");
+          buffered = String(lines.pop());
+          for (const line of lines) {{
+            const trimmed = line.trim();
+            if (trimmed.startsWith("data: ")) {{
+              const payload = trimmed.slice("data: ".length);
+              try {{ onEvent(JSON.parse(payload)); }} catch {{ /* skip partial frame */ }}
+            }} else if (trimmed.startsWith("{{")) {{
+              try {{ onEvent(JSON.parse(trimmed)); }} catch {{ /* skip partial line */ }}
+            }}
+          }}
+        }});
+      }},
+    );
+    req.on("error", () => {{ /* the stream ended (server closed) */ }});
+    req.end();
+  }}
+
 {methods}}}
 "#
     ))
@@ -772,6 +1155,16 @@ pub fn python_sdk() -> anyhow::Result<String> {
     let mut methods = String::new();
     for route in route_table() {
         let name = sdk_method_name(&route);
+        if route.path == "/v1/events" {
+            // The M199 stream route: an iterator over the streamed
+            // payloads, not one buffered response (follow=1 never ends).
+            write!(
+                methods,
+                "    \"\"\"{}\"\"\"\n    def stream_events(self, query: str = \"\"):\n        yield from self._stream(\"/v1/events\" + (\"?\" + query if query else \"\"))\n\n",
+                route.summary
+            )?;
+            continue;
+        }
         let signature = if route.path.contains("{session}") {
             "def get_sessions_item(self, session: str):".to_string()
         } else {
@@ -826,6 +1219,29 @@ class ContextBraidLocalApi:
         if response.status >= 400:
             raise RuntimeError(f"{{response.status}} {{data}}")
         return parsed
+
+    def _stream(self, path: str):
+        """Yields every payload of a long-lived NDJSON/SSE response
+        (M199 ``/v1/events``) as it arrives."""
+        conn = http.client.HTTPConnection("context-braid", timeout=None)
+        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+        sock.connect(self.socket_path)
+        conn.sock = sock
+        headers = {{}}
+        if self.token is not None:
+            headers["Authorization"] = f"Bearer {{self.token}}"
+        conn.request("GET", path, headers=headers)
+        response = conn.getresponse()
+        if response.status >= 400:
+            raise RuntimeError(f"{{response.status}}")
+        for raw_line in response:
+            line = raw_line.decode().strip()
+            if not line:
+                continue
+            if line.startswith("data: "):
+                line = line[len("data: "):]
+            if line.startswith("{{"):
+                yield json.loads(line)
 
 {methods}}}
 "#
