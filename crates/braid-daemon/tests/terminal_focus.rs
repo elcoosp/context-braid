@@ -300,6 +300,99 @@ async fn repo_open_uses_the_configured_terminal_and_unknown_ids_reject() -> anyh
     Ok(())
 }
 
+/// M209 A1/T2 (`docs/milestones/M209.md`) — "A remote agent session appears
+/// with the correct local terminal and repo alias." / "Terminal focus for SSH
+/// sessions (focus the local terminal tab hosting the SSH connection)": the
+/// daemon classifies its M53 process sweep into `ssh <host>` sessions, so a
+/// `terminal.focus` addressed by `remote_host` raises the local tab hosting
+/// that SSH connection — no tty or pid needed. A host with no local SSH
+/// session is an honest `E3004` (INV-15), never a fake success.
+#[tokio::test]
+async fn terminal_focus_resolves_the_remote_host_ssh_session() -> anyhow::Result<()> {
+    let (root, _keep) = scratch("m209-remote")?;
+    let rig = spawn("m209-remote", config_with_terminal(&root, "kitty")).await?;
+
+    // The M53-style sweep: one `ssh buildbot.lab` tab among noise.
+    rig.fake.processes.set_samples(vec![
+        crate_process(41, Some("/dev/ttys040"), &["vim", "notes.md"]),
+        crate_process(900, Some("/dev/ttys042"), &["ssh", "buildbot.lab"]),
+        crate_process(901, Some("/dev/ttys043"), &["ssh", "gpu-box"]),
+        crate_process(902, None, &["ssh-agent"]),
+    ]);
+    // The kitty driver's scripted query answer: the SSH tab's window.
+    rig.fake
+        .activator
+        .push_terminal_query_output(Ok(r#"{"tabs":[{"id":1,"windows":[{"id":42,"foreground_processes":[{"pid":900,"tty":"/dev/ttys042"}]}]}]}"#.to_string()));
+
+    let mut reader = connect(&rig.sock).await?;
+    open_session(&mut reader).await?;
+    let reply = request(
+        &mut reader,
+        "f1",
+        "terminal.focus",
+        json!({"remote_host": "buildbot.lab"}),
+    )
+    .await?;
+    assert_eq!(reply["kind"], "response", "remote focus resolved: {reply}");
+    assert_eq!(
+        reply["result"]["terminal_id"], "kitty",
+        "the configured terminal's driver ran: {reply}"
+    );
+    assert_eq!(
+        reply["result"]["session_targeted"], true,
+        "the SSH tab itself was raised"
+    );
+    assert_eq!(
+        rig.fake.activator.focused_terminal_sessions(),
+        vec![vec![
+            "kitty".to_string(),
+            "@".to_string(),
+            "focus-window".to_string(),
+            "--match".to_string(),
+            "id:42".to_string(),
+        ]],
+        "the raise targeted the tab hosting `ssh buildbot.lab` (via the sweep-resolved tty)"
+    );
+
+    // Honest miss: no local SSH session for the host — coded refusal.
+    let reply = request(
+        &mut reader,
+        "f2",
+        "terminal.focus",
+        json!({"remote_host": "lonely.lab"}),
+    )
+    .await?;
+    assert_eq!(reply["kind"], "error", "the miss refuses: {reply}");
+    assert_eq!(
+        reply["error"]["code"], 3004,
+        "the miss is the coded params violation: {reply}"
+    );
+    let message = reply["error"]["message"].as_str().unwrap_or_default();
+    assert!(
+        message.contains("lonely.lab"),
+        "the refusal names the host: {message}"
+    );
+    assert_eq!(
+        rig.fake.activator.focused_terminal_sessions().len(),
+        1,
+        "no spawn happened for the unknown host"
+    );
+    Ok(())
+}
+
+/// Builds one process-sweep sample for the fake platform (M53 shape).
+fn crate_process(pid: u32, tty: Option<&str>, args: &[&str]) -> braid_platform::ProcessSample {
+    braid_platform::ProcessSample {
+        pid,
+        ppid: 1,
+        uid: 501,
+        exe_path: None,
+        args: args.iter().map(|arg| (*arg).to_string()).collect(),
+        cwd: None,
+        tty: tty.map(std::string::ToString::to_string),
+    }
+}
+
 /// M57 A2/INV-11: a hostile tty is rejected before any spawn; a session
 /// without any addressable target is a params violation (`E3004`).
 #[tokio::test]
