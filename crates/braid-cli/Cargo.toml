@@ -35,6 +35,10 @@ serde.workspace = true
 sha2.workspace = true
 reqwest.workspace = true
 serde_json.workspace = true
+# M196 (docs/milestones/M196.md): the MCP server is a long-running
+# process — its audit trail rides the workspace's structured-logging
+# convention (M15) so the cockpit log view shows every call (A2).
+tracing.workspace = true
 
 [build-dependencies]
 image.workspace = true
@@ -67,6 +71,19 @@ harness = false
 # rollout bucket (INV-16).
 [[bench]]
 name = "update_manifest_bench"
+harness = false
+
+# M196 (`docs/milestones/M196.md`): the MCP server hot paths — the
+# tools/list catalogue render, the tools/call dispatch over a
+# 200-workspace backend and the rate-limited dispatch.
+[[bench]]
+name = "mcp_criterion"
+harness = false
+
+# M198 (`docs/milestones/M198.md`): the local API hot paths — the
+# workspaces dispatch (auth+scope gate + backend) and the OpenAPI render.
+[[bench]]
+name = "local_api_criterion"
 harness = false
 
 [package.metadata.i18n]
