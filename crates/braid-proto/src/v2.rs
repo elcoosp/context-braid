@@ -257,9 +257,11 @@ pub enum RepoOpenTarget {
 }
 
 /// `terminal.focus` params (M57 T1/T2, `docs/milestones/M57.md`): raise the
-/// tab/pane hosting a detected session, addressed by its controlling tty
-/// and/or process id. Exactly one of `tty`/`pid` must be present — the
-/// daemon resolves the configured terminal through the registry
+/// tab/pane hosting a detected session, addressed by its controlling tty,
+/// its process id or — for SSH-forwarded sessions (M209 T2) — by the remote
+/// host the local `ssh <host>` tab is connected to. Exactly one of
+/// `tty`/`pid`/`remote_host` must be present — the daemon resolves the
+/// configured terminal through the registry
 /// (`E3003` when the configured id is unknown) and degrades to app
 /// activation when the driver cannot reach the session (`E5001` only when
 /// even the fallback fails, M57 A2).
@@ -271,6 +273,12 @@ pub struct TerminalFocusParams {
     /// The session's process id (M53 sweep evidence).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub pid: Option<u32>,
+    /// The remote host the session's local SSH connection targets (M209 T2,
+    /// `docs/milestones/M209.md`): the daemon classifies its M53 sweep into
+    /// `ssh <host>` sessions and raises the tab hosting the connection. An
+    /// SSH-forwarded reporter has no local tty or pid to address.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub remote_host: Option<String>,
 }
 
 /// `repo.mute` params (M0 mute semantics).
