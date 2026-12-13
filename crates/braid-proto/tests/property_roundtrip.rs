@@ -87,6 +87,7 @@ fn random_tab(rng: &mut Rng, i: u64) -> TabContextPayload {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
