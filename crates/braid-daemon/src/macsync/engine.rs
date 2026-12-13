@@ -352,11 +352,11 @@ impl SyncEngine {
         for _ in 0..8 {
             match wire.receive() {
                 Ok(WireFrame::Ciphertext { seq, payload }) => {
-                    if let Ok(bytes) = keys.open(seq, &payload) {
-                        if let Ok(incoming) = serde_json::from_slice::<Vec<SyncRecord>>(&bytes) {
-                            opened = Some(self.merge_incoming(&incoming)?);
-                            break;
-                        }
+                    if let Ok(bytes) = keys.open(seq, &payload)
+                        && let Ok(incoming) = serde_json::from_slice::<Vec<SyncRecord>>(&bytes)
+                    {
+                        opened = Some(self.merge_incoming(&incoming)?);
+                        break;
                     }
                     // An undecryptable or unparseable duplicate: keep
                     // looking (T3), bounded by the frame window.
@@ -405,6 +405,7 @@ pub fn record_to_row(record: &SyncRecord) -> StoredSyncRecord {
 pub fn now_ms() -> u64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map(|duration| duration.as_millis() as u64)
-        .unwrap_or(0)
+        .map_or(0, |duration| {
+            u64::try_from(duration.as_millis()).unwrap_or(0)
+        })
 }
