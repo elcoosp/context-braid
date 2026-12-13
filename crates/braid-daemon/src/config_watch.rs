@@ -108,6 +108,19 @@ async fn reload_and_apply(path: &std::path::Path, registry: &RegistryHandle) {
     if registry.apply_remote_hosts(remote_policy).await {
         debug!("[remote] trust policy reloaded from {}", path.display());
     }
+    // M190 T3 (`docs/milestones/M190.md`): the `[matching]` opt-in
+    // reloads the same way — an `embedding_signal` flip lands within one
+    // poll tick without a restart; the index invalidates its cache on a
+    // flip.
+    if registry
+        .apply_match_embedding_policy(effective.matching.embedding_signal)
+        .await
+    {
+        debug!(
+            "[matching] embedding opt-in reloaded from {}",
+            path.display()
+        );
+    }
     let config = effective.to_v1();
     if registry.apply_reloaded_config(config).await {
         debug!("config reloaded from {}", path.display());
