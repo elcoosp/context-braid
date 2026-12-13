@@ -41,13 +41,13 @@
 //! MCP surface and the REST surface share one tested backend and tests
 //! inject the same deterministic fake.
 
-use crate::cli_events::{EventFeed, EventStreamOptions, DEFAULT_MAX_EVENT_STREAMS};
+use crate::cli_events::{DEFAULT_MAX_EVENT_STREAMS, EventFeed, EventStreamOptions};
 use crate::mcp_server::{McpBackend, McpToolError};
 use clap::Parser as _;
 use serde_json::json;
 use std::io::{Read as _, Write};
-use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Arc;
+use std::sync::atomic::{AtomicUsize, Ordering};
 
 /// The scope every read route requires (the M9 scoped-capability
 /// grammar; granted by default).
@@ -527,9 +527,9 @@ impl<B: McpBackend> LocalApiServer<B> {
         // EventSource resume (A1): the browser sends the last seen `id:`
         // back as `Last-Event-ID` — honour it when no explicit cursor.
         if options.cursor < 0
-            && let Some(marker) = headers.iter().find_map(|(name, value)| {
-                (name == "last-event-id").then_some(value.as_str())
-            })
+            && let Some(marker) = headers
+                .iter()
+                .find_map(|(name, value)| (name == "last-event-id").then_some(value.as_str()))
         {
             options.cursor = marker.parse::<i64>().map_err(|_| {
                 HttpResponse::json(
