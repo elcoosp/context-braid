@@ -105,6 +105,7 @@ fn tab_payload(browser: &str) -> TabContextPayload {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
@@ -227,6 +228,7 @@ fn same_tab_ids_across_profiles_stay_distinct_sessions() {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     };
 
     braid_daemon::process_sync_tabs(
