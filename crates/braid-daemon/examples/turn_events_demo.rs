@@ -33,6 +33,7 @@ fn payload(status: AgentStatus, at_ms: u64) -> TabContextPayload {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
