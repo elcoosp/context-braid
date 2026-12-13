@@ -571,3 +571,462 @@ msgstr "ワークスペース"
 #: src/view-model/status.ts:46
 msgid "ZIP Ready"
 msgstr "ZIP 準備完了"
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportEmpty"
+msgstr "doctor の出力が空です"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportTooLarge"
+msgstr "doctor の出力が大きすぎます"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportNotJson"
+msgstr "doctor の出力が JSON ではありません"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportNotArray"
+msgstr "doctor の出力がチェック配列ではありません"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportEntry"
+msgstr "doctor の出力に不正なチェック項目があります"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportStatus"
+msgstr "doctor のチェックに不明なステータスがあります"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportId"
+msgstr "doctor のチェックに ID がありません"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardSkipped"
+msgstr "ユーザーがスキップしました"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardNoRepos"
+msgstr "リポジトリがまだ見つかっていません"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardReposFound"
+msgstr "リポジトリを検出しました"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestNotified"
+msgstr "テスト通知を表示しました"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardDoctorGreen"
+msgstr "doctor は正常です"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEngineTitle"
+msgstr "インストールと更新エンジン"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEngineSubtitle"
+msgstr "デーモンの生存と更新セルフチェックの合格を確認します"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepRepoRootsTitle"
+msgstr "リポジトリのルートを選択"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepRepoRootsSubtitle"
+msgstr "設定したルート配下で検出されたリポジトリを一覧表示します"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPairBrowsersTitle"
+msgstr "ブラウザをペアリング"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPairBrowsersSubtitle"
+msgstr "インストール済みブラウザのネイティブメッセージングマニフェストを確認します"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEnablePlatformsTitle"
+msgstr "プラットフォームを有効化"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEnablePlatformsSubtitle"
+msgstr "デーモンと同期される検知設定を確認します"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPermissionsTitle"
+msgstr "権限を許可"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPermissionsSubtitle"
+msgstr "プライベート実行ディレクトリと macOS の権限を確認します"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepTestNotificationTitle"
+msgstr "テスト通知を送信"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepTestNotificationSubtitle"
+msgstr "ContextBraid の通知を認識できるようテストアラートを表示します"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFinalHealthTitle"
+msgstr "最終ヘルスチェック"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFinalHealthSubtitle"
+msgstr "doctor の完全実行で失敗ゼロを要求します"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusPass"
+msgstr "完了"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusFail"
+msgstr "要対応"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusSkip"
+msgstr "スキップ済み"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusPending"
+msgstr "未実行"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallGreen"
+msgstr "セットアップ完了 — doctor は正常です"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallAttention"
+msgstr "セットアップ未完了 — ステップがスキップまたは未実行です"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallBlocked"
+msgstr "セットアップがブロック中 — 失敗したステップを修正してください"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionRunStep"
+msgstr "ステップを実行"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionRerunStep"
+msgstr "ステップを再実行"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryPassed"
+msgstr "合格"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryWarned"
+msgstr "警告"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryFailed"
+msgstr "失敗"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummarySkipped"
+msgstr "スキップ"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryChecks"
+msgstr "チェック"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestToastTitle"
+msgstr "ContextBraid がエージェントを監視しています"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestToastMessage"
+msgstr "エージェントのアラートはこのように表示されます"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFailedToast"
+msgstr "ステップに対応が必要です"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepSkippedToast"
+msgstr "ステップをスキップしました"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepCrashedToast"
+msgstr "ステップがクラッシュしました"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardFixRerunToast"
+msgstr "doctor の修正パス完了 — 失敗したステップを再実行しました"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardFixFailedToast"
+msgstr "doctor --fix が失敗しました"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardResetToast"
+msgstr "ウィザードをリセットしました"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardSearchPlaceholder"
+msgstr "セットアップのステップを絞り込み"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardNoEvidence"
+msgstr "エビデンスなし — ステップを実行してください"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionSkipStep"
+msgstr "ステップをスキップ"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionFix"
+msgstr "問題を修正 (doctor --fix)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionReset"
+msgstr "ウィザードをリセット"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonNeedsAttention"
+msgstr "助けが必要"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonZipReady"
+msgstr "ZIP 準備完了"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonProjectAlert"
+msgstr "リポジトリの警告"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinCandidateNoMatch"
+msgstr "自動シグナルなし — ピン留めしてマッチャーを学習させます"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinCandidateMatchedOn"
+msgstr "{fields} で一致 · スコア {score}"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindWeb"
+msgstr "Web エージェント"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindCli"
+msgstr "CLI エージェント"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindEditor"
+msgstr "エディタエージェント"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionAgeNow"
+msgstr "たった今"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionAgeMinutes"
+msgstr "{minutes} 分前"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionRepoUnknown"
+msgstr "未割り当て"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionTurns"
+msgstr "ターン"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSearchPlaceholder"
+msgstr "注意キューを絞り込み"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSectionTitle"
+msgstr "あなたの対応待ち"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxEmpty"
+msgstr "対応が必要なものはありません"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxEmptyHint"
+msgstr "エージェントのアラートがここに届きます — 確認またはスヌーズしてください"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionAck"
+msgstr "確認"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxAckedToast"
+msgstr "確認済み — 同じ状態では再通知しません"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionSnooze"
+msgstr "リポジトリを30分スヌーズ（ミュート）"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSnoozedToast"
+msgstr "リポジトリを30分スヌーズしました"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionUnack"
+msgstr "確認を解除"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherSearchPlaceholder"
+msgstr "リポジトリ・ブランチ・エージェントのタスクでワークスペースを検索"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherNoMatch"
+msgstr "一致するワークスペースがありません"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherNoMatchHint"
+msgstr "コックピットは接続中のリポジトリとそのエージェントタブを表示します"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherFocusAgent"
+msgstr "エージェントタブをフォーカス"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherOpenEditor"
+msgstr "エディタで開く"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherOpenTerminal"
+msgstr "ターミナルで開く"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinnedToast"
+msgstr "ピン留めしました — マッチャーが学習します (M70)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabSearchPlaceholder"
+msgstr "エージェントタブを絞り込み"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCandidatesPlaceholder"
+msgstr "候補リポジトリを絞り込み"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCandidatesTitle"
+msgstr "リポジトリにピン留め"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinTo"
+msgstr "リポジトリにピン留め…"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinAction"
+msgstr "このリポジトリにピン留め"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCopyLink"
+msgstr "会話リンクをコピー"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsSearchPlaceholder"
+msgstr "タイトル・エージェント・リポジトリでセッションを検索"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsNoMatch"
+msgstr "一致するセッションがありません"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsNoMatchHint"
+msgstr "エージェントがデーモン経由で報告するとセッションが表示されます"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsOpenRepo"
+msgstr "割り当てられたリポジトリをエディタで開く"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsCopyId"
+msgstr "セッション ID をコピー"
