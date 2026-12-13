@@ -17,7 +17,11 @@
     "i18n:compile": "lingui compile --typescript",
     "i18n:check": "node scripts/check-i18n.mjs",
     "test:unit": "lingui compile --typescript && vitest run",
-    "example:live-dashboard": "tsx examples/live-dashboard.mts"
+    "example:live-dashboard": "tsx examples/live-dashboard.mts",
+    "example:setup-wizard": "tsx examples/setup-wizard.mts",
+    "example:agent-inbox": "tsx examples/agent-inbox.mts",
+    "bench:setup-wizard": "tsx scripts/setup-wizard-bench.ts",
+    "bench:workflow-commands": "tsx scripts/workflow-commands-bench.ts"
   },
   "commands": [
     {
@@ -55,6 +59,41 @@
       "description": "Reveal the private ContextBraid log directory in Finder (rotated, redacted M15 logs)",
       "icon": "cockpit.png",
       "mode": "no-view"
+    },
+    {
+      "name": "setup-wizard",
+      "title": "Set Up ContextBraid",
+      "description": "Guided setup: engine, repo roots, browsers, platforms, permissions, test alert and doctor health (resumable, M103)",
+      "icon": "cockpit.png",
+      "mode": "view"
+    },
+    {
+      "name": "switch-workspace",
+      "title": "Switch Workspace",
+      "description": "Fuzzy search workspaces by repo, branch or agent task and jump (M105)",
+      "icon": "cycle.png",
+      "mode": "view"
+    },
+    {
+      "name": "agent-inbox",
+      "title": "Agent Inbox",
+      "description": "The attention queue with acknowledge and snooze (M105)",
+      "icon": "alert.png",
+      "mode": "view"
+    },
+    {
+      "name": "pin-tab",
+      "title": "Pin Tab to Repo",
+      "description": "Pin an agent tab to a repository — corrections persist via the matcher (M105)",
+      "icon": "cockpit.png",
+      "mode": "view"
+    },
+    {
+      "name": "search-sessions",
+      "title": "Search Sessions",
+      "description": "Search every agent session by title, agent or repo (M105)",
+      "icon": "cockpit.png",
+      "mode": "view"
     }
   ],
   "dependencies": {
