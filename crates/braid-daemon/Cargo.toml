@@ -244,3 +244,9 @@ harness = false
 [[bench]]
 name = "drop_compat_criterion"
 harness = false
+
+# M193 (`docs/milestones/M193.md`): the banner parse + schedule fold cost
+# (the per-sync-burst scan).
+[[bench]]
+name = "rate_limit_criterion"
+harness = false
