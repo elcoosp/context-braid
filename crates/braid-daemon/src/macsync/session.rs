@@ -10,8 +10,8 @@
 use crate::macsync::pairing::PairingSecret;
 use anyhow::{Context, Result};
 use chacha20poly1305::{
-    aead::{Aead, KeyInit, Payload},
     ChaCha20Poly1305, Key, Nonce,
+    aead::{Aead, KeyInit, Payload},
 };
 
 /// The derived direction keys for one exchange (initiator → responder
@@ -31,10 +31,7 @@ impl RoundKeys {
     pub fn derive(secret: &PairingSecret, initiator_id: &str, responder_id: &str) -> Self {
         let mut okm = [0_u8; 64];
         let salt = salted(&[initiator_id.as_bytes(), responder_id.as_bytes()]);
-        let hk = HkdfSha256::<Sha256>::new(
-            Some(secret.transcript_digest().as_slice()),
-            &salt,
-        );
+        let hk = HkdfSha256::<Sha256>::new(Some(secret.transcript_digest().as_slice()), &salt);
         let _ = hk.expand(b"cb-sync-session-v1", &mut okm);
         let (to_responder, to_initiator) = okm.split_at(32);
         let mut outbound = [0_u8; 32];
@@ -49,7 +46,11 @@ impl RoundKeys {
 
     /// The keys for the responder side (directions swapped).
     #[must_use]
-    pub fn derive_responder(secret: &PairingSecret, initiator_id: &str, responder_id: &str) -> Self {
+    pub fn derive_responder(
+        secret: &PairingSecret,
+        initiator_id: &str,
+        responder_id: &str,
+    ) -> Self {
         let initiator_keys = Self::derive(secret, initiator_id, responder_id);
         Self {
             outbound: initiator_keys.inbound,
@@ -65,7 +66,13 @@ impl RoundKeys {
     /// ChaCha20Poly1305 sealing of a bounded payload cannot fail).
     pub fn seal(&self, seq: u64, plaintext: &[u8]) -> Result<Vec<u8>> {
         self.outbound
-            .encrypt(&nonce(seq), Payload { msg: plaintext, aad: &seq.to_be_bytes() })
+            .encrypt(
+                &nonce(seq),
+                Payload {
+                    msg: plaintext,
+                    aad: &seq.to_be_bytes(),
+                },
+            )
             .map_err(|err| anyhow::anyhow!("sync session seal failed: {err}"))
             .context("sealing a sync session frame")
     }
@@ -78,7 +85,13 @@ impl RoundKeys {
     /// or replayed-with-mismatched-seq frame).
     pub fn open(&self, seq: u64, ciphertext: &[u8]) -> Result<Vec<u8>> {
         self.inbound
-            .decrypt(&nonce(seq), Payload { msg: ciphertext, aad: &seq.to_be_bytes() })
+            .decrypt(
+                &nonce(seq),
+                Payload {
+                    msg: ciphertext,
+                    aad: &seq.to_be_bytes(),
+                },
+            )
             .map_err(|err| anyhow::anyhow!("sync session open failed: {err}"))
             .context("opening a sync session frame")
     }
@@ -124,7 +137,10 @@ mod tests {
         let b = RoundKeys::derive_responder(&secret, "a", "b");
         let frame = a.seal(1, b"hello").expect("seal");
         let opened = b.open(1, &frame).expect("open");
-        assert_eq!(opened, b"hello", "the responder opens the initiator's frame");
+        assert_eq!(
+            opened, b"hello",
+            "the responder opens the initiator's frame"
+        );
 
         let wrong = RoundKeys::derive(&other, "a", "b");
         assert!(
