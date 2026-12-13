@@ -78,9 +78,19 @@ pub mod event_bus;
 pub mod focus_commands;
 pub mod learning_commands;
 pub mod logging;
+/// The M190 embedding-signal daemon seam (`docs/milestones/M190.md`):
+/// the incremental per-repo vocabulary-embedding index behind the
+/// `[matching].embedding_signal` opt-in, feeding the M69 scorer a weak
+/// topical channel (off by default).
+pub mod match_embedding;
 pub mod menubar;
 pub mod metrics;
 pub mod protocol_v2;
+/// The M193 usage-limit/rate-limit seam (`docs/milestones/M193.md`):
+/// the daemon-side twin of [`braid_model::rate_limit`] — banner scan on
+/// the sync path, the once-per-reset notification (T2/A2) and the local
+/// schedule persistence (T3).
+pub mod rate_limit;
 pub mod receipts;
 /// M209 (`docs/milestones/M209.md`): remote-reporter ingress.
 pub mod remote_ingress;
