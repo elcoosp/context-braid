@@ -203,6 +203,9 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::Mcp { args } => {
             delegated(crate::mcp_server::run_mcp_command, args)?;
         }
+        Command::Plugin { command } => {
+            crate::plugin_cmd::dispatch(command.clone()).map_err(CliError::Operation)?;
+        }
         Command::LocalApi { args } => {
             delegated(crate::local_api::run_local_api_command, args)?;
         }
