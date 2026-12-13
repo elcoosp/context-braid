@@ -18,3 +18,4 @@ notify.safe_mode: "The ContextBraid daemon entered safe mode after repeated cras
 remedy.drop.transport: "Run `braid doctor` after fixing drop.json (the transport key, the folder path or the credential) so the Drop Inbox polls the configured transport again."
 remedy.drop.sessions: "List the outstanding upload sessions with `braid drop sessions` and revoke the ones that should not stay valid with `braid drop revoke` (M136)."
 remedy.drop.rotation: "Rotate the Drop Inbox credential and re-migrate it so the provenance record is fresh (M136 T3)."
+notify.rate_limit.reset: "The {platform} usage limit has reset — the session can continue."
