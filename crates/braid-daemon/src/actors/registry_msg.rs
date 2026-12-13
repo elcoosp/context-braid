@@ -123,10 +123,14 @@ pub enum RegistryMsg {
     /// M57 T1/T2 (`docs/milestones/M57.md`): focus a terminal-backed
     /// session through the configured terminal's driver. The spawns run on
     /// the effects executor (INV-01); the reply carries the honest-state
-    /// [`braid_platform::terminal::FocusReport`].
+    /// [`braid_platform::terminal::FocusReport`]. M209 T2: a `remote_host`
+    /// address resolves the local `ssh <host>` tab through the M53 sweep
+    /// instead of a caller-known tty/pid.
     FocusTerminal {
         tty: Option<String>,
         pid: Option<u32>,
+        /// The remote host the session's SSH connection targets (M209 T2).
+        remote_host: Option<String>,
         reply: oneshot::Sender<Result<braid_platform::terminal::FocusReport, String>>,
     },
     SetScanner {
@@ -178,6 +182,9 @@ pub enum RegistryMsg {
         params: braid_proto::v2::AspReportParams,
         repo: Option<PathBuf>,
         uid: Option<u32>,
+        /// M210 T1: a parsed `vscode-remote://` workspace hint — the actor
+        /// resolves the repo alias + forge ref through the M210 resolver.
+        remote: Option<braid_platform::workspace_parse::RemoteWorkspace>,
         reply: oneshot::Sender<Result<braid_proto::v2::AspReportResult, String>>,
     },
     /// M209 T1/T3 (`docs/milestones/M209.md`): one `asp.report` arriving over
