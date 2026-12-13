@@ -159,6 +159,9 @@ fn inputs(
         project_directory: braid_model::projects::ProjectDirectory::new(),
         corrections: braid_model::corrections::CorrectionLayer::new(),
         learned_aliases: braid_model::corrections::LearnedAliases::new(),
+        match_embeddings: std::sync::Arc::new(
+            braid_daemon::match_embedding::MatchEmbeddingIndex::new(),
+        ),
         config,
         repos_root: repo_root.to_path_buf(),
         tabs: vec![tab_for(repo_name)],
