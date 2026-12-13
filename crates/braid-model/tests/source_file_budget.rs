@@ -97,6 +97,13 @@ const GRANDFATHERED: &[(&str, &str)] = &[
     // split into `sandbox/consent.rs` + `sandbox/escape.rs` is tracked in
     // M180 completion notes.
     ("braid-daemon/src/sandbox.rs", "M180"),
+    // M183 delivery: the time/Focus/calendar context model (the condition
+    // set, gate evaluation, snapshot types and the fake provider in one
+    // seam). M30 micro-debt: the file grew past the budget during M183
+    // without the grandfather entry; the split into
+    // `schedule/conditions.rs` + `schedule/snapshot.rs` is tracked in the
+    // M183 completion notes.
+    ("braid-model/src/schedule.rs", "M183"),
 ];
 
 fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
