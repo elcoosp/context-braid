@@ -39,7 +39,7 @@ pub mod pairing;
 /// (`braid_model::sync`): categories, records, clocks and the LWW merge.
 pub mod record {
     pub use braid_model::sync::{
-        merge_records, MergeWinner, SyncCategory, SyncRecord, VectorClock,
+        MergeWinner, SyncCategory, SyncRecord, VectorClock, merge_records,
     };
 }
 pub mod session;
