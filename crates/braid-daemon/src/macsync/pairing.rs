@@ -90,10 +90,7 @@ impl DeviceIdentity {
         let mut hasher = Sha256::new();
         hasher.update(signing.verifying_key().as_bytes());
         let digest = hasher.finalize();
-        let device_id = digest[..8]
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect::<String>();
+        let device_id = braid_model::plugins::hex_encode(&digest[..8]);
         Self {
             name: name.to_string(),
             signing,
@@ -199,21 +196,9 @@ mod tests {
     fn device_id_derives_from_the_pubkey_digest() -> Result<()> {
         let identity = DeviceIdentity::generate("laptop")?;
         assert_eq!(identity.device_id().len(), 16, "8 bytes hex");
-        let same_key = DeviceIdentity::from_key(
-            "laptop",
-            SigningKey::from_bytes(&Seed::from(identity.pubkey())),
-        );
+        let same_key =
+            DeviceIdentity::from_key("laptop", SigningKey::from_bytes(&identity.pubkey()));
         assert_eq!(identity.device_id(), same_key.device_id());
         Ok(())
-    }
-
-    /// A 32-byte seed type local to the test (the pubkey digest doubles
-    /// as a deterministic seed for the stability assertion).
-    struct Seed([u8; 32]);
-
-    impl From<[u8; 32]> for Seed {
-        fn from(bytes: [u8; 32]) -> Self {
-            Self(bytes)
-        }
     }
 }
