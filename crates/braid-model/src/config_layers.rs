@@ -190,6 +190,7 @@ impl ConfigV2 {
             remote: RemoteV2::default(),
             logs: crate::config::LogsConfig::default(),
             issue_links: crate::issues::IssueLinkConfig::default(),
+            matching: crate::config_v2::MatchingV2::default(),
         }
     }
 
@@ -292,6 +293,9 @@ pub struct PartialSections {
     /// M80: the `[issue_links]` section (off by default, A2).
     #[serde(default)]
     pub issue_links: Option<crate::issues::IssueLinkConfig>,
+    /// M190 T3: the `[matching]` embedding-signal opt-in layer.
+    #[serde(default)]
+    pub matching: Option<crate::config_v2::MatchingV2>,
     #[serde(default)]
     pub logs: Option<crate::config::LogsConfig>,
 }
@@ -313,6 +317,7 @@ impl PartialSections {
             forge: higher.forge.or(self.forge.clone()),
             remote: higher.remote.or(self.remote.clone()),
             issue_links: higher.issue_links.or(self.issue_links.clone()),
+            matching: higher.matching.or(self.matching.clone()),
             logs: higher.logs.or(self.logs.clone()),
         };
     }
@@ -336,6 +341,7 @@ impl PartialSections {
             issue_links: self
                 .issue_links
                 .unwrap_or_else(|| defaults.issue_links.clone()),
+            matching: self.matching.unwrap_or_else(|| defaults.matching.clone()),
             logs: self.logs.unwrap_or_else(|| defaults.logs.clone()),
         }
     }
@@ -366,6 +372,9 @@ pub fn v1_specified(v1: &BraidConfig) -> PartialSections {
         // M80: the v1 shape has no `[issue_links]` section — it never
         // overrides one (the v2 defaults keep the connectors off, A2).
         issue_links: None,
+        // M190: the v1 shape has no `[matching]` section — it never
+        // overrides one (the v2 defaults keep the embedding opt-in off, T3).
+        matching: None,
     }
 }
 
