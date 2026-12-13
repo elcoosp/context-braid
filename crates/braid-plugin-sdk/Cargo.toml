@@ -1,0 +1,19 @@
+[package]
+name = "braid-plugin-sdk"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+# M203 (`docs/milestones/M203.md` T1): the SDK speaks the M202 host
+# protocol and ships its manifest model — one pinned domain crate, no
+# new third-party surface.
+braid-model = { path = "../braid-model" }
+serde.workspace = true
+serde_json.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
+
+[lints]
+workspace = true
