@@ -11,9 +11,7 @@
 //! trust registry — a revoked device is refused before any state moves
 //! (A1/T2).
 
-use crate::macsync::pairing::{
-    handshake_message, DeviceIdentity, PairingSecret,
-};
+use crate::macsync::pairing::{DeviceIdentity, PairingSecret, handshake_message};
 use crate::macsync::record::{SyncCategory, SyncRecord};
 use crate::macsync::session::RoundKeys;
 use crate::macsync::transport::{SyncWire, WireFrame};
@@ -69,7 +67,9 @@ impl SyncEngine {
     /// This engine's device id.
     #[must_use]
     pub fn device_id(&self) -> &str {
-        self.device_id_override.as_deref().unwrap_or(self.identity.device_id())
+        self.device_id_override
+            .as_deref()
+            .unwrap_or(self.identity.device_id())
     }
 
     /// The trust-registry row for this engine itself (what the peer
@@ -128,8 +128,7 @@ impl SyncEngine {
             .transpose()?;
         let mut clock = existing
             .as_ref()
-            .map(|record| record.clock.clone())
-            .unwrap_or_default();
+            .map_or_else(Default::default, |record| record.clock.clone());
         clock.increment(self.device_id());
         let record = SyncRecord {
             category,
@@ -165,7 +164,8 @@ impl SyncEngine {
     ///
     /// Returns an error when the store write fails.
     pub fn set_category_enabled(&self, category: SyncCategory, enabled: bool) -> Result<()> {
-        self.store.set_sync_category_enabled(category.as_str(), enabled)
+        self.store
+            .set_sync_category_enabled(category.as_str(), enabled)
     }
 
     /// Whether `category` is enabled (absent toggles default to
@@ -177,8 +177,7 @@ impl SyncEngine {
             .unwrap_or_default()
             .into_iter()
             .find(|(name, _)| name == category.as_str())
-            .map(|(_, enabled)| enabled)
-            .unwrap_or(true)
+            .is_some_and(|(_, enabled)| enabled)
     }
 
     /// The trust-registry row for `device_id` — refused when missing or
@@ -216,7 +215,12 @@ impl SyncEngine {
     /// signature (A2: a wrong short code or an unregistered key fails).
     fn receive_hello(&self, wire: &mut impl SyncWire) -> Result<(String, RoundKeys)> {
         let frame = wire.receive().context("receiving the sync handshake")?;
-        let WireFrame::Hello { device_id, pubkey, signature } = frame else {
+        let WireFrame::Hello {
+            device_id,
+            pubkey,
+            signature,
+        } = frame
+        else {
             anyhow::bail!("expected a sync handshake, got a state frame");
         };
         let device = self.trusted_peer(&device_id)?;
@@ -309,12 +313,11 @@ impl SyncEngine {
         // T3: duplicated frames replay harmlessly — drain without
         // blocking and merge any extra state batches.
         while let Some(frame) = wire.try_receive()? {
-            if let WireFrame::Ciphertext { seq, payload } = frame {
-                if let Ok(bytes) = keys.open(seq, &payload) {
-                    if let Ok(incoming) = serde_json::from_slice::<Vec<SyncRecord>>(&bytes) {
-                        stats.records_received += self.merge_incoming(&incoming)?;
-                    }
-                }
+            if let WireFrame::Ciphertext { seq, payload } = frame
+                && let Ok(bytes) = keys.open(seq, &payload)
+                && let Ok(incoming) = serde_json::from_slice::<Vec<SyncRecord>>(&bytes)
+            {
+                stats.records_received += self.merge_incoming(&incoming)?;
             }
         }
         Ok(stats)
@@ -358,7 +361,7 @@ impl SyncEngine {
                     // An undecryptable or unparseable duplicate: keep
                     // looking (T3), bounded by the frame window.
                 }
-                Ok(WireFrame::Hello { .. }) => continue,
+                Ok(WireFrame::Hello { .. }) => {}
                 Err(err) => return Err(err),
             }
         }
