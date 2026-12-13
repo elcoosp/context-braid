@@ -451,3 +451,104 @@ fn m62_t3_symlinked_repos_root_resolves() {
         );
     }
 }
+
+// ---------------------------------------------------------------------------
+// M210 — dev containers, Codespaces and remote editor workspaces
+// (`docs/milestones/M210.md`)
+//
+// Pins the plan's tasks on the platform-independent seam:
+// - **T1**: "Parse remote authorities (ssh-remote, dev-container, codespaces,
+//   WSL not applicable) and associate them to repos via remote URL and
+//   aliases."
+// - **T3**: "Open/focus actions via editor CLIs."
+// ---------------------------------------------------------------------------
+
+/// T1 (quoted above): a `vscode-remote://` hint parses into the typed
+/// workspace — ssh-remote, dev-container and codespaces authorities each
+/// carry their host + path — and `RemoteWorkspace::uri` round-trips the
+/// authority so the open path can rebuild the exact folder URI. A plain
+/// local path is not a remote workspace.
+#[test]
+fn m210_t1_parse_remote_workspace_round_trips_the_authority() {
+    let ssh = braid_platform::workspace_parse::parse_remote_workspace(
+        "vscode-remote://ssh-remote+buildbot.lab/workspaces/widget",
+    )
+    .expect("an ssh-remote authority parses");
+    assert_eq!(ssh.kind, RemoteKind::Ssh);
+    assert_eq!(ssh.host, "buildbot.lab");
+    assert_eq!(ssh.path, "/workspaces/widget");
+    assert_eq!(
+        ssh.uri(),
+        "vscode-remote://ssh-remote+buildbot.lab/workspaces/widget",
+        "the uri round-trips for the editor CLI open path"
+    );
+
+    let container = braid_platform::workspace_parse::parse_remote_workspace(
+        "vscode-remote://dev-container%2Bb342/workspaces/api",
+    )
+    .expect("a dev-container authority parses (percent-encoded)");
+    assert_eq!(container.kind, RemoteKind::DevContainer);
+    assert_eq!(container.host, "b342");
+
+    let codespace = braid_platform::workspace_parse::parse_remote_workspace(
+        "vscode-remote://codespaces+monorepo-codespace/_workspaces/repo",
+    )
+    .expect("a codespaces authority parses");
+    assert_eq!(codespace.kind, RemoteKind::Codespaces);
+    assert_eq!(codespace.host, "monorepo-codespace");
+
+    assert!(
+        braid_platform::workspace_parse::parse_remote_workspace("/repos/monorepo").is_none(),
+        "a local path is not a remote workspace"
+    );
+}
+
+/// T3 (quoted above, "Open/focus actions via editor CLIs"): the open argv
+/// routes a remote workspace through the editor CLI's `--folder-uri` flag
+/// with the round-tripped URI as ONE argument (INV-11: a hostile authority
+/// can never split into extra argv elements). WSL is not applicable (T1) —
+/// the builder answers `None` and the caller keeps its local behavior.
+#[test]
+fn m210_t3_remote_open_argv_routes_through_the_editor_cli() {
+    use braid_platform::editor::{EditorSpec, remote_workspace_open_argv};
+    let spec = EditorSpec {
+        id: "vscode",
+        label: "Visual Studio Code",
+        bundle_id: "com.microsoft.VSCode",
+        cli_app: "Visual Studio Code.app",
+        cli_names: &["code", "codium"],
+    };
+    let workspace = braid_platform::workspace_parse::parse_remote_workspace(
+        "vscode-remote://ssh-remote+buildbot.lab/workspaces/widget",
+    )
+    .expect("the workspace parses");
+    let argv = remote_workspace_open_argv(&spec, &workspace).expect("ssh-remote opens");
+    assert_eq!(
+        argv,
+        vec![
+            "code".to_string(),
+            "--folder-uri".to_string(),
+            "vscode-remote://ssh-remote+buildbot.lab/workspaces/widget".to_string(),
+        ],
+        "the editor CLI opens the remote workspace by folder uri"
+    );
+
+    let codespace = braid_platform::workspace_parse::parse_remote_workspace(
+        "vscode-remote://codespaces%2Bmonorepo-codespace/_workspaces/repo",
+    )
+    .expect("the codespace parses");
+    let argv = remote_workspace_open_argv(&spec, &codespace).expect("codespaces opens");
+    assert!(
+        argv[2].contains("codespaces+monorepo-codespace"),
+        "the codespace authority rides the folder uri: {argv:?}"
+    );
+
+    let wsl = braid_platform::workspace_parse::parse_remote_workspace(
+        "vscode-remote://wsl+Ubuntu-22.04/home/me/code",
+    )
+    .expect("the wsl authority parses");
+    assert!(
+        remote_workspace_open_argv(&spec, &wsl).is_none(),
+        "WSL is not applicable (T1): the builder declines"
+    );
+}
