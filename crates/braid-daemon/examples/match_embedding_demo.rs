@@ -45,6 +45,7 @@ fn purpose_tab() -> TabContextPayload {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
