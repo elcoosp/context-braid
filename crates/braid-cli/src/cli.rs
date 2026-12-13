@@ -232,6 +232,22 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// Serve the local cockpit as an MCP server (stdio, or the local
+    /// HTTP-over-UDS bridge with `--uds-http`) exposing the five
+    /// plan-named tools and resources — read-only by default (M196 T1).
+    Mcp {
+        /// Arguments passed through to the MCP server.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
+    /// Serve the stable local REST API over HTTP-over-UDS, print the
+    /// `OpenAPI` document (`--print-openapi`) or a generated SDK
+    /// (`--print-sdk ts|python`) (M198 T1/T2).
+    LocalApi {
+        /// Arguments passed through to the local API server.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
     /// Manage the Drop Inbox upload sessions (list, revoke, relayed
     /// upload with a session token; M136 T1/T3).
     Drop {
