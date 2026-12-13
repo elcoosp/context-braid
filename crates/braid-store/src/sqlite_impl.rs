@@ -11,10 +11,11 @@ use crate::sqlite_artifacts::{
     record_handoff_link, set_artifact_state,
 };
 use crate::sqlite_ops::{apply_binding_upsert, apply_op};
+use crate::sqlite_sync as sync_sql;
 use crate::store::{
     BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredCorrection,
     StoredEvent, StoredHandoffLink, StoredNotification, StoredProjectGroup, StoredSessionRecord,
-    WriteOp,
+    StoredSyncDevice, StoredSyncRecord, WriteOp,
 };
 use anyhow::{Context, Result};
 
@@ -428,5 +429,33 @@ impl BraidStore for SqliteStore {
     /// endpoints), newest first.
     fn handoff_links_for_session(&self, session_id: &str) -> Result<Vec<StoredHandoffLink>> {
         self.read(|conn| handoff_links_for_session(conn, session_id))
+    }
+
+    fn save_sync_record(&self, record: &StoredSyncRecord) -> Result<()> {
+        self.write(|conn| sync_sql::save_sync_record(conn, record))
+    }
+
+    fn load_sync_records(&self) -> Result<Vec<StoredSyncRecord>> {
+        self.read(sync_sql::load_sync_records)
+    }
+
+    fn remember_sync_device(&self, device: &StoredSyncDevice) -> Result<()> {
+        self.write(|conn| sync_sql::remember_sync_device(conn, device))
+    }
+
+    fn list_sync_devices(&self) -> Result<Vec<StoredSyncDevice>> {
+        self.read(sync_sql::list_sync_devices)
+    }
+
+    fn revoke_sync_device(&self, device_id: &str, revoked_at_ms: u64) -> Result<bool> {
+        self.write(|conn| sync_sql::revoke_sync_device(conn, device_id, revoked_at_ms))
+    }
+
+    fn set_sync_category_enabled(&self, category: &str, enabled: bool) -> Result<()> {
+        self.write(|conn| sync_sql::set_sync_category_enabled(conn, category, enabled))
+    }
+
+    fn sync_category_enableds(&self) -> Result<Vec<(String, bool)>> {
+        self.read(sync_sql::sync_category_enableds)
     }
 }
