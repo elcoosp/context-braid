@@ -43,6 +43,12 @@ pub mod cli_commit_msg;
 /// The `braid drop` session manager (M136 T1/T3, `docs/milestones/M136.md`)
 /// — shared by the binary dispatch.
 pub mod cli_drop;
+/// The M199 event streaming surface (`docs/milestones/M199.md`) — the
+/// `braid events` reader (`--follow`, `--filter`, cursor resume) and the
+/// [`cli_events::EventFeed`] seam / wire encoders the local API's
+/// `/v1/events` NDJSON+SSE stream shares, with the bounded per-client
+/// back-pressure (A2).
+pub mod cli_events;
 pub mod cli_git;
 /// The `braid handoff` command (M150 T2/T3, `docs/milestones/M150.md`) —
 /// the agent hand-off pack builder's CLI surface; shared by the binary
