@@ -427,6 +427,62 @@ fn codegen(check: bool) -> Result<()> {
     Ok(())
 }
 
+/// The M198 A2 API-diff gate: regenerate the local API's `OpenAPI`
+/// document (through the `braid local-api --print-openapi` generator —
+/// the same code the server dispatches from) and compare it against the
+/// committed snapshot. With `--check` a mismatch fails (breaking
+/// changes are blocked); without it the snapshot is rewritten.
+fn api_diff(args: &[String]) -> Result<()> {
+    let check = args.iter().any(|arg| arg == "--check");
+    let root = repo_root();
+    let snapshot_path = root.join("schema/local-api.v1.json");
+    let output = std::process::Command::new("cargo")
+        .args([
+            "run",
+            "-q",
+            "-p",
+            "braid-cli",
+            "--",
+            "local-api",
+            "--print-openapi",
+        ])
+        .current_dir(&root)
+        .output()
+        .context("running the local API OpenAPI generator")?;
+    if !output.status.success() {
+        bail!(
+            "the OpenAPI generator failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+    }
+    let rendered = String::from_utf8_lossy(&output.stdout).trim().to_string();
+    let rendered_value: serde_json::Value = serde_json::from_str(&rendered)
+        .with_context(|| format!("parsing the rendered document: {rendered}"))?;
+    if check {
+        let committed = std::fs::read_to_string(&snapshot_path)
+            .with_context(|| format!("reading {}", snapshot_path.display()))?;
+        let committed_value: serde_json::Value = serde_json::from_str(committed.trim())
+            .with_context(|| format!("parsing {}", snapshot_path.display()))?;
+        if rendered_value != committed_value {
+            bail!(
+                "local API OpenAPI drift detected (M198 A2) — breaking changes are blocked.                  Regenerate with `braid local-api --print-openapi > schema/local-api.v1.json`,                  review the diff, and bump the API major version for breaking paths/payloads."
+            );
+        }
+        println!("api-diff check ok: the OpenAPI snapshot matches the rendered document");
+    } else {
+        if let Some(parent) = snapshot_path.parent() {
+            std::fs::create_dir_all(parent)?;
+        }
+        std::fs::write(
+            &snapshot_path,
+            format!("{}\n", serde_json::to_string_pretty(&rendered_value)?),
+        )
+        .with_context(|| format!("writing {}", snapshot_path.display()))?;
+        println!("generated {}", snapshot_path.display());
+    }
+    Ok(())
+}
+
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
@@ -438,6 +494,10 @@ fn main() -> Result<()> {
         // M29 T2/A2: the error-handling hygiene gate (bare `catch {}` in TS,
         // uncommented `let _ =` in Rust).
         Some("error-lint") => error_lint::run_error_lint(),
+        // M198 A2 (`docs/milestones/M198.md`): the local-API OpenAPI
+        // drift gate — regenerate the document and compare it against
+        // the committed snapshot; breaking changes fail the check.
+        Some("api-diff") => api_diff(&args[1..]),
         // M108 A2 (`docs/milestones/M108.md`): the divergent-defaults gate —
         // Raycast preference defaults must match `ConfigV2::default()`. `--check`
         // is a no-op alias so the CI step mirrors the `codegen --check` spelling.
