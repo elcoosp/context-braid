@@ -52,6 +52,10 @@ pub mod sqlite_admin;
 pub mod sqlite_artifacts;
 pub mod sqlite_impl;
 pub mod sqlite_ops;
+/// The M207 sync-table SQL arms of the SQLite [`BraidStore`] impl
+/// (`docs/milestones/M207.md`) — split out of `sqlite_impl.rs` for the
+/// M1 A3 source-file budget.
+pub mod sqlite_sync;
 pub mod store;
 /// The M155 streaming seam (`docs/milestones/M155.md`): bounded-memory,
 /// cancellable streaming hash / magic-sniff for the artifact hot paths,
@@ -83,7 +87,7 @@ pub use sqlite::{RecoveryNotice, SqliteStore};
 pub use sqlite_admin::{CheckReport, reset_database};
 pub use store::{
     BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredCorrection,
-    StoredEvent, StoredNotification, StoredProjectGroup, StoredSessionRecord, WriteOp,
+    StoredEvent, StoredNotification, StoredProjectGroup, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
 };
 pub use streaming::{
     CancelToken, DEFAULT_CHUNK_BYTES, DEFAULT_MAX_BYTES, StreamConfig, StreamError, StreamHash,
