@@ -120,6 +120,7 @@ fn tab(browser: &str, window: i64, tab_id: i64, title: &str) -> TabContextPayloa
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     }
 }
 
