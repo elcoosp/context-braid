@@ -148,6 +148,96 @@
         "summary": "List the stored artifacts newest first (limit query parameter, default 20)."
       }
     },
+    "/v1/events": {
+      "get": {
+        "operationId": "GetEvents",
+        "parameters": [
+          {
+            "description": "Resume after this seq (-1 = from the oldest retained event; A1: a reconnecting client receives all missed events)",
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "default": -1,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Keep streaming appends until the client disconnects",
+            "in": "query",
+            "name": "follow",
+            "required": false,
+            "schema": {
+              "default": false,
+              "type": "boolean"
+            }
+          },
+          {
+            "description": "Comma-separated kind names or prefixes (e.g. turn.completed,ci)",
+            "in": "query",
+            "name": "filter",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Follow poll interval in milliseconds (10..=5000)",
+            "in": "query",
+            "name": "poll-ms",
+            "required": false,
+            "schema": {
+              "default": 250,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Wire format; text/event-stream via Accept also selects SSE",
+            "in": "query",
+            "name": "format",
+            "required": false,
+            "schema": {
+              "enum": [
+                "ndjson",
+                "sse"
+              ],
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Stream the durable event log as NDJSON (or SSE with Accept: text/event-stream); cursor= resumes after a seq, follow=1 tails appends, filter= narrows kinds (M199)."
+          },
+          "401": {
+            "description": "missing or invalid bearer token"
+          },
+          "403": {
+            "description": "the server was not started with the required scope"
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": [
+              "events"
+            ]
+          }
+        ],
+        "summary": "Stream the durable event log as NDJSON (or SSE with Accept: text/event-stream); cursor= resumes after a seq, follow=1 tails appends, filter= narrows kinds (M199)."
+      }
+    },
     "/v1/focus": {
       "post": {
         "operationId": "CreateFocus",
