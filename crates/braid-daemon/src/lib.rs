@@ -96,6 +96,17 @@ pub mod match_embedding;
 pub mod mcp_bridge;
 pub mod menubar;
 pub mod metrics;
+/// The M202 actions extension point (`docs/milestones/M202.md` T2):
+/// plugin-declared actions ride the M179 action library behind the
+/// same `Action` seam as the built-ins, gated by the plugin host.
+pub mod plugin_actions;
+/// The M202 plugin runtime (`docs/milestones/M202.md` T1/T3/T4): the
+/// out-of-process, capability-gated plugin host — manifests declaring
+/// events/actions/network hosts/filesystem scopes, subprocess JSON-RPC
+/// behind the [`plugins::PluginTransport`] seam, consent prompts, kill
+/// switch, quarantine and per-plugin metrics, and T4 protocol-version
+/// negotiation with the local API.
+pub mod plugins;
 pub mod protocol_v2;
 /// The M193 usage-limit/rate-limit seam (`docs/milestones/M193.md`):
 /// the daemon-side twin of [`braid_model::rate_limit`] — banner scan on
