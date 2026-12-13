@@ -431,6 +431,7 @@ async fn tab_focus_events_route_by_declared_browser() -> anyhow::Result<()> {
                 tty: None,
                 branch: None,
                 conversation_id: None,
+                remote_host: None,
             },
             braid_daemon::session::DEFAULT_PROFILE.to_string(),
         )
