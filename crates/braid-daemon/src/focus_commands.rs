@@ -197,6 +197,21 @@ pub fn apply_focus_decision(
             terminal: st.config.terminals.default.clone(),
             tty: Some(tty.clone()),
             pid: None,
+            remote_host: None,
+            reply: None,
+        };
+    }
+    if let Some(host) = &tab.remote_host {
+        // M209 T2 (`docs/milestones/M209.md`): an SSH-forwarded session has
+        // no local tty — the jump resolves the local `ssh <host>` tab the
+        // same sweep-classified way the `terminal.focus` route does (A1's
+        // "the correct local terminal"). The executor refuses honestly when
+        // no SSH tab matches (INV-15).
+        return Effect::TerminalFocus {
+            terminal: st.config.terminals.default.clone(),
+            tty: None,
+            pid: None,
+            remote_host: Some(host.clone()),
             reply: None,
         };
     }
@@ -272,6 +287,7 @@ mod tests {
             tty: None,
             branch: None,
             conversation_id: None,
+            remote_host: None,
         }
     }
 
