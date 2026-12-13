@@ -7,7 +7,7 @@
 use braid_model::config_v2::{RemoteHostV2, RemoteV2};
 use braid_model::remote_host::{
     HostToken, RemoteHostId, RemoteHostPolicy, RemoteHostRegistry, RepoAlias, SshSession,
-    match_ssh_sessions,
+    match_ssh_sessions, ssh_session_from_argv,
 };
 use criterion::{Criterion, criterion_group, criterion_main};
 use std::collections::BTreeMap;
@@ -77,10 +77,49 @@ fn bench_match_ssh_session(c: &mut Criterion) {
         });
 }
 
+/// Benchmarks the M209 T2 sweep classification over a realistic M53
+/// snapshot: 256 noise processes plus 32 `ssh <host>` invocations the
+/// classifier must lift out before `match_ssh_sessions` runs.
+fn bench_classify_sweep(c: &mut Criterion) {
+    let mut argvs: Vec<(u32, Option<String>, Vec<String>)> = Vec::new();
+    for index in 0..256_u32 {
+        argvs.push((
+            index,
+            Some(format!("/dev/ttys{index:03}")),
+            vec!["vim".to_string(), format!("notes-{index}.md")],
+        ));
+    }
+    for index in 0..32_u32 {
+        argvs.push((
+            1_000 + index,
+            Some(format!("/dev/ttys9{index:02}")),
+            vec![
+                "ssh".to_string(),
+                "-p".to_string(),
+                "2222".to_string(),
+                format!("host-{index:04}.lab"),
+            ],
+        ));
+    }
+    c.benchmark_group("remote_host")
+        .bench_function("classify_sweep_ssh_sessions", |b| {
+            b.iter(|| {
+                let sessions: Vec<SshSession> = argvs
+                    .iter()
+                    .filter_map(|(pid, tty, argv)| {
+                        ssh_session_from_argv(*pid, tty.as_deref(), argv)
+                    })
+                    .collect();
+                black_box(sessions.len());
+            });
+        });
+}
+
 criterion_group!(
     benches,
     bench_admit,
     bench_resolve_alias,
-    bench_match_ssh_session
+    bench_match_ssh_session,
+    bench_classify_sweep
 );
 criterion_main!(benches);
