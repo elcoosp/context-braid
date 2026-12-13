@@ -57,6 +57,11 @@ pub mod cli_handoff;
 /// The `braid pack` builder command (M145 T3, `docs/milestones/M145.md`)
 /// — shared by the binary dispatch.
 pub mod cli_pack;
+/// The M209 remote-host surface (`docs/milestones/M209.md`) — the
+/// `braid remote install` helper that mints the per-host `ssh -R`
+/// forwarding script from the layered `[remote]` config; shared by the
+/// binary dispatch.
+pub mod cli_remote;
 mod cli_run;
 /// The `braid snapshot` exporter command (M147 T1–T3,
 /// `docs/milestones/M147.md`) — shared by the binary dispatch.
