@@ -104,7 +104,7 @@ impl InProcessWire {
     /// The two ends: the tuple's first end talks into `a_to_b` and reads
     /// from `b_to_a` (the initiator's view).
     #[must_use]
-    pub fn ends(wire: &Arc<Self>) -> (InProcessEnd, InProcessEnd) {
+    pub fn ends(wire: &Arc<Self>) -> (InProcessEnd<'_>, InProcessEnd<'_>) {
         (
             InProcessEnd {
                 outbound: &wire.a_to_b,
@@ -128,17 +128,23 @@ impl InProcessWire {
     /// thread, which fails the test anyway).
     #[must_use]
     pub fn captured_frames(&self) -> Vec<WireFrame> {
-        self.captured.lock().expect("capture lock").clone()
+        // A poisoned capture lock means a panicked test thread; the
+        // capture is best-effort by contract, so an empty capture is
+        // the honest degraded answer (never a panic).
+        self.captured.lock().map_or_default(|guard| guard.clone())
     }
 
     fn push(side: &WireSide, frame: WireFrame, duplication: bool) -> Result<()> {
-        let mut queue = side.queue.lock().expect("wire queue");
+        let mut queue = side
+            .queue
+            .lock()
+            .map_err(|_| anyhow::anyhow!("the wire queue lock is poisoned"))?;
         if queue.closed {
             anyhow::bail!("the sync wire peer is gone");
         }
         side.capture
             .lock()
-            .expect("capture lock")
+            .map_err(|_| anyhow::anyhow!("the capture lock is poisoned"))?
             .push(frame.clone());
         queue.frames.push_back(frame.clone());
         if duplication {
@@ -149,7 +155,10 @@ impl InProcessWire {
     }
 
     fn pull(side: &WireSide, block: bool) -> Result<Option<WireFrame>> {
-        let mut queue = side.queue.lock().expect("wire queue");
+        let mut queue = side
+            .queue
+            .lock()
+            .map_err(|_| anyhow::anyhow!("the wire queue lock is poisoned"))?;
         if !block && queue.frames.is_empty() {
             return Ok(None);
         }
@@ -167,7 +176,6 @@ impl InProcessWire {
         }
         Ok(queue.frames.pop_front())
     }
-
 }
 
 impl Default for InProcessWire {
