@@ -51,6 +51,11 @@ pub mod match_embedding;
 pub mod match_signals;
 pub mod match_v2;
 pub mod matching;
+/// The M202 plugin-architecture model (`docs/milestones/M202.md`
+/// T1/T3): the plugin manifest, its declared capabilities and limits,
+/// the extension points it provides, the consent fingerprint and the
+/// EdDSA manifest signature the daemon's plugin host gates on.
+pub mod plugins;
 pub mod projects;
 /// M193 (`docs/milestones/M193.md`): usage-limit and rate-limit
 /// awareness — the locale-aware banner parser and the per-platform
