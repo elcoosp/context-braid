@@ -15,7 +15,7 @@ use braid_model::config_v2::{RemoteHostV2, RemoteV2};
 use braid_model::remote_host::{
     FakeRemoteHostPolicy, HostToken, RemoteAdmission, RemoteAdmissionReason, RemoteHostId,
     RemoteHostPolicy, RemoteHostRegistry, RemoteHostTrust, RepoAlias, SshSession,
-    match_ssh_sessions, remote_install_script,
+    match_ssh_sessions, remote_install_script, ssh_session_from_argv,
 };
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -206,6 +206,74 @@ fn registry_is_built_from_the_remote_v2_config_section() {
         Some("monorepo"),
         "host ids normalize so casing in config never splits trust"
     );
+}
+
+/// A1 (quoted above, "the correct local terminal") — T2 ("Terminal focus for
+/// SSH sessions (focus the local terminal tab hosting the SSH connection)"):
+/// the daemon's M53 process sweep classifies `ssh <host>` invocations into
+/// the [`SshSession`]s [`match_ssh_sessions`] resolves, so a remote session
+/// focuses the local terminal tab that hosts its connection. Untrusted argv
+/// (INV-11) is classified string-only — a non-ssh process or a flag-soup
+/// invocation never becomes a session, and `user@host` logins bind to the
+/// host part.
+#[test]
+fn process_sweep_classifies_ssh_sessions_for_focus() {
+    let tty = || Some("/dev/ttys042");
+
+    let direct = ssh_session_from_argv(900, tty(), &["ssh".into(), "buildbot.lab".into()]);
+    let direct = direct.expect("a plain `ssh host` invocation is an SSH session");
+    assert_eq!(direct.pid, 900);
+    assert_eq!(direct.tty.as_deref(), Some("/dev/ttys042"));
+    assert_eq!(direct.host, RemoteHostId::new("buildbot.lab"));
+
+    let with_port = ssh_session_from_argv(
+        901,
+        tty(),
+        &["ssh".into(), "-p".into(), "2222".into(), "gpu-box".into()],
+    );
+    let with_port = with_port.expect("flag-value pairs are skipped to the target");
+    assert_eq!(with_port.host, RemoteHostId::new("gpu-box"));
+
+    let login = ssh_session_from_argv(902, tty(), &["ssh".into(), "ops@Buildbot.Lab".into()]);
+    let login = login.expect("`user@host` logins bind to the host part");
+    assert_eq!(login.host, RemoteHostId::new("buildbot.lab"));
+
+    let attached = ssh_session_from_argv(
+        903,
+        tty(),
+        &["ssh".into(), "-p2222".into(), "gpu-box".into()],
+    );
+    assert!(
+        attached.is_some(),
+        "attached flag values (`-p2222`) do not swallow the target"
+    );
+
+    assert!(
+        ssh_session_from_argv(904, tty(), &["vim".into(), "notes.md".into()]).is_none(),
+        "a non-ssh process is never an SSH session"
+    );
+    assert!(
+        ssh_session_from_argv(905, tty(), &["ssh".into()]).is_none(),
+        "`ssh` with no target has no host to bind"
+    );
+    assert!(
+        ssh_session_from_argv(
+            906,
+            tty(),
+            &[
+                "ssh".into(),
+                "-L".into(),
+                "8080:localhost:80".into(),
+                "-N".into(),
+                "buildbot.lab".into()
+            ],
+        )
+        .is_some(),
+        "port-forward invocations still classify (the tunnel hosts the session)"
+    );
+    let ttyless = ssh_session_from_argv(907, None, &["ssh".into(), "buildbot.lab".into()]);
+    let ttyless = ttyless.expect("a headless ssh process still names its host");
+    assert_eq!(ttyless.tty, None, "no tty is carried through honestly");
 }
 
 /// A2: the fake policy mirrors the registry contract so daemon-side tests can
