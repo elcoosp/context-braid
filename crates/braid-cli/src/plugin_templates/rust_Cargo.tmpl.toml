@@ -1,0 +1,16 @@
+[package]
+name = "{{PLUGIN_ID}}"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+# M203 (`docs/milestones/M203.md` T1): the Rust plugin SDK. `--sdk-path`
+# pointed the scaffold at the SDK crate; keep or replace with your
+# registry source.
+braid-plugin-sdk = { path = "{{SDK_PATH}}" }
+serde_json = "1"
+
+[[bin]]
+name = "{{PLUGIN_ID}}"
+path = "src/main.rs"
