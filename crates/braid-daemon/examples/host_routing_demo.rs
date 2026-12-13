@@ -82,6 +82,7 @@ async fn main() -> anyhow::Result<()> {
         tty: None,
         branch: None,
         conversation_id: None,
+        remote_host: None,
     };
 
     for profile in ["work", "personal"] {
