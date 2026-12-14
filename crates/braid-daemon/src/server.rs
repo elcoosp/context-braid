@@ -135,6 +135,7 @@ async fn load_effective_config() -> Result<(
     braid_model::config_v2::RemoteV2,
     braid_model::config_v2::MatchingV2,
     braid_model::config_v2::ReviewV2,
+    braid_model::config_v2::CliCaptureV2,
 )> {
     let user_path = user_config_path();
     let runtime = braid_model::config_v2::RuntimeOverrides::from_env();
@@ -165,11 +166,22 @@ async fn load_effective_config() -> Result<(
     // v1 projection has no review field) so the worker gates at startup
     // from the same layered view.
     let review = effective.review.clone();
+    // M153: the `[cli_capture]` section travels alongside so the capture
+    // worker gates at startup from the same layered view.
+    let cli_capture = effective.cli_capture.clone();
     // M88 T2: the "work offline" setting publishes at startup — the forge
     // worker gates every refresh attempt on it (`config_watch` keeps it
     // current on reloads).
     braid_git::set_forge_offline(effective.forge.offline);
-    Ok((effective.to_v1(), logs, notices, remote, matching, review))
+    Ok((
+        effective.to_v1(),
+        logs,
+        notices,
+        remote,
+        matching,
+        review,
+        cli_capture,
+    ))
 }
 
 /// Opens the production store at the private run directory (`braid.db`,
@@ -212,7 +224,8 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     // M15 T1/A1: the layered config loads first — the `[logs]` section
     // drives the structured subscriber (rotation, JSON, per-module levels,
     // redaction), so no line can be emitted before the logger exists.
-    let (config, logs, notices, remote, matching, review) = load_effective_config().await?;
+    let (config, logs, notices, remote, matching, review, cli_capture) =
+        load_effective_config().await?;
     let log_settings = crate::logging::LogSettings::from_config(&logs, debug_unsafe);
     let _log_guard = crate::logging::init(&log_settings)?;
     for notice in notices {
@@ -324,6 +337,37 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
         info!(
             "[review].auto_trigger is false — the review trigger worker stays off (M142 T3 default)"
         );
+    }
+
+    // M153 (`docs/milestones/M153.md`): the CLI turn-boundary capture
+    // worker — each ASP session leaving `Working` becomes a reviewable
+    // patch artifact (T1: "snapshot changes at turn boundaries as
+    // artifacts (diff against session base)"), with the T2 commit links
+    // and the T3 patch cap. On by default (the capture is a read-only
+    // git snapshot of work the agent already did); `[cli_capture].enabled`
+    // turns it off. The worker shares the same store/CAS roots as the
+    // review triggers, so captured artifacts flow through the existing
+    // review/apply/undo surfaces unchanged.
+    if cli_capture.enabled {
+        match crate::review_triggers::default_trigger_service().await {
+            Ok(service) => {
+                crate::cli_capture::spawn_cli_capture_worker(
+                    service,
+                    crate::cli_capture::CliCapturePolicy {
+                        enabled: true,
+                        max_patch_bytes: cli_capture.max_patch_bytes,
+                    },
+                    daemon.cli_turns.clone(),
+                    shutdown.clone(),
+                );
+                info!("[cli_capture] is on — CLI turn boundaries become reviewable artifacts");
+            }
+            Err(err) => {
+                warn!("cli capture unavailable ({err:#}); running without it");
+            }
+        }
+    } else {
+        info!("[cli_capture] is false — CLI turn capture stays off");
     }
 
     // M209 T1/T3: install the remote-host trust policy built from the layered
