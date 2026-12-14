@@ -35,7 +35,7 @@ pnpm install
 pnpm --filter @context-braid/raycast dev
 ```
 
-Open **Project Cockpit** in Raycast and press **Enter** on **Install and Start Engine** to download `braid-macos-universal`, install `ContextBraid.app`, and register the `launchd` background agent.
+Open **Project Cockpit** in Raycast and press **Enter** on **Install and Start Engine**. The extension detects an existing ContextBraid.app or `braid` CLI (Homebrew cask, `/opt/homebrew/bin/braid`, or a v0.2 Application Support install) and registers with it; when nothing is installed it shows the `brew install --cask context-braid` guidance — a binary is fetched only as an explicit, checksum-verified fallback, pinned to the extension's release (M106).
 
 ### 2. Load the browser extension
 
