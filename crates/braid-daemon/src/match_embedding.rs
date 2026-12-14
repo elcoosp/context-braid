@@ -186,6 +186,7 @@ fn fold_vocabulary(repo: &Path) -> String {
     if let Ok(head) = std::fs::File::open(&readme) {
         use std::io::Read as _;
         let mut limited = head.take(README_HEAD_BYTES);
+        // best-effort read: unreadable or oversized input degrades to empty text (M29 rationale)
         let _ = limited.read_to_string(&mut text);
         text.push(' ');
     }
