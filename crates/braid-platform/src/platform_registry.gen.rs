@@ -531,7 +531,7 @@ pub const BROWSERS: &[BrowserEntry] = &[
     BrowserEntry {
         id: "edge",
         display_name: "Edge",
-        raycast_icon: "builtin:Globe",
+        raycast_icon: "brand:edge",
         bundle_id: Some("com.microsoft.edgemac"),
         ua_token: Some("Edg/"),
         ua_brands: &["Microsoft Edge"],
@@ -539,7 +539,7 @@ pub const BROWSERS: &[BrowserEntry] = &[
     BrowserEntry {
         id: "edge-beta",
         display_name: "Edge Beta",
-        raycast_icon: "builtin:Globe",
+        raycast_icon: "brand:edge",
         bundle_id: Some("com.microsoft.edgemac.Beta"),
         ua_token: None,
         ua_brands: &[],
@@ -547,7 +547,7 @@ pub const BROWSERS: &[BrowserEntry] = &[
     BrowserEntry {
         id: "edge-dev",
         display_name: "Edge Dev",
-        raycast_icon: "builtin:Globe",
+        raycast_icon: "brand:edge",
         bundle_id: Some("com.microsoft.edgemac.Dev"),
         ua_token: None,
         ua_brands: &[],
@@ -555,7 +555,7 @@ pub const BROWSERS: &[BrowserEntry] = &[
     BrowserEntry {
         id: "edge-canary",
         display_name: "Edge Canary",
-        raycast_icon: "builtin:Globe",
+        raycast_icon: "brand:edge",
         bundle_id: Some("com.microsoft.edgemac.Canary"),
         ua_token: None,
         ua_brands: &[],
@@ -695,7 +695,7 @@ pub const EDITORS: &[EditorEntry] = &[
         bundle_id: Some("com.exafunction.windsurf"),
         cli_app: Some("Windsurf"),
         cli_names: &["windsurf"],
-        raycast_icon: "builtin:Code",
+        raycast_icon: "brand:windsurf",
         is_default: false,
         project_discovery: None,
     },
