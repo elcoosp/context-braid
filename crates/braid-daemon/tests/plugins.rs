@@ -73,7 +73,7 @@ fn a1_faulty_plugin_cannot_crash_or_stall_the_daemon() -> std::io::Result<()> {
         dir.path(),
         "healthy.sh",
         "#!/bin/sh\nread -r init\nread -r req\necho '{\"result\":{\"protocolVersion\":1}}'\necho '{\"result\":{\"echo\":\"done\"}}'\n",
-    );
+    )?;
 
     let host = PluginHost::new();
     let bad = manifest("crasher", echo_capabilities()).with_entry(&crasher, &[]);
@@ -103,6 +103,7 @@ fn a1_faulty_plugin_cannot_crash_or_stall_the_daemon() -> std::io::Result<()> {
         matches!(&after, PluginDecision::Ran { reply, .. } if reply.contains("done")),
         "healthy plugin must answer after the fault, got {after:?}"
     );
+    Ok(())
 }
 
 /// A silent child: the exchange must fail within the declared RPC budget
@@ -141,6 +142,7 @@ fn a1_hanging_plugin_times_out_within_the_declared_rpc_budget() -> std::io::Resu
         elapsed.as_millis() < 5_000,
         "timeout must bound the wait, took {elapsed:?}"
     );
+    Ok(())
 }
 
 /// The restart budget (T1 lifecycle): after `restart_budget` consecutive
@@ -178,6 +180,7 @@ fn a1_restart_budget_quarantines_a_repeatedly_failing_plugin() -> std::io::Resul
         host.call_action("flaky", "echo", "{}"),
         PluginDecision::Failed { .. }
     ));
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
