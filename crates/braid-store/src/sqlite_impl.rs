@@ -8,16 +8,17 @@
 use crate::sqlite::SqliteStore;
 use crate::sqlite_artifacts::{
     artifact, artifact_apply, artifact_review, delete_artifact, handoff_links_for_session,
-    ledger_entries, list_artifacts, prune_ledger, record_artifact, record_artifact_apply,
-    record_artifact_review, record_handoff_link, record_ledger_entry, set_artifact_state,
+    ledger_entries, list_artifacts, provenance_entries, provenance_patch_ids, prune_ledger,
+    record_artifact, record_artifact_apply, record_artifact_review, record_handoff_link,
+    record_ledger_entry, record_provenance, relink_provenance, set_artifact_state,
 };
 use crate::sqlite_ops::{apply_binding_upsert, apply_op};
 use crate::sqlite_sync as sync_sql;
 use crate::store::{
-    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredArtifactApply,
-    StoredArtifactReview, StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry,
-    StoredNotification, StoredProjectGroup, StoredSessionRecord, StoredSyncDevice,
-    StoredSyncRecord, WriteOp,
+    BindingKey, BraidStore, ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, RepoBinding,
+    StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredCorrection,
+    StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification, StoredProjectGroup,
+    StoredProvenance, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
 };
 use anyhow::{Context, Result};
 
@@ -456,6 +457,27 @@ impl BraidStore for SqliteStore {
     /// Prunes ledger entries past the retention horizon (M144 T3).
     fn prune_ledger(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
         self.write(|tx| prune_ledger(tx, older_than_ms, now_ms))
+    }
+
+    /// Upserts one agent-provenance row (M195 T1) on the stable
+    /// `(artifact_id, patch_id)` identity (INV-14).
+    fn record_provenance(&self, entry: &StoredProvenance) -> Result<()> {
+        self.write(|tx| record_provenance(tx, entry))
+    }
+
+    /// Reads the matching provenance rows, newest first (M195 T1).
+    fn provenance_entries(&self, query: &ProvenanceQuery) -> Result<Vec<StoredProvenance>> {
+        self.read(|conn| provenance_entries(conn, query))
+    }
+
+    /// Reads every row's patch-id identity (M195 T3's rebuild input).
+    fn provenance_patch_ids(&self) -> Result<Vec<ProvenancePatchId>> {
+        self.read(provenance_patch_ids)
+    }
+
+    /// Re-links rows to their rewritten commits (M195 T3).
+    fn relink_provenance(&self, updates: &[ProvenanceRelink]) -> Result<usize> {
+        self.write(|tx| relink_provenance(tx, updates))
     }
 
     /// Records one hand-off link (M150 T3); idempotent on the
