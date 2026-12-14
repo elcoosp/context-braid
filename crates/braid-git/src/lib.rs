@@ -20,6 +20,10 @@
 /// isolated worktree with mode semantics, secret gate and rollback.
 pub mod apply;
 mod apply_archive;
+/// The M158 pipeline guard (`docs/milestones/M158.md` T2): the
+/// sensitive/pipeline-critical path classification, the Unicode-path
+/// refusals and the file-mode restriction the apply/patch flows consume.
+pub mod apply_guard;
 /// The M153 CLI turn-boundary capture plumbing (`docs/milestones/M153.md`):
 /// read-only working-tree snapshots against a session base.
 pub mod cli_capture;
