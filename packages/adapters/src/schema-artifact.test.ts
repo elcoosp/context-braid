@@ -64,11 +64,26 @@ describe('adapter.v1.json schema artifact (M33 T3)', () => {
       'permissions',
       'hooks',
       'i18n',
+      // M146 T1 / M148 T1: the delivery and last-response surfaces ride
+      // the machine-readable spec too (the validator's whitelist mirror).
+      'turn',
+      'task',
+      'composer',
+      'lastResponse',
     ]) {
       expect(schema.properties, key).toHaveProperty(key);
     }
     for (const def of ['condition', 'signal', 'urlRule', 'healthCheck', 'hook']) {
       expect(schema.$defs, def).toHaveProperty(def);
     }
+  });
+
+  it('declares the composer and last_response capabilities (M146/M148)', () => {
+    const enumValues = (
+      (schema.properties?.capabilities as { items?: { enum?: string[] } } | undefined)?.items
+        ?.enum ?? []
+    ) as string[];
+    expect(enumValues).toContain('composer');
+    expect(enumValues).toContain('last_response');
   });
 });
