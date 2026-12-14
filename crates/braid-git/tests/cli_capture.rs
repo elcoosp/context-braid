@@ -18,9 +18,12 @@
 
 #![forbid(unsafe_code)]
 
+use anyhow::{Context, ensure};
 use braid_git::cli_capture::{CaptureCaps, capture_turn};
 use std::path::{Path, PathBuf};
 use std::process::Command;
+
+type TestResult = anyhow::Result<()>;
 
 /// Runs one `git` subcommand in `dir`; `true` on success.
 fn git(dir: &Path, args: &[&str]) -> bool {
@@ -28,78 +31,85 @@ fn git(dir: &Path, args: &[&str]) -> bool {
         .args(args)
         .current_dir(dir)
         .output()
-        .map(|out| out.status.success())
-        .unwrap_or(false)
+        .is_ok_and(|out| out.status.success())
 }
 
 /// `git rev-parse HEAD` of `dir` (the fixture pattern of the M68 harness).
-fn head(dir: &Path) -> String {
+fn head(dir: &Path) -> anyhow::Result<String> {
     let out = Command::new("git")
         .args(["rev-parse", "HEAD"])
         .current_dir(dir)
-        .output();
-    String::from_utf8_lossy(&out.expect("rev-parse runs").stdout)
-        .trim()
-        .to_string()
+        .output()
+        .context("rev-parse runs")?;
+    Ok(String::from_utf8_lossy(&out.stdout).trim().to_string())
 }
 
 /// `git status --porcelain=v1 -z` output, NUL-split, for the A1 assertion.
-fn porcelain(dir: &Path) -> Vec<String> {
+fn porcelain(dir: &Path) -> anyhow::Result<Vec<String>> {
     let out = Command::new("git")
         .args(["status", "--porcelain=v1", "-z"])
         .current_dir(dir)
         .output()
-        .expect("status runs");
-    String::from_utf8_lossy(&out.stdout)
+        .context("status runs")?;
+    Ok(String::from_utf8_lossy(&out.stdout)
         .split('\0')
         .filter(|entry| !entry.is_empty())
         .map(str::to_string)
-        .collect()
+        .collect())
 }
 
 /// A seeded one-commit repository (the real-git-CLI fixture convention).
-fn seeded_repo() -> (tempfile::TempDir, PathBuf, String) {
-    let root = tempfile::TempDir::new().expect("tempdir");
+fn seeded_repo() -> anyhow::Result<(tempfile::TempDir, PathBuf, String)> {
+    let root = tempfile::TempDir::new().context("tempdir")?;
     let repo = root.path().join("repo");
-    std::fs::create_dir_all(&repo).expect("mkdir");
-    assert!(git(&repo, &["init", "-b", "main"]));
-    assert!(git(&repo, &["config", "user.email", "ci@contextbraid.dev"]));
-    assert!(git(&repo, &["config", "user.name", "CI"]));
-    std::fs::write(repo.join("a.txt"), "seed line\n").expect("write");
-    assert!(git(&repo, &["add", "."]));
-    assert!(git(&repo, &["commit", "-m", "feat: seed"]));
-    let base = head(&repo);
-    (root, repo, base)
+    std::fs::create_dir_all(&repo).context("mkdir")?;
+    ensure!(git(&repo, &["init", "-b", "main"]), "git init runs");
+    ensure!(
+        git(&repo, &["config", "user.email", "ci@contextbraid.dev"]),
+        "git config email runs"
+    );
+    ensure!(
+        git(&repo, &["config", "user.name", "CI"]),
+        "git config name runs"
+    );
+    std::fs::write(repo.join("a.txt"), "seed line\n").context("write")?;
+    ensure!(git(&repo, &["add", "."]), "git add runs");
+    ensure!(
+        git(&repo, &["commit", "-m", "feat: seed"]),
+        "git commit runs"
+    );
+    let base = head(&repo)?;
+    Ok((root, repo, base))
 }
 
 /// A clean tree has nothing to snapshot (T1: a turn boundary without
 /// changes produces no artifact — honest, not a synthetic empty patch).
 #[test]
-fn clean_tree_captures_nothing() {
-    let (_root, repo, base) = seeded_repo();
-    let snapshot = capture_turn(&repo, &base, &CaptureCaps::default()).expect("capture runs");
+fn clean_tree_captures_nothing() -> TestResult {
+    let (_root, repo, base) = seeded_repo()?;
+    let snapshot = capture_turn(&repo, &base, &CaptureCaps::default())?;
     assert!(
         snapshot.is_none(),
         "a clean tree must not produce a snapshot"
     );
+    Ok(())
 }
 
 /// Tracked modifications, untracked additions and a binary file all land
 /// in one patch (T1/T3: binary rides `git diff --binary`, untracked files
 /// are appended as new-file diffs without touching the index).
 #[test]
-fn captures_tracked_untracked_and_binary_changes() {
-    let (_root, repo, base) = seeded_repo();
-    std::fs::write(repo.join("a.txt"), "seed line\nedited by the agent\n").expect("write");
-    std::fs::write(repo.join("new.rs"), "fn main() {}\n").expect("write");
-    std::fs::write(repo.join("asset.bin"), [0u8, 159, 146, 150, 7u8]).expect("write");
+fn captures_tracked_untracked_and_binary_changes() -> TestResult {
+    let (_root, repo, base) = seeded_repo()?;
+    std::fs::write(repo.join("a.txt"), "seed line\nedited by the agent\n")?;
+    std::fs::write(repo.join("new.rs"), "fn main() {}\n")?;
+    std::fs::write(repo.join("asset.bin"), [0u8, 159, 146, 150, 7u8])?;
 
-    let snapshot = capture_turn(&repo, &base, &CaptureCaps::default())
-        .expect("capture runs")
-        .expect("a dirty tree yields a snapshot");
+    let snapshot = capture_turn(&repo, &base, &CaptureCaps::default())?
+        .context("a dirty tree yields a snapshot")?;
 
     assert_eq!(snapshot.base_sha, base);
-    assert_eq!(snapshot.head_sha, head(&repo));
+    assert_eq!(snapshot.head_sha, head(&repo)?);
     assert_eq!(snapshot.files_changed, 1, "one tracked modification");
     assert_eq!(
         snapshot.untracked_files, 2,
@@ -128,21 +138,23 @@ fn captures_tracked_untracked_and_binary_changes() {
         patch.contains("GIT binary patch"),
         "binary content is bin-diffed"
     );
+    Ok(())
 }
 
 /// Commits the agent made since the session base are listed (T2: "Link to
 /// commits created by agents") alongside the cumulative patch.
 #[test]
-fn lists_commits_made_since_the_session_base() {
-    let (_root, repo, base) = seeded_repo();
-    std::fs::write(repo.join("a.txt"), "committed by the agent\n").expect("write");
-    assert!(git(&repo, &["add", "."]));
-    assert!(git(&repo, &["commit", "-m", "feat: agent turn"]));
-    std::fs::write(repo.join("loose.txt"), "uncommitted tail\n").expect("write");
+fn lists_commits_made_since_the_session_base() -> TestResult {
+    let (_root, repo, base) = seeded_repo()?;
+    std::fs::write(repo.join("a.txt"), "committed by the agent\n")?;
+    ensure!(git(&repo, &["add", "."]), "git add runs");
+    ensure!(
+        git(&repo, &["commit", "-m", "feat: agent turn"]),
+        "git commit runs"
+    );
+    std::fs::write(repo.join("loose.txt"), "uncommitted tail\n")?;
 
-    let snapshot = capture_turn(&repo, &base, &CaptureCaps::default())
-        .expect("capture runs")
-        .expect("changes exist");
+    let snapshot = capture_turn(&repo, &base, &CaptureCaps::default())?.context("changes exist")?;
 
     assert_eq!(snapshot.commits.len(), 1, "the agent commit since the base");
     assert_eq!(snapshot.commits[0].subject, "feat: agent turn");
@@ -156,22 +168,21 @@ fn lists_commits_made_since_the_session_base() {
         patch.contains("uncommitted tail"),
         "uncommitted content rides the patch"
     );
+    Ok(())
 }
 
 /// T3/A2: a patch beyond the capture cap is truncated honestly — the bytes
 /// never exceed the cap (plus the marker) and the truncation is flagged.
 #[test]
-fn truncates_at_the_capture_cap() {
-    let (_root, repo, base) = seeded_repo();
+fn truncates_at_the_capture_cap() -> TestResult {
+    let (_root, repo, base) = seeded_repo()?;
     let big = "0123456789abcdef\n".repeat(512);
-    std::fs::write(repo.join("big.txt"), &big).expect("write");
+    std::fs::write(repo.join("big.txt"), &big)?;
 
     let caps = CaptureCaps {
         max_patch_bytes: 512,
     };
-    let snapshot = capture_turn(&repo, &base, &caps)
-        .expect("capture runs")
-        .expect("changes exist");
+    let snapshot = capture_turn(&repo, &base, &caps)?.context("changes exist")?;
 
     assert!(snapshot.patch_truncated, "the cap was exceeded");
     let marker = b"truncated";
@@ -187,24 +198,23 @@ fn truncates_at_the_capture_cap() {
         "the patch honors the cap (got {} bytes)",
         snapshot.patch.len()
     );
+    Ok(())
 }
 
 /// A1: capture is read-only — porcelain output and the staged set are
 /// byte-identical before and after (the index is never touched).
 #[test]
-fn capture_leaves_the_working_tree_and_index_untouched() {
-    let (_root, repo, base) = seeded_repo();
-    std::fs::write(repo.join("a.txt"), "edited\n").expect("write");
-    std::fs::write(repo.join("fresh.txt"), "untracked\n").expect("write");
-    let before = porcelain(&repo);
+fn capture_leaves_the_working_tree_and_index_untouched() -> TestResult {
+    let (_root, repo, base) = seeded_repo()?;
+    std::fs::write(repo.join("a.txt"), "edited\n")?;
+    std::fs::write(repo.join("fresh.txt"), "untracked\n")?;
+    let before = porcelain(&repo)?;
 
-    let snapshot = capture_turn(&repo, &base, &CaptureCaps::default())
-        .expect("capture runs")
-        .expect("changes exist");
+    let snapshot = capture_turn(&repo, &base, &CaptureCaps::default())?.context("changes exist")?;
     assert!(!snapshot.patch.is_empty());
 
     assert_eq!(
-        porcelain(&repo),
+        porcelain(&repo)?,
         before,
         "status is untouched by the capture"
     );
@@ -212,23 +222,25 @@ fn capture_leaves_the_working_tree_and_index_untouched() {
         .args(["diff", "--cached", "--name-only"])
         .current_dir(&repo)
         .output()
-        .expect("diff runs");
+        .context("diff runs")?;
     assert!(
         String::from_utf8_lossy(&staged.stdout).trim().is_empty(),
         "the index carries nothing after the capture"
     );
+    Ok(())
 }
 
 /// An unknown base rev is a refusal, not an empty snapshot (honest
 /// failure: the caller anchors the session base before capturing).
 #[test]
-fn refuses_an_unknown_base() {
-    let (_root, repo, _base) = seeded_repo();
-    std::fs::write(repo.join("a.txt"), "edited\n").expect("write");
+fn refuses_an_unknown_base() -> TestResult {
+    let (_root, repo, _base) = seeded_repo()?;
+    std::fs::write(repo.join("a.txt"), "edited\n")?;
     let outcome = capture_turn(
         &repo,
         "0123456789abcdef0123456789abcdef01234567",
         &CaptureCaps::default(),
     );
     assert!(outcome.is_err(), "an unresolvable base must fail");
+    Ok(())
 }
