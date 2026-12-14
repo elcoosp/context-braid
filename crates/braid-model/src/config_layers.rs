@@ -337,7 +337,7 @@ impl PartialSections {
             matching: higher.matching.or(self.matching.clone()),
             mcp: higher.mcp.or(self.mcp.clone()),
             review: higher.review.or(self.review.clone()),
-            cli_capture: higher.cli_capture.or(self.cli_capture.clone()),
+            cli_capture: higher.cli_capture.or(self.cli_capture),
             logs: higher.logs.or(self.logs.clone()),
         };
     }
@@ -364,9 +364,7 @@ impl PartialSections {
             matching: self.matching.unwrap_or_else(|| defaults.matching.clone()),
             mcp: self.mcp.unwrap_or_else(|| defaults.mcp.clone()),
             review: self.review.unwrap_or_else(|| defaults.review.clone()),
-            cli_capture: self
-                .cli_capture
-                .unwrap_or_else(|| defaults.cli_capture.clone()),
+            cli_capture: self.cli_capture.unwrap_or(defaults.cli_capture),
             logs: self.logs.unwrap_or_else(|| defaults.logs.clone()),
         }
     }
