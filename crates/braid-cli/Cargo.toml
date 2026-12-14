@@ -60,6 +60,9 @@ tempfile.workspace = true
 image.workspace = true
 # M136 (docs/milestones/M136.md): the drop-CLI tests drive the DropHttp seam.
 async-trait.workspace = true
+# M140 (docs/milestones/M140.md): the apply acceptance tests build the
+# archive artifacts in-process through the same reader the pipeline uses.
+zip.workspace = true
 
 [[bench]]
 name = "cli_render_bench"
