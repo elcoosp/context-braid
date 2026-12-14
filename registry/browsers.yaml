@@ -68,24 +68,22 @@ browsers:
     uaBrands:
       - Microsoft Edge
     uaToken: Edg/
-    # No brand asset ships for Edge today; the Raycast badge keeps the
-    # built-in globe (previous fallback behaviour).
-    raycastIcon: builtin:Globe
+    raycastIcon: brand:edge
 
   - id: edge-beta
     displayName: Edge Beta
     bundleId: com.microsoft.edgemac.Beta
-    raycastIcon: builtin:Globe
+    raycastIcon: brand:edge
 
   - id: edge-dev
     displayName: Edge Dev
     bundleId: com.microsoft.edgemac.Dev
-    raycastIcon: builtin:Globe
+    raycastIcon: brand:edge
 
   - id: edge-canary
     displayName: Edge Canary
     bundleId: com.microsoft.edgemac.Canary
-    raycastIcon: builtin:Globe
+    raycastIcon: brand:edge
 
   - id: arc
     displayName: Arc
