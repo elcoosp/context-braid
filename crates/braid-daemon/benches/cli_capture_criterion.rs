@@ -23,7 +23,7 @@ fn snapshot(files: usize, commits: usize) -> CliTurnSnapshot {
         untracked_files: 1,
         commits: (0..commits)
             .map(|index| CommitRef {
-                sha: format!("{:040x}", index),
+                sha: format!("{index:040x}"),
                 subject: format!("feat: bench commit {index}"),
             })
             .collect(),
@@ -50,7 +50,7 @@ fn bench_plan_capture(group: &mut Criterion) {
     group.bench_function("plan_capture_first_boundary", |b| {
         b.iter_batched(
             CliCaptureState::new,
-            |state| {
+            |mut state| {
                 let _ = state.plan_capture(&signal(0), Some(&snapshot), 1_000);
             },
             criterion::BatchSize::SmallInput,
