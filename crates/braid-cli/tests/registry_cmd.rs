@@ -23,7 +23,6 @@ use braid_model::registry::{
     EntryKind, InstalledPack, RegistryEntry, RegistryIndex, RegistryState, Revocation,
     UpdateActionKind,
 };
-use ed25519_dalek::Signer;
 use std::path::PathBuf;
 
 /// A deterministic publisher key (test-only seed).
@@ -71,7 +70,10 @@ fn published_index() -> std::io::Result<(tempfile::TempDir, PathBuf, ed25519_dal
     let key = publisher(9);
     index.signature = Some(index.signed_with(&key));
     let path = dir.path().join("index.json");
-    std::fs::write(&path, index.to_json().expect("serialises")).expect("write");
+    let document = index
+        .to_json()
+        .map_err(|error| std::io::Error::other(error.to_string()))?;
+    std::fs::write(&path, document)?;
     Ok((dir, path, key))
 }
 
