@@ -14,7 +14,7 @@
 
 pub use crate::cli_args::{
     AgentCommand, AspStateArg, HookAgentArg, IntegrateAction, IntegrateCommand, PluginCommand,
-    ReposCommand,
+    RegistryCommand, ReposCommand,
 };
 use crate::cli_auth::AuthCommand;
 use crate::cli_run::dispatch;
@@ -373,6 +373,13 @@ pub enum Command {
         /// The plugin subcommand (new|dev|test|pack).
         #[command(subcommand)]
         command: PluginCommand,
+    },
+    /// Verify, plan and fetch the signed adapter/plugin registry (M204,
+    /// `docs/milestones/M204.md`).
+    Registry {
+        /// The registry subcommand (verify|plan|fetch).
+        #[command(subcommand)]
+        command: RegistryCommand,
     },
 }
 
