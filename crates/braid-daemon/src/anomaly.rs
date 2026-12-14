@@ -383,6 +383,7 @@ mod tests {
         // T1: "repeated errors; classify (stuck)". Three errors (the
         // medium threshold) classify as Stuck.
         let det = AnomalyDetector::new(Sensitivity::Medium);
+        // fixture warm-up: the ingest result is not the assertion target (M29 rationale)
         let _ = det.ingest(&session("claude", "s1"), T0);
         for _ in 0..3 {
             det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
@@ -402,6 +403,7 @@ mod tests {
     fn t1_http_429_classifies_as_rate_limited() {
         // T1: "429 ... signals; classify (... rate-limited)".
         let det = AnomalyDetector::new(Sensitivity::Medium);
+        // fixture warm-up: the ingest result is not the assertion target (M29 rationale)
         let _ = det.ingest(&session("chatgpt", "s2"), T0);
         for _ in 0..2 {
             det.record_signal("s2@chatgpt", AnomalySignal::Http429, T0);
@@ -420,6 +422,7 @@ mod tests {
         // T1: "403 signals; classify (... needs login)". Priority:
         // NeedsLogin > RateLimited.
         let det = AnomalyDetector::new(Sensitivity::Medium);
+        // fixture warm-up: the ingest result is not the assertion target (M29 rationale)
         let _ = det.ingest(&session("codex", "s3"), T0);
         det.record_signal("s3@codex", AnomalySignal::Http429, T0);
         det.record_signal("s3@codex", AnomalySignal::Http429, T0);
@@ -437,6 +440,7 @@ mod tests {
     fn t2_verdict_carries_suggestions() {
         // T2: "Suggested actions ... as notification actions".
         let det = AnomalyDetector::new(Sensitivity::Medium);
+        // fixture warm-up: the ingest result is not the assertion target (M29 rationale)
         let _ = det.ingest(&session("claude", "s1"), T0);
         for _ in 0..3 {
             det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
@@ -457,6 +461,7 @@ mod tests {
     fn a2_suppression_stops_verdicts_per_session_and_platform() {
         // A2: "Suggestions are suppressible per session and platform".
         let det = AnomalyDetector::new(Sensitivity::Medium);
+        // fixture warm-up: the ingest result is not the assertion target (M29 rationale)
         let _ = det.ingest(&session("claude", "s1"), T0);
         det.suppress("s1@claude", "claude");
         for _ in 0..5 {
@@ -493,6 +498,7 @@ mod tests {
         // FalsePositive mark suppresses further verdicts of that class
         // for the session (A2).
         let det = AnomalyDetector::new(Sensitivity::Medium);
+        // fixture warm-up: the ingest result is not the assertion target (M29 rationale)
         let _ = det.ingest(&session("claude", "s1"), T0);
         for _ in 0..3 {
             det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
@@ -524,6 +530,7 @@ mod tests {
         // T3: "Configurable sensitivity". High sensitivity detects on
         // 2 errors; medium needs 3.
         let det = AnomalyDetector::new(Sensitivity::High);
+        // fixture warm-up: the ingest result is not the assertion target (M29 rationale)
         let _ = det.ingest(&session("claude", "s1"), T0);
         for _ in 0..2 {
             det.record_signal("s1@claude", AnomalySignal::RepeatedError, T0);
