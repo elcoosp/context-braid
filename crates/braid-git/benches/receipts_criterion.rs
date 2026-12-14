@@ -3,6 +3,7 @@
 //! and the "since last visit" highlight mapping (T3). A bench never panics
 //! (workspace lints deny `expect`/`panic!`).
 
+use braid_git::ForgePrCreate;
 use braid_git::forge_worker::{cached_pr_receipts, receipts_fresh, receipts_stale};
 use braid_model::MergedPr;
 use criterion::{Criterion, criterion_group, criterion_main};
@@ -68,6 +69,10 @@ fn bench_cache_reads(c: &mut Criterion) {
             Ok(Vec::new())
         }
     }
+
+    /// The fixture forge does not implement PR create — the default body
+    /// answers `Unsupported` (M79 T3 capability honesty).
+    impl ForgePrCreate for QuietForge {}
 
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
