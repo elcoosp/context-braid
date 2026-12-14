@@ -473,3 +473,69 @@ fn m58_branch_bounds_are_enforced() {
         .expect_err("a control-character branch is refused");
     assert_eq!(rejection.code, CODE_PARAMS_INVALID);
 }
+
+/// **M153** (`docs/milestones/M153.md` — "Watch worktrees of CLI sessions;
+/// snapshot changes at turn boundaries as artifacts"): the CLI turn
+/// boundary is the state transition — a session **leaving `Working`**
+/// closes one turn. A session's first report, repeated working reports
+/// and repeated non-working reports are not boundaries (INV-14: one
+/// boundary per turn), and the resolved repository path rides the applied
+/// report so the capture seam can diff the right working tree.
+#[test]
+fn working_leaves_mark_the_cli_turn_boundary() {
+    let repo = std::path::Path::new("/repos/alpharepo");
+    let mut registry = AspRegistry::new();
+
+    // First sighting: anchoring, never a boundary.
+    let applied = registry
+        .apply_report(&report(AspState::Working), Some(repo), None, Some(1), 100)
+        .expect("the in-bounds report is accepted");
+    assert!(!applied.turn_boundary, "the first report cannot close a turn");
+    assert_eq!(
+        applied.repo_path,
+        Some(std::path::PathBuf::from("/repos/alpharepo")),
+        "the capture seam binds to the resolved working tree"
+    );
+
+    // A repeated Working report (heartbeat) is not a boundary.
+    let applied = registry
+        .apply_report(&report(AspState::Working), Some(repo), None, Some(1), 200)
+        .expect("accepted");
+    assert!(!applied.turn_boundary);
+
+    // Working → NeedsAttention: the agent stopped producing (it needs the
+    // user) — a review point with its own snapshot, exactly-once.
+    let applied = registry
+        .apply_report(&report(AspState::NeedsAttention), Some(repo), None, Some(1), 300)
+        .expect("accepted");
+    assert!(
+        applied.turn_boundary,
+        "an attention pause is a review point (the agent's changes deserve an artifact)"
+    );
+
+    // Working → Idle: THE boundary the capture snaps at.
+    let applied = registry
+        .apply_report(&report(AspState::Working), Some(repo), None, Some(1), 400)
+        .expect("accepted");
+    let applied = registry
+        .apply_report(&report(AspState::Idle), Some(repo), None, Some(1), 500)
+        .expect("accepted");
+    assert!(applied.turn_boundary, "leaving Working closes the turn");
+    assert_eq!(applied.repo_path, Some(std::path::PathBuf::from("/repos/alpharepo")));
+
+    // Working → Completed closes the turn too (the wrapped `braid run`
+    // reports Completed on a clean exit).
+    let applied = registry
+        .apply_report(&report(AspState::Working), Some(repo), None, Some(1), 550)
+        .expect("accepted");
+    let applied = registry
+        .apply_report(&report(AspState::Completed), Some(repo), None, Some(1), 560)
+        .expect("accepted");
+    assert!(applied.turn_boundary, "a completed turn is a boundary");
+
+    // Idle → Idle: no re-snapshot (INV-14 exactly-once per turn).
+    let applied = registry
+        .apply_report(&report(AspState::Idle), Some(repo), None, Some(1), 600)
+        .expect("accepted");
+    assert!(!applied.turn_boundary);
+}
