@@ -303,7 +303,7 @@ pub fn env_ops(choice: &TierChoice) -> Vec<EnvOp> {
         )
         .collect();
     for name in ENV_ALLOWLIST {
-        if let Some(value) = std::env::var(name).ok() {
+        if let Ok(value) = std::env::var(name) {
             ops.push(EnvOp::Set(name.to_string(), value));
         }
     }
@@ -443,8 +443,8 @@ fn apply_rlimits() -> Result<(), std::io::Error> {
     };
     // SAFETY: constant limits, no user data (see the block comment).
     unsafe {
-        setrlimit(libc::RLIMIT_NOFILE, &nofile);
-        setrlimit(libc::RLIMIT_FSIZE, &fsize);
+        setrlimit(libc::RLIMIT_NOFILE, &raw const nofile);
+        setrlimit(libc::RLIMIT_FSIZE, &raw const fsize);
     }
     Ok(())
 }
@@ -456,7 +456,9 @@ fn apply_rlimits() -> Result<(), std::io::Error> {
 
 /// The resource-limit hook the review launcher shares (T1; constants only).
 pub fn apply_rlimits_public() {
-    apply_rlimits();
+    // Best effort: the limits are hardening, not a correctness requirement;
+    // a failure to lower them never aborts the review launch.
+    let _ = apply_rlimits();
 }
 
 /// One probe's raw outcome (tests / example / the A2 evidence path).
