@@ -53,6 +53,9 @@ pub mod chaos_scenarios;
 /// owning agent session with one confirmation, behind a loop guard
 /// (max attempts, cooldown, stop switch) with fix-success metrics.
 pub mod ci_loop;
+/// The M153 CLI turn-boundary capture seam (`docs/milestones/M153.md`):
+/// ASP turn boundaries become reviewable patch artifacts.
+pub mod cli_capture;
 pub mod codec;
 pub mod commands;
 pub mod config_watch;
