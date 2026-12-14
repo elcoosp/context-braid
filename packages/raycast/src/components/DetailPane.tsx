@@ -1,29 +1,33 @@
 import { Color, Icon, List } from "@raycast/api";
 import type { ProjectWorkspace, TabContextPayload } from "@context-braid/client";
 import { i18n } from "../i18n";
-import { buildDetailMarkdown, gitStatusLabel } from "../view-model/detail";
+import { buildDetailMarkdown } from "../view-model/detail";
 import type { SessionRowViewModel } from "../view-model/rows";
-import { mainCiIcon } from "../view-model/status";
 
 /**
- * The `List.Item.Detail` pane (M101 T1: small cockpit components). Renders
- * the markdown built by `view-model/detail` plus the Git/Session metadata
- * tag lists; all values come precomputed in the row view-model.
+ * The `List.Item.Detail` pane (M104 T1 session-centric redesign,
+ * `docs/milestones/M104.md`): the repo-level git data — branch, dirty
+ * count, CI, PR — moved to the section header (`view-model/repoHeader`),
+ * so the pane stops repeating it for every tab row (§Why: "The detail pane
+ * repeats git data for every tab row"). The pane keeps the session
+ * metadata (T3: labelled, tooltipped — never colour-only) and renders the
+ * M72 turn timeline + artifact counts when the summaries are available.
  */
 export function DetailPane({
   proj,
   tab,
   row,
+  timelineMarkdown,
 }: {
   proj: ProjectWorkspace;
   tab: TabContextPayload;
   row: SessionRowViewModel;
+  /** The prebuilt turn-timeline markdown (`view-model/turnTimeline`); `undefined` until the first fetch lands. */
+  timelineMarkdown?: string | null;
 }) {
-  const formattedCommits = row.commits30d.toLocaleString("en-US");
-
   return (
     <List.Item.Detail
-      markdown={buildDetailMarkdown(proj, row)}
+      markdown={buildDetailMarkdown(proj, row, timelineMarkdown ?? null)}
       metadata={
         <List.Item.Detail.Metadata>
           {row.workingAction && (
@@ -39,30 +43,6 @@ export function DetailPane({
               }}
             />
           )}
-          <List.Item.Detail.Metadata.TagList
-            title={i18n._({
-              id: "MpZRQy",
-              message: "Git",
-            })}
-          >
-            {proj.git_branch && (
-              <List.Item.Detail.Metadata.TagList.Item
-                text={`⎇ ${proj.git_branch}`}
-                icon={mainCiIcon(proj.main_ci_status)}
-                color={Color.SecondaryText}
-              />
-            )}
-            <List.Item.Detail.Metadata.TagList.Item
-              text={gitStatusLabel(proj)}
-              color={proj.dirty_files > 0 ? Color.Orange : Color.SecondaryText}
-            />
-            {row.commits30d > 0 && (
-              <List.Item.Detail.Metadata.TagList.Item
-                text={`${formattedCommits} / 30d`}
-                color={Color.SecondaryText}
-              />
-            )}
-          </List.Item.Detail.Metadata.TagList>
           <List.Item.Detail.Metadata.TagList
             title={i18n._({
               id: "CqO9qC",
