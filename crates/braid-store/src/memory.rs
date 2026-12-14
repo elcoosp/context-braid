@@ -508,7 +508,7 @@ impl BraidStore for InMemoryStore {
             if let Some(row) = state.provenance.get_mut(&key)
                 && row.commit_sha != update.new_commit_sha
             {
-                row.commit_sha = update.new_commit_sha.clone();
+                row.commit_sha.clone_from(&update.new_commit_sha);
                 moved += 1;
             }
         }
