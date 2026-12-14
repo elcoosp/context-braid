@@ -635,3 +635,96 @@ impl Forge for GithubForge {
         })
     }
 }
+
+/// The M143 PR create seam for GitHub (`docs/milestones/M143.md`):
+/// `POST /repos/{owner}/{repo}/pulls` with the drafted metadata; the
+/// labels/assignees ride the issues endpoints when configured (T1
+/// defaults). A 401/403 surfaces as [`ForgeError::Auth`] — the
+/// actionable re-auth signal (A2).
+#[async_trait::async_trait]
+impl crate::forge_write::ForgePrCreate for GithubForge {
+    async fn create_pull_request(
+        &self,
+        repo: &ForgeRepoRef,
+        draft: &crate::forge_write::ForgePrDraft,
+    ) -> Result<ForgePullRequest, ForgeError> {
+        let path = format!("/repos/{}/{}/pulls", repo.owner, repo.repo);
+        let payload = serde_json::json!({
+            "title": draft.title,
+            "head": draft.head,
+            "base": draft.base,
+            "body": draft.body,
+            "draft": draft.draft_pr,
+        });
+        let url = format!("{}{}", self.base, path);
+        let mut request = self.http.post(&url).json(&payload);
+        if let Some(token) = &self.token {
+            request = request.bearer_auth(token);
+        }
+        let response = request
+            .send()
+            .await
+            .map_err(|err| ForgeError::Network(err.to_string()))?;
+        let status = response.status();
+        if status == reqwest::StatusCode::UNAUTHORIZED || status == reqwest::StatusCode::FORBIDDEN {
+            return Err(ForgeError::Auth);
+        }
+        if !status.is_success() {
+            let detail = response.text().await.unwrap_or_default();
+            return Err(ForgeError::Protocol(format!(
+                "create PR returned {status}: {detail}"
+            )));
+        }
+        let value: serde_json::Value = response
+            .json()
+            .await
+            .map_err(|err| ForgeError::Protocol(err.to_string()))?;
+        let number = value
+            .get("number")
+            .and_then(serde_json::Value::as_u64)
+            .ok_or_else(|| ForgeError::Protocol("create PR answered without a number".into()))?;
+        let html_url = value
+            .get("html_url")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or_default()
+            .to_string();
+        let title = value
+            .get("title")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or(&draft.title)
+            .to_string();
+        if !draft.labels.is_empty() || !draft.assignees.is_empty() {
+            // Best-effort metadata (T1 defaults): a refusal here must not
+            // lose the created PR — the PR is the deliverable.
+            let issue_path = format!("/repos/{}/{}/issues/{number}", repo.owner, repo.repo);
+            let mut metadata = serde_json::Map::new();
+            if !draft.labels.is_empty() {
+                metadata.insert("labels".into(), serde_json::json!(draft.labels));
+            }
+            if !draft.assignees.is_empty() {
+                metadata.insert("assignees".into(), serde_json::json!(draft.assignees));
+            }
+            let meta_url = format!("{}{}", self.base, issue_path);
+            let mut meta_request = self
+                .http
+                .post(&meta_url)
+                .json(&serde_json::Value::Object(metadata));
+            if let Some(token) = &self.token {
+                meta_request = meta_request.bearer_auth(token);
+            }
+            let _ = meta_request.send().await;
+        }
+        Ok(ForgePullRequest {
+            number,
+            title,
+            html_url,
+            state: crate::forge::PrState::Open,
+            review_decision: None,
+            requested_reviewers: Vec::new(),
+            unresolved_comment_threads: None,
+            merge_state: crate::forge::PrMergeState::Unknown,
+            labels: draft.labels.clone(),
+            head_branch: draft.head.clone(),
+        })
+    }
+}
