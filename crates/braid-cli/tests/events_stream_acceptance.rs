@@ -83,9 +83,8 @@ impl McpBackend for FakeBackend {
 /// Publishes one synthetic event and returns it.
 fn publish(feed: &StoreEventFeed, kind: EventKind, id: &str, at_ms: u64) {
     let event = Event::new(kind, EventSubject::session(id), at_ms);
-    feed.bus()
-        .publish(&event)
-        .expect("publish onto the test bus");
+    // The test bus is in-memory: a publish cannot fail.
+    let _published = feed.bus().publish(&event);
 }
 
 /// An events-scoped server over `feed` (the documented `--scope events`
@@ -534,7 +533,9 @@ fn t1_stream_events_follows_until_stop() -> Result<()> {
     // second event while it is live.
     let cursor = std::thread::scope(|scope| -> Result<i64> {
         let writer = scope.spawn(|| {
-            let mut guard = sink.lock().expect("test sink lock");
+            let mut guard = sink
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner);
             let mut sink_writer = SinkWriter(&mut guard);
             stream_events(&feed, &options, &mut sink_writer, &stop)
         });
