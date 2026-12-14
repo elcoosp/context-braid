@@ -262,6 +262,28 @@ pub static MIGRATIONS: &[Migration] = &[
               CREATE INDEX artifact_ledger_artifact ON artifact_ledger(artifact_id, seq);
               CREATE INDEX artifact_ledger_age ON artifact_ledger(at_ms);",
     },
+    // M195 T1 (`docs/milestones/M195.md`): the agent provenance ledger —
+    // which agent produced which commit, keyed on the stable
+    // `(artifact_id, patch_id)` identity so history rewrites re-link
+    // instead of duplicating (T3, INV-14). Rows carry ids/shas/platform
+    // labels/repo paths only — never prompt or response content (T2's
+    // privacy-safe default, the M144 A2 discipline).
+    Migration {
+        version: 12,
+        sql: "CREATE TABLE agent_provenance (
+                artifact_id  TEXT    NOT NULL,
+                commit_sha   TEXT    NOT NULL,
+                patch_id     TEXT    NOT NULL,
+                repo         TEXT    NOT NULL,
+                platform     TEXT    NOT NULL,
+                session_id   TEXT    NOT NULL,
+                trailer      TEXT    NOT NULL,
+                at_ms        INTEGER NOT NULL,
+                PRIMARY KEY (artifact_id, patch_id)
+              );
+              CREATE INDEX agent_provenance_repo ON agent_provenance(repo, at_ms);
+              CREATE INDEX agent_provenance_age ON agent_provenance(at_ms);",
+    },
 ];
 
 /// The newest schema version this build understands.
