@@ -235,8 +235,8 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
             crate::cli_auth::run_auth_command(command).map_err(CliError::Operation)?;
         }
         Command::Agent { command } => run_agent_command(command, &socket_override()?)?,
-        Command::Run { command } => {
-            let code = crate::cli_agents::run_wrapped(command, &socket_override()?)
+        Command::Run { command, worktree } => {
+            let code = crate::cli_agents::run_wrapped(command, &socket_override()?, *worktree)
                 .map_err(CliError::Operation)?;
             if code != 0 {
                 return Err(CliError::ChildExit(code));
