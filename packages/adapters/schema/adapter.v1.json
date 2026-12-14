@@ -921,6 +921,53 @@
      "type": "string"
     }
    }
+  },
+  "ownership": {
+   "type": "object",
+   "description": "M205 T2 (docs/milestones/M205.md): recognition and ownership metadata. Shape-checked here; the M205 contribution gate requires its presence.",
+   "additionalProperties": false,
+   "required": [
+    "maintainer",
+    "since"
+   ],
+   "properties": {
+    "maintainer": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 64
+    },
+    "since": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 32
+    }
+   }
+  },
+  "deprecated": {
+   "type": "object",
+   "description": "M205 T2: the deprecation policy for abandoned adapters.",
+   "additionalProperties": false,
+   "required": [
+    "since",
+    "reason"
+   ],
+   "properties": {
+    "since": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 32
+    },
+    "reason": {
+     "type": "string",
+     "minLength": 1,
+     "maxLength": 500
+    },
+    "successor": {
+     "type": "string",
+     "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+     "maxLength": 32
+    }
+   }
   }
  }
 }
