@@ -12,30 +12,28 @@
 use braid_git::sandbox::{
     SandboxPolicy, SandboxPreset, TierAvailability, run_sandboxed, select_tier,
 };
-use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
 
-fn main() {
-    let root = tempfile::TempDir::new().expect("demo tempdir");
+fn main() -> anyhow::Result<()> {
+    let root = tempfile::TempDir::new()?;
     let repo = root.path().join("repo");
-    std::fs::create_dir_all(&repo).expect("mkdir");
-    let git = |args: &[&str]| {
-        assert!(
-            Command::new("git")
-                .args(args)
-                .current_dir(&repo)
-                .output()
-                .map(|out| out.status.success())
-                .unwrap_or(false)
+    std::fs::create_dir_all(&repo)?;
+    let git = |args: &[&str]| -> anyhow::Result<()> {
+        let out = Command::new("git").args(args).current_dir(&repo).output()?;
+        anyhow::ensure!(
+            out.status.success(),
+            "git {args:?} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
         );
+        Ok(())
     };
-    git(&["init", "-b", "main"]);
-    git(&["config", "user.email", "demo@contextbraid.dev"]);
-    git(&["config", "user.name", "Demo"]);
-    std::fs::write(repo.join("a.txt"), "seed\n").expect("write");
-    git(&["add", "."]);
-    git(&["commit", "-m", "feat: seed"]);
+    git(&["init", "-b", "main"])?;
+    git(&["config", "user.email", "demo@contextbraid.dev"])?;
+    git(&["config", "user.name", "Demo"])?;
+    std::fs::write(repo.join("a.txt"), "seed\n")?;
+    git(&["add", "."])?;
+    git(&["commit", "-m", "feat: seed"])?;
     println!("fixture repository: {}", repo.display());
 
     let availability = TierAvailability::detect();
@@ -50,7 +48,7 @@ fn main() {
         ("npm", SandboxPolicy::preset(SandboxPreset::Npm)),
         ("pytest", SandboxPolicy::preset(SandboxPreset::Pytest)),
     ] {
-        let choice = select_tier(&policy, &availability).expect("preset selects");
+        let choice = select_tier(&policy, &availability)?;
         println!(
             "preset {name}: tier={} network_denied={}",
             choice.tier, choice.network_denied
@@ -58,15 +56,16 @@ fn main() {
     }
 
     // A1 escape attempt 1: a planted caller secret.
-    std::env::set_var("BRAID_DEMO_SECRET", "do-not-leak");
+    // SAFETY: single-threaded demo setup before any child spawns; the
+    // variable name is the demo's own (no other thread reads it).
+    unsafe { std::env::set_var("BRAID_DEMO_SECRET", "do-not-leak") };
     let out = run_sandboxed(
         &repo,
         "sh",
         &["-c", "printf %s \"$BRAID_DEMO_SECRET\""],
         &SandboxPolicy::default(),
         Duration::from_secs(10),
-    )
-    .expect("probe runs");
+    )?;
     println!(
         "escape 1 (env): leaked={} passed={}",
         out.log.contains("do-not-leak"),
@@ -98,11 +97,10 @@ fn main() {
         &["--version"],
         &SandboxPolicy::preset(SandboxPreset::Cargo),
         Duration::from_secs(10),
-    )
-    .expect("probe runs");
+    )?;
     println!(
         "a2 probe (git --version under cargo preset): passed={}",
         out.passed()
     );
-    let _ = PathBuf::new();
+    Ok(())
 }
