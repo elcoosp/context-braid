@@ -2,7 +2,7 @@
 //! blocks → the patch plan → the M141 apply pipeline, end to end on a
 //! temporary repository.
 //!
-//! Run: cargo run -p braid-git --example response_apply_demo
+//! Run: `cargo run -p braid-git --example response_apply_demo`
 
 #![forbid(unsafe_code)]
 
@@ -12,9 +12,8 @@ use std::path::Path;
 use std::process::Command;
 
 fn main() {
-    let base = match tempfile::tempdir() {
-        Ok(dir) => dir,
-        Err(_) => return,
+    let Ok(base) = tempfile::tempdir() else {
+        return;
     };
     let repo = base.path().join("repo");
     if std::fs::create_dir_all(&repo).is_err() {
@@ -35,7 +34,7 @@ fn main() {
         }
     }
     let _ = std::fs::write(repo.join("seed.txt"), "seed\n");
-    for args in [["add", "."], ["commit", "-m", "feat: seed"]] {
+    for args in [&["add", "."][..], &["commit", "-m", "feat: seed"][..]] {
         if Command::new("git")
             .args(args)
             .current_dir(&repo)
@@ -77,7 +76,8 @@ fn main() {
         parent_dir: None,
         scan: braid_git::health::ScanOptions::default(),
         confirm_sensitive: false,
-        limits: Default::default(),
+        confirm_pipeline_critical: false,
+        limits: braid_git::patch::PatchLimits::default(),
         dry_run: false,
         fuzz: braid_git::patch::DEFAULT_FUZZ,
     };
