@@ -59,3 +59,53 @@ pub trait ForgeRunActions: Send + Sync {
     /// (`Auth` on 403 — the token scope is insufficient).
     async fn rerun_failed_jobs(&self, repo: &ForgeRepoRef, run_id: u64) -> Result<(), ForgeError>;
 }
+
+/// The PR create draft (M143 T1): the write shape the fixture forge and
+/// the providers receive — head/base/title/body plus the configurable
+/// labels/assignees defaults.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ForgePrDraft {
+    /// The head branch (the artifact branch).
+    pub head: String,
+    /// The base branch.
+    pub base: String,
+    /// The PR title.
+    pub title: String,
+    /// The PR body (the M84 draft plus the provenance footer).
+    pub body: String,
+    /// Open as a draft PR.
+    pub draft_pr: bool,
+    /// The labels to apply (provider permitting; defaults empty).
+    pub labels: Vec<String>,
+    /// The assignees to apply (provider permitting; defaults empty).
+    pub assignees: Vec<String>,
+}
+
+/// The PR create seam (M143 T1): "open PR with labels/assignees
+/// defaults, attach provenance". One mutation per call; the caller owns
+/// the confirmation surface (INV-12). A 401 surfaces as
+/// [`ForgeError::Auth`] — one actionable re-auth signal, never a retry
+/// loop (A2).
+#[async_trait::async_trait]
+pub trait ForgePrCreate: Send + Sync {
+    /// Creates the pull request and returns the forge's answer (number
+    /// + web URL). Providers implement the subset they support; the
+    /// default answers [`ForgeError::Unsupported`] (M79 T3: a verb the
+    /// provider does not declare degrades to the typed error — never a
+    /// silent guess, INV-15).
+    ///
+    /// # Errors
+    ///
+    /// Returns the provider error when the forge refuses the mutation
+    /// (`Auth` on 401/403, `Unsupported` when the provider lacks the
+    /// verb).
+    async fn create_pull_request(
+        &self,
+        _repo: &crate::forge::ForgeRepoRef,
+        _draft: &ForgePrDraft,
+    ) -> Result<crate::forge::ForgePullRequest, ForgeError> {
+        Err(ForgeError::Unsupported(
+            "this provider does not implement PR create yet".to_string(),
+        ))
+    }
+}
