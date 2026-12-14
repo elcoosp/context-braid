@@ -495,6 +495,7 @@ mod tests {
         // denied with the remaining time.
         let loop_ = CiLoop::new(CiLoopConfig::new(3, COOLDOWN));
         loop_.register_branch_session("feat/z", "session:s3@claude");
+        // fixture warm-up: the ingest result is not the assertion target (M29 rationale)
         let _ = loop_.ingest_failure("feat/z", &pack("feat/z"), T0);
         // A second failure 1 ms later is inside the cooldown.
         let decision = loop_.guard_decision("feat/z", T0 + 1);
@@ -557,7 +558,9 @@ mod tests {
         // ledger.
         let loop_ = CiLoop::new(CiLoopConfig::new(2, COOLDOWN));
         loop_.register_branch_session("feat/f", "session:s5@claude");
+        // fixture warm-up: the ingest result is not the assertion target (M29 rationale)
         let _ = loop_.ingest_failure("feat/f", &pack("feat/f"), T0);
+        // fixture warm-up: the ingest result is not the assertion target (M29 rationale)
         let _ = loop_.ingest_failure("feat/f", &pack("feat/f"), T0 + COOLDOWN + 1);
         assert_eq!(loop_.attempts("feat/f"), 2);
         let metrics = loop_.record_fix_success("feat/f");
