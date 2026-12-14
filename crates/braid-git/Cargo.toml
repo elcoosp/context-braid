@@ -208,3 +208,7 @@ harness = false
 [[bench]]
 name = "response_criterion"
 harness = false
+[[bench]]
+name = "apply_guard_criterion"
+harness = false
+
