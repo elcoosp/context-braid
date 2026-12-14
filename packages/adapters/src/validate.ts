@@ -31,6 +31,9 @@ const TOP_LEVEL_FIELDS = [
   'hooks',
   'i18n',
   'composer',
+  // M148 T1 (`docs/milestones/M148.md`): the last-response extraction
+  // surface — data-only selectors for the assistant's final message.
+  'lastResponse',
   // M205 T2 (`docs/milestones/M205.md`): recognition/ownership metadata
   // and the deprecation record — data about the adapter, not code.
   'ownership',
@@ -57,6 +60,9 @@ const CAPABILITIES = [
   'long-running-task',
   // M146 T1 (`docs/milestones/M146.md`): the composer-delivery surface.
   'composer',
+  // M148 T1 (`docs/milestones/M148.md`): the last-response extraction
+  // surface.
+  'last_response',
 ] as const;
 const STATUSES = ['idle', 'working', 'needs_attention', 'completed'] as const;
 /** The M43 task lifecycle phases (`docs/milestones/M43.md` T1). */
@@ -682,6 +688,76 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
       if (Array.isArray(capabilities) && !capabilities.includes('composer')) {
         issues.push(
           issue('composer', 'missing-capability', 'a composer section requires the "composer" capability'),
+        );
+      }
+    }
+  }
+
+  // last-response extraction surface (M148 T1): data-only selectors and
+  // language tokens the extraction engine interprets structurally (no
+  // code, no eval). The section is optional; a declared section must
+  // carry the `last_response` capability so the runtime surface and the
+  // data stay in sync (the composer cross-check's mirror).
+  const lastResponse = manifest['lastResponse'];
+  if (lastResponse !== undefined) {
+    if (!isRecord(lastResponse)) {
+      issues.push(issue('lastResponse', 'invalid-type', 'lastResponse must be an object'));
+    } else {
+      for (const key of Object.keys(lastResponse)) {
+        if (key !== 'messages' && key !== 'codeBlocks' && key !== 'commandLanguages') {
+          issues.push(issue(`lastResponse.${key}`, 'unknown-field', 'unknown field in lastResponse'));
+        }
+      }
+      const selectorGroups: Array<[string, unknown]> = [
+        ['messages', lastResponse['messages']],
+        ['codeBlocks', lastResponse['codeBlocks']],
+      ];
+      for (const [group, selectors] of selectorGroups) {
+        const at = `lastResponse.${group}`;
+        if (!Array.isArray(selectors) || selectors.length === 0 || selectors.length > 8) {
+          issues.push(
+            issue(at, 'invalid-selectors', `${group} must be a non-empty array of at most 8 selectors`),
+          );
+          continue;
+        }
+        for (const [index, selector] of selectors.entries()) {
+          if (typeof selector !== 'string' || selector.length === 0 || selector.length > 256) {
+            issues.push(
+              issue(`${at}[${index}]`, 'invalid-selector', 'selector must be a non-empty string of at most 256 chars'),
+            );
+          }
+        }
+      }
+      const commandLanguages = lastResponse['commandLanguages'];
+      if (commandLanguages !== undefined) {
+        const at = 'lastResponse.commandLanguages';
+        if (!Array.isArray(commandLanguages) || commandLanguages.length > 16) {
+          issues.push(
+            issue(at, 'invalid-languages', 'commandLanguages must be an array of at most 16 tokens'),
+          );
+        } else {
+          for (const [index, token] of commandLanguages.entries()) {
+            if (
+              typeof token !== 'string' ||
+              token.length === 0 ||
+              token.length > 32 ||
+              token !== token.toLowerCase()
+            ) {
+              issues.push(
+                issue(
+                  `${at}[${index}]`,
+                  'invalid-language',
+                  'language token must be a non-empty lower-case string of at most 32 chars',
+                ),
+              );
+            }
+          }
+        }
+      }
+      const capabilities = manifest['capabilities'];
+      if (Array.isArray(capabilities) && !capabilities.includes('last_response')) {
+        issues.push(
+          issue('lastResponse', 'missing-capability', 'a lastResponse section requires the "last_response" capability'),
         );
       }
     }
