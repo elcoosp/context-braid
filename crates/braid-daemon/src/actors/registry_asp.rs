@@ -88,11 +88,28 @@ pub(crate) async fn process_asp_report(
                 )];
                 ops.extend(st.learn_repo_matches(&learn, now));
             }
+            // M153: every report with a bound repository feeds the capture
+            // seam — mid-turn sightings anchor the turn base, the boundary
+            // (the session leaving `Working`) snaps the artifact. The
+            // signal is captured before the tab moves into the sync
+            // pipeline and published after; with no subscriber (capture
+            // off) the ring simply drops it.
+            let turn_signal = applied.repo_path.as_ref().map(|repo| crate::cli_capture::CliTurnSignal {
+                session_id: params.session_id.clone(),
+                agent: params.agent.clone(),
+                repo: repo.clone(),
+                branch: applied.tab.branch.clone(),
+                boundary: applied.turn_boundary,
+                at_ms: now,
+            });
             // M209 T2: the tab carries the remote host so both focus paths
             // (the `terminal.focus` route and the jump decision) resolve the
             // local `ssh <host>` tab — A1's "the correct local terminal".
             applied.tab.remote_host = remote_host;
             ops.extend(crate::sync::process_report_tabs(st, vec![applied.tab]));
+            if let Some(signal) = turn_signal {
+                st.cli_turns.publish(&signal);
+            }
             crate::menubar::maybe_refresh_raycast_menubar(st);
             send_store_batch(st, effects, ops).await;
             let _ = reply.send(Ok(applied.result));
