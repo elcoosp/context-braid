@@ -103,12 +103,13 @@ fn main() {
                 plan.snapshot.patch.len(),
                 plan.snapshot.patch_truncated
             );
-            println!(
-                "commit links (T2): {} new",
-                plan.new_commits.len()
-            );
+            println!("commit links (T2): {} new", plan.new_commits.len());
             for commit in &plan.new_commits {
-                println!("  - {} {}", &commit.sha[..12.min(commit.sha.len())], commit.subject);
+                println!(
+                    "  - {} {}",
+                    &commit.sha[..12.min(commit.sha.len())],
+                    commit.subject
+                );
             }
         }
         Ok(CaptureDecision::Skip { reason }) => println!("boundary: skipped — {reason}"),
@@ -143,6 +144,10 @@ fn main() {
     let snapshot = capture_turn(&repo, "", &CaptureCaps::default()).expect("capture runs");
     println!(
         "clean re-capture: {}",
-        if snapshot.is_none() { "nothing to snapshot" } else { "unexpected" }
+        if snapshot.is_none() {
+            "nothing to snapshot"
+        } else {
+            "unexpected"
+        }
     );
 }
