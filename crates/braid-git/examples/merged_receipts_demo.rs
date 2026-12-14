@@ -6,6 +6,7 @@
 //!
 //! Run it: `cargo run -p braid-git --example merged_receipts_demo`
 
+use braid_git::ForgePrCreate;
 use braid_git::forge::{Forge, ForgeError, ForgeRepoInfo, ForgeRepoRef};
 use braid_git::forge_worker::{cached_pr_receipts, receipts_fresh, receipts_stale};
 use braid_model::MergedPr;
@@ -68,6 +69,10 @@ impl Forge for SyntheticForge {
         Ok(Vec::new())
     }
 }
+
+/// The fixture forge does not implement PR create — the default body
+/// answers `Unsupported` (M79 T3 capability honesty).
+impl ForgePrCreate for SyntheticForge {}
 
 fn main() -> anyhow::Result<()> {
     let dir = tempfile::tempdir()?;
