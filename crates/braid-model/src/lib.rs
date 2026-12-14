@@ -61,6 +61,12 @@ pub mod projects;
 /// awareness — the locale-aware banner parser and the per-platform
 /// reset schedule with once-semantics.
 pub mod rate_limit;
+/// The M204 signed adapter and plugin registry
+/// (`docs/milestones/M204.md` T1/T2/T3): the static signed index, the
+/// fail-closed verifier (signature, epoch rollback protection,
+/// transparency chain, kill switch) and the update planner that keeps
+/// adapter packs auto-updatable while plugins stay approval-gated.
+pub mod registry;
 /// M209 (`docs/milestones/M209.md`): remote host trust registry.
 pub mod remote_host;
 /// The M178 rules-engine model (`docs/milestones/M178.md` T1): the
