@@ -53,7 +53,9 @@
      "network-signals",
      "conversation-id",
      "streaming",
-     "long-running-task"
+     "long-running-task",
+     "composer",
+     "last_response"
     ]
    }
   },
@@ -514,6 +516,74 @@
      }
     }
    }
+  },
+  "composer": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "input": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     },
+     "minItems": 1,
+     "maxItems": 8
+    },
+    "fileInput": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     },
+     "minItems": 1,
+     "maxItems": 8
+    }
+   },
+   "required": [
+    "input"
+   ]
+  },
+  "lastResponse": {
+   "type": "object",
+   "additionalProperties": false,
+   "properties": {
+    "messages": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     },
+     "minItems": 1,
+     "maxItems": 8
+    },
+    "codeBlocks": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 256
+     },
+     "minItems": 1,
+     "maxItems": 8
+    },
+    "commandLanguages": {
+     "type": "array",
+     "items": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 32
+     },
+     "maxItems": 16
+    }
+   },
+   "required": [
+    "messages",
+    "codeBlocks"
+   ]
   }
  },
  "$defs": {
