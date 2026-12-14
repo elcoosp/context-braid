@@ -69,3 +69,4 @@ cli.integrate.opencode.installed: "%{path}에 opencode 상태 플러그인을 �
 cli.integrate.opencode.preview: "%{path}에 opencode 플러그인을 작성합니다:"
 cli.integrate.opencode.uninstalled: "%{path}의 opencode 플러그인을 제거했습니다 (백업 복원: %{restored})"
 cli.plugin.about: "플러그인 미션 컨트롤: 스캐폴드 생성(new), 적합성 게이트 실행(dev), 적합성 테스트 + 보안 검사, 배포 아카이브 패키징"
+cli.registry.about: "서명된 어댑터/플러그인 레지스트리를 검증하고 계획하고 가져옵니다 (verify|plan|fetch)"
