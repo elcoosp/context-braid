@@ -140,8 +140,11 @@ fn first_boundary_anchors_the_session_base_and_captures() {
     assert_eq!(snapshot.base_sha, base, "an empty base anchors at HEAD");
 
     let mut state = CliCaptureState::new();
-    let decision =
-        state.plan_capture(&signal("s1", "codex-cli", &repo, true), Some(&snapshot), 2_000);
+    let decision = state.plan_capture(
+        &signal("s1", "codex-cli", &repo, true),
+        Some(&snapshot),
+        2_000,
+    );
     let plan = match decision {
         CaptureDecision::Capture(plan) => plan,
         other => panic!("expected a capture, got {other:?}"),
@@ -193,8 +196,11 @@ fn the_turn_base_is_anchored_at_the_turn_start() {
     let snapshot = capture_turn(&repo, &seed, &CaptureCaps::default())
         .expect("capture runs")
         .expect("the turn's work exists");
-    let decision =
-        state.plan_capture(&signal("s1", "codex-cli", &repo, true), Some(&snapshot), 2_000);
+    let decision = state.plan_capture(
+        &signal("s1", "codex-cli", &repo, true),
+        Some(&snapshot),
+        2_000,
+    );
     match decision {
         CaptureDecision::Capture(plan) => {
             assert_eq!(plan.snapshot.base_sha, seed);
@@ -219,29 +225,44 @@ fn commit_links_are_exactly_once() {
     let first = capture_turn(&repo, &seed, &CaptureCaps::default())
         .expect("capture runs")
         .expect("changes exist");
-    let first_plan = match state.plan_capture(&signal("s1", "codex-cli", &repo, true), Some(&first), 2_000)
-    {
-        CaptureDecision::Capture(plan) => plan,
-        other => panic!("expected a capture, got {other:?}"),
-    };
-    assert_eq!(first_plan.new_commits.len(), 1, "the first commit is proposed");
+    let first_plan =
+        match state.plan_capture(&signal("s1", "codex-cli", &repo, true), Some(&first), 2_000) {
+            CaptureDecision::Capture(plan) => plan,
+            other => panic!("expected a capture, got {other:?}"),
+        };
+    assert_eq!(
+        first_plan.new_commits.len(),
+        1,
+        "the first commit is proposed"
+    );
 
     // Turn 2: another commit — the second turn anchors at the new HEAD, so
     // its snapshot lists only the second commit (the links never repeat).
     let second_base = head_sha(&repo).expect("head");
-    state.anchor(&signal("s1", "codex-cli", &repo, false), &second_base, 3_000);
+    state.anchor(
+        &signal("s1", "codex-cli", &repo, false),
+        &second_base,
+        3_000,
+    );
     std::fs::write(repo.join("b.txt"), "turn two\n").expect("write");
     git(&repo, &["add", "."]);
     git(&repo, &["commit", "-m", "feat: turn two"]);
     let second = capture_turn(&repo, &second_base, &CaptureCaps::default())
         .expect("capture runs")
         .expect("changes exist");
-    let second_plan =
-        match state.plan_capture(&signal("s1", "codex-cli", &repo, true), Some(&second), 4_000) {
-            CaptureDecision::Capture(plan) => plan,
-            other => panic!("expected a capture, got {other:?}"),
-        };
-    assert_eq!(second_plan.new_commits.len(), 1, "only the new commit is proposed");
+    let second_plan = match state.plan_capture(
+        &signal("s1", "codex-cli", &repo, true),
+        Some(&second),
+        4_000,
+    ) {
+        CaptureDecision::Capture(plan) => plan,
+        other => panic!("expected a capture, got {other:?}"),
+    };
+    assert_eq!(
+        second_plan.new_commits.len(),
+        1,
+        "only the new commit is proposed"
+    );
     assert_eq!(second_plan.new_commits[0].subject, "feat: turn two");
 }
 
@@ -290,7 +311,12 @@ async fn worker_captures_a_cli_turn_end_to_end() {
     until(3_000, move || {
         probe_store
             .lock()
-            .map(|store| store.list_artifacts(10).map(|rows| !rows.is_empty()).unwrap_or(false))
+            .map(|store| {
+                store
+                    .list_artifacts(10)
+                    .map(|rows| !rows.is_empty())
+                    .unwrap_or(false)
+            })
             .unwrap_or(false)
     })
     .await;
@@ -308,7 +334,10 @@ async fn worker_captures_a_cli_turn_end_to_end() {
     assert_eq!(document.source.platform, "codex-cli");
     let blob = artifacts.read_blob(&rows[0].id).expect("blob");
     let patch = String::from_utf8_lossy(&blob).into_owned();
-    assert!(patch.contains("edited by the agent"), "the patch carries the turn's content");
+    assert!(
+        patch.contains("edited by the agent"),
+        "the patch carries the turn's content"
+    );
 }
 
 /// A2: the configured quota is enforced — an over-quota capture fails
@@ -326,7 +355,11 @@ async fn worker_respects_the_disk_quota() {
     // guarantees the anchor lands before the boundary.
     signals.publish(&signal("sess-quota", "codex-cli", &repo, false));
     tokio::time::sleep(Duration::from_millis(120)).await;
-    std::fs::write(repo.join("a.txt"), "this edit is larger than sixteen bytes\n").expect("write");
+    std::fs::write(
+        repo.join("a.txt"),
+        "this edit is larger than sixteen bytes\n",
+    )
+    .expect("write");
     signals.publish(&signal("sess-quota", "codex-cli", &repo, true));
     tokio::time::sleep(Duration::from_millis(200)).await;
 
@@ -335,7 +368,10 @@ async fn worker_respects_the_disk_quota() {
         .expect("lock")
         .list_artifacts(10)
         .expect("rows");
-    assert!(rows.is_empty(), "the over-quota capture must not persist a row");
+    assert!(
+        rows.is_empty(),
+        "the over-quota capture must not persist a row"
+    );
 }
 
 /// T2: agent commits ride the artifact ledger as `cli_commit` entries —
