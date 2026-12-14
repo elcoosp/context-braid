@@ -319,6 +319,31 @@ export interface AdapterI18n {
   displayNameNote?: string;
 }
 
+/**
+ * M205 T2 (`docs/milestones/M205.md`) — recognition and ownership
+ * metadata: who maintains the adapter and since which shipped version.
+ * Shape-checked here; the M205 contribution gate requires its presence.
+ */
+export interface AdapterOwnership {
+  /** The maintainer handle (review routing, mirrors CODEOWNERS). */
+  maintainer: string;
+  /** The shipped version the adapter landed in. */
+  since: string;
+}
+
+/**
+ * M205 T2 — the deprecation policy for abandoned adapters: when it was
+ * retired, why, and (optionally) the adapter that replaces it.
+ */
+export interface AdapterDeprecation {
+  /** The shipped version the adapter was retired in. */
+  since: string;
+  /** Why the adapter is retired (shown in the dashboard). */
+  reason: string;
+  /** The adapter id that replaces this one. */
+  successor?: string;
+}
+
 /** The full `adapter.json` v1 manifest. */
 export interface AdapterManifest {
   /** Literal `context-braid/adapter` — self-describing data files. */
@@ -356,6 +381,13 @@ export interface AdapterManifest {
   hooks?: AdapterHook[];
   /** Display-name hints (T1). */
   i18n: AdapterI18n;
+  /**
+   * M205 T2 — ownership metadata; shape-checked here, required by the
+   * M205 contribution gate (`cargo xtask adapter-conformance`).
+   */
+  ownership?: AdapterOwnership;
+  /** M205 T2 — deprecation record; absent for active adapters. */
+  deprecated?: AdapterDeprecation;
 }
 
 /** One structural validation issue (fatal for the v1 format). */
