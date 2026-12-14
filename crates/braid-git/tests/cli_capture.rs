@@ -78,7 +78,10 @@ fn seeded_repo() -> (tempfile::TempDir, PathBuf, String) {
 fn clean_tree_captures_nothing() {
     let (_root, repo, base) = seeded_repo();
     let snapshot = capture_turn(&repo, &base, &CaptureCaps::default()).expect("capture runs");
-    assert!(snapshot.is_none(), "a clean tree must not produce a snapshot");
+    assert!(
+        snapshot.is_none(),
+        "a clean tree must not produce a snapshot"
+    );
 }
 
 /// Tracked modifications, untracked additions and a binary file all land
@@ -98,15 +101,33 @@ fn captures_tracked_untracked_and_binary_changes() {
     assert_eq!(snapshot.base_sha, base);
     assert_eq!(snapshot.head_sha, head(&repo));
     assert_eq!(snapshot.files_changed, 1, "one tracked modification");
-    assert_eq!(snapshot.untracked_files, 2, "one text + one binary addition");
+    assert_eq!(
+        snapshot.untracked_files, 2,
+        "one text + one binary addition"
+    );
     assert!(snapshot.commits.is_empty(), "no commits since the base");
     assert!(!snapshot.patch_truncated);
     let patch = String::from_utf8_lossy(&snapshot.patch).into_owned();
-    assert!(patch.contains("diff --git a/a.txt b/a.txt"), "tracked mod present");
-    assert!(patch.contains("new file"), "untracked files ride new-file diffs");
-    assert!(patch.contains("b/new.rs"), "the untracked source file is in the patch");
-    assert!(patch.contains("b/asset.bin"), "the binary file is in the patch");
-    assert!(patch.contains("GIT binary patch"), "binary content is bin-diffed");
+    assert!(
+        patch.contains("diff --git a/a.txt b/a.txt"),
+        "tracked mod present"
+    );
+    assert!(
+        patch.contains("new file"),
+        "untracked files ride new-file diffs"
+    );
+    assert!(
+        patch.contains("b/new.rs"),
+        "the untracked source file is in the patch"
+    );
+    assert!(
+        patch.contains("b/asset.bin"),
+        "the binary file is in the patch"
+    );
+    assert!(
+        patch.contains("GIT binary patch"),
+        "binary content is bin-diffed"
+    );
 }
 
 /// Commits the agent made since the session base are listed (T2: "Link to
@@ -127,8 +148,14 @@ fn lists_commits_made_since_the_session_base() {
     assert_eq!(snapshot.commits[0].subject, "feat: agent turn");
     assert!(!snapshot.commits[0].sha.is_empty());
     let patch = String::from_utf8_lossy(&snapshot.patch).into_owned();
-    assert!(patch.contains("committed by the agent"), "committed content rides the patch");
-    assert!(patch.contains("uncommitted tail"), "uncommitted content rides the patch");
+    assert!(
+        patch.contains("committed by the agent"),
+        "committed content rides the patch"
+    );
+    assert!(
+        patch.contains("uncommitted tail"),
+        "uncommitted content rides the patch"
+    );
 }
 
 /// T3/A2: a patch beyond the capture cap is truncated honestly — the bytes
@@ -176,7 +203,11 @@ fn capture_leaves_the_working_tree_and_index_untouched() {
         .expect("changes exist");
     assert!(!snapshot.patch.is_empty());
 
-    assert_eq!(porcelain(&repo), before, "status is untouched by the capture");
+    assert_eq!(
+        porcelain(&repo),
+        before,
+        "status is untouched by the capture"
+    );
     let staged = Command::new("git")
         .args(["diff", "--cached", "--name-only"])
         .current_dir(&repo)
@@ -194,6 +225,10 @@ fn capture_leaves_the_working_tree_and_index_untouched() {
 fn refuses_an_unknown_base() {
     let (_root, repo, _base) = seeded_repo();
     std::fs::write(repo.join("a.txt"), "edited\n").expect("write");
-    let outcome = capture_turn(&repo, "0123456789abcdef0123456789abcdef01234567", &CaptureCaps::default());
+    let outcome = capture_turn(
+        &repo,
+        "0123456789abcdef0123456789abcdef01234567",
+        &CaptureCaps::default(),
+    );
     assert!(outcome.is_err(), "an unresolvable base must fail");
 }
