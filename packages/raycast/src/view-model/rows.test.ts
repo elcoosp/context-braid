@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest";
 import { Color, Icon } from "@context-braid/testkit/raycast-api";
-import { filterProjects, sectionSubtitle, sessionRowViewModel } from "./rows";
+import { filterProjects, sessionRowViewModel } from "./rows";
 import { NOW_MS, makeProject, makeTab } from "./fixtures";
 
 /**
- * Row-level cockpit view-models (M101 T1): the project filter, the section
- * subtitle and the per-session row model — pure functions with the clock
- * injected. The accessory composition keeps the M37 adapter-health warning
- * (degraded canary, blind badge) and the reference-stable row key.
+ * Row-level cockpit view-models (M101 T1): the project filter and the
+ * per-session row model — pure functions with the clock injected. The
+ * accessory composition keeps the M37 adapter-health warning (degraded
+ * canary, blind badge) and the reference-stable row key.
+ *
+ * M104 (`docs/milestones/M104.md`) removes the 26-char subtitle squeeze —
+ * "rows show truncated 26-char subtitles" — so session intents survive up
+ * to 60 characters before the ellipsis, with the full text in the tooltip
+ * (T3: meaningful tooltips).
  */
 describe("view-model/rows", () => {
   it("filters projects by tab status and drops empty projects", () => {
@@ -26,24 +31,7 @@ describe("view-model/rows", () => {
     expect(filterProjects(projects, "all")).toHaveLength(3);
   });
 
-  it("composes the section subtitle from branch, dirt, windows and mute", () => {
-    const proj = makeProject({
-      git_branch: "main",
-      dirty_files: 3,
-      tabs: [makeTab(), makeTab({ tab_id: 2 })],
-      muted_until_ms: NOW_MS + 10 * 60_000,
-    });
-    expect(sectionSubtitle(proj, NOW_MS)).toBe(
-      "⎇ main  •  3 modified  •  2 windows  •  Muted 10m",
-    );
-  });
-
-  it("omits the muted and branch parts when absent", () => {
-    const proj = makeProject({ git_branch: "", dirty_files: 0, tabs: [makeTab()] });
-    expect(sectionSubtitle(proj, NOW_MS)).toBe("clean  •  1 window");
-  });
-
-  it("builds the row view model with truncated subtitle and stable key", () => {
+  it("builds the row view model with stable key and metadata", () => {
     const proj = makeProject();
     const tab = makeTab({
       status: "working",
@@ -66,15 +54,24 @@ describe("view-model/rows", () => {
     expect(row.latestPr).toBeNull();
   });
 
-  it("truncates long subtitles at 26 characters with an ellipsis", () => {
+  it("keeps 60-char subtitles intact (M104: no 26-char squeeze)", () => {
     const proj = makeProject();
-    const tab = makeTab({
-      status: "working",
-      context_snippet: "Refactor authentication subsystem — writing tests",
-    });
+    const intent = "Refactor the authentication subsystem for review";
+    const tab = makeTab({ status: "working", title: intent });
     const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
-    expect(row.subtitle).toBe("Refactor authentication s…");
-    expect(row.subtitle.length).toBe(26);
+    expect(row.subtitle).toBe(intent);
+    expect(row.subtitle.length).toBeLessThanOrEqual(60);
+  });
+
+  it("truncates longer subtitles at 60 characters with an ellipsis", () => {
+    const proj = makeProject();
+    // 90 chars: under the intent cap (88-char intent keeps its own
+    // behaviour), over the new 60-char row squeeze the milestone removes.
+    const intent = "R".repeat(90);
+    const tab = makeTab({ status: "working", title: intent });
+    const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
+    expect(row.subtitle).toBe(`${"R".repeat(59)}…`);
+    expect(row.subtitle.length).toBe(60);
   });
 
   it("composes accessories: age when detail is hidden, incognito, degraded, badge, tag", () => {
@@ -101,12 +98,25 @@ describe("view-model/rows", () => {
     const withoutDetail = sessionRowViewModel(proj, tab, { showDetail: false, nowMs: NOW_MS });
     const looseWithout = loose(withoutDetail.accessories);
     expect(looseWithout.find((a) => a.text)?.text).toBe("just now");
+    // T3 (M104): the status tag is never colour-only — the label rides the
+    // tag and the meaning rides a tooltip.
     expect(looseWithout[looseWithout.length - 1]).toEqual({
       tag: { value: "Working", color: Color.Blue },
+      tooltip: "Working",
     });
     // The browser badge rides just before the status tag and carries the
     // registry display name in its tooltip.
     const badge = looseWithout.find((a) => a.tooltip === "Chrome");
     expect(badge?.icon).toBeDefined();
+  });
+
+  it("gives the editor role a meaningful tooltip on the status tag (T3)", () => {
+    const proj = makeProject();
+    const tab = makeTab({ browser: "editor", status: "idle" });
+    const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
+    expect(row.meta.label).toBe("Active");
+    const statusAcc = row.accessories.at(-1) as { tag?: { value: string }; tooltip?: string };
+    expect(statusAcc.tag?.value).toBe("Active");
+    expect(statusAcc.tooltip).toBe("Active");
   });
 });
