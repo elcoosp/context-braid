@@ -93,6 +93,10 @@ pub mod plugin_cmd;
 pub mod plugin_devtest;
 pub mod query;
 mod query_report;
+/// The M204 `braid registry` surface (`docs/milestones/M204.md`): the
+/// offline fail-closed index verifier, the T2/T3 update planner and the
+/// A2 bare-GET static fetch.
+pub mod registry_cmd;
 /// Human-facing renderers (`render_status`, `render_repos`,
 /// `render_sessions`) — split out of [`query`] for the M1 A3 line budget;
 /// re-exported from [`query`] for import compatibility.
