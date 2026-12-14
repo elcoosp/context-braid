@@ -118,6 +118,7 @@ pub fn migrate_drop_token(raw: &str, store: &dyn SecretStore) -> MigrationOutcom
                     .map_or(0_u64, |duration| {
                         u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
                     });
+                // best-effort bookkeeping: the issued-at stamp is advisory (M29 rationale)
                 let _ = crate::drop_auth::record_credential_issued_at(store, now_ms);
             }
             (plain.clone(), stored)
