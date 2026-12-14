@@ -15,7 +15,8 @@
     "dom-state",
     "zip-download",
     "network-signals",
-    "composer"
+    "composer",
+    "last_response"
   ],
   "signals": [
     {
@@ -122,5 +123,20 @@
   "ownership": {
     "maintainer": "@elcoosp",
     "since": "0.2.0"
+  },
+  "lastResponse": {
+    "messages": [
+      "[data-message-author-role=\"assistant\"]"
+    ],
+    "codeBlocks": [
+      "pre code"
+    ],
+    "commandLanguages": [
+      "bash",
+      "sh",
+      "shell",
+      "powershell",
+      "console"
+    ]
   }
 }
