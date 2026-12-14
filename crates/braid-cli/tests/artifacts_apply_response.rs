@@ -101,7 +101,7 @@ fn apply_response_writes_the_hinted_blocks_into_a_worktree() -> Result<()> {
     );
     let worktrees = git(&repo, &["worktree", "list", "--porcelain"])?;
     ensure!(
-        worktrees.contains("branch braid/response/"),
+        worktrees.contains("branch refs/heads/braid/response/"),
         "the worktree is registered: {worktrees}"
     );
     Ok(())
@@ -126,7 +126,7 @@ fn apply_response_dry_run_writes_nothing() -> Result<()> {
 
     let branches = git(&repo, &["branch", "--list"])?;
     ensure!(
-        branches.trim().is_empty(),
+        !branches.contains("braid/response"),
         "the dry run must not create branches: {branches}"
     );
     Ok(())
