@@ -114,6 +114,10 @@ impl Daemon {
                 .map_err(|err| anyhow::anyhow!("rehydrating durable state: {err:#}"))?;
         }
         state.store = store.clone();
+        // M153: the CLI turn-boundary ring is cloned out before the state
+        // moves under the actor lock — the capture worker subscribes to the
+        // same ring the registry actor publishes to.
+        let cli_turns = state.cli_turns.clone();
         let state = Arc::new(Mutex::new(state));
         let (reg_tx, reg_rx) = mpsc::unbounded_channel::<RegistryMsg>();
         let reg_mailbox = Arc::new(Mutex::new(reg_rx));
@@ -243,6 +247,7 @@ impl Daemon {
                 watchdog: watchdog_handle,
             },
             agents: agents_events,
+            cli_turns,
             shutdown_tx,
             socket_path: None,
         })
