@@ -338,8 +338,13 @@ pub enum Command {
     Version,
     /// Run a command and report working/completed/failed with duration
     /// (M56 T2). The wrapped tool's terminal output is inherited, never
-    /// captured; its exit code is propagated.
+    /// captured; its exit code is propagated. With `--worktree` (M153 T2)
+    /// the command runs inside a disposable worktree so the agent's
+    /// writes never touch the user's checkout.
     Run {
+        /// Run inside a disposable isolated worktree (M153 T2).
+        #[arg(long)]
+        worktree: bool,
         /// The command to run, after `--`.
         #[arg(trailing_var_arg = true, value_name = "COMMAND")]
         command: Vec<String>,
