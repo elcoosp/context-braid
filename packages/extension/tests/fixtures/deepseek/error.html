@@ -8,6 +8,11 @@
       <section class="chat">
       <div data-message-author-role="user">Fixture prompt for deepseek</div>
       <div role="alert" data-kind="response-error">Something went wrong while running the task. Please try again.</div>
+            <div class="composer-zone">
+        <textarea id="mock-composer" data-testid="composer" rows="4" placeholder="Ask anything"></textarea>
+        <input id="mock-file-input" data-testid="composer-file-input" type="file" multiple />
+        <button id="mock-send-button" data-testid="composer-send" type="button">Send</button>
+      </div>
       </section>
     </main>
   </body>
