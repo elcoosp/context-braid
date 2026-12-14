@@ -22,7 +22,7 @@ fn entry(index: usize) -> RegistryEntry {
     let id = format!("pack-{index:04}");
     RegistryEntry {
         id: id.clone(),
-        kind: if index % 4 == 0 {
+        kind: if index.is_multiple_of(4) {
             EntryKind::Plugin
         } else {
             EntryKind::Adapter
@@ -30,7 +30,7 @@ fn entry(index: usize) -> RegistryEntry {
         version: format!("1.{}.0", index % 9),
         artifact_sha256: hex_encode(&[u8::try_from(index % 251).unwrap_or(0); 32]),
         url: format!("https://registry.example.org/packs/{id}.zip"),
-        data_only: index % 4 != 0,
+        data_only: !index.is_multiple_of(4),
         permissions: vec![format!("read:channel-{index}"), "notify".to_string()],
     }
 }
