@@ -494,6 +494,7 @@ mod tests {
         let start = Instant::now();
         for _ in 0..iters {
             tracker.on_preexec(&pre);
+            // bench loop: the tracking result is not the measurement subject (M29 rationale)
             let _ = tracker.on_precmd(&post);
         }
         let elapsed = start.elapsed();
