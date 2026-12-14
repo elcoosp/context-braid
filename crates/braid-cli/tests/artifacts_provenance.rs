@@ -22,8 +22,8 @@
 
 use braid_cli::cli_artifacts::{ArtifactsArgs, run_artifacts};
 use braid_model::artifact::ArtifactKind;
+use braid_store::InMemoryStore;
 use braid_store::artifacts::{ArtifactService, IngestRequest, NoopOpener};
-use braid_store::{BraidStore, InMemoryStore};
 use clap::Parser;
 use std::path::{Path, PathBuf};
 use std::process::Command;
