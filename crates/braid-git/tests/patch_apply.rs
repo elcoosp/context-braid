@@ -78,6 +78,7 @@ fn opts<'a>(session: &'a str, short: &'a str, dry_run: bool) -> PatchOptions<'a>
         parent_dir: None,
         scan: ScanOptions::default(),
         confirm_sensitive: false,
+        confirm_pipeline_critical: false,
         limits: PatchLimits::default(),
         dry_run,
         fuzz: 8,
@@ -661,6 +662,7 @@ fn patch_pipeline_composes_with_the_apply_pipeline() -> Result<()> {
         parent_dir: None,
         scan: ScanOptions::default(),
         confirm_sensitive: false,
+        confirm_pipeline_critical: false,
         limits: braid_git::apply::ApplyLimits::default(),
     };
     let outcome = apply_artifact(&repo, &planned, &options)?;
