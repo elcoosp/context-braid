@@ -523,7 +523,7 @@ fn working_leaves_mark_the_cli_turn_boundary() {
     );
 
     // Working → Idle: THE boundary the capture snaps at.
-    let applied = registry
+    let _ = registry
         .apply_report(&report(AspState::Working), Some(repo), None, Some(1), 400)
         .expect("accepted");
     let applied = registry
@@ -537,7 +537,7 @@ fn working_leaves_mark_the_cli_turn_boundary() {
 
     // Working → Completed closes the turn too (the wrapped `braid run`
     // reports Completed on a clean exit).
-    let applied = registry
+    let _ = registry
         .apply_report(&report(AspState::Working), Some(repo), None, Some(1), 550)
         .expect("accepted");
     let applied = registry
