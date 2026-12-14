@@ -15,9 +15,9 @@ use braid_daemon::cli_capture::{
 };
 use braid_git::cli_capture::{CaptureCaps, capture_turn, head_sha};
 use braid_model::artifact::ArtifactKind;
+use braid_store::InMemoryStore;
 use braid_store::artifacts::{ArtifactService, NoopOpener};
-use braid_store::{BraidStore as _, InMemoryStore};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 
@@ -26,40 +26,36 @@ fn git(dir: &Path, args: &[&str]) {
         .args(args)
         .current_dir(dir)
         .output()
-        .map(|out| out.status.success())
-        .unwrap_or(false);
+        .is_ok_and(|out| out.status.success());
     assert!(ok, "git {args:?} failed in {}", dir.display());
 }
 
-fn main() {
+fn main() -> anyhow::Result<()> {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .build()
-        .expect("runtime");
+        .map_err(|err| anyhow::anyhow!("building the demo runtime: {err}"))?;
     // The fixture: one seeded repository (the real-git-CLI convention).
-    let root = tempfile::TempDir::new().expect("demo tempdir");
+    let root = tempfile::TempDir::new()?;
     let repo = root.path().join("repo");
-    std::fs::create_dir_all(&repo).expect("mkdir");
+    std::fs::create_dir_all(&repo)?;
     git(&repo, &["init", "-b", "main"]);
     git(&repo, &["config", "user.email", "demo@contextbraid.dev"]);
     git(&repo, &["config", "user.name", "Demo"]);
-    std::fs::write(repo.join("README.md"), "# demo\n").expect("write");
+    std::fs::write(repo.join("README.md"), "# demo\n")?;
     git(&repo, &["add", "."]);
     git(&repo, &["commit", "-m", "feat: seed"]);
-    let seed = head_sha(&repo).expect("head");
+    let seed = head_sha(&repo)?;
     println!("fixture repository: {}", repo.display());
     println!("session base (seed): {seed}");
 
     // The capture seam over the in-memory store and a temp CAS root.
     let cas = root.path().join("cas");
-    let service = Arc::new(
-        ArtifactService::new(
-            &cas,
-            Arc::new(Mutex::new(Box::new(InMemoryStore::new()))),
-            None,
-            Arc::new(NoopOpener),
-        )
-        .expect("service opens"),
-    );
+    let service = Arc::new(ArtifactService::new(
+        &cas,
+        Arc::new(Mutex::new(Box::new(InMemoryStore::new()))),
+        None,
+        Arc::new(NoopOpener),
+    )?);
     let mut state = CliCaptureState::new();
     let policy = CliCapturePolicy::default();
 
@@ -80,8 +76,8 @@ fn main() {
 
     // The agent's turn: edit one file, add an untracked one, commit, and
     // leave one uncommitted tail behind.
-    std::fs::write(repo.join("README.md"), "# demo\n\nedited by the agent\n").expect("write");
-    std::fs::write(repo.join("notes.md"), "uncommitted tail\n").expect("write");
+    std::fs::write(repo.join("README.md"), "# demo\n\nedited by the agent\n")?;
+    std::fs::write(repo.join("notes.md"), "uncommitted tail\n")?;
     git(&repo, &["add", "README.md"]);
     git(&repo, &["commit", "-m", "feat: agent turn"]);
 
@@ -120,10 +116,14 @@ fn main() {
     // review/apply/undo surfaces apply unchanged (the CLI verbs, the
     // inbox).
     let store = service.store();
-    let store = store.lock().expect("store lock");
-    let rows = store.list_artifacts(10).expect("rows");
+    let store = store
+        .lock()
+        .map_err(|_| anyhow::anyhow!("the artifact store lock is poisoned"))?;
+    let rows = store.list_artifacts(10)?;
     for row in &rows {
-        let document = service.get(&row.id).expect("get").expect("document");
+        let Some(document) = service.get(&row.id)? else {
+            continue;
+        };
         println!(
             "artifact {} kind={} origin={} session={:?} size={}",
             document.id,
@@ -134,14 +134,14 @@ fn main() {
         );
         assert_eq!(document.kind, ArtifactKind::Patch);
     }
-    let ledger = store.ledger_entries(10).expect("ledger");
+    let ledger = store.ledger_entries(10)?;
     for entry in &ledger {
         println!("ledger [{}] {}", entry.operation, entry.detail);
     }
     println!("total artifacts: {}", rows.len());
 
     // A second boundary with a clean tree produces nothing (honest empty).
-    let snapshot = capture_turn(&repo, "", &CaptureCaps::default()).expect("capture runs");
+    let snapshot = capture_turn(&repo, "", &CaptureCaps::default())?;
     println!(
         "clean re-capture: {}",
         if snapshot.is_none() {
@@ -150,4 +150,5 @@ fn main() {
             "unexpected"
         }
     );
+    Ok(())
 }
