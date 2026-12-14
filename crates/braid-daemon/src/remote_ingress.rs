@@ -192,6 +192,7 @@ async fn handle_remote_conn(stream: UnixStream, registry: mpsc::UnboundedSender<
     let mut reader = BufReader::new(read_half);
     let mut buf = Vec::new();
     if let Err(err) = reader.read_until(b'\n', &mut buf).await {
+        // best-effort reply: the socket closes either way (M29 rationale)
         let _ = write_reply(
             &mut write_half,
             format!("E3004 remote frame read failed: {err}"),
@@ -200,6 +201,7 @@ async fn handle_remote_conn(stream: UnixStream, registry: mpsc::UnboundedSender<
         return;
     }
     if buf.len() > MAX_FRAME_BYTES {
+        // best-effort reply: the socket closes either way (M29 rationale)
         let _ = write_reply(
             &mut write_half,
             format!("E3004 remote frame exceeds {MAX_FRAME_BYTES} bytes"),
@@ -323,6 +325,7 @@ mod tests {
                 panic!("expected AspRemoteReport");
             };
             assert_eq!(host.as_str(), "buildbot.lab");
+            // test stub: the refused reply is the assertion's subject (M29 rationale)
             let _ = reply.send(Err("E2001 untrusted remote host (M209 A2)".to_string()));
         });
 
