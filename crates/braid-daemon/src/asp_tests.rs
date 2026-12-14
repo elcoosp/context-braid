@@ -490,7 +490,10 @@ fn working_leaves_mark_the_cli_turn_boundary() {
     let applied = registry
         .apply_report(&report(AspState::Working), Some(repo), None, Some(1), 100)
         .expect("the in-bounds report is accepted");
-    assert!(!applied.turn_boundary, "the first report cannot close a turn");
+    assert!(
+        !applied.turn_boundary,
+        "the first report cannot close a turn"
+    );
     assert_eq!(
         applied.repo_path,
         Some(std::path::PathBuf::from("/repos/alpharepo")),
@@ -506,7 +509,13 @@ fn working_leaves_mark_the_cli_turn_boundary() {
     // Working → NeedsAttention: the agent stopped producing (it needs the
     // user) — a review point with its own snapshot, exactly-once.
     let applied = registry
-        .apply_report(&report(AspState::NeedsAttention), Some(repo), None, Some(1), 300)
+        .apply_report(
+            &report(AspState::NeedsAttention),
+            Some(repo),
+            None,
+            Some(1),
+            300,
+        )
         .expect("accepted");
     assert!(
         applied.turn_boundary,
@@ -521,7 +530,10 @@ fn working_leaves_mark_the_cli_turn_boundary() {
         .apply_report(&report(AspState::Idle), Some(repo), None, Some(1), 500)
         .expect("accepted");
     assert!(applied.turn_boundary, "leaving Working closes the turn");
-    assert_eq!(applied.repo_path, Some(std::path::PathBuf::from("/repos/alpharepo")));
+    assert_eq!(
+        applied.repo_path,
+        Some(std::path::PathBuf::from("/repos/alpharepo"))
+    );
 
     // Working → Completed closes the turn too (the wrapped `braid run`
     // reports Completed on a clean exit).
