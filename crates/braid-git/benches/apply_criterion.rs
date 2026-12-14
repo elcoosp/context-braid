@@ -74,6 +74,7 @@ fn bench_apply_10k(c: &mut Criterion) {
         parent_dir: Some(root.path()),
         scan: ScanOptions::default(),
         confirm_sensitive: false,
+        confirm_pipeline_critical: false,
         limits: ApplyLimits::default(),
     };
     c.bench_function("apply_10k_files_end_to_end", |b| {
