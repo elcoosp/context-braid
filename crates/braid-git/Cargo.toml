@@ -31,6 +31,10 @@ zeroize.workspace = true
 # rasterizer) and names cache files by SHA-256 content + exact repo id.
 tiny-skia = { version = "0.11", default-features = false, features = ["std", "png-format"] }
 sha2.workspace = true
+# M140 (docs/milestones/M140.md): the apply pipeline extracts archive
+# artifacts into the isolated worktree through the same bounded `zip`
+# reader the M134 inspector uses (deflate + stored entries only).
+zip.workspace = true
 
 [lints]
 workspace = true
@@ -154,4 +158,17 @@ harness = false
 # (alias + forge-ref over ssh-remote / dev-container / codespaces authorities).
 [[bench]]
 name = "remote_workspace_criterion"
+harness = false
+
+# M140 (`docs/milestones/M140.md` A2): the apply pipeline at the plan's
+# 10 k-file archive scale — extraction, overlay, secret gate and commit
+# under the 10 s budget (INV-16).
+[[bench]]
+name = "apply_criterion"
+harness = false
+
+# M141 (`docs/milestones/M141.md`): the patch seam's parse + placement
+# hot path — a 500-hunk patch over 100 files (INV-16).
+[[bench]]
+name = "patch_criterion"
 harness = false
