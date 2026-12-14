@@ -38,8 +38,8 @@ use std::sync::Arc;
 use anyhow::Result;
 use braid_git::cli_capture::{CaptureCaps, CliTurnSnapshot, CommitRef, capture_turn, head_sha};
 use braid_model::artifact::{ArtifactKind, ArtifactOrigin};
-use braid_store::artifacts::{ArtifactService, IngestRequest, now_ms};
 use braid_store::StoredLedgerEntry;
+use braid_store::artifacts::{ArtifactService, IngestRequest, now_ms};
 use tokio::sync::watch;
 
 /// The bounded signal ring (INV-13): at most this many turn boundaries in
@@ -424,7 +424,10 @@ async fn ingest_plan(service: &Arc<ArtifactService>, plan: &CapturePlan) -> Resu
         session: Some(plan.session_id.clone()),
         platform: plan.agent.clone(),
         url: None,
-        repo: plan.repo.file_name().map(|name| name.to_string_lossy().into_owned()),
+        repo: plan
+            .repo
+            .file_name()
+            .map(|name| name.to_string_lossy().into_owned()),
         worktree: None,
         origin: ArtifactOrigin::CliIngest,
     };
