@@ -354,6 +354,9 @@ pub struct Daemon {
     /// Agent lifecycle events (`process.agent.started/stopped`, M53 T3):
     /// subscribe for CLI-agent detection.
     pub agents: AgentEventsHandle,
+    /// M153: the CLI turn-boundary ring — the capture worker subscribes
+    /// to the same handle the registry actor publishes to.
+    pub cli_turns: crate::cli_capture::CliTurnSignalsHandle,
     pub(crate) shutdown_tx: watch::Sender<bool>,
     pub(crate) socket_path: Option<PathBuf>,
 }
