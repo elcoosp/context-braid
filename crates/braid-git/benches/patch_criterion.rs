@@ -90,6 +90,7 @@ fn bench_patch_500_hunks(c: &mut Criterion) {
         parent_dir: Some(root.path()),
         scan: braid_git::health::ScanOptions::default(),
         confirm_sensitive: false,
+        confirm_pipeline_critical: false,
         limits: PatchLimits::default(),
         dry_run: false,
         fuzz: DEFAULT_FUZZ,
