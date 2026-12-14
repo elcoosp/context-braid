@@ -6,6 +6,7 @@
 //! provider-neutral outcomes the fixture-backed suites assert.
 
 use super::{CiState, Forge, ForgeError, ForgeRepoRef, PrMergeState, PrReviewDecision, PrState};
+use braid_git::ForgePrCreate;
 use braid_git::forge::{
     BranchCi, ChecksSummary, FailingCheck, ForgeIssue, ForgeIssueState, ForgePullRequest,
     ForgeRepoInfo, ForgeWorkflowRun,
@@ -157,3 +158,6 @@ impl Forge for SyntheticForge {
         })
     }
 }
+/// The fixture forge does not implement PR create — the default body
+/// answers `Unsupported` (M79 T3 capability honesty).
+impl ForgePrCreate for SyntheticForge {}
