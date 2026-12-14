@@ -351,3 +351,9 @@ impl Forge for AzureDevOpsForge {
         ))
     }
 }
+
+/// The M143 PR create seam is not implemented for this provider yet —
+/// the default [`crate::forge_write::ForgePrCreate`] body answers
+/// `Unsupported` (M79 T3: the capability is a declaration, never a
+/// guess, INV-15).
+impl crate::forge_write::ForgePrCreate for AzureDevOpsForge {}
