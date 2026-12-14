@@ -9,7 +9,9 @@
 //! cargo run -p braid-git --example sandbox_demo
 //! ```
 
-use braid_git::sandbox::{SandboxPolicy, SandboxPreset, run_sandboxed, select_tier, TierAvailability};
+use braid_git::sandbox::{
+    SandboxPolicy, SandboxPreset, TierAvailability, run_sandboxed, select_tier,
+};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::time::Duration;
@@ -20,7 +22,12 @@ fn main() {
     std::fs::create_dir_all(&repo).expect("mkdir");
     let git = |args: &[&str]| {
         assert!(
-            Command::new("git").args(args).current_dir(&repo).output().map(|out| out.status.success()).unwrap_or(false)
+            Command::new("git")
+                .args(args)
+                .current_dir(&repo)
+                .output()
+                .map(|out| out.status.success())
+                .unwrap_or(false)
         );
     };
     git(&["init", "-b", "main"]);
@@ -44,15 +51,22 @@ fn main() {
         ("pytest", SandboxPolicy::preset(SandboxPreset::Pytest)),
     ] {
         let choice = select_tier(&policy, &availability).expect("preset selects");
-        println!("preset {name}: tier={} network_denied={}", choice.tier, choice.network_denied);
+        println!(
+            "preset {name}: tier={} network_denied={}",
+            choice.tier, choice.network_denied
+        );
     }
 
     // A1 escape attempt 1: a planted caller secret.
     std::env::set_var("BRAID_DEMO_SECRET", "do-not-leak");
     let out = run_sandboxed(
-        &repo, "sh", &["-c", "printf %s \"$BRAID_DEMO_SECRET\""],
-        &SandboxPolicy::default(), Duration::from_secs(10),
-    ).expect("probe runs");
+        &repo,
+        "sh",
+        &["-c", "printf %s \"$BRAID_DEMO_SECRET\""],
+        &SandboxPolicy::default(),
+        Duration::from_secs(10),
+    )
+    .expect("probe runs");
     println!(
         "escape 1 (env): leaked={} passed={}",
         out.log.contains("do-not-leak"),
@@ -61,22 +75,34 @@ fn main() {
 
     // A1 escape attempt 2: the ~/.ssh read under the strict preset.
     let outcome = run_sandboxed(
-        &repo, "sh", &["-c", "test -r \"$HOME/.ssh\""],
-        &SandboxPolicy::strict(), Duration::from_secs(10),
+        &repo,
+        "sh",
+        &["-c", "test -r \"$HOME/.ssh\""],
+        &SandboxPolicy::strict(),
+        Duration::from_secs(10),
     );
     match outcome {
         Err(err) => println!("escape 2 (~/.ssh): refused (fail closed): {err:#}"),
         Ok(run) => println!(
             "escape 2 (~/.ssh): tier={} denied={} passed={}",
-            run.facts.tier, run.facts.network_denied, run.passed()
+            run.facts.tier,
+            run.facts.network_denied,
+            run.passed()
         ),
     }
 
     // A2: a real toolchain probe under the cargo preset.
     let out = run_sandboxed(
-        &repo, "git", &["--version"],
-        &SandboxPolicy::preset(SandboxPreset::Cargo), Duration::from_secs(10),
-    ).expect("probe runs");
-    println!("a2 probe (git --version under cargo preset): passed={}", out.passed());
+        &repo,
+        "git",
+        &["--version"],
+        &SandboxPolicy::preset(SandboxPreset::Cargo),
+        Duration::from_secs(10),
+    )
+    .expect("probe runs");
+    println!(
+        "a2 probe (git --version under cargo preset): passed={}",
+        out.passed()
+    );
     let _ = PathBuf::new();
 }
