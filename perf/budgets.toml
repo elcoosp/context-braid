@@ -64,3 +64,24 @@ budget = 600.0
 tolerance = 0.10
 enforce = false
 baseline = "M155 A2 target (256 MiB sparse file streamed < 600 ms); measured by streaming_criterion"
+
+# M140 (`docs/milestones/M140.md` A2): "Applying a 10 k-file archive
+# completes < 10 s with bounded memory" — extraction, overlay, secret
+# gate and commit at the plan's scale. Recorded, not enforced yet — the
+# M27 loadtest measures the daemon hot paths, not this bench;
+# `benches/apply_criterion.rs` is the measurement (INV-16).
+[budgets.apply_10k_files_ms]
+budget = 10000.0
+tolerance = 0.10
+enforce = false
+baseline = "M140 A2 target (10 k-file archive applied < 10 s, bounded memory); measured by apply_criterion"
+
+# M141 (`docs/milestones/M141.md`): the patch seam's parse + placement
+# hot path at 500 hunks over 100 files. Recorded, not enforced yet — the
+# same M27 note applies; `benches/patch_criterion.rs` is the measurement
+# (INV-16).
+[budgets.patch_500_hunks_ms]
+budget = 2000.0
+tolerance = 0.10
+enforce = false
+baseline = "M141 target (500-hunk patch parsed, placed and applied < 2 s); measured by patch_criterion"
