@@ -20,6 +20,12 @@
 /// isolated worktree with mode semantics, secret gate and rollback.
 pub mod apply;
 mod apply_archive;
+/// The M153 CLI turn-boundary capture plumbing (`docs/milestones/M153.md`):
+/// read-only working-tree snapshots against a session base.
+pub mod cli_capture;
+/// The M154 disposable verification sandboxes (`docs/milestones/M154.md`):
+/// tiered, honest execution constraints for untrusted runs.
+pub mod sandbox;
 pub mod device_flow;
 pub mod diff;
 mod diff_hunks;
