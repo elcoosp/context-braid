@@ -237,10 +237,7 @@ pub struct TierChoice {
 ///
 /// [`anyhow::Error`] when a strict policy cannot be honored (no denying
 /// tier available) — the fail-closed contract.
-pub fn select_tier(
-    policy: &SandboxPolicy,
-    availability: &TierAvailability,
-) -> Result<TierChoice> {
+pub fn select_tier(policy: &SandboxPolicy, availability: &TierAvailability) -> Result<TierChoice> {
     let scrubbed = TierChoice {
         tier: "scrubbed_env",
         env_scrubbed: true,
@@ -316,10 +313,7 @@ pub fn env_ops(choice: &TierChoice) -> Vec<EnvOp> {
         "0".to_string(),
     ));
     if choice.home_redirected {
-        ops.push(EnvOp::Set(
-            "HOME".to_string(),
-            SANDBOX_HOME_DIR.to_string(),
-        ));
+        ops.push(EnvOp::Set("HOME".to_string(), SANDBOX_HOME_DIR.to_string()));
     }
     ops
 }
@@ -381,7 +375,12 @@ pub fn prepare(worktree: &Path, policy: &SandboxPolicy) -> Result<PreparedSandbo
                 "run".to_string(),
                 "--rm".to_string(),
                 "--network".to_string(),
-                if policy.allow_network { "bridge" } else { "none" }.to_string(),
+                if policy.allow_network {
+                    "bridge"
+                } else {
+                    "none"
+                }
+                .to_string(),
                 "--memory".to_string(),
                 "2g".to_string(),
                 "--pids-limit".to_string(),
@@ -451,7 +450,9 @@ fn apply_rlimits() -> Result<(), std::io::Error> {
 }
 
 #[cfg(not(unix))]
-fn apply_rlimits() -> Result<(), std::io::Error> { Ok(()) }
+fn apply_rlimits() -> Result<(), std::io::Error> {
+    Ok(())
+}
 
 /// The resource-limit hook the review launcher shares (T1; constants only).
 pub fn apply_rlimits_public() {
@@ -519,7 +520,7 @@ pub fn run_sandboxed(
             apply_rlimits().map_err(std::io::Error::other)?;
             Ok::<(), std::io::Error>(())
         };
-        let _ = unsafe { cmd.pre_exec(hook) };;
+        let _ = unsafe { cmd.pre_exec(hook) };
     }
     let mut child = cmd
         .spawn()
@@ -573,4 +574,3 @@ pub fn apply_env_ops(cmd: &mut Command, ops: &[EnvOp], worktree: &Path) {
         }
     }
 }
-
