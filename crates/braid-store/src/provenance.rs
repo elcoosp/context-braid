@@ -14,10 +14,8 @@
 //! content (the M144 A2 ledger discipline).
 
 use crate::artifacts::{ArtifactService, now_ms};
-use crate::store::BraidStore;
 pub use crate::store::{ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, StoredProvenance};
-use anyhow::{Result, bail};
-use std::sync::{Arc, Mutex};
+use anyhow::Result;
 
 /// The recording request: the caller supplies the artifact id, the
 /// commit and its patch-id; the service fills the agent identity and the
@@ -134,20 +132,6 @@ impl ArtifactService {
             .map_err(|_| anyhow::anyhow!("the artifact store lock is poisoned"))?
             .relink_provenance(updates)
     }
-}
-
-/// The store handle type [`ArtifactService`] wraps (the trait object the
-/// aggregate helpers accept when tests exercise stores directly).
-type StoreHandle = Arc<Mutex<Box<dyn BraidStore>>>;
-
-/// Sanity guard the service constructor relies on (the handle is usable
-/// through the same trait surface the provenance family reads).
-#[allow(dead_code)]
-fn assert_store_usable(store: &StoreHandle) -> Result<()> {
-    if store.try_lock().is_err() {
-        bail!("the artifact store lock is poisoned");
-    }
-    Ok(())
 }
 
 /// Aggregates the report from raw rows (A2: the report *is* the raw data
