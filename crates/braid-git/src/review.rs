@@ -55,6 +55,8 @@ use std::time::{Duration, Instant};
 
 use anyhow::{Context, Result};
 
+use crate::sandbox::{self, PreparedSandbox, SandboxFacts, SandboxPolicy};
+
 /// The per-repo configuration file (T1 "allow per-repo configuration").
 /// TOML with a `[commands]` table; values are argv arrays — the program
 /// plus its arguments, run directly (no shell, INV-11).
@@ -175,6 +177,9 @@ pub struct StepResult {
     pub duration_ms: u64,
     /// The ANSI-stripped, bounded log (INV-13).
     pub log: String,
+    /// M154 T3: the sandbox facts the step ran under (`None` when no
+    /// sandbox policy was in force — the step ran bare scrubbed-env).
+    pub sandbox: Option<SandboxFacts>,
 }
 
 /// The loop's report (T2).
@@ -237,6 +242,9 @@ pub struct ReviewOptions<'a> {
     /// The cooperative cancel flag (T3 semantics: the cockpit's stop
     /// button). Checked between steps and in the poll loop.
     pub cancel: &'a AtomicBool,
+    /// M154: the per-repo sandbox policy (T2). `None` keeps the bare
+    /// scrubbed-env tier the loop always ran under.
+    pub sandbox: Option<SandboxPolicy>,
 }
 
 impl<'a> ReviewOptions<'a> {
@@ -247,6 +255,7 @@ impl<'a> ReviewOptions<'a> {
             per_step_timeout: DEFAULT_STEP_TIMEOUT,
             max_log_bytes: DEFAULT_LOG_BYTES,
             cancel,
+            sandbox: None,
         }
     }
 }
@@ -535,6 +544,7 @@ pub fn run_review(
             exit_code: outcome.exit_code,
             duration_ms,
             log: outcome.log,
+            sandbox: outcome.sandbox,
         });
         if failed {
             overall = ReviewStatus::Failed;
@@ -555,6 +565,7 @@ struct StepOutcome {
     status: StepStatus,
     exit_code: Option<i32>,
     log: String,
+    sandbox: Option<SandboxFacts>,
 }
 
 /// Runs one step under the scrubbed tier (A2) with the deadline and the
@@ -566,13 +577,48 @@ fn run_step(
     options: &ReviewOptions<'_>,
     on_event: &mut dyn FnMut(ReviewEvent),
 ) -> Result<StepOutcome> {
+    // M154: the policy prepares the tier once per step; a strict policy
+    // without a denying tier fails closed here — the step records a
+    // visible LaunchError, it never runs uncontained (T3, INV-15).
+    let sandbox: Option<PreparedSandbox> = match &options.sandbox {
+        Some(policy) => match sandbox::prepare(worktree, policy) {
+            Ok(prepared) => Some(prepared),
+            Err(err) => {
+                return Ok(StepOutcome {
+                    status: StepStatus::LaunchError,
+                    exit_code: None,
+                    log: format!("sandbox refused the step (fail closed): {err:#}"),
+                    sandbox: None,
+                });
+            }
+        },
+        None => None,
+    };
     let mut cmd = Command::new(&command.program);
     cmd.args(&command.args)
         .current_dir(worktree)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    scrub_env(&mut cmd);
+    match &sandbox {
+        Some(prepared) => {
+            // The tier's prefix (sandbox-exec / docker run …) wraps the
+            // step; the env rides the tier's ops and the facts report.
+            if !prepared.prefix.is_empty() {
+                let (head, tail) = prepared.prefix.split_first().expect("non-empty prefix");
+                let program = head.clone();
+                let mut prefix_args: Vec<String> = tail.to_vec();
+                prefix_args.push(command.program.clone());
+                cmd = Command::new(program);
+                cmd.args(&prefix_args);
+                cmd.args(&command.args);
+            }
+            crate::sandbox::apply_env_ops(&mut cmd, &prepared.env_ops, worktree);
+            crate::sandbox::apply_rlimits_public();
+        }
+        None => scrub_env(&mut cmd),
+    }
+    let facts = sandbox.as_ref().map(|prepared| prepared.facts);
 
     let mut child = match cmd.spawn() {
         Ok(child) => child,
@@ -581,6 +627,7 @@ fn run_step(
                 status: StepStatus::LaunchError,
                 exit_code: None,
                 log: format!("failed to launch {}: {err}", command.program),
+                sandbox: facts,
             });
         }
     };
@@ -706,6 +753,7 @@ fn run_step(
         status: step_status,
         exit_code,
         log,
+        sandbox: facts,
     })
 }
 
