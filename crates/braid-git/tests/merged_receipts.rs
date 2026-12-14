@@ -16,6 +16,7 @@
 //!   the receipt cap is a `ForgeConfig` knob (the hard-coded three-PR rollup
 //!   is gone).
 
+use braid_git::ForgePrCreate;
 use braid_git::forge::{
     ChecksSummary, Forge, ForgeError, ForgeIssue, ForgeRepoInfo, ForgeRepoRef, ForgeWorkflowRun,
 };
@@ -275,6 +276,10 @@ async fn m77_a1_receipts_become_due_after_the_ttl_without_local_activity() -> an
         }
     }
 
+    /// The fixture forge does not implement PR create — the default body
+    /// answers `Unsupported` (M79 T3 capability honesty).
+    impl ForgePrCreate for QuietForge {}
+
     let root = std::env::temp_dir().join(format!(
         "braid-m77-a1-{}",
         std::time::SystemTime::now()
@@ -343,6 +348,10 @@ async fn m77_a2_failed_refresh_keeps_last_good_and_reports_stale() -> anyhow::Re
             Err(ForgeError::Network("mock outage".into()))
         }
     }
+
+    /// The fixture forge does not implement PR create — the default body
+    /// answers `Unsupported` (M79 T3 capability honesty).
+    impl ForgePrCreate for BrokenForge {}
 
     let root = std::env::temp_dir().join(format!(
         "braid-m77-a2-{}",
