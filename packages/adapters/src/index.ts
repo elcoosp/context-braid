@@ -48,6 +48,9 @@ export type {
   AdapterArtifactSourceKind,
   AdapterArtifacts,
 } from './types.ts';
+export type {
+  AdapterLastResponseCapability,
+} from './types.ts';
 export {
   buildAdapterHealthReport,
   sanitizeAdapterHealthReport,
