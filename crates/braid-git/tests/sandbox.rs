@@ -76,7 +76,10 @@ fn tier_selection_matrix() {
     let choice = select_tier(&default, &TierAvailability::default()).expect("default selects");
     assert_eq!(choice.tier, "scrubbed_env");
     assert!(choice.env_scrubbed);
-    assert!(!choice.network_denied, "the subprocess tier cannot deny network");
+    assert!(
+        !choice.network_denied,
+        "the subprocess tier cannot deny network"
+    );
     assert!(choice.limits_applied, "rlimits ride the scrubbed tier");
 
     // Strict + no denying tier anywhere: fail closed with the reason (T3).
@@ -174,7 +177,10 @@ fn strict_preset_blocks_the_network_escape() {
     let outcome = run_sandboxed(
         &repo,
         "sh",
-        &["-c", "command -v curl >/dev/null && curl -s -m 2 http://example.com"],
+        &[
+            "-c",
+            "command -v curl >/dev/null && curl -s -m 2 http://example.com",
+        ],
         &SandboxPolicy::strict(),
         Duration::from_secs(10),
     );
@@ -231,7 +237,11 @@ fn outcomes_report_effectiveness() {
 #[test]
 fn a_real_toolchain_step_runs_under_the_preset() {
     let (_root, repo) = seeded_repo();
-    if !Command::new("cargo").arg("--version").output().map_or(false, |out| out.status.success()) {
+    if !Command::new("cargo")
+        .arg("--version")
+        .output()
+        .map_or(false, |out| out.status.success())
+    {
         return; // no toolchain in this environment; the preset is still pinned above
     }
     let outcome = run_sandboxed(
@@ -242,7 +252,11 @@ fn a_real_toolchain_step_runs_under_the_preset() {
         Duration::from_secs(60),
     )
     .expect("the probe runs");
-    assert!(outcome.passed(), "cargo --version under the preset: {:?}", outcome.log);
+    assert!(
+        outcome.passed(),
+        "cargo --version under the preset: {:?}",
+        outcome.log
+    );
 }
 
 /// The env-ops builder: the strict tier redirects `HOME` into the
@@ -292,7 +306,10 @@ fn review_loop_integrates_the_sandbox() {
     options.sandbox = Some(SandboxPolicy::strict());
     let report = run_review(&repo, &plan, &options, &mut |_| {}).expect("the review runs");
     if TierAvailability::detect().can_deny_network() {
-        assert!(matches!(report.status, braid_git::review::ReviewStatus::Passed));
+        assert!(matches!(
+            report.status,
+            braid_git::review::ReviewStatus::Passed
+        ));
     } else {
         let step = &report.steps[0];
         assert!(
