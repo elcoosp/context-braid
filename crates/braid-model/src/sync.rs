@@ -254,9 +254,11 @@ mod tests {
 
     #[test]
     fn merge_prefers_dominance_over_timestamps() {
-        // A dominates but its timestamp is older: dominance wins.
+        // A dominates (it has observed b's write) but its timestamp is
+        // older: dominance wins.
         let mut local = record("a", 1, 100, "old");
         local.clock.increment("a");
+        local.clock.increment("b");
         let remote = record("b", 1, 999, "new");
         assert_eq!(merge_records(&local, &remote), MergeWinner::Local);
     }
