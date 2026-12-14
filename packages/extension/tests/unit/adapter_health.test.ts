@@ -82,7 +82,10 @@ describe('M37 T1 — the runtime computes adapter_health from the adapter canari
         health: {
           checks: [
             { id: 'prompt-bubble', selector: '[data-user-bubble="true"]', expect: 'present' },
-            { id: 'composer', selector: 'textarea', expect: 'present' },
+            // M26 T1 regeneration note: the mock corpus renders the shared
+            // composer zone on every page, so the degraded canary targets a
+            // selector the corpus genuinely lacks.
+            { id: 'composer', selector: 'textarea[mock-canary-absent]', expect: 'present' },
             { id: 'gone-banner', selector: '[does-not-exist-anywhere]', expect: 'missing' },
           ],
         },
