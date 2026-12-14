@@ -192,6 +192,7 @@ impl ConfigV2 {
             issue_links: crate::issues::IssueLinkConfig::default(),
             matching: crate::config_v2::MatchingV2::default(),
             mcp: crate::config_v2::McpV2::default(),
+            review: crate::config_v2::ReviewV2::default(),
         }
     }
 
@@ -301,6 +302,9 @@ pub struct PartialSections {
     /// bridge denies every `mcp.call` until an operator lists servers).
     #[serde(default)]
     pub mcp: Option<crate::config_v2::McpV2>,
+    /// M142 T3: the `[review]` auto-trigger layer (off by default).
+    #[serde(default)]
+    pub review: Option<crate::config_v2::ReviewV2>,
     #[serde(default)]
     pub logs: Option<crate::config::LogsConfig>,
 }
@@ -324,6 +328,7 @@ impl PartialSections {
             issue_links: higher.issue_links.or(self.issue_links.clone()),
             matching: higher.matching.or(self.matching.clone()),
             mcp: higher.mcp.or(self.mcp.clone()),
+            review: higher.review.or(self.review.clone()),
             logs: higher.logs.or(self.logs.clone()),
         };
     }
@@ -349,6 +354,7 @@ impl PartialSections {
                 .unwrap_or_else(|| defaults.issue_links.clone()),
             matching: self.matching.unwrap_or_else(|| defaults.matching.clone()),
             mcp: self.mcp.unwrap_or_else(|| defaults.mcp.clone()),
+            review: self.review.unwrap_or_else(|| defaults.review.clone()),
             logs: self.logs.unwrap_or_else(|| defaults.logs.clone()),
         }
     }
@@ -385,6 +391,7 @@ pub fn v1_specified(v1: &BraidConfig) -> PartialSections {
         // M197: the v1 shape has no `[mcp]` section — it never overrides
         // one (the v2 default keeps the bridge off; nothing runs).
         mcp: None,
+        review: None,
     }
 }
 
