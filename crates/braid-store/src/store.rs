@@ -150,6 +150,53 @@ pub struct StoredArtifactApply {
     pub applied_ms: u64,
 }
 
+/// One provenance-ledger entry (M144 T1, `docs/milestones/M144.md`):
+/// what happened, when, and the commits/worktree it touched. The shape
+/// carries ids, shas, branch names, paths and urls only — never file
+/// contents (M144 A2: "Audit entries never include file contents").
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct StoredLedgerEntry {
+    /// The artifact the operation belongs to.
+    pub artifact_id: String,
+    /// The operation family (`apply` / `review` / `publish` / `undo`).
+    pub operation: String,
+    /// The bounded, content-free detail line (branch names, urls,
+    /// verdicts).
+    pub detail: String,
+    /// The base commit the operation split from (empty where
+    /// meaningless).
+    pub base_sha: String,
+    /// The resulting commit (empty where meaningless).
+    pub result_sha: String,
+    /// The worktree the operation ran in (empty where meaningless).
+    pub worktree: String,
+    /// Epoch-ms the operation landed.
+    pub at_ms: u64,
+}
+
+/// One artifact's review result (M142 T2, `docs/milestones/M142.md`):
+/// the loop's outcome as the artifact's status. The log is the loop's
+/// bounded, ANSI-stripped capture (INV-13 lives with the caller); the
+/// excerpt is the first failure's marker line plus context (A1).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredArtifactReview {
+    /// The reviewed artifact id (the primary key).
+    pub artifact_id: String,
+    /// The loop verdict vocabulary (`passed` / `failed` /
+    /// `no_commands`).
+    pub status: String,
+    /// The one-line summary the cockpit renders.
+    pub summary: String,
+    /// The first failure excerpt when the run failed.
+    pub first_failure: Option<String>,
+    /// The bounded log of the run.
+    pub log: String,
+    /// Total wall-clock cost of the loop.
+    pub duration_ms: u64,
+    /// When the review was recorded (epoch ms; upserts advance it).
+    pub reviewed_ms: u64,
+}
+
 /// One paired sync device (M207 T1/T2): the trust registry row a
 /// handshake must match before any state moves. `revoked` devices lose
 /// access immediately (A1).
@@ -536,6 +583,53 @@ pub trait BraidStore: Send + Sync {
     ///
     /// Returns an error when the underlying storage fails.
     fn artifact_apply(&self, artifact_id: &str) -> Result<Option<StoredArtifactApply>>;
+
+    /// Records the review result of one artifact (M142 T2/T3,
+    /// `docs/milestones/M142.md`): the loop's pass/fail status, summary,
+    /// bounded log and first failure excerpt. Upserted on `artifact_id`
+    /// (INV-14 exactly-once: a re-review advances the same row — the
+    /// artifact carries one current review status, never a pile). The
+    /// caller owns the log cap (the store stores what it receives).
+    /// Returns whether the row was new.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn record_artifact_review(&self, review: &StoredArtifactReview) -> Result<bool>;
+
+    /// Reads the latest review of one artifact (M142 T2); `None` until
+    /// the artifact was reviewed.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn artifact_review(&self, artifact_id: &str) -> Result<Option<StoredArtifactReview>>;
+
+    /// Appends one provenance-ledger entry (M144 T1): the audit trail is
+    /// append-only — every operation lands exactly one row, and the
+    /// caller carries the content-free vocabulary (A2: the store refuses
+    /// nothing it receives, but the entry type has no content field).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn record_ledger_entry(&self, entry: &StoredLedgerEntry) -> Result<()>;
+
+    /// Reads the newest ledger entries (M144 T2's aggregation source;
+    /// newest first, bounded by `limit`, INV-13).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn ledger_entries(&self, limit: usize) -> Result<Vec<StoredLedgerEntry>>;
+
+    /// Prunes ledger entries older than the retention horizon (M144 T3).
+    /// Returns how many rows were removed.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn prune_ledger(&self, older_than_ms: u64, now_ms: u64) -> Result<usize>;
 
     /// Deletes one artifact row (M131 T2 retention; the CAS blob's delete
     /// rides the service, which checks remaining references first).
