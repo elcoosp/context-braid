@@ -35,6 +35,10 @@ sha2.workspace = true
 # artifacts into the isolated worktree through the same bounded `zip`
 # reader the M134 inspector uses (deflate + stored entries only).
 zip.workspace = true
+# M142 (docs/milestones/M142.md): the per-repo review configuration
+# (.braid-review.toml) parses as data — the `[commands]` argv arrays the
+# loop runs directly (never a shell string, INV-11).
+toml.workspace = true
 
 [lints]
 workspace = true
@@ -171,4 +175,17 @@ harness = false
 # hot path — a 500-hunk patch over 100 files (INV-16).
 [[bench]]
 name = "patch_criterion"
+harness = false
+
+# M142 (`docs/milestones/M142.md`): the review loop's hot paths — command
+# detection per trigger and the failure-excerpt extraction per step
+# completion (INV-16).
+[[bench]]
+name = "review_criterion"
+harness = false
+
+# M143 (`docs/milestones/M143.md`): the publish pipeline's draft
+# assembly (provenance footer + options) per publish (INV-16).
+[[bench]]
+name = "publish_criterion"
 harness = false
