@@ -11,6 +11,7 @@
 //! and deterministic (no sleeps beyond injected backoff windows).
 
 use anyhow::{Context, Result, ensure};
+use braid_git::ForgePrCreate;
 use braid_git::forge::{
     ChecksSummary, Forge, ForgeError, ForgeIssue, ForgeRepoInfo, ForgeRepoRef, ForgeWorkflowRun,
 };
@@ -401,3 +402,7 @@ async fn the_refresher_records_production_freshness() -> Result<()> {
     ensure_live(braid_git::forge_freshness::tracker(), &key, Field::Receipts)?;
     Ok(())
 }
+
+/// The fixture forge does not implement PR create — the default body
+/// answers `Unsupported` (M79 T3 capability honesty).
+impl ForgePrCreate for ScriptedForge {}
