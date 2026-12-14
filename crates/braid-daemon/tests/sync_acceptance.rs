@@ -63,16 +63,16 @@ fn exchange(
     // A `ScopedJoinHandle` cannot escape `thread::scope` (the scope
     // borrow ends with the closure), so the initiator's round and the
     // join both run inside the scope.
-    let (stats, peer_result) = std::thread::scope(|scope| {
+    let (stats, peer_stats) = std::thread::scope(|scope| {
         let responder_thread = scope.spawn(move || responder.respond_round(&mut responder_end));
         let stats = initiator.sync_round(&mut initiator_end)?;
-        let responder_out = responder_thread
+        let peer_stats = responder_thread
             .join()
             .map_err(|err| anyhow::anyhow!("responder panicked: {err:?}"))??;
-        Ok::<_, anyhow::Error>((stats, peer_result))
+        Ok::<_, anyhow::Error>((stats, peer_stats))
     })?;
     assert!(
-        stats.records_sent > 0 || stats.records_received > 0 || responded.records_sent > 0,
+        stats.records_sent > 0 || stats.records_received > 0 || peer_stats.records_sent > 0,
         "the exchange moved state"
     );
     Ok(())
