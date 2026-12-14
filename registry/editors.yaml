@@ -85,7 +85,7 @@ editors:
     cliApp: Windsurf
     cliNames:
       - windsurf
-    raycastIcon: builtin:Code
+    raycastIcon: brand:windsurf
 
   - id: sublime-text
     displayName: Sublime Text
