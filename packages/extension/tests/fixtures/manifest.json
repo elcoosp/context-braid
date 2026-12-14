@@ -1,5 +1,5 @@
 {
-  "versionDate": "2026-12-06",
+  "versionDate": "2026-12-14",
   "source": "mock-agent-sites (M26 T2), captured with scripts/fixtures-capture.mts (M26 T1)",
   "platforms": {
     "zai": {
@@ -122,6 +122,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "zai/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for zai",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for zai\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -245,6 +271,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "qwen/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for qwen",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for qwen\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -368,6 +420,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "gemini/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for gemini",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for gemini\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -491,6 +569,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "google/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for google\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -614,6 +718,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "google-fr/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for google-fr",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for google-fr\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -737,6 +867,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "deepseek/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for deepseek",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for deepseek\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -860,6 +1016,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "claude/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for claude",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for claude\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -983,6 +1165,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "chatgpt/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for chatgpt",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for chatgpt\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -1106,6 +1314,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "perplexity/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for perplexity",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for perplexity\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -1229,6 +1463,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "mistral/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for mistral",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for mistral\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -1352,6 +1612,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "grok/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for grok",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for grok\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -1475,6 +1761,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "microsoft-copilot/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for microsoft-copilot",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for microsoft-copilot\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -1598,6 +1910,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "codex/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for codex",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for codex\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -1721,6 +2059,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "jules/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for jules",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for jules\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -1844,6 +2208,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "devin/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for devin",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for devin\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     },
@@ -1967,6 +2357,32 @@
             "prUrl": null,
             "progress": "Failed — environment setup error"
           }
+        },
+        "response_thread": {
+          "file": "github-copilot/response_thread.html",
+          "expectedStatus": "idle",
+          "expectedZipUrl": null,
+          "expectedSnippetContains": "fixture prompt for github-copilot",
+          "expectedBlocks": [
+            {
+              "kind": "code",
+              "language": "rust",
+              "pathHint": "src/main.rs",
+              "text": "fn main() { println!(\"fixture for github-copilot\"); }"
+            },
+            {
+              "kind": "command",
+              "language": "bash",
+              "pathHint": null,
+              "text": "cargo test --all-features"
+            },
+            {
+              "kind": "code",
+              "language": "python",
+              "pathHint": null,
+              "text": "print(\"no path hint\")"
+            }
+          ]
         }
       }
     }
