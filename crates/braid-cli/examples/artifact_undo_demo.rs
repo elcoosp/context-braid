@@ -50,6 +50,7 @@ fn main() -> Result<()> {
             parent_dir: None,
             scan: ScanOptions::default(),
             confirm_sensitive: false,
+            confirm_pipeline_critical: false,
             limits: ApplyLimits::default(),
         },
     )?;
