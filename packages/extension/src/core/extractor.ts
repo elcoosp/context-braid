@@ -29,3 +29,14 @@ export {
   isVisible,
   validateZipDownloadPayload,
 } from './adapter_extraction.ts';
+export type {
+  LastResponseBlock,
+  LastResponseCapability,
+  LastResponseOutcome,
+} from './last_response.ts';
+export {
+  LAST_RESPONSE_LIMITS,
+  extractLastResponse,
+  lastResponseCapabilityOf,
+  normalizePathHint,
+} from './last_response.ts';
