@@ -292,6 +292,17 @@ struct AspSessionStore {
     sessions: HashMap<String, AspSession>,
 }
 
+/// One report's identity payload (the fields [`AspSessionStore::upsert`]
+/// stores) — grouped so the store method stays under the pedantic
+/// argument-count budget.
+struct AspSighting {
+    agent: String,
+    repo: Option<std::path::PathBuf>,
+    url: Option<String>,
+    branch: Option<String>,
+    state: AspState,
+}
+
 impl AspSessionStore {
     /// The session's sticky hints (`(repo, url, branch)`), empty when the
     /// session is unknown.
@@ -313,16 +324,7 @@ impl AspSessionStore {
 
     /// Refreshes (or creates) the session, evicting the least-recently-seen
     /// entry when the cap is exceeded.
-    fn upsert(
-        &mut self,
-        session_id: &str,
-        agent: &str,
-        now_ms: u64,
-        repo: Option<std::path::PathBuf>,
-        url: Option<String>,
-        branch: Option<String>,
-        state: AspState,
-    ) {
+    fn upsert(&mut self, session_id: &str, now_ms: u64, sighting: AspSighting) {
         if self.sessions.len() >= ASP_MAX_SESSIONS
             && !self.sessions.contains_key(session_id)
             && let Some(stalest) = self
@@ -336,12 +338,12 @@ impl AspSessionStore {
         self.sessions.insert(
             session_id.to_string(),
             AspSession {
-                agent: agent.to_string(),
+                agent: sighting.agent,
                 last_seen_ms: now_ms,
-                repo,
-                url,
-                branch,
-                last_state: state,
+                repo: sighting.repo,
+                url: sighting.url,
+                branch: sighting.branch,
+                last_state: sighting.state,
             },
         );
     }
@@ -468,12 +470,14 @@ impl AspRegistry {
         ) && params.state != AspState::Working;
         self.sessions.upsert(
             &params.session_id,
-            &params.agent,
             now_ms,
-            effective_repo.clone(),
-            effective_url.clone(),
-            effective_branch.clone(),
-            params.state,
+            AspSighting {
+                agent: params.agent.clone(),
+                repo: effective_repo.clone(),
+                url: effective_url.clone(),
+                branch: effective_branch.clone(),
+                state: params.state,
+            },
         );
         let status = asp_state_to_status(params.state);
         let title = params
