@@ -1,6 +1,7 @@
 import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { SignalEngine } from '../../src/core/signal_engine';
 import { composerCapabilityOf, deliverContextToComposer } from '../../src/core/composer_delivery';
+import { extractLastResponse, lastResponseCapabilityOf } from '../../src/core/last_response';
 import { AI_OPTIONAL_MATCH_PATTERNS } from '../../src/core/origins';
 import { expandAdapterAiModeUrls } from '../../src/core/google_ai_mode';
 import { loadPlatformSettings } from '../../src/core/platform_settings';
@@ -334,6 +335,25 @@ export default defineContentScript({
               typeof navigator !== 'undefined' ? navigator.clipboard : null,
           },
         );
+      }
+      // M148 T1 (`docs/milestones/M148.md`): the extraction request also
+      // arrives from the worker on explicit user action only (A2 — the
+      // probe/keepalive paths below never call this). The content script
+      // resolves the active adapter's `lastResponse` capability and
+      // returns the sanitized blocks as the messaging reply; nothing is
+      // stored here — the caller decides whether to save an artifact.
+      if (msg?.type === 'EXTRACT_LAST_RESPONSE') {
+        const platform = platformForUrl(window.location.href);
+        const adapter = platform
+          ? loadBundledAdaptersData().find(
+              (candidate) => candidate.id === platform.adapterId,
+            )
+          : undefined;
+        const capability = lastResponseCapabilityOf(adapter);
+        if (!capability) {
+          return { kind: 'no-response' };
+        }
+        return extractLastResponse(document, capability);
       }
       return undefined;
     };
