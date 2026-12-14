@@ -268,3 +268,7 @@ harness = false
 [[bench]]
 name = "cli_capture_criterion"
 harness = false
+[[bench]]
+name = "compare_criterion"
+harness = false
+
