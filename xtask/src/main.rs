@@ -28,6 +28,11 @@
 //!   `docker://` references are exempt. `ci-pin` is always a check (it has no
 //!   write side); `--check` is accepted as a no-op alias so CI steps can mirror
 //!   the `codegen --check` spelling.
+//!
+//! - `cargo run -p xtask -- registry-sign` builds the static, signed
+//!   adapter/plugin registry index (M204 T1): Ed25519 over the canonical
+//!   bytes, the transparency chain head printed for the next run's
+//!   `--prev`, the kill-switch list from `--revoke id=reason`.
 
 use anyhow::{Context, Result, bail};
 use braid_proto::v2::{
@@ -53,12 +58,14 @@ use std::path::{Path, PathBuf};
 // them here.
 use xtask::{docs_lint, version_check};
 
+mod adapter_program;
 mod budgets;
 mod divergent_defaults;
 mod error_codes_gen;
 mod error_lint;
 mod loadtest;
 mod registry_gen;
+mod registry_sign;
 mod release_sign;
 mod soak;
 mod update_manifest;
@@ -535,6 +542,18 @@ fn main() -> Result<()> {
         // M22 T1 (`docs/milestones/M22.md`): the CI appcast signer —
         // EdDSA-signed update manifests from the built artifact.
         Some("update-manifest") => update_manifest::run_update_manifest_cli(&args[1..]),
+        // M204 T1 (`docs/milestones/M204.md`): the registry publisher —
+        // the static, signed adapter/plugin index (Ed25519, transparency
+        // chain head printed for the next `--prev`).
+        Some("registry-sign") => registry_sign::run_registry_sign_cli(&args[1..]),
+        // M205 T1 (`docs/milestones/M205.md`): the community-adapter
+        // contribution pipeline — fixture corpus, health canaries,
+        // ownership metadata, budgets and CODEOWNERS coverage, with the
+        // PR-bot pass/fail report.
+        Some("adapter-conformance") => adapter_program::run_adapter_conformance_cli(&args[1..]),
+        // M205 T3 (`docs/milestones/M205.md`): the public adapter health
+        // dashboard render + `--check` drift gate (the nightly refresh).
+        Some("adapter-health") => adapter_program::run_adapter_health_cli(&args[1..]),
         _ => codegen(args.iter().any(|a| a == "--check")),
     }
 }
@@ -565,6 +584,9 @@ fn man_pages(_args: &[String]) -> Result<()> {
     println!("wrote {written} man pages to {}", out_dir.display());
     Ok(())
 }
+
+#[cfg(test)]
+mod adapter_program_tests;
 
 #[cfg(test)]
 mod tests {
