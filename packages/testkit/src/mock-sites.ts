@@ -57,6 +57,11 @@ export const MOCK_STATES = [
   'task_waiting_review',
   'task_pr_opened',
   'task_failed',
+  // M148 T1 (`docs/milestones/M148.md`): the last-response extraction
+  // state — the assistant's final turn carrying sanitized code/command
+  // blocks (ground truth for the extraction engine and the fixture
+  // manifest's `expectedBlocks`).
+  'response_thread',
 ] as const;
 
 export type MockPlatform = (typeof MOCK_PLATFORMS)[number];
@@ -85,6 +90,22 @@ export interface MockPage {
     prUrl: string | null;
     progress: string;
   } | null;
+  /**
+   * M148 T1: the sanitized last-response blocks the page's final
+   * assistant message declares — the extraction engine's ground truth
+   * (`{kind, language, path_hint, text}`, document order). `null` for
+   * every state that renders no response thread.
+   */
+  declaredBlocks: MockResponseBlock[] | null;
+}
+
+/** One sanitized response block, exactly the shape the M148 engine
+ * returns (the mock ground truth mirrors the engine's output). */
+export interface MockResponseBlock {
+  kind: 'code' | 'command';
+  language: string | null;
+  pathHint: string | null;
+  text: string;
 }
 
 /** The per-platform conversation prompt markup, matching the user-prompt
@@ -155,6 +176,8 @@ function stateMarkup(platform: MockPlatform, state: MockState): string {
       return "<iframe src='https://challenges.cloudflare.com/cdn-cgi/challenge-platform/h/b/turnstile'></iframe>";
     case 'limit':
       return '<div role="alert" data-kind="usage-limit">You have reached your usage limit. Try again later.</div>';
+    case 'response_thread':
+      return responseThreadMarkup(platform);
     default:
       return taskStateMarkup(state as TaskMockState);
   }
@@ -236,6 +259,49 @@ export function directZipUrl(platform: MockPlatform): string {
 }
 
 /**
+ * The M148 response-thread ground truth (`docs/milestones/M148.md` T1):
+ * the three sanitized blocks the mock page's final assistant message
+ * carries, in document order — a path-annotated code block, a command
+ * (marked separately, never executed), and a block without a path hint
+ * (the normalization degradation case).
+ */
+export function responseThreadBlocks(platform: MockPlatform): MockResponseBlock[] {
+  return [
+    {
+      kind: 'code',
+      language: 'rust',
+      pathHint: 'src/main.rs',
+      text: `fn main() { println!("fixture for ${platform}"); }`,
+    },
+    { kind: 'command', language: 'bash', pathHint: null, text: 'cargo test --all-features' },
+    { kind: 'code', language: 'python', pathHint: null, text: 'print("no path hint")' },
+  ];
+}
+
+/** The mock body of the M148 response-thread state: an earlier assistant
+ * note (never extracted — the last message wins) and the final assistant
+ * message carrying the declared blocks. The `data-path` attribute feeds
+ * the path hints; an empty attribute degrades to `null`. */
+function responseThreadMarkup(platform: MockPlatform): string {
+  const blocks = responseThreadBlocks(platform);
+  const attrs = (block: MockResponseBlock): string =>
+    block.pathHint === null ? '' : ` data-path="${block.pathHint}"`;
+  const pre = (block: MockResponseBlock): string => {
+    const language = block.language === null ? '' : ` class="language-${block.language}"`;
+    return `<pre${attrs(block)}><code${language}>${block.text}</code></pre>`;
+  };
+  return [
+    '<div data-message-author-role="assistant">Noted — the change is below.</div>',
+    '<div data-message-author-role="assistant" class="cb-last-response">',
+    '        <p>Here is the change:</p>',
+    `        ${pre(blocks[0]!)}`,
+    `        ${pre(blocks[1]!)}`,
+    `        ${pre(blocks[2]!)}`,
+    '      </div>',
+  ].join('\n      ');
+}
+
+/**
  * The shared composer DOM every mock platform renders (M146 T1,
  * `docs/milestones/M146.md`): the delivery target the adapters'
  * `composer` capability declares (`#mock-composer`), the optional file
@@ -292,11 +358,16 @@ export function buildMockPage(platform: MockPlatform, state: MockState): MockPag
           : null;
   const declaredStatus: 'idle' | 'working' | 'needs_attention' | 'completed' = isTaskState
     ? TASK_STATE_STATUS[state as TaskMockState]
-    : (chatStatus ?? 'idle');
+    : // M148: the response thread renders no working/attention/completion
+      // marker on purpose — the status vocabulary tracks agent *activity*
+      // (INV-15), and block extraction is orthogonal to it.
+      (chatStatus ?? 'idle');
   return {
     html,
     declaredStatus,
     declaredZipUrl: state === 'completed_direct_zip' ? directZipUrl(platform) : null,
+    declaredBlocks:
+      state === 'response_thread' ? responseThreadBlocks(platform) : null,
     declaredTask: isTaskState
       ? {
           phase: TASK_STATE_PHASE[state as TaskMockState],
