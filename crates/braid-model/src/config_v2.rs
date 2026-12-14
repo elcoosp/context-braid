@@ -129,6 +129,21 @@ pub struct MatchingV2 {
     pub embedding_signal: bool,
 }
 
+/// `[review]` in v2 — M142 T3 (`docs/milestones/M142.md`: "Trigger
+/// options: manual, on apply, on artifact received (if opted in)"):
+/// the daemon's auto-review opt-in. Defaults **off** (INV-09 least
+/// privilege) — artifacts arriving never spawn subprocesses until the
+/// user opts in; the CLI's manual verb and `apply --review` stay
+/// always available.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ReviewV2 {
+    /// Run the M142 review loop for artifacts that carry an apply
+    /// mapping when `artifact.applied` / `artifact.received` events
+    /// land. Defaults **off**.
+    #[serde(default)]
+    pub auto_trigger: bool,
+}
+
 /// `[mcp]` in v2 — M197 T1 (`docs/milestones/M197.md`: "Configure
 /// servers (stdio/HTTP) with sandboxing and per-tool permissions"):
 /// the user-configured MCP servers rules may call through the
@@ -386,6 +401,10 @@ pub struct ConfigV2 {
     /// denies every `mcp.call` until an operator lists servers.
     #[serde(default)]
     pub mcp: McpV2,
+    /// M142 T3 (`docs/milestones/M142.md`): the review auto-trigger
+    /// opt-in (`[review]`) — off by default.
+    #[serde(default)]
+    pub review: ReviewV2,
 }
 
 fn default_daemon() -> crate::config::DaemonConfig {
@@ -414,6 +433,7 @@ impl Default for ConfigV2 {
             issue_links: crate::issues::IssueLinkConfig::default(),
             matching: MatchingV2::default(),
             mcp: McpV2::default(),
+            review: ReviewV2::default(),
         }
     }
 }
