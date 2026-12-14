@@ -87,8 +87,9 @@ pub use sqlite::{RecoveryNotice, SqliteStore};
 pub use sqlite_admin::{CheckReport, reset_database};
 pub use store::{
     BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredArtifactApply,
-    StoredCorrection, StoredEvent, StoredNotification, StoredProjectGroup, StoredSessionRecord,
-    StoredSyncDevice, StoredSyncRecord, WriteOp,
+    StoredArtifactReview, StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry,
+    StoredNotification, StoredProjectGroup, StoredSessionRecord, StoredSyncDevice,
+    StoredSyncRecord, WriteOp,
 };
 pub use streaming::{
     CancelToken, DEFAULT_CHUNK_BYTES, DEFAULT_MAX_BYTES, StreamConfig, StreamError, StreamHash,
