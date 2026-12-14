@@ -22,13 +22,18 @@ export function gitStatusLabel(proj: ProjectWorkspace): string {
 }
 
 /**
- * Detail-pane markdown builder (M101 T1 — extracted from the cockpit, M101
- * T4: behaviour identical). Assembles the exact markdown the pre-M101
- * cockpit built inline for `List.Item.Detail`.
+ * Detail-pane markdown builder (M104 T1 session-centric redesign,
+ * `docs/milestones/M104.md`: "detail shows turn timeline, artifact list and
+ * context actions" — the repo-level git data moved to the section header
+ * (`view-model/repoHeader`), so the pane stops repeating it for every tab
+ * row). The pane keeps the session activity callout, the M109 graphics
+ * service's content-addressed chart (T2) and the single HEAD context line;
+ * the timeline markdown arrives prebuilt from `view-model/turnTimeline`.
  */
 export function buildDetailMarkdown(
   proj: ProjectWorkspace,
   row: SessionRowViewModel,
+  timelineMarkdown: string | null = null,
   nowMs: number = Date.now(),
 ): string {
   const favEditor = editorMeta(proj.favorite_editor);
@@ -48,33 +53,11 @@ export function buildDetailMarkdown(
     ? `**HEAD** \`${proj.last_commit_sha}\` · ${cleanCommitMsg}${commitAge ? ` *(${commitAge})*` : ""}`
     : "";
 
-  const prsBlock =
-    proj.recent_prs && proj.recent_prs.length > 0
-      ? [
-          `**${i18n._({
-            id: "so-RxJ",
-            message: "Recently Merged PRs",
-          })}**`,
-          ...proj.recent_prs.slice(0, 3).map((pr) => {
-            const rawPr = sanitizeMarkdownText(pr.title, 44);
-            return pr.url
-              ? `[#${pr.number}](${pr.url}) ${rawPr}`
-              : `\`#${pr.number}\` ${rawPr}`;
-          }),
-        ].join("  \n")
-      : "";
-
   const chartImage = proj.sparkline_png_path
     ? `![](file://${proj.sparkline_png_path})`
     : "";
 
-  return [
-    `## ${proj.repo_name}`,
-    activityCallout,
-    chartImage,
-    commitLine,
-    prsBlock,
-  ]
+  return [activityCallout, chartImage, commitLine, timelineMarkdown]
     .filter(Boolean)
     .join("\n\n");
 }
