@@ -2,7 +2,7 @@
 //! two commits, re-link after a simulated history rewrite and print the
 //! report (T1/T2/T3 against the in-memory store, fully offline).
 //!
-//! Run: cargo run -p braid-cli --example provenance_demo
+//! Run: `cargo run -p braid-cli --example provenance_demo`
 
 #![forbid(unsafe_code)]
 
@@ -14,14 +14,13 @@ use std::sync::{Arc, Mutex};
 
 fn main() {
     let store = InMemoryStore::new();
-    let service = match ArtifactService::new(
+    let Ok(service) = ArtifactService::new(
         &std::env::temp_dir().join("m195-demo-cas"),
         Arc::new(Mutex::new(Box::new(store))),
         None,
         Arc::new(braid_store::artifacts::NoopOpener),
-    ) {
-        Ok(service) => service,
-        Err(_) => return,
+    ) else {
+        return;
     };
 
     // T1: two artifacts land as two commits (platform/session ride the
@@ -73,7 +72,7 @@ fn main() {
         })
         .unwrap_or_default();
     println!("--- the provenance ledger (T1) ---");
-    for row in rows {
+    for row in &rows {
         println!(
             "{} {} {} {}",
             row.platform, row.artifact_id, row.commit_sha, row.patch_id
