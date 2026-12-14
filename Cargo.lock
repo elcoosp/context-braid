@@ -390,6 +390,7 @@ dependencies = [
  "tiny-skia",
  "tokio",
  "zeroize",
+ "zip",
 ]
 
 [[package]]
