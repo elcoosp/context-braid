@@ -255,6 +255,7 @@ impl PluginTransport for StdioPluginTransport {
         // Whichever way the exchange went, the child is reaped: a
         // crashed plugin leaves nothing behind (A1).
         let _ = child.kill(); // M29: the child is ours; a dead child is fine.
+        // best-effort reap: the exchange outcome is already decided (M29 rationale).
         let _ = child.wait();
         outcome
     }
@@ -292,6 +293,7 @@ impl StdioPluginTransport {
                     Ok(0) | Err(_) => return,
                     Ok(_) => {
                         if line.len() > cap {
+                            // best-effort send: a dropped receiver must not wedge the reader (M29 rationale)
                             let _ = tx.send(Err(PluginTransportError::OutputLimit { limit: cap }));
                             return;
                         }
