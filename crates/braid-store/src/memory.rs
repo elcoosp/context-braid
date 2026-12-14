@@ -2,10 +2,10 @@
 //! the SQLite store, for tests and doctor tooling — no disk, no WAL.
 
 use crate::store::{
-    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredArtifactApply,
-    StoredArtifactReview, StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry,
-    StoredNotification, StoredProjectGroup, StoredSessionRecord, StoredSyncDevice,
-    StoredSyncRecord, WriteOp,
+    BindingKey, BraidStore, ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, RepoBinding,
+    StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredCorrection,
+    StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification, StoredProjectGroup,
+    StoredProvenance, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
 };
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
@@ -32,6 +32,9 @@ struct MemoryState {
     /// M144 T1: the append-only provenance ledger (insertion order =
     /// seq order; the query reads the tail backwards).
     ledger: Vec<StoredLedgerEntry>,
+    /// M195 T1: the agent provenance rows, keyed on the stable
+    /// `(artifact_id, patch_id)` identity (INV-14 upserts).
+    provenance: BTreeMap<(String, String), StoredProvenance>,
     handoff_links: Vec<StoredHandoffLink>,
     /// M207: the sync trust registry (device id → row).
     sync_devices: HashMap<String, StoredSyncDevice>,
@@ -454,6 +457,62 @@ impl BraidStore for InMemoryStore {
         let before = state.ledger.len();
         state.ledger.retain(|entry| entry.at_ms > horizon);
         Ok(before - state.ledger.len())
+    }
+
+    /// M195 T1 (upsert on the stable identity, INV-14).
+    fn record_provenance(&self, entry: &StoredProvenance) -> Result<()> {
+        let mut state = self.lock()?;
+        state.provenance.insert(
+            (entry.artifact_id.clone(), entry.patch_id.clone()),
+            entry.clone(),
+        );
+        Ok(())
+    }
+
+    /// M195 T1 (newest first, filters composed, bounded).
+    fn provenance_entries(&self, query: &ProvenanceQuery) -> Result<Vec<StoredProvenance>> {
+        let state = self.lock()?;
+        let mut rows: Vec<StoredProvenance> = state
+            .provenance
+            .values()
+            .filter(|row| query.repo.as_deref().is_none_or(|repo| row.repo == repo))
+            .filter(|row| query.since_ms.is_none_or(|since| row.at_ms >= since))
+            .filter(|row| query.until_ms.is_none_or(|until| row.at_ms <= until))
+            .cloned()
+            .collect();
+        rows.sort_by_key(|row| std::cmp::Reverse(row.at_ms));
+        rows.truncate(query.limit);
+        Ok(rows)
+    }
+
+    /// M195 T3 (the rebuild input).
+    fn provenance_patch_ids(&self) -> Result<Vec<ProvenancePatchId>> {
+        let state = self.lock()?;
+        Ok(state
+            .provenance
+            .values()
+            .map(|row| ProvenancePatchId {
+                artifact_id: row.artifact_id.clone(),
+                commit_sha: row.commit_sha.clone(),
+                patch_id: row.patch_id.clone(),
+            })
+            .collect())
+    }
+
+    /// M195 T3 (re-link on the stable identity).
+    fn relink_provenance(&self, updates: &[ProvenanceRelink]) -> Result<usize> {
+        let mut state = self.lock()?;
+        let mut moved = 0usize;
+        for update in updates {
+            let key = (update.artifact_id.clone(), update.patch_id.clone());
+            if let Some(row) = state.provenance.get_mut(&key)
+                && row.commit_sha != update.new_commit_sha
+            {
+                row.commit_sha = update.new_commit_sha.clone();
+                moved += 1;
+            }
+        }
+        Ok(moved)
     }
 
     /// M150 T3 (record link; idempotent on the source/target/sha triple,
