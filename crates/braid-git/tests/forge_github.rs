@@ -13,6 +13,7 @@
 //! Harness conventions: `tokio::test` runtimes own the client; the mock is
 //! a plain TCP listener speaking HTTP/1.1.
 
+use braid_git::ForgePrCreate;
 use braid_git::forge::{Forge, ForgeError, ForgeRepoRef, parse_remote};
 use braid_git::forge_github::{ForgeConfig, GithubForge};
 use std::sync::Arc;
@@ -550,6 +551,10 @@ async fn refresher_uses_the_default_branch() -> anyhow::Result<()> {
             Ok(Vec::new())
         }
     }
+
+    /// The fixture forge does not implement PR create — the default body
+    /// answers `Unsupported` (M79 T3 capability honesty).
+    impl ForgePrCreate for FakeForge {}
 
     let dir = tempfile::tempdir()?;
     let repo = dir.path().join("r");
