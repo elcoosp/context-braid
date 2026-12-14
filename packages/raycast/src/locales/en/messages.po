@@ -1033,3 +1033,51 @@ msgstr "Open Bound Repo in Editor"
 #: src/lib+src/view-model (M103/M105 milestone strings)
 msgid "sessionsCopyId"
 msgstr "Copy Session Id"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiPassing"
+msgstr "CI passing"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiFailing"
+msgstr "CI failing"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiPending"
+msgstr "CI pending"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104TurnTimeline"
+msgstr "Turn Timeline"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104Turns"
+msgstr "{0, plural, one {# turn} other {# turns}}"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104Artifacts"
+msgstr "{0, plural, one {# artifact} other {# artifacts}}"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104NoSessions"
+msgstr "No agent sessions reported yet"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104SessionsUnavailable"
+msgstr "Session history unavailable"
