@@ -16,7 +16,11 @@ export type AdapterCapability =
   | 'conversation-id'
   | 'streaming'
   | 'long-running-task'
-  | 'composer';
+  | 'composer'
+  // M148 T1 (`docs/milestones/M148.md`): the last-response extraction
+  // surface — sanitized `{kind, language, path_hint, text}` blocks, read
+  // only on explicit user action.
+  | 'last_response';
 
 /**
  * The composer-delivery surface (M146 T1, `docs/milestones/M146.md`):
@@ -39,6 +43,35 @@ export interface AdapterComposerCapability {
    * delivery.
    */
   fileInput?: string[];
+}
+
+/**
+ * The last-response extraction surface (M148 T1,
+ * `docs/milestones/M148.md`): adapter-declared selectors that locate the
+ * last assistant message and the code/command blocks inside it. The
+ * engine returns sanitized blocks `{kind, language, path_hint, text}`
+ * (T1) — commands are marked separately and never executed (T2), path
+ * hints are normalized before they leave the page (T2), and extraction
+ * runs only when the user invokes it (A2).
+ */
+export interface AdapterLastResponseCapability {
+  /**
+   * Selectors locating assistant message containers; the LAST match
+   * wins (the most recent turn), so an older message never wins over a
+   * newer one regardless of selector order.
+   */
+  messages: string[];
+  /**
+   * Selectors locating code/command blocks inside the message; the
+   * blocks are reported in document order (T2 block ordering).
+   */
+  codeBlocks: string[];
+  /**
+   * Language tokens (lower-case, e.g. `bash`, `sh`, `powershell`) that
+   * mark a block as a command — the downstream apply command refuses to
+   * execute them (T2: commands are data, never actions).
+   */
+  commandLanguages?: string[];
 }
 
 /** One URL rule: a Chrome match pattern plus optional path regex rules. */
@@ -373,6 +406,12 @@ export interface AdapterManifest {
    * a delivery target (the caller degrades to the clipboard, A3).
    */
   composer?: AdapterComposerCapability;
+  /**
+   * Last-response extraction selectors (M148 T1); absent ⇒ the platform
+   * exposes no structured response surface (the caller reports
+   * `no-response` honestly).
+   */
+  lastResponse?: AdapterLastResponseCapability;
   /** Long-running task surface (M43 T1); absent ⇒ not a coding-agent task. */
   task?: AdapterTask;
   /** Optional host permissions / private-API disclosure (T1). */
