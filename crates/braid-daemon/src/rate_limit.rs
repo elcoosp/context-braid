@@ -205,12 +205,14 @@ mod tests {
         // T3: the persistence round trip preserves the once-semantics
         // across a restart.
         let guard = RateLimitGuard::new();
+        // fixture warm-up: the observe result is not the assertion target (M29 rationale)
         let _ = guard.observe_text(
             "chatgpt",
             "You've hit your usage limit. Try again at 3:00 PM.",
             T0,
             0,
         );
+        // fixture warm-up: the reset schedule is not the assertion target (M29 rationale)
         let _ = guard.due_resets(T0 + 4 * 3_600_000 + 1_800_000);
         let doc = guard.persist_doc();
         let restarted = RateLimitGuard::new();
@@ -225,7 +227,9 @@ mod tests {
     fn t2_the_badge_counts_limited_platforms() {
         // T2: the cockpit badge counts.
         let guard = RateLimitGuard::new();
+        // fixture warm-up: the observe result is not the assertion target (M29 rationale)
         let _ = guard.observe_text("claude", "usage limit hit, try again at 11:31 AM", T0, 0);
+        // fixture warm-up: the observe result is not the assertion target (M29 rationale)
         let _ = guard.observe_text(
             "gemini",
             "Limit erreicht, versuche es erneut um 09:15 Uhr",
