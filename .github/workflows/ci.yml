@@ -6,7 +6,8 @@
 # Jobs (all required):
 #   rust: fmt --check, clippy `-D warnings -W pedantic`, tests with
 #         `--all-features` on Linux (the platform-independent subset; macOS
-#         specifics are covered by the release runner), benches compile+run.
+#         specifics are covered by the release runner), benches compile+run,
+#         the M205 adapter conformance pipeline + dashboard drift gate.
 #   js:   pnpm install, extension typecheck + unit tests, raycast vitest,
 #         `check:sync` (locale/version parity) and both package builds.
 #   supply-chain (M4): cargo-deny, cargo-audit, pnpm audit --prod gate and
@@ -76,6 +77,17 @@ jobs:
         run: cargo test --workspace --all-features
       - name: benches
         run: cargo test --workspace --benches
+      - name: adapter conformance pipeline (M205 A1/T1)
+        run: cargo run -p xtask -- adapter-conformance --report adapter-report.md
+      - name: adapter health dashboard fresh (M205 T3/A2)
+        run: cargo run -p xtask -- adapter-health --check
+      - name: upload the adapter conformance report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: adapter-conformance-report
+          path: adapter-report.md
+          if-no-files-found: ignore
       - name: budget gate (M27 A1/T3)
         run: |
           cargo run --release -p xtask -- loadtest --clients 8 --ops 200

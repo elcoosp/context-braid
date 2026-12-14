@@ -17,3 +17,4 @@ playwright-report/
 # ship ceremony artifacts (generated per delivery, not committed)
 ship.toml
 .github/pr-body.md
+pr-body.md
