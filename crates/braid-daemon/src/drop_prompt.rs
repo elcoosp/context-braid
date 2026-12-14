@@ -486,6 +486,7 @@ fn fresh_id() -> String {
     let mut id = String::from("drop-prompt-");
     for byte in &digest[..8] {
         use std::fmt::Write as _;
+        // write! to a String cannot fail (M29 rationale)
         let _ = write!(id, "{byte:02x}");
     }
     id
@@ -499,6 +500,7 @@ fn hex(bytes: &[u8]) -> String {
     use std::fmt::Write as _;
     let mut out = String::with_capacity(bytes.len() * 2);
     for byte in bytes {
+        // write! to a String cannot fail (M29 rationale)
         let _ = write!(out, "{byte:02x}");
     }
     out
