@@ -604,8 +604,9 @@ fn run_step(
         Some(prepared) => {
             // The tier's prefix (sandbox-exec / docker run …) wraps the
             // step; the env rides the tier's ops and the facts report.
-            if !prepared.prefix.is_empty() {
-                let (head, tail) = prepared.prefix.split_first().expect("non-empty prefix");
+            if !prepared.prefix.is_empty()
+                && let [head, tail @ ..] = prepared.prefix.as_slice()
+            {
                 let program = head.clone();
                 let mut prefix_args: Vec<String> = tail.to_vec();
                 prefix_args.push(command.program.clone());
