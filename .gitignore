@@ -18,3 +18,6 @@ playwright-report/
 ship.toml
 .github/pr-body.md
 pr-body.md
+
+# Ship-delivery artifacts (kept out of the PR train)
+packages/raycast/.wxt/
