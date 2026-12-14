@@ -1297,6 +1297,7 @@ pub fn run_mcp_command(args: &[String]) -> anyhow::Result<()> {
     };
     let server = McpServer::new(DaemonMcpBackend::connect(socket), config);
     if let Some(path) = &args.uds_http {
+        // best-effort cleanup: a stale socket path is not an error (M29 rationale)
         let _ = std::fs::remove_file(path);
         let listener = std::os::unix::net::UnixListener::bind(path)
             .map_err(|err| anyhow::anyhow!("binding the UDS bridge {}: {err}", path.display()))?;
