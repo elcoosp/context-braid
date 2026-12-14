@@ -261,3 +261,10 @@ harness = false
 [[bench]]
 name = "mcp_bridge_criterion"
 harness = false
+
+# M153 (`docs/milestones/M153.md`): the capture planner's hot path —
+# pure, per-boundary exactly-once planning (anchor + commit cursor +
+# session cap) (INV-16).
+[[bench]]
+name = "cli_capture_criterion"
+harness = false
