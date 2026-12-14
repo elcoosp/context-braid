@@ -2,7 +2,7 @@
 //! integration suite lives in `tests/cli_capture.rs`): the porcelain `-z`
 //! splitter and the truncation boundary.
 
-use super::{CommitRef, CliTurnSnapshot, split_status, truncate_boundary};
+use super::{CliTurnSnapshot, CommitRef, split_status, truncate_boundary};
 
 /// Tracked modifications count once; untracked entries land on the list.
 #[test]
@@ -44,9 +44,17 @@ fn split_status_is_empty_on_empty_payload() {
 fn truncate_boundary_cuts_on_a_line_edge() {
     let patch = b"line one\nline two\nline three\n".as_slice();
     assert_eq!(truncate_boundary(patch, 9), 9, "exactly `line one\\n`");
-    assert_eq!(truncate_boundary(patch, 10), 9, "never mid-line when a boundary exists");
+    assert_eq!(
+        truncate_boundary(patch, 10),
+        9,
+        "never mid-line when a boundary exists"
+    );
     assert_eq!(truncate_boundary(patch, 4), 1, "at least one byte survives");
-    assert_eq!(truncate_boundary(patch, patch.len()), patch.len(), "within the cap: untouched");
+    assert_eq!(
+        truncate_boundary(patch, patch.len()),
+        patch.len(),
+        "within the cap: untouched"
+    );
 }
 
 /// An empty snapshot carries nothing reviewable.
