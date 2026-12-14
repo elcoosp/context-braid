@@ -76,6 +76,7 @@ pub fn revoke_sync_device(conn: &Connection, device_id: &str, revoked_at_ms: u64
             rusqlite::params![device_id,],
         )
         .context("revoking sync device")?;
+    // the revoke timestamp is advisory: the update pins revoked = 1 (M29 rationale)
     let _ = revoked_at_ms;
     Ok(changed > 0)
 }
