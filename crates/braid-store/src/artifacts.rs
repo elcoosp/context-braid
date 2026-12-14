@@ -21,7 +21,7 @@
 
 use crate::cas::{CasEntry, CasError, CasStore};
 use crate::inspection::ArchiveInspector;
-use crate::store::{BraidStore, StoredArtifact};
+use crate::store::{BraidStore, StoredArtifact, StoredArtifactApply};
 use anyhow::{Context, Result};
 use braid_model::artifact::{
     Artifact, ArtifactKind, ArtifactOrigin, ArtifactState, compose_artifact_id,
@@ -74,6 +74,7 @@ pub const EVENT_DISCARDED: &str = "artifact.discarded";
 pub const EVENT_OPENED: &str = "artifact.opened";
 pub const EVENT_REVEALED: &str = "artifact.revealed";
 pub const EVENT_PRUNED: &str = "artifact.pruned";
+pub const EVENT_APPLIED: &str = "artifact.applied";
 
 /// The desktop seam behind `open`/`reveal` (T3): the blob path is handed
 /// to the platform shell; implementors must spawn and return (INV-01),
@@ -501,6 +502,59 @@ impl ArtifactService {
         store.set_artifact_state(id, ArtifactState::Discarded.as_str(), at_ms)?;
         store.record_event(EVENT_DISCARDED, id, at_ms)?;
         Ok(true)
+    }
+
+    /// Records one apply (M140 T3, `docs/milestones/M140.md`): the
+    /// document's state moves to [`ArtifactState::Applied`] with the
+    /// worktree location stamped, the durable
+    /// artifact ↔ worktree ↔ branch row upserts, and the `artifact.applied`
+    /// event lands — the three writes the cockpit/CLI renders the applied
+    /// state from. Re-invocation for the same artifact (T3 idempotent
+    /// re-apply) advances the same mapping row and re-stamps the document
+    /// (INV-14: no duplicate side effects).
+    ///
+    /// # Errors
+    ///
+    /// [`anyhow::Error`] when the artifact is not recorded or the store
+    /// fails.
+    pub fn mark_applied(&self, apply: &StoredArtifactApply) -> Result<bool> {
+        let store = self
+            .store
+            .lock()
+            .map_err(|_| anyhow::anyhow!("store lock poisoned"))?;
+        let existing = store.artifact(&apply.artifact_id)?;
+        let Some(row) = existing else {
+            return Ok(false);
+        };
+        let mut document = from_row(&row)?;
+        document.state = ArtifactState::Applied;
+        document.location.worktree = Some(apply.worktree.clone());
+        store.record_artifact(&to_row(&document, apply.applied_ms))?;
+        store.set_artifact_state(
+            &apply.artifact_id,
+            ArtifactState::Applied.as_str(),
+            apply.applied_ms,
+        )?;
+        store.record_artifact_apply(apply)?;
+        store.record_event(
+            EVENT_APPLIED,
+            &format!("{} {}", apply.artifact_id, apply.branch),
+            apply.applied_ms,
+        )?;
+        Ok(true)
+    }
+
+    /// Reads one artifact's apply mapping (M140 T3); `None` until the
+    /// artifact is applied.
+    ///
+    /// # Errors
+    ///
+    /// [`anyhow::Error`] when the store fails.
+    pub fn apply_record(&self, id: &str) -> Result<Option<StoredArtifactApply>> {
+        self.store
+            .lock()
+            .map_err(|_| anyhow::anyhow!("store lock poisoned"))?
+            .artifact_apply(id)
     }
 
     /// Opens one artifact with the platform handler (T3 `open`, INV-01:
