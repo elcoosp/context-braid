@@ -23,9 +23,6 @@ mod apply_archive;
 /// The M153 CLI turn-boundary capture plumbing (`docs/milestones/M153.md`):
 /// read-only working-tree snapshots against a session base.
 pub mod cli_capture;
-/// The M154 disposable verification sandboxes (`docs/milestones/M154.md`):
-/// tiered, honest execution constraints for untrusted runs.
-pub mod sandbox;
 pub mod device_flow;
 pub mod diff;
 mod diff_hunks;
@@ -73,9 +70,16 @@ mod patch_place;
 /// The M143 publish pipeline (`docs/milestones/M143.md`): amend →
 /// protected gate → push → PR create with the provenance footer, under
 /// the scrubbed-env tier and the explicit-confirmation gates.
+/// The M195 rebuild seam (docs/milestones/M195.md): patch-id identities
+/// under the scrubbed-env tier, the bounded scan and the pure re-link matcher.
+pub mod provenance;
 pub mod publish;
 /// M210 (`docs/milestones/M210.md`): remote-workspace → repo/forge resolver.
 pub mod remote_workspace;
+/// The M148 response seam (`docs/milestones/M148.md`): the extension's
+/// sanitized last-response blocks → bounded parsing (INV-13) → path-hint
+/// normalization → M141 patch text; commands are data, never actions.
+pub mod response;
 /// The M142 review loop (`docs/milestones/M142.md`): detect the
 /// worktree's build/lint/test commands, run them under the scrubbed-env
 /// tier with deadlines and bounded ANSI-stripped logs, and report the
@@ -83,6 +87,9 @@ pub mod remote_workspace;
 pub mod review;
 pub mod safe_ops;
 mod safe_ops_exec;
+/// The M154 disposable verification sandboxes (`docs/milestones/M154.md`):
+/// tiered, honest execution constraints for untrusted runs.
+pub mod sandbox;
 pub mod sparkline;
 pub mod status;
 /// The M144 undo seam (`docs/milestones/M144.md`): the one-click revert
@@ -149,7 +156,15 @@ pub use patch::{
     PatchEntry, PatchFileReport, PatchHunk, PatchLimits, PatchLine, PatchLineKind, PatchOptions,
     PatchReport, PatchSource, PatchStatus, apply_patch, parse_patch,
 };
+pub use provenance::{
+    CommitPatchId, RebuildReport, RelinkCandidate, commit_patch_id, relink_plan, scan_patch_ids,
+};
 pub use publish::{PublishOptions, PublishOutcome, provenance_footer, publish_artifact};
+pub use response::{
+    MAX_BLOCK_BYTES, MAX_HINT_BYTES, MAX_RESPONSE_BLOCKS, ResponseBlock, ResponseBlockKind,
+    ResponsePatchPlan, blocks_to_patch_text, normalize_path_hint, parse_blocks_json,
+    plan_patch_text,
+};
 pub use review::{
     DEFAULT_LOG_BYTES, DEFAULT_STEP_TIMEOUT, DetectedPlan, REVIEW_CONFIG_FILE, ReviewCommand,
     ReviewError, ReviewEvent, ReviewOptions, ReviewReport, ReviewStatus, StepResult, StepStatus,
