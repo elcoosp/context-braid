@@ -30,17 +30,16 @@ use braid_model::plugins::{PluginManifest, validate};
 use std::path::Path;
 
 /// The workspace SDK crate (the scaffold's `--sdk-path`).
-fn sdk_path() -> std::path::PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
+fn sdk_path() -> anyhow::Result<std::path::PathBuf> {
+    Ok(Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../braid-plugin-sdk")
-        .canonicalize()
-        .expect("sdk crate present")
+        .canonicalize()?)
 }
 
 /// Builds the scaffolded Rust plugin with a fresh target dir (offline:
 /// every dependency is already in the local cargo cache).
-fn build_scaffold(dir: &Path, target: &Path) {
-    let status = std::process::Command::new(env!("CARGO"))
+fn build_scaffold(dir: &Path, target: &Path) -> anyhow::Result<()> {
+    let spawn = std::process::Command::new(env!("CARGO"))
         .args([
             "build",
             "--release",
@@ -58,9 +57,9 @@ fn build_scaffold(dir: &Path, target: &Path) {
             "CARGO_HOME",
             std::env::var("CARGO_HOME").unwrap_or_default(),
         )
-        .status()
-        .expect("spawn cargo");
-    assert!(status.success(), "the scaffold must build: {status}");
+        .status()?;
+    anyhow::ensure!(spawn.success(), "the scaffold must build: {spawn}");
+    Ok(())
 }
 
 /// A2 — "`braid plugin test` runs conformance and security linting".
@@ -122,7 +121,7 @@ fn a1_scaffold_build_conform_dev_pack_round_trip() -> anyhow::Result<()> {
         "hello-plugin",
         lang_from_value_enum(&PluginLang::Rust),
         tmp.path(),
-        Some(&sdk_path()),
+        Some(&sdk_path()?),
     )?;
     // The scaffold's manifest must validate as-is (entry = the future
     // release binary, an absolute path).
@@ -136,7 +135,7 @@ fn a1_scaffold_build_conform_dev_pack_round_trip() -> anyhow::Result<()> {
 
     // Build (the guide's `cargo build --release`).
     let target = tmp.path().join("target");
-    build_scaffold(&dir, &target);
+    build_scaffold(&dir, &target)?;
 
     // The conformance gate + dev mode pass against the real child.
     let (ok, checks, _findings) = test_plugin(&dir, false)?;
@@ -190,12 +189,12 @@ fn a1_scaffold_build_conform_dev_pack_round_trip() -> anyhow::Result<()> {
 /// the entry resolves), so the same gate accepts them.
 #[test]
 fn t1_ts_and_python_scaffolds_are_valid_and_conform() -> anyhow::Result<()> {
-    let tmp = tempfile::tempdir()?;
     // (name, language, the SDK file the scaffold ships alongside).
     const SCRIPT_LANGS: &[(&str, PluginLang, &str)] = &[
         ("ts-plugin", PluginLang::Ts, "braid-plugin-sdk.mjs"),
         ("python-plugin", PluginLang::Python, "braid_plugin_sdk.py"),
     ];
+    let tmp = tempfile::tempdir()?;
     for (name, lang, sdk_file) in SCRIPT_LANGS {
         let dir = scaffold_new(name, lang_from_value_enum(lang), tmp.path(), None)?;
         let manifest: PluginManifest =
