@@ -31,6 +31,11 @@ pub mod capabilities;
 /// metrics the daemon's CI loop emits when a CI run fails on an agent's
 /// branch.
 pub mod ci_loop;
+/// The M187 outcome-linked agent comparison engine
+/// (`docs/milestones/M187.md`): per-agent rate statistics with 95% Wilson
+/// intervals, the A1 minimum-sample floor, the T2 task tags + caveats and
+/// the T3 per-repo views + CSV export.
+pub mod compare;
 pub mod config;
 pub mod config_edit;
 pub mod config_layers;
