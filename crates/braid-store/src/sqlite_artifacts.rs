@@ -4,7 +4,9 @@
 //! The trait methods ride the same single-writer transaction convention
 //! as every other family.
 
-use crate::store::{StoredArtifact, StoredArtifactApply, StoredHandoffLink};
+use crate::store::{
+    StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredHandoffLink, StoredLedgerEntry,
+};
 use anyhow::{Context, Result};
 use rusqlite::Connection;
 
@@ -227,6 +229,74 @@ pub(crate) fn artifact_apply(
         .context("reading artifact apply row")
 }
 
+/// Upserts one review result inside the caller's write path (M142 T2).
+/// Idempotent on `artifact_id` (INV-14 exactly-once): a re-review
+/// advances the same row's `status`/`reviewed_ms` and returns whether
+/// the row was new.
+pub(crate) fn record_artifact_review(
+    tx: &Connection,
+    review: &StoredArtifactReview,
+) -> Result<bool> {
+    let inserted = tx
+        .execute(
+            "INSERT INTO artifact_reviews
+               (artifact_id, status, summary, first_failure, log, duration_ms, reviewed_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+             ON CONFLICT(artifact_id) DO UPDATE SET
+               status = excluded.status,
+               summary = excluded.summary,
+               first_failure = excluded.first_failure,
+               log = excluded.log,
+               duration_ms = excluded.duration_ms,
+               reviewed_ms = excluded.reviewed_ms",
+            rusqlite::params![
+                review.artifact_id,
+                review.status,
+                review.summary,
+                review.first_failure,
+                review.log,
+                i64::try_from(review.duration_ms).unwrap_or(i64::MAX),
+                i64::try_from(review.reviewed_ms).unwrap_or(i64::MAX),
+            ],
+        )
+        .context("upserting artifact review")?;
+    Ok(inserted > 0)
+}
+
+/// Reads one artifact's latest review (M142 T2) inside the caller's read
+/// path; `None` until the artifact was reviewed.
+pub(crate) fn artifact_review(
+    conn: &Connection,
+    artifact_id: &str,
+) -> Result<Option<StoredArtifactReview>> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT artifact_id, status, summary, first_failure, log, duration_ms, reviewed_ms
+             FROM artifact_reviews
+             WHERE artifact_id = ?1",
+        )
+        .context("preparing artifact review query")?;
+    let mut rows = stmt
+        .query_map([artifact_id], parse_review_row)
+        .context("querying artifact review")?;
+    rows.next()
+        .transpose()
+        .context("reading artifact review row")
+}
+
+/// Parses one review row (column order matches the migration).
+pub(crate) fn parse_review_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredArtifactReview> {
+    Ok(StoredArtifactReview {
+        artifact_id: row.get(0)?,
+        status: row.get(1)?,
+        summary: row.get(2)?,
+        first_failure: row.get(3)?,
+        log: row.get(4)?,
+        duration_ms: u64::try_from(row.get::<_, i64>(5)?).unwrap_or(0),
+        reviewed_ms: u64::try_from(row.get::<_, i64>(6)?).unwrap_or(0),
+    })
+}
+
 /// Parses one apply mapping row (column order matches the migration).
 pub(crate) fn parse_apply_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredArtifactApply> {
     Ok(StoredArtifactApply {
@@ -239,4 +309,74 @@ pub(crate) fn parse_apply_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Store
         mode: row.get(6)?,
         applied_ms: u64::try_from(row.get::<_, i64>(7)?).unwrap_or(0),
     })
+}
+
+/// Appends one ledger entry inside the caller's write path (M144 T1).
+/// Append-only: every operation inserts exactly one row (INV-14 per
+/// operation).
+pub(crate) fn record_ledger_entry(tx: &Connection, entry: &StoredLedgerEntry) -> Result<()> {
+    tx.execute(
+        "INSERT INTO artifact_ledger
+           (artifact_id, operation, detail, base_sha, result_sha, worktree, at_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+        rusqlite::params![
+            entry.artifact_id,
+            entry.operation,
+            entry.detail,
+            entry.base_sha,
+            entry.result_sha,
+            entry.worktree,
+            i64::try_from(entry.at_ms).unwrap_or(i64::MAX),
+        ],
+    )
+    .context("appending artifact ledger entry")?;
+    Ok(())
+}
+
+/// Reads the newest ledger entries (M144 T2) inside the caller's read
+/// path, newest first, bounded by `limit` (INV-13).
+pub(crate) fn ledger_entries(conn: &Connection, limit: usize) -> Result<Vec<StoredLedgerEntry>> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT artifact_id, operation, detail, base_sha, result_sha, worktree, at_ms
+             FROM artifact_ledger
+             ORDER BY seq DESC
+             LIMIT ?1",
+        )
+        .context("preparing artifact ledger query")?;
+    let rows = stmt
+        .query_map([i64::try_from(limit).unwrap_or(i64::MAX)], parse_ledger_row)
+        .context("querying artifact ledger")?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row.context("reading artifact ledger row")?);
+    }
+    Ok(out)
+}
+
+/// Parses one ledger row (column order matches the migration).
+pub(crate) fn parse_ledger_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredLedgerEntry> {
+    Ok(StoredLedgerEntry {
+        artifact_id: row.get(0)?,
+        operation: row.get(1)?,
+        detail: row.get(2)?,
+        base_sha: row.get(3)?,
+        result_sha: row.get(4)?,
+        worktree: row.get(5)?,
+        at_ms: u64::try_from(row.get::<_, i64>(6)?).unwrap_or(0),
+    })
+}
+
+/// Prunes ledger entries past the retention horizon (M144 T3) inside
+/// the caller's write path; returns the removed row count.
+pub(crate) fn prune_ledger(tx: &Connection, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+    let horizon = now_ms.saturating_sub(older_than_ms);
+    let horizon = i64::try_from(horizon).unwrap_or(i64::MAX);
+    let removed = tx
+        .execute(
+            "DELETE FROM artifact_ledger WHERE at_ms <= ?1",
+            rusqlite::params![horizon],
+        )
+        .context("pruning artifact ledger")?;
+    Ok(removed)
 }
