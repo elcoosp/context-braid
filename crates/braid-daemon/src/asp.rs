@@ -280,6 +280,9 @@ struct AspSession {
     /// M58 T2: the workspace branch the reporter published (sticky like the
     /// location hints — an intermittent reporter keeps its last branch).
     branch: Option<String>,
+    /// M153: the previous report's state — the turn-boundary detector (a
+    /// session leaving `Working` is the boundary the CLI capture snaps at).
+    last_state: AspState,
 }
 
 /// The bounded ASP session map (INV-13): TTL'd by [`ASP_SESSION_TTL_MS`] and
@@ -318,6 +321,7 @@ impl AspSessionStore {
         repo: Option<std::path::PathBuf>,
         url: Option<String>,
         branch: Option<String>,
+        state: AspState,
     ) {
         if self.sessions.len() >= ASP_MAX_SESSIONS
             && !self.sessions.contains_key(session_id)
@@ -337,8 +341,16 @@ impl AspSessionStore {
                 repo,
                 url,
                 branch,
+                last_state: state,
             },
         );
+    }
+
+    /// The previous report's state of one session (`None` when the session
+    /// is unknown — its first report can never be a boundary).
+    #[must_use]
+    fn state_of(&self, session_id: &str) -> Option<AspState> {
+        self.sessions.get(session_id).map(|session| session.last_state)
     }
 
     /// Drops sessions unseen past the TTL and returns their identities
@@ -366,6 +378,13 @@ pub struct AspApplied {
     pub result: AspReportResult,
     pub tab: TabContextPayload,
     pub repo_name: Option<String>,
+    /// M153: the resolved repository path (the capture seam binds the
+    /// turn boundary to a working tree; the name alone is not enough).
+    pub repo_path: Option<std::path::PathBuf>,
+    /// M153: `true` when this report moved the session out of `Working`
+    /// — the turn boundary the CLI capture snaps at (a repeated
+    /// non-working report is not a boundary; INV-14 exactly-once).
+    pub turn_boundary: bool,
     /// Sessions expired by the lazy sweep this report triggered; the caller
     /// closes their tabs (`(agent, session_id)` pairs).
     pub expired: Vec<(String, String)>,
@@ -434,6 +453,15 @@ impl AspRegistry {
             .clone()
             .filter(|branch| !branch.is_empty())
             .or(previous_branch);
+        // M153: the turn boundary is the transition — any report where the
+        // session **leaves `Working`** closes one turn (Idle/Completed end
+        // it; a NeedsAttention pause is a review point too: the agent
+        // stopped producing and the user is about to look — its changes
+        // deserve an artifact). A repeated non-working report or a
+        // session's very first report is never a boundary (INV-14: at most
+        // one snapshot per boundary).
+        let turn_boundary = matches!(self.sessions.state_of(&params.session_id), Some(AspState::Working))
+            && params.state != AspState::Working;
         self.sessions.upsert(
             &params.session_id,
             &params.agent,
@@ -441,6 +469,7 @@ impl AspRegistry {
             effective_repo.clone(),
             effective_url.clone(),
             effective_branch.clone(),
+            params.state,
         );
         let status = asp_state_to_status(params.state);
         let title = params
@@ -493,6 +522,8 @@ impl AspRegistry {
                 repo.file_name()
                     .map(|name| name.to_string_lossy().into_owned())
             }),
+            repo_path: effective_repo.clone(),
+            turn_boundary,
             expired,
         })
     }
