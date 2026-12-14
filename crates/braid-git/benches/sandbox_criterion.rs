@@ -19,8 +19,7 @@ fn fixture_repo() -> Option<TempDir> {
             .args(args)
             .current_dir(&repo)
             .output()
-            .map(|out| out.status.success())
-            .unwrap_or(false)
+            .is_ok_and(|out| out.status.success())
     };
     if !git(&["init", "-b", "main"])
         || !git(&["config", "user.email", "ci@contextbraid.dev"])
