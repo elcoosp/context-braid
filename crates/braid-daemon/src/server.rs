@@ -295,6 +295,7 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
             &remote,
         ));
     let (apply_reply, _apply_rx) = tokio::sync::oneshot::channel();
+    // fire-and-forget startup apply: the reply channel is dropped at startup (M29 rationale)
     let _ = registry
         .tx
         .send(crate::actors::registry::RegistryMsg::ApplyRemoteHosts {
@@ -306,6 +307,7 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     // by default, so the fire-and-forget apply is the only cost until the
     // user opts in.
     let (embedding_reply, _embedding_rx) = tokio::sync::oneshot::channel();
+    // fire-and-forget startup apply: the reply channel is dropped at startup (M29 rationale)
     let _ = registry.tx.send(
         crate::actors::registry::RegistryMsg::ApplyMatchEmbeddingPolicy {
             enabled: matching.embedding_signal,
