@@ -3,6 +3,7 @@
 //! refresh, and the M75 T1 cache lookup the dashboard performs per repo per
 //! render. A bench never panics (workspace lints deny `expect`/`panic!`).
 
+use braid_git::ForgePrCreate;
 use braid_git::forge::ForgeRepoRef;
 use braid_git::forge_worker::CiCache;
 use criterion::{Criterion, criterion_group, criterion_main};
@@ -150,6 +151,10 @@ impl braid_git::forge::Forge for MappingForge {
         Ok(Vec::new())
     }
 }
+
+/// The fixture forge does not implement PR create — the default body
+/// answers `Unsupported` (M79 T3 capability honesty).
+impl ForgePrCreate for MappingForge {}
 
 fn bench_ci_mapping(c: &mut Criterion) {
     let runtime = tokio::runtime::Builder::new_current_thread()
