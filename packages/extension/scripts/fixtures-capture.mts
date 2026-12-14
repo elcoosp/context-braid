@@ -96,6 +96,9 @@ async function main(): Promise<void> {
           expectedSnippetContains: `fixture prompt for ${platform}`,
           // M43 T2: task pages pin the extracted task profile as ground truth.
           ...(page.declaredTask ? { expectedTask: page.declaredTask } : {}),
+          // M148 A1: response-thread pages pin the sanitized block ground
+          // truth the extraction engine must reproduce exactly.
+          ...(page.declaredBlocks ? { expectedBlocks: page.declaredBlocks } : {}),
         };
       }
       platforms[platform] = { liveUrl: LIVE_URLS[platform], states };
