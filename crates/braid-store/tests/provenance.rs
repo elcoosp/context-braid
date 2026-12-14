@@ -16,12 +16,13 @@
 
 #![forbid(unsafe_code)]
 
+use anyhow::Context as _;
 use braid_store::store::{
     BraidStore, ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, StoredProvenance,
 };
 
 /// One scenario exercised against every store backend.
-fn exercise_provenance<S: BraidStore + 'static>(store: S) -> anyhow::Result<()> {
+fn exercise_provenance<S: BraidStore + 'static>(store: &S) -> anyhow::Result<()> {
     let entries = vec![
         StoredProvenance {
             artifact_id: "art-1".to_string(),
@@ -98,15 +99,13 @@ fn exercise_provenance<S: BraidStore + 'static>(store: S) -> anyhow::Result<()> 
         .per_platform
         .iter()
         .find(|(platform, _)| platform == "zai")
-        .map(|(_, count)| *count)
-        .unwrap_or(0);
+        .map_or(0, |(_, count)| *count);
     assert_eq!(zai, 2, "per-platform counts match the raw rows");
     let widgets = report
         .per_repo
         .iter()
         .find(|(repo, _)| repo == "/repos/widgets")
-        .map(|(_, count)| *count)
-        .unwrap_or(0);
+        .map_or(0, |(_, count)| *count);
     assert_eq!(widgets, 2, "per-repo counts match the raw rows");
 
     // T3: the rebase re-link — the patch-id is the stable identity; the
@@ -128,7 +127,7 @@ fn exercise_provenance<S: BraidStore + 'static>(store: S) -> anyhow::Result<()> 
     let art2 = after
         .iter()
         .find(|entry| entry.artifact_id == "art-2")
-        .expect("art-2 survives the re-link");
+        .context("art-2 survives the re-link")?;
     assert_eq!(art2.commit_sha, "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa");
     assert_eq!(art2.patch_id, "pid-2", "the patch-id is unchanged");
 
@@ -154,7 +153,7 @@ fn exercise_provenance<S: BraidStore + 'static>(store: S) -> anyhow::Result<()> 
     let art2 = deduped
         .iter()
         .find(|entry| entry.artifact_id == "art-2")
-        .expect("art-2 present");
+        .context("art-2 present")?;
     assert_eq!(art2.commit_sha, "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb");
 
     // T2: the audit export is JSONL with one line per row, ids only.
@@ -173,7 +172,7 @@ fn exercise_provenance<S: BraidStore + 'static>(store: S) -> anyhow::Result<()> 
 
 #[test]
 fn the_in_memory_store_keeps_the_provenance_ledger() -> anyhow::Result<()> {
-    exercise_provenance(InMemoryStore::new())
+    exercise_provenance(&InMemoryStore::new())
 }
 
 #[test]
@@ -181,7 +180,7 @@ fn the_sqlite_store_keeps_the_provenance_ledger() -> anyhow::Result<()> {
     let dir = tempfile::tempdir()?;
     let db_path = dir.path().join("provenance.db");
     let (store, _notice) = SqliteStore::open(&db_path)?;
-    exercise_provenance(store)
+    exercise_provenance(&store)
 }
 
 use braid_store::{InMemoryStore, SqliteStore};
