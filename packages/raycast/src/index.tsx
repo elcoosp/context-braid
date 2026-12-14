@@ -12,6 +12,7 @@ import {
   ActionPanel,
 } from "@raycast/api";
 import { ensureBraidInstalledAndRunning } from "./bootstrap";
+import { detectBraidInstall, installGuidance } from "./lib/appInstall";
 import { PairBrowserForm } from "./PairBrowserForm";
 import { ProjectWorkspace, queryDaemon, TabContext } from "./socketClient";
 import { runDaemonAction } from "./lib/daemonActions";
@@ -67,9 +68,15 @@ export default function Command() {
   const { snapshot, controller } = useLiveDashboard({ clientVersion: "0.2.0" });
 
   const installEngine = async () => {
+    // M106 T1: detect first, guide second, download never automatically —
+    // the checksum-verified binary fetch remains the explicit fallback
+    // inside `ensureBraidInstalledAndRunning`.
+    const detection = detectBraidInstall();
+    const guidance = installGuidance(detection);
     const toast = await showToast({
       style: Toast.Style.Animated,
       title: i18n._({ id: "13MsVT", message: "Starting ContextBraid engine..." }),
+      message: guidance.headline,
     });
     try {
       await ensureBraidInstalledAndRunning();
