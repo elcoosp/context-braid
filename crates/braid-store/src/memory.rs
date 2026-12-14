@@ -2,9 +2,9 @@
 //! the SQLite store, for tests and doctor tooling — no disk, no WAL.
 
 use crate::store::{
-    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredCorrection,
-    StoredEvent, StoredHandoffLink, StoredNotification, StoredProjectGroup, StoredSessionRecord,
-    StoredSyncDevice, StoredSyncRecord, WriteOp,
+    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredArtifactApply,
+    StoredCorrection, StoredEvent, StoredHandoffLink, StoredNotification, StoredProjectGroup,
+    StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
 };
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
@@ -23,6 +23,8 @@ struct MemoryState {
     corrections: BTreeMap<(String, String), StoredCorrection>,
     aliases: BTreeMap<String, StoredAlias>,
     artifacts: BTreeMap<String, StoredArtifact>,
+    /// M140 T3: the artifact ↔ worktree ↔ branch apply mappings.
+    artifact_applies: BTreeMap<String, StoredArtifactApply>,
     handoff_links: Vec<StoredHandoffLink>,
     /// M207: the sync trust registry (device id → row).
     sync_devices: HashMap<String, StoredSyncDevice>,
@@ -393,6 +395,21 @@ impl BraidStore for InMemoryStore {
     fn delete_artifact(&self, id: &str) -> Result<bool> {
         let mut state = self.lock()?;
         Ok(state.artifacts.remove(id).is_some())
+    }
+
+    /// M140 T3 (upsert on `artifact_id` — INV-14 exactly-once).
+    fn record_artifact_apply(&self, apply: &StoredArtifactApply) -> Result<bool> {
+        let mut state = self.lock()?;
+        Ok(state
+            .artifact_applies
+            .insert(apply.artifact_id.clone(), apply.clone())
+            .is_none())
+    }
+
+    /// M140 T3 (`get`).
+    fn artifact_apply(&self, artifact_id: &str) -> Result<Option<StoredArtifactApply>> {
+        let state = self.lock()?;
+        Ok(state.artifact_applies.get(artifact_id).cloned())
     }
 
     /// M150 T3 (record link; idempotent on the source/target/sha triple,
