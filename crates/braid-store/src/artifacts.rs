@@ -21,7 +21,9 @@
 
 use crate::cas::{CasEntry, CasError, CasStore};
 use crate::inspection::ArchiveInspector;
-use crate::store::{BraidStore, StoredArtifact, StoredArtifactApply};
+use crate::store::{
+    BraidStore, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredLedgerEntry,
+};
 use anyhow::{Context, Result};
 use braid_model::artifact::{
     Artifact, ArtifactKind, ArtifactOrigin, ArtifactState, compose_artifact_id,
@@ -75,6 +77,17 @@ pub const EVENT_OPENED: &str = "artifact.opened";
 pub const EVENT_REVEALED: &str = "artifact.revealed";
 pub const EVENT_PRUNED: &str = "artifact.pruned";
 pub const EVENT_APPLIED: &str = "artifact.applied";
+/// M142 T2 (`docs/milestones/M142.md`): the review loop settled — the
+/// subject carries the artifact id and the verdict.
+pub const EVENT_REVIEWED: &str = "artifact.reviewed";
+/// M143 T1 (`docs/milestones/M143.md`): the artifact published — the
+/// subject carries the artifact id and the PR URL.
+pub const EVENT_PUBLISHED: &str = "artifact.published";
+
+/// The log cap the review record enforces at the service seam (INV-13:
+/// the loop already caps its log; the store seam re-checks so no caller
+/// can smuggle an unbounded log in).
+pub const REVIEW_LOG_MAX_BYTES: usize = 64 * 1024;
 
 /// The desktop seam behind `open`/`reveal` (T3): the blob path is handed
 /// to the platform shell; implementors must spawn and return (INV-01),
@@ -541,6 +554,17 @@ impl ArtifactService {
             &format!("{} {}", apply.artifact_id, apply.branch),
             apply.applied_ms,
         )?;
+        // M144 T1: the audit trail records the operation itself — the
+        // branch, the commits, the worktree; never file contents (A2).
+        store.record_ledger_entry(&StoredLedgerEntry {
+            artifact_id: apply.artifact_id.clone(),
+            operation: "apply".to_string(),
+            detail: format!("{} ({})", apply.branch, apply.mode),
+            base_sha: apply.base_sha.clone(),
+            result_sha: apply.head_sha.clone(),
+            worktree: apply.worktree.clone(),
+            at_ms: apply.applied_ms,
+        })?;
         Ok(true)
     }
 
@@ -555,6 +579,155 @@ impl ArtifactService {
             .lock()
             .map_err(|_| anyhow::anyhow!("store lock poisoned"))?
             .artifact_apply(id)
+    }
+
+    /// Records one review (M142 T2/T3, `docs/milestones/M142.md`): the
+    /// loop's verdict becomes the artifact's current review status, the
+    /// bounded log is re-capped at this seam (INV-13), and the
+    /// `artifact.reviewed` event lands. Re-invocation for the same
+    /// artifact advances the same row (INV-14). Returns `false` when the
+    /// artifact is not recorded (honest absence, INV-15).
+    ///
+    /// # Errors
+    ///
+    /// [`anyhow::Error`] when the store fails.
+    pub fn mark_reviewed(&self, review: &StoredArtifactReview) -> Result<bool> {
+        let store = self
+            .store
+            .lock()
+            .map_err(|_| anyhow::anyhow!("store lock poisoned"))?;
+        let existing = store.artifact(&review.artifact_id)?;
+        if existing.is_none() {
+            return Ok(false);
+        }
+        let mut bounded = review.clone();
+        if bounded.log.len() > REVIEW_LOG_MAX_BYTES {
+            bounded.log = truncate_log(&bounded.log, REVIEW_LOG_MAX_BYTES);
+        }
+        store.record_artifact_review(&bounded)?;
+        store.record_event(
+            EVENT_REVIEWED,
+            &format!("{} {}", bounded.artifact_id, bounded.status),
+            bounded.reviewed_ms,
+        )?;
+        // M144 T1: the verdict is an audit fact; the log is not (A2).
+        store.record_ledger_entry(&StoredLedgerEntry {
+            artifact_id: bounded.artifact_id.clone(),
+            operation: "review".to_string(),
+            detail: bounded.status.clone(),
+            base_sha: String::new(),
+            result_sha: String::new(),
+            worktree: String::new(),
+            at_ms: bounded.reviewed_ms,
+        })?;
+        Ok(true)
+    }
+
+    /// Records one publish (M143 T1, `docs/milestones/M143.md`): the
+    /// `artifact.published` event lands with the PR URL — the durable
+    /// provenance trail (ids and links only; file contents never enter
+    /// the event log). Returns `false` when the artifact is not recorded.
+    ///
+    /// # Errors
+    ///
+    /// [`anyhow::Error`] when the store fails.
+    pub fn mark_published(&self, id: &str, pr_url: &str, commit_sha: &str) -> Result<bool> {
+        let store = self
+            .store
+            .lock()
+            .map_err(|_| anyhow::anyhow!("store lock poisoned"))?;
+        let existing = store.artifact(id)?;
+        if existing.is_none() {
+            return Ok(false);
+        }
+        store.record_event(
+            EVENT_PUBLISHED,
+            &format!("{id} {pr_url} {commit_sha}"),
+            now_ms(),
+        )?;
+        // M144 T1: the publish is an audit fact — the PR url and the
+        // pushed sha (A2: ids and links only).
+        let now = now_ms();
+        store.record_ledger_entry(&StoredLedgerEntry {
+            artifact_id: id.to_string(),
+            operation: "publish".to_string(),
+            detail: pr_url.to_string(),
+            base_sha: String::new(),
+            result_sha: commit_sha.to_string(),
+            worktree: String::new(),
+            at_ms: now,
+        })?;
+        Ok(true)
+    }
+
+    /// Reads one artifact's latest review (M142 T2); `None` until the
+    /// artifact was reviewed.
+    ///
+    /// # Errors
+    ///
+    /// [`anyhow::Error`] when the store fails.
+    pub fn review_record(&self, id: &str) -> Result<Option<StoredArtifactReview>> {
+        self.store
+            .lock()
+            .map_err(|_| anyhow::anyhow!("store lock poisoned"))?
+            .artifact_review(id)
+    }
+
+    /// Records one undo (M144 T1, `docs/milestones/M144.md`): the
+    /// revert lands as the ledger's `undo` entry — the audited inverse
+    /// of the apply. Returns `false` when the artifact is not recorded.
+    ///
+    /// # Errors
+    ///
+    /// [`anyhow::Error`] when the store fails.
+    pub fn mark_undone(&self, id: &str, branch: &str, base_sha: &str) -> Result<bool> {
+        let store = self
+            .store
+            .lock()
+            .map_err(|_| anyhow::anyhow!("store lock poisoned"))?;
+        let existing = store.artifact(id)?;
+        if existing.is_none() {
+            return Ok(false);
+        }
+        let now = now_ms();
+        store.record_ledger_entry(&StoredLedgerEntry {
+            artifact_id: id.to_string(),
+            operation: "undo".to_string(),
+            detail: branch.to_string(),
+            base_sha: base_sha.to_string(),
+            result_sha: String::new(),
+            worktree: String::new(),
+            at_ms: now,
+        })?;
+        store.record_event("artifact.undone", &format!("{id} {branch}"), now)?;
+        Ok(true)
+    }
+
+    /// Reads the newest ledger entries (M144 T2: the aggregation view's
+    /// source — artifacts → operations), newest first, bounded by
+    /// `limit` (INV-13).
+    ///
+    /// # Errors
+    ///
+    /// [`anyhow::Error`] when the store fails.
+    pub fn ledger(&self, limit: usize) -> Result<Vec<StoredLedgerEntry>> {
+        self.store
+            .lock()
+            .map_err(|_| anyhow::anyhow!("store lock poisoned"))?
+            .ledger_entries(limit)
+    }
+
+    /// Prunes ledger entries past the retention horizon (M144 T3);
+    /// destructive, so the caller carries the confirmation (INV-12).
+    ///
+    /// # Errors
+    ///
+    /// [`anyhow::Error`] when the store fails.
+    pub fn prune_ledger(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        self.store
+            .lock()
+            .map_err(|_| anyhow::anyhow!("store lock poisoned"))?
+            .prune_ledger(older_than_ms, now_ms)
     }
 
     /// Opens one artifact with the platform handler (T3 `open`, INV-01:
@@ -733,4 +906,21 @@ pub fn now_ms() -> u64 {
         .map_or(0, |d| d.as_millis())
         .try_into()
         .unwrap_or(u64::MAX)
+}
+
+/// Truncates a log at a line boundary keeping the tail (INV-13; the
+/// failure summary lives at the end of output). Mirrors the apply
+/// pipeline's preview truncation.
+fn truncate_log(log: &str, max_bytes: usize) -> String {
+    if log.len() <= max_bytes {
+        return log.to_string();
+    }
+    let mut cut = log.len() - max_bytes;
+    while !log.is_char_boundary(cut) {
+        cut -= 1;
+    }
+    if let Some(pos) = log[cut..].find('\n') {
+        cut += pos + 1;
+    }
+    format!("(log truncated)\n{}", &log[cut..])
 }
