@@ -421,6 +421,7 @@ impl McpClient for StdioMcpClient {
         // The child's pipes close when the handles drop; whichever way
         // the call went, the engine degrades gracefully (A2).
         let _ = child.kill();
+        // best-effort teardown: the pipes close with the handles either way (M29 rationale)
         let _ = child.wait();
         outcome
     }
