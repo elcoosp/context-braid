@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Icon } from "@context-braid/testkit/raycast-api";
-import { BRAND_ICONS, editorMeta } from "./brandIcons";
+import { BRAND_ICONS, browserBadge, editorMeta } from "./brandIcons";
 
 describe("brandIcons (M24 T2: @raycast/api via the testkit mock)", () => {
   it("maps every favourite editor to a label and icon", () => {
@@ -12,14 +12,27 @@ describe("brandIcons (M24 T2: @raycast/api via the testkit mock)", () => {
       label: "VS Code",
       icon: "brand-vscode.png",
     });
-    expect(editorMeta("windsurf")).toEqual({
-      label: "Windsurf",
-      icon: Icon.Code,
-    });
     expect(editorMeta("neovim")).toEqual({
       label: "Neovim",
       icon: "brand-neovim.png",
     });
+  });
+
+  it("gives Windsurf and the Edge family their own brand glyphs (M104 T2)", () => {
+    // M104: "several states (Edge, Windsurf) lack icons" — the generic
+    // Globe/Code fallbacks become consistent status glyphs.
+    expect(editorMeta("windsurf")).toEqual({
+      label: "Windsurf",
+      icon: "brand-windsurf.png",
+    });
+    expect(browserBadge("edge", "zed")).toEqual({
+      label: "Edge",
+      icon: "brand-edge.png",
+    });
+    expect(browserBadge("edge-beta", "zed").icon).toBe("brand-edge.png");
+    expect(browserBadge("edge-canary", "zed").icon).toBe("brand-edge.png");
+    expect(BRAND_ICONS.edge).toBe("brand-edge.png");
+    expect(BRAND_ICONS.windsurf).toBe("brand-windsurf.png");
   });
 
   it("resolves the M64 terminal editors and falls back to Zed for unknown ids", () => {
