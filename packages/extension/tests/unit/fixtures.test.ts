@@ -22,6 +22,15 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseHTML } from 'linkedom';
 import { extractPageState, DEFAULT_RULES, type AgentStatus } from '../../src/core/extractor';
+import { extractLastResponse, type LastResponseBlock } from '../../src/core/last_response';
+import { loadBundledAdapterData } from '@context-braid/adapters/bundled-data';
+
+interface ExpectedBlock {
+  kind: 'code' | 'command';
+  language: string | null;
+  pathHint: string | null;
+  text: string;
+}
 
 interface FixtureState {
   file: string;
@@ -29,6 +38,8 @@ interface FixtureState {
   /** `null` = no ZIP URL expected; `""`-semantics are expressed via `expectedZipUrl: null` plus a button-only page. */
   expectedZipUrl: string | null;
   expectedSnippetContains?: string;
+  /** M148 A1: the declared block ground truth for `response_thread` fixtures. */
+  expectedBlocks?: ExpectedBlock[];
 }
 
 interface Manifest {
@@ -159,5 +170,69 @@ describe('M26 T4 — the DOM regression runner reports which selector broke', ()
     expect(matrix['[data-slot="agent-thinking"]']).toBe(true);
     expect(matrix['button[aria-label="Stop"]']).toBe(true);
     expect(matrix['#aliyunCaptcha-float-wrapper']).toBe(false);
+  });
+});
+
+describe('M148 A1 — block extraction over the fixture corpus matches ground truth >= 98 %', () => {
+  /** Per-block exact-match scoring over the fields the plan pins:
+   * `{kind, language, path_hint, text}`. */
+  function blockMatchRate(extracted: LastResponseBlock[], expected: ExpectedBlock[]): number {
+    if (expected.length === 0) return extracted.length === 0 ? 1 : 0;
+    let matched = 0;
+    for (let index = 0; index < expected.length; index += 1) {
+      const got = extracted[index];
+      const want = expected[index]!;
+      if (
+        got &&
+        got.kind === want.kind &&
+        got.language === want.language &&
+        got.pathHint === want.pathHint &&
+        got.text === want.text
+      ) {
+        matched += 1;
+      }
+    }
+    return matched / expected.length;
+  }
+
+  it('every platform carries a response_thread fixture with declared block ground truth', () => {
+    for (const [platform, entry] of Object.entries(manifest.platforms)) {
+      const fixture = entry.states.response_thread;
+      expect(fixture, `platform ${platform} is missing the response_thread state`).toBeDefined();
+      expect(fixture!.expectedBlocks?.length ?? 0).toBeGreaterThan(0);
+    }
+  });
+
+  it('extraction over the sanitized fixtures matches the declared blocks >= 98 % (A1)', () => {
+    let aggregate = 0;
+    let platforms = 0;
+    const failures: string[] = [];
+    for (const [platform, entry] of Object.entries(manifest.platforms)) {
+      const fixture = entry.states.response_thread;
+      if (!fixture?.expectedBlocks) continue;
+      const html = readFileSync(path.join(FIXTURE_DIR, fixture.file), 'utf8');
+      const { document } = parseHTML(html);
+      const adapter = loadBundledAdapterData(platform);
+      const capability = adapter?.lastResponse;
+      expect(capability, `${platform} must declare the lastResponse section`).toBeDefined();
+      const outcome = extractLastResponse(
+        document as unknown as Document,
+        capability!,
+      );
+      if (outcome.kind !== 'extracted') {
+        failures.push(`${platform}: outcome ${outcome.kind}`);
+        platforms += 1;
+        continue;
+      }
+      const rate = blockMatchRate(outcome.blocks, fixture.expectedBlocks);
+      aggregate += rate;
+      platforms += 1;
+      if (rate < 1) {
+        failures.push(`${platform}: match rate ${rate.toFixed(3)}`);
+      }
+    }
+    expect(platforms).toBeGreaterThanOrEqual(16);
+    const overall = platforms === 0 ? 0 : aggregate / platforms;
+    expect(overall, `A1 ground-truth match rate (${failures.join('; ') || 'all exact'})`).toBeGreaterThanOrEqual(0.98);
   });
 });
