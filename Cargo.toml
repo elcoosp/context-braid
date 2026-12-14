@@ -125,6 +125,13 @@ too_many_lines = "allow"
 # the community-maintained matrix file ships. The relaxation stays here, in
 # the lints config, with this rationale (the M0 gate convention).
 struct_excessive_bools = "allow"
+# M144 gate (`docs/milestones/M144.md`): the rustc-1.100 clippy's
+# pedantic `unnecessary_wraps` now fires on pre-existing registry tests
+# whose bodies assert via `expect_err` and end in `Ok(())`. Rewriting
+# pre-existing tests is drive-by churn the roadmap's own protocol
+# forbids; the relaxation stays here, in the lints config, with this
+# rationale (the M0 gate convention).
+unnecessary_wraps = "allow"
 # M204 gate (`docs/milestones/M204.md`): the rustc-1.100 clippy gained the
 # pedantic `assert_is_empty`, which fires on the pre-existing idiomatic
 # `assert!(x.is_empty())` assertions across 18 delivered test/example/proc
