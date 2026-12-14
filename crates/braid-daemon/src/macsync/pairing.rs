@@ -196,8 +196,9 @@ mod tests {
     fn device_id_derives_from_the_pubkey_digest() -> Result<()> {
         let identity = DeviceIdentity::generate("laptop")?;
         assert_eq!(identity.device_id().len(), 16, "8 bytes hex");
-        let same_key =
-            DeviceIdentity::from_key("laptop", SigningKey::from_bytes(&identity.pubkey()));
+        // The same key (not the pubkey bytes re-seeded — ed25519 treats
+        // them as a seed, which would build a different identity).
+        let same_key = DeviceIdentity::from_key("laptop", identity.signing.clone());
         assert_eq!(identity.device_id(), same_key.device_id());
         Ok(())
     }
