@@ -31,6 +31,10 @@ const TOP_LEVEL_FIELDS = [
   'hooks',
   'i18n',
   'composer',
+  // M205 T2 (`docs/milestones/M205.md`): recognition/ownership metadata
+  // and the deprecation record — data about the adapter, not code.
+  'ownership',
+  'deprecated',
 ] as const;
 const REQUIRED_FIELDS = [
   'format',
@@ -970,6 +974,68 @@ export function validateAdapter(value: unknown): ValidationIssue[] {
         (typeof displayName !== 'string' || displayName.trim().length === 0 || displayName.length > 80)
       ) {
         issues.push(issue('i18n.displayName', 'invalid-name', 'displayName must be a 1..80 char string'));
+      }
+    }
+  }
+
+  // ownership (M205 T2): recognition and ownership metadata. The shape
+  // is checked here; the M205 contribution gate requires its presence.
+  const ownership = manifest['ownership'];
+  if (ownership !== undefined) {
+    if (!isRecord(ownership)) {
+      issues.push(issue('ownership', 'invalid-type', 'ownership must be an object'));
+    } else {
+      for (const key of Object.keys(ownership)) {
+        if (key !== 'maintainer' && key !== 'since') {
+          issues.push(issue(`ownership.${key}`, 'unknown-field', 'unknown field in ownership'));
+        }
+      }
+      const maintainer = ownership['maintainer'];
+      if (typeof maintainer !== 'string' || maintainer.length === 0 || maintainer.length > 64) {
+        issues.push(
+          issue('ownership.maintainer', 'invalid-maintainer', 'maintainer must be a 1..64 char handle'),
+        );
+      }
+      const since = ownership['since'];
+      if (typeof since !== 'string' || since.length === 0 || since.length > 32) {
+        issues.push(
+          issue('ownership.since', 'invalid-since', 'since must be a 1..32 char version'),
+        );
+      }
+    }
+  }
+
+  // deprecated (M205 T2): the deprecation policy for abandoned adapters.
+  const deprecated = manifest['deprecated'];
+  if (deprecated !== undefined) {
+    if (!isRecord(deprecated)) {
+      issues.push(issue('deprecated', 'invalid-type', 'deprecated must be an object'));
+    } else {
+      for (const key of Object.keys(deprecated)) {
+        if (key !== 'since' && key !== 'reason' && key !== 'successor') {
+          issues.push(issue(`deprecated.${key}`, 'unknown-field', 'unknown field in deprecated'));
+        }
+      }
+      const since = deprecated['since'];
+      if (typeof since !== 'string' || since.length === 0 || since.length > 32) {
+        issues.push(
+          issue('deprecated.since', 'invalid-since', 'since must be a 1..32 char version'),
+        );
+      }
+      const reason = deprecated['reason'];
+      if (typeof reason !== 'string' || reason.trim().length === 0 || reason.length > 500) {
+        issues.push(
+          issue('deprecated.reason', 'invalid-reason', 'reason must be a 1..500 char string'),
+        );
+      }
+      const successor = deprecated['successor'];
+      if (
+        successor !== undefined &&
+        (typeof successor !== 'string' || !ID_PATTERN.test(successor) || successor.length > 32)
+      ) {
+        issues.push(
+          issue('deprecated.successor', 'invalid-successor', 'successor must be a kebab-case adapter id'),
+        );
       }
     }
   }
