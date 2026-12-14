@@ -1030,3 +1030,51 @@ msgstr "割り当てられたリポジトリをエディタで開く"
 #: src/lib+src/view-model (M103/M105 milestone strings)
 msgid "sessionsCopyId"
 msgstr "セッション ID をコピー"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiPassing"
+msgstr "CI 成功"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiFailing"
+msgstr "CI 失敗"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiPending"
+msgstr "CI 実行中"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104TurnTimeline"
+msgstr "ターン履歴"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104Turns"
+msgstr "{0, plural, other {# ターン}}"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104Artifacts"
+msgstr "{0, plural, other {# 成果物}}"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104NoSessions"
+msgstr "報告済みのエージェントセッションはまだありません"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104SessionsUnavailable"
+msgstr "セッション履歴を利用できません"
