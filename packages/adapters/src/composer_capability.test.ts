@@ -25,7 +25,10 @@ function manifestWith(overrides: Record<string, unknown>): Record<string, unknow
   const [base] = loadBundledAdaptersData();
   return {
     ...(base as unknown as Record<string, unknown>),
-    capabilities: ['dom-state', 'composer'],
+    // M148: the bundled base also carries the `lastResponse` section, so
+    // the override must keep both capabilities (the cross-checks demand
+    // the section ⇔ capability pairing).
+    capabilities: ['dom-state', 'composer', 'last_response'],
     composer: VALID_COMPOSER,
     ...overrides,
   };
