@@ -17,8 +17,26 @@ export const INSTALL_BIN = path.join(
 );
 
 const RELEASE_HOST = "https://github.com/elcoosp/context-braid";
-const RELEASE_ASSET_URL = `${RELEASE_HOST}/releases/latest/download/braid-macos-universal`;
-const RELEASE_SHA_URL = `${RELEASE_HOST}/releases/latest/download/braid-macos-universal.sha256`;
+const EXTENSION_VERSION = "0.2.0";
+/**
+ * M106 T2 (`docs/milestones/M106.md`): "If a bootstrap remains, verify
+ * signature/checksum and version-pin to the extension." The URLs pin the
+ * extension's own release tag — no floating `latest` fetch — and the
+ * checksum-verified download survives only as the explicit, user-opted
+ * fallback (`installEngine` tries detection first, `lib/appInstall`).
+ */
+export function pinnedReleaseUrls(version: string = EXTENSION_VERSION): {
+  asset: string;
+  sha256: string;
+} {
+  return {
+    asset: `${RELEASE_HOST}/releases/download/v${version}/braid-macos-universal`,
+    sha256: `${RELEASE_HOST}/releases/download/v${version}/braid-macos-universal.sha256`,
+  };
+}
+const pinned = pinnedReleaseUrls();
+const RELEASE_ASSET_URL = pinned.asset;
+const RELEASE_SHA_URL = pinned.sha256;
 /** H-010: hard cap for the streamed download. */
 const MAX_BINARY_BYTES = 64 * 1024 * 1024;
 const VERSION_SIDECAR = `${INSTALL_BIN}.version`;
