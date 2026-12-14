@@ -8,6 +8,11 @@
       <section class="chat">
       <div data-message-author-role="user">Fixture prompt for microsoft-copilot</div>
       <a href="https://mock.contextbraid.test/api/v1/storage/microsoft-copilot/download/report.zip" download="report.zip">report.zip</a>
+            <div class="composer-zone">
+        <textarea id="mock-composer" data-testid="composer" rows="4" placeholder="Ask anything"></textarea>
+        <input id="mock-file-input" data-testid="composer-file-input" type="file" multiple />
+        <button id="mock-send-button" data-testid="composer-send" type="button">Send</button>
+      </div>
       </section>
     </main>
   </body>
