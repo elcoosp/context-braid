@@ -35,7 +35,7 @@
 
 use crate::apply::{
     ApplyLimits, ApplyMode, ApplyOptions, PlannedFile, apply_artifact, apply_branch, head_sha,
-    is_sensitive_path, run_git,
+    run_git,
 };
 use crate::health_secrets::ScanOptions;
 use crate::patch_parse;
@@ -198,6 +198,10 @@ pub struct PatchOptions<'a> {
     pub scan: ScanOptions,
     /// Confirm credential-shaped paths (T3).
     pub confirm_sensitive: bool,
+    /// Confirm pipeline-critical paths — CI config, custom hooks dirs and
+    /// shell rc files (M158 T2: "block writes to sensitive paths by
+    /// default (hooks, CI config) with explicit override").
+    pub confirm_pipeline_critical: bool,
     /// The parse bounds (INV-13).
     pub limits: PatchLimits,
     /// **T2/A2** — preview mode: compute everything, write nothing.
@@ -323,11 +327,22 @@ pub fn apply_patch(
             });
             continue;
         };
-        if is_sensitive_path(&path) && !options.confirm_sensitive {
-            bail!(
-                "E4002: patch touches sensitive path {}; pass confirm_sensitive to apply it",
-                path.display()
-            );
+        match crate::apply_guard::classify_path(&path) {
+            Some(crate::apply_guard::GuardClass::Credential) if !options.confirm_sensitive => {
+                bail!(
+                    "E4002: patch touches sensitive path {}; pass confirm_sensitive to apply it",
+                    path.display()
+                );
+            }
+            Some(crate::apply_guard::GuardClass::PipelineCritical)
+                if !options.confirm_pipeline_critical =>
+            {
+                bail!(
+                    "E4002: patch touches pipeline-critical path {}; pass confirm_pipeline_critical to apply it (M158 T2)",
+                    path.display()
+                );
+            }
+            Some(_) | None => {}
         }
         let base_content = show_base_content(existing.as_ref(), repo_path, &base, &path);
         let outcome: Result<(String, Vec<String>), String> = match &entry.edit {
@@ -419,6 +434,7 @@ pub fn apply_patch(
             parent_dir: options.parent_dir,
             scan: options.scan.clone(),
             confirm_sensitive: options.confirm_sensitive,
+            confirm_pipeline_critical: options.confirm_pipeline_critical,
             limits: ApplyLimits::default(),
         },
     )?;
@@ -447,7 +463,21 @@ fn show_base_content(
     path: &Path,
 ) -> Option<String> {
     if let Some(worktree) = worktree {
-        return std::fs::read_to_string(worktree.join(path)).ok();
+        let current = std::fs::read_to_string(worktree.join(path)).ok();
+        if let Some(content) = &current {
+            // T3 idempotency: a worktree file identical to the branch HEAD
+            // is a *committed* state, not a resume state — the placement
+            // base is the base revision, so re-applying the same patch
+            // recomputes the committed tree and lands byte-identically
+            // (no new commit). A dirty file stays the placement surface
+            // (the resume semantics the module doc pins).
+            let head_spec = format!("HEAD:{}", path.to_string_lossy());
+            if run_git(worktree, &["show", &head_spec]).ok().as_deref() == Some(content.as_str()) {
+                let base_spec = format!("{base}:{}", path.to_string_lossy());
+                return run_git(repo_path, &["show", &base_spec]).ok();
+            }
+        }
+        return current;
     }
     let spec = format!("{base}:{}", path.to_string_lossy());
     run_git(repo_path, &["show", &spec]).ok()
