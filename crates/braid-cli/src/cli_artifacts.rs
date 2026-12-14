@@ -740,8 +740,9 @@ fn finish_apply(
                         repo: &repo.display().to_string(),
                         trailer: None,
                     }) {
-                        Ok(true) => {}
-                        Ok(false) => {}
+                        // Both boolean outcomes are accepted (recorded vs.
+                        // already-present); only transport errors warn.
+                        Ok(_) => {}
                         Err(error) => {
                             tracing::warn!(artifact = %id, error = %error, "provenance recording skipped (M195 T1)");
                         }
@@ -766,10 +767,7 @@ fn finish_apply(
 fn response_short(patch_text: &str) -> String {
     use sha2::{Digest, Sha256};
     let digest = Sha256::digest(patch_text.as_bytes());
-    digest
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect::<String>()
+    braid_model::plugins::hex_encode(&digest)
         .chars()
         .take(7)
         .collect()
