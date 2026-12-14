@@ -12,16 +12,20 @@
 //! > responses unless the user saves an artifact."
 //!
 //! The Rust side keeps the extension's normalization contract
-//! (tests/unit/last_response.test.ts): quotes/decorations stripped,
+//! (`tests/unit/last_response.test.ts`): quotes/decorations stripped,
 //! backslashes folded, absolute paths / drive letters / `..` traversal
 //! refused, hints capped. Command blocks are data — they never reach the
 //! patch text, so nothing here can execute them.
 
 #![forbid(unsafe_code)]
 
+use std::fmt::Write as _;
+
 use braid_git::apply::ApplyMode;
 use braid_git::health::ScanOptions;
-use braid_git::patch::{PatchEdit, PatchOptions, PatchStatus, apply_patch, parse_patch};
+use braid_git::patch::{
+    PatchEdit, PatchLimits, PatchOptions, PatchStatus, apply_patch, parse_patch,
+};
 use braid_git::response::{
     MAX_BLOCK_BYTES, MAX_RESPONSE_BLOCKS, ResponseBlock, ResponseBlockKind, blocks_to_patch_text,
     normalize_path_hint, parse_blocks_json, plan_patch_text,
@@ -147,7 +151,7 @@ fn blocks_render_to_patch_text_that_parses() -> Result<()> {
         "T2: command text never enters the patch"
     );
 
-    let document = parse_patch(&blocks_to_patch_text(&blocks), &Default::default())?;
+    let document = parse_patch(&blocks_to_patch_text(&blocks), &PatchLimits::default())?;
     ensure!(
         document.entries.len() == 2,
         "exactly the hinted fences parse"
@@ -210,11 +214,11 @@ fn parse_blocks_json_enforces_bounds() -> Result<()> {
     );
 
     let mut flood = String::from("[");
-    for index in 0..MAX_RESPONSE_BLOCKS + 1 {
+    for index in 0..=MAX_RESPONSE_BLOCKS {
         if index > 0 {
             flood.push(',');
         }
-        flood.push_str(&format!(r#"{{"kind":"code","text":"{index}"}}"#));
+        let _ = write!(flood, r#"{{"kind":"code","text":"{index}"}}"#);
     }
     flood.push(']');
     ensure!(
@@ -257,7 +261,7 @@ fn apply_response_end_to_end_through_the_patch_pipeline() -> Result<()> {
         parent_dir: None,
         scan: ScanOptions::default(),
         confirm_sensitive: false,
-        limits: Default::default(),
+        limits: PatchLimits::default(),
         dry_run: false,
         fuzz: braid_git::patch::DEFAULT_FUZZ,
     };
@@ -271,7 +275,7 @@ fn apply_response_end_to_end_through_the_patch_pipeline() -> Result<()> {
         "no conflicts on a clean tree"
     );
     let head = git(
-        &report.worktree_path.as_deref().unwrap_or(&repo),
+        report.worktree_path.as_deref().unwrap_or(&repo),
         &["rev-parse", "HEAD"],
     )?;
     ensure!(
