@@ -14,9 +14,18 @@ import { extractCleanIntent, extractWorkingAction } from "./titles";
  * is computed here as a pure function so the component stays a thin,
  * memoizable shell and the logic is unit-testable (INV-04-friendly: the
  * models derive from the reference-stable dashboard data).
+ *
+ * M104 (`docs/milestones/M104.md`) removes the 26-char subtitle squeeze
+ * (§Why: "rows show truncated 26-char subtitles"): session intents survive
+ * to 60 characters before the ellipsis, and the full text stays in the
+ * tooltip (T3: meaningful tooltips). The repo-level header line moved to
+ * `view-model/repoHeader` (T1: repo data once, on the section header).
  */
 
 export type StatusFilter = "all" | "attention" | "working" | "editor";
+
+/** The row-subtitle squeeze the M104 design refresh widens. */
+const SUBTITLE_MAX_CHARS = 60;
 
 /** Filters each project's tabs by the cockpit's status filter, dropping projects without matching tabs. */
 export function filterProjects(
@@ -37,54 +46,6 @@ export function filterProjects(
     .filter((proj) => proj.tabs.length > 0);
 }
 
-/** The section subtitle: branch, dirty-file count, window count and mute remainder. */
-export function sectionSubtitle(
-  proj: ProjectWorkspace,
-  nowMs: number = Date.now(),
-): string {
-  const dirtyLabel =
-    proj.dirty_files > 0
-      ? i18n._({
-          id: "oPhHLf",
-          message: "{0, plural, one {# modified} other {# modified}}",
-          values: {
-            0: proj.dirty_files,
-          },
-        })
-      : i18n._({
-          id: "tcceNK",
-          message: "clean",
-        });
-  const windowsLabel = i18n._({
-    id: "qvv8aA",
-    message: "{0, plural, one {# window} other {# windows}}",
-    values: {
-      0: proj.tabs.length,
-    },
-  });
-  const mutedRemainingMin =
-    (proj.muted_until_ms ?? 0) > nowMs
-      ? Math.max(1, Math.ceil(((proj.muted_until_ms ?? 0) - nowMs) / 60000))
-      : 0;
-  const mutedLabel =
-    mutedRemainingMin > 0
-      ? i18n._({
-          id: "8gx77c",
-          message: "Muted {mutedRemainingMin}m",
-          values: {
-            mutedRemainingMin: mutedRemainingMin,
-          },
-        })
-      : "";
-  const sectionParts = [
-    proj.git_branch ? `⎇ ${proj.git_branch}` : "",
-    dirtyLabel,
-    windowsLabel,
-    mutedLabel,
-  ].filter(Boolean);
-  return sectionParts.join("  •  ");
-}
-
 /** Everything a `SessionItem` renders, computed once per (project, tab). */
 export interface SessionRowViewModel {
   /** Stable React key: `browser-window-tab`. */
@@ -96,7 +57,7 @@ export interface SessionRowViewModel {
   browser: { icon: Image.ImageLike; label: string };
   workingAction: string;
   taskDetail: string;
-  /** The row subtitle — working action or task intent, truncated to 26 chars. */
+  /** The row subtitle — working action or task intent, truncated to 60 chars (M104). */
   subtitle: string;
   age: string;
   keywords: string[];
@@ -127,7 +88,9 @@ export function sessionRowViewModel(
   );
   const rawRowSub = workingAction || taskDetail;
   const rowSubtitle =
-    rawRowSub.length <= 26 ? rawRowSub : `${rawRowSub.slice(0, 25).trimEnd()}…`;
+    rawRowSub.length <= SUBTITLE_MAX_CHARS
+      ? rawRowSub
+      : `${rawRowSub.slice(0, SUBTITLE_MAX_CHARS - 1).trimEnd()}…`;
   const age = formatRelativeAge(tab.updated_at_ms, nowMs);
 
   const accessories: List.Item.Accessory[] = [];
@@ -167,8 +130,11 @@ export function sessionRowViewModel(
     });
   }
   accessories.push({ icon: bBadge.icon, tooltip: bBadge.label });
+  // M104 T3 (no color-only meaning): the status tag keeps its text label
+  // and repeats it in a tooltip so screen readers carry the state too.
   accessories.push({
     tag: { value: meta.label, color: meta.color },
+    tooltip: meta.label,
   });
 
   return {
