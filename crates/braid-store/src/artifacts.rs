@@ -269,7 +269,7 @@ pub struct IngestedArtifact {
 /// The artifact service (T2/T3/T4): CAS bytes + SQLite metadata + events.
 pub struct ArtifactService {
     cas: CasStore,
-    store: Arc<Mutex<Box<dyn BraidStore>>>,
+    pub(crate) store: Arc<Mutex<Box<dyn BraidStore>>>,
     /// The optional total-bytes budget (T2 quota hook); `None` = unlimited.
     quota: Option<u64>,
     opener: Arc<dyn PathOpener>,
