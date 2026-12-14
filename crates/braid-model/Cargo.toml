@@ -21,6 +21,10 @@ schemars.workspace = true
 # EdDSA (Ed25519) over the canonical manifest bytes — the same pinned
 # crate the M22 update manifests already verify with.
 ed25519-dalek.workspace = true
+# M204 (`docs/milestones/M204.md` T1): the registry index's transparency
+# chain and the artifact binding are SHA-256 over the exact published
+# bytes — the same pinned crate the M22 updater and the M203 packer use.
+sha2.workspace = true
 
 [dev-dependencies]
 criterion.workspace = true
@@ -73,4 +77,11 @@ harness = false
 # cycle re-parse + match-evidence scan).
 [[bench]]
 name = "issue_keys_criterion"
+harness = false
+
+# M204 (`docs/milestones/M204.md`): the signed-registry hot paths — the
+# fail-closed index verification (signature + epoch + chain + kill
+# switch + validation) and the update plan over the installed packs.
+[[bench]]
+name = "registry_criterion"
 harness = false
