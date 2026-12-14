@@ -353,16 +353,17 @@ mod tests {
     }
 
     #[test]
-    fn run_shell_is_the_only_restricted_builtin() {
-        // A2: the restricted action is run_shell; everything else is safe
-        // or confirm.
+    fn run_shell_and_mcp_call_are_the_restricted_builtins() {
+        // A2: the restricted actions are run_shell (M180 sandboxes it)
+        // and mcp.call (M197: the bridge denies unlisted servers);
+        // everything else is safe or confirm.
         let all = builtin_actions();
         let restricted: Vec<_> = all
             .iter()
             .filter(|s| s.safety == SafetyClass::Restricted)
+            .map(|s| s.name.as_str())
             .collect();
-        assert_eq!(restricted.len(), 1, "exactly one restricted action");
-        assert_eq!(restricted[0].name, "run_shell");
+        assert_eq!(restricted, ["run_shell", "mcp.call"]);
     }
 
     #[test]
