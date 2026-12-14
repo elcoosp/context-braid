@@ -208,6 +208,24 @@ pub static MIGRATIONS: &[Migration] = &[
                 enabled  INTEGER NOT NULL
               );",
     },
+    // M140 T3 (`docs/milestones/M140.md`): the durable
+    // artifact ↔ worktree ↔ branch mapping — one row per applied
+    // artifact, upserted on re-apply (INV-14 exactly-once: the same
+    // artifact keeps one mapping row whose `head_sha`/`applied_ms`
+    // advance together).
+    Migration {
+        version: 9,
+        sql: "CREATE TABLE artifact_applies (
+                artifact_id TEXT    PRIMARY KEY,
+                repo        TEXT    NOT NULL,
+                branch      TEXT    NOT NULL,
+                worktree    TEXT    NOT NULL,
+                base_sha    TEXT    NOT NULL,
+                head_sha    TEXT    NOT NULL,
+                mode        TEXT    NOT NULL,
+                applied_ms  INTEGER NOT NULL
+              );",
+    },
 ];
 
 /// The newest schema version this build understands.
