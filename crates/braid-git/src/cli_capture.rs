@@ -132,8 +132,8 @@ pub fn capture_turn(
     base_sha: &str,
     caps: &CaptureCaps,
 ) -> Result<Option<CliTurnSnapshot>> {
-    let head_sha = git_text(repo_path, &["rev-parse", "HEAD"])
-        .context("resolving the session HEAD")?;
+    let head_sha =
+        git_text(repo_path, &["rev-parse", "HEAD"]).context("resolving the session HEAD")?;
     let base = base_sha.trim();
     let base = if base.is_empty() {
         head_sha.clone()
@@ -167,7 +167,15 @@ pub fn capture_turn(
         // canonical `new file mode` form without touching the index (A1).
         let out = git_bytes_raw(
             repo_path,
-            &["diff", "--binary", "--no-color", "--no-index", "--", "/dev/null", file],
+            &[
+                "diff",
+                "--binary",
+                "--no-color",
+                "--no-index",
+                "--",
+                "/dev/null",
+                file,
+            ],
         )?;
         // `diff --no-index` exits 1 when the files differ — content wins.
         if !out.is_empty() {
@@ -207,7 +215,10 @@ fn split_status(status: &[u8]) -> (usize, Vec<String>) {
     let mut files_changed = 0_usize;
     let mut untracked = Vec::new();
     let mut skip_original = false;
-    for entry in String::from_utf8_lossy(status).split('\0').filter(|e| !e.is_empty()) {
+    for entry in String::from_utf8_lossy(status)
+        .split('\0')
+        .filter(|e| !e.is_empty())
+    {
         if skip_original {
             skip_original = false; // the rename source field, not a change
             continue;
