@@ -289,6 +289,45 @@ fn validation_errors_and_privacy_defaults() {
     assert!(defaults.validate().is_empty(), "defaults validate cleanly");
 }
 
+/// M153 (`docs/milestones/M153.md`) — the `[cli_capture]` section: on by
+/// default, the patch cap bounds each snapshot, and the bounds are
+/// validated through the actionable-problems list.
+#[test]
+fn cli_capture_section_defaults_and_bounds() {
+    let defaults = ConfigV2::default();
+    assert!(
+        defaults.cli_capture.enabled,
+        "the capture is the M153 core behavior — on by default"
+    );
+    assert!(
+        defaults.cli_capture.max_patch_bytes > 0,
+        "the default cap is a real bound"
+    );
+
+    // The section parses from a layered file and overrides the default.
+    let partial = parse_partial_ok(
+        "[cli_capture]\nenabled = false\nmax_patch_bytes = 4096\n",
+    )
+    .expect("the section parses");
+    let merged = ConfigV2::layer(&ConfigV2::default(), Some(&partial), None, &RuntimeOverrides::default());
+    assert!(!merged.cli_capture.enabled, "the user layer turns the capture off");
+    assert_eq!(merged.cli_capture.max_patch_bytes, 4096);
+
+    // Out-of-bounds caps surface through validate().
+    let mut bad = ConfigV2::default();
+    bad.cli_capture.max_patch_bytes = 0;
+    let problems = bad.validate();
+    assert!(
+        problems.iter().any(|p| p.contains("cli_capture.max_patch_bytes")),
+        "a zero cap is reported: {problems:?}"
+    );
+    bad.cli_capture.max_patch_bytes = usize::MAX;
+    assert!(
+        bad.validate().iter().any(|p| p.contains("cli_capture.max_patch_bytes")),
+        "an over-ceiling cap is reported"
+    );
+}
+
 /// M14 T2 — migration writes a `.v1.bak` backup next to the migrated file.
 #[test]
 fn migration_backup_written_next_to_file() -> anyhow::Result<()> {
