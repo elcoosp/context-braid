@@ -4,7 +4,7 @@
 //! The trait methods ride the same single-writer transaction convention
 //! as every other family.
 
-use crate::store::{StoredArtifact, StoredHandoffLink};
+use crate::store::{StoredArtifact, StoredArtifactApply, StoredHandoffLink};
 use anyhow::{Context, Result};
 use rusqlite::Connection;
 
@@ -170,5 +170,73 @@ pub(crate) fn parse_handoff_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<Sto
         handoff_artifact_id: row.get(2)?,
         handoff_sha256: row.get(3)?,
         created_ms: u64::try_from(row.get::<_, i64>(4)?).unwrap_or(0),
+    })
+}
+
+/// Upserts one apply mapping row inside the caller's write path (M140
+/// T3). Idempotent on `artifact_id` (INV-14 exactly-once): a re-apply
+/// advances the same row's `head_sha`/`applied_ms` and returns whether
+/// the row was new.
+pub(crate) fn record_artifact_apply(tx: &Connection, apply: &StoredArtifactApply) -> Result<bool> {
+    let inserted = tx
+        .execute(
+            "INSERT INTO artifact_applies
+               (artifact_id, repo, branch, worktree, base_sha, head_sha, mode, applied_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+             ON CONFLICT(artifact_id) DO UPDATE SET
+               repo = excluded.repo,
+               branch = excluded.branch,
+               worktree = excluded.worktree,
+               base_sha = excluded.base_sha,
+               head_sha = excluded.head_sha,
+               mode = excluded.mode,
+               applied_ms = excluded.applied_ms",
+            rusqlite::params![
+                apply.artifact_id,
+                apply.repo,
+                apply.branch,
+                apply.worktree,
+                apply.base_sha,
+                apply.head_sha,
+                apply.mode,
+                i64::try_from(apply.applied_ms).unwrap_or(i64::MAX),
+            ],
+        )
+        .context("upserting artifact apply mapping")?;
+    Ok(inserted > 0)
+}
+
+/// Reads one artifact's apply mapping (M140 T3) inside the caller's read
+/// path; `None` until the artifact is applied.
+pub(crate) fn artifact_apply(
+    conn: &Connection,
+    artifact_id: &str,
+) -> Result<Option<StoredArtifactApply>> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT artifact_id, repo, branch, worktree, base_sha, head_sha, mode, applied_ms
+             FROM artifact_applies
+             WHERE artifact_id = ?1",
+        )
+        .context("preparing artifact apply query")?;
+    let mut rows = stmt
+        .query_map([artifact_id], parse_apply_row)
+        .context("querying artifact apply mapping")?;
+    rows.next()
+        .transpose()
+        .context("reading artifact apply row")
+}
+
+/// Parses one apply mapping row (column order matches the migration).
+pub(crate) fn parse_apply_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredArtifactApply> {
+    Ok(StoredArtifactApply {
+        artifact_id: row.get(0)?,
+        repo: row.get(1)?,
+        branch: row.get(2)?,
+        worktree: row.get(3)?,
+        base_sha: row.get(4)?,
+        head_sha: row.get(5)?,
+        mode: row.get(6)?,
+        applied_ms: u64::try_from(row.get::<_, i64>(7)?).unwrap_or(0),
     })
 }
