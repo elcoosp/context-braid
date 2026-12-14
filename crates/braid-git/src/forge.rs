@@ -477,7 +477,7 @@ pub fn pr_events(previous: Option<&ForgePullRequest>, current: &ForgePullRequest
 /// method is async and may be called from the daemon's runtime (INV-01:
 /// the caller keeps the blocking out of the state lock).
 #[async_trait::async_trait]
-pub trait Forge: Send + Sync {
+pub trait Forge: crate::forge_write::ForgePrCreate + Send + Sync {
     /// The capability set this provider declares (M79 T1: "capability
     /// reporting — not every provider supports every feature"). The
     /// conformance suite gates on it, the matrix renders it and the UI
