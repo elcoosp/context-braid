@@ -63,12 +63,12 @@ fn plugin_entry(id: &str, version: &str, permissions: &[&str]) -> RegistryEntry 
 
 /// Signs `index` with `key` and renders the published JSON (the exact
 /// bytes a static host would serve).
-fn publish(index: &mut RegistryIndex, key: &ed25519_dalek::SigningKey) -> String {
+fn publish(index: &mut RegistryIndex, key: &ed25519_dalek::SigningKey) -> anyhow::Result<String> {
     index.signature = Some(index.signed_with(key));
-    index.to_json().expect("the index serialises")
+    Ok(index.to_json()?)
 }
 
-fn signed_index(key: &ed25519_dalek::SigningKey) -> String {
+fn signed_index(key: &ed25519_dalek::SigningKey) -> anyhow::Result<String> {
     let mut index = RegistryIndex {
         format_version: braid_model::registry::REGISTRY_FORMAT_VERSION,
         epoch: 1,
@@ -91,20 +91,22 @@ fn signed_index(key: &ed25519_dalek::SigningKey) -> String {
 /// A1 (quoted above): flipping any published byte invalidates the Ed25519
 /// signature — the verifier fails closed on the tampered document.
 #[test]
-fn a1_tampered_index_bytes_are_rejected() {
+fn a1_tampered_index_bytes_are_rejected() -> anyhow::Result<()> {
     let key = publisher(1);
-    let bytes = signed_index(&key);
+    let bytes = signed_index(&key)?;
     let tampered = bytes.replace("\"version\":\"1.2.0\"", "\"version\":\"9.9.9\"");
     assert_ne!(tampered, bytes, "the tamper must change the bytes");
     let err = verify_index(&tampered, &key.verifying_key(), &RegistryState::default())
         .expect_err("a tampered index is rejected");
     assert!(matches!(err, RegistryError::BadSignature), "got {err:?}");
+
+    Ok(())
 }
 
 /// A1: an unsigned index is rejected before any other check (fail closed,
 /// the plugins.rs T3 convention).
 #[test]
-fn a1_unsigned_index_is_rejected() {
+fn a1_unsigned_index_is_rejected() -> anyhow::Result<()> {
     let key = publisher(1);
     let mut index = RegistryIndex {
         format_version: braid_model::registry::REGISTRY_FORMAT_VERSION,
@@ -120,17 +122,21 @@ fn a1_unsigned_index_is_rejected() {
     let err = verify_index(&bytes, &key.verifying_key(), &RegistryState::default())
         .expect_err("an unsigned index is rejected");
     assert!(matches!(err, RegistryError::Unsigned), "got {err:?}");
+
+    Ok(())
 }
 
 /// A1: an index signed by any other key than the trusted publisher is
 /// rejected.
 #[test]
-fn a1_wrong_publisher_is_rejected() {
-    let bytes = signed_index(&publisher(1));
+fn a1_wrong_publisher_is_rejected() -> anyhow::Result<()> {
+    let bytes = signed_index(&publisher(1))?;
     let impostor = publisher(2);
     let err = verify_index(&bytes, &impostor.verifying_key(), &RegistryState::default())
         .expect_err("a foreign-signed index is rejected");
     assert!(matches!(err, RegistryError::BadSignature), "got {err:?}");
+
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -141,9 +147,9 @@ fn a1_wrong_publisher_is_rejected() {
 /// signed — a registry operator cannot roll clients back to a stale,
 /// vulnerable pack set.
 #[test]
-fn a1_downgraded_epoch_is_rejected() {
+fn a1_downgraded_epoch_is_rejected() -> anyhow::Result<()> {
     let key = publisher(1);
-    let current = signed_index(&key);
+    let current = signed_index(&key)?;
     let verified =
         verify_index(&current, &key.verifying_key(), &RegistryState::default()).expect("accepts");
     let trusted = verified.state.clone();
@@ -157,21 +163,23 @@ fn a1_downgraded_epoch_is_rejected() {
         revoked: Vec::new(),
         signature: None,
     };
-    let older_bytes = publish(&mut older, &key);
+    let older_bytes = publish(&mut older, &key)?;
     let err = verify_index(&older_bytes, &key.verifying_key(), &trusted)
         .expect_err("a downgraded epoch is rejected");
     assert!(
         matches!(err, RegistryError::EpochRegressed { .. }),
         "got {err:?}"
     );
+
+    Ok(())
 }
 
 /// Rollback protection also covers replay: the *same* epoch republication
 /// (even byte-identical) is refused once that epoch is trusted.
 #[test]
-fn a1_replayed_epoch_is_rejected() {
+fn a1_replayed_epoch_is_rejected() -> anyhow::Result<()> {
     let key = publisher(1);
-    let bytes = signed_index(&key);
+    let bytes = signed_index(&key)?;
     let verified =
         verify_index(&bytes, &key.verifying_key(), &RegistryState::default()).expect("accepts");
     let err = verify_index(&bytes, &key.verifying_key(), &verified.state)
@@ -180,15 +188,17 @@ fn a1_replayed_epoch_is_rejected() {
         matches!(err, RegistryError::EpochRegressed { .. }),
         "got {err:?}"
     );
+
+    Ok(())
 }
 
 /// T1 "transparency log": every accepted index must name the digest of the
 /// index the client last accepted, or the chain is broken (a forked /
 /// second registry trail is refused).
 #[test]
-fn t1_broken_transparency_chain_is_rejected() {
+fn t1_broken_transparency_chain_is_rejected() -> anyhow::Result<()> {
     let key = publisher(1);
-    let first = signed_index(&key);
+    let first = signed_index(&key)?;
     let verified =
         verify_index(&first, &key.verifying_key(), &RegistryState::default()).expect("accepts");
 
@@ -201,7 +211,7 @@ fn t1_broken_transparency_chain_is_rejected() {
         revoked: Vec::new(),
         signature: None,
     };
-    let forked = publish(&mut second, &key);
+    let forked = publish(&mut second, &key)?;
     let err = verify_index(&forked, &key.verifying_key(), &verified.state)
         .expect_err("a forked chain is rejected");
     assert!(
@@ -219,9 +229,11 @@ fn t1_broken_transparency_chain_is_rejected() {
         revoked: Vec::new(),
         signature: None,
     };
-    let honest_bytes = publish(&mut honest, &key);
+    let honest_bytes = publish(&mut honest, &key)?;
     verify_index(&honest_bytes, &key.verifying_key(), &verified.state)
         .expect("the chained successor is accepted");
+
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -232,7 +244,7 @@ fn t1_broken_transparency_chain_is_rejected() {
 /// rejected outright, so a compromised operator cannot resurrect a
 /// revocation by re-publishing.
 #[test]
-fn t1_revoked_entries_are_refused() {
+fn t1_revoked_entries_are_refused() -> anyhow::Result<()> {
     let key = publisher(1);
     let mut index = RegistryIndex {
         format_version: braid_model::registry::REGISTRY_FORMAT_VERSION,
@@ -246,17 +258,19 @@ fn t1_revoked_entries_are_refused() {
         }],
         signature: None,
     };
-    let bytes = publish(&mut index, &key);
+    let bytes = publish(&mut index, &key)?;
     let err = verify_index(&bytes, &key.verifying_key(), &RegistryState::default())
         .expect_err("a revoked listing is rejected");
     assert!(matches!(err, RegistryError::Revoked { .. }), "got {err:?}");
+
+    Ok(())
 }
 
 /// T3 "remove": an installed pack named by the kill-switch list of an
 /// otherwise-acceptable index plans a `Kill` action — the client removes it
 /// without waiting for the next app update.
 #[test]
-fn t3_kill_switch_removes_installed_pack() {
+fn t3_kill_switch_removes_installed_pack() -> anyhow::Result<()> {
     let key = publisher(1);
     let mut index = RegistryIndex {
         format_version: braid_model::registry::REGISTRY_FORMAT_VERSION,
@@ -270,7 +284,7 @@ fn t3_kill_switch_removes_installed_pack() {
         }],
         signature: None,
     };
-    let bytes = publish(&mut index, &key);
+    let bytes = publish(&mut index, &key)?;
     let verified =
         verify_index(&bytes, &key.verifying_key(), &RegistryState::default()).expect("accepts");
 
@@ -286,6 +300,8 @@ fn t3_kill_switch_removes_installed_pack() {
         .find(|a| a.id == "claude")
         .expect("the revoked pack gets an action");
     assert!(matches!(kill.kind, UpdateActionKind::Kill));
+
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -296,7 +312,7 @@ fn t3_kill_switch_removes_installed_pack() {
 /// is not a legal registry entry — validation rejects it before any
 /// download decision.
 #[test]
-fn t2_adapter_packs_must_be_data_only() {
+fn t2_adapter_packs_must_be_data_only() -> anyhow::Result<()> {
     let key = publisher(1);
     let mut entry = adapter_entry("claude", "1.2.0");
     entry.data_only = false;
@@ -309,20 +325,22 @@ fn t2_adapter_packs_must_be_data_only() {
         revoked: Vec::new(),
         signature: None,
     };
-    let bytes = publish(&mut index, &key);
+    let bytes = publish(&mut index, &key)?;
     let err = verify_index(&bytes, &key.verifying_key(), &RegistryState::default())
         .expect_err("a code-carrying adapter pack is rejected");
     assert!(
         matches!(err, RegistryError::EntryInvalid { .. }),
         "got {err:?}"
     );
+
+    Ok(())
 }
 
 /// T2: a newer adapter pack auto-updates (no approval action), while a
 /// newer plugin version surfaces as `NeedsApproval` carrying the T3
 /// permission diff until that exact version is approved.
 #[test]
-fn t2_adapters_auto_update_plugins_need_approval_per_version() {
+fn t2_adapters_auto_update_plugins_need_approval_per_version() -> anyhow::Result<()> {
     let key = publisher(1);
     let mut index = RegistryIndex {
         format_version: braid_model::registry::REGISTRY_FORMAT_VERSION,
@@ -336,7 +354,7 @@ fn t2_adapters_auto_update_plugins_need_approval_per_version() {
         revoked: Vec::new(),
         signature: None,
     };
-    let bytes = publish(&mut index, &key);
+    let bytes = publish(&mut index, &key)?;
     let verified =
         verify_index(&bytes, &key.verifying_key(), &RegistryState::default()).expect("accepts");
 
@@ -381,13 +399,15 @@ fn t2_adapters_auto_update_plugins_need_approval_per_version() {
         .find(|a| a.id == "focus-helper")
         .expect("plugin plans");
     assert!(matches!(plugin.kind, UpdateActionKind::Apply));
+
+    Ok(())
 }
 
 /// T2/T3: an unchanged version plans nothing, a locally newer version is
 /// never downgraded by the registry, and a fresh plugin install needs
 /// approval before its first run.
 #[test]
-fn t3_plan_is_exact_about_versions() {
+fn t3_plan_is_exact_about_versions() -> anyhow::Result<()> {
     let key = publisher(1);
     let mut index = RegistryIndex {
         format_version: braid_model::registry::REGISTRY_FORMAT_VERSION,
@@ -402,7 +422,7 @@ fn t3_plan_is_exact_about_versions() {
         revoked: Vec::new(),
         signature: None,
     };
-    let bytes = publish(&mut index, &key);
+    let bytes = publish(&mut index, &key)?;
     let verified =
         verify_index(&bytes, &key.verifying_key(), &RegistryState::default()).expect("accepts");
 
@@ -430,6 +450,8 @@ fn t3_plan_is_exact_about_versions() {
         .find(|a| a.id == "new-plugin")
         .expect("the fresh plugin install is planned");
     assert!(matches!(fresh.kind, UpdateActionKind::NeedsApproval));
+
+    Ok(())
 }
 
 // ---------------------------------------------------------------------------
@@ -438,19 +460,21 @@ fn t3_plan_is_exact_about_versions() {
 
 /// INV-13: an index over the size bound is rejected before parsing.
 #[test]
-fn oversized_index_is_rejected() {
+fn oversized_index_is_rejected() -> anyhow::Result<()> {
     let key = publisher(1);
     let bloated = " ".repeat(braid_model::registry::MAX_INDEX_BYTES + 1);
     let err = verify_index(&bloated, &key.verifying_key(), &RegistryState::default())
         .expect_err("an oversized index is rejected");
     assert!(matches!(err, RegistryError::IndexTooLarge), "got {err:?}");
     let _ = key; // publisher unused beyond the signature shape
+
+    Ok(())
 }
 
 /// Entry hygiene: malformed ids, digests or a plain-HTTP URL are rejected
 /// (INV-08: the registry fetch is a user-visible https file fetch).
 #[test]
-fn invalid_entries_are_rejected() {
+fn invalid_entries_are_rejected() -> anyhow::Result<()> {
     let key = publisher(1);
 
     let mut bad_id = adapter_entry("Claude!", "1.0.0");
@@ -468,7 +492,7 @@ fn invalid_entries_are_rejected() {
                     signature: None,
                 },
                 &key,
-            ),
+            )?,
             &key.verifying_key(),
             &RegistryState::default(),
         )
@@ -491,22 +515,26 @@ fn invalid_entries_are_rejected() {
                     signature: None,
                 },
                 &key,
-            ),
+            )?,
             &key.verifying_key(),
             &RegistryState::default(),
         )
         .expect_err("a plain-HTTP url is rejected"),
         RegistryError::EntryInvalid { .. }
     ));
+
+    Ok(())
 }
 
 /// The version comparator the planner uses orders segment-numerically and
 /// never panics on odd inputs (the update.rs rule, shared for parity).
 #[test]
-fn compare_versions_orders_segments_numerically() {
+fn compare_versions_orders_segments_numerically() -> anyhow::Result<()> {
     use std::cmp::Ordering;
     assert_eq!(compare_versions("1.2.0", "1.10.0"), Ordering::Less);
     assert_eq!(compare_versions("2.0", "1.9.9"), Ordering::Greater);
     assert_eq!(compare_versions("1.2.0", "1.2.0"), Ordering::Equal);
     assert_eq!(compare_versions("1.2", "1.2.0"), Ordering::Less);
+
+    Ok(())
 }
