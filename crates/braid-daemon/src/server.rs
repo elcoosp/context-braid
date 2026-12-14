@@ -167,8 +167,9 @@ async fn load_effective_config() -> Result<(
     // from the same layered view.
     let review = effective.review.clone();
     // M153: the `[cli_capture]` section travels alongside so the capture
-    // worker gates at startup from the same layered view.
-    let cli_capture = effective.cli_capture.clone();
+    // worker gates at startup from the same layered view. `CliCaptureV2`
+    // is `Copy` — a plain move of the field, no clone needed.
+    let cli_capture = effective.cli_capture;
     // M88 T2: the "work offline" setting publishes at startup — the forge
     // worker gates every refresh attempt on it (`config_watch` keeps it
     // current on reloads).
