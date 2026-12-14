@@ -305,12 +305,18 @@ fn cli_capture_section_defaults_and_bounds() {
     );
 
     // The section parses from a layered file and overrides the default.
-    let partial = parse_partial_ok(
-        "[cli_capture]\nenabled = false\nmax_patch_bytes = 4096\n",
-    )
-    .expect("the section parses");
-    let merged = ConfigV2::layer(&ConfigV2::default(), Some(&partial), None, &RuntimeOverrides::default());
-    assert!(!merged.cli_capture.enabled, "the user layer turns the capture off");
+    let partial = parse_partial_ok("[cli_capture]\nenabled = false\nmax_patch_bytes = 4096\n")
+        .expect("the section parses");
+    let merged = ConfigV2::layer(
+        &ConfigV2::default(),
+        Some(&partial),
+        None,
+        &RuntimeOverrides::default(),
+    );
+    assert!(
+        !merged.cli_capture.enabled,
+        "the user layer turns the capture off"
+    );
     assert_eq!(merged.cli_capture.max_patch_bytes, 4096);
 
     // Out-of-bounds caps surface through validate().
@@ -318,12 +324,16 @@ fn cli_capture_section_defaults_and_bounds() {
     bad.cli_capture.max_patch_bytes = 0;
     let problems = bad.validate();
     assert!(
-        problems.iter().any(|p| p.contains("cli_capture.max_patch_bytes")),
+        problems
+            .iter()
+            .any(|p| p.contains("cli_capture.max_patch_bytes")),
         "a zero cap is reported: {problems:?}"
     );
     bad.cli_capture.max_patch_bytes = usize::MAX;
     assert!(
-        bad.validate().iter().any(|p| p.contains("cli_capture.max_patch_bytes")),
+        bad.validate()
+            .iter()
+            .any(|p| p.contains("cli_capture.max_patch_bytes")),
         "an over-ceiling cap is reported"
     );
 }
