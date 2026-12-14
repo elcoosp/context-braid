@@ -90,7 +90,7 @@ fn rebase_keeps_patch_ids_and_relinks_every_commit() -> Result<()> {
                 &["rev-parse", &format!("{rewritten_head}~{}", 4 - index)],
             )
         })
-        .collect::<Result<_>>()?
+        .collect::<Result<Vec<String>, anyhow::Error>>()?
         .into_iter()
         .map(|sha| sha.trim().to_string())
         .collect();
@@ -112,11 +112,7 @@ fn rebase_keeps_patch_ids_and_relinks_every_commit() -> Result<()> {
     for candidate in &plan {
         let rewritten_sha = rewritten
             .iter()
-            .find(|sha| {
-                commit_patch_id(&repo, sha)
-                    .map(|pid| pid == candidate.patch_id)
-                    .unwrap_or(false)
-            })
+            .find(|sha| commit_patch_id(&repo, sha).is_ok_and(|pid| pid == candidate.patch_id))
             .expect("the candidate's rewritten commit exists");
         ensure!(
             &candidate.new_commit_sha == rewritten_sha,
