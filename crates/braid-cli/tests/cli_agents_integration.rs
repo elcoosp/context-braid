@@ -24,6 +24,12 @@ use braid_cli::cli_agents::{
     uninstall_opencode_plugin,
 };
 use std::path::Path;
+use std::sync::Mutex;
+
+/// The process working directory is global: tests that change it (the M153
+/// worktree isolation test) serialize against the tests that read it (the
+/// M56 cockpit report's cwd hint) through this guard.
+static CWD_GUARD: Mutex<()> = Mutex::new(());
 
 fn fixture(name: &str) -> anyhow::Result<String> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
@@ -195,7 +201,9 @@ async fn run_wrapper_reports_to_the_cockpit() -> anyhow::Result<()> {
     let secret = "SECRET-STDOUT-8f3d21";
     // The child's exit code propagates through the wrapper (T2). The
     // daemon is up, so the reports deliver; terminal output is inherited,
-    // never captured.
+    // never captured. The cwd hint is process-global, so the cwd-sensitive
+    // window holds the guard.
+    let _cwd = CWD_GUARD.lock().expect("cwd guard");
     let code = run_wrapped(
         &[
             "sh".to_string(),
@@ -203,7 +211,9 @@ async fn run_wrapper_reports_to_the_cockpit() -> anyhow::Result<()> {
             format!("echo {secret}; sleep 0.05"),
         ],
         &socket,
+        false,
     )?;
+    drop(_cwd);
     assert_eq!(code, 0, "the child exit code propagates");
 
     // The wrapper's report shape lands in the cockpit: one `shell`
@@ -266,5 +276,71 @@ fn run_wrapper_is_a_clean_skip_without_a_daemon() -> anyhow::Result<()> {
     let outcome = braid_cli::cli_agents::SessionReport::deliver(&absent, &report);
     assert!(!outcome.delivered());
     assert!(matches!(outcome, HookOutcome::Skipped));
+    Ok(())
+}
+
+/// **M153 T2** (`docs/milestones/M153.md` — "optional auto-worktree for
+/// new CLI sessions"): `braid run --worktree` creates a disposable
+/// `braid/cli/…` worktree off the session's repository and runs the
+/// command inside it — the user's checkout gains nothing and the run's
+/// exit code still propagates.
+#[test]
+fn run_wrapper_worktree_isolates_the_turn() -> anyhow::Result<()> {
+    let root = tempfile::tempdir()?;
+    let repo = root.path().join("repo");
+    std::fs::create_dir_all(&repo)?;
+    let git = |args: &[&str]| {
+        assert!(
+            std::process::Command::new("git")
+                .args(args)
+                .current_dir(&repo)
+                .output()
+                .map(|out| out.status.success())
+                .unwrap_or(false)
+        );
+    };
+    git(&["init", "-b", "main"]);
+    git(&["config", "user.email", "ci@contextbraid.dev"]);
+    git(&["config", "user.name", "CI"]);
+    std::fs::write(repo.join("a.txt"), "seed\n")?;
+    git(&["add", "."]);
+    git(&["commit", "-m", "feat: seed"]);
+
+    // Run from inside the repository, writing to an isolated worktree. No
+    // daemon: the reports skip silently (the hooks contract) and the exit
+    // code still propagates. The cwd change is process-global — the guard
+    // serializes it against the cwd-sensitive M56 test.
+    let _cwd = CWD_GUARD.lock().expect("cwd guard");
+    std::env::set_current_dir(&repo)?;
+    let code = run_wrapped(
+        &[
+            "sh".to_string(),
+            "-c".to_string(),
+            "echo written-by-agent > agent-output.txt".to_string(),
+        ],
+        std::path::Path::new("/absent/braid-m153.sock"),
+        true,
+    )?;
+    drop(_cwd);
+    assert_eq!(code, 0, "the child exit code propagates");
+
+    // A disposable worktree exists under the braid/cli branch namespace.
+    let worktrees = braid_git::worktrees::list_worktrees(&repo)?;
+    let cli_tree = worktrees
+        .iter()
+        .find(|tree| tree.branch.starts_with("braid/cli/"))
+        .expect("the run created a braid/cli worktree");
+    let output = cli_tree.path.join("agent-output.txt");
+    assert!(output.exists(), "the agent wrote inside the worktree");
+
+    // A1: the user's checkout is untouched — no new files, no dirty tree.
+    let status = std::process::Command::new("git")
+        .args(["status", "--porcelain=v1"])
+        .current_dir(&repo)
+        .output()?;
+    assert!(
+        String::from_utf8_lossy(&status.stdout).trim().is_empty(),
+        "the user's working tree stays clean"
+    );
     Ok(())
 }
