@@ -264,3 +264,64 @@ pub enum PluginCommand {
         sign_key: Option<String>,
     },
 }
+
+/// The `braid registry` subcommands (M204 T1/T3): verify a published
+/// index, plan updates against the installed packs, and fetch the static
+/// index file the configured registry URL serves.
+#[derive(Debug, Clone, Subcommand)]
+pub enum RegistryCommand {
+    /// Verify a published registry index (offline; the signature, the
+    /// epoch rollback protection, the transparency chain and the
+    /// kill-switch list all fail closed).
+    Verify {
+        /// The published index document (the exact bytes the host
+        /// serves).
+        #[arg(long, value_name = "FILE")]
+        file: PathBuf,
+        /// The trusted publisher key as 64 hex chars (the registry
+        /// operator's Ed25519 verifying key).
+        #[arg(long, value_name = "HEX")]
+        key: String,
+        /// The accepted state JSON (epoch + digest) from the last
+        /// verified index; omit for a fresh client.
+        #[arg(long, value_name = "FILE")]
+        state: Option<PathBuf>,
+        /// Emit machine-readable JSON instead of a human report.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Plan updates against the installed packs (adapters auto-apply,
+    /// plugins surface the permission diff until the exact version is
+    /// approved).
+    Plan {
+        /// The published index document.
+        #[arg(long, value_name = "FILE")]
+        file: PathBuf,
+        /// The trusted publisher key as 64 hex chars.
+        #[arg(long, value_name = "HEX")]
+        key: String,
+        /// The installed packs JSON (a list of id/kind/version/
+        /// permissions records); omit for an empty install.
+        #[arg(long, value_name = "FILE")]
+        installed: Option<PathBuf>,
+        /// Approve a plugin version as `id@version` (repeatable).
+        #[arg(long, value_name = "ID@VERSION")]
+        approve: Vec<String>,
+        /// Emit machine-readable JSON instead of a human plan.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Fetch the static index document from the registry URL (a bare
+    /// GET: no query parameters, no cookies, no per-user data — the
+    /// A2 egress posture). The URL comes from the operator; nothing is
+    /// fetched unless this command runs.
+    Fetch {
+        /// The registry index URL (from `[adapters].registry` in the
+        /// config, or passed explicitly).
+        #[arg(long, value_name = "URL")]
+        url: String,
+        /// Where to write the fetched document.
+        #[arg(long, value_name = "FILE")]
+        out: PathBuf,
+    },
+}
