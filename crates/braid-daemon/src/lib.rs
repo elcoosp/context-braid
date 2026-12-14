@@ -75,6 +75,12 @@ pub mod editor_agents;
 /// replayable internal event stream — bounded broadcast ring plus
 /// durable cursor replay over the `braid_store::BraidStore` event log.
 pub mod event_bus;
+/// The M142 T3 daemon-side review triggers (`docs/milestones/M142.md`):
+/// the opt-in worker over the M177 event bus — `artifact.applied` /
+/// `artifact.received` events start the review loop for artifacts that
+/// carry an apply mapping; everything else defers or skips with a
+/// visible reason.
+pub mod review_triggers;
 
 pub mod focus_commands;
 pub mod learning_commands;
