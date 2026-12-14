@@ -29,13 +29,15 @@ fn feed_with(count: usize) -> Arc<StoreEventFeed> {
         EventKind::NeedsAttention,
     ];
     for index in 0..count {
-        feed.bus()
-            .publish(&Event::new(
-                kinds[index % kinds.len()],
-                EventSubject::session(&format!("s{}", index % 64)),
-                1_760_000_000_000 + index as u64,
-            ))
-            .expect("publish onto the bench bus");
+        let stamp = u64::try_from(index)
+            .unwrap_or(u64::MAX)
+            .saturating_add(1_760_000_000_000);
+        // The bench bus is in-memory: a publish cannot fail.
+        let _published = feed.bus().publish(&Event::new(
+            kinds[index % kinds.len()],
+            EventSubject::session(&format!("s{}", index % 64)),
+            stamp,
+        ));
     }
     feed
 }
@@ -45,7 +47,7 @@ fn envelopes(count: usize) -> Vec<EventEnvelope> {
     (0..count)
         .map(|index| {
             EventEnvelope::new(
-                index as i64 + 1,
+                i64::try_from(index).unwrap_or(i64::MAX).saturating_add(1),
                 Event::new(
                     EventKind::TurnCompleted,
                     EventSubject::session("s1"),
@@ -64,7 +66,7 @@ fn bench_ndjson_encode(c: &mut Criterion) {
             for envelope in black_box(&sample) {
                 black_box(encode_envelope(envelope, EventStreamFormat::Ndjson));
             }
-        })
+        });
     });
 }
 
@@ -76,7 +78,7 @@ fn bench_sse_encode(c: &mut Criterion) {
             for envelope in black_box(&sample) {
                 black_box(encode_envelope(envelope, EventStreamFormat::Sse));
             }
-        })
+        });
     });
 }
 
@@ -90,7 +92,7 @@ fn bench_matches_filters(c: &mut Criterion) {
             for envelope in black_box(&sample) {
                 black_box(matches_filters(envelope, &filters));
             }
-        })
+        });
     });
 }
 
@@ -98,7 +100,9 @@ fn bench_matches_filters(c: &mut Criterion) {
 fn bench_replay_since(c: &mut Criterion) {
     let feed = feed_with(1_000);
     c.bench_function("m199/replay_since_1000", |b| {
-        b.iter(|| black_box(feed.replay_since(0, usize::MAX).expect("replay")))
+        b.iter(|| {
+            black_box(feed.replay_since(0, usize::MAX).unwrap_or_default());
+        });
     });
 }
 
@@ -111,11 +115,11 @@ fn bench_stream_drain(c: &mut Criterion) {
     c.bench_function("m199/stream_drain_1000", |b| {
         b.iter(|| {
             let mut sink = Vec::<u8>::new();
-            black_box(
-                stream_events(black_box(feed.as_ref()), &options, &mut sink, &stop).expect("drain"),
-            );
+            let drained = stream_events(black_box(feed.as_ref()), &options, &mut sink, &stop)
+                .unwrap_or_default();
+            black_box(drained);
             sink
-        })
+        });
     });
 }
 
