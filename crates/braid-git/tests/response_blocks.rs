@@ -261,6 +261,7 @@ fn apply_response_end_to_end_through_the_patch_pipeline() -> Result<()> {
         parent_dir: None,
         scan: ScanOptions::default(),
         confirm_sensitive: false,
+        confirm_pipeline_critical: false,
         limits: PatchLimits::default(),
         dry_run: false,
         fuzz: braid_git::patch::DEFAULT_FUZZ,
