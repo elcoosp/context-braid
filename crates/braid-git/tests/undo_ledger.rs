@@ -88,6 +88,7 @@ fn randomized_scenario(files: &[(String, String)]) -> Result<()> {
             parent_dir: None,
             scan: ScanOptions::default(),
             confirm_sensitive: false,
+            confirm_pipeline_critical: false,
             limits: ApplyLimits::default(),
         },
     )?;
@@ -172,6 +173,7 @@ fn protected_branch_refuses_the_undo() -> Result<()> {
             parent_dir: None,
             scan: ScanOptions::default(),
             confirm_sensitive: false,
+            confirm_pipeline_critical: false,
             limits: ApplyLimits::default(),
         },
     )?;
@@ -225,6 +227,7 @@ fn dirty_worktree_refuses_the_undo_unless_confirmed() -> Result<()> {
             parent_dir: None,
             scan: ScanOptions::default(),
             confirm_sensitive: false,
+            confirm_pipeline_critical: false,
             limits: ApplyLimits::default(),
         },
     )?;
