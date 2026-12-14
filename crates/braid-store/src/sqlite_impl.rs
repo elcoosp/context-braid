@@ -7,15 +7,15 @@
 
 use crate::sqlite::SqliteStore;
 use crate::sqlite_artifacts::{
-    artifact, delete_artifact, handoff_links_for_session, list_artifacts, record_artifact,
-    record_handoff_link, set_artifact_state,
+    artifact, artifact_apply, delete_artifact, handoff_links_for_session, list_artifacts,
+    record_artifact, record_artifact_apply, record_handoff_link, set_artifact_state,
 };
 use crate::sqlite_ops::{apply_binding_upsert, apply_op};
 use crate::sqlite_sync as sync_sql;
 use crate::store::{
-    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredCorrection,
-    StoredEvent, StoredHandoffLink, StoredNotification, StoredProjectGroup, StoredSessionRecord,
-    StoredSyncDevice, StoredSyncRecord, WriteOp,
+    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredArtifactApply,
+    StoredCorrection, StoredEvent, StoredHandoffLink, StoredNotification, StoredProjectGroup,
+    StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
 };
 use anyhow::{Context, Result};
 
@@ -417,6 +417,17 @@ impl BraidStore for SqliteStore {
     /// rides the service, which checks remaining references first).
     fn delete_artifact(&self, id: &str) -> Result<bool> {
         self.write(|tx| delete_artifact(tx, id))
+    }
+
+    /// Records the apply mapping (M140 T3), upserted on `artifact_id`
+    /// (INV-14 exactly-once).
+    fn record_artifact_apply(&self, apply: &StoredArtifactApply) -> Result<bool> {
+        self.write(|tx| record_artifact_apply(tx, apply))
+    }
+
+    /// Reads the apply mapping (M140 T3); `None` until applied.
+    fn artifact_apply(&self, artifact_id: &str) -> Result<Option<StoredArtifactApply>> {
+        self.read(|conn| artifact_apply(conn, artifact_id))
     }
 
     /// Records one hand-off link (M150 T3); idempotent on the
