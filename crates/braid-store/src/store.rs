@@ -125,6 +125,31 @@ pub struct StoredHandoffLink {
     pub created_ms: u64,
 }
 
+/// One durable apply mapping (M140 T3, `docs/milestones/M140.md`):
+/// artifact ↔ worktree ↔ branch — the row the pipeline upserts each time
+/// an artifact lands in its isolated worktree. Upserted on
+/// `artifact_id`, so a re-apply (T3 idempotent/resumable) advances the
+/// same row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredArtifactApply {
+    /// The applied artifact id (the primary key).
+    pub artifact_id: String,
+    /// The repository the artifact was applied into.
+    pub repo: String,
+    /// The applied branch (`braid/<session>/<short>`).
+    pub branch: String,
+    /// The isolated worktree directory.
+    pub worktree: String,
+    /// The base commit the branch split from.
+    pub base_sha: String,
+    /// The branch HEAD after the apply.
+    pub head_sha: String,
+    /// The deletion-semantics mode (`overlay`/`replace`/`patch_only`).
+    pub mode: String,
+    /// When the apply was recorded (epoch ms; upserts advance it).
+    pub applied_ms: u64,
+}
+
 /// One paired sync device (M207 T1/T2): the trust registry row a
 /// handshake must match before any state moves. `revoked` devices lose
 /// access immediately (A1).
@@ -493,6 +518,24 @@ pub trait BraidStore: Send + Sync {
     ///
     /// Returns an error when the underlying storage fails.
     fn set_artifact_state(&self, id: &str, state: &str, updated_ms: u64) -> Result<bool>;
+
+    /// Records the durable artifact ↔ worktree ↔ branch mapping of one
+    /// apply (M140 T3). Upserted on `artifact_id` (INV-14 exactly-once:
+    /// a re-apply advances the same row's `head_sha`/`applied_ms`, it
+    /// never duplicates). Returns whether the row was new.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn record_artifact_apply(&self, apply: &StoredArtifactApply) -> Result<bool>;
+
+    /// Reads the apply mapping of one artifact (M140 T3); `None` until
+    /// the artifact is applied.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn artifact_apply(&self, artifact_id: &str) -> Result<Option<StoredArtifactApply>>;
 
     /// Deletes one artifact row (M131 T2 retention; the CAS blob's delete
     /// rides the service, which checks remaining references first).
