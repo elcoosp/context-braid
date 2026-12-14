@@ -74,6 +74,8 @@ describe('M26 T2 — the mock agent site matrix is complete and deterministic', 
       'task_waiting_review',
       'task_pr_opened',
       'task_failed',
+      // M148 T1: the last-response extraction state.
+      'response_thread',
     ]);
   });
 
@@ -83,15 +85,25 @@ describe('M26 T2 — the mock agent site matrix is complete and deterministic', 
         const page = buildMockPage(platform, state);
         // error/login/limit are needs_attention kinds (ADR 0010), matching
         // the fixture manifest the extractor tests assert against. The M43
-        // task states carry their own generic status mapping.
+        // task states carry their own generic status mapping, and the M148
+        // response thread stays activity-idle (INV-15 — extraction is
+        // orthogonal to the status vocabulary).
         const declared = (TASK_MOCK_STATES as readonly string[]).includes(state)
           ? TASK_STATE_STATUS[state as keyof typeof TASK_STATE_STATUS]
           : state.startsWith('completed')
             ? 'completed'
             : state === 'error' || state === 'login' || state === 'limit'
               ? 'needs_attention'
-              : state;
+              : state === 'response_thread'
+                ? 'idle'
+                : state;
         expect(page.declaredStatus, `${platform}/${state}`).toBe(declared);
+        if (state === 'response_thread') {
+          expect(
+            page.declaredBlocks?.length,
+            `${platform}/response_thread declares its block ground truth`,
+          ).toBe(3);
+        }
         const again = buildMockPage(platform, state);
         expect(again.html).toBe(page.html);
         expect(page.html).not.toContain('<script');
