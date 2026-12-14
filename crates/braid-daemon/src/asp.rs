@@ -350,7 +350,9 @@ impl AspSessionStore {
     /// is unknown — its first report can never be a boundary).
     #[must_use]
     fn state_of(&self, session_id: &str) -> Option<AspState> {
-        self.sessions.get(session_id).map(|session| session.last_state)
+        self.sessions
+            .get(session_id)
+            .map(|session| session.last_state)
     }
 
     /// Drops sessions unseen past the TTL and returns their identities
@@ -460,8 +462,10 @@ impl AspRegistry {
         // deserve an artifact). A repeated non-working report or a
         // session's very first report is never a boundary (INV-14: at most
         // one snapshot per boundary).
-        let turn_boundary = matches!(self.sessions.state_of(&params.session_id), Some(AspState::Working))
-            && params.state != AspState::Working;
+        let turn_boundary = matches!(
+            self.sessions.state_of(&params.session_id),
+            Some(AspState::Working)
+        ) && params.state != AspState::Working;
         self.sessions.upsert(
             &params.session_id,
             &params.agent,
