@@ -106,6 +106,7 @@ impl CliTurnSignalsHandle {
     }
 
     /// Subscribes to the boundary ring.
+    #[must_use]
     pub fn subscribe(&self) -> tokio::sync::broadcast::Receiver<CliTurnSignal> {
         self.tx.subscribe()
     }
@@ -171,8 +172,9 @@ pub struct TrackedCliSession {
 /// reason).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CaptureDecision {
-    /// Ingest one snapshot (the worker performs the side effects).
-    Capture(CapturePlan),
+    /// Ingest one snapshot (the worker performs the side effects). Boxed:
+    /// the plan dwarfs the `Skip` variant (pedantic `large_enum_variant`).
+    Capture(Box<CapturePlan>),
     /// Nothing to do, with the visible reason.
     Skip {
         /// Why the boundary produced no artifact.
@@ -253,8 +255,8 @@ impl CliCaptureState {
                 captures: 0,
                 last_seen_ms: now_ms,
             });
-        entry.agent = signal.agent.clone();
-        entry.repo = signal.repo.clone();
+        entry.agent.clone_from(&signal.agent);
+        entry.repo.clone_from(&signal.repo);
         entry.last_seen_ms = entry.last_seen_ms.max(now_ms);
     }
 
@@ -288,10 +290,13 @@ impl CliCaptureState {
             };
         };
         self.observe_session(signal, now_ms);
-        let entry = self
-            .sessions
-            .get_mut(&signal.session_id)
-            .expect("observe_session just anchored the session");
+        let Some(entry) = self.sessions.get_mut(&signal.session_id) else {
+            // Unreachable in practice — observe_session just anchored the
+            // session — but the honest fallback never panics (INV-15).
+            return CaptureDecision::Skip {
+                reason: "the capture session vanished between anchor and plan".to_string(),
+            };
+        };
         if entry.base_sha.is_none() {
             entry.base_sha = Some(snapshot.base_sha.clone());
         }
@@ -321,14 +326,14 @@ impl CliCaptureState {
         entry.last_seen_ms = entry.last_seen_ms.max(now_ms);
         let captures = entry.captures;
         entry.linked_through = Some(snapshot.head_sha.clone());
-        CaptureDecision::Capture(CapturePlan {
+        CaptureDecision::Capture(Box::new(CapturePlan {
             session_id: signal.session_id.clone(),
             agent: signal.agent.clone(),
             repo: signal.repo.clone(),
             artifact_name: format!("cli-{}-turn-{captures}.patch", slug(&signal.agent)),
             snapshot: snapshot.clone(),
             new_commits,
-        })
+        }))
     }
 }
 
@@ -367,7 +372,21 @@ pub async fn handle_turn_signal(
     }
     // The anchoring pass: a mid-turn sighting pins the turn base at the
     // current HEAD so the boundary's diff covers exactly this turn's work.
-    if !signal.boundary {
+    if signal.boundary {
+        // An unknown session passes the empty base: the plumbing anchors
+        // the first snapshot at HEAD (the "session start" semantics).
+        let base = state.base_of(&signal.session_id).unwrap_or_default();
+        let repo = signal.repo.clone();
+        let caps = policy.caps();
+        let snapshot = tokio::task::spawn_blocking(move || capture_turn(&repo, &base, &caps))
+            .await
+            .map_err(|err| anyhow::anyhow!("capture task panicked: {err}"))??;
+        let decision = state.plan_capture(signal, snapshot.as_ref(), now_ms());
+        if let CaptureDecision::Capture(plan) = &decision {
+            ingest_plan(service, plan.as_ref()).await?;
+        }
+        Ok(decision)
+    } else {
         let repo = signal.repo.clone();
         let head = tokio::task::spawn_blocking(move || head_sha(&repo))
             .await
@@ -381,20 +400,6 @@ pub async fn handle_turn_signal(
             }
             Err(err) => Err(anyhow::anyhow!("anchoring the turn base: {err:#}")),
         }
-    } else {
-        // An unknown session passes the empty base: the plumbing anchors
-        // the first snapshot at HEAD (the "session start" semantics).
-        let base = state.base_of(&signal.session_id).unwrap_or_default();
-        let repo = signal.repo.clone();
-        let caps = policy.caps();
-        let snapshot = tokio::task::spawn_blocking(move || capture_turn(&repo, &base, &caps))
-            .await
-            .map_err(|err| anyhow::anyhow!("capture task panicked: {err}"))??;
-        let decision = state.plan_capture(signal, snapshot.as_ref(), now_ms());
-        if let CaptureDecision::Capture(plan) = &decision {
-            ingest_plan(service, plan).await?;
-        }
-        Ok(decision)
     }
 }
 
