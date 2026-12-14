@@ -7,15 +7,17 @@
 
 use crate::sqlite::SqliteStore;
 use crate::sqlite_artifacts::{
-    artifact, artifact_apply, delete_artifact, handoff_links_for_session, list_artifacts,
-    record_artifact, record_artifact_apply, record_handoff_link, set_artifact_state,
+    artifact, artifact_apply, artifact_review, delete_artifact, handoff_links_for_session,
+    ledger_entries, list_artifacts, prune_ledger, record_artifact, record_artifact_apply,
+    record_artifact_review, record_handoff_link, record_ledger_entry, set_artifact_state,
 };
 use crate::sqlite_ops::{apply_binding_upsert, apply_op};
 use crate::sqlite_sync as sync_sql;
 use crate::store::{
     BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredArtifactApply,
-    StoredCorrection, StoredEvent, StoredHandoffLink, StoredNotification, StoredProjectGroup,
-    StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
+    StoredArtifactReview, StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry,
+    StoredNotification, StoredProjectGroup, StoredSessionRecord, StoredSyncDevice,
+    StoredSyncRecord, WriteOp,
 };
 use anyhow::{Context, Result};
 
@@ -428,6 +430,32 @@ impl BraidStore for SqliteStore {
     /// Reads the apply mapping (M140 T3); `None` until applied.
     fn artifact_apply(&self, artifact_id: &str) -> Result<Option<StoredArtifactApply>> {
         self.read(|conn| artifact_apply(conn, artifact_id))
+    }
+
+    /// Records the review result (M142 T2), upserted on `artifact_id`
+    /// (INV-14 exactly-once).
+    fn record_artifact_review(&self, review: &StoredArtifactReview) -> Result<bool> {
+        self.write(|tx| record_artifact_review(tx, review))
+    }
+
+    /// Reads the latest review (M142 T2); `None` until reviewed.
+    fn artifact_review(&self, artifact_id: &str) -> Result<Option<StoredArtifactReview>> {
+        self.read(|conn| artifact_review(conn, artifact_id))
+    }
+
+    /// Appends one ledger entry (M144 T1).
+    fn record_ledger_entry(&self, entry: &StoredLedgerEntry) -> Result<()> {
+        self.write(|tx| record_ledger_entry(tx, entry))
+    }
+
+    /// Reads the newest ledger entries (M144 T2), newest first.
+    fn ledger_entries(&self, limit: usize) -> Result<Vec<StoredLedgerEntry>> {
+        self.read(|conn| ledger_entries(conn, limit))
+    }
+
+    /// Prunes ledger entries past the retention horizon (M144 T3).
+    fn prune_ledger(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        self.write(|tx| prune_ledger(tx, older_than_ms, now_ms))
     }
 
     /// Records one hand-off link (M150 T3); idempotent on the
