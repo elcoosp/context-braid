@@ -221,6 +221,7 @@ fn digest_to_hex(digest: impl AsRef<[u8]>) -> String {
     let bytes = digest.as_ref();
     let mut out = String::with_capacity(bytes.len() * 2);
     for byte in bytes {
+        // write! to a String cannot fail (M29 rationale)
         let _ = write!(out, "{byte:02x}");
     }
     out
