@@ -9,7 +9,8 @@ import { RepoSection } from "./RepoSection";
 import { SessionItem } from "./SessionItem";
 import type { SessionActions } from "./ActionsPanel";
 import { sessionRowViewModel } from "../view-model/rows";
-import { NOW_MS, makeProject, makeTab } from "../view-model/fixtures";
+import { buildTurnTimelineMarkdown } from "../view-model/turnTimeline";
+import { NOW_MS, makePr, makeProject, makeTab } from "../view-model/fixtures";
 import type { ProjectWorkspace } from "@context-braid/client";
 
 /**
@@ -121,9 +122,11 @@ describe("M101 T4 — cockpit component rendering", () => {
       <SessionItem proj={proj} tab={tab} row={row} actions={makeActions()} />,
     );
     expect(container).toMatchSnapshot();
+    // M104: the git tag list moved to the section header — the session
+    // metadata (browser, status, adapter health, age) is what remains.
     expect(
       container.querySelectorAll('[data-testid="raycast-list-metadata-tag"]').length,
-    ).toBeGreaterThanOrEqual(4);
+    ).toBeGreaterThanOrEqual(3);
   });
 });
 
