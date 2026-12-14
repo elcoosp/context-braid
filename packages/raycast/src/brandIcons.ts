@@ -10,6 +10,8 @@ export const BRAND_ICONS: Record<string, Image.ImageLike> = {
   qwen: "brand-qwen.png",
   gemini: "brand-gemini.png",
   deepseek: "brand-deepseek.png",
+  edge: "brand-edge.png",
+  windsurf: "brand-windsurf.png",
   browser: Icon.Globe,
   alert: "badge-alert.png",
   completed: "badge-completed.png",
