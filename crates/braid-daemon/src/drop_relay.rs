@@ -205,6 +205,7 @@ pub fn grant_nonce(now_ms: u64, name: &str, counter: u64) -> String {
     digest[..8]
         .iter()
         .fold(String::with_capacity(16), |mut out, byte| {
+            // fmt::Write to a String cannot fail (M29 rationale)
             let _ = std::fmt::Write::write_fmt(&mut out, format_args!("{byte:02x}"));
             out
         })
@@ -222,12 +223,14 @@ pub fn relay_upload_snippet(grant: &RelayUploadGrant) -> String {
         "the payload uploads as-is (plaintext — see the warning)"
     };
     let mut block = String::new();
+    // write! to a String cannot fail (M29 rationale)
     let _ = write!(
         block,
         "Drop Relay upload (one-time, expires at {}):\n  curl --fail-with-body -X POST --data-binary @<archive> '{}'\n  {encryption_line}\n",
         grant.expires_at_ms, grant.upload_url
     );
     if let Some(warning) = &grant.warning {
+        // writeln! to a String cannot fail (M29 rationale)
         let _ = writeln!(block, "  {warning}");
     }
     block
