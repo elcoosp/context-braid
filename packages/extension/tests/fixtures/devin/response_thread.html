@@ -1,0 +1,25 @@
+<!doctype html>
+<html>
+  <head>
+    <title>Fixture session — devin response_thread</title>
+  </head>
+  <body>
+    <main>
+      <section class="chat">
+      <div data-message-author-role="user">Fixture prompt for devin</div>
+      <div data-message-author-role="assistant">Noted — the change is below.</div>
+      <div data-message-author-role="assistant" class="cb-last-response">
+              <p>Here is the change:</p>
+              <pre data-path="src/main.rs"><code class="language-rust">fn main() { println!("fixture for devin"); }</code></pre>
+              <pre><code class="language-bash">cargo test --all-features</code></pre>
+              <pre><code class="language-python">print("no path hint")</code></pre>
+            </div>
+            <div class="composer-zone">
+        <textarea id="mock-composer" data-testid="composer" rows="4" placeholder="Ask anything"></textarea>
+        <input id="mock-file-input" data-testid="composer-file-input" type="file" multiple />
+        <button id="mock-send-button" data-testid="composer-send" type="button">Send</button>
+      </div>
+      </section>
+    </main>
+  </body>
+</html>
