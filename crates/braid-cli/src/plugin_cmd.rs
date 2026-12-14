@@ -422,7 +422,7 @@ pub fn pack_plugin(dir: &Path, out: Option<&Path>, sign_key: Option<&str>) -> Re
             hasher.update(&bytes);
             braid_model::plugins::hex_encode(&hasher.finalize())
         };
-        let _ = write!(contents, "{digest}  {rel}\n"); // write! to a String cannot fail (M29 rationale)
+        let _ = writeln!(contents, "{digest}  {rel}"); // writeln! to a String cannot fail (M29 rationale)
     }
 
     let archive_path = out.map_or_else(
