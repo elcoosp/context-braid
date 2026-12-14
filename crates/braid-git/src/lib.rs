@@ -64,12 +64,25 @@ pub mod nested;
 pub mod patch;
 mod patch_parse;
 mod patch_place;
+/// The M143 publish pipeline (`docs/milestones/M143.md`): amend →
+/// protected gate → push → PR create with the provenance footer, under
+/// the scrubbed-env tier and the explicit-confirmation gates.
+pub mod publish;
 /// M210 (`docs/milestones/M210.md`): remote-workspace → repo/forge resolver.
 pub mod remote_workspace;
+/// The M142 review loop (`docs/milestones/M142.md`): detect the
+/// worktree's build/lint/test commands, run them under the scrubbed-env
+/// tier with deadlines and bounded ANSI-stripped logs, and report the
+/// pass/fail status with the first failure excerpt.
+pub mod review;
 pub mod safe_ops;
 mod safe_ops_exec;
 pub mod sparkline;
 pub mod status;
+/// The M144 undo seam (`docs/milestones/M144.md`): the one-click revert
+/// (delete branch/worktree, reset to base) behind the protected-branch
+/// and dirty-worktree safety checks.
+pub mod undo;
 pub mod vault;
 pub mod worktrees;
 
@@ -114,6 +127,7 @@ pub use forge_worker::{
     pr_payload, receipts_stale, refresh_receipts_if_due, set_forge_host_overrides,
     set_issue_link_settings, trigger_async_pr_fetch,
 };
+pub use forge_write::{ForgePrCreate, ForgePrDraft};
 pub use graphics::{
     ChartRender, ChartRequest, ChartScale, ChartTheme, DEFAULT_CACHE_CAP_BYTES, GraphicsService,
     TinySkiaCharts, default_service,
@@ -128,6 +142,12 @@ pub use patch::{
     DEFAULT_FUZZ, MAX_PATCH_BYTES, MAX_PATCH_FILES, PatchConfidence, PatchDocument, PatchEdit,
     PatchEntry, PatchFileReport, PatchHunk, PatchLimits, PatchLine, PatchLineKind, PatchOptions,
     PatchReport, PatchSource, PatchStatus, apply_patch, parse_patch,
+};
+pub use publish::{PublishOptions, PublishOutcome, provenance_footer, publish_artifact};
+pub use review::{
+    DEFAULT_LOG_BYTES, DEFAULT_STEP_TIMEOUT, DetectedPlan, REVIEW_CONFIG_FILE, ReviewCommand,
+    ReviewError, ReviewEvent, ReviewOptions, ReviewReport, ReviewStatus, StepResult, StepStatus,
+    detect_commands, first_failure_excerpt, run_review, strip_ansi,
 };
 pub use safe_ops::{
     Confirmation, ForceRequest, MemoryAudit, PreflightReport, SafeOp, SafeOpAudit,
