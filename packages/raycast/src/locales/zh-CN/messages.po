@@ -1030,3 +1030,51 @@ msgstr "在编辑器中打开绑定的仓库"
 #: src/lib+src/view-model (M103/M105 milestone strings)
 msgid "sessionsCopyId"
 msgstr "复制会话 ID"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiPassing"
+msgstr "CI 通过"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiFailing"
+msgstr "CI 失败"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiPending"
+msgstr "CI 进行中"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104TurnTimeline"
+msgstr "回合时间线"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104Turns"
+msgstr "{0, plural, other {# 个回合}}"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104Artifacts"
+msgstr "{0, plural, other {# 个产物}}"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104NoSessions"
+msgstr "暂无已上报的智能体会话"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104SessionsUnavailable"
+msgstr "会话历史不可用"
