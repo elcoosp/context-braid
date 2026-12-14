@@ -3,8 +3,9 @@
 
 use crate::store::{
     BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredArtifactApply,
-    StoredCorrection, StoredEvent, StoredHandoffLink, StoredNotification, StoredProjectGroup,
-    StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
+    StoredArtifactReview, StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry,
+    StoredNotification, StoredProjectGroup, StoredSessionRecord, StoredSyncDevice,
+    StoredSyncRecord, WriteOp,
 };
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
@@ -25,6 +26,12 @@ struct MemoryState {
     artifacts: BTreeMap<String, StoredArtifact>,
     /// M140 T3: the artifact ↔ worktree ↔ branch apply mappings.
     artifact_applies: BTreeMap<String, StoredArtifactApply>,
+    /// M142 T2: the artifact review results (the current status per
+    /// artifact — a re-review advances the same row, INV-14).
+    artifact_reviews: BTreeMap<String, StoredArtifactReview>,
+    /// M144 T1: the append-only provenance ledger (insertion order =
+    /// seq order; the query reads the tail backwards).
+    ledger: Vec<StoredLedgerEntry>,
     handoff_links: Vec<StoredHandoffLink>,
     /// M207: the sync trust registry (device id → row).
     sync_devices: HashMap<String, StoredSyncDevice>,
@@ -410,6 +417,43 @@ impl BraidStore for InMemoryStore {
     fn artifact_apply(&self, artifact_id: &str) -> Result<Option<StoredArtifactApply>> {
         let state = self.lock()?;
         Ok(state.artifact_applies.get(artifact_id).cloned())
+    }
+
+    /// M142 T2 (upsert on `artifact_id` — INV-14 exactly-once).
+    fn record_artifact_review(&self, review: &StoredArtifactReview) -> Result<bool> {
+        let mut state = self.lock()?;
+        Ok(state
+            .artifact_reviews
+            .insert(review.artifact_id.clone(), review.clone())
+            .is_none())
+    }
+
+    /// M142 T2 (`get`).
+    fn artifact_review(&self, artifact_id: &str) -> Result<Option<StoredArtifactReview>> {
+        let state = self.lock()?;
+        Ok(state.artifact_reviews.get(artifact_id).cloned())
+    }
+
+    /// M144 T1 (append-only).
+    fn record_ledger_entry(&self, entry: &StoredLedgerEntry) -> Result<()> {
+        let mut state = self.lock()?;
+        state.ledger.push(entry.clone());
+        Ok(())
+    }
+
+    /// M144 T2 (newest first, bounded).
+    fn ledger_entries(&self, limit: usize) -> Result<Vec<StoredLedgerEntry>> {
+        let state = self.lock()?;
+        Ok(state.ledger.iter().rev().take(limit).cloned().collect())
+    }
+
+    /// M144 T3 (retention by age).
+    fn prune_ledger(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        let mut state = self.lock()?;
+        let horizon = now_ms.saturating_sub(older_than_ms);
+        let before = state.ledger.len();
+        state.ledger.retain(|entry| entry.at_ms > horizon);
+        Ok(before - state.ledger.len())
     }
 
     /// M150 T3 (record link; idempotent on the source/target/sha triple,
