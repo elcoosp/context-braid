@@ -107,5 +107,9 @@
     "fileInput": [
       "#mock-file-input"
     ]
+  },
+  "ownership": {
+    "maintainer": "@elcoosp",
+    "since": "0.2.0"
   }
 }
