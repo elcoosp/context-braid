@@ -26,7 +26,6 @@
 //! (the M2 fake-platform convention); the fault-injection tests spawn
 //! real `/bin/sh` children so A1 exercises the actual process boundary.
 
-use braid_daemon::plugin_actions::PluginActionExecutor;
 use braid_daemon::plugins::{
     PluginDecision, PluginDenyReason, PluginFailureReason, PluginHost, PluginTransport,
     ScriptedTransport,
@@ -67,9 +66,9 @@ fn scripted_ok(reply: &str) -> Arc<dyn PluginTransport> {
 /// `Crashed`, the daemon's host stays usable, and a healthy plugin keeps
 /// answering.
 #[test]
-fn a1_faulty_plugin_cannot_crash_or_stall_the_daemon() {
+fn a1_faulty_plugin_cannot_crash_or_stall_the_daemon() -> std::io::Result<()> {
     let dir = tempfile::tempdir().expect("tempdir");
-    let crasher = write_script(dir.path(), "crash.sh", "#!/bin/sh\nexit 3\n");
+    let crasher = write_script(dir.path(), "crash.sh", "#!/bin/sh\nexit 3\n")?;
     let healthy = write_script(
         dir.path(),
         "healthy.sh",
@@ -109,13 +108,13 @@ fn a1_faulty_plugin_cannot_crash_or_stall_the_daemon() {
 /// A silent child: the exchange must fail within the declared RPC budget
 /// (the resource limit from T1), never wedging the caller.
 #[test]
-fn a1_hanging_plugin_times_out_within_the_declared_rpc_budget() {
+fn a1_hanging_plugin_times_out_within_the_declared_rpc_budget() -> std::io::Result<()> {
     let dir = tempfile::tempdir().expect("tempdir");
     let hanger = write_script(
         dir.path(),
         "hang.sh",
         "#!/bin/sh\nread -r init\nread -r req\nsleep 30\n",
-    );
+    )?;
     let host = PluginHost::new();
     let m = manifest("hanger", echo_capabilities())
         .with_entry("/bin/sh", &["-c", &hanger])
@@ -148,9 +147,9 @@ fn a1_hanging_plugin_times_out_within_the_declared_rpc_budget() {
 /// failures the plugin is quarantined — further calls are denied without
 /// spawning the faulty child again — until an explicit reset.
 #[test]
-fn a1_restart_budget_quarantines_a_repeatedly_failing_plugin() {
+fn a1_restart_budget_quarantines_a_repeatedly_failing_plugin() -> std::io::Result<()> {
     let dir = tempfile::tempdir().expect("tempdir");
-    let crasher = write_script(dir.path(), "crash2.sh", "#!/bin/sh\nexit 9\n");
+    let crasher = write_script(dir.path(), "crash2.sh", "#!/bin/sh\nexit 9\n")?;
     let host = PluginHost::new();
     let m = manifest("flaky", echo_capabilities())
         .with_entry(&crasher, &[])
@@ -498,13 +497,14 @@ fn t2_plugin_actions_extension_point_is_live() {
 
 /// Helper: write an executable `sh` script into `dir` and return its
 /// absolute path (the manifest entry for the fault-injection children).
-fn write_script(dir: &std::path::Path, name: &str, body: &str) -> String {
+/// Returns `Result` because the clippy test exemptions scope to
+/// `#[test]`-annotated functions, not bare helpers.
+fn write_script(dir: &std::path::Path, name: &str, body: &str) -> std::io::Result<String> {
     use std::io::Write as _;
     use std::os::unix::fs::PermissionsExt as _;
     let path = dir.join(name);
-    let mut file = std::fs::File::create(&path).expect("create script");
-    file.write_all(body.as_bytes()).expect("write script");
-    file.set_permissions(std::fs::Permissions::from_mode(0o755))
-        .expect("chmod script");
-    path.to_string_lossy().into_owned()
+    let mut file = std::fs::File::create(&path)?;
+    file.write_all(body.as_bytes())?;
+    file.set_permissions(std::fs::Permissions::from_mode(0o755))?;
+    Ok(path.to_string_lossy().into_owned())
 }
