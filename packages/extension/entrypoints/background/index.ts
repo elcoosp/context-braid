@@ -1521,6 +1521,25 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
         };
       }
     }
+    // M148 T1 (`docs/milestones/M148.md`): the last-response extraction is
+    // likewise the user's explicit action — the worker only relays it to
+    // the matched tab's content script, which resolves the adapter's
+    // `lastResponse` capability. Extraction runs only when invoked (A2):
+    // no probe, alarm or flush path sends this message, and nothing here
+    // persists the blocks — the caller decides whether to save an artifact.
+    if (msg?.type === 'EXTRACT_LAST_RESPONSE' && typeof msg.tabId === 'number') {
+      try {
+        const outcome = await browser.tabs.sendMessage(msg.tabId, {
+          type: 'EXTRACT_LAST_RESPONSE',
+        });
+        return { type: 'EXTRACT_LAST_RESPONSE_RESULT', outcome };
+      } catch {
+        return {
+          type: 'EXTRACT_LAST_RESPONSE_RESULT',
+          outcome: { kind: 'no-response' },
+        };
+      }
+    }
     // M52 T1: the popup state surface — one reply with everything the popup
     // renders. The tab payload is the worker's own cache (the user's own
     // screen); only the log rows cross a redaction boundary (A3).
