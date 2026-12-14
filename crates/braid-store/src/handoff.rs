@@ -245,9 +245,11 @@ impl DefaultHandoffBuilder {
     fn render_list(&self, heading: &str, rows: &[String], out: &mut String) -> (usize, usize) {
         let kept = rows.iter().take(self.limits.list_rows);
         let mut rendered_bytes = 0;
+        // writeln! to a String cannot fail (M29 rationale)
         let _ = writeln!(out, "## {heading}");
         for row in kept {
             let trimmed = truncate_bytes(row, self.limits.line_bytes);
+            // writeln! to a String cannot fail (M29 rationale)
             let _ = writeln!(out, "- {trimmed}");
             rendered_bytes += trimmed.len() + 3;
         }
@@ -269,7 +271,9 @@ impl HandoffPackBuilder for DefaultHandoffBuilder {
 
         let goal = truncate_bytes(&request.goal, self.limits.goal_bytes);
         let mut section = String::new();
+        // writeln! to a String cannot fail (M29 rationale)
         let _ = writeln!(section, "## Goal");
+        // writeln! to a String cannot fail (M29 rationale)
         let _ = writeln!(section, "{goal}");
         let goal_bytes = section.len();
         sections.push(HandoffSection {
@@ -292,9 +296,13 @@ impl HandoffPackBuilder for DefaultHandoffBuilder {
             Some(diff) => {
                 let trimmed = truncate_bytes(diff, self.limits.diff_bytes);
                 let mut block = String::new();
+                // writeln! to a String cannot fail (M29 rationale)
                 let _ = writeln!(block, "## Current diff");
+                // writeln! to a String cannot fail (M29 rationale)
                 let _ = writeln!(block, "```diff");
+                // writeln! to a String cannot fail (M29 rationale)
                 let _ = writeln!(block, "{trimmed}");
+                // writeln! to a String cannot fail (M29 rationale)
                 let _ = writeln!(block, "```");
                 let block_bytes = block.len();
                 sections.push(HandoffSection {
@@ -307,6 +315,7 @@ impl HandoffPackBuilder for DefaultHandoffBuilder {
             }
             None => (0, 0),
         };
+        // bound for the section contract; the diff size is reported via the section bytes (M29 rationale)
         let _ = diff_bytes;
 
         let (q_bytes, q_dropped) =
@@ -333,9 +342,13 @@ impl HandoffPackBuilder for DefaultHandoffBuilder {
         if let Some(pasted) = &request.pasted_conversation {
             let trimmed = truncate_bytes(pasted, self.limits.pasted_bytes);
             let mut block = String::new();
+            // writeln! to a String cannot fail (M29 rationale)
             let _ = writeln!(block, "## Pasted conversation (user-supplied)");
+            // writeln! to a String cannot fail (M29 rationale)
             let _ = writeln!(block, "```text");
+            // writeln! to a String cannot fail (M29 rationale)
             let _ = writeln!(block, "{trimmed}");
+            // writeln! to a String cannot fail (M29 rationale)
             let _ = writeln!(block, "```");
             let block_bytes = block.len();
             sections.push(HandoffSection {
