@@ -226,6 +226,42 @@ pub static MIGRATIONS: &[Migration] = &[
                 applied_ms  INTEGER NOT NULL
               );",
     },
+    // M142 T2 (`docs/milestones/M142.md`): the review-result status —
+    // one row per reviewed artifact, upserted on re-review (INV-14
+    // exactly-once: the artifact carries one current review status whose
+    // `status`/`reviewed_ms` advance together). The log rides the row
+    // under the caller's cap (INV-13).
+    Migration {
+        version: 10,
+        sql: "CREATE TABLE artifact_reviews (
+                artifact_id    TEXT    PRIMARY KEY,
+                status         TEXT    NOT NULL,
+                summary        TEXT    NOT NULL,
+                first_failure  TEXT,
+                log            TEXT    NOT NULL,
+                duration_ms    INTEGER NOT NULL,
+                reviewed_ms    INTEGER NOT NULL
+              );",
+    },
+    // M144 T1 (`docs/milestones/M144.md`): the provenance ledger — an
+    // append-only audit trail (one row per artifact operation, INV-14
+    // per operation). The row shape carries ids/shas/branches/paths
+    // only, never file contents (A2); retention prunes by age (T3).
+    Migration {
+        version: 11,
+        sql: "CREATE TABLE artifact_ledger (
+                seq          INTEGER PRIMARY KEY AUTOINCREMENT,
+                artifact_id  TEXT    NOT NULL,
+                operation    TEXT    NOT NULL,
+                detail       TEXT    NOT NULL,
+                base_sha     TEXT    NOT NULL,
+                result_sha   TEXT    NOT NULL,
+                worktree     TEXT    NOT NULL,
+                at_ms        INTEGER NOT NULL
+              );
+              CREATE INDEX artifact_ledger_artifact ON artifact_ledger(artifact_id, seq);
+              CREATE INDEX artifact_ledger_age ON artifact_ledger(at_ms);",
+    },
 ];
 
 /// The newest schema version this build understands.
