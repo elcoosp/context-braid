@@ -20,15 +20,13 @@ describe("view-model/detail", () => {
     });
     const tab = makeTab({ browser: "editor", status: "idle" });
     const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
-    const md = buildDetailMarkdown(proj, row, NOW_MS);
+    const md = buildDetailMarkdown(proj, row, null, NOW_MS);
 
-    expect(md).toContain("## context-braid");
+    expect(md).not.toContain("## context-braid");
     expect(md).toContain("> **VS Code** · `~/Dev/context-braid`");
     expect(md).toContain("![](file:///tmp/spark.png)");
     expect(md).toContain("**HEAD** `abc1234` · feat: add the streaming seam");
     expect(md).toContain("(2h ago)");
-    expect(md).toContain("[#42](https://github.com/elcoosp/context-braid/pull/42) Add the matching engine");
-    expect(md).toContain("Recently Merged PRs");
   });
 
   it("uses the working action and intent for agent tabs", () => {
@@ -39,7 +37,7 @@ describe("view-model/detail", () => {
       title: "Fix the login redirect",
     });
     const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
-    const md = buildDetailMarkdown(proj, row, NOW_MS);
+    const md = buildDetailMarkdown(proj, row, null, NOW_MS);
 
     expect(md).toContain("> **Refactor auth**  \n> *Fix the login redirect*");
   });
@@ -55,10 +53,11 @@ describe("view-model/detail", () => {
     });
     const tab = makeTab({ status: "idle" });
     const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
-    const md = buildDetailMarkdown(proj, row, NOW_MS);
+    const md = buildDetailMarkdown(proj, row, null, NOW_MS);
 
-    expect(md).toContain("#1");
-    expect(md).toContain("#3");
-    expect(md).not.toContain("#4");
+    // M104: the merged-PR list rides the repo header accessory, not the detail.
+    expect(md).not.toContain("Recently Merged PRs");
+    expect(md).toContain("HEAD");
+    expect(md).not.toContain("## context-braid");
   });
 });
