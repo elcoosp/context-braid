@@ -94,14 +94,18 @@ pub(crate) async fn process_asp_report(
             // signal is captured before the tab moves into the sync
             // pipeline and published after; with no subscriber (capture
             // off) the ring simply drops it.
-            let turn_signal = applied.repo_path.as_ref().map(|repo| crate::cli_capture::CliTurnSignal {
-                session_id: params.session_id.clone(),
-                agent: params.agent.clone(),
-                repo: repo.clone(),
-                branch: applied.tab.branch.clone(),
-                boundary: applied.turn_boundary,
-                at_ms: now,
-            });
+            let turn_signal =
+                applied
+                    .repo_path
+                    .as_ref()
+                    .map(|repo| crate::cli_capture::CliTurnSignal {
+                        session_id: params.session_id.clone(),
+                        agent: params.agent.clone(),
+                        repo: repo.clone(),
+                        branch: applied.tab.branch.clone(),
+                        boundary: applied.turn_boundary,
+                        at_ms: now,
+                    });
             // M209 T2: the tab carries the remote host so both focus paths
             // (the `terminal.focus` route and the jump decision) resolve the
             // local `ssh <host>` tab — A1's "the correct local terminal".
