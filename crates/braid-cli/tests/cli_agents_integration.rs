@@ -203,7 +203,7 @@ async fn run_wrapper_reports_to_the_cockpit() -> anyhow::Result<()> {
     // daemon is up, so the reports deliver; terminal output is inherited,
     // never captured. The cwd hint is process-global, so the cwd-sensitive
     // window holds the guard.
-    let _cwd = CWD_GUARD.lock().expect("cwd guard");
+    let cwd = CWD_GUARD.lock().expect("cwd guard");
     let code = run_wrapped(
         &[
             "sh".to_string(),
@@ -213,7 +213,7 @@ async fn run_wrapper_reports_to_the_cockpit() -> anyhow::Result<()> {
         &socket,
         false,
     )?;
-    drop(_cwd);
+    drop(cwd);
     assert_eq!(code, 0, "the child exit code propagates");
 
     // The wrapper's report shape lands in the cockpit: one `shell`
@@ -295,8 +295,7 @@ fn run_wrapper_worktree_isolates_the_turn() -> anyhow::Result<()> {
                 .args(args)
                 .current_dir(&repo)
                 .output()
-                .map(|out| out.status.success())
-                .unwrap_or(false)
+                .is_ok_and(|out| out.status.success())
         );
     };
     git(&["init", "-b", "main"]);
@@ -310,7 +309,7 @@ fn run_wrapper_worktree_isolates_the_turn() -> anyhow::Result<()> {
     // daemon: the reports skip silently (the hooks contract) and the exit
     // code still propagates. The cwd change is process-global — the guard
     // serializes it against the cwd-sensitive M56 test.
-    let _cwd = CWD_GUARD.lock().expect("cwd guard");
+    let cwd = CWD_GUARD.lock().expect("cwd guard");
     std::env::set_current_dir(&repo)?;
     let code = run_wrapped(
         &[
@@ -321,7 +320,7 @@ fn run_wrapper_worktree_isolates_the_turn() -> anyhow::Result<()> {
         std::path::Path::new("/absent/braid-m153.sock"),
         true,
     )?;
-    drop(_cwd);
+    drop(cwd);
     assert_eq!(code, 0, "the child exit code propagates");
 
     // A disposable worktree exists under the braid/cli branch namespace.
