@@ -58,6 +58,11 @@ pub mod ci_loop;
 pub mod cli_capture;
 pub mod codec;
 pub mod commands;
+/// The M187 outcome-linked comparison join (`docs/milestones/M187.md`
+/// T1): folds the M185 collector records and the artifact store's
+/// review/publish facts into the pure `braid_model::compare` engine's
+/// sample rows (all-repo and per-repo scopes).
+pub mod compare;
 pub mod config_watch;
 pub mod crash;
 pub mod dispatch;
