@@ -233,30 +233,80 @@ fn run_session_id(start: SystemTime) -> String {
     format!("run-{}-{millis}", std::process::id())
 }
 
+/// M153 T2: the disposable worktree for one wrapped run — created off the
+/// session's repository root under the `braid/cli/` branch namespace (the
+/// apply pipeline's `braid/` convention), so the review/apply/undo
+/// surfaces and the worktree plumbing see a familiar shape. The caller
+/// runs the child inside the returned path and reports it as the cwd hint.
+///
+/// # Errors
+///
+/// [`anyhow::Error`] when the working directory is outside a repository,
+/// or the worktree cannot be created (an existing branch, the worktree
+/// cap, a bare repository…).
+fn create_run_worktree(
+    agent: &str,
+    session: &str,
+) -> Result<braid_git::worktrees::WorktreeInfo> {
+    let cwd = std::env::current_dir().context("braid run --worktree needs a working directory")?;
+    let root = braid_model::discovery::git_root_containing(&cwd)
+        .context("braid run --worktree needs to run inside a git repository")?;
+    let short = session.split('-').next_back().unwrap_or(session);
+    let branch = format!("braid/cli/{agent}-{short}");
+    braid_git::worktrees::create_worktree(&root, &branch, None)
+        .with_context(|| format!("creating the run worktree for {agent}"))
+}
+
 /// M56 T2 — runs `command` with the user's own stdio (never captured, A2)
 /// and reports `working` → `completed`/`needs_attention` with the elapsed
 /// duration. The child's exit code is returned so scripts keep their
 /// semantics; a report failure never changes it (silent skip, hooks
-/// contract).
+/// contract). With `worktree` (M153 T2: "optional auto-worktree for new
+/// CLI sessions") the command runs inside a disposable `braid/cli/…`
+/// worktree created off the session's repository, so the agent's writes
+/// never touch the user's checkout and the ASP session binds to the
+/// isolated tree (the capture seam diffs it).
 ///
 /// # Errors
 ///
-/// Returns an error only when the command cannot be spawned at all.
-pub fn run_wrapped(command: &[String], socket: &Path) -> Result<i32> {
+/// Returns an error only when the command cannot be spawned at all (or
+/// the `--worktree` repository/worktree cannot be prepared).
+pub fn run_wrapped(command: &[String], socket: &Path, worktree: bool) -> Result<i32> {
     let Some(program) = command.first() else {
         anyhow::bail!("braid run needs a command after `--`");
     };
     let start = SystemTime::now();
     let agent = agent_id_for_command(program);
     let session = run_session_id(start);
+    // M153 T2: the optional auto-worktree — created before the first
+    // report so the session binds to the isolated tree from the start.
+    let run_dir = if worktree {
+        let info = create_run_worktree(&agent, &session)?;
+        println!(
+            "{}",
+            rust_i18n::t!(
+                "cli.run.worktree",
+                locale = &run_locale(),
+                path = info.path.display().to_string(),
+                branch = info.branch
+            )
+        );
+        Some(info.path)
+    } else {
+        None
+    };
+    let cwd = match &run_dir {
+        Some(dir) => bounded(Some(&dir.to_string_lossy()), 4_096),
+        None => std::env::current_dir()
+            .ok()
+            .and_then(|cwd| bounded(Some(&cwd.to_string_lossy()), 4_096)),
+    };
     let report_working = SessionReport {
         state: AspState::Working,
         agent: agent.clone(),
         session_id: session.clone(),
         repo: None,
-        cwd: std::env::current_dir()
-            .ok()
-            .and_then(|cwd| bounded(Some(&cwd.to_string_lossy()), 4_096)),
+        cwd,
         title: None,
         progress: None,
         url: None,
@@ -265,8 +315,12 @@ pub fn run_wrapped(command: &[String], socket: &Path) -> Result<i32> {
 
     // stdio::inherit: the tool's output stays in the user's terminal and is
     // never read, buffered or persisted by ContextBraid (M56 A2).
-    let status = std::process::Command::new(program)
-        .args(command.iter().skip(1))
+    let mut child = std::process::Command::new(program);
+    child.args(command.iter().skip(1));
+    if let Some(dir) = &run_dir {
+        child.current_dir(dir);
+    }
+    let status = child
         .status()
         .with_context(|| format!("spawning {program}"))?;
     let seconds = start.elapsed().map_or(0, |elapsed| elapsed.as_secs());
