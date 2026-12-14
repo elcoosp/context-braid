@@ -14,8 +14,12 @@ use braid_git::apply::{
 };
 use braid_git::health::ScanOptions;
 use braid_git::patch::{PatchOptions, apply_patch};
+use braid_git::provenance::{relink_plan, scan_patch_ids};
+use braid_git::response::{parse_blocks_json, plan_patch_text};
 use braid_model::artifact::{Artifact, ArtifactKind, ArtifactState};
 use braid_store::artifacts::{ArtifactService, DesktopOpener, PruneReport};
+use braid_store::provenance::{ProvenanceRequest, aggregate_report, export_jsonl};
+use braid_store::store::{ProvenanceQuery, ProvenanceRelink};
 use braid_store::{SqliteStore, StoredArtifactApply, StoredArtifactReview, default_db_path};
 use clap::{Parser, Subcommand};
 use std::path::{Path, PathBuf};
@@ -184,6 +188,78 @@ pub enum ArtifactsCommand {
         #[arg(long)]
         confirm_protected: bool,
     },
+    /// Apply the sanitized blocks of an agent's last response (M148 T3,
+    /// `docs/milestones/M148.md`): the extension's `EXTRACT_LAST_RESPONSE`
+    /// export (a JSON document of `{kind, language, path_hint, text}`
+    /// blocks) renders into the M141 patch pipeline's path-annotated
+    /// fences. Command blocks are data — they are skipped and never
+    /// executed (T2). Store-free by design (A2: the response is persisted
+    /// only when the user saves an artifact); `braid artifacts apply`
+    /// covers the saved-artifact path.
+    ApplyResponse {
+        /// The repository to apply into.
+        #[arg(long, value_name = "PATH", value_hint = clap::ValueHint::AnyPath)]
+        repo: PathBuf,
+        /// The JSON file holding the sanitized blocks; `-` reads stdin.
+        #[arg(long, value_name = "FILE", value_hint = clap::ValueHint::FilePath)]
+        blocks: PathBuf,
+        /// The deletion semantics (`patch_only` honors the fences; the
+        /// overlay/replace archive semantics do not apply to fences).
+        #[arg(long, value_name = "MODE", default_value = "patch_only")]
+        mode: String,
+        /// Preview the plan without writing anything (INV-12).
+        #[arg(long)]
+        dry_run: bool,
+        /// Confirm credential-shaped paths (the M141 T3 gate).
+        #[arg(long)]
+        confirm_sensitive: bool,
+    },
+    /// The agent provenance report (M195 T1, `docs/milestones/M195.md`):
+    /// which agent produced which commits, per platform/repo.
+    ProvenanceReport {
+        /// Only rows for this repository.
+        #[arg(long, value_name = "PATH", value_hint = clap::ValueHint::AnyPath)]
+        repo: Option<String>,
+        /// Only rows recorded at or after this epoch-ms.
+        #[arg(long, value_name = "MS")]
+        since_ms: Option<u64>,
+        /// Only rows recorded at or before this epoch-ms.
+        #[arg(long, value_name = "MS")]
+        until_ms: Option<u64>,
+        /// The newest-first read cap (INV-13).
+        #[arg(long, value_name = "N", default_value_t = 100)]
+        limit: usize,
+    },
+    /// The provenance audit export (M195 T2): one JSON line per row,
+    /// ids/shas/platform labels only — privacy-safe by default.
+    ProvenanceExport {
+        /// The destination JSONL file.
+        #[arg(long, value_name = "FILE", value_hint = clap::ValueHint::FilePath)]
+        out: PathBuf,
+        /// Only rows for this repository.
+        #[arg(long, value_name = "PATH", value_hint = clap::ValueHint::AnyPath)]
+        repo: Option<String>,
+        /// Only rows recorded at or after this epoch-ms.
+        #[arg(long, value_name = "MS")]
+        since_ms: Option<u64>,
+        /// Only rows recorded at or before this epoch-ms.
+        #[arg(long, value_name = "MS")]
+        until_ms: Option<u64>,
+        /// The newest-first read cap (INV-13).
+        #[arg(long, value_name = "N", default_value_t = 10_000)]
+        limit: usize,
+    },
+    /// Re-links the provenance ledger after a history rewrite (M195 T3):
+    /// the repo's commits are scanned for their stable patch-ids and the
+    /// rows follow their rewritten commits (A1: >= 95 % re-linked).
+    ProvenanceRebuild {
+        /// The repository whose commits are scanned.
+        #[arg(long, value_name = "PATH", value_hint = clap::ValueHint::AnyPath)]
+        repo: PathBuf,
+        /// The scan bound (INV-13).
+        #[arg(long, value_name = "N", default_value_t = braid_git::provenance::DEFAULT_REBUILD_MAX_COMMITS)]
+        max_commits: usize,
+    },
 }
 
 /// Runs the `braid artifacts` invocation against the default store and
@@ -274,6 +350,45 @@ pub fn run_artifacts(args: &ArtifactsArgs, service: &ArtifactService) -> Result<
                 confirm_protected: *confirm_protected,
             },
         ),
+        ArtifactsCommand::ApplyResponse {
+            repo,
+            blocks,
+            mode,
+            dry_run,
+            confirm_sensitive,
+        } => apply_response(repo, blocks, mode, *dry_run, *confirm_sensitive),
+        ArtifactsCommand::ProvenanceReport {
+            repo,
+            since_ms,
+            until_ms,
+            limit,
+        } => provenance_report(
+            service,
+            repo.as_deref(),
+            *since_ms,
+            *until_ms,
+            *limit,
+            args.json,
+        ),
+        ArtifactsCommand::ProvenanceExport {
+            out,
+            repo,
+            since_ms,
+            until_ms,
+            limit,
+        } => provenance_export(
+            service,
+            out,
+            &ProvenanceQuery {
+                repo: repo.clone(),
+                since_ms: *since_ms,
+                until_ms: *until_ms,
+                limit: *limit,
+            },
+        ),
+        ArtifactsCommand::ProvenanceRebuild { repo, max_commits } => {
+            provenance_rebuild(service, repo, *max_commits)
+        }
     }
 }
 
@@ -611,12 +726,225 @@ fn finish_apply(
     };
     if service.mark_applied(&record)? {
         println!("recorded the apply mapping for {id}");
+        // M195 T1 (`docs/milestones/M195.md`): the mapping lands with its
+        // agent provenance — the patch-id is the stable identity that
+        // survives history rewrites (T3's re-link key). Best-effort: a
+        // missing git plumbing failure must not undo the mapping.
+        if !applied.head_sha.is_empty() {
+            match braid_git::provenance::commit_patch_id(&applied.worktree, &applied.head_sha) {
+                Ok(patch_id) if !patch_id.is_empty() => {
+                    match service.record_provenance(&ProvenanceRequest {
+                        artifact_id: id,
+                        commit_sha: &applied.head_sha,
+                        patch_id: &patch_id,
+                        repo: &repo.display().to_string(),
+                        trailer: None,
+                    }) {
+                        Ok(true) => {}
+                        Ok(false) => {}
+                        Err(error) => {
+                            tracing::warn!(artifact = %id, error = %error, "provenance recording skipped (M195 T1)");
+                        }
+                    }
+                }
+                _ => {
+                    tracing::warn!(artifact = %id, "patch-id unavailable; provenance row skipped (M195 T1)");
+                }
+            }
+        }
     } else {
         anyhow::bail!("artifact {id} vanished while applying");
     }
     if run_review {
         review(service, id, REVIEW_DEFAULT_TIMEOUT_MS)?;
     }
+    Ok(())
+}
+
+/// The SHA-256 short the response branch name carries (the patch text's
+/// identity, the CAS convention's mirror for a store-free payload).
+fn response_short(patch_text: &str) -> String {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(patch_text.as_bytes());
+    digest
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect::<String>()
+        .chars()
+        .take(7)
+        .collect()
+}
+
+/// **M148 T3** — applies the sanitized blocks of an agent's last
+/// response (`docs/milestones/M148.md`): parse the JSON document with
+/// bounds (INV-13), plan the patch text (commands are skipped, never
+/// executed — T2), and drive the M141 `apply_patch` pipeline. Store-free
+/// by design (A2: a full response is persisted only when the user saves
+/// an artifact — the blocks file itself is the not-saved path).
+///
+/// # Errors
+///
+/// [`anyhow::Error`] for unreadable/malformed block documents (`E3004`),
+/// a commands-only plan (the honest refusal), unknown modes, and any
+/// pipeline failure.
+fn apply_response(
+    repo: &Path,
+    blocks_path: &Path,
+    mode: &str,
+    dry_run: bool,
+    confirm_sensitive: bool,
+) -> Result<()> {
+    let json = if blocks_path.as_os_str() == "-" {
+        let mut buffer = String::new();
+        std::io::Read::read_to_string(&mut std::io::stdin(), &mut buffer)
+            .map_err(|error| anyhow::anyhow!("E3004: reading the blocks from stdin: {error}"))?;
+        buffer
+    } else {
+        std::fs::read_to_string(blocks_path)
+            .map_err(|error| anyhow::anyhow!("E3004: reading {}: {error}", blocks_path.display()))?
+    };
+    let blocks = parse_blocks_json(&json)?;
+    let mode = ApplyMode::parse(mode)
+        .ok_or_else(|| anyhow::anyhow!("unknown mode {mode:?} — overlay|replace|patch_only"))?;
+    let plan = plan_patch_text(&blocks);
+    if plan.applied_blocks == 0 {
+        anyhow::bail!(
+            "E3004: no applicable code blocks — {} command(s) are never executed, {} block(s) had no path hint",
+            plan.skipped_commands,
+            plan.skipped_hintless
+        );
+    }
+    println!(
+        "planned {} block(s): {} applied, {} command(s) skipped (never executed), {} without a path hint",
+        plan.applied_blocks + plan.skipped_commands + plan.skipped_hintless,
+        plan.applied_blocks,
+        plan.skipped_commands,
+        plan.skipped_hintless
+    );
+    let patch_text = plan.patch_text.clone();
+    let short = response_short(&patch_text);
+    let options = PatchOptions {
+        session_slug: "response",
+        short: &short,
+        mode,
+        parent_dir: None,
+        scan: ScanOptions::default(),
+        confirm_sensitive,
+        limits: braid_git::patch::PatchLimits::default(),
+        dry_run,
+        fuzz: braid_git::patch::DEFAULT_FUZZ,
+    };
+    let report = apply_patch(repo, &patch_text, &options)?;
+    render_patch_report(&report);
+    Ok(())
+}
+
+/// **M195 T1** — the provenance report: per-platform/per-repo counts and
+/// the rows themselves (A2: the report derives from the same rows the
+/// store returns).
+///
+/// # Errors
+///
+/// [`anyhow::Error`] for storage failures.
+fn provenance_report(
+    service: &ArtifactService,
+    repo: Option<&str>,
+    since_ms: Option<u64>,
+    until_ms: Option<u64>,
+    limit: usize,
+    json: bool,
+) -> Result<()> {
+    let query = ProvenanceQuery {
+        repo: repo.map(str::to_string),
+        since_ms,
+        until_ms,
+        limit,
+    };
+    let entries = service.provenance(&query)?;
+    let report = aggregate_report(entries);
+    if json {
+        println!("{}", serde_json::to_string(&report)?);
+        return Ok(());
+    }
+    println!("provenance: {} commit(s)", report.total);
+    for (platform, count) in &report.per_platform {
+        println!("  {platform}: {count}");
+    }
+    for (repo, count) in &report.per_repo {
+        println!("  {repo}: {count}");
+    }
+    for entry in &report.entries {
+        println!(
+            "  {} {} {} {}",
+            entry.at_ms, entry.platform, entry.artifact_id, entry.commit_sha
+        );
+    }
+    Ok(())
+}
+
+/// **M195 T2** — the audit export: one JSON line per row; the shape has
+/// no content field, so the privacy default is structural.
+///
+/// # Errors
+///
+/// [`anyhow::Error`] for storage or file failures.
+fn provenance_export(service: &ArtifactService, out: &Path, query: &ProvenanceQuery) -> Result<()> {
+    let entries = service.provenance(query)?;
+    std::fs::write(out, export_jsonl(&entries))
+        .map_err(|error| anyhow::anyhow!("E3004: writing {}: {error}", out.display()))?;
+    println!(
+        "exported {} provenance row(s) to {}",
+        entries.len(),
+        out.display()
+    );
+    Ok(())
+}
+
+/// **M195 T3** — the rebuild: scan the repo's commits for their stable
+/// patch-ids, match the ledger rows and re-link them to the rewritten
+/// commits (A1: >= 95 % of entries re-link after a rebase).
+///
+/// # Errors
+///
+/// [`anyhow::Error`] for git or storage failures.
+fn provenance_rebuild(service: &ArtifactService, repo: &Path, max_commits: usize) -> Result<()> {
+    let identities = service.provenance_patch_ids()?;
+    let rows: Vec<(String, String, String)> = identities
+        .iter()
+        .map(|row| {
+            (
+                row.artifact_id.clone(),
+                row.patch_id.clone(),
+                row.commit_sha.clone(),
+            )
+        })
+        .collect();
+    let scan = scan_patch_ids(repo, max_commits)?;
+    let candidates = relink_plan(&rows, &scan);
+    let updates: Vec<ProvenanceRelink> = candidates
+        .iter()
+        .filter_map(|candidate| {
+            identities
+                .iter()
+                .find(|row| row.patch_id == candidate.patch_id)
+                .map(|row| ProvenanceRelink {
+                    artifact_id: row.artifact_id.clone(),
+                    patch_id: candidate.patch_id.clone(),
+                    new_commit_sha: candidate.new_commit_sha.clone(),
+                })
+        })
+        .collect();
+    println!(
+        "rebuild: scanned {} commit(s), {} of {} row(s) re-linked",
+        scan.len(),
+        candidates.len(),
+        rows.len()
+    );
+    let moved = service.relink_provenance(&updates)?;
+    for update in &updates {
+        println!("  {} → {}", update.patch_id, update.new_commit_sha);
+    }
+    println!("re-linked {moved} row(s)");
     Ok(())
 }
 
