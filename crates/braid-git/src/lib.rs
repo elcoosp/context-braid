@@ -16,6 +16,10 @@
 //! fingerprint-gated [`GitEngine`] instead of the 4-second TTL reader in
 //! [`crate::status`].
 
+/// The M140 apply pipeline (`docs/milestones/M140.md`): artifact →
+/// isolated worktree with mode semantics, secret gate and rollback.
+pub mod apply;
+mod apply_archive;
 pub mod device_flow;
 pub mod diff;
 mod diff_hunks;
@@ -54,6 +58,12 @@ mod health_signals;
 pub mod issue_connectors;
 pub mod monorepo;
 pub mod nested;
+/// The M141 patch seam (`docs/milestones/M141.md`): unified diffs,
+/// SEARCH/REPLACE blocks and path-annotated fences → fuzzy placement →
+/// the M140 apply pipeline.
+pub mod patch;
+mod patch_parse;
+mod patch_place;
 /// M210 (`docs/milestones/M210.md`): remote-workspace → repo/forge resolver.
 pub mod remote_workspace;
 pub mod safe_ops;
@@ -114,6 +124,11 @@ pub use health::{
     repo_health, repo_health_report, scan_diff, scan_text,
 };
 pub use nested::{ChildKind, ChildRepoSummary, child_repos};
+pub use patch::{
+    DEFAULT_FUZZ, MAX_PATCH_BYTES, MAX_PATCH_FILES, PatchConfidence, PatchDocument, PatchEdit,
+    PatchEntry, PatchFileReport, PatchHunk, PatchLimits, PatchLine, PatchLineKind, PatchOptions,
+    PatchReport, PatchSource, PatchStatus, apply_patch, parse_patch,
+};
 pub use safe_ops::{
     Confirmation, ForceRequest, MemoryAudit, PreflightReport, SafeOp, SafeOpAudit,
     SafeOpAuditRecord, SafeOpError, SafeOpEvent, SafeOpOutcome, UndoSpec, now_ms, preflight_report,
