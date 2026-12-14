@@ -68,13 +68,11 @@ pub const MAX_DIFF_STAT_BYTES: usize = 8 * 1024;
 /// The branch-segment length cap (INV-13).
 const BRANCH_SEGMENT_MAX_CHARS: usize = 48;
 
-/// The sensitive-path shapes (M141 T3: "refuse sensitive paths unless
-/// confirmed") — credential stores the artifact must not overwrite
-/// silently.
-const SENSITIVE_EXTENSIONS: [&str; 7] = ["pem", "key", "p12", "pfx", "keystore", "jks", "kdbx"];
-const SENSITIVE_DIRECTORIES: [&str; 3] = [".ssh", ".aws", ".gnupg"];
-const SENSITIVE_NAMES: [&str; 4] = [".netrc", ".htpasswd", ".env", "credentials"];
-const SENSITIVE_KEY_PREFIXES: [&str; 4] = ["id_rsa", "id_dsa", "id_ecdsa", "id_ed25519"];
+/// The sensitive/pipeline-critical path classification (M158 T2) lives in
+/// [`crate::apply_guard`]; the M141 credential predicate keeps its
+/// historical name here for the established call sites, and the file-mode
+/// restriction rides the same seam.
+pub use crate::apply_guard::{GuardClass, classify_path, is_sensitive_path, restrict_file_mode};
 
 /// How deletions behave when the overlay lands (T1: "overlay/replace/
 /// patch-only").
@@ -145,6 +143,10 @@ pub struct ApplyOptions<'a> {
     /// Confirm credential-shaped paths (M141 T3: "refuse sensitive paths
     /// unless confirmed").
     pub confirm_sensitive: bool,
+    /// Confirm pipeline-critical paths — CI config, custom hooks dirs and
+    /// shell rc files (M158 T2: "block writes to sensitive paths by
+    /// default (hooks, CI config) with explicit override").
+    pub confirm_pipeline_critical: bool,
     /// The extraction bounds (INV-13).
     pub limits: ApplyLimits,
 }
@@ -176,7 +178,9 @@ pub struct ApplyOutcome {
 
 /// Normalizes one artifact entry path (INV-11: paths are data). Refuses
 /// absolute paths, `..` components, drive letters, `.git` components
-/// (case-insensitive) and NUL bytes; collapses `.` and duplicate
+/// (case-insensitive), NUL bytes and invisible/bidi-reordering
+/// characters (M158 T2: "normalize Unicode paths" — the review-visible
+/// name cannot diverge from the on-disk one); collapses `.` and duplicate
 /// separators; backslashes normalize to separators so a Windows-shaped
 /// name cannot smuggle a subdirectory escape past the caller.
 ///
@@ -197,6 +201,7 @@ pub fn normalize_entry_path(raw: &str) -> Result<PathBuf> {
             "" | "." => {}
             ".." => bail!("E3004: artifact path {raw:?} escapes the repository"),
             _ => {
+                crate::apply_guard::refuse_invisible_characters(component)?;
                 if component.eq_ignore_ascii_case(".git") {
                     bail!("E3004: artifact path {raw:?} targets the git metadata");
                 }
@@ -211,45 +216,6 @@ pub fn normalize_entry_path(raw: &str) -> Result<PathBuf> {
         bail!("E3004: artifact path {raw:?} is empty");
     }
     Ok(normalized)
-}
-
-/// **M141 T3** — whether `path` is a credential shape ("refuse sensitive
-/// paths unless confirmed"): environment files, key material, keychain
-/// exports and the classic private-key names. The list is deliberately
-/// conservative — `docs/keys.md` is documentation, not a key.
-#[must_use]
-pub fn is_sensitive_path(path: &Path) -> bool {
-    let name = path
-        .file_name()
-        .map_or_else(String::new, |n| n.to_string_lossy().into_owned());
-    let lower = name.to_ascii_lowercase();
-    if lower == ".env" || lower.starts_with(".env.") {
-        return true;
-    }
-    if SENSITIVE_NAMES.contains(&lower.as_str()) {
-        return true;
-    }
-    if SENSITIVE_KEY_PREFIXES
-        .iter()
-        .any(|prefix| lower.starts_with(prefix))
-    {
-        return true;
-    }
-    let extension = path
-        .extension()
-        .map_or_else(String::new, |e| e.to_string_lossy().into_owned());
-    if SENSITIVE_EXTENSIONS.contains(&extension.to_ascii_lowercase().as_str()) {
-        return true;
-    }
-    path.components().any(|component| {
-        SENSITIVE_DIRECTORIES.contains(
-            &component
-                .as_os_str()
-                .to_string_lossy()
-                .to_ascii_lowercase()
-                .as_str(),
-        )
-    })
 }
 
 /// The slug of one branch segment (INV-13: bounded; INV-11: the session
@@ -367,16 +333,21 @@ pub fn apply_artifact(
     }
     let branch = format!("{APPLY_BRANCH_PREFIX}/{session}/{short}");
 
-    // Normalize + sensitive-refuse before any filesystem effect (INV-11;
-    // M141 T3).
+    // Normalize + guard-refuse before any filesystem effect (INV-11;
+    // M141 T3 credentials, M158 T2 pipeline-critical).
     let mut planned = Vec::with_capacity(files.len());
     for file in files {
         let path = normalize_entry_path(&file.path.to_string_lossy())?;
-        if is_sensitive_path(&path) && !options.confirm_sensitive {
-            bail!(
+        match classify_path(&path) {
+            Some(GuardClass::Credential) if !options.confirm_sensitive => bail!(
                 "E4002: artifact touches sensitive path {}; pass confirm_sensitive to apply it (unconfirmed sensitive overwrite)",
                 path.display()
-            );
+            ),
+            Some(GuardClass::PipelineCritical) if !options.confirm_pipeline_critical => bail!(
+                "E4002: artifact touches pipeline-critical path {}; pass confirm_pipeline_critical to apply it (unconfirmed CI/hooks/shell-rc overwrite, M158 T2)",
+                path.display()
+            ),
+            Some(_) | None => {}
         }
         planned.push(PlannedFile {
             path,
@@ -413,6 +384,10 @@ pub fn apply_artifact(
                 }
                 std::fs::write(&target, bytes)
                     .with_context(|| format!("writing {}", file.path.display()))?;
+                // M158 T2: an over-permissive leftover mode on the write
+                // target never survives the apply.
+                restrict_file_mode(&target)
+                    .with_context(|| format!("restricting {}", file.path.display()))?;
                 files_written += 1;
             }
             None => {
