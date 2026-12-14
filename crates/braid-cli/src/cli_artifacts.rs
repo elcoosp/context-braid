@@ -107,6 +107,10 @@ pub enum ArtifactsCommand {
         /// paths unless confirmed").
         #[arg(long)]
         confirm_sensitive: bool,
+        /// Confirm pipeline-critical paths — CI config, custom hooks dirs
+        /// and shell rc files (M158 T2: blocked by default).
+        #[arg(long)]
+        confirm_pipeline_critical: bool,
         /// Run the M142 review loop in the fresh worktree right after the
         /// mapping lands (T3's "on apply" trigger) and record the result.
         #[arg(long)]
@@ -213,6 +217,10 @@ pub enum ArtifactsCommand {
         /// Confirm credential-shaped paths (the M141 T3 gate).
         #[arg(long)]
         confirm_sensitive: bool,
+        /// Confirm pipeline-critical paths — CI config, custom hooks dirs
+        /// and shell rc files (M158 T2: blocked by default).
+        #[arg(long)]
+        confirm_pipeline_critical: bool,
     },
     /// The agent provenance report (M195 T1, `docs/milestones/M195.md`):
     /// which agent produced which commits, per platform/repo.
@@ -310,6 +318,7 @@ pub fn run_artifacts(args: &ArtifactsArgs, service: &ArtifactService) -> Result<
             mode,
             dry_run,
             confirm_sensitive,
+            confirm_pipeline_critical,
             review,
         } => apply(
             service,
@@ -317,7 +326,10 @@ pub fn run_artifacts(args: &ArtifactsArgs, service: &ArtifactService) -> Result<
             repo,
             mode,
             *dry_run,
-            *confirm_sensitive,
+            ApplyConfirms {
+                confirm_sensitive: *confirm_sensitive,
+                confirm_pipeline_critical: *confirm_pipeline_critical,
+            },
             *review,
         ),
         ArtifactsCommand::Review { id, timeout_ms } => review(service, id, *timeout_ms),
@@ -356,7 +368,17 @@ pub fn run_artifacts(args: &ArtifactsArgs, service: &ArtifactService) -> Result<
             mode,
             dry_run,
             confirm_sensitive,
-        } => apply_response(repo, blocks, mode, *dry_run, *confirm_sensitive),
+            confirm_pipeline_critical,
+        } => apply_response(
+            repo,
+            blocks,
+            mode,
+            *dry_run,
+            ApplyConfirms {
+                confirm_sensitive: *confirm_sensitive,
+                confirm_pipeline_critical: *confirm_pipeline_critical,
+            },
+        ),
         ArtifactsCommand::ProvenanceReport {
             repo,
             since_ms,
@@ -530,6 +552,18 @@ fn prune(service: &ArtifactService, older_than_ms: u64, yes: bool) -> Result<()>
     Ok(())
 }
 
+/// The M141/M158 confirm flags the apply verbs thread through: the
+/// credential override (M141 T3) and the pipeline-critical override
+/// (M158 T2) stay independent — an artifact may confirm one class and
+/// not the other.
+#[derive(Debug, Clone, Copy, Default)]
+struct ApplyConfirms {
+    /// Confirm credential-shaped paths (M141 T3).
+    confirm_sensitive: bool,
+    /// Confirm pipeline-critical paths (M158 T2).
+    confirm_pipeline_critical: bool,
+}
+
 /// **M140/M141** — applies one artifact into its isolated worktree
 /// (`docs/milestones/M140.md` T1, `docs/milestones/M141.md` T1-T3):
 /// archives extract through the bounded reader, patch/code-block
@@ -546,7 +580,7 @@ fn apply(
     repo: &Path,
     mode: &str,
     dry_run: bool,
-    confirm_sensitive: bool,
+    confirms: ApplyConfirms,
     review: bool,
 ) -> Result<()> {
     let mode = ApplyMode::parse(mode)
@@ -575,7 +609,8 @@ fn apply(
             mode,
             parent_dir: None,
             scan: ScanOptions::default(),
-            confirm_sensitive,
+            confirm_sensitive: confirms.confirm_sensitive,
+            confirm_pipeline_critical: confirms.confirm_pipeline_critical,
             limits: braid_git::patch::PatchLimits::default(),
             dry_run,
             fuzz: braid_git::patch::DEFAULT_FUZZ,
@@ -627,7 +662,8 @@ fn apply(
         mode,
         parent_dir: None,
         scan: ScanOptions::default(),
-        confirm_sensitive,
+        confirm_sensitive: confirms.confirm_sensitive,
+        confirm_pipeline_critical: confirms.confirm_pipeline_critical,
         limits: ApplyLimits::default(),
     };
     let outcome = apply_artifact(repo, &planned, &options)?;
@@ -790,7 +826,7 @@ fn apply_response(
     blocks_path: &Path,
     mode: &str,
     dry_run: bool,
-    confirm_sensitive: bool,
+    confirms: ApplyConfirms,
 ) -> Result<()> {
     let json = if blocks_path.as_os_str() == "-" {
         let mut buffer = String::new();
@@ -827,7 +863,8 @@ fn apply_response(
         mode,
         parent_dir: None,
         scan: ScanOptions::default(),
-        confirm_sensitive,
+        confirm_sensitive: confirms.confirm_sensitive,
+        confirm_pipeline_critical: confirms.confirm_pipeline_critical,
         limits: braid_git::patch::PatchLimits::default(),
         dry_run,
         fuzz: braid_git::patch::DEFAULT_FUZZ,
