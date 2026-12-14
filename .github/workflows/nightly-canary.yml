@@ -14,7 +14,8 @@ on:
 
 permissions:
   issues: write
-  contents: read
+  # M205 T3/A2: the nightly dashboard refresh commits docs/adapters/health.md.
+  contents: write
 
 jobs:
   canary:
@@ -30,6 +31,24 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Install Rust toolchain (M205 adapter-health)
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11
+        with:
+          toolchain: stable
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@f13886b937689c021905a6b90929199931d60db1 # v2.8.1
+      - name: Refresh the adapter health dashboard (M205 T3/A2)
+        run: |
+          cargo run -p xtask -- adapter-health
+          if git diff --quiet docs/adapters/health.md; then
+            echo "dashboard unchanged"
+          else
+            git config user.name "context-braid-bot"
+            git config user.email "bot@context-braid.local"
+            git add docs/adapters/health.md
+            git commit -m "docs(adapters): nightly health dashboard refresh (M205 A2)"
+            git push
+          fi
       - name: Run adapter canaries
         id: canary
         run: |
