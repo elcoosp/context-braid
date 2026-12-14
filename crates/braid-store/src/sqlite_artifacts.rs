@@ -5,7 +5,8 @@
 //! as every other family.
 
 use crate::store::{
-    StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredHandoffLink, StoredLedgerEntry,
+    ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, StoredArtifact, StoredArtifactApply,
+    StoredArtifactReview, StoredHandoffLink, StoredLedgerEntry, StoredProvenance,
 };
 use anyhow::{Context, Result};
 use rusqlite::Connection;
@@ -379,4 +380,138 @@ pub(crate) fn prune_ledger(tx: &Connection, older_than_ms: u64, now_ms: u64) -> 
         )
         .context("pruning artifact ledger")?;
     Ok(removed)
+}
+
+/// Upserts one agent-provenance row inside the caller's write path
+/// (M195 T1). The `(artifact_id, patch_id)` identity replaces in place —
+/// a re-apply or a re-link refreshes the same row (INV-14).
+pub(crate) fn record_provenance(tx: &Connection, entry: &StoredProvenance) -> Result<()> {
+    tx.execute(
+        "INSERT INTO agent_provenance
+           (artifact_id, commit_sha, patch_id, repo, platform, session_id, trailer, at_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+         ON CONFLICT (artifact_id, patch_id) DO UPDATE SET
+           commit_sha = excluded.commit_sha,
+           repo = excluded.repo,
+           platform = excluded.platform,
+           session_id = excluded.session_id,
+           trailer = excluded.trailer,
+           at_ms = excluded.at_ms",
+        rusqlite::params![
+            entry.artifact_id,
+            entry.commit_sha,
+            entry.patch_id,
+            entry.repo,
+            entry.platform,
+            entry.session_id,
+            entry.trailer,
+            i64::try_from(entry.at_ms).unwrap_or(i64::MAX),
+        ],
+    )
+    .context("recording agent provenance")?;
+    Ok(())
+}
+
+/// Reads the provenance rows matching the query (M195 T1) inside the
+/// caller's read path, newest first, bounded by the query's limit.
+pub(crate) fn provenance_entries(
+    conn: &Connection,
+    query: &ProvenanceQuery,
+) -> Result<Vec<StoredProvenance>> {
+    let mut sql = String::from(
+        "SELECT artifact_id, commit_sha, patch_id, repo, platform, session_id, trailer, at_ms
+         FROM agent_provenance",
+    );
+    // The named-parameter seats are filled in filter order; numbering is
+    // rebuilt per clause so the three optional filters compose (?1 is the
+    // LIMIT seat, the filters take the seats after it).
+    let mut params: Vec<Box<dyn rusqlite::ToSql>> = Vec::new();
+    let mut seat = 1usize;
+    let mut clauses: Vec<String> = Vec::new();
+    if let Some(repo) = &query.repo {
+        seat += 1;
+        clauses.push(format!("repo = ?{seat}"));
+        params.push(Box::new(repo.clone()));
+    }
+    if let Some(since_ms) = query.since_ms {
+        seat += 1;
+        clauses.push(format!("at_ms >= ?{seat}"));
+        params.push(Box::new(i64::try_from(since_ms).unwrap_or(i64::MAX)));
+    }
+    if let Some(until_ms) = query.until_ms {
+        seat += 1;
+        clauses.push(format!("at_ms <= ?{seat}"));
+        params.push(Box::new(i64::try_from(until_ms).unwrap_or(0)));
+    }
+    if !clauses.is_empty() {
+        sql.push_str(" WHERE ");
+        sql.push_str(&clauses.join(" AND "));
+    }
+    sql.push_str(" ORDER BY at_ms DESC LIMIT ?1");
+    params.insert(0, Box::new(i64::try_from(query.limit).unwrap_or(i64::MAX)));
+    let mut stmt = conn
+        .prepare(&sql)
+        .context("preparing agent provenance query")?;
+    let references: Vec<&dyn rusqlite::ToSql> = params.iter().map(Box::as_ref).collect();
+    let rows = stmt
+        .query_map(references.as_slice(), parse_provenance_row)
+        .context("querying agent provenance")?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row.context("reading agent provenance row")?);
+    }
+    Ok(out)
+}
+
+/// Parses one provenance row (column order matches the migration).
+pub(crate) fn parse_provenance_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredProvenance> {
+    Ok(StoredProvenance {
+        artifact_id: row.get(0)?,
+        commit_sha: row.get(1)?,
+        patch_id: row.get(2)?,
+        repo: row.get(3)?,
+        platform: row.get(4)?,
+        session_id: row.get(5)?,
+        trailer: row.get(6)?,
+        at_ms: u64::try_from(row.get::<_, i64>(7)?).unwrap_or(0),
+    })
+}
+
+/// Reads every row's patch-id identity (M195 T3's rebuild input).
+pub(crate) fn provenance_patch_ids(conn: &Connection) -> Result<Vec<ProvenancePatchId>> {
+    let mut stmt = conn
+        .prepare("SELECT artifact_id, commit_sha, patch_id FROM agent_provenance")
+        .context("preparing provenance identity query")?;
+    let rows = stmt
+        .query_map([], |row| {
+            Ok(ProvenancePatchId {
+                artifact_id: row.get(0)?,
+                commit_sha: row.get(1)?,
+                patch_id: row.get(2)?,
+            })
+        })
+        .context("querying provenance identities")?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row.context("reading provenance identity row")?);
+    }
+    Ok(out)
+}
+
+/// Re-links rows to their rewritten commits (M195 T3) inside the
+/// caller's write path; returns how many rows moved.
+pub(crate) fn relink_provenance(tx: &Connection, updates: &[ProvenanceRelink]) -> Result<usize> {
+    let mut moved = 0usize;
+    for update in updates {
+        let changed = tx
+            .execute(
+                "UPDATE agent_provenance
+                 SET commit_sha = ?3
+                 WHERE artifact_id = ?1 AND patch_id = ?2 AND commit_sha != ?3",
+                rusqlite::params![update.artifact_id, update.patch_id, update.new_commit_sha,],
+            )
+            .context("re-linking agent provenance")?;
+        moved += changed;
+    }
+    Ok(moved)
 }
