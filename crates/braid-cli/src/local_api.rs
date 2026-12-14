@@ -1319,6 +1319,7 @@ pub fn run_local_api_command(args: &[String]) -> anyhow::Result<()> {
         scopes,
     };
     let server = LocalApiServer::new(crate::mcp_server::DaemonMcpBackend::connect(socket), config);
+    // best-effort cleanup: a stale socket path is not an error (M29 rationale)
     let _ = std::fs::remove_file(path);
     let listener = std::os::unix::net::UnixListener::bind(path)
         .map_err(|err| anyhow::anyhow!("binding the local API socket {}: {err}", path.display()))?;
