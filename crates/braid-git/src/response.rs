@@ -109,10 +109,7 @@ pub fn normalize_path_hint(raw: &str) -> Option<String> {
     if hint.starts_with('/') {
         return None;
     }
-    let drive_like = hint
-        .as_bytes()
-        .first()
-        .is_some_and(|b| b.is_ascii_alphabetic())
+    let drive_like = hint.as_bytes().first().is_some_and(u8::is_ascii_alphabetic)
         && hint.as_bytes().get(1) == Some(&b':');
     if drive_like {
         return None;
