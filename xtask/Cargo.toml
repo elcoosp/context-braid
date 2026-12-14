@@ -18,6 +18,10 @@ serde.workspace = true
 tempfile.workspace = true
 # M22 T1: the manifest pins the artifact SHA-256.
 sha2.workspace = true
+# M204 (`docs/milestones/M204.md` T1): `registry-sign` builds the EdDSA
+# (Ed25519) signed adapter/plugin index with the same pinned crate the
+# M22 signer and the M203 packer use.
+ed25519-dalek.workspace = true
 braid-platform = { path = "../crates/braid-platform" }
 braid-daemon = { path = "../crates/braid-daemon" }
 braid-store = { path = "../crates/braid-store" }
