@@ -21,7 +21,9 @@
     "example:setup-wizard": "tsx examples/setup-wizard.mts",
     "example:agent-inbox": "tsx examples/agent-inbox.mts",
     "bench:setup-wizard": "tsx scripts/setup-wizard-bench.ts",
-    "bench:workflow-commands": "tsx scripts/workflow-commands-bench.ts"
+    "bench:workflow-commands": "tsx scripts/workflow-commands-bench.ts",
+    "bench:cockpit": "tsx examples/cockpit-refresh.mts",
+    "example:cockpit-refresh": "tsx examples/cockpit-refresh.mts"
   },
   "commands": [
     {
@@ -84,7 +86,7 @@
     {
       "name": "pin-tab",
       "title": "Pin Tab to Repo",
-      "description": "Pin an agent tab to a repository — corrections persist via the matcher (M105)",
+      "description": "Pin an agent tab to a repository \u2014 corrections persist via the matcher (M105)",
       "icon": "cockpit.png",
       "mode": "view"
     },
