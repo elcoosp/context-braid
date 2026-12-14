@@ -17,11 +17,14 @@ const SessionItemImpl = function SessionItem({
   tab,
   row,
   actions,
+  timelineMarkdown,
 }: {
   proj: ProjectWorkspace;
   tab: TabContextPayload;
   row: SessionRowViewModel;
   actions: SessionActions;
+  /** The repo's turn-timeline markdown (M104 T1); `undefined` until the first summaries fetch lands. */
+  timelineMarkdown?: string | null;
 }) {
   return (
     <List.Item
@@ -35,7 +38,14 @@ const SessionItemImpl = function SessionItem({
       }
       keywords={row.keywords}
       accessories={row.accessories}
-      detail={<DetailPane proj={proj} tab={tab} row={row} />}
+      detail={
+        <DetailPane
+          proj={proj}
+          tab={tab}
+          row={row}
+          timelineMarkdown={timelineMarkdown}
+        />
+      }
       actions={<ActionsPanel proj={proj} tab={tab} row={row} actions={actions} />}
     />
   );
