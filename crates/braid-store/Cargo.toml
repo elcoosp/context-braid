@@ -83,3 +83,9 @@ harness = false
 [[bench]]
 name = "snapshot_criterion"
 harness = false
+
+# M144 (`docs/milestones/M144.md`): the provenance ledger's append +
+# query cost per operation (INV-16).
+[[bench]]
+name = "ledger_criterion"
+harness = false
