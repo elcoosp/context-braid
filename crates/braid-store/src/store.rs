@@ -174,6 +174,70 @@ pub struct StoredLedgerEntry {
     pub at_ms: u64,
 }
 
+/// One agent-provenance row (M195 T1, `docs/milestones/M195.md`): which
+/// agent produced which commit. The identity is `(artifact_id,
+/// patch_id)` — the patch-id survives history rewrites (A1's re-link
+/// key) — and the shape carries ids, shas, platform labels and repo
+/// paths only, never prompt or response content (the M144 A2 ledger
+/// discipline, T2's privacy-safe default).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct StoredProvenance {
+    /// The artifact the commit came from.
+    pub artifact_id: String,
+    /// The commit the artifact landed as (moves on history rewrites).
+    pub commit_sha: String,
+    /// The stable `git patch-id` of the commit (the re-link identity).
+    pub patch_id: String,
+    /// The repository the commit landed in.
+    pub repo: String,
+    /// The agent platform id (`zai`, `claude`, …).
+    pub platform: String,
+    /// The session identity (M72) the artifact belongs to.
+    pub session_id: String,
+    /// The optional commit trailer used at publish time (`''` = none).
+    pub trailer: String,
+    /// Epoch-ms the provenance was recorded.
+    pub at_ms: u64,
+}
+
+/// The provenance query (T1's "reports per repo/time range"): every
+/// filter is optional, `limit` bounds the read (INV-13).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProvenanceQuery {
+    /// Only rows for this repository.
+    pub repo: Option<String>,
+    /// Only rows recorded at or after this epoch-ms.
+    pub since_ms: Option<u64>,
+    /// Only rows recorded at or before this epoch-ms.
+    pub until_ms: Option<u64>,
+    /// The newest-first read cap.
+    pub limit: usize,
+}
+
+/// One stored patch-id identity (T3's rebuild input): the three fields
+/// the re-link matcher consumes.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProvenancePatchId {
+    /// The artifact the row belongs to.
+    pub artifact_id: String,
+    /// The commit the row currently points at.
+    pub commit_sha: String,
+    /// The stable patch-id.
+    pub patch_id: String,
+}
+
+/// One re-link update (T3): the row identified by `(artifact_id,
+/// patch_id)` follows its commit to the rewritten sha.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ProvenanceRelink {
+    /// The artifact the row belongs to.
+    pub artifact_id: String,
+    /// The stable patch-id (the identity).
+    pub patch_id: String,
+    /// The rewritten commit sha.
+    pub new_commit_sha: String,
+}
+
 /// One artifact's review result (M142 T2, `docs/milestones/M142.md`):
 /// the loop's outcome as the artifact's status. The log is the loop's
 /// bounded, ANSI-stripped capture (INV-13 lives with the caller); the
@@ -719,4 +783,36 @@ pub trait BraidStore: Send + Sync {
     ///
     /// Returns an error when the underlying storage fails.
     fn sync_category_enableds(&self) -> Result<Vec<(String, bool)>>;
+
+    /// Records one agent-provenance row (M195 T1, `docs/milestones/
+    /// M195.md`). The `(artifact_id, patch_id)` identity upserts in place
+    /// (INV-14: a re-apply refreshes the same row, never duplicates it).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn record_provenance(&self, entry: &StoredProvenance) -> Result<()>;
+
+    /// Reads the provenance rows that match the query, newest first
+    /// (T1's report source; bounded by the query's limit, INV-13).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn provenance_entries(&self, query: &ProvenanceQuery) -> Result<Vec<StoredProvenance>>;
+
+    /// Reads every row's patch-id identity (T3's rebuild input).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn provenance_patch_ids(&self) -> Result<Vec<ProvenancePatchId>>;
+
+    /// Re-links rows to their rewritten commits (T3). Returns how many
+    /// rows moved.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn relink_provenance(&self, updates: &[ProvenanceRelink]) -> Result<usize>;
 }
