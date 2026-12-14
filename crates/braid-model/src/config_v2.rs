@@ -144,6 +144,62 @@ pub struct ReviewV2 {
     pub auto_trigger: bool,
 }
 
+/// `[cli_capture]` in v2 — M153 (`docs/milestones/M153.md`: "Watch
+/// worktrees of CLI sessions; snapshot changes at turn boundaries as
+/// artifacts"): the daemon turns each ASP turn boundary (a CLI session
+/// leaving `Working`) into a reviewable patch artifact. On by default —
+/// the capture is a read-only git snapshot of work the agent already
+/// did, bounded by the patch cap.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CliCaptureV2 {
+    /// Capture CLI turn boundaries at all. Defaults **on** (`true`).
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    /// The per-turn patch cap in bytes (T3: "Respect large/binary
+    /// limits"); an over-cap snapshot is truncated with a visible marker.
+    #[serde(default = "default_max_patch_bytes")]
+    pub max_patch_bytes: usize,
+}
+
+impl Default for CliCaptureV2 {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            max_patch_bytes: default_max_patch_bytes(),
+        }
+    }
+}
+
+/// The `enabled` default (`true` — the M153 core behavior).
+fn default_true() -> bool {
+    true
+}
+
+/// The patch-cap default: 8 MiB per turn snapshot.
+const fn default_max_patch_bytes() -> usize {
+    8 * 1024 * 1024
+}
+
+impl CliCaptureV2 {
+    /// Validates the section (T2): the cap must be a real bound.
+    ///
+    /// # Errors
+    ///
+    /// A message naming the offending field when a bound is violated.
+    pub fn validate(&self) -> Result<(), String> {
+        const MAX_PATCH_BYTES_CEILING: usize = 64 * 1024 * 1024;
+        if self.max_patch_bytes == 0 {
+            return Err("cli_capture.max_patch_bytes: must be greater than zero".to_string());
+        }
+        if self.max_patch_bytes > MAX_PATCH_BYTES_CEILING {
+            return Err(format!(
+                "cli_capture.max_patch_bytes: must not exceed {MAX_PATCH_BYTES_CEILING}"
+            ));
+        }
+        Ok(())
+    }
+}
+
 /// `[mcp]` in v2 — M197 T1 (`docs/milestones/M197.md`: "Configure
 /// servers (stdio/HTTP) with sandboxing and per-tool permissions"):
 /// the user-configured MCP servers rules may call through the
@@ -405,6 +461,11 @@ pub struct ConfigV2 {
     /// opt-in (`[review]`) — off by default.
     #[serde(default)]
     pub review: ReviewV2,
+    /// M153 (`docs/milestones/M153.md`): the CLI turn-boundary capture
+    /// (`[cli_capture]`) — on by default, the patch cap bounds each
+    /// snapshot.
+    #[serde(default)]
+    pub cli_capture: CliCaptureV2,
 }
 
 fn default_daemon() -> crate::config::DaemonConfig {
@@ -434,6 +495,7 @@ impl Default for ConfigV2 {
             matching: MatchingV2::default(),
             mcp: McpV2::default(),
             review: ReviewV2::default(),
+            cli_capture: CliCaptureV2::default(),
         }
     }
 }
