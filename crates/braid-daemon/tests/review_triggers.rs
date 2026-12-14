@@ -39,6 +39,7 @@ fn recording_runner(calls: Arc<AtomicUsize>, status: ReviewStatus) -> ReviewRunn
                 exit_code: Some(0),
                 duration_ms: 12,
                 log: "step log".to_string(),
+                sandbox: None,
             }],
             duration_ms: 12,
             first_failure: None,
