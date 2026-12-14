@@ -35,6 +35,10 @@ pub mod migrations;
 /// The M145 context-pack builder (`docs/milestones/M145.md`): budgeted,
 /// deterministic, secret-scrubbed repo context in Markdown/XML/archive.
 pub mod pack;
+/// M195 (`docs/milestones/M195.md`): the agent provenance ledger —
+/// which agent produced which commit; reports/export/rebuild over the
+/// `agent_provenance` store family.
+pub mod provenance;
 /// The M189 semantic-search index (`docs/milestones/M189.md`): a local
 /// FTS5 full-text index over session metadata, artifact manifests and
 /// commit subjects with a deterministic Jaccard semantic re-ranker
@@ -79,6 +83,7 @@ pub use pack::{
     PackFormat, PackLimits, PackManifest, PackOutput, PackRequest, PackSection, PackSelection,
     SectionWeights, Symbol, SymbolExtractor, SymbolKind, TokenEstimator,
 };
+pub use provenance::{ProvenanceReport, ProvenanceRequest};
 pub use snapshot_export::{
     SnapshotExporter, SnapshotFile, SnapshotLimits, SnapshotManifest, SnapshotMode, SnapshotOutput,
     SnapshotRequest, ZipSnapshotExporter,
@@ -86,10 +91,10 @@ pub use snapshot_export::{
 pub use sqlite::{RecoveryNotice, SqliteStore};
 pub use sqlite_admin::{CheckReport, reset_database};
 pub use store::{
-    BindingKey, BraidStore, RepoBinding, StoredAlias, StoredArtifact, StoredArtifactApply,
-    StoredArtifactReview, StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry,
-    StoredNotification, StoredProjectGroup, StoredSessionRecord, StoredSyncDevice,
-    StoredSyncRecord, WriteOp,
+    BindingKey, BraidStore, ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, RepoBinding,
+    StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredCorrection,
+    StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification, StoredProjectGroup,
+    StoredProvenance, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
 };
 pub use streaming::{
     CancelToken, DEFAULT_CHUNK_BYTES, DEFAULT_MAX_BYTES, StreamConfig, StreamError, StreamHash,
