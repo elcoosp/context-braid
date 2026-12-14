@@ -118,6 +118,11 @@ pub struct DaemonState {
     /// ASP session registry (M54, `docs/milestones/M54.md`): bounded
     /// reporter budgets and TTL'd sessions feeding the tab pipeline.
     pub asp: crate::asp::AspRegistry,
+    /// M153 (`docs/milestones/M153.md`): the bounded CLI turn-boundary
+    /// ring — the registry actor publishes one signal per ASP session
+    /// leaving `Working`, the capture worker turns them into reviewable
+    /// patch artifacts.
+    pub cli_turns: crate::cli_capture::CliTurnSignalsHandle,
     /// M209 T1/T3 (`docs/milestones/M209.md`): the remote-host trust policy —
     /// built from the `[remote]` v2 section at startup and swapped on every
     /// config reload. The forwarded-socket ingress admits a remote reporter
@@ -202,6 +207,7 @@ impl DaemonState {
             capture_events: std::collections::VecDeque::with_capacity(CAPTURE_EVENT_CAP),
             turn_events: crate::turn::TurnEventsHandle::default(),
             asp: crate::asp::AspRegistry::new(),
+            cli_turns: crate::cli_capture::CliTurnSignalsHandle::new(),
             remote_hosts: Arc::new(RemoteHostRegistry::empty()),
             remote_rates: RemoteReporterRates::default(),
             project_directory: ProjectDirectory::new(),
