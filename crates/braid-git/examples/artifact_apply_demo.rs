@@ -65,6 +65,7 @@ fn main() -> anyhow::Result<()> {
         parent_dir: Some(root.path()),
         scan: ScanOptions::default(),
         confirm_sensitive: false,
+        confirm_pipeline_critical: false,
         limits: braid_git::apply::ApplyLimits::default(),
     };
     let outcome = apply_artifact(&repo, &planned, &options)?;
@@ -97,6 +98,7 @@ diff --git a/src/lib.rs b/src/lib.rs
         parent_dir: Some(root.path()),
         scan: ScanOptions::default(),
         confirm_sensitive: false,
+        confirm_pipeline_critical: false,
         limits: braid_git::patch::PatchLimits::default(),
         dry_run: true,
         fuzz: braid_git::patch::DEFAULT_FUZZ,
