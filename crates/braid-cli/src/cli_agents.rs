@@ -244,10 +244,7 @@ fn run_session_id(start: SystemTime) -> String {
 /// [`anyhow::Error`] when the working directory is outside a repository,
 /// or the worktree cannot be created (an existing branch, the worktree
 /// cap, a bare repository…).
-fn create_run_worktree(
-    agent: &str,
-    session: &str,
-) -> Result<braid_git::worktrees::WorktreeInfo> {
+fn create_run_worktree(agent: &str, session: &str) -> Result<braid_git::worktrees::WorktreeInfo> {
     let cwd = std::env::current_dir().context("braid run --worktree needs a working directory")?;
     let root = braid_model::discovery::git_root_containing(&cwd)
         .context("braid run --worktree needs to run inside a git repository")?;
