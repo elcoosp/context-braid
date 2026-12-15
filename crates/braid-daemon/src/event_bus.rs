@@ -33,10 +33,9 @@
 //! (M13: 7 days); the bus exposes [`EventBus::prune`] to drive it.
 
 use anyhow::Result;
-use braid_model::event_catalogue::{
-    CATALOGUE_VERSION, Event, EventEnvelope, EventKind, EventSubject,
-};
+use braid_model::event_catalogue::{Event, EventEnvelope, EventKind, EventSubject};
 use braid_store::BraidStore;
+use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use tokio::sync::broadcast;
 
@@ -53,6 +52,11 @@ pub const DEFAULT_RETENTION_MS: u64 = 7 * 24 * 60 * 60 * 1000;
 /// daemon's sync path already runs on a sub-second cadence, so 1 s
 /// collapses a fast flap without hiding a real second change.
 pub const DEFAULT_COALESCE_MS: u64 = 1_000;
+
+/// The coalescing cache cap (INV-13: bounded). Entries beyond the cap
+/// evict the oldest fire; a real flap survives eviction only past this
+/// many distinct `(kind, subject)` pairs.
+pub const COALESCE_CACHE_CAP: usize = 128;
 
 /// The bus capacity knobs (INV-13: bounded).
 #[derive(Debug, Clone, Copy)]
@@ -126,16 +130,9 @@ pub struct EventBus {
     tx: broadcast::Sender<EventEnvelope>,
     store: Arc<dyn BraidStore>,
     coalesce_ms: u64,
-    last_fired: Mutex<Option<LastFired>>,
-}
-
-/// The cache entry for A1 coalescing: the last `(kind, subject)` fired and
-/// when, so a re-fire within `coalesce_ms` is dropped.
-#[derive(Debug, Clone)]
-struct LastFired {
-    kind: EventKind,
-    subject: EventSubject,
-    at_ms: u64,
+    /// The per-`(kind, subject)` last-fire stamps (INV-13: bounded by
+    /// [`COALESCE_CACHE_CAP`], oldest evicted).
+    last_fired: Mutex<HashMap<(EventKind, EventSubject), u64>>,
 }
 
 impl EventBus {
@@ -147,7 +144,7 @@ impl EventBus {
             tx,
             store,
             coalesce_ms: cap.coalesce_ms,
-            last_fired: Mutex::new(None),
+            last_fired: Mutex::new(HashMap::new()),
         }
     }
 
@@ -176,28 +173,23 @@ impl EventBus {
     pub fn publish(&self, event: &Event) -> Result<()> {
         // A1 coalescing: a flapping re-fire of the same (kind, subject)
         // within the window is one underlying change — drop the duplicate
-        // before it touches the log or the ring.
+        // before it touches the log or the ring. This is a check only: the
+        // fire is recorded *after* the durable append succeeds, so a
+        // failed append never suppresses a retry inside the window.
         if self.is_flapping_duplicate(event) {
             return Ok(());
         }
         // Durable append first (A1: every underlying change is persisted
-        // exactly once); the store assigns the monotonic sequence id.
-        self.store
-            .record_event(event.kind.as_str(), &event.subject.as_str(), event.at_ms)?;
-        // Replay-read the just-appended row to recover the assigned seq,
-        // then fan the typed envelope to live subscribers. The store row is
-        // the source of truth for the seq; the in-memory typed payload is
-        // carried so subscribers match on the typed `EventKind` without
-        // re-parsing the wire name.
-        let appended = self.replay_newest(1)?;
-        let envelope = match appended.into_iter().next() {
-            Some(mut env) => {
-                env.payload = event.clone();
-                env
-            }
-            None => EventEnvelope::new(0, event.clone()),
-        };
-        let _ = self.tx.send(envelope); // no-subscriber drops: designed back-pressure.
+        // exactly once); the store assigns and RETURNS the monotonic
+        // sequence id. Recovering the seq by re-reading "the newest row"
+        // would race concurrent publishers into duplicate/crossed seqs.
+        let seq =
+            self.store
+                .record_event(event.kind.as_str(), &event.subject.as_str(), event.at_ms)?;
+        self.record_fire(event);
+        // Fan the typed envelope to live subscribers; the returned id is
+        // the source of truth for the seq.
+        let _ = self.tx.send(EventEnvelope::new(seq, event.clone())); // no-subscriber drops: designed back-pressure.
         Ok(())
     }
 
@@ -209,13 +201,28 @@ impl EventBus {
     ///
     /// Returns an error when the durable read fails.
     pub fn replay(&self, cursor: &ReplayCursor, limit: usize) -> Result<Vec<EventEnvelope>> {
-        // The store returns newest-first; reverse to append order and
-        // filter by the cursor.
-        let mut envelopes = self.replay_newest(limit)?;
-        envelopes.reverse();
-        Ok(envelopes
+        // The cursor filters in the store query (`events_after`, ascending):
+        // taking the newest `limit` first would hand a reconnecting client
+        // the newest slice after the cursor instead of the oldest missed
+        // events, and the skipped window could never be replayed. Rows
+        // whose kind is outside the catalogue are skipped — replay never
+        // mis-types an unknown kind into a real one.
+        Ok(self
+            .store
+            .events_after(cursor.after, limit)?
             .into_iter()
-            .filter(|env| env.seq > cursor.after)
+            .filter_map(|row| {
+                EventKind::parse(&row.kind).map(|kind| {
+                    EventEnvelope::new(
+                        row.id,
+                        Event {
+                            kind,
+                            subject: EventSubject::from_store(&row.subject),
+                            at_ms: row.at_ms,
+                        },
+                    )
+                })
+            })
             .collect())
     }
 
@@ -230,47 +237,36 @@ impl EventBus {
         self.store.prune_events(retention_ms, now_ms)
     }
 
-    /// Reads up to `limit` newest envelopes (newest-first) from the
-    /// durable log, typed back into the catalogue.
-    fn replay_newest(&self, limit: usize) -> Result<Vec<EventEnvelope>> {
-        let rows = self.store.recent_events(limit)?;
-        let envelopes = rows
-            .into_iter()
-            .map(|row| EventEnvelope {
-                seq: row.id,
-                version: CATALOGUE_VERSION,
-                payload: Event {
-                    kind: EventKind::parse(&row.kind).unwrap_or(EventKind::ConfigChanged),
-                    subject: EventSubject::from_store(&row.subject),
-                    at_ms: row.at_ms,
-                },
-            })
-            .collect();
-        Ok(envelopes)
-    }
-
     /// A1 helper: returns `true` when `event` is a flapping re-fire of the
-    /// last published `(kind, subject)` within the coalescing window, and
-    /// records the fire otherwise. Never panics on the mutex poison
-    /// (treats a poisoned lock as a non-duplicate so the event is never
-    /// silently lost).
+    /// last `(kind, subject)` fire within the coalescing window. Never
+    /// panics on the mutex poison (treats a poisoned lock as a
+    /// non-duplicate so the event is never silently lost).
     fn is_flapping_duplicate(&self, event: &Event) -> bool {
-        let Ok(mut guard) = self.last_fired.lock() else {
+        let Ok(guard) = self.last_fired.lock() else {
             return false; // poisoned: fail open (publish), never lose an event.
         };
-        let duplicate = guard.as_ref().is_some_and(|last| {
-            last.kind == event.kind
-                && last.subject == event.subject
-                && event.at_ms.saturating_sub(last.at_ms) <= self.coalesce_ms
-        });
-        if !duplicate {
-            *guard = Some(LastFired {
-                kind: event.kind,
-                subject: event.subject.clone(),
-                at_ms: event.at_ms,
-            });
+        guard
+            .get(&(event.kind, event.subject.clone()))
+            .is_some_and(|&last_ms| event.at_ms.saturating_sub(last_ms) <= self.coalesce_ms)
+    }
+
+    /// A1 helper: records the fire stamp after a successful durable append
+    /// (INV-13: the cache is bounded — at the cap, the oldest stamp is
+    /// evicted).
+    fn record_fire(&self, event: &Event) {
+        let Ok(mut guard) = self.last_fired.lock() else {
+            return; // poisoned: coalescing degrades to no-op, never blocks publishing.
+        };
+        if guard.len() >= COALESCE_CACHE_CAP
+            && !guard.contains_key(&(event.kind, event.subject.clone()))
+            && let Some(oldest) = guard
+                .iter()
+                .min_by_key(|(_, at_ms)| **at_ms)
+                .map(|(key, _)| key.clone())
+        {
+            guard.remove(&oldest);
         }
-        duplicate
+        guard.insert((event.kind, event.subject.clone()), event.at_ms);
     }
 }
 
