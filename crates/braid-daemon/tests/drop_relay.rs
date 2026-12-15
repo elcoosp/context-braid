@@ -127,7 +127,11 @@ async fn relay_round_trip_ingests_the_uploaded_archive() -> anyhow::Result<()> {
     )?;
     let mut state = TransportPollState::default();
     let report = ingestor
-        .sync_once(&state, platform.handles().notifier.as_ref())
+        .sync_once(
+            &state,
+            platform.handles().notifier.as_ref(),
+            &braid_daemon::notify_policy::NotifyGate::unrestricted(0),
+        )
         .await?;
     state = report.state;
     assert_eq!(
@@ -138,7 +142,11 @@ async fn relay_round_trip_ingests_the_uploaded_archive() -> anyhow::Result<()> {
     // The second turn is empty: the ingest consumed the payload (INV-14)
     // and deleted it (INV-06).
     let second = ingestor
-        .sync_once(&state, platform.handles().notifier.as_ref())
+        .sync_once(
+            &state,
+            platform.handles().notifier.as_ref(),
+            &braid_daemon::notify_policy::NotifyGate::unrestricted(0),
+        )
         .await?;
     assert_eq!(
         second.arrived, 0,
