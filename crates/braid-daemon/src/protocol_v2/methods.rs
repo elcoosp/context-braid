@@ -534,7 +534,7 @@ pub(crate) async fn route_sessions(
 /// daemon-assisted artifact fetch. The consent gate reads the daemon-owned
 /// config (`auto_download_zip`, M108) so the flip applies without any
 /// extension-side state; the archive lands through the one M133
-/// DownloadManager pipeline (streaming, inspection, quarantine, rename).
+/// `DownloadManager` pipeline (streaming, inspection, quarantine, rename).
 pub(crate) async fn handle_zip_fetch(
     registry: &RegistryHandle,
     p: &ZipFetchParams,
