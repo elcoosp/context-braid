@@ -379,7 +379,6 @@ dependencies = [
  "criterion",
  "dirs",
  "gix",
- "libc",
  "num-traits",
  "proptest",
  "reqwest",
