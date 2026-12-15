@@ -64,7 +64,7 @@ for (const platform of platforms) {
       failures += 1;
       continue;
     }
-    const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input);
+    const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input) as HTMLTextAreaElement | null;
     if (composer?.value?.length !== 20_000) failures += 1;
     samples.push(elapsed);
   }
