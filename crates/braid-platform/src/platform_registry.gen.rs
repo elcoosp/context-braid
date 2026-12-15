@@ -537,6 +537,14 @@ pub const BROWSERS: &[BrowserEntry] = &[
         ua_brands: &["Microsoft Edge"],
     },
     BrowserEntry {
+        id: "safari",
+        display_name: "Safari",
+        raycast_icon: "builtin:Globe",
+        bundle_id: Some("com.apple.Safari"),
+        ua_token: Some(" Version/"),
+        ua_brands: &[],
+    },
+    BrowserEntry {
         id: "edge-beta",
         display_name: "Edge Beta",
         raycast_icon: "brand:edge",
