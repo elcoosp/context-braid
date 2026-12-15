@@ -111,5 +111,38 @@
   },
   "privateApiToggle": {
     "message": "Autoriser le sondage via API privée"
+  },
+  "browserSupportTitle": {
+    "message": "Prise en charge des navigateurs"
+  },
+  "browserSupportHint": {
+    "message": "Ce que chaque famille de navigateurs sait faire, et où elle dégrade. L'hôte WebKit de Safari n'a ni webRequest ni API de téléchargement — ses captures ZIP passent par la récupération assistée par le daemon, bloquée par votre consentement de téléchargement et sa liste d'hôtes."
+  },
+  "browserSupportStatusTracking": {
+    "message": "Suivi d'état"
+  },
+  "browserSupportZipCapture": {
+    "message": "Capture ZIP"
+  },
+  "browserSupportNotifications": {
+    "message": "Notifications"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "téléchargement direct"
+  },
+  "browserSupportZipPageClick": {
+    "message": "boutons de la page"
+  },
+  "browserSupportZipDaemon": {
+    "message": "récupération assistée par le daemon"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "Capacités complètes sur Chrome et tous les dérivés Chromium."
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "Capacités complètes sur le repli MV2 comme sur la cible MV3 (page d'événements)."
+  },
+  "browserSupportSafariLimitations": {
+    "message": "Ni observation webRequest ni API de téléchargement ; les ZIP à URL directe sont récupérés par le daemon (sous consentement), et les boutons de page fonctionnent normalement. L'empaquetage Xcode arrive avec l'app native."
   }
 }
