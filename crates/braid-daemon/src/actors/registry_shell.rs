@@ -45,18 +45,21 @@ pub fn process_shell_msg(
         return;
     }
     let notification = st.shell_tracker.on_precmd(&report);
+    let mut delivered = false;
     if let Some(notification) = notification.as_ref() {
-        raise_command_notification(st, notification);
+        delivered = raise_command_notification(st, notification);
     }
     let _ = reply.send(Ok(braid_proto::v2::ShellReportResult {
-        notified: notification.is_some(),
+        notified: delivered,
     }));
 }
 
 /// Raises the A2 notification on the platform notifier (one per long
 /// command completed in an unfocused terminal; the copy carries the exit
-/// status and the duration, INV-08: no arguments anywhere).
-fn raise_command_notification(st: &DaemonState, notification: &CommandNotification) {
+/// status and the duration, INV-08: no arguments anywhere), gated through
+/// the M110 policy engine. Answers whether the banner actually delivered
+/// so the `notified` reply stays honest.
+fn raise_command_notification(st: &mut DaemonState, notification: &CommandNotification) -> bool {
     let repo_label = if notification.branch.is_empty() {
         std::path::Path::new(&notification.cwd)
             .file_name()
@@ -67,6 +70,38 @@ fn raise_command_notification(st: &DaemonState, notification: &CommandNotificati
     } else {
         notification.branch.clone()
     };
+    let now = st.platform.clock.now_millis();
+    let out = crate::notify_policy::decide(
+        st,
+        crate::notify_policy::NotifyRequest {
+            kind: braid_model::notify_policy::NotificationKind::NeedsAttention,
+            repo: &repo_label,
+            platform_id: "terminal",
+            session_id: "",
+            focused_visible: false,
+            occluded: false,
+            active: None,
+        },
+        now,
+    );
+    let banner_allowed = matches!(
+        &out,
+        braid_model::notify_policy::Decision::Notify { actions, .. }
+            if actions.contains(&braid_model::notify_policy::PolicyAction::Banner)
+    );
+    if !banner_allowed {
+        tracing::debug!(
+            site = "shell_command",
+            reason = %crate::notify_policy::reason_of(&out),
+            "shell long-command alert held by the notification policy"
+        );
+        return false;
+    }
+    st.notify_recent.record(
+        &repo_label,
+        braid_model::notify_policy::NotificationKind::NeedsAttention,
+        now,
+    );
     st.platform
         .notifier
         .notify(&braid_platform::NotificationPayload {
@@ -83,4 +118,5 @@ fn raise_command_notification(st: &DaemonState, notification: &CommandNotificati
                 notification.exit_status
             ),
         });
+    true
 }
