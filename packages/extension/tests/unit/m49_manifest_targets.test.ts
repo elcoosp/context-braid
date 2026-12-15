@@ -109,6 +109,8 @@ describe('M49 T1 — an unknown target is a build error, not a silent guess', ()
   it('rejects a target the parity table cannot describe', () => {
     // INV-15: honest state — an unsupported combination must fail the
     // build loudly instead of drifting into an undescribed target.
+    // (M48 (`docs/milestones/M48.md`) described `safari`-mv2; the MV3
+    // Safari combination stays undescribed — the converter ships MV2.)
     expect(() =>
       buildManifest(
         { browser: 'safari', manifestVersion: 3 },
