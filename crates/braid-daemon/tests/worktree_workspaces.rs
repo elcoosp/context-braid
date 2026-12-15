@@ -123,6 +123,8 @@ fn dashboard_inputs(
         match_embeddings: std::sync::Arc::new(
             braid_daemon::match_embedding::MatchEmbeddingIndex::new(),
         ),
+        // M182: tests/benches keep the pre-M182 behaviour (no detection input).
+        ci_loop: None,
         repos_root: roots_dir.to_path_buf(),
         roots: braid_daemon::catalogue::config_roots(&config),
         pinned: Vec::new(),
