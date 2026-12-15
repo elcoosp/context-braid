@@ -22,6 +22,7 @@ import {
   setPlatformEnabled,
 } from '../../src/core/platform_settings';
 import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
+import { BROWSER_SUPPORT_MATRIX, type ZipCaptureMode } from '../../src/core/browser_capabilities';
 import { PLATFORMS } from '../../src/core/registry.gen';
 import { redactForDisplay, type LogEntry } from '../../src/core/popup_state';
 
@@ -39,7 +40,19 @@ type MessageKey =
   | 'platformSettingsHint'
   | 'privateApiTitle'
   | 'privateApiHint'
-  | 'privateApiToggle';
+  | 'privateApiToggle'
+  // M48 A2: the in-app feature matrix labels.
+  | 'browserSupportTitle'
+  | 'browserSupportHint'
+  | 'browserSupportStatusTracking'
+  | 'browserSupportZipCapture'
+  | 'browserSupportNotifications'
+  | 'browserSupportZipBrowserDownloads'
+  | 'browserSupportZipPageClick'
+  | 'browserSupportZipDaemon'
+  | 'browserSupportChromiumLimitations'
+  | 'browserSupportFirefoxLimitations'
+  | 'browserSupportSafariLimitations';
 
 function localized(key: MessageKey): string {
   try {
@@ -121,7 +134,47 @@ function main(): void {
   });
   void reflect();
   void renderPlatformToggles();
+  void renderBrowserSupportMatrix();
   void renderActivityLog();
+}
+
+/** M48 A2 (`docs/milestones/M48.md`): the per-browser feature matrix. The
+ * rows come from `BROWSER_SUPPORT_MATRIX` (data, never guessed) and every
+ * label rides the `_locales` pipeline (INV-07) — the limitations are
+ * documented in-app, exactly as the criterion demands. */
+function renderBrowserSupportMatrix(): void {
+  const container = document.querySelector<HTMLDivElement>('#browser-support');
+  if (!container) return;
+  const zipLabels: Record<ZipCaptureMode, MessageKey> = {
+    browser_downloads: 'browserSupportZipBrowserDownloads',
+    page_click: 'browserSupportZipPageClick',
+    daemon: 'browserSupportZipDaemon',
+  };
+  container.textContent = '';
+  for (const row of BROWSER_SUPPORT_MATRIX) {
+    const card = document.createElement('div');
+    card.className = 'row';
+    card.dataset.browserSupport = row.browser;
+
+    const body = document.createElement('div');
+    body.style.flex = '1';
+    const title = document.createElement('span');
+    title.className = 'title';
+    title.textContent = row.browser;
+    const features = document.createElement('span');
+    features.className = 'hint';
+    features.textContent = [
+      `${localized('browserSupportStatusTracking')}: ${row.statusTracking ? '✓' : '✗'}`,
+      `${localized('browserSupportZipCapture')}: ${localized(zipLabels[row.zipCapture])}`,
+      `${localized('browserSupportNotifications')}: ${row.notifications ? '✓' : '✗'}`,
+    ].join(' · ');
+    const limitations = document.createElement('span');
+    limitations.className = 'hint';
+    limitations.textContent = localized(row.limitationsKey as MessageKey);
+    body.append(title, features, limitations);
+    card.append(body);
+    container.append(card);
+  }
 }
 
 type PopupKey =
