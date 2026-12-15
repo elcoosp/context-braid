@@ -322,14 +322,23 @@ impl RulesEngine {
                     return Decision::Suppress;
                 }
             }
-            // Record the fire in the cache (capped, INV-13).
-            if cache.len() >= self.config.idempotency_cap {
-                // Evict the oldest entry (BTreeMap is sorted by key, not
-                // time; evict the lexicographically-first as a simple
-                // bound — correctness is unaffected, only cache residency).
-                if let Some(first_key) = cache.keys().next().cloned() {
-                    cache.remove(&first_key);
-                }
+            // Record the fire in the cache (capped, INV-13). Eviction is
+            // time-based: the map is keyed by rule/event, so evicting the
+            // lexicographically-first key would always retire the same
+            // rule's guard (its loop protection would silently stop
+            // applying). A zero cap means no caching at all — the map
+            // never grows (INV-13), and the loop guard rides the audit
+            // log instead.
+            if self.config.idempotency_cap == 0 {
+                return Decision::Fire;
+            }
+            if cache.len() >= self.config.idempotency_cap
+                && let Some(oldest) = cache
+                    .iter()
+                    .min_by_key(|(_, fire)| fire.at_ms)
+                    .map(|(fire_key, _)| fire_key.clone())
+            {
+                cache.remove(&oldest);
             }
             cache.insert(key, LastFire { at_ms: event.at_ms });
         }
