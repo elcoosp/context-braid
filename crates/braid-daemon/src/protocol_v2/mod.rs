@@ -561,6 +561,21 @@ async fn route_method(
         "session.list" | "session.get" | "session.archive" => {
             methods::route_sessions(v, id, method, raw_params, &conn.registry).await
         }
+        // M182 (`docs/milestones/M182.md`): the CI-failure-to-agent-loop
+        // methods — the explain read, the bind, the one confirmation and
+        // the stop/resume switch — routed in one place like the other
+        // catalogue groups.
+        "ci_loop.status" | "ci_loop.bind" | "ci_loop.confirm" | "ci_loop.stop"
+        | "ci_loop.resume" => {
+            methods::route_ci_loop(v, id, method, raw_params, &conn.registry).await
+        }
+        // M184 (`docs/milestones/M184.md`): the prompt-hook report — the
+        // tracker folds and the honest ack rides back.
+        "shell.report" => {
+            let p: braid_proto::v2::ShellReportParams = params(raw_params)?;
+            let result = conn.registry.shell_report(p).await?;
+            result_envelope(v, id, &result)
+        }
         // Anything else is rejected instead of silently acked (REQ-010).
         other => Err(V2Error::new(
             codes::UNKNOWN_METHOD,
