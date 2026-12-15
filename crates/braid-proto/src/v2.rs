@@ -499,3 +499,16 @@ pub use crate::v2_compat::{
 pub use crate::v2_zip_fetch::{
     MAX_ZIP_FETCH_FIELD_LEN, ZipFetchDecline, ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
 };
+
+// M182 (`docs/milestones/M182.md`): the CI-failure-to-agent-loop methods —
+// own file for the M1 A3 source budget, re-exported here like the other
+// catalogue groups so the wire stays one namespace.
+pub use crate::v2_ci_loop::{
+    CiLoopBindParams, CiLoopConfirmParams, CiLoopConfirmResult, CiLoopResumeParams,
+    CiLoopStatusParams, CiLoopStatusResult, CiLoopStopParams, MAX_CI_LOOP_FIELD_LEN,
+};
+
+// M184 (`docs/milestones/M184.md`): the prompt-hook report — own file for
+// the M1 A3 source budget, re-exported here like the other catalogue
+// groups so the wire stays one namespace.
+pub use crate::v2_shell::{MAX_SHELL_REPORT_FIELD_LEN, ShellReportParams, ShellReportResult};
