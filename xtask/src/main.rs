@@ -49,7 +49,7 @@ use braid_proto::v2::{
     RepoOpenParams, RepoSetRootParams, SessionArchiveParams, SessionArchiveResult,
     SessionCapabilities, SessionGetParams, SessionGetResult, SessionListParams, SessionListResult,
     SessionOpenParams, SessionPingResult, SessionSummary, TabFocusEvent, TabFocusParams,
-    TabSyncParams, TabSyncResult,
+    TabSyncParams, TabSyncResult, ZipFetchDecline, ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
 };
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
@@ -137,6 +137,12 @@ fn schema_body() -> Result<String> {
         // schema-first projection.
         ReceiptsSeenParams,
         ReceiptsSeenResult,
+        // M48 T3 (`docs/milestones/M48.md`): the daemon-assisted artifact
+        // fetch joins the schema-first projection.
+        ZipFetchParams,
+        ZipFetchResult,
+        ZipFetchReceipt,
+        ZipFetchDecline,
         // M71 T2/T4 (`docs/milestones/M71.md`): the project methods join
         // the schema-first projection.
         ProjectSetParams,
