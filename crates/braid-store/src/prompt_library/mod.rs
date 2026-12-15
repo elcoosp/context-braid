@@ -277,18 +277,15 @@ pub fn render(document: &PromptDocument, vars: &PromptVars) -> RenderedPrompt {
             }
             Some(close) => {
                 let name = after_open[..close].trim();
-                match vars.value_of(name) {
-                    Some(value) => {
-                        text.push_str(value);
-                        if !resolved.iter().any(|seen| seen == name) {
-                            resolved.push(name.to_string());
-                        }
+                if let Some(value) = vars.value_of(name) {
+                    text.push_str(value);
+                    if !resolved.iter().any(|seen| seen == name) {
+                        resolved.push(name.to_string());
                     }
-                    None => {
-                        let _ = write!(text, "{{{{{name}}}}}");
-                        if !missing.iter().any(|seen| seen == name) {
-                            missing.push(name.to_string());
-                        }
+                } else {
+                    let _ = write!(text, "{{{{{name}}}}}");
+                    if !missing.iter().any(|seen| seen == name) {
+                        missing.push(name.to_string());
                     }
                 }
                 rest = &after_open[close + 2..];
