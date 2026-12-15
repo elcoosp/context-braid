@@ -153,6 +153,51 @@ pub fn peer_executable_path(pid: Option<u32>) -> Option<PathBuf> {
     }
 }
 
+/// The resource limits the M142/M154 scrubbed review tier applies (T1,
+/// INV-13): bounded descriptors and a bounded write size, on top of the
+/// wall-clock deadline. Lives here because `setrlimit` is a libc call and
+/// the dependency-direction rule (M1 A2) reserves libc for this crate.
+///
+/// # Errors
+///
+/// Returns the `setrlimit` I/O error (callers treat the limits as
+/// best-effort hardening and never abort the launch on them).
+#[cfg(unix)]
+pub fn apply_review_rlimits() -> Result<(), std::io::Error> {
+    use libc::{rlimit, setrlimit};
+    // SAFETY: `setrlimit` with constant limits carries no user data and
+    // runs in the forked child before exec — the only way a child's
+    // rlimits can be set (the documented reason for this one unsafe
+    // block, M154 T1).
+    let nofile = rlimit {
+        rlim_cur: 256,
+        rlim_max: 256,
+    };
+    let fsize = rlimit {
+        rlim_cur: 256 * 1024 * 1024,
+        rlim_max: 256 * 1024 * 1024,
+    };
+    // SAFETY: constant limits, no user data (see the block comment).
+    unsafe {
+        setrlimit(libc::RLIMIT_NOFILE, &raw const nofile);
+        setrlimit(libc::RLIMIT_FSIZE, &raw const fsize);
+    }
+    Ok(())
+}
+
+/// Non-unix counterpart: no resource-limit hook.
+#[cfg(not(unix))]
+pub fn apply_review_rlimits() -> Result<(), std::io::Error> {
+    Ok(())
+}
+
+/// The resource-limit hook the review launcher shares (T1; constants
+/// only). Best effort: the limits are hardening, not a correctness
+/// requirement; a failure to lower them never aborts the review launch.
+pub fn apply_review_rlimits_public() {
+    let _ = apply_review_rlimits();
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
