@@ -12,7 +12,6 @@ use braid_cli::cli_args::{IntegrateAction, ShellKindArg};
 use braid_cli::cli_shell::parse_report_params;
 use braid_daemon::shell::{CommandTracker, LongCommandConfig, ShellIntegrator};
 use braid_model::shell::PromptReport;
-use std::path::PathBuf;
 
 fn main() -> anyhow::Result<()> {
     let dir = std::env::temp_dir().join(format!("braid-m184-demo-{}", std::process::id()));
