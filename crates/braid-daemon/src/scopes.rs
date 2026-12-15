@@ -98,7 +98,11 @@ fn required_capability(method: &str) -> Option<Capability> {
         // reads join the read scope.
         "dashboard.get" | "config.get" | "repo.list" | "worktree.list" | "diff.get"
         | "repo.health" | "project.list" | "project.suggest" | "session.list" | "session.get"
-        | "learning.list" | "learning.export" => Some(Capability::Read),
+        | "learning.list" | "learning.export"
+        // M182 (`docs/milestones/M182.md`): the loop status is a read like
+        // the other explain surfaces (bind/confirm/stop/resume below stay
+        // user actions).
+        | "ci_loop.status" => Some(Capability::Read),
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
         "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
         // M66 T3 (`docs/milestones/M66.md`): catalogue reads are Read; pin
@@ -116,19 +120,13 @@ fn required_capability(method: &str) -> Option<Capability> {
         "config.set" => Some(Capability::Configure),
         "metrics.get" => Some(Capability::Debug),
         // M54 T3: only the operator roles (cli/app) report agent states —
-        // `docs/asp.md` §5.
-        "asp.report" => Some(Capability::Report),
-        // M182 (`docs/milestones/M182.md`): the loop status is a read like
-        // the other explain surfaces; bind/confirm/stop/resume mutate the
-        // loop and push commands — user actions (Act).
-        "ci_loop.status" => Some(Capability::Read),
+        // `docs/asp.md` §5. M184 (`docs/milestones/M184.md`): the prompt
+        // hooks report through the same scope (the hook runs as the
+        // `cli` role, which holds it).
+        "asp.report" | "shell.report" => Some(Capability::Report),
         "ci_loop.bind" | "ci_loop.confirm" | "ci_loop.stop" | "ci_loop.resume" => {
             Some(Capability::Act)
         }
-        // M184 (`docs/milestones/M184.md`): the prompt hooks report like
-        // the other sensing uploads — the Report scope (the hook runs as
-        // the `cli` role, which holds it).
-        "shell.report" => Some(Capability::Report),
         _ => None,
     }
 }
