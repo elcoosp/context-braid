@@ -499,12 +499,24 @@ pub trait BraidStore: Send + Sync {
     /// Returns an error when the underlying storage fails.
     fn active_mutes(&self, now_ms: u64) -> Result<Vec<(String, u64)>>;
 
-    /// Appends one event to the bounded log.
+    /// Appends one event to the bounded log and returns the assigned
+    /// monotonic id. The id is the replay currency — recovering it by
+    /// re-reading "the newest row" would race concurrent appends into
+    /// duplicate/crossed sequence ids.
     ///
     /// # Errors
     ///
     /// Returns an error when the underlying storage fails.
-    fn record_event(&self, kind: &str, subject: &str, at_ms: u64) -> Result<()>;
+    fn record_event(&self, kind: &str, subject: &str, at_ms: u64) -> Result<i64>;
+
+    /// Reads up to `limit` events with `id > after_seq` in ascending order —
+    /// the replay resume query (the *oldest* missed events first, so a
+    /// reconnecting subscriber walks forward and never skips a window).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn events_after(&self, after_seq: i64, limit: usize) -> Result<Vec<StoredEvent>>;
 
     /// Reads up to `limit` most recent events, newest first.
     ///
