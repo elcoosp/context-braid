@@ -40,7 +40,7 @@ pub fn parse_report_params(
         phase: phase.to_string(),
         cwd: cwd.unwrap_or_default().to_string(),
         branch: branch.unwrap_or_default().to_string(),
-        duration_ms: duration.and_then(|raw| parse_leading_u64(raw)).unwrap_or(0),
+        duration_ms: duration.and_then(parse_leading_u64).unwrap_or(0),
         exit_status: exit
             .and_then(|raw| raw.trim().parse::<i32>().ok())
             .unwrap_or(0),
@@ -68,8 +68,8 @@ fn parse_leading_u64(raw: &str) -> Option<u64> {
 ///
 /// Never in practice: every failure path collapses into `Ok(())` (the
 /// hook discipline); the `Result` keeps the dispatch call shape.
-pub fn run_shell_report(socket: Option<&Path>, params: ShellReportParams) -> Result<()> {
-    let _ = report_inner(socket, &params); // T3: silent under any failure.
+pub fn run_shell_report(socket: Option<&Path>, params: &ShellReportParams) -> Result<()> {
+    let _ = report_inner(socket, params); // T3: silent under any failure.
     Ok(())
 }
 
