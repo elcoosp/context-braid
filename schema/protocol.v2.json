@@ -6603,6 +6603,194 @@
       ],
       "title": "TabSyncResult",
       "type": "object"
+    },
+    "ZipFetchDecline": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "Why a fetch was declined (M48 T3: honest degraded state, INV-15 — a\ndecline is a result, not a fabricated success or a bare error).",
+      "oneOf": [
+        {
+          "const": "consent_disabled",
+          "description": "The daemon's auto-download consent flag is off (M108 config).",
+          "type": "string"
+        },
+        {
+          "const": "unknown_platform",
+          "description": "The platform id has no registry entry.",
+          "type": "string"
+        },
+        {
+          "const": "host_not_allowed",
+          "description": "The URL host is not one of the platform's registry hosts (H-044).",
+          "type": "string"
+        },
+        {
+          "const": "already_fetched",
+          "description": "The identical artifact already landed; no re-fetch (INV-14).",
+          "type": "string"
+        }
+      ],
+      "title": "ZipFetchDecline"
+    },
+    "ZipFetchParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.zip_fetch` params (M48 T3): one artifact the extension saw on\na platform page but cannot download itself (no `downloads` API). The\ndaemon re-validates everything peer-side — the extension's gates are\nconvenience, never the security boundary.",
+      "properties": {
+        "artifact_id": {
+          "default": "",
+          "description": "The extension's artifact identity (the capture idempotency key).",
+          "type": "string"
+        },
+        "conversation_id": {
+          "default": "",
+          "description": "The stable conversation the artifact belongs to (M39/M72).",
+          "type": "string"
+        },
+        "platform_id": {
+          "description": "The adapter/platform id the artifact belongs to (`zai`, `qwen`, …).",
+          "type": "string"
+        },
+        "profile_id": {
+          "default": "default",
+          "description": "The requesting browser (the M46 identity, for the ledger).",
+          "type": "string"
+        },
+        "url": {
+          "description": "The direct artifact URL (https only; registry-host-validated).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "url",
+        "platform_id"
+      ],
+      "title": "ZipFetchParams",
+      "type": "object"
+    },
+    "ZipFetchReceipt": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "The landed receipt (the M133 `DownloadReceipt` wire projection).",
+      "properties": {
+        "already_present": {
+          "description": "True when the identical content-addressed target already existed.",
+          "type": "boolean"
+        },
+        "bytes": {
+          "description": "Total bytes in the final file.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "path": {
+          "description": "The final file path (already renamed into the downloads directory).",
+          "type": "string"
+        },
+        "sha256": {
+          "description": "The streamed SHA-256, hex (T1: ingest by hash).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "sha256",
+        "bytes",
+        "already_present"
+      ],
+      "title": "ZipFetchReceipt",
+      "type": "object"
+    },
+    "ZipFetchResult": {
+      "$defs": {
+        "ZipFetchDecline": {
+          "description": "Why a fetch was declined (M48 T3: honest degraded state, INV-15 — a\ndecline is a result, not a fabricated success or a bare error).",
+          "oneOf": [
+            {
+              "const": "consent_disabled",
+              "description": "The daemon's auto-download consent flag is off (M108 config).",
+              "type": "string"
+            },
+            {
+              "const": "unknown_platform",
+              "description": "The platform id has no registry entry.",
+              "type": "string"
+            },
+            {
+              "const": "host_not_allowed",
+              "description": "The URL host is not one of the platform's registry hosts (H-044).",
+              "type": "string"
+            },
+            {
+              "const": "already_fetched",
+              "description": "The identical artifact already landed; no re-fetch (INV-14).",
+              "type": "string"
+            }
+          ]
+        },
+        "ZipFetchReceipt": {
+          "description": "The landed receipt (the M133 `DownloadReceipt` wire projection).",
+          "properties": {
+            "already_present": {
+              "description": "True when the identical content-addressed target already existed.",
+              "type": "boolean"
+            },
+            "bytes": {
+              "description": "Total bytes in the final file.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "path": {
+              "description": "The final file path (already renamed into the downloads directory).",
+              "type": "string"
+            },
+            "sha256": {
+              "description": "The streamed SHA-256, hex (T1: ingest by hash).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path",
+            "sha256",
+            "bytes",
+            "already_present"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.zip_fetch` result (M48 T3): the honest outcome of one fetch\nrequest — declined with its reason, or landed with the receipt.",
+      "properties": {
+        "accepted": {
+          "description": "`true` exactly when the archive landed (or was already present).",
+          "type": "boolean"
+        },
+        "declined": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ZipFetchDecline"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Present exactly when `accepted` is `false`."
+        },
+        "receipt": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ZipFetchReceipt"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Present exactly when `accepted` is `true`."
+        }
+      },
+      "required": [
+        "accepted"
+      ],
+      "title": "ZipFetchResult",
+      "type": "object"
     }
   },
   "version": "0.2.0"
