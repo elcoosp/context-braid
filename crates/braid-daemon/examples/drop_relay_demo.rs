@@ -104,12 +104,20 @@ async fn main() -> anyhow::Result<()> {
     )?;
     let mut state = TransportPollState::default();
     let report = ingestor
-        .sync_once(&state, platform.handles().notifier.as_ref())
+        .sync_once(
+            &state,
+            platform.handles().notifier.as_ref(),
+            &braid_daemon::notify_policy::NotifyGate::unrestricted(0),
+        )
         .await?;
     state = report.state.clone();
     println!("5. first sync: {} artifact(s) arrived", report.arrived);
     let second = ingestor
-        .sync_once(&state, platform.handles().notifier.as_ref())
+        .sync_once(
+            &state,
+            platform.handles().notifier.as_ref(),
+            &braid_daemon::notify_policy::NotifyGate::unrestricted(0),
+        )
         .await?;
     println!(
         "6. second sync: {} artifact(s) (INV-06: never re-download)",
