@@ -169,6 +169,9 @@ pub enum FindingCode {
     SecretHit,
     /// Local-header sanity failed for an entry.
     UnreadableEntry,
+    /// The central directory claims no payload for an entry that carries
+    /// data or a data descriptor — the expansion caps cannot be verified.
+    UnverifiedSizes,
 }
 
 impl FindingCode {
@@ -192,6 +195,7 @@ impl FindingCode {
             Self::EntryCountExceeded => "entry_count_exceeded",
             Self::SecretHit => "secret_hit",
             Self::UnreadableEntry => "unreadable_entry",
+            Self::UnverifiedSizes => "unverified_sizes",
         }
     }
 }
@@ -500,10 +504,14 @@ fn resolve_counts(data: &mut dyn ReadSeek, file_len: u64, eocd: &Eocd) -> Result
     if !saturated {
         return Ok((u64::from(eocd.total), eocd.cd_size, eocd.cd_offset));
     }
-    if eocd.record_end < 20 || eocd.record_end > file_len {
+    // The 20-byte zip64 locator sits immediately *before* the 22-byte
+    // EOCD record, so it starts at `record_end - 42` (APPNOTE §4.3.9.5);
+    // reading the last 20 bytes of the EOCD itself would reject every
+    // well-formed zip64 archive.
+    if eocd.record_end < 42 || eocd.record_end > file_len {
         return Err(anyhow!("zip64 locator out of bounds"));
     }
-    data.seek(SeekFrom::Start(eocd.record_end - 20))?;
+    data.seek(SeekFrom::Start(eocd.record_end - 42))?;
     let mut locator = [0_u8; 20];
     data.read_exact(&mut locator)?;
     if locator[0..4] != [0x50, 0x4b, 0x06, 0x07] {
@@ -561,13 +569,14 @@ fn parse_entry(cursor: &mut Cursor<&[u8]>) -> Option<CentralEntry> {
     let extra_len = usize::from(le_u16(&head, 30));
     let comment_len = usize::from(le_u16(&head, 32));
     let external_attrs = le_u32(&head, 38);
-    let local_offset = u64::from(le_u32(&head, 42));
     if name_len > remaining(cursor) {
         return None;
     }
     let mut name_buf = vec![0_u8; name_len];
     cursor.read_exact(&mut name_buf).ok()?;
-    let skip = extra_len.saturating_add(comment_len).min(remaining(cursor));
+    let mut extra = vec![0_u8; extra_len.min(remaining(cursor))];
+    cursor.read_exact(&mut extra).ok()?;
+    let skip = comment_len.min(remaining(cursor));
     cursor
         .seek(SeekFrom::Current(i64::try_from(skip).ok()?))
         .ok()?;
@@ -577,16 +586,80 @@ fn parse_entry(cursor: &mut Cursor<&[u8]>) -> Option<CentralEntry> {
         0
     };
     let is_unix_dir = mode & 0o170_000 == 0o040_000 && mode != 0;
+    let (compressed_size, uncompressed_size, local_offset) = resolve_zip64_entry(
+        &extra,
+        u64::from(compressed),
+        u64::from(uncompressed),
+        u64::from(le_u32(&head, 42)),
+    );
     Some(CentralEntry {
         made_by,
         flags,
-        compressed_size: u64::from(compressed),
-        uncompressed_size: u64::from(uncompressed),
+        compressed_size,
+        uncompressed_size,
         name: String::from_utf8_lossy(&name_buf).into_owned(),
         mode,
         is_dir: name_buf.last() == Some(&b'/') || is_unix_dir,
         local_offset,
     })
+}
+
+/// Resolves the zip64 extra field (header id `0x0001`) when the zip32
+/// central-directory fields carry their `0xFFFF_FFFF` saturation sentinels
+/// (APPNOTE §4.5.3: the saturated fields appear in fixed order — original
+/// size, compressed size, local offset, disk start). Returns
+/// `(compressed_size, uncompressed_size, local_offset)`; a saturated field
+/// the extra data does not resolve keeps the 4 GiB sentinel, which the
+/// bomb checks fail closed on.
+fn resolve_zip64_entry(
+    extra: &[u8],
+    compressed: u64,
+    uncompressed: u64,
+    local_offset: u64,
+) -> (u64, u64, u64) {
+    let mut at = 0usize;
+    while at + 4 <= extra.len() {
+        let id = u16::from_le_bytes([extra[at], extra[at + 1]]);
+        let size = usize::from(u16::from_le_bytes([extra[at + 2], extra[at + 3]]));
+        let body = at + 4;
+        let end = (body + size).min(extra.len());
+        at = end;
+        if id != 0x0001 {
+            continue;
+        }
+        let mut cursor = body;
+        let mut out = (compressed, uncompressed, local_offset);
+        let mut next_u64 = |bound: usize| -> Option<u64> {
+            let start = cursor;
+            cursor = start.checked_add(8)?;
+            if cursor > bound {
+                return None;
+            }
+            let bytes: [u8; 8] = extra[start..cursor].try_into().ok()?;
+            Some(u64::from_le_bytes(bytes))
+        };
+        // Fixed order: original (uncompressed) size, then compressed size,
+        // then the local-header offset. A sequence the extra data cannot
+        // satisfy leaves the remaining saturated fields at their sentinel
+        // (the bomb checks fail closed on 4 GiB claims).
+        if out.1 == 0xFFFF_FFFF
+            && let Some(value) = next_u64(end)
+        {
+            out.1 = value;
+        }
+        if out.0 == 0xFFFF_FFFF
+            && let Some(value) = next_u64(end)
+        {
+            out.0 = value;
+        }
+        if out.2 == 0xFFFF_FFFF
+            && let Some(value) = next_u64(end)
+        {
+            out.2 = value;
+        }
+        return out;
+    }
+    (compressed, uncompressed, local_offset)
 }
 
 impl CentralEntry {
@@ -693,8 +766,13 @@ fn classify_entry(
             "duplicates an existing entry by case".to_string(),
         );
     }
-    let first_seg = normalized.split('/').next().unwrap_or("");
-    if first_seg == ".git" || first_seg == ".env" || lower == ".env" {
+    // Any path segment counts — `src/.env` and `docs/.git/config` are as
+    // much hidden control paths as a root-level `.git`.
+    if normalized
+        .split('/')
+        .any(|seg| seg == ".git" || seg == ".env")
+        || lower == ".env"
+    {
         push_finding(
             &mut report.findings,
             FindingCode::HiddenPath,
@@ -721,6 +799,22 @@ fn classify_entry(
             FindingSeverity::Block,
             Some(name.clone()),
             format!("expansion ratio exceeds {}", limits.max_ratio),
+        );
+    }
+    // A non-directory entry claiming zero payload either carries a data
+    // descriptor (bit 3: sizes live after the data) or contradicts its own
+    // compressed size — either way the ratio/total caps below run on
+    // unverifiable claims, so flag it instead of silently passing.
+    if !entry.is_dir
+        && entry.uncompressed_size == 0
+        && (entry.compressed_size > 0 || entry.flags & 0x0008 != 0)
+    {
+        push_finding(
+            &mut report.findings,
+            FindingCode::UnverifiedSizes,
+            FindingSeverity::Warn,
+            Some(name.clone()),
+            "entry claims no payload: expansion caps unverifiable".to_string(),
         );
     }
     *total_uncompressed = total_uncompressed.saturating_add(entry.uncompressed_size);
@@ -855,8 +949,13 @@ fn run_content_tasks<'a>(
         match task {
             ContentTask::Symlink { index, name } => {
                 let target = read_entry_prefix(&mut archive, *index, MAX_SYMLINK_TARGET_BYTES);
+                let cap = usize::try_from(MAX_SYMLINK_TARGET_BYTES).unwrap_or(usize::MAX);
                 match target {
-                    Some(target) => {
+                    // The prefix read is capped at MAX_SYMLINK_TARGET_BYTES:
+                    // a target that fills the cap was likely truncated, so
+                    // the `..`/absolute analysis would be unsound — fail
+                    // closed like the unreadable branch.
+                    Some(target) if target.len() < cap => {
                         let text = String::from_utf8_lossy(&target).replace('\\', "/");
                         let escapes = text.starts_with('/')
                             || text.split('/').any(|seg| seg == "..")
@@ -883,7 +982,9 @@ fn run_content_tasks<'a>(
                             detail,
                         );
                     }
-                    None => {
+                    // Truncated (filled the cap) or unreadable: the escape
+                    // analysis would be unsound, so fail closed.
+                    Some(_) | None => {
                         push_finding(
                             &mut report.findings,
                             FindingCode::SymlinkEscape,
