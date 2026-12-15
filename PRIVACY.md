@@ -38,6 +38,25 @@ CLI agents and scripts can report their state to the local daemon through the Ag
 ## 4. Contact
 For questions or security reports, open an issue at https://github.com/elcoosp/context-braid/issues.
 
+## Daemon-assisted artifact fetch (M48)
+
+On browsers whose extension host ships no downloads API (Safari), the extension can ask the
+local daemon to fetch an artifact URL the agent page itself offered (M48 T3, off the
+`artifact.zip_fetch` protocol method):
+
+- **Consent first:** the fetch runs only when you enabled auto-download (`auto_download_zip`,
+  off by default, M108 config). With the flag off, the daemon answers `consent_disabled` and
+  touches nothing.
+- **Where it may go:** only `https` URLs whose host resolves under the requested platform's
+  registry entry (the same `registry/platforms.yaml` hosts the extension's own match patterns
+  come from; H-044 suffix semantics). A declared platform that does not match the URL's host,
+  or an undeclared platform, is refused (`host_not_allowed` / `unknown_platform`). No other
+  destination exists; there is no telemetry (INV-08).
+- **How it lands:** through the same download-manager pipeline the Drop Inbox uses — streamed
+  to a `.part` file, size-capped (512 MiB), the M134 archive-inspection gate, the macOS
+  quarantine attribute, then an atomic rename into your `Downloads` folder. A redelivered
+  request for the same artifact is answered `already_fetched`, never re-downloaded (INV-14).
+
 ## Browser extension permissions (M45)
 
 The browser extension requests **no host permissions at install time**: every agent platform's
