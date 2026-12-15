@@ -134,9 +134,19 @@ pub fn scan_patch_ids(repo: &Path, max_commits: usize) -> Result<Vec<CommitPatch
     )?;
     let mut out = Vec::new();
     for commit in listing.lines().map(str::trim).filter(|c| !c.is_empty()) {
+        // The `--all` walk includes empty marker commits (`--allow-empty`
+        // base advances, merges); an empty commit carries no patch
+        // identity by definition — `git diff-tree -p` prints nothing and
+        // `git patch-id` returns no identity for it. Skip it instead of
+        // failing the whole scan (INV-15: the honest state is "this
+        // commit has no diff", not an error).
+        let diff = run_git(repo, &["diff-tree", "-p", "--no-color", commit])?;
+        if diff.trim().is_empty() {
+            continue;
+        }
         out.push(CommitPatchId {
             commit: commit.to_string(),
-            patch_id: commit_patch_id(repo, commit)?,
+            patch_id: patch_id_of_diff(repo, &diff)?,
         });
     }
     Ok(out)
