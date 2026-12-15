@@ -5,7 +5,8 @@ use crate::store::{
     BindingKey, BraidStore, ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, RepoBinding,
     StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredCorrection,
     StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification, StoredProjectGroup,
-    StoredProvenance, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
+    StoredPromptIndex, StoredProvenance, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord,
+    WriteOp,
 };
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
@@ -36,6 +37,9 @@ struct MemoryState {
     /// `(artifact_id, patch_id)` identity (INV-14 upserts).
     provenance: BTreeMap<(String, String), StoredProvenance>,
     handoff_links: Vec<StoredHandoffLink>,
+    /// M149 T1: the prompt-library index mirror (the folder is the
+    /// source of truth; the rows carry metadata only).
+    prompt_index: Vec<StoredPromptIndex>,
     /// M207: the sync trust registry (device id → row).
     sync_devices: HashMap<String, StoredSyncDevice>,
     /// M207: the replicated records ((category, key) → row).
@@ -546,6 +550,34 @@ impl BraidStore for InMemoryStore {
                 .then_with(|| a.source_session.cmp(&b.source_session))
         });
         Ok(rows)
+    }
+
+    /// M149 T1 (mirror the scan: upsert by name, prune stale rows;
+    /// idempotent — INV-14). Returns the live row count.
+    fn sync_prompt_index(&self, rows: &[StoredPromptIndex]) -> Result<usize> {
+        let mut state = self.lock()?;
+        for row in rows {
+            if let Some(existing) = state
+                .prompt_index
+                .iter_mut()
+                .find(|existing| existing.name == row.name)
+            {
+                *existing = row.clone();
+            } else {
+                state.prompt_index.push(row.clone());
+            }
+        }
+        state
+            .prompt_index
+            .retain(|existing| rows.iter().any(|row| row.name == existing.name));
+        state.prompt_index.sort_by(|a, b| a.name.cmp(&b.name));
+        Ok(state.prompt_index.len())
+    }
+
+    /// M149 T1/T2 (name-ordered index listing).
+    fn prompt_index(&self) -> Result<Vec<StoredPromptIndex>> {
+        let state = self.lock()?;
+        Ok(state.prompt_index.clone())
     }
 
     fn save_sync_record(&self, record: &StoredSyncRecord) -> Result<()> {
