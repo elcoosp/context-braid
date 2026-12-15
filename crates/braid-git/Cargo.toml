@@ -5,8 +5,11 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-libc.workspace = true
 braid-model = { path = "../braid-model" }
+# M74 (docs/milestones/M74.md): the vault rides the platform secret-store
+# seam; M142/M154: the review sandbox's setrlimit lives in the platform
+# crate (M1 A2 reserves libc for braid-platform).
+braid-platform = { path = "../braid-platform" }
 bstr.workspace = true
 # M84 (docs/milestones/M84.md): the commitlint YAML config shapes
 # (.commitlintrc.yaml) parse as data — the maintained serde_yaml 0.9 fork.
@@ -24,8 +27,7 @@ async-trait.workspace = true
 reqwest.workspace = true
 tokio.workspace = true
 # M74 (docs/milestones/M74.md): the vault's typed token handles zeroize on
-# drop, and the vault rides the platform secret-store seam.
-braid-platform = { path = "../braid-platform" }
+# drop.
 zeroize.workspace = true
 # M109 (docs/milestones/M109.md): the graphics service renders the charts
 # with tiny-skia (anti-aliased paths + PNG encoding replace the hand-rolled
