@@ -264,7 +264,7 @@ async fn shell_report_params_are_size_bounded() -> anyhow::Result<()> {
 
 /// A2 (the notifier seam, unit level): the notification the fold raises
 /// carries the exit status and the duration in the copy — asserted on the
-/// FakePlatform's recorded notifications.
+/// `FakePlatform`'s recorded notifications.
 #[test]
 fn a2_notification_copy_carries_exit_status_and_duration() {
     use braid_daemon::actors::registry::RegistryMsg;
@@ -291,7 +291,7 @@ fn a2_notification_copy_carries_exit_status_and_duration() {
         .build()
         .expect("rt");
     rt.block_on(async move {
-        braid_daemon::actors::registry_shell::process_shell_msg(&mut st, msg, &effects_tx).await;
+        braid_daemon::actors::registry_shell::process_shell_msg(&mut st, msg, &effects_tx);
         let _ = effects_rx.recv().await;
     });
     let result = reply_rx
