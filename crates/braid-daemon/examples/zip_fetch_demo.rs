@@ -1,6 +1,6 @@
 //! M48 demo (`docs/milestones/M48.md` T3): drives the daemon-assisted
 //! artifact fetch end to end — one consented fetch that lands through the
-//! M133 DownloadManager pipeline (streaming, the M134 inspection gate,
+//! M133 `DownloadManager` pipeline (streaming, the M134 inspection gate,
 //! quarantine, atomic rename), one decline (the consent gate off) and one
 //! exactly-once redelivery (INV-14), with the receipts printed.
 //!
