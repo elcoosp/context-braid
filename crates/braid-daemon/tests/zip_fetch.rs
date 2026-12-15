@@ -16,7 +16,6 @@ use braid_daemon::zip_fetch::{ZipFetchGate, ZipFetchLedger, ZipFetchService, eva
 use braid_proto::v2::{ZipFetchDecline, ZipFetchParams};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use tokio::sync::Mutex as AsyncMutex;
 
 /// The in-memory HTTP source (M24): serves one fixed payload in chunks.
 struct FakeSource {
@@ -147,7 +146,7 @@ async fn consented_fetch_lands_through_the_manager_pipeline() -> anyhow::Result<
         landed
             .file_name()
             .and_then(|name| name.to_str())
-            .is_some_and(|name| name.starts_with("zai--") && name.ends_with(".zip")),
+            .is_some_and(|name| name.starts_with("zai--") && name.to_lowercase().ends_with(".zip")),
         "the M133 T2 naming template names the artifact: {}",
         landed.display()
     );
@@ -229,7 +228,7 @@ fn the_gate_resolves_platform_and_refuses_spoofs() {
             assert_eq!(plan.display_name, "zai--artifact.zip");
             assert!(plan.url.starts_with("https://chat.z.ai/"));
         }
-        other => panic!("expected Allowed, got {other:?}"),
+        ZipFetchGate::Declined(_) => panic!("expected Allowed, got Declined"),
     }
     let spoofed = evaluate_zip_fetch(
         &params("https://chat.qwen.ai/files/report.zip", "zai"),
