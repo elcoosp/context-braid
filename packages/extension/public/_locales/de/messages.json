@@ -111,5 +111,38 @@
   },
   "privateApiToggle": {
     "message": "Private-API-Abfrage erlauben"
+  },
+  "browserSupportTitle": {
+    "message": "Browser-Unterstützung"
+  },
+  "browserSupportHint": {
+    "message": "Was jede Browser-Familie kann und wo sie einschränkt. Safaris WebKit-Host hat weder webRequest noch eine Downloads-API — ZIP-Erfassungen laufen über den daemonunterstützten Abruf, den der Daemon mit Ihrer Download-Zustimmung und seiner Host-Zulassungsliste absichert."
+  },
+  "browserSupportStatusTracking": {
+    "message": "Statusverfolgung"
+  },
+  "browserSupportZipCapture": {
+    "message": "ZIP-Erfassung"
+  },
+  "browserSupportNotifications": {
+    "message": "Mitteilungen"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "direkter Download"
+  },
+  "browserSupportZipPageClick": {
+    "message": "Schaltflächen der Seite"
+  },
+  "browserSupportZipDaemon": {
+    "message": "daemonunterstützter Abruf"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "Voller Funktionsumfang in Chrome und allen Chromium-Ablegern."
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "Voller Funktionsumfang im MV2-Fallback und im MV3-Event-Page-Ziel."
+  },
+  "browserSupportSafariLimitations": {
+    "message": "Keine webRequest-Beobachtung und keine Downloads-API; ZIPs mit direkter URL holt der Daemon (zustimmungsgesteuert), Seitenbuttons funktionieren wie gewohnt. Das Xcode-App-Container-Packaging kommt mit der nativen App."
   }
 }
