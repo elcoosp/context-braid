@@ -53,16 +53,17 @@ describe('M146 A1 — insertion preserves newlines, fences and 20 k characters',
     const text = longPrompt();
     const outcome = await deliverContextToComposer(document, CAPABILITY, text);
     expect(outcome.kind).toBe('delivered');
-    const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input);
+    const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input) as HTMLTextAreaElement | null;
     expect(composer?.value?.length).toBe(20_000);
-    expect(composer?.value).toBe(text, 'the composer value equals the prompt byte for byte');
+    // the composer value equals the prompt byte for byte
+    expect(composer?.value).toBe(text);
   });
 
   it('preserves code fences and newlines', async () => {
     const document = mockDocument();
     const text = 'before\n```sh\ncargo test --workspace\n```\nafter';
     await deliverContextToComposer(document, CAPABILITY, text);
-    const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input);
+    const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input) as HTMLTextAreaElement | null;
     expect(composer?.value).toBe(text);
     expect(composer?.value?.split('\n').length).toBeGreaterThan(1);
   });
@@ -102,10 +103,12 @@ describe('M146 A2 — nothing is sent without the user pressing send', () => {
       ?.addEventListener('click', (event: Event) => clicks.push(event));
     document.addEventListener('submit', (event: Event) => submits.push(event));
     await deliverContextToComposer(document, CAPABILITY, 'the context pack\n```md\ndata\n```');
-    expect(clicks).toHaveLength(0, 'the engine never touches the send button');
-    expect(submits).toHaveLength(0, 'no submit event is dispatched');
+    // the engine never touches the send button
+    expect(clicks).toHaveLength(0);
+    // no submit event is dispatched
+    expect(submits).toHaveLength(0);
     // The composer holds the text; sending is the user's action.
-    const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input);
+    const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input) as HTMLTextAreaElement | null;
     expect(composer?.value?.length).toBeGreaterThan(0);
   });
 });
@@ -157,8 +160,9 @@ describe('M146 T2 — error states', () => {
       composerLockedSelectors: ['[data-slot="agent-thinking"]'],
     });
     expect(outcome.kind).toBe('composer-locked');
-    const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input);
-    expect(composer?.value).toBe('', 'a locked composer receives nothing');
+    const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input) as HTMLTextAreaElement | null;
+    // a locked composer receives nothing
+    expect(composer?.value).toBe('');
   });
 
   it('surfaces clipboard failures as a typed failure (T2)', async () => {
@@ -208,7 +212,8 @@ describe('M146 T1 — file attachment via DataTransfer where supported', () => {
       const files = [new File(['payload'], 'report.zip', { type: 'application/zip' })];
       const attached = attachComposerFiles(document, CAPABILITY, files);
       expect(attached).toBe(true);
-      expect(changes).toHaveLength(1, 'the file input hears the bubbling change event');
+      // the file input hears the bubbling change event
+      expect(changes).toHaveLength(1);
       expect(changes[0]?.bubbles).toBe(true);
     } finally {
       if (original !== undefined) {
