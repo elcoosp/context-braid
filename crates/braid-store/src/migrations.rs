@@ -284,6 +284,24 @@ pub static MIGRATIONS: &[Migration] = &[
               CREATE INDEX agent_provenance_repo ON agent_provenance(repo, at_ms);
               CREATE INDEX agent_provenance_age ON agent_provenance(at_ms);",
     },
+    // M149 T1 (`docs/milestones/M149.md`): the prompt-library index — one
+    // row per Markdown document in the user's prompt folder, upserted by
+    // name and pruned to the live scan (the folder stays the source of
+    // truth; the index only mirrors it). Rows carry metadata and the
+    // content hash only — never the prompt body (INV-13: the folder owns
+    // the bytes).
+    Migration {
+        version: 13,
+        sql: "CREATE TABLE prompt_library (
+                name        TEXT    NOT NULL PRIMARY KEY,
+                scope       TEXT    NOT NULL,
+                path        TEXT    NOT NULL,
+                description TEXT    NOT NULL,
+                tags_json   TEXT    NOT NULL,
+                sha256      TEXT    NOT NULL,
+                updated_ms  INTEGER NOT NULL
+              );",
+    },
 ];
 
 /// The newest schema version this build understands.
