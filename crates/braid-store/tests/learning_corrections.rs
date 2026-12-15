@@ -200,16 +200,30 @@ fn corrections_persist_across_a_sqlite_close_and_reopen() -> anyhow::Result<()> 
     Ok(())
 }
 
-/// The latest schema (v6, M131 artifacts — `docs/milestones/M131.md`)
-/// stamps after open; forward-only stamping tracks the migration history.
+/// The latest schema stamps after open; forward-only stamping tracks the
+/// migration history. The chain grew past M150's v7 (later milestones added
+/// v8–v13: plugin grants, relay ledger, analytics, event log, provenance,
+/// prompt library), so the pin tracks the shipped chain — the real
+/// invariant is that `LATEST_VERSION` matches the last migration and a
+/// fresh database opens Clean at that version.
 #[test]
 fn the_latest_migration_stamps_the_schema() -> anyhow::Result<()> {
+    let latest = braid_store::migrations::MIGRATIONS
+        .last()
+        .map_or(0, |migration| migration.version);
     assert_eq!(
         braid_store::migrations::LATEST_VERSION,
-        7,
-        "M150 adds the v7 handoff_links schema on top of the M131 v6 artifacts schema"
+        latest,
+        "LATEST_VERSION tracks the last migration in the chain"
     );
-    let path = temp_db("v7");
+    for (index, migration) in braid_store::migrations::MIGRATIONS.iter().enumerate() {
+        assert_eq!(
+            migration.version,
+            i64::try_from(index + 1).unwrap_or_default(),
+            "migration versions are contiguous from 1"
+        );
+    }
+    let path = temp_db("latest");
     let (store, notice) = braid_store::SqliteStore::open(&path)?;
     assert_eq!(notice, RecoveryNotice::Clean);
     let report = store.check()?;
