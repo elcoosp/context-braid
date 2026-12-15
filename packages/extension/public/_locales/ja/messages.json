@@ -111,5 +111,38 @@
   },
   "privateApiToggle": {
     "message": "プライベート API 取得を許可"
+  },
+  "browserSupportTitle": {
+    "message": "ブラウザ対応状況"
+  },
+  "browserSupportHint": {
+    "message": "各ブラウザファミリーにできることと、機能が制限される箇所。Safari の WebKit ホストには webRequest と downloads API がありません——ZIP の取得はデーモン支援のフェッチを使い、デーモンが自動ダウンロードの同意とホスト許可リストで管理します。"
+  },
+  "browserSupportStatusTracking": {
+    "message": "ステータス追跡"
+  },
+  "browserSupportZipCapture": {
+    "message": "ZIP 取得"
+  },
+  "browserSupportNotifications": {
+    "message": "通知"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "直接ダウンロード"
+  },
+  "browserSupportZipPageClick": {
+    "message": "ページ内ボタン"
+  },
+  "browserSupportZipDaemon": {
+    "message": "デーモン支援フェッチ"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "Chrome とすべての Chromium 系ブラウザで全機能を利用できます。"
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "MV2 フォールバックと MV3 イベントページの両方で全機能を利用できます。"
+  },
+  "browserSupportSafariLimitations": {
+    "message": "webRequest の監視と downloads API はありません。URL 直指定の ZIP はデーモンが取得し（同意ゲート付き）、ページ内ボタンの取得は従来どおりクリックで処理します。Xcode アプリコンテナのパッケージングはネイティブアプリと共に提供されます。"
   }
 }
