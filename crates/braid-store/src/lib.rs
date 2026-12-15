@@ -35,6 +35,10 @@ pub mod migrations;
 /// The M145 context-pack builder (`docs/milestones/M145.md`): budgeted,
 /// deterministic, secret-scrubbed repo context in Markdown/XML/archive.
 pub mod pack;
+/// The M149 prompt library (`docs/milestones/M149.md`): Markdown +
+/// frontmatter prompts with variables in a git-friendly folder, search,
+/// import/export, the starter library and the store index mirror.
+pub mod prompt_library;
 /// M195 (`docs/milestones/M195.md`): the agent provenance ledger —
 /// which agent produced which commit; reports/export/rebuild over the
 /// `agent_provenance` store family.
@@ -94,7 +98,8 @@ pub use store::{
     BindingKey, BraidStore, ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, RepoBinding,
     StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredCorrection,
     StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification, StoredProjectGroup,
-    StoredProvenance, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
+    StoredPromptIndex, StoredProvenance, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord,
+    WriteOp,
 };
 pub use streaming::{
     CancelToken, DEFAULT_CHUNK_BYTES, DEFAULT_MAX_BYTES, StreamConfig, StreamError, StreamHash,
