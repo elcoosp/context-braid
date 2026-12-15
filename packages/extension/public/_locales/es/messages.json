@@ -111,5 +111,38 @@
   },
   "privateApiToggle": {
     "message": "Permitir la consulta por API privada"
+  },
+  "browserSupportTitle": {
+    "message": "Compatibilidad de navegadores"
+  },
+  "browserSupportHint": {
+    "message": "Lo que puede hacer cada familia de navegadores y dónde se degrada. El host WebKit de Safari no tiene webRequest ni API de descargas: sus capturas ZIP usan la descarga asistida por el daemon, que este controla con tu consentimiento y su lista de hosts."
+  },
+  "browserSupportStatusTracking": {
+    "message": "Seguimiento de estado"
+  },
+  "browserSupportZipCapture": {
+    "message": "Captura ZIP"
+  },
+  "browserSupportNotifications": {
+    "message": "Notificaciones"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "descarga directa"
+  },
+  "browserSupportZipPageClick": {
+    "message": "botones de la página"
+  },
+  "browserSupportZipDaemon": {
+    "message": "descarga asistida por el daemon"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "Capacidades completas en Chrome y todos los derivados de Chromium."
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "Capacidades completas tanto en el respaldo MV2 como en el objetivo MV3 (página de eventos)."
+  },
+  "browserSupportSafariLimitations": {
+    "message": "Sin observación webRequest ni API de descargas; los ZIP de URL directa los descarga el daemon (con consentimiento) y los botones de la página funcionan como siempre. El empaquetado del contenedor Xcode llega con la app nativa."
   }
 }
