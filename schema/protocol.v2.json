@@ -201,6 +201,194 @@
       "title": "AspState",
       "type": "string"
     },
+    "CiLoopBindParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`ci_loop.bind` params (M182 T1: \"send it to the right agent\"): binds a\nbranch to the agent session that owns it. The optional tab identity is\nthe push target for the confirmed pack (the §7 `deliver_context`\ncommand); a terminal-only session binds without one.",
+      "properties": {
+        "branch": {
+          "description": "The agent branch the loop watches (the M75 vocabulary).",
+          "type": "string"
+        },
+        "browser": {
+          "default": "",
+          "description": "The hosting browser, when the session is a web-agent tab.",
+          "type": "string"
+        },
+        "profile_id": {
+          "default": "default",
+          "description": "The hosting profile (M46 identity).",
+          "type": "string"
+        },
+        "session_id": {
+          "description": "The session the pack is delivered to (M72 identity).",
+          "type": "string"
+        },
+        "tab_id": {
+          "default": 0,
+          "description": "The hosting tab id.",
+          "format": "int64",
+          "type": "integer"
+        },
+        "window_id": {
+          "default": 0,
+          "description": "The hosting window id.",
+          "format": "int64",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "branch",
+        "session_id"
+      ],
+      "title": "CiLoopBindParams",
+      "type": "object"
+    },
+    "CiLoopConfirmParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`ci_loop.confirm` params (A1: the user's one confirmation).",
+      "properties": {
+        "branch": {
+          "description": "The branch whose pending proposal is confirmed.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "branch"
+      ],
+      "title": "CiLoopConfirmParams",
+      "type": "object"
+    },
+    "CiLoopConfirmResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`ci_loop.confirm` result (A1): whether the pack was accepted for\ndelivery and to which session/attempt. `note` is empty on a full\ndelivery; a bind without a push target answers `no_push_target` (the\npack was accepted by the loop, the §7 command is skipped — INV-15:\nhonest state, never a fabricated push).",
+      "properties": {
+        "attempt": {
+          "description": "The 1-based attempt this confirmation consumed.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "branch": {
+          "description": "The confirmed branch (echoed).",
+          "type": "string"
+        },
+        "delivered": {
+          "description": "Whether the pack was accepted by the composer sink.",
+          "type": "boolean"
+        },
+        "note": {
+          "default": "",
+          "description": "The honest delivery note (empty when the §7 push went out).",
+          "type": "string"
+        },
+        "session_id": {
+          "description": "The session the pack is bound to.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "delivered",
+        "branch",
+        "session_id",
+        "attempt"
+      ],
+      "title": "CiLoopConfirmResult",
+      "type": "object"
+    },
+    "CiLoopResumeParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`ci_loop.resume` params (T2): clears the stop switch; the attempt\nallowance is kept.",
+      "properties": {
+        "branch": {
+          "description": "The branch to resume.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "branch"
+      ],
+      "title": "CiLoopResumeParams",
+      "type": "object"
+    },
+    "CiLoopStatusParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`ci_loop.status` params (T2/T3: the explain surface).",
+      "properties": {
+        "branch": {
+          "description": "The branch to inspect.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "branch"
+      ],
+      "title": "CiLoopStatusParams",
+      "type": "object"
+    },
+    "CiLoopStatusResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`ci_loop.status` result: the guard's decision, the consumed attempts,\nthe cooldown remainder and the pending proposal, if any. `decision` is\nthe stable wire vocabulary: `allow` | `stopped` | `no_session` |\n`attempts_exhausted` | `cooldown`.",
+      "properties": {
+        "attempts": {
+          "description": "Attempts consumed so far (T2).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "branch": {
+          "description": "The inspected branch (echoed).",
+          "type": "string"
+        },
+        "cooldown_remaining_ms": {
+          "description": "Cooldown remaining in ms (`0` when eligible).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "decision": {
+          "description": "The guard decision right now (wire vocabulary above).",
+          "type": "string"
+        },
+        "preview": {
+          "description": "The pending proposal's preview (empty when none pending).",
+          "type": "string"
+        },
+        "proposed": {
+          "description": "Whether a proposal is pending.",
+          "type": "boolean"
+        },
+        "session_id": {
+          "description": "The bound session id (empty when unbound).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "branch",
+        "decision",
+        "attempts",
+        "cooldown_remaining_ms",
+        "proposed",
+        "session_id",
+        "preview"
+      ],
+      "title": "CiLoopStatusResult",
+      "type": "object"
+    },
+    "CiLoopStopParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`ci_loop.stop` params (T2: the stop switch).",
+      "properties": {
+        "branch": {
+          "description": "The branch to stop.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "branch"
+      ],
+      "title": "CiLoopStopParams",
+      "type": "object"
+    },
     "ClientRole": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "Client roles (REQ-012).",
