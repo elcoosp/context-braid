@@ -133,16 +133,14 @@ fn t1_hook_argv_maps_to_report_params_without_arguments() {
 #[test]
 fn t3_report_arm_is_silent_when_the_daemon_is_down() {
     let missing = std::env::temp_dir().join(format!("braid-m184-no-socket-{}", std::process::id()));
-    let result = braid_cli::cli_shell::run_shell_report(
-        Some(&missing),
-        parse_report_params(
-            "precmd",
-            Some("/repo"),
-            None,
-            Some("31000"),
-            Some("0"),
-            Some("0"),
-        ),
+    let params = parse_report_params(
+        "precmd",
+        Some("/repo"),
+        None,
+        Some("31000"),
+        Some("0"),
+        Some("0"),
     );
+    let result = braid_cli::cli_shell::run_shell_report(Some(&missing), &params);
     assert!(result.is_ok(), "T3: the report arm never fails the prompt");
 }
