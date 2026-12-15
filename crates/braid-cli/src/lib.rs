@@ -66,6 +66,9 @@ pub mod cli_prompts;
 /// binary dispatch.
 pub mod cli_remote;
 mod cli_run;
+/// The M184 shell-integration arm (`docs/milestones/M184.md`) — shared
+/// by the binary dispatch and the integration tests.
+pub mod cli_shell;
 /// The `braid snapshot` exporter command (M147 T1–T3,
 /// `docs/milestones/M147.md`) — shared by the binary dispatch.
 pub mod cli_snapshot;
