@@ -437,7 +437,9 @@ fn score_candidate<S: std::hash::BuildHasher>(
         && let Some(parent) = ctx
             .inherited
             .get(&(tab.browser.clone(), tab.window_id, opener))
-        && parent.as_str() == name_lower
+        // The inherited keys carry the raw discovery name; compare
+        // case-insensitively so mixed-case repo names inherit too.
+        && parent.to_lowercase() == name_lower
     {
         confidence += OPENER_WEIGHT;
         reasons.push(format!("opened from tab {opener}"));
@@ -480,14 +482,19 @@ fn ranked_alternatives<S: std::hash::BuildHasher>(
         if let Some((repo, confidence, reasons)) = score_candidate(name, path, tab, ev, ctx)
             && confidence >= MIN_ALTERNATIVE_CONFIDENCE
         {
+            // Sort on the uncapped sum (the `candidate_order` contract:
+            // "uncapped sums rank before capping"), cap only for reporting.
             alternatives.push(MatchCandidate {
                 repo,
-                confidence: confidence.min(CONFIDENCE_CAP),
+                confidence,
                 reasons,
             });
         }
     }
     alternatives.sort_by(candidate_order);
+    for alternative in &mut alternatives {
+        alternative.confidence = alternative.confidence.min(CONFIDENCE_CAP);
+    }
     alternatives
 }
 
@@ -546,7 +553,9 @@ pub fn match_tab_v2<S: std::hash::BuildHasher>(
         let alternatives = ranked_alternatives(tab, &ev, ctx, bound, never);
         return MatchDecision::Bind(MatchOutcome {
             repo: bound.to_string(),
-            confidence: USER_BINDING_WEIGHT,
+            // The type contract caps reported confidence at 0.99 even for
+            // the decisive user binding.
+            confidence: USER_BINDING_WEIGHT.min(CONFIDENCE_CAP),
             reasons: vec!["user pinned this conversation".to_string()],
             alternatives,
         });
