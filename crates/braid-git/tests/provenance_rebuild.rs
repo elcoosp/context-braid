@@ -38,7 +38,14 @@ fn init_repo(dir: &Path) -> Result<()> {
 }
 
 fn commit_file(dir: &Path, name: &str, content: &str, message: &str) -> Result<String> {
-    std::fs::write(dir.join(name), content)?;
+    // The name may carry a directory (`src/file-0.rs`); create the
+    // parent so the write cannot ENOENT (the pack-test `put` helper
+    // convention).
+    let path = dir.join(name);
+    if let Some(parent) = path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+    std::fs::write(path, content)?;
     git(dir, &["add", name])?;
     git(dir, &["commit", "-m", message])?;
     Ok(git(dir, &["rev-parse", "HEAD"])?.trim().to_string())
