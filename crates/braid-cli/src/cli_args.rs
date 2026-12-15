@@ -178,6 +178,21 @@ pub enum IntegrateCommand {
     /// goose has no documented hook mechanism: print the `braid run`
     /// wrapper guidance (M56 T1 fallback).
     Goose,
+    /// Install, preview or remove the zsh/fish/bash prompt-hook block
+    /// (M184 T1: "installed via `braid integrate shell` with
+    /// backup/uninstall").
+    Shell {
+        /// The shell whose rc file gets the hook block.
+        #[arg(value_enum)]
+        shell: ShellKindArg,
+        /// What to do: install (append the marker block + backup),
+        /// preview (print the block) or uninstall (restore the backup).
+        action: IntegrateAction,
+        /// Override the rc file path (defaults to the shell's rc under
+        /// `$HOME`).
+        #[arg(long, value_name = "PATH", value_hint = clap::ValueHint::AnyPath)]
+        rc: Option<std::path::PathBuf>,
+    },
 }
 
 /// The `braid integrate claude-code` actions (M55 T1).
@@ -189,6 +204,36 @@ pub enum IntegrateAction {
     Preview,
     /// Remove the integration (byte-for-byte restore from the backup).
     Uninstall,
+}
+
+/// The shell kind for `braid integrate shell` (M184 T1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum ShellKindArg {
+    /// Zsh (precmd/preexec function hooks).
+    Zsh,
+    /// fish (event hooks).
+    Fish,
+    /// bash (PROMPT_COMMAND + DEBUG trap).
+    Bash,
+}
+
+impl From<ShellKindArg> for braid_model::shell::ShellKind {
+    fn from(value: ShellKindArg) -> Self {
+        match value {
+            ShellKindArg::Zsh => braid_model::shell::ShellKind::Zsh,
+            ShellKindArg::Fish => braid_model::shell::ShellKind::Fish,
+            ShellKindArg::Bash => braid_model::shell::ShellKind::Bash,
+        }
+    }
+}
+
+/// The prompt-hook report phase for `braid report` (M184 T1).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum ShellPhaseArg {
+    /// A command just started (carries cwd/branch only — INV-08).
+    Preexec,
+    /// The prompt redrawn (carries duration + exit status).
+    Precmd,
 }
 
 /// The scaffold language for `braid plugin new` (M203 T1: the three
