@@ -203,7 +203,7 @@ pub fn run_prompts(args: &PromptsArgs) -> Result<()> {
             let vars = PromptVars {
                 repo: repo.clone(),
                 branch: branch.clone(),
-                diff: read_diff(diff)?,
+                diff: read_diff(diff.as_ref())?,
                 failing_tests: failing_tests.clone(),
                 selection: selection.clone(),
             };
@@ -265,7 +265,9 @@ fn sync_index(scan: &LibraryScan) -> Result<()> {
 fn now_ms() -> u64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or(0, |duration| duration.as_millis() as u64)
+        .map_or(0, |duration| {
+            u64::try_from(duration.as_millis()).unwrap_or(u64::MAX)
+        })
 }
 
 /// Reads the diff value ("-" switches to stdin so a pipeline can feed
@@ -274,13 +276,13 @@ fn now_ms() -> u64 {
 /// # Errors
 ///
 /// [`anyhow::Error`] when stdin cannot be read.
-fn read_diff(diff: &Option<String>) -> Result<Option<String>> {
-    if diff.as_deref() == Some("-") {
+fn read_diff(diff: Option<&String>) -> Result<Option<String>> {
+    if diff.is_some_and(|value| value == "-") {
         let mut buffer = String::new();
         std::io::Read::read_to_string(&mut std::io::stdin(), &mut buffer)
             .context("reading the diff from stdin")?;
         Ok(Some(buffer))
     } else {
-        Ok(diff.clone())
+        Ok(diff.cloned())
     }
 }
