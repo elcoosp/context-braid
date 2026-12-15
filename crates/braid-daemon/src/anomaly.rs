@@ -310,7 +310,10 @@ impl AnomalyDetector {
             && let Ok(baselines) = self.baselines.lock()
             && let Some(baseline) = baselines.get(platform)
             && now_ms.saturating_sub(start)
-                >= baseline.median_turn_ms * sensitivity.long_turn_multiplier()
+                >= baseline
+                    .median_turn_ms
+                    .saturating_mul(sensitivity.long_turn_multiplier())
+            && !fired.contains(&AnomalySignal::LongTurn)
         {
             fired.push(AnomalySignal::LongTurn);
         }
