@@ -30,7 +30,7 @@ describe('M146 T3 — composer conformance across the adapter corpus', () => {
         kind: 'delivered',
         via: 'composer',
       });
-      const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input);
+      const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input) as HTMLTextAreaElement | null;
       expect(composer?.value, `${adapter.id}: the prompt lands verbatim`).toBe(PROMPT);
       const send = document.querySelector(MOCK_COMPOSER_SELECTORS.sendButton);
       expect(
