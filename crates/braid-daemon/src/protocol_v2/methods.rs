@@ -13,7 +13,8 @@ use braid_proto::v2::{
     RepoEntry, RepoListResult, RepoMuteParams, RepoMuteResult, RepoOpenTarget, RepoRemoveParams,
     RepoRemoveResult, TabSyncParams, TabSyncResult, WorktreeCreateParams, WorktreeCreateResult,
     WorktreeEntry, WorktreeListParams, WorktreeListResult, WorktreeOpenParams, WorktreePruneParams,
-    WorktreePruneResult, WorktreeRemoveParams, WorktreeRemoveResult,
+    WorktreePruneResult, WorktreeRemoveParams, WorktreeRemoveResult, ZipFetchParams,
+    ZipFetchResult,
 };
 use std::path::PathBuf;
 
@@ -527,4 +528,29 @@ pub(crate) async fn route_sessions(
             result_envelope(v, id, &braid_proto::v2::SessionListResult { sessions })
         }
     }
+}
+
+/// `artifact.zip_fetch` (M48 T3, `docs/milestones/M48.md`): the
+/// daemon-assisted artifact fetch. The consent gate reads the daemon-owned
+/// config (`auto_download_zip`, M108) so the flip applies without any
+/// extension-side state; the archive lands through the one M133
+/// DownloadManager pipeline (streaming, inspection, quarantine, rename).
+pub(crate) async fn handle_zip_fetch(
+    registry: &RegistryHandle,
+    p: &ZipFetchParams,
+) -> Result<ZipFetchResult, V2Error> {
+    let consent = registry
+        .config_view()
+        .await
+        .map_err(V2Error::from)?
+        .auto_download_zip;
+    let downloads_dir =
+        dirs::download_dir().ok_or_else(|| anyhow::anyhow!("could not resolve ~/Downloads"))?;
+    let service = crate::zip_fetch::ZipFetchService::new(
+        crate::zip_fetch::shared_http_source(),
+        downloads_dir,
+        crate::zip_fetch::shared_ledger(),
+    )
+    .map_err(V2Error::from)?;
+    service.fetch(p, consent).await.map_err(V2Error::from)
 }
