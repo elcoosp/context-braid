@@ -37,9 +37,7 @@ fn coerce_tags(value: Option<&serde_yaml_ng::Value>) -> Option<Vec<String>> {
         serde_yaml_ng::Value::Sequence(items) => {
             let mut tags = Vec::with_capacity(items.len());
             for item in items {
-                let Some(text) = item.as_str() else {
-                    return None;
-                };
+                let text = item.as_str()?;
                 tags.push(text.trim().to_string());
             }
             Some(tags)
@@ -133,7 +131,7 @@ pub(crate) fn candidates(folder: &Path) -> Result<Vec<ScanCandidate>> {
     for entry in entries {
         let entry = entry.with_context(|| "reading a library entry")?;
         let path = entry.path();
-        if path.extension().map_or(true, |ext| ext != "md") {
+        if path.extension().is_none_or(|ext| ext != "md") {
             continue;
         }
         let metadata = entry
