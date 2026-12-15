@@ -86,6 +86,11 @@ fn run_agent_command(command: &AgentCommand, socket: &std::path::Path) -> Result
 /// The `braid integrate` arm (M55 T1, M56 T1).
 fn run_integrate_command(command: &IntegrateCommand) -> Result<(), CliError> {
     match command {
+        // M184 T1: the zsh/fish/bash prompt-hook block (backup/uninstall).
+        IntegrateCommand::Shell { shell, action, rc } => {
+            crate::cli_shell::run_shell_integrate(*action, *shell, rc.as_deref())
+                .map_err(CliError::Operation)
+        }
         IntegrateCommand::ClaudeCode { action, settings } => {
             crate::claude_hooks::run_integrate_command(*action, settings.as_deref())
                 .map_err(CliError::Operation)
@@ -238,6 +243,32 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
             crate::cli_auth::run_auth_command(command).map_err(CliError::Operation)?;
         }
         Command::Agent { command } => run_agent_command(command, &socket_override()?)?,
+        // M184 T1/T3: the prompt-hook report entry — best-effort, silent.
+        Command::Report {
+            phase,
+            cwd,
+            branch,
+            duration,
+            exit,
+            focused,
+        } => {
+            let phase_str = match phase {
+                crate::cli_args::ShellPhaseArg::Preexec => "preexec",
+                crate::cli_args::ShellPhaseArg::Precmd => "precmd",
+            };
+            crate::cli_shell::run_shell_report(
+                Some(&socket_override()?),
+                crate::cli_shell::parse_report_params(
+                    phase_str,
+                    cwd.as_deref(),
+                    branch.as_deref(),
+                    duration.as_deref(),
+                    exit.as_deref(),
+                    focused.as_deref(),
+                ),
+            )
+            .map_err(CliError::Operation)?;
+        }
         Command::Run { command, worktree } => {
             let code = crate::cli_agents::run_wrapped(command, &socket_override()?, *worktree)
                 .map_err(CliError::Operation)?;
