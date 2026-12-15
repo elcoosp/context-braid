@@ -189,6 +189,15 @@ pub fn assemble_dashboard(
     let repos = (discovery)(&roots, &pinned)?;
     // M68 T1/A1: worktrees are first-class workspaces (INV-13 capped).
     let repos = crate::catalogue::merge_worktrees(repos);
+    // M110 T2: the forge-event notifications gate through one policy
+    // snapshot built once per assembly pass (mute windows, quiet hours,
+    // scope/kind policies — the engine decides, the reasons log).
+    let notify_gate = crate::notify_policy::NotifyGate::from_snapshot(
+        &config.notifications,
+        now_millis,
+        platform.clock.utc_offset_seconds(),
+        &muted_until_ms,
+    );
     let editor_spec = resolve_editor_spec(&config.editor.favorite);
     let editor_details = crate::state_timing::timed_list_editor_details(
         platform.windows.as_ref(),
@@ -274,13 +283,14 @@ pub fn assemble_dashboard(
                 .unwrap_or(0);
             // M75 T3 + M76 T3: the forge-event seam raises the CI-failure
             // and PR-event notifications, deduplicated per event id (INV-14)
-            // and silenced while the repository is muted.
+            // and policy-gated through the M110 snapshot (mute windows,
+            // quiet hours, scope/kind policies).
             if let Some(ci) = &git_meta.branch_ci {
                 crate::repo_alerts::notify_ci_failure(
                     platform.notifier.as_ref(),
+                    &notify_gate,
                     &repo_name,
                     ci,
-                    muted_until,
                 );
                 // M182 T1 (`docs/milestones/M182.md`): the same failing
                 // payload proposes the failure pack to the loop service —
@@ -296,9 +306,9 @@ pub fn assemble_dashboard(
             if !git_meta.pr_events.is_empty() {
                 crate::repo_alerts::notify_pr_events(
                     platform.notifier.as_ref(),
+                    &notify_gate,
                     &repo_name,
                     &git_meta.pr_events,
-                    muted_until,
                 );
             }
             // M77 T3: the visit marker read before `repo_name` moves into
