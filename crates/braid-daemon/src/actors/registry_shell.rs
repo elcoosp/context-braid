@@ -14,7 +14,7 @@ use tokio::sync::mpsc;
 /// INV-01-safe: the fold is a sync, side-effect-light computation on the
 /// actor; the notification goes through the platform notifier like every
 /// other alert.
-pub async fn process_shell_msg(
+pub fn process_shell_msg(
     st: &mut DaemonState,
     msg: RegistryMsg,
     _effects: &mpsc::Sender<crate::actors::effects::Effect>,
