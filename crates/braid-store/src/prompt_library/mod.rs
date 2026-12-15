@@ -270,9 +270,12 @@ pub fn render(document: &PromptDocument, vars: &PromptVars) -> RenderedPrompt {
         let after_open = &rest[open + 2..];
         match after_open.find("}}") {
             None => {
-                // No closing fence: the text is literal from here on.
+                // No closing fence: the text is literal from here on (and
+                // already fully pushed — clear `rest` so the tail push
+                // below cannot duplicate it).
                 text.push_str("{{");
                 text.push_str(after_open);
+                rest = "";
                 break;
             }
             Some(close) => {
