@@ -16,6 +16,9 @@
     "store:sync:firefox": "pnpm --filter @context-braid/extension zip:firefox && extship --target firefox",
     "icons:sync": "./scripts/sync-icons.sh",
     "sync:locales": "node scripts/sync-locales.mjs && pnpm --filter context-braid-raycast i18n:check",
+    "i18n:check:all": "node scripts/i18n/check.mjs",
+    "i18n:scaffold": "node scripts/i18n/scaffold.mjs",
+    "i18n:test": "node --test scripts/i18n/check.test.mjs",
     "sync:version": "node scripts/sync-version.mjs",
     "check:sync": "node scripts/sync-locales.mjs && node scripts/sync-version.mjs --check && pnpm --filter context-braid-raycast i18n:check",
     "canary:check": "node scripts/canary-check.mjs"
