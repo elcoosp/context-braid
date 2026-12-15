@@ -43,7 +43,7 @@ const delivered = await deliverContextToComposer(document, capability ?? { input
   },
 });
 console.info(`   outcome: ${JSON.stringify(delivered)}`);
-const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input);
+const composer = document.querySelector(MOCK_COMPOSER_SELECTORS.input) as HTMLTextAreaElement | null;
 console.info(`   composer holds ${composer?.value?.length} chars, fences preserved: ${composer?.value?.includes('```rust')}`);
 
 // 2. A2: the send button is never touched — nothing is sent without
