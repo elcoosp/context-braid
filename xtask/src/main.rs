@@ -36,20 +36,22 @@
 
 use anyhow::{Context, Result, bail};
 use braid_proto::v2::{
-    AspProgress, AspReportParams, AspReportResult, AspState, ClientRole, CompatibilityStatus,
-    CompatibilityVerdict, ConfigGetResult, ConfigSetParams, ConfigSetResult, DashboardPatch,
-    DashboardPatchOp, DashboardPayload, DashboardSubscribeParams, DashboardSubscribeResult,
-    DashboardUnsubscribeParams, DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand,
-    LearningAliasRemoveParams, LearningAliasRemoveResult, LearningCorrectParams,
-    LearningCorrectResult, LearningExportResult, LearningImportParams, LearningImportResult,
-    LearningListResult, LearningResetResult, LearningUnpinParams, LearningUnpinResult,
-    MetricSample, MetricsGetResult, ProjectListResult, ProjectMuteParams, ProjectMuteResult,
-    ProjectRemoveParams, ProjectRemoveResult, ProjectSetParams, ProjectSuggestResult,
-    ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult, RepoMuteParams, RepoMuteResult,
-    RepoOpenParams, RepoSetRootParams, SessionArchiveParams, SessionArchiveResult,
-    SessionCapabilities, SessionGetParams, SessionGetResult, SessionListParams, SessionListResult,
-    SessionOpenParams, SessionPingResult, SessionSummary, TabFocusEvent, TabFocusParams,
-    TabSyncParams, TabSyncResult, ZipFetchDecline, ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
+    AspProgress, AspReportParams, AspReportResult, AspState, CiLoopBindParams, CiLoopConfirmParams,
+    CiLoopConfirmResult, CiLoopResumeParams, CiLoopStatusParams, CiLoopStatusResult,
+    CiLoopStopParams, ClientRole, CompatibilityStatus, CompatibilityVerdict, ConfigGetResult,
+    ConfigSetParams, ConfigSetResult, DashboardPatch, DashboardPatchOp, DashboardPayload,
+    DashboardSubscribeParams, DashboardSubscribeResult, DashboardUnsubscribeParams,
+    DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand, LearningAliasRemoveParams,
+    LearningAliasRemoveResult, LearningCorrectParams, LearningCorrectResult, LearningExportResult,
+    LearningImportParams, LearningImportResult, LearningListResult, LearningResetResult,
+    LearningUnpinParams, LearningUnpinResult, MetricSample, MetricsGetResult, ProjectListResult,
+    ProjectMuteParams, ProjectMuteResult, ProjectRemoveParams, ProjectRemoveResult,
+    ProjectSetParams, ProjectSuggestResult, ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult,
+    RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams, SessionArchiveParams,
+    SessionArchiveResult, SessionCapabilities, SessionGetParams, SessionGetResult,
+    SessionListParams, SessionListResult, SessionOpenParams, SessionPingResult, SessionSummary,
+    ShellReportParams, ShellReportResult, TabFocusEvent, TabFocusParams, TabSyncParams,
+    TabSyncResult, ZipFetchDecline, ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
 };
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
@@ -143,6 +145,19 @@ fn schema_body() -> Result<String> {
         ZipFetchResult,
         ZipFetchReceipt,
         ZipFetchDecline,
+        // M182 (`docs/milestones/M182.md`): the CI-failure-to-agent-loop
+        // methods join the schema-first projection.
+        CiLoopBindParams,
+        CiLoopStatusParams,
+        CiLoopStatusResult,
+        CiLoopConfirmParams,
+        CiLoopConfirmResult,
+        CiLoopStopParams,
+        // M184 (`docs/milestones/M184.md`): the prompt-hook report joins
+        // the schema-first projection.
+        ShellReportParams,
+        ShellReportResult,
+        CiLoopResumeParams,
         // M71 T2/T4 (`docs/milestones/M71.md`): the project methods join
         // the schema-first projection.
         ProjectSetParams,
