@@ -119,6 +119,22 @@ export function buildManifest(
       browser_specific_settings: { gecko: { ...GECKO_IDENTITY } },
     };
   }
+  if (target.browser === 'safari' && target.manifestVersion === 2) {
+    // M48 T1 (`docs/milestones/M48.md`), the portable half of the Xcode
+    // target: the converter keeps this manifest inside the app container,
+    // so the build output is shared and no Chromium `key` or gecko identity
+    // applies. The install-time permissions drop the two APIs Safari's
+    // WebKit host does not ship (`webRequest`, `downloads` — T2); the
+    // capability profile routes around them instead of forking logic.
+    const safariPermissions = CORE_PERMISSIONS.filter(
+      (permission) => permission !== 'webRequest' && permission !== 'downloads',
+    );
+    return {
+      ...common,
+      permissions: safariPermissions,
+      optional_permissions: [...AI_OPTIONAL_HOST_PERMISSIONS],
+    };
+  }
   throw new Error(
     `unsupported build target: ${target.browser}-mv${String(target.manifestVersion)}`,
   );
