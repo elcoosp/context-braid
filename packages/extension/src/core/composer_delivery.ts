@@ -223,7 +223,7 @@ export function attachComposerFiles(
   for (const selector of selectors) {
     const candidate = doc.querySelector(selector);
     if (isFileInput(candidate)) {
-      const input = candidate as ComposerElement;
+      const input = candidate as HTMLInputElement;
       const transfer = new DataTransfer();
       for (const file of files) {
         transfer.items.add(file);
