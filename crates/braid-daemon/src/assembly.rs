@@ -55,6 +55,10 @@ pub struct DashboardInputs {
     /// consults it inside the blocking pass (the snapshot build reads
     /// repo-local files, which is `spawn_blocking` work).
     pub match_embeddings: Arc<crate::match_embedding::MatchEmbeddingIndex>,
+    /// M182 (`docs/milestones/M182.md`): the CI-failure-to-agent-loop
+    /// service the failing branch-CI payloads feed (T1). `None` keeps the
+    /// pre-M182 behaviour for tests and benches.
+    pub ci_loop: Option<Arc<crate::ci_loop_service::CiLoopService>>,
     pub now_millis: u64,
     pub platform: PlatformHandles,
     pub discovery: RepoDiscovery,
@@ -175,6 +179,7 @@ pub fn assemble_dashboard(
         corrections,
         learned_aliases,
         match_embeddings,
+        ci_loop,
         now_millis,
         platform,
         discovery,
@@ -277,6 +282,16 @@ pub fn assemble_dashboard(
                     ci,
                     muted_until,
                 );
+                // M182 T1 (`docs/milestones/M182.md`): the same failing
+                // payload proposes the failure pack to the loop service —
+                // exactly-once per (repo, branch, head) (INV-14) behind
+                // the loop guard (A2).
+                if let Some(ci_loop) = ci_loop.as_deref() {
+                    // The proposal is stored pending in the service; the
+                    // return value is not the assembly's concern (the
+                    // cockpit reads it through `ci_loop.status`).
+                    let _ = ci_loop.observe_branch_ci(&repo_name, ci, now_millis);
+                }
             }
             if !git_meta.pr_events.is_empty() {
                 crate::repo_alerts::notify_pr_events(
