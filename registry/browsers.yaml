@@ -70,6 +70,17 @@ browsers:
     uaToken: Edg/
     raycastIcon: brand:edge
 
+  # M48 T2 (`docs/milestones/M48.md`): Safari joins the tracked browsers —
+  # the ` Version/` token is the Safari-only UA marker (every WebKit UA
+  # carries `Safari/`, but Chromium UAs never carry ` Version/`), and the
+  # verified bundle id makes the app a first-class focus target through the
+  # M46 T3 lookup.
+  - id: safari
+    displayName: Safari
+    bundleId: com.apple.Safari
+    uaToken: ' Version/'
+    raycastIcon: builtin:Globe
+
   - id: edge-beta
     displayName: Edge Beta
     bundleId: com.microsoft.edgemac.Beta
