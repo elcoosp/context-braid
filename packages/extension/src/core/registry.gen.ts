@@ -282,6 +282,7 @@ export const BROWSERS: BrowserInfo[] = [
   { id: "brave-beta", displayName: "Brave Beta", iconKey: "builtin:Globe", uaBrands: [], bundleId: "com.brave.Browser.beta", },
   { id: "brave-nightly", displayName: "Brave Nightly", iconKey: "builtin:Globe", uaBrands: [], bundleId: "com.brave.Browser.nightly", },
   { id: "edge", displayName: "Edge", iconKey: "brand:edge", uaBrands: ["Microsoft Edge"], bundleId: "com.microsoft.edgemac", uaToken: "Edg/", },
+  { id: "safari", displayName: "Safari", iconKey: "builtin:Globe", uaBrands: [], bundleId: "com.apple.Safari", uaToken: " Version/", },
   { id: "edge-beta", displayName: "Edge Beta", iconKey: "brand:edge", uaBrands: [], bundleId: "com.microsoft.edgemac.Beta", },
   { id: "edge-dev", displayName: "Edge Dev", iconKey: "brand:edge", uaBrands: [], bundleId: "com.microsoft.edgemac.Dev", },
   { id: "edge-canary", displayName: "Edge Canary", iconKey: "brand:edge", uaBrands: [], bundleId: "com.microsoft.edgemac.Canary", },
