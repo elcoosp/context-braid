@@ -114,7 +114,7 @@ impl BraidStore for InMemoryStore {
         Ok(rows)
     }
 
-    fn record_event(&self, kind: &str, subject: &str, at_ms: u64) -> Result<()> {
+    fn record_event(&self, kind: &str, subject: &str, at_ms: u64) -> Result<i64> {
         let mut state = self.lock()?;
         let id = state.next_event_id;
         state.next_event_id = state.next_event_id.saturating_add(1);
@@ -124,7 +124,20 @@ impl BraidStore for InMemoryStore {
             subject: subject.to_string(),
             at_ms,
         });
-        Ok(())
+        Ok(id)
+    }
+
+    fn events_after(&self, after_seq: i64, limit: usize) -> Result<Vec<StoredEvent>> {
+        let state = self.lock()?;
+        let mut events: Vec<StoredEvent> = state
+            .events
+            .iter()
+            .filter(|event| event.id > after_seq)
+            .cloned()
+            .collect();
+        events.sort_by_key(|event| event.id);
+        events.truncate(limit);
+        Ok(events)
     }
 
     fn recent_events(&self, limit: usize) -> Result<Vec<StoredEvent>> {
