@@ -19,6 +19,9 @@ pub mod v2;
 /// The M77 receipts methods (re-exported through `v2`; own file for the
 /// M1 A3 source budget).
 pub mod v2_asp;
+/// The M182 `ci_loop.*` methods (`docs/milestones/M182.md`; re-exported
+/// through `v2`, own file for the M1 A3 source budget).
+pub mod v2_ci_loop;
 /// The M23 compatibility engine (`docs/milestones/M23.md`): the pure
 /// version-skew evaluator and the embedded `schema/compat.json` matrix,
 /// shared by the daemon and every client — own file for the M1 A3 source
@@ -26,6 +29,9 @@ pub mod v2_asp;
 pub mod v2_compat;
 pub mod v2_learning;
 pub mod v2_receipts;
+/// The M184 `shell.report` method (`docs/milestones/M184.md`; re-exported
+/// through `v2`, own file for the M1 A3 source budget).
+pub mod v2_shell;
 /// The M48 `artifact.zip_fetch` methods (`docs/milestones/M48.md`;
 /// re-exported through `v2`, own file for the M1 A3 source budget).
 pub mod v2_zip_fetch;
