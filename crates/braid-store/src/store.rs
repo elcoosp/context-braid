@@ -125,6 +125,49 @@ pub struct StoredHandoffLink {
     pub created_ms: u64,
 }
 
+/// One prompt-library index row (M149 T1, `docs/milestones/M149.md`):
+/// the store-side mirror of one Markdown document in the user's prompt
+/// folder. The folder stays the source of truth (git-friendly); the
+/// index only mirrors it — sync upserts by name and prunes stale rows,
+/// and rows carry metadata plus the content hash, never the prompt body
+/// (INV-13: the folder owns the bytes).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredPromptIndex {
+    /// The prompt's identity (the frontmatter `name`, the primary key).
+    pub name: String,
+    /// The scope vocabulary (`global` / `project` / `repo`).
+    pub scope: String,
+    /// The source file inside the library folder.
+    pub path: String,
+    /// The one-line description (search metadata).
+    pub description: String,
+    /// The tags as a JSON array (search metadata).
+    pub tags_json: String,
+    /// The SHA-256 of the source bytes.
+    pub sha256: String,
+    /// When the row was synced (epoch ms).
+    pub updated_ms: u64,
+}
+
+impl StoredPromptIndex {
+    /// Builds the index row for one scanned document (M149 T1): the
+    /// metadata mirror — the prompt body never enters the store (INV-13:
+    /// the folder owns the bytes).
+    #[must_use]
+    pub fn of(document: &crate::prompt_library::PromptDocument, updated_ms: u64) -> Self {
+        Self {
+            name: document.frontmatter.name.clone(),
+            scope: document.frontmatter.scope.as_str().to_string(),
+            path: document.source_path.display().to_string(),
+            description: document.frontmatter.description.clone(),
+            tags_json: serde_json::to_string(&document.frontmatter.tags)
+                .unwrap_or_else(|_| "[]".to_string()),
+            sha256: document.sha256.clone(),
+            updated_ms,
+        }
+    }
+}
+
 /// One durable apply mapping (M140 T3, `docs/milestones/M140.md`):
 /// artifact ↔ worktree ↔ branch — the row the pipeline upserts each time
 /// an artifact lands in its isolated worktree. Upserted on
@@ -723,6 +766,27 @@ pub trait BraidStore: Send + Sync {
     ///
     /// Returns an error when the underlying storage fails.
     fn handoff_links_for_session(&self, session_id: &str) -> Result<Vec<StoredHandoffLink>>;
+
+    /// Mirrors one prompt-library scan into the index (M149 T1:
+    /// "indexed in the store"): upserts every row by `name` and prunes
+    /// the rows whose name is absent from `rows` (the folder stays the
+    /// source of truth). Idempotent (INV-14): re-syncing the same scan
+    /// rewrites nothing observable except the `updated_ms` stamp the
+    /// caller supplied. Returns the live row count.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn sync_prompt_index(&self, rows: &[StoredPromptIndex]) -> Result<usize>;
+
+    /// Lists the prompt-library index rows, name-ordered (M149 T1/T2 —
+    /// the search and render surfaces read the mirror, the scan feeds
+    /// it).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn prompt_index(&self) -> Result<Vec<StoredPromptIndex>>;
 
     /// Upserts one sync record (M207 T1: "conflict-free replication …
     /// last-writer-wins by key with vector clocks") — the durable
