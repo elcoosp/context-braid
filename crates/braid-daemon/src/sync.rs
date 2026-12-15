@@ -18,10 +18,7 @@ use crate::metrics::ADAPTER_BLIND_TIME_MS;
 use crate::session::TabKey;
 use crate::state::DaemonState;
 use crate::sync_helpers::restart_boundary;
-use braid_model::{
-    AdapterHealth, AdapterHealthState, AgentStatus, TabContextPayload, match_tab_to_repo,
-};
-use braid_platform::NotificationPayload;
+use braid_model::{AdapterHealth, AdapterHealthState, AgentStatus, TabContextPayload};
 use braid_store::WriteOp;
 use std::collections::HashSet;
 
@@ -155,6 +152,9 @@ fn process_sync_tabs_inner(
         ops.extend(sync_one_tab(st, t, profile, now, &mut cached_repos));
     }
     st.prune_stale();
+    // M110 T3: the digest flush rides the burst cadence — due buckets
+    // deliver their localized coalesced copy (no new timers, INV-01).
+    crate::notify_policy::flush_digests(st, now);
     // M8: the tab snapshot is the dashboard's primary input; wake subscribers
     // once per sync burst (they coalesce on the watch channel).
     st.mark_dashboard_changed();
@@ -239,67 +239,6 @@ fn revalidate_claim(
         session.working_since_ms = None;
     }
     (effective, streak_start_before)
-}
-
-/// Everything the shared delivery tail needs (M13 T2; M43 T3). Bundled so
-/// the helper stays under the pedantic arity limit and the burst reads the
-/// clock exactly once.
-pub(crate) struct AlertContext<'a> {
-    pub(crate) key: &'a TabKey,
-    pub(crate) tab: &'a TabContextPayload,
-    pub(crate) alert: braid_platform::AlertKind,
-    /// The tab URL for status alerts; the PR deep link for task alerts
-    /// (M43 A1).
-    pub(crate) notify_url: String,
-    pub(crate) now: u64,
-}
-
-/// The shared notification-delivery tail: repo label via the matcher (the
-/// M43 task hints decide first, A2), mute and focused-tab suppression, then
-/// the platform notification. Pure state reads + one notify call; the clock
-/// was already read once per burst by the caller.
-pub(crate) fn deliver_alert(
-    st: &mut DaemonState,
-    ctx: AlertContext<'_>,
-    cached_repos: &mut Option<Vec<(String, std::path::PathBuf)>>,
-) {
-    let repos = cached_repos.get_or_insert_with(|| {
-        // M66: the sync-path prefilter uses the same discovery engine
-        // and roots as the dashboard assembly.
-        (st.discovery)(
-            &crate::catalogue::config_roots(&st.config),
-            &st.config.resolved_pinned(),
-        )
-        .unwrap_or_default()
-    });
-    let repo_label = match_tab_to_repo(ctx.tab, repos, &st.bindings.flat_map())
-        .or_else(|| st.bindings.lookup(ctx.key).map(str::to_string))
-        .unwrap_or_else(|| "Workspace".into());
-    let is_muted = st
-        .muted_until_ms
-        .get(&repo_label)
-        .copied()
-        .is_some_and(|u| u > ctx.now);
-    // The user is already looking at the tab: suppress the alert unless
-    // they opted into focused-tab notifications. The check is
-    // O(window stack) and never blocks.
-    let suppress = !st.config.notifications.notify_when_focused
-        && ctx.tab.is_focused
-        && st
-            .platform
-            .windows
-            .is_window_unobstructed_on_screen(&ctx.tab.browser, ctx.tab.window_bounds);
-    if !is_muted && !suppress {
-        st.platform.notifier.notify(&NotificationPayload {
-            repo_name: repo_label,
-            browser: ctx.tab.browser.clone(),
-            window_id: ctx.tab.window_id,
-            tab_id: ctx.tab.tab_id,
-            url: ctx.notify_url,
-            kind: ctx.alert,
-            raw_title: ctx.tab.title.clone(),
-        });
-    }
 }
 
 /// M13 A3 + T2 per-tab half of [`process_sync_tabs`]: session bookkeeping,
@@ -417,7 +356,10 @@ fn sync_one_tab(
                 session.confirmed_working = false;
                 session.turn_epoch = decision.turn_epoch;
             }
-            drop_inbox::spawn_sync_drop_inbox(st.platform.notifier.clone());
+            drop_inbox::spawn_sync_drop_inbox(
+                st.platform.notifier.clone(),
+                crate::notify_policy::NotifyGate::from_state(st),
+            );
             // M40 T3 (`docs/milestones/M40.md`): a confirmed completion
             // closes the turn on the analytics channel, carrying its
             // duration (now − streak start).
