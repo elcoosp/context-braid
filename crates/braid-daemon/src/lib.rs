@@ -53,6 +53,11 @@ pub mod chaos_scenarios;
 /// owning agent session with one confirmation, behind a loop guard
 /// (max attempts, cooldown, stop switch) with fix-success metrics.
 pub mod ci_loop;
+/// The M182 wire-up (`docs/milestones/M182.md`): the daemon-owned
+/// service that feeds the [`ci_loop`] engine from the dashboard
+/// assembly's branch-CI observations and serves the `ci_loop.*` methods
+/// (T1 detection, T2 guard surface, T3 fix-success ledger).
+pub mod ci_loop_service;
 /// The M153 CLI turn-boundary capture seam (`docs/milestones/M153.md`):
 /// ASP turn boundaries become reviewable patch artifacts.
 pub mod cli_capture;
