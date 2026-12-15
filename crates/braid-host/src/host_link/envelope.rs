@@ -185,6 +185,10 @@ pub fn wrap_request(msg_id: &str, v1_payload: &str) -> Result<String, LinkError>
                 "auto_download_zip": value.get("auto_download_zip").cloned().unwrap_or(Value::Null)
             })),
         ),
+        // M48 T3 (`docs/milestones/M48.md`): the daemon-assisted artifact
+        // fetch — the platform/conversation/artifact fields ride through
+        // untouched and the daemon re-validates everything peer-side.
+        "zip_fetch" => ("artifact.zip_fetch", Some(value)),
         _ => {
             return Err(LinkError::UnsupportedType { kind });
         }
@@ -254,6 +258,19 @@ pub fn unwrap_reply(request_id: &str, reply_line: &str) -> Option<String> {
             let result = value.get("result").cloned().unwrap_or(Value::Null);
             let mut reply = if result.get("projects").is_some() {
                 json!({"type": "dashboard_response", "projects": result.get("projects")})
+            } else if result.get("accepted").is_some_and(Value::is_boolean) {
+                // M48 T3: the `artifact.zip_fetch` receipt rides the ack so
+                // the pending `AckLink` entry resolves with the honest
+                // outcome (accepted/declined + the landed receipt fields).
+                let mut receipt = json!({"type": "ack", "accepted": result.get("accepted")});
+                for field in ["declined", "receipt"] {
+                    if let Some(field_value) = result.get(field)
+                        && !field_value.is_null()
+                    {
+                        receipt[field] = field_value.clone();
+                    }
+                }
+                receipt
             } else {
                 json!({"type": "ack"})
             };
@@ -410,5 +427,64 @@ mod tests {
         assert_eq!(value.get("id").and_then(Value::as_str), Some("m7"));
         assert!(is_idempotent(r#"{"type":"sync_tabs","tabs":[]}"#));
         assert!(!is_idempotent(r#"{"type":"get_dashboard"}"#));
+    }
+    /// M48 T3 (`docs/milestones/M48.md`): the extension's `zip_fetch` wraps
+    /// into the `artifact.zip_fetch` catalogue method with the fields riding
+    /// through; the daemon's receipt result unwraps into an ack that carries
+    /// the honest outcome for the pending `AckLink` entry.
+    #[test]
+    fn zip_fetch_maps_the_v2_catalogue_round_trip() {
+        let wrapped = wrap_request(
+            "cb-1-abc",
+            r#"{"type":"zip_fetch","url":"https://chat.z.ai/api/v1/files/report.zip","platform_id":"zai","conversation_id":"c7f3b2a9d8e4","artifact_id":"https://chat.z.ai/api/v1/files/report.zip","browser":"safari","profile_id":"default"}"#,
+        )
+        .expect("the M48 type maps");
+        let envelope: Value = serde_json::from_str(&wrapped).expect("valid envelope");
+        assert_eq!(
+            envelope.get("method").and_then(Value::as_str),
+            Some("artifact.zip_fetch")
+        );
+        let params = envelope.get("params").cloned().unwrap_or(Value::Null);
+        assert_eq!(
+            params.get("platform_id").and_then(Value::as_str),
+            Some("zai"),
+            "the allow-list key rides through untouched"
+        );
+        assert!(params.get("id").is_none(), "the id stays on the envelope");
+
+        let reply = json!({
+            "v": 2u32, "id": "daemon-1", "kind": "response",
+            "result": {"accepted": true, "receipt": {"path": "/Downloads/zai--1--abc.zip", "sha256": "aa", "bytes": 8u32, "already_present": false}}
+        })
+        .to_string();
+        let unwrapped = unwrap_reply("cb-1-abc", &reply).expect("a response unwraps");
+        let reply_value: Value = serde_json::from_str(&unwrapped).expect("valid reply");
+        assert_eq!(reply_value.get("type").and_then(Value::as_str), Some("ack"));
+        assert_eq!(
+            reply_value.get("id").and_then(Value::as_str),
+            Some("cb-1-abc")
+        );
+        assert_eq!(
+            reply_value.get("accepted").and_then(Value::as_bool),
+            Some(true)
+        );
+        assert!(
+            reply_value.get("receipt").is_some(),
+            "the receipt rides the ack for the awaiting capture"
+        );
+
+        // A decline unwraps just as honestly (INV-15): reason on the ack.
+        let declined = json!({
+            "v": 2u32, "id": "daemon-2", "kind": "response",
+            "result": {"accepted": false, "declined": "host_not_allowed"}
+        })
+        .to_string();
+        let unwrapped = unwrap_reply("cb-2", &declined).expect("a response unwraps");
+        let value: Value = serde_json::from_str(&unwrapped).expect("valid reply");
+        assert_eq!(value.get("accepted").and_then(Value::as_bool), Some(false));
+        assert_eq!(
+            value.get("declined").and_then(Value::as_str),
+            Some("host_not_allowed")
+        );
     }
 }
