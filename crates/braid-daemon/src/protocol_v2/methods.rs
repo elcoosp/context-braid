@@ -554,3 +554,51 @@ pub(crate) async fn handle_zip_fetch(
     .map_err(V2Error::from)?;
     service.fetch(p, consent).await.map_err(V2Error::from)
 }
+
+/// Routes the five M182 CI-loop methods (`docs/milestones/M182.md`):
+/// `ci_loop.status` is the honest explain read; `ci_loop.bind` declares
+/// the branch→session (and optional push) target; `ci_loop.confirm` is
+/// the user's one confirmation (A1); `ci_loop.stop`/`ci_loop.resume` are
+/// the loop-guard switch (T2). Routed in one place like the other
+/// catalogue groups.
+pub(crate) async fn route_ci_loop(
+    v: u16,
+    id: &str,
+    method: &str,
+    raw_params: &serde_json::Value,
+    registry: &RegistryHandle,
+) -> Result<RouteOutcome, V2Error> {
+    match method {
+        "ci_loop.bind" => {
+            let p: braid_proto::v2::CiLoopBindParams = params(raw_params)?;
+            registry.ci_loop_bind(p).await.map_err(V2Error::from)?;
+            result_envelope(v, id, &serde_json::Value::Null)
+        }
+        "ci_loop.confirm" => {
+            let p: braid_proto::v2::CiLoopConfirmParams = params(raw_params)?;
+            let result = registry.ci_loop_confirm(&p.branch).await?;
+            result_envelope(v, id, &result)
+        }
+        "ci_loop.stop" => {
+            let p: braid_proto::v2::CiLoopStopParams = params(raw_params)?;
+            registry
+                .ci_loop_stop(&p.branch)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &serde_json::Value::Null)
+        }
+        "ci_loop.resume" => {
+            let p: braid_proto::v2::CiLoopResumeParams = params(raw_params)?;
+            registry
+                .ci_loop_resume(&p.branch)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &serde_json::Value::Null)
+        }
+        _ => {
+            let p: braid_proto::v2::CiLoopStatusParams = params(raw_params)?;
+            let status = registry.ci_loop_status(&p.branch).await?;
+            result_envelope(v, id, &status)
+        }
+    }
+}
