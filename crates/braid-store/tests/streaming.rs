@@ -58,7 +58,7 @@ fn two_gib_sparse(dir: &Path, byte: u8) -> std::io::Result<PathBuf> {
 fn expected_two_gib_hex(byte: u8) -> String {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
-    hasher.update(&[byte]);
+    hasher.update([byte]);
     let zeros = vec![0_u8; 64 * 1024];
     let total: u64 = 2 * 1024 * 1024 * 1024;
     let mut written: u64 = 1; // the leading byte
@@ -69,7 +69,7 @@ fn expected_two_gib_hex(byte: u8) -> String {
         hasher.update(&zeros[..take]);
         written += u64::try_from(take).unwrap_or(0);
     }
-    hasher.update(&[byte]);
+    hasher.update([byte]);
     let digest = hasher.finalize();
     let mut out = String::with_capacity(64);
     for b in digest {
