@@ -28,6 +28,10 @@ bstr.workspace = true
 # M145/M147: the pack and snapshot manifests serialize deterministically
 # to JSON (serde derive keeps the struct field order stable).
 serde.workspace = true
+# M149 (docs/milestones/M149.md): the prompt-library frontmatter parses
+# the document's YAML block through the maintained fork the M53 agent
+# signature database already carries (total on untrusted input, INV-11).
+serde_yaml_ng.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true
@@ -94,4 +98,11 @@ harness = false
 # query cost per row (INV-16).
 [[bench]]
 name = "provenance_criterion"
+harness = false
+
+# M149 (`docs/milestones/M149.md`, INV-16): the prompt-library scan and
+# render hot path — a 250-file library scan and the starter render stay
+# interactive so every CLI read can rescan the source-of-truth folder.
+[[bench]]
+name = "prompt_library_criterion"
 harness = false
