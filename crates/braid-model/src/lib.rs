@@ -61,6 +61,11 @@ pub mod match_embedding;
 pub mod match_signals;
 pub mod match_v2;
 pub mod matching;
+/// The M110 notification policy engine (`docs/milestones/M110.md` T1/T2):
+/// the policy scopes, kinds, conditions and actions, the decision type
+/// with its recorded reasons and the pure `evaluate` function the
+/// daemon's delivery paths gate every notification through.
+pub mod notify_policy;
 /// The M202 plugin-architecture model (`docs/milestones/M202.md`
 /// T1/T3): the plugin manifest, its declared capabilities and limits,
 /// the extension points it provides, the consent fingerprint and the
