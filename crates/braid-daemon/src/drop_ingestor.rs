@@ -136,6 +136,7 @@ impl DropIngestor {
         &self,
         state: &TransportPollState,
         notifier: &dyn braid_platform::Notifier,
+        gate: &crate::notify_policy::NotifyGate,
     ) -> Result<SyncReport> {
         let Some(transport) = &self.transport else {
             // A2: unconfigured → zero calls, honest empty report.
@@ -200,15 +201,39 @@ impl DropIngestor {
                 .unwrap_or("archive.zip")
                 .to_string();
             let repo_label = infer_repo_label(&file_label);
-            notifier.notify(&NotificationPayload {
-                repo_name: repo_label,
-                browser: "drop".to_string(),
-                window_id: 0,
-                tab_id: 0,
-                url: String::new(),
-                kind: AlertKind::DropInboxZip,
-                raw_title: file_label,
-            });
+            // M110: the artifact banner is policy-gated through the
+            // spawn-captured snapshot — a suppress/hold decision keeps the
+            // archive ingestion itself untouched (INV-06 exactly-once).
+            let out = gate.decide(
+                braid_model::notify_policy::NotificationKind::Artifact,
+                &repo_label,
+                "drop",
+                "",
+                false,
+                false,
+            );
+            match &out {
+                braid_model::notify_policy::Decision::Notify { actions, .. }
+                    if actions.contains(&braid_model::notify_policy::PolicyAction::Banner) =>
+                {
+                    notifier.notify(&NotificationPayload {
+                        repo_name: repo_label,
+                        browser: "drop".to_string(),
+                        window_id: 0,
+                        tab_id: 0,
+                        url: String::new(),
+                        kind: AlertKind::DropInboxZip,
+                        raw_title: file_label,
+                    });
+                }
+                _ => {
+                    tracing::debug!(
+                        target: "drop_inbox",
+                        reason = %crate::notify_policy::reason_of(&out),
+                        "artifact banner held by the notification policy"
+                    );
+                }
+            }
             arrived += 1;
         }
         Ok(SyncReport {
