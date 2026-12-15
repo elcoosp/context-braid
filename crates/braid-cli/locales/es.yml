@@ -71,3 +71,4 @@ cli.integrate.opencode.preview: "Se escribiría el plugin de opencode en %{path}
 cli.integrate.opencode.uninstalled: "Eliminado el plugin de opencode en %{path} (backup restaurado: %{restored})"
 cli.plugin.about: "Centro de control de plugins: crear el andamio (new), ejecutar la puerta de conformidad (dev), prueba de conformidad + análisis de seguridad, empaquetar el archivo distribuido"
 cli.registry.about: "Verificar, planificar y obtener el registro firmado de adaptadores y plugins (verify|plan|fetch)"
+cli.prompts.about: "La biblioteca de prompts reutilizables: iniciar plantillas, listar, buscar, renderizar con variables, importar/exportar (M149)"
