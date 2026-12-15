@@ -90,6 +90,12 @@ pub mod event_bus;
 /// visible reason.
 pub mod review_triggers;
 
+/// The M151 fan-out runner (`docs/milestones/M151.md`): dispatches the
+/// planned packs through the composer-delivery seam, ingests the results
+/// as comparable artifacts and executes the pick-winner flow (branch
+/// with provenance, the others archived).
+pub mod fanout;
+
 pub mod focus_commands;
 pub mod learning_commands;
 pub mod logging;
