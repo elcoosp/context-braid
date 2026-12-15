@@ -4,7 +4,7 @@
 //! (the folder is the source of truth). The bench is compile+run in CI
 //! (`cargo test --workspace --benches`).
 
-use braid_store::prompt_library::{PromptDocument, PromptVars, init_folder, render, scan_library};
+use braid_store::prompt_library::{PromptVars, init_folder, render, scan_library};
 use criterion::{Criterion, criterion_group, criterion_main};
 use std::hint::black_box;
 use std::path::Path;
@@ -54,7 +54,7 @@ fn bench_render_prompt(c: &mut Criterion) {
     c.bench_function("prompt_library_render_starter", |b| {
         b.iter(|| {
             let out = render(
-                black_box(<&PromptDocument>::clone(&review)),
+                black_box(review),
                 black_box(&vars),
             );
             black_box(out.text.len());
