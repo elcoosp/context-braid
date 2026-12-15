@@ -99,14 +99,41 @@ impl BraidStore for SqliteStore {
         })
     }
 
-    fn record_event(&self, kind: &str, subject: &str, at_ms: u64) -> Result<()> {
+    fn record_event(&self, kind: &str, subject: &str, at_ms: u64) -> Result<i64> {
         self.write(|tx| {
             tx.execute(
                 "INSERT INTO events (kind, subject, at_ms) VALUES (?1, ?2, ?3)",
                 rusqlite::params![kind, subject, i64::try_from(at_ms).unwrap_or(i64::MAX)],
             )
             .context("recording event")?;
-            Ok(())
+            Ok(tx.last_insert_rowid())
+        })
+    }
+
+    fn events_after(&self, after_seq: i64, limit: usize) -> Result<Vec<StoredEvent>> {
+        self.read(|conn| {
+            let mut statement = conn
+                .prepare(
+                    "SELECT id, kind, subject, at_ms FROM events WHERE id > ?1 \
+                     ORDER BY id ASC LIMIT ?2",
+                )
+                .context("preparing events-after query")?;
+            let rows = statement
+                .query_map(
+                    rusqlite::params![after_seq, i64::try_from(limit).unwrap_or(i64::MAX)],
+                    |row| {
+                        Ok(StoredEvent {
+                            id: row.get(0)?,
+                            kind: row.get(1)?,
+                            subject: row.get(2)?,
+                            at_ms: u64::try_from(row.get::<_, i64>(3)?).unwrap_or(0),
+                        })
+                    },
+                )
+                .context("querying events after cursor")?
+                .collect::<std::result::Result<Vec<_>, _>>()
+                .context("reading events after cursor")?;
+            Ok(rows)
         })
     }
 
