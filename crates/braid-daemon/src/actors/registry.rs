@@ -434,6 +434,21 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::LearningImport { .. } => {
             crate::actors::registry_learning::process_learning_msg(st, msg, effects).await;
         }
+        // M182 (`docs/milestones/M182.md`): the `ci_loop.*` surface —
+        // status, bind, confirm (the §7 `deliver_context` push), stop,
+        // resume — routed in one place like the other groups.
+        RegistryMsg::CiLoopStatus { .. }
+        | RegistryMsg::CiLoopBind { .. }
+        | RegistryMsg::CiLoopConfirm { .. }
+        | RegistryMsg::CiLoopStop { .. }
+        | RegistryMsg::CiLoopResume { .. } => {
+            crate::actors::registry_ci_loop::process_ci_loop_msg(st, msg, effects).await;
+        }
+        // M184 (`docs/milestones/M184.md`): the prompt-hook report folds
+        // through the command tracker (A2) on its own arm.
+        RegistryMsg::ShellReport { .. } => {
+            crate::actors::registry_shell::process_shell_msg(st, msg, effects).await;
+        }
     }
 }
 
