@@ -71,3 +71,4 @@ cli.integrate.opencode.preview: "%{path} に opencode プラグインを書き�
 cli.integrate.opencode.uninstalled: "%{path} の opencode プラグインを削除しました (バックアップ復元: %{restored})"
 cli.plugin.about: "プラグインのミッションコントロール：雛形生成（new）、適合性ゲートの実行（dev）、適合性テスト + セキュリティ検査、配布アーカイブの作成"
 cli.registry.about: "署名済みアダプター/プラグインレジストリの検証・計画・取得 (verify|plan|fetch)"
+cli.prompts.about: "再利用可能なプロンプトライブラリ: スターター初期化、一覧、検索、変数付きレンダリング、インポート/エクスポート (M149)"
