@@ -127,6 +127,8 @@ fn inputs_for(tabs: usize) -> DashboardInputs {
         match_embeddings: std::sync::Arc::new(
             braid_daemon::match_embedding::MatchEmbeddingIndex::new(),
         ),
+        // M182: tests/benches keep the pre-M182 behaviour (no detection input).
+        ci_loop: None,
         now_millis: 1_760_000_000_000,
         platform: FakePlatform::new().handles(),
         roots: Vec::new(),
