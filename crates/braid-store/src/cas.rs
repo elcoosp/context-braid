@@ -160,19 +160,30 @@ impl CasStore {
                 existed: true,
             });
         }
-        // T2: write the staging file, flush it, then rename — atomic.
+        // T2: write the staging file, flush it, then rename — atomic. A
+        // failure at either step removes the staging file (a leaked
+        // `.part` would consume disk without ever counting toward the
+        // quota, since `usage` only sums real blobs).
         let seq = self.next_part.fetch_add(1, Ordering::Relaxed);
         let part = self
             .root
             .join(PART_DIR)
             .join(format!("{sha256}-{}-{seq}.part", std::process::id()));
-        {
+        let staged: Result<()> = (|| {
             use std::io::Write as _;
             let mut file = std::fs::File::create(&part)?;
             file.write_all(bytes)?;
             file.sync_all()?;
+            Ok(())
+        })();
+        if let Err(error) = staged {
+            let _ = std::fs::remove_file(&part);
+            return Err(error);
         }
-        std::fs::rename(&part, &final_path)?;
+        if let Err(error) = std::fs::rename(&part, &final_path) {
+            let _ = std::fs::remove_file(&part);
+            return Err(error.into());
+        }
         Ok(CasEntry {
             sha256,
             size: u64::try_from(bytes.len()).unwrap_or(u64::MAX),
@@ -258,7 +269,9 @@ impl CasStore {
         Ok(out)
     }
 
-    /// The total bytes stored (T2 quota-hook input).
+    /// The total bytes stored (T2 quota-hook input). Only real blobs count:
+    /// the `.part` staging directory and stray files are excluded (the
+    /// quota gate reads this number).
     ///
     /// # Errors
     ///
@@ -267,6 +280,12 @@ impl CasStore {
         let mut total = 0_u64;
         for entry in std::fs::read_dir(&self.root)? {
             let entry = entry?;
+            let name = entry.file_name();
+            if !entry.file_type().is_ok_and(|t| t.is_file())
+                || !is_valid_hash(&name.to_string_lossy())
+            {
+                continue;
+            }
             if let Ok(meta) = entry.metadata() {
                 total = total.saturating_add(meta.len());
             }
