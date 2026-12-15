@@ -49,6 +49,11 @@ pub mod domain;
 /// versioned, replayable internal event stream the daemon's event bus,
 /// rules, analytics, plugins and the local API consume.
 pub mod event_catalogue;
+/// The M151 fan-out prompting and comparison model
+/// (`docs/milestones/M151.md`): the pure plan/guardrail engine, the
+/// aggregated-status fold and the variant comparison the daemon's
+/// fan-out runner drives.
+pub mod fanout;
 pub mod issues;
 /// M190 (`docs/milestones/M190.md`): the opt-in local vocabulary-
 /// embedding signal feeding the M69 matcher as a weak topical channel.
