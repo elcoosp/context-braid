@@ -53,10 +53,7 @@ fn bench_render_prompt(c: &mut Criterion) {
     };
     c.bench_function("prompt_library_render_starter", |b| {
         b.iter(|| {
-            let out = render(
-                black_box(review),
-                black_box(&vars),
-            );
+            let out = render(black_box(review), black_box(&vars));
             black_box(out.text.len());
         });
     });
