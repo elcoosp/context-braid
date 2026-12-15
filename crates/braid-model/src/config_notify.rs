@@ -2,6 +2,7 @@
 //! for the M1 A3 source budget; re-exported through [`crate::config`] so
 //! every `braid_model::config::*` path is unchanged.
 
+use crate::notify_policy::NotificationPolicy;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 
@@ -17,6 +18,18 @@ pub struct NotificationsConfig {
     /// (e.g. a provider whose request bursts need a longer window).
     #[serde(default)]
     pub min_working_ms_per_platform: std::collections::BTreeMap<String, u64>,
+    /// M110 T4/A2 (`docs/milestones/M110.md`): the mute duration a mute
+    /// request receives when it carries no explicit duration (`0`), applied
+    /// consistently by every mute entry point instead of the hard-coded
+    /// 30-minute literals.
+    #[serde(default = "default_mute_duration_ms")]
+    pub mute_duration_ms: u64,
+    /// M110 T1/T4: explicit notification policy entries (scopes, kinds,
+    /// conditions, actions, digest/rate/escalation). Empty means the legacy
+    /// behaviour is synthesized from `notify_when_focused`, so config files
+    /// written before M110 keep working unchanged (A2 migration).
+    #[serde(default)]
+    pub policies: Vec<NotificationPolicy>,
 }
 
 impl NotificationsConfig {
@@ -29,10 +42,55 @@ impl NotificationsConfig {
             .copied()
             .unwrap_or(self.min_working_ms)
     }
+
+    /// The effective policy set (M110 T2): the explicit entries when any
+    /// are configured, else the legacy-equivalent global policy synthesized
+    /// from `notify_when_focused` (T4 migration — old configs keep their
+    /// behaviour byte-for-byte).
+    #[must_use]
+    pub fn effective_policies(&self) -> Vec<NotificationPolicy> {
+        if self.policies.is_empty() {
+            vec![legacy_global_policy(self.notify_when_focused)]
+        } else {
+            self.policies.clone()
+        }
+    }
 }
 
 pub(crate) fn default_min_working_ms() -> u64 {
     1_200
+}
+
+pub(crate) fn default_mute_duration_ms() -> u64 {
+    1_800_000
+}
+
+/// The legacy-equivalent global policy (M110 T4): unconditional banner +
+/// sound delivery; when `notify_when_focused` is `false` (the historic
+/// default) it carries the pre-M110 focused-tab suppression as a condition
+/// so the migration is behaviour-preserving.
+#[must_use]
+pub fn legacy_global_policy(notify_when_focused: bool) -> NotificationPolicy {
+    NotificationPolicy {
+        id: "legacy-global".to_string(),
+        scope: crate::notify_policy::PolicyScope::Global,
+        kinds: None,
+        conditions: crate::notify_policy::PolicyConditions {
+            // The pre-M110 rule: hold the alert while the user can see the
+            // tab, unless they opted into focused-tab notifications (then
+            // the condition is absent and the delivery is unconditional).
+            focused: (!notify_when_focused).then_some(false),
+            ..crate::notify_policy::PolicyConditions::default()
+        },
+        actions: vec![
+            crate::notify_policy::PolicyAction::Banner,
+            crate::notify_policy::PolicyAction::Sound,
+        ],
+        digest: None,
+        rate_limit: None,
+        escalation: None,
+        enabled: true,
+    }
 }
 
 /// Log output encoding (M15 T1): human `text` lines or one JSON object per
@@ -165,6 +223,8 @@ impl Default for NotificationsConfig {
             notify_when_focused: false,
             min_working_ms: default_min_working_ms(),
             min_working_ms_per_platform: std::collections::BTreeMap::new(),
+            mute_duration_ms: default_mute_duration_ms(),
+            policies: Vec::new(),
         }
     }
 }
