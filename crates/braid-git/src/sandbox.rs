@@ -425,28 +425,12 @@ fn macos_profile(policy: &SandboxPolicy) -> String {
 
 /// The resource limits the scrubbed tier applies (T1, INV-13): bounded
 /// descriptors and a bounded write size, on top of the wall-clock
-/// deadline.
+/// deadline. The `setrlimit` call lives in the platform crate (M1 A2:
+/// libc is reserved for `braid-platform`); this wrapper keeps the
+/// sandbox seam's call shape.
 #[cfg(unix)]
 fn apply_rlimits() -> Result<(), std::io::Error> {
-    use libc::{rlimit, setrlimit};
-    // SAFETY: `setrlimit` with constant limits carries no user data and
-    // runs in the forked child before exec — the only way a child's
-    // rlimits can be set (the documented reason for this one unsafe
-    // block, M154 T1).
-    let nofile = rlimit {
-        rlim_cur: 256,
-        rlim_max: 256,
-    };
-    let fsize = rlimit {
-        rlim_cur: 256 * 1024 * 1024,
-        rlim_max: 256 * 1024 * 1024,
-    };
-    // SAFETY: constant limits, no user data (see the block comment).
-    unsafe {
-        setrlimit(libc::RLIMIT_NOFILE, &raw const nofile);
-        setrlimit(libc::RLIMIT_FSIZE, &raw const fsize);
-    }
-    Ok(())
+    braid_platform::unix::apply_review_rlimits()
 }
 
 #[cfg(not(unix))]
