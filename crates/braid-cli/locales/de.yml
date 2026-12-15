@@ -71,3 +71,4 @@ cli.integrate.opencode.preview: "Wuerde das opencode-Plugin unter %{path} schrei
 cli.integrate.opencode.uninstalled: "opencode-Plugin unter %{path} entfernt (Backup wiederhergestellt: %{restored})"
 cli.plugin.about: "Plugin-Missionskontrolle: Gerüst erstellen (new), Konformitätsprüfung ausführen (dev), Konformitäts- und Sicherheitstest, verteilbares Archiv packen"
 cli.registry.about: "Das signierte Adapter-/Plugin-Registry verifizieren, planen und abrufen (verify|plan|fetch)"
+cli.prompts.about: "Die wiederverwendbare Prompt-Bibliothek: Starter initialisieren, auflisten, suchen, mit Variablen rendern, importieren/exportieren (M149)"
