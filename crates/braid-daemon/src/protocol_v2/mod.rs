@@ -27,7 +27,7 @@ use anyhow::Result;
 use braid_proto::v2::{
     ClientRole, ConfigGetResult, ConfigSetParams, DashboardPayload, Envelope, EnvelopeKind,
     ReceiptsSeenParams, RepoMuteParams, RepoOpenParams, RepoOpenTarget, RepoSetRootParams,
-    SessionCapabilities, TabFocusParams, TabSyncParams, TerminalFocusParams,
+    SessionCapabilities, TabFocusParams, TabSyncParams, TerminalFocusParams, ZipFetchParams,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -504,6 +504,14 @@ async fn route_method(
         "config.set" => {
             let p: ConfigSetParams = params(raw_params)?;
             let result = methods::handle_config_set(&conn.registry, &p).await?;
+            result_envelope(v, id, &result)
+        }
+        // M48 T3 (`docs/milestones/M48.md`): the daemon-assisted artifact
+        // fetch — the extension peer re-validated here (consent + registry
+        // allow-list) before the M133 DownloadManager pipeline runs.
+        "artifact.zip_fetch" => {
+            let p: ZipFetchParams = params(raw_params)?;
+            let result = methods::handle_zip_fetch(&conn.registry, &p).await?;
             result_envelope(v, id, &result)
         }
         // M57 T1/T2 (`docs/milestones/M57.md`): raise the tab/pane hosting a
