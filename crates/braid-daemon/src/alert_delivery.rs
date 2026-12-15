@@ -1,18 +1,23 @@
-//! The shared notification-delivery tail (M13 T2; M43 T3): repo label via
-//! the matcher (the M43 task hints decide first, A2), mute and focused-tab
-//! suppression, then the platform notification. Extracted from `sync` to
-//! keep both functions under the M1 A3 line budget; the sink structs bundle
-//! per-tab identity so the helpers stay under the pedantic arity limit and
-//! the burst reads the clock exactly once.
+//! The shared notification-delivery tail (M13 T2; M43 T3), gated by the
+//! M110 policy engine (`docs/milestones/M110.md`): the repo label comes
+//! from the matcher (the M43 task hints decide first, A2), the pure
+//! [`crate::notify_policy`] gate decides notify/digest/suppress with a
+//! recorded reason, then the winning action set delivers through the
+//! platform. Extracted from `sync` to keep both functions under the M1 A3
+//! line budget; the sink structs bundle per-tab identity so the helpers
+//! stay under the pedantic arity limit and the burst reads the clock
+//! exactly once.
 
 use crate::session::TabKey;
 use crate::state::DaemonState;
 use braid_model::TabContextPayload;
+use braid_model::notify_policy::{Decision, NotificationKind, PolicyAction};
+use braid_platform::NotificationPayload;
 use braid_store::WriteOp;
 
 /// Outcome of the pure alert decision for one synced tab (re-exported from
 /// [`crate::sync`] so both delivery halves share the decision type).
-use crate::sync::{AlertContext, AlertDecision, deliver_alert};
+use crate::sync::AlertDecision;
 
 /// The shared per-alert sink (M13 T2; M43 T3): per-tab identity + the
 /// burst-scoped repo cache, keeping the helpers under the pedantic arity
@@ -29,8 +34,131 @@ pub(crate) struct AlertSink<'a> {
     pub(crate) session_id: Option<String>,
 }
 
+/// One decided alert handed to [`deliver_decided`], bundled so the helper
+/// stays under the pedantic arity limit (the M13 sink convention).
+struct DecidedAlert<'a> {
+    tab: &'a TabContextPayload,
+    alert: braid_platform::AlertKind,
+    notify_url: &'a str,
+    alert_code: u8,
+    repo_label: &'a str,
+    kind: NotificationKind,
+    dedup_id: &'a str,
+    now: u64,
+}
+
+/// Resolves the repo label for one alert: the matcher over the burst's
+/// cached discovery result first (M43 task hints decide first, A2), the
+/// learned binding fallback, the workspace default last. The discovery
+/// runs at most once per burst through `cached_repos`.
+fn resolve_repo_label(
+    st: &mut DaemonState,
+    key: &TabKey,
+    tab: &TabContextPayload,
+    cached_repos: &mut Option<Vec<(String, std::path::PathBuf)>>,
+) -> String {
+    let repos = cached_repos.get_or_insert_with(|| {
+        // M66: the sync-path prefilter uses the same discovery engine
+        // and roots as the dashboard assembly.
+        (st.discovery)(
+            &crate::catalogue::config_roots(&st.config),
+            &st.config.resolved_pinned(),
+        )
+        .unwrap_or_default()
+    });
+    braid_model::match_tab_to_repo(tab, repos, &st.bindings.flat_map())
+        .or_else(|| st.bindings.lookup(key).map(str::to_string))
+        .unwrap_or_else(|| "Workspace".into())
+}
+
+/// Builds the platform payload for one alert.
+fn payload_for(
+    tab: &TabContextPayload,
+    alert: braid_platform::AlertKind,
+    notify_url: &str,
+    repo_label: &str,
+) -> NotificationPayload {
+    NotificationPayload {
+        repo_name: repo_label.to_string(),
+        browser: tab.browser.clone(),
+        window_id: tab.window_id,
+        tab_id: tab.tab_id,
+        url: notify_url.to_string(),
+        kind: alert,
+        raw_title: tab.title.clone(),
+    }
+}
+
+/// The composed focus/occlusion context for one tab: the platform
+/// occlusion probe runs only when the tab is focused (the legacy cost
+/// profile — a background tab can never be focused-visible).
+fn focus_context(st: &DaemonState, tab: &TabContextPayload) -> (bool, bool) {
+    if !tab.is_focused {
+        return (false, false);
+    }
+    let unobstructed = st
+        .platform
+        .windows
+        .is_window_unobstructed_on_screen(&tab.browser, tab.window_bounds);
+    (unobstructed, !unobstructed)
+}
+
+/// Consumes one decided alert: mirrors the dedup id into the store (A3:
+/// a restart suppresses the re-notify), then delivers per the M110
+/// decision — immediate actions, a digest offer, or nothing but the
+/// recorded reason (suppress).
+fn deliver_decided(
+    st: &mut DaemonState,
+    a: &DecidedAlert<'_>,
+    out: Decision,
+    policies: &[braid_model::notify_policy::NotificationPolicy],
+    ops: &mut Vec<WriteOp>,
+) {
+    ops.push(WriteOp::RecordNotification {
+        dedup_key: a.dedup_id.to_string(),
+        kind: i64::from(a.alert_code),
+        at_ms: a.now,
+    });
+    match out {
+        Decision::Suppress { .. } => {}
+        Decision::Digest { policy_id, .. } => {
+            let due = crate::notify_policy::digest_due_ms(policies, &policy_id, a.now);
+            crate::notify_policy::offer_digest(
+                st,
+                a.kind,
+                payload_for(a.tab, a.alert, a.notify_url, a.repo_label),
+                due,
+            );
+        }
+        Decision::Notify {
+            actions, policy_id, ..
+        } => {
+            if actions.contains(&PolicyAction::Digest) {
+                let due = crate::notify_policy::digest_due_ms(policies, &policy_id, a.now);
+                crate::notify_policy::offer_digest(
+                    st,
+                    a.kind,
+                    payload_for(a.tab, a.alert, a.notify_url, a.repo_label),
+                    due,
+                );
+            } else {
+                crate::notify_policy::apply_actions(
+                    st,
+                    a.alert,
+                    &payload_for(a.tab, a.alert, a.notify_url, a.repo_label),
+                    &actions,
+                );
+                st.notify_recent.record(a.repo_label, a.kind, a.now);
+            }
+        }
+    }
+}
+
 /// M13 T2/A2 + H-047/H-071: the status-alert delivery half — the stable
-/// `(tab, turn, kind)` dedup id, the mirror op and the tab-URL notification.
+/// `(tab, turn, kind)` dedup id, the mirror op and the M110-gated
+/// delivery. A consumed id never re-decides; a delivered critical alert
+/// feeds the escalation tracker (T3), whose re-notifies carry fresh
+/// `:esc<n>` ids so the dedup gate cannot swallow them.
 pub(crate) fn deliver_status_alert(
     st: &mut DaemonState,
     sink: AlertSink<'_>,
@@ -45,38 +173,166 @@ pub(crate) fn deliver_status_alert(
         cached_repos,
         session_id,
     } = sink;
-    let dedup_id = session_id.map_or_else(
+    let dedup_id = session_id.as_deref().map_or_else(
         || key.alert_dedup_id(decision.turn_epoch, decision.kind),
         |session_id| {
             crate::agent_sessions::session_alert_dedup_id(
-                &session_id,
+                session_id,
                 decision.turn_epoch,
                 decision.kind,
             )
         },
     );
-    if st.alert_dedup.insert(dedup_id.clone(), now) && !is_first_seen {
-        ops.push(WriteOp::RecordNotification {
-            dedup_key: dedup_id,
-            kind: i64::from(decision.kind),
-            at_ms: now,
-        });
-        deliver_alert(
+    let kind = crate::notify_policy::kind_of(decision.alert);
+    let first = st.alert_dedup.insert(dedup_id.clone(), now) && !is_first_seen;
+    let (focused_visible, occluded) = focus_context(st, tab);
+    let session_key = session_id.as_deref().unwrap_or("");
+    let repo_label = resolve_repo_label(st, key, tab, cached_repos);
+    if first {
+        let active = st.notify_escalations.context(&dedup_id);
+        let out = crate::notify_policy::decide(
             st,
-            AlertContext {
-                key,
+            crate::notify_policy::NotifyRequest {
+                kind,
+                repo: &repo_label,
+                platform_id: &tab.browser,
+                session_id: session_key,
+                focused_visible,
+                occluded,
+                active,
+            },
+            now,
+        );
+        let policies = st.config.notifications.effective_policies();
+        deliver_decided(
+            st,
+            &DecidedAlert {
                 tab,
                 alert: decision.alert,
-                notify_url: tab.url.clone(),
+                notify_url: &tab.url,
+                alert_code: decision.kind,
+                repo_label: &repo_label,
+                kind,
+                dedup_id: &dedup_id,
                 now,
             },
-            cached_repos,
+            out,
+            &policies,
+            ops,
+        );
+        if kind.is_critical() {
+            st.notify_escalations.note(&dedup_id, now);
+        }
+    } else if kind.is_critical() {
+        escalate_critical_alert(
+            st,
+            &EscalationCheck {
+                tab,
+                session_id: session_key,
+                repo_label: &repo_label,
+                dedup_id: &dedup_id,
+                kind,
+                alert_code: decision.kind,
+                focused_visible,
+                occluded,
+                now,
+            },
+            ops,
         );
     }
 }
 
+/// The T3 escalation check for an already-delivered critical alert: the
+/// quiet evaluation re-runs the gate each burst; only an escalated notify
+/// (past the configured threshold, under the rounds cap) delivers again,
+/// under a fresh `:esc<n>` dedup id. The bundle keeps the helper under
+/// the pedantic arity limit.
+struct EscalationCheck<'a> {
+    tab: &'a TabContextPayload,
+    session_id: &'a str,
+    repo_label: &'a str,
+    dedup_id: &'a str,
+    kind: NotificationKind,
+    alert_code: u8,
+    focused_visible: bool,
+    occluded: bool,
+    now: u64,
+}
+
+fn escalate_critical_alert(
+    st: &mut DaemonState,
+    check: &EscalationCheck<'_>,
+    ops: &mut Vec<WriteOp>,
+) {
+    let EscalationCheck {
+        tab,
+        session_id,
+        repo_label,
+        dedup_id,
+        kind,
+        alert_code,
+        focused_visible,
+        occluded,
+        now,
+    } = *check;
+    let Some((since, round)) = st.notify_escalations.context(dedup_id) else {
+        return;
+    };
+    let out = crate::notify_policy::decide_quiet(
+        st,
+        crate::notify_policy::NotifyRequest {
+            kind,
+            repo: repo_label,
+            platform_id: &tab.browser,
+            session_id,
+            focused_visible,
+            occluded,
+            active: Some((since, round)),
+        },
+        now,
+    );
+    let Decision::Notify {
+        actions, reason, ..
+    } = out
+    else {
+        return;
+    };
+    if !reason.starts_with("escalated:") {
+        return;
+    }
+    let esc_id = format!("{dedup_id}:esc{round}");
+    if !st.alert_dedup.insert(esc_id.clone(), now) {
+        return;
+    }
+    ops.push(WriteOp::RecordNotification {
+        dedup_key: esc_id,
+        kind: i64::from(alert_code),
+        at_ms: now,
+    });
+    let payload = payload_for(
+        tab,
+        braid_platform::AlertKind::NeedsAttention,
+        &tab.url,
+        repo_label,
+    );
+    crate::notify_policy::apply_actions(
+        st,
+        braid_platform::AlertKind::NeedsAttention,
+        &payload,
+        &actions,
+    );
+    st.notify_recent.record(repo_label, kind, now);
+    st.notify_escalations.advance(dedup_id);
+    crate::metrics::increment(
+        crate::notify_policy::DECISIONS_METRIC,
+        &[("outcome", "notify"), ("reason", reason.as_str())],
+        1,
+    );
+}
+
 /// M43 T3: the task-alert delivery half — dedup keyed by the task id
-/// (INV-14) and the PR-deep-link notification (A1).
+/// (INV-14), the PR-deep-link notification (A1) and the same M110 gate
+/// (task alerts decide as `pr` kinds; they never escalate).
 pub(crate) fn deliver_task_alert(
     st: &mut DaemonState,
     sink: AlertSink<'_>,
@@ -92,29 +348,47 @@ pub(crate) fn deliver_task_alert(
         now,
         is_first_seen,
         cached_repos,
-        session_id: _,
+        session_id,
     } = sink;
     let task_id = tab
         .task
         .as_ref()
         .map_or(String::new(), |task| task.task_id.clone());
     let dedup_id = key.task_alert_dedup_id(&task_id, kind);
-    if st.alert_dedup.insert(dedup_id.clone(), now) && !is_first_seen {
-        ops.push(WriteOp::RecordNotification {
-            dedup_key: dedup_id,
-            kind: i64::from(kind),
-            at_ms: now,
-        });
-        deliver_alert(
-            st,
-            AlertContext {
-                key,
-                tab,
-                alert,
-                notify_url,
-                now,
-            },
-            cached_repos,
-        );
+    let first = st.alert_dedup.insert(dedup_id.clone(), now) && !is_first_seen;
+    if !first {
+        return;
     }
+    let repo_label = resolve_repo_label(st, key, tab, cached_repos);
+    let (focused_visible, occluded) = focus_context(st, tab);
+    let out = crate::notify_policy::decide(
+        st,
+        crate::notify_policy::NotifyRequest {
+            kind: crate::notify_policy::kind_of(alert),
+            repo: &repo_label,
+            platform_id: &tab.browser,
+            session_id: session_id.as_deref().unwrap_or(""),
+            focused_visible,
+            occluded,
+            active: None,
+        },
+        now,
+    );
+    let policies = st.config.notifications.effective_policies();
+    deliver_decided(
+        st,
+        &DecidedAlert {
+            tab,
+            alert,
+            notify_url: &notify_url,
+            alert_code: kind,
+            repo_label: &repo_label,
+            kind: crate::notify_policy::kind_of(alert),
+            dedup_id: &dedup_id,
+            now,
+        },
+        out,
+        &policies,
+        ops,
+    );
 }
