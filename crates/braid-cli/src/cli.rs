@@ -323,6 +323,31 @@ pub enum Command {
         #[command(subcommand)]
         command: AgentCommand,
     },
+    /// The prompt-hook report entry (M184 T1): the hook scripts call
+    /// `braid report preexec|precmd` best-effort — every failure is a
+    /// silent exit 0 so a prompt is never blocked (the M55 T4 hook
+    /// discipline).
+    Report {
+        /// The hook phase (preexec = a command started, precmd = the
+        /// prompt redrawn with duration/exit).
+        #[arg(value_enum)]
+        phase: crate::cli_args::ShellPhaseArg,
+        /// The working directory the command ran in.
+        #[arg(long)]
+        cwd: Option<String>,
+        /// The repository branch, best-effort.
+        #[arg(long)]
+        branch: Option<String>,
+        /// The command duration in ms (precmd; lenient parse).
+        #[arg(long, allow_hyphen_values = true)]
+        duration: Option<String>,
+        /// The command exit status (precmd; lenient parse).
+        #[arg(long, allow_hyphen_values = true)]
+        exit: Option<String>,
+        /// Whether the terminal is focused (lenient boolean).
+        #[arg(long, allow_hyphen_values = true)]
+        focused: Option<String>,
+    },
     /// Install and remove tool integrations (M55).
     Integrate {
         /// The integration to manage.
