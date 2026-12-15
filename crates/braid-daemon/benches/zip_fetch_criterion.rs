@@ -1,7 +1,7 @@
 //! Criterion zip-fetch bench (M48 T3, `docs/milestones/M48.md`): the
 //! daemon-assisted fetch path — the pure gate (URL parse + registry
 //! allow-list) and the full service pass (gate → ledger → the M133
-//! DownloadManager pipeline) over the in-memory fake source. The INV-10
+//! `DownloadManager` pipeline) over the in-memory fake source. The INV-10
 //! validation stays O(field); the gate must stay negligible against the
 //! transport. Runs with `cargo bench -p braid-daemon --bench
 //! zip_fetch_criterion`.
@@ -10,10 +10,8 @@ use braid_daemon::download::{HttpSource, HttpTransfer};
 use braid_daemon::zip_fetch::{ZipFetchLedger, ZipFetchService, evaluate_zip_fetch};
 use braid_proto::v2::ZipFetchParams;
 use criterion::{Criterion, criterion_group, criterion_main};
-use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use tokio::runtime::Runtime;
-use tokio::sync::Mutex as AsyncMutex;
 
 /// A scripted source serving `payload` in 32 KiB chunks (no network).
 struct FakeSource {
@@ -78,7 +76,7 @@ fn zip_bytes() -> Vec<u8> {
     writer
         .start_file("report.txt", zip::write::SimpleFileOptions::default())
         .expect("fixture entry");
-    std::io::Write::write_all(&mut writer, &[0u8; 64 * 1024]).expect("fixture payload");
+    std::io::Write::write_all(&mut writer, &vec![0u8; 64 * 1024]).expect("fixture payload");
     writer.finish().expect("fixture archive");
     buffer.into_inner()
 }
@@ -90,12 +88,12 @@ fn bench_zip_fetch(c: &mut Criterion) {
     c.bench_function("zip_fetch/gate_allowed", |b| {
         b.iter(|| {
             let _ = evaluate_zip_fetch(&request, true).expect("gate");
-        })
+        });
     });
     c.bench_function("zip_fetch/gate_consent_off", |b| {
         b.iter(|| {
             let _ = evaluate_zip_fetch(&request, false).expect("gate");
-        })
+        });
     });
 
     // The full service pass (gate → ledger → download → receipt) over the
@@ -120,7 +118,7 @@ fn bench_zip_fetch(c: &mut Criterion) {
             runtime
                 .block_on(service.fetch(&request, true))
                 .expect("fetch")
-        })
+        });
     });
     let _ = std::fs::remove_dir_all(dir);
 }
