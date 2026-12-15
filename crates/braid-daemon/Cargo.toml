@@ -224,6 +224,12 @@ harness = false
 name = "download_criterion"
 harness = false
 
+# M48 (`docs/milestones/M48.md`): the daemon-assisted fetch hot paths —
+# the INV-10 gate and the full service pass over the fake source.
+[[bench]]
+name = "zip_fetch_criterion"
+harness = false
+
 # M135 (`docs/milestones/M135.md`): the transport seam hot paths — the
 # sigv4 signing chain, the folder sweep and the GitHub listing parse.
 [[bench]]
