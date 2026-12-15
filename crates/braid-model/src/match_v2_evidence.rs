@@ -11,9 +11,9 @@ use crate::issues::{IssueKey, IssueLinkConfig, parse_issue_keys};
 /// second half, further hits add nothing.
 pub(super) fn hit_bonus(extra: usize) -> f64 {
     match extra {
-        0 => 0.0,
         1 => EXTRA_WORD_WEIGHT,
-        _ => EXTRA_WORD_WEIGHT * 1.5,
+        2 => EXTRA_WORD_WEIGHT * 0.5,
+        _ => 0.0,
     }
 }
 
