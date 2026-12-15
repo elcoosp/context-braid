@@ -71,6 +71,8 @@ fn inputs(
         corrections: braid_model::corrections::CorrectionLayer::new(),
         learned_aliases: braid_model::corrections::LearnedAliases::new(),
         match_embeddings: index,
+        // M182: the demo keeps the pre-M182 behaviour (no detection input).
+        ci_loop: None,
         now_millis: 0,
         platform: FakePlatform::new().handles(),
         discovery: {
