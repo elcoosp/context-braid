@@ -47,7 +47,7 @@ fn main() -> anyhow::Result<()> {
         .documents
         .iter()
         .find(|document| document.frontmatter.name == "code-review")
-        .expect("the code-review starter");
+        .ok_or_else(|| anyhow::anyhow!("the code-review starter is missing"))?;
     let vars = PromptVars {
         repo: Some("acme/widgets".to_string()),
         branch: Some("copilot/fix-42".to_string()),
@@ -80,7 +80,10 @@ fn main() -> anyhow::Result<()> {
 
     // A2: the refresh seam picks up an external edit on the next poll
     // tick (500 ms, inside the 1 s budget) — here the edit is immediate.
-    let mut last = Some(fingerprint_folder(&library)?.expect("the folder exists"));
+    let mut last = Some(
+        fingerprint_folder(&library)?
+            .ok_or_else(|| anyhow::anyhow!("the library folder vanished"))?,
+    );
     let quiet = refresh_if_changed(&library, &mut last)?;
     println!("refresh with no edit → churn: {}", quiet.is_some());
     std::fs::write(
