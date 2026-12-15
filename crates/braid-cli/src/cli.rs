@@ -226,6 +226,13 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// The reusable prompt library: initialize starters, list, search,
+    /// render with variables, import/export (M149 T2/T3).
+    Prompts {
+        /// Arguments passed through to the prompt library.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
     /// Export a clean, deterministic repo snapshot archive with a
     /// manifest (M147 T1–T3).
     Snapshot {
@@ -488,6 +495,7 @@ mod tests {
             "cli.commit-msg.about",
             "cli.artifacts.about",
             "cli.handoff.about",
+            "cli.prompts.about",
             "cli.mcp.about",
             "cli.local-api.about",
             "cli.events.about",
