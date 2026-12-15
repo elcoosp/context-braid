@@ -111,5 +111,38 @@
   },
   "privateApiToggle": {
     "message": "允许私有 API 探测"
+  },
+  "browserSupportTitle": {
+    "message": "浏览器支持"
+  },
+  "browserSupportHint": {
+    "message": "各浏览器家族的能力与降级位置。Safari 的 WebKit 宿主没有 webRequest 和 downloads API——其 ZIP 捕获走守护进程辅助获取，由守护进程以你的自动下载授权和主机允许列表把关。"
+  },
+  "browserSupportStatusTracking": {
+    "message": "状态跟踪"
+  },
+  "browserSupportZipCapture": {
+    "message": "ZIP 捕获"
+  },
+  "browserSupportNotifications": {
+    "message": "通知"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "直接下载"
+  },
+  "browserSupportZipPageClick": {
+    "message": "页面按钮"
+  },
+  "browserSupportZipDaemon": {
+    "message": "守护进程辅助获取"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "在 Chrome 及所有 Chromium 衍生浏览器上具备完整能力。"
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "在 MV2 回退与 MV3 事件页目标上均具备完整能力。"
+  },
+  "browserSupportSafariLimitations": {
+    "message": "没有 webRequest 观测与 downloads API；直连 URL 的 ZIP 捕获请求守护进程代取（经授权把关），按钮捕获照常点击页面。Xcode 应用容器打包随原生应用交付。"
   }
 }
