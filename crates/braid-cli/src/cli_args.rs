@@ -213,7 +213,7 @@ pub enum ShellKindArg {
     Zsh,
     /// fish (event hooks).
     Fish,
-    /// bash (PROMPT_COMMAND + DEBUG trap).
+    /// bash (`PROMPT_COMMAND` + DEBUG trap).
     Bash,
 }
 
