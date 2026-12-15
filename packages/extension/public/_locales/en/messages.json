@@ -111,5 +111,38 @@
   },
   "privateApiToggle": {
     "message": "Allow private-API probing"
+  },
+  "browserSupportTitle": {
+    "message": "Browser support"
+  },
+  "browserSupportHint": {
+    "message": "What each browser family can do, and where it degrades. Safari's WebKit host ships no webRequest and no downloads API — its ZIP captures ride the daemon-assisted fetch, which the daemon gates with your auto-download consent and its host allow-list."
+  },
+  "browserSupportStatusTracking": {
+    "message": "Status tracking"
+  },
+  "browserSupportZipCapture": {
+    "message": "ZIP capture"
+  },
+  "browserSupportNotifications": {
+    "message": "Notifications"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "direct download"
+  },
+  "browserSupportZipPageClick": {
+    "message": "in-page buttons"
+  },
+  "browserSupportZipDaemon": {
+    "message": "daemon-assisted fetch"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "Full capabilities on Chrome and every Chromium fork."
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "Full capabilities on both the MV2 fallback and the MV3 event-page target."
+  },
+  "browserSupportSafariLimitations": {
+    "message": "No webRequest observation and no downloads API; direct-URL ZIP captures request the daemon to fetch them (consent-gated), and button captures click the page as usual. Xcode app-container packaging lands with the native app."
   }
 }
