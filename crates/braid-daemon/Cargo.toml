@@ -272,3 +272,9 @@ harness = false
 name = "compare_criterion"
 harness = false
 
+# M151 (`docs/milestones/M151.md`, INV-16): the fan-out runner's
+# plan + dispatch + fold hot path at the 16-target INV-13 cap.
+[[bench]]
+name = "fanout_criterion"
+harness = false
+
