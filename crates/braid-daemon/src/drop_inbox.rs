@@ -309,17 +309,21 @@ async fn default_ingestor() -> Result<Option<DropIngestor>> {
 
 /// Drop Inbox synchronization pass (M135): one conditional poll over the
 /// configured transport (T2's immediate window). Returns the number of
-/// archives saved. Unconfigured: zero calls, `Ok(0)` (A2).
+/// archives saved. Unconfigured: zero calls, `Ok(0)` (A2). The artifact
+/// banner is gated through the caller's M110 policy snapshot.
 ///
 /// # Errors
 ///
 /// Returns an error when configuration loading or the listing fails.
-pub async fn sync_drop_inbox(notifier: &dyn braid_platform::Notifier) -> Result<usize> {
+pub async fn sync_drop_inbox(
+    notifier: &dyn braid_platform::Notifier,
+    gate: &crate::notify_policy::NotifyGate,
+) -> Result<usize> {
     let Some(ingestor) = default_ingestor().await? else {
         return Ok(0);
     };
     let report = ingestor
-        .sync_once(&TransportPollState::default(), notifier)
+        .sync_once(&TransportPollState::default(), notifier, gate)
         .await?;
     Ok(report.arrived)
 }
@@ -328,8 +332,13 @@ pub async fn sync_drop_inbox(notifier: &dyn braid_platform::Notifier) -> Result<
 /// [`PollWindows`] offsets replace the unconditional two-pass ritual —
 /// three polls maximum per completed turn, the transport state carried
 /// between them so unchanged turns stop early. Unconfigured: the task
-/// exits without a single call (A2).
-pub fn spawn_sync_drop_inbox(notifier: Arc<dyn braid_platform::Notifier>) {
+/// exits without a single call (A2). The M110 policy snapshot is captured
+/// at spawn: the task runs detached with no state access (INV-01), and a
+/// suppress decision holds the banner while the ingestion stays INV-06.
+pub fn spawn_sync_drop_inbox(
+    notifier: Arc<dyn braid_platform::Notifier>,
+    gate: crate::notify_policy::NotifyGate,
+) {
     if SYNC_IN_FLIGHT
         .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
         .is_err()
@@ -360,7 +369,7 @@ pub fn spawn_sync_drop_inbox(notifier: Arc<dyn braid_platform::Notifier>) {
                 tokio::time::sleep(offset.saturating_sub(previous)).await;
             }
             previous = offset;
-            match ingestor.sync_once(&state, notifier.as_ref()).await {
+            match ingestor.sync_once(&state, notifier.as_ref(), &gate).await {
                 Ok(report) => {
                     state = report.state;
                     if report.arrived > 0 {
