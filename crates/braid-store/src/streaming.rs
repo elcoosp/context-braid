@@ -38,10 +38,12 @@ use std::sync::atomic::{AtomicBool, Ordering};
 /// stream never pushes it up by the blob size).
 pub const DEFAULT_CHUNK_BYTES: usize = 64 * 1024;
 
-/// The default cap on a single stream: 512 MiB. The M131 artifact limit is
-/// 512 MB today; a stream past the cap fails closed (`TooLarge`) rather
-/// than growing unbounded (INV-13).
-pub const DEFAULT_MAX_BYTES: u64 = 512 * 1024 * 1024;
+/// The default cap on a single stream: 4 GiB — with headroom above the
+/// M155 A1 scale ("handling a 2 GB archive"), since a stream past the cap
+/// would fail closed (`TooLarge`) exactly where the seam promises to work.
+/// A cap still exists (INV-13: bounded resources); a stream past it fails
+/// closed rather than growing unbounded.
+pub const DEFAULT_MAX_BYTES: u64 = 4 * 1024 * 1024 * 1024;
 
 /// The bounded-memory streaming configuration (T1: "memory caps").
 #[derive(Debug, Clone, Copy)]
