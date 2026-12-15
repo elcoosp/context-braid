@@ -73,6 +73,8 @@ fn inputs_for(
         match_embeddings: index,
         now_millis: 0,
         platform: FakePlatform::new().handles(),
+        // M182: these tests keep the pre-M182 behaviour (no detection input).
+        ci_loop: None,
         discovery: {
             let pairs = pairs.clone();
             let discovery: RepoDiscovery = Arc::new(move |_roots, _pinned| Ok(pairs.clone()));
