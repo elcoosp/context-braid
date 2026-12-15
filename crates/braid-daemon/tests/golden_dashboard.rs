@@ -50,6 +50,8 @@ fn fixture_inputs(platform: &FakePlatform, repo_root: &std::path::Path) -> Dashb
         match_embeddings: std::sync::Arc::new(
             braid_daemon::match_embedding::MatchEmbeddingIndex::new(),
         ),
+        // M182: these tests keep the pre-M182 behaviour (no detection input).
+        ci_loop: None,
         config,
         repos_root: repo_root.to_path_buf(),
         receipts_last_visit: std::collections::HashMap::new(),
