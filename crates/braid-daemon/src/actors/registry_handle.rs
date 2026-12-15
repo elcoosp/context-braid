@@ -258,3 +258,102 @@ impl RegistryHandle {
         .map_err(|err| anyhow::anyhow!(err))
     }
 }
+
+impl RegistryHandle {
+    /// M182 (`docs/milestones/M182.md`): the honest loop status for one
+    /// branch (the `ci_loop.status` explain surface — decision, attempts,
+    /// cooldown, pending proposal).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable or the branch
+    /// exceeds the field budgets (`E3004`).
+    pub async fn ci_loop_status(
+        &self,
+        branch: &str,
+    ) -> Result<braid_proto::v2::CiLoopStatusResult> {
+        self.call(|reply| RegistryMsg::CiLoopStatus {
+            branch: branch.to_string(),
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M182 T1: binds a branch to the agent session (and the optional §7
+    /// push target) the pack is delivered to.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable or the params
+    /// exceed the field budgets (`E3004`).
+    pub async fn ci_loop_bind(&self, params: braid_proto::v2::CiLoopBindParams) -> Result<()> {
+        self.call(|reply| RegistryMsg::CiLoopBind { params, reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M182 A1: confirms the pending proposal and delivers the pack (the
+    /// §7 `deliver_context` push when a target was bound).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable or nothing is
+    /// pending (`E3004`).
+    pub async fn ci_loop_confirm(
+        &self,
+        branch: &str,
+    ) -> Result<braid_proto::v2::CiLoopConfirmResult> {
+        self.call(|reply| RegistryMsg::CiLoopConfirm {
+            branch: branch.to_string(),
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M182 T2: hits the stop switch for one branch.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable.
+    pub async fn ci_loop_stop(&self, branch: &str) -> Result<()> {
+        self.call(|reply| RegistryMsg::CiLoopStop {
+            branch: branch.to_string(),
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M182 T2: clears the stop switch for one branch.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable.
+    pub async fn ci_loop_resume(&self, branch: &str) -> Result<()> {
+        self.call(|reply| RegistryMsg::CiLoopResume {
+            branch: branch.to_string(),
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M184 (`docs/milestones/M184.md`): folds one prompt-hook report
+    /// through the command tracker; the honest ack answers whether the
+    /// A2 notification was raised.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable or the params
+    /// exceed the field budgets (`E3004`).
+    pub async fn shell_report(
+        &self,
+        params: braid_proto::v2::ShellReportParams,
+    ) -> Result<braid_proto::v2::ShellReportResult> {
+        self.call(|reply| RegistryMsg::ShellReport { params, reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+}
