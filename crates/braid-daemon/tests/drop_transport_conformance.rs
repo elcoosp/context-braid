@@ -544,6 +544,7 @@ async fn unconfigured_inbox_makes_zero_api_calls() -> anyhow::Result<()> {
         .sync_once(
             &TransportPollState::default(),
             platform.handles().notifier.as_ref(),
+            &braid_daemon::notify_policy::NotifyGate::unrestricted(0),
         )
         .await?;
     assert_eq!(report.arrived, 0, "nothing arrives unconfigured");
@@ -585,7 +586,11 @@ async fn a_configured_turn_polls_at_most_three_times_and_skips_unchanged() -> an
             http.set_body("/releases/7/assets", b"[]")?;
         }
         let report = ingestor
-            .sync_once(&state, platform.handles().notifier.as_ref())
+            .sync_once(
+                &state,
+                platform.handles().notifier.as_ref(),
+                &braid_daemon::notify_policy::NotifyGate::unrestricted(0),
+            )
             .await?;
         state = report.state;
     }
