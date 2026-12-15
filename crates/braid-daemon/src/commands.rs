@@ -159,9 +159,12 @@ pub fn apply_repo_unpin(st: &mut DaemonState, path: &str) -> bool {
     removed
 }
 
-/// Toggles (or re-arms) the 30-minute mute window for `repo_name` (pure
-/// registry mutation; the dashboard-version bump lives here too) and returns
-/// the durable mirror ops (M13 T2: mutes survive a daemon restart).
+/// Toggles (or re-arms) the mute window for `repo_name` (pure registry
+/// mutation; the dashboard-version bump lives here too) and returns the
+/// durable mirror ops (M13 T2: mutes survive a daemon restart). The M110
+/// A2 mute default is the configured `notifications.mute_duration_ms`: a
+/// request carrying `0` defers to it instead of a hard-coded literal, so
+/// every mute entry point applies the same configured window.
 pub fn handle_toggle_repo_mute(
     st: &mut DaemonState,
     repo_name: &str,
@@ -176,8 +179,13 @@ pub fn handle_toggle_repo_mute(
     {
         st.muted_until_ms.remove(repo_name);
     } else {
+        let effective = if duration_ms == 0 {
+            st.config.notifications.mute_duration_ms
+        } else {
+            duration_ms
+        };
         st.muted_until_ms
-            .insert(repo_name.to_string(), now.saturating_add(duration_ms));
+            .insert(repo_name.to_string(), now.saturating_add(effective));
     }
     // M8: mute state feeds `has_alert`, so subscribers must re-diff.
     st.mark_dashboard_changed();
