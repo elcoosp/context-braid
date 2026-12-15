@@ -26,6 +26,9 @@ pub mod v2_asp;
 pub mod v2_compat;
 pub mod v2_learning;
 pub mod v2_receipts;
+/// The M48 `artifact.zip_fetch` methods (`docs/milestones/M48.md`;
+/// re-exported through `v2`, own file for the M1 A3 source budget).
+pub mod v2_zip_fetch;
 
 use braid_model::domain::{ProjectWorkspace, TabContextPayload};
 use schemars::JsonSchema;
