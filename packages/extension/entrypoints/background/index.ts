@@ -17,6 +17,10 @@ import {
   type PlatformSettings,
 } from '../../src/core/platform_settings';
 import { detectBrowserId, getOrCreateProfileId, ownsDaemonCommand } from '../../src/core/browser_identity';
+// M48 T2 (`docs/milestones/M48.md`): the per-browser capability profile —
+// Safari's absent `webRequest`/`downloads` APIs degrade per capability
+// flags instead of forking the adapter logic (the plan's risk row).
+import { capabilitiesForBrowser } from '../../src/core/browser_capabilities';
 import { isSupportedAiUrl, PLATFORMS, platformForUrl } from '../../src/core/registry.gen';
 import {
   expandAdapterAiModeUrls,
@@ -99,6 +103,9 @@ export default defineBackground(() => {
   const HOST_NAME = 'com.contextbraid.host';
   const ALARM_NAME = 'contextbraid-poll-bg-tabs';
   const browserName = detectRuntimeBrowser();
+  // M48 T2: the capability profile is resolved once per worker — Safari's
+  // missing `webRequest`/`downloads` hosts gate every route below.
+  const capabilities = capabilitiesForBrowser(browserName);
   let profileId = '';
   // M46 T1: the per-profile identity rides every message; storage.local is
   // profile-scoped by the browser, so each profile gets its own stable id.
@@ -462,7 +469,12 @@ export default defineBackground(() => {
     transportAvailable: (job) =>
       job.transport === 'browser_downloads'
         ? typeof browser.downloads?.download === 'function'
-        : job.transport === 'page_click',
+        : job.transport === 'page_click'
+          ? true
+          : // M48 T3: the daemon-assisted transport is available wherever
+            // the native-messaging bridge is (the ack timeout makes a
+            // silent daemon an honest skip, never a fabricated capture).
+            capabilities.nativeMessaging,
   });
 
   /** Resolves the tab's adapter-declared artifact sources (M132 T1): the
@@ -753,8 +765,9 @@ export default defineBackground(() => {
   };
 
   /** One capture side effect (M132 T2/T3): direct URLs ride the browser
-   * downloads transport; declared buttons ride the page-click transport.
-   * The daemon transport arrives with the M133 downloader. */
+   * downloads transport; declared buttons ride the page-click transport;
+   * browsers without a downloads API (Safari, M48 T2) route direct URLs to
+   * the daemon-assisted fetch. */
   const performCaptureJob = async (job: CaptureJob): Promise<void> => {
     if (job.transport === 'browser_downloads') {
       if (!job.url) throw new Error('browser_downloads job without a url');
@@ -770,26 +783,61 @@ export default defineBackground(() => {
       await clickDeclaredDownloadButtons(job.tabId, job.selectors ?? []);
       return;
     }
-    // The daemon-side fetch is the M133 downloader's seam (allow-listed
-    // hosts, user consent); until it lands the queue reports the honest
-    // retryable state via the transport gate.
+    if (job.transport === 'daemon') {
+      // M48 T3 (`docs/milestones/M48.md`): the daemon-assisted fetch over
+      // the M51 ack link. The daemon re-validates everything peer-side
+      // (https, registry host allow-list, the user's auto-download consent)
+      // and lands the archive through the M133 DownloadManager pipeline
+      // (streaming, inspection gate, quarantine, atomic rename). A decline
+      // throws, so the queue reports the honest `transport_unavailable`
+      // skip — never a fabricated capture (INV-15).
+      if (!job.url) throw new Error('daemon job without a url');
+      const { reply } = ackLink.send({
+        type: 'zip_fetch',
+        url: job.url,
+        platform_id: job.platformId,
+        conversation_id: job.conversationId,
+        artifact_id: job.artifactId,
+        browser: browserName,
+        profile_id: profileId,
+      });
+      const receipt = (await reply) as { accepted?: unknown; reason?: unknown };
+      if (receipt.accepted !== true) {
+        throw new Error(`daemon declined the fetch: ${String(receipt.reason ?? 'unknown')}`);
+      }
+      return;
+    }
     throw new Error(`transport ${job.transport} cannot perform capture`);
   };
 
   const triggerZipDownload = (tabId: number, zipUrl: string, conversationId: string) => {
     const tabUrl = tabCache.get(tabId)?.url as string | undefined;
-    const platformId = (tabUrl ? platformForUrl(tabUrl)?.adapterId : undefined) ?? 'unknown';
+    // The platform id keys the daemon's allow-list check (M48 T3): a first
+    // sighting races the tab-cache write, so the zip URL's own host is the
+    // fallback — the daemon still re-validates everything peer-side.
+    const platformId = (tabUrl ? platformForUrl(tabUrl)?.adapterId : undefined)
+      ?? (zipUrl ? platformForUrl(zipUrl)?.adapterId : undefined)
+      ?? 'unknown';
     // M36 T4: the download-route validation reads the tab's adapter
     // declarations (urlRules/pathDenyPrefixes), not host literals.
     const directUrl =
       zipUrl && isAdapterDirectDownload(bundledAdapterFor(tabUrl), zipUrl) ? zipUrl : undefined;
     if (directUrl) {
+      // M48 T3: browsers without a downloads API route the adapter-declared
+      // direct URL to the daemon-assisted fetch (the daemon re-checks its
+      // registry allow-list + consent before any egress, INV-08); the
+      // chromium family keeps the audited downloads transport.
+      const transport: CaptureJob['transport'] = capabilities.downloadsApi
+        ? 'browser_downloads'
+        : capabilities.daemonAssist
+          ? 'daemon'
+          : 'browser_downloads';
       const job: CaptureJob = {
         platformId,
         conversationId,
         artifactId: directUrl,
         url: directUrl,
-        transport: 'browser_downloads',
+        transport,
         tabId,
         ...(visibleForTab(tabId) === undefined ? {} : { visible: visibleForTab(tabId) }),
       };
