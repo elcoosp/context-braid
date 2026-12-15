@@ -69,10 +69,57 @@ fn bench_confirm_deliver(c: &mut Criterion) {
     }
 }
 
+/// The M182 wire-up hot path (`docs/milestones/M182.md` T1): the
+/// assembly's `BranchCiPayload` observation through the service — the
+/// first sight proposes (the pack build + ledger insert), the repeat is
+/// the INV-14 dedup answer.
+fn bench_service_observe(c: &mut Criterion) {
+    use braid_daemon::ci_loop_service::CiLoopService;
+    use braid_model::domain::{BranchCiCheck, BranchCiPayload};
+
+    let service = CiLoopService::new(CiLoopConfig::new(1_000, COOLDOWN));
+    service.bind("feat/w", "session:s4@claude");
+    let failure = BranchCiPayload {
+        branch: "feat/w".to_string(),
+        state: "failure".to_string(),
+        head_sha: "abc123".to_string(),
+        failing_checks: vec![BranchCiCheck {
+            name: "tests".to_string(),
+            url: "https://ci/run/1".to_string(),
+        }],
+    };
+    c.bench_function("ci_loop_service/observe_first_sight", |b| {
+        b.iter(|| {
+            // Each iteration consumes one attempt and one seen key; the
+            // fix-success reset re-arms the guard and the distinct head
+            // keeps the dedup ledger from saturating.
+            service.engine().record_fix_success("feat/w");
+            black_box(service.observe_branch_ci(
+                black_box("widgets"),
+                black_box(&failure),
+                black_box(T0),
+            ));
+        });
+    });
+    c.bench_function("ci_loop_service/observe_repeat", |b| {
+        // Warm the ledger so every iteration is the repeat path (the
+        // INV-14 second-sight answer).
+        let _ = service.observe_branch_ci("widgets", &failure, T0);
+        b.iter(|| {
+            black_box(service.observe_branch_ci(
+                black_box("widgets"),
+                black_box(&failure),
+                black_box(T0),
+            ));
+        });
+    });
+}
+
 criterion_group!(
     benches,
     bench_ingest_allowed,
     bench_ingest_denied_by_guard,
-    bench_confirm_deliver
+    bench_confirm_deliver,
+    bench_service_observe
 );
 criterion_main!(benches);
