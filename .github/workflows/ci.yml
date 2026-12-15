@@ -136,6 +136,11 @@ jobs:
         run: pnpm --filter context-braid-raycast exec tsc --noEmit
       - name: Locale/version sync + catalog completeness
         run: pnpm run check:sync
+      # M121 T2 (`docs/milestones/M121.md`): the unified localization
+      # check — locale-list + key parity on all four surfaces, placeholder
+      # mismatches, the pseudo-locale pass and the Rust i18n-key lint (A1/A2).
+      - name: i18n pipeline check
+        run: node scripts/i18n/check.mjs && node --test scripts/i18n/check.test.mjs && 
       - name: Protocol client tests (schema drift + round-trip, M6)
         run: |
           pnpm --filter @context-braid/client typecheck
