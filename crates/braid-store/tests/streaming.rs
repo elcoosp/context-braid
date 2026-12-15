@@ -26,8 +26,11 @@ fn proc_rss_bytes() -> Option<u64> {
     Some(resident_pages * 4096)
 }
 
-/// Writes a 2 GiB sparse file of a known repeating byte and returns its path.
-/// The file occupies ~nothing on disk (sparse) but reads as 2 GiB of `byte`.
+/// Writes a 2 GiB sparse file of a known byte pattern and returns its path.
+/// The file occupies ~nothing on disk (sparse): one real `byte` at the
+/// start, a zero hole in the middle (holes read back as zeros), and one
+/// real `byte` at the end — so the size is exactly 2 GiB and the read
+/// sees the trailing byte too. [`expected_two_gib_hex`] models this shape.
 fn two_gib_sparse(dir: &Path, byte: u8) -> std::io::Result<PathBuf> {
     let path = dir.join("two_gib.blob");
     {
@@ -47,22 +50,26 @@ fn two_gib_sparse(dir: &Path, byte: u8) -> std::io::Result<PathBuf> {
     Ok(path)
 }
 
-/// The expected SHA-256 of 2 GiB of `byte` (computed once, independently of
-/// the streaming path, by feeding the same byte stream to a fresh hasher in
-/// chunks — a control that does not load the file either).
+/// The expected SHA-256 of the fixture's *actual* content (computed once,
+/// independently of the streaming path, by feeding the same byte stream to
+/// a fresh hasher in chunks — a control that does not load the file
+/// either). The sparse hole reads back as zeros: the file is `byte`, then
+/// `total - 2` zero bytes, then `byte` again.
 fn expected_two_gib_hex(byte: u8) -> String {
     use sha2::{Digest, Sha256};
     let mut hasher = Sha256::new();
-    let chunk = vec![byte; 64 * 1024];
+    hasher.update(&[byte]);
+    let zeros = vec![0_u8; 64 * 1024];
     let total: u64 = 2 * 1024 * 1024 * 1024;
-    let mut written: u64 = 0;
-    while written < total {
-        let remaining = total - written;
-        let take = std::cmp::min(u64::try_from(chunk.len()).unwrap_or(remaining), remaining);
-        let take = usize::try_from(take).unwrap_or(chunk.len());
-        hasher.update(&chunk[..take]);
-        written += take as u64;
+    let mut written: u64 = 1; // the leading byte
+    while written + 1 < total {
+        let remaining = total - 1 - written;
+        let take = remaining.min(u64::try_from(zeros.len()).unwrap_or(remaining));
+        let take = usize::try_from(take).unwrap_or(zeros.len());
+        hasher.update(&zeros[..take]);
+        written += u64::try_from(take).unwrap_or(0);
     }
+    hasher.update(&[byte]);
     let digest = hasher.finalize();
     let mut out = String::with_capacity(64);
     for b in digest {
