@@ -492,3 +492,10 @@ pub use crate::v2_compat::{
     CompatMatrix, CompatibilityStatus, CompatibilityVerdict, ComponentCompat, DAEMON_COMPONENT,
     EvaluatorIdentity, PeerIdentity, compare_versions, evaluate_compatibility,
 };
+
+// M48 (`docs/milestones/M48.md`): the daemon-assisted artifact fetch —
+// own file for the M1 A3 source budget, re-exported here like the compat
+// engine so the wire stays one namespace.
+pub use crate::v2_zip_fetch::{
+    MAX_ZIP_FETCH_FIELD_LEN, ZipFetchDecline, ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
+};
