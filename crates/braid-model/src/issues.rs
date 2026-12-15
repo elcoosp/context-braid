@@ -8,7 +8,8 @@
 //! > **A2.** Connectors are optional and off by default.
 //!
 //! Recognized shapes (word-bounded, INV-13-bounded yield):
-//! - GitHub shorthand `#123` — `#` + digits, not glued to a larger token.
+//! - GitHub shorthand `#123` — `#` + at most 6 digits (the tracker-key
+//!   digit cap applies to both shapes), not glued to a larger token.
 //! - Tracker keys `ABC-123` — an uppercase alnum prefix (`A-Z0-9`, at
 //!   least one letter, 2–10 chars) + `-` + digits. Short prefixes (≤ 3
 //!   chars) classify as Linear-style, longer ones as Jira-style; the two
