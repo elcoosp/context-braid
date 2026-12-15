@@ -256,18 +256,16 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
                 crate::cli_args::ShellPhaseArg::Preexec => "preexec",
                 crate::cli_args::ShellPhaseArg::Precmd => "precmd",
             };
-            crate::cli_shell::run_shell_report(
-                Some(&socket_override()?),
-                crate::cli_shell::parse_report_params(
-                    phase_str,
-                    cwd.as_deref(),
-                    branch.as_deref(),
-                    duration.as_deref(),
-                    exit.as_deref(),
-                    focused.as_deref(),
-                ),
-            )
-            .map_err(CliError::Operation)?;
+            let params = crate::cli_shell::parse_report_params(
+                phase_str,
+                cwd.as_deref(),
+                branch.as_deref(),
+                duration.as_deref(),
+                exit.as_deref(),
+                focused.as_deref(),
+            );
+            crate::cli_shell::run_shell_report(Some(&socket_override()?), &params)
+                .map_err(CliError::Operation)?;
         }
         Command::Run { command, worktree } => {
             let code = crate::cli_agents::run_wrapped(command, &socket_override()?, *worktree)
