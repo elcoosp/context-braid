@@ -111,5 +111,38 @@
   },
   "privateApiToggle": {
     "message": "프라이빗 API 조회 허용"
+  },
+  "browserSupportTitle": {
+    "message": "브라우저 지원"
+  },
+  "browserSupportHint": {
+    "message": "각 브라우저 계열의 기능과 제한 지점입니다. Safari의 WebKit 호스트에는 webRequest와 downloads API가 없어, ZIP 캡처는 데몬 지원 가져오기로 처리되며 데몬이 자동 다운로드 동의와 호스트 허용 목록으로 관문을 둡니다."
+  },
+  "browserSupportStatusTracking": {
+    "message": "상태 추적"
+  },
+  "browserSupportZipCapture": {
+    "message": "ZIP 캡처"
+  },
+  "browserSupportNotifications": {
+    "message": "알림"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "직접 다운로드"
+  },
+  "browserSupportZipPageClick": {
+    "message": "페이지 버튼"
+  },
+  "browserSupportZipDaemon": {
+    "message": "데몬 지원 가져오기"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "Chrome과 모든 Chromium 계열에서 전체 기능을 사용할 수 있습니다."
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "MV2 폴백과 MV3 이벤트 페이지 대상 모두에서 전체 기능을 사용할 수 있습니다."
+  },
+  "browserSupportSafariLimitations": {
+    "message": "webRequest 관측과 downloads API가 없습니다. 직접 URL의 ZIP은 데몬이 가져오고(동의 게이트), 페이지 버튼 캡처는 기존처럼 클릭으로 처리됩니다. Xcode 앱 컨테이너 패키징은 네이티브 앱과 함께 제공됩니다."
   }
 }
