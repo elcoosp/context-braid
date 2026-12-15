@@ -94,6 +94,15 @@ pub struct DaemonState {
     pub browser_epochs: HashMap<(String, String), u64>,
     /// Repo → mute window end (epoch-ms); persisted through the store (T2).
     pub muted_until_ms: HashMap<String, u64>,
+    /// M110 T2: the bounded decision log every gated delivery path records
+    /// into (A1: every suppression has a recorded reason).
+    pub notify_decisions: crate::notify_policy::DecisionLog,
+    /// M110 T3: the per-repo notify windows the policy rate limits read.
+    pub notify_recent: crate::notify_policy::NotifyRecent,
+    /// M110 T3: the digest coalescing buckets.
+    pub notify_digest: crate::notify_policy::DigestBuffer,
+    /// M110 T3: the unacknowledged critical-alert escalation state.
+    pub notify_escalations: crate::notify_policy::Escalations,
     /// Repo → last receipts visit (epoch-ms); persisted through the store
     /// (M77 T3: the "since last visit" receipts highlight).
     pub receipts_last_visit: HashMap<String, u64>,
@@ -208,6 +217,10 @@ impl DaemonState {
             bindings: BindingCache::new(),
             browser_epochs: HashMap::new(),
             muted_until_ms: HashMap::new(),
+            notify_decisions: crate::notify_policy::DecisionLog::new(),
+            notify_recent: crate::notify_policy::NotifyRecent::new(),
+            notify_digest: crate::notify_policy::DigestBuffer::new(),
+            notify_escalations: crate::notify_policy::Escalations::new(),
             receipts_last_visit: HashMap::new(),
             store: None,
             active_repo: None,
@@ -341,6 +354,10 @@ impl DaemonState {
         self.tabs.retain(|_, (_, ts)| *ts >= cutoff);
         self.sessions.expire(now, TAB_TTL_MS);
         self.alert_dedup.expire(now, DEDUP_RETENTION_MS);
+        // M110 T3: the rate windows and escalation state age out with the
+        // dedup retention (INV-13 bounded).
+        self.notify_recent.prune(now, DEDUP_RETENTION_MS);
+        self.notify_escalations.prune(now, DEDUP_RETENTION_MS);
         self.muted_until_ms.retain(|_, until| *until > now);
         for (agent, session_id) in self.asp.sweep(now) {
             let key = crate::session::TabKey::new(
