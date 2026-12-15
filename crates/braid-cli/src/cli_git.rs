@@ -78,7 +78,9 @@ impl SafeOpAudit for StoreAudit {
             .store
             .lock()
             .map_err(|_| anyhow::anyhow!("store lock poisoned"))?;
-        store.record_event(AUDIT_KIND, &Self::subject(record), record.at_ms)
+        store
+            .record_event(AUDIT_KIND, &Self::subject(record), record.at_ms)
+            .map(|_| ())
     }
 
     fn recent_ops(&self, limit: usize) -> anyhow::Result<Vec<SafeOpAuditRecord>> {
