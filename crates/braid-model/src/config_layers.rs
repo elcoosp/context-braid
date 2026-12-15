@@ -255,6 +255,11 @@ impl ConfigV2 {
         if let Err(problem) = self.cli_capture.validate() {
             problems.push(problem);
         }
+        // M197 T1: the `[mcp]` bounds ride the same actionable list — an
+        // unvalidated server list would otherwise reach the bridge.
+        if let Err(problem) = self.mcp.validate() {
+            problems.push(problem);
+        }
         problems
     }
 
