@@ -31,7 +31,9 @@
 //! `command_duration_ms` and `exit_status`; never the command arguments
 //! (T1: "not arguments by default", INV-08).
 
-use braid_model::shell::{
+// Re-exported for the shell-integration example and the CLI's tracker
+// wiring (the demo folds reports through the same config type).
+pub use braid_model::shell::{
     CommandNotification, LongCommandConfig, PromptReport, RcInstallPlan, ShellKind,
 };
 use std::fs;
