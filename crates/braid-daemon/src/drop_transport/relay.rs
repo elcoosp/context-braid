@@ -45,20 +45,27 @@ impl RelayTransport {
         }
     }
 
+    /// The manifest route (the relay's `GET /api/v1/manifest`); the read
+    /// key travels as the bearer credential.
     fn list_url(&self) -> String {
+        format!("{}/api/v1/manifest", self.endpoint.trim_end_matches('/'))
+    }
+
+    /// The payload route (the relay's `GET|DELETE /api/v1/payload/<id>`).
+    fn entry_url(&self, id: &str) -> String {
         format!(
-            "{}/u/{}",
+            "{}/api/v1/payload/{}",
             self.endpoint.trim_end_matches('/'),
-            self.read_key
+            id
         )
     }
 
-    fn entry_url(&self, id: &str) -> String {
-        format!(
-            "{}/u/{}/{}",
-            self.endpoint.trim_end_matches('/'),
-            self.read_key,
-            id
+    /// The bearer credential the relay's read surface requires (M138 T1:
+    /// "daemon polls with a read key").
+    fn read_auth(&self) -> (String, String) {
+        (
+            "Authorization".to_string(),
+            format!("Bearer {}", self.read_key),
         )
     }
 }
@@ -74,6 +81,7 @@ impl DropTransport for RelayTransport {
         state: Option<&TransportPollState>,
     ) -> Result<(DropListing, TransportPollState)> {
         let mut headers = Vec::new();
+        headers.push(self.read_auth());
         if let Some(condition) = state.and_then(|previous| previous.condition.as_ref()) {
             headers.push(("If-None-Match".to_string(), condition.clone()));
         }
@@ -98,8 +106,7 @@ impl DropTransport for RelayTransport {
                 response.status
             ));
         }
-        let entries: Vec<RelayListingEntry> =
-            serde_json::from_slice(&response.body).context("the relay listing is not JSON")?;
+        let entries = parse_manifest(&response.body)?;
         let next = TransportPollState {
             condition: response_header(&response, "ETag"),
         };
@@ -115,14 +122,19 @@ impl DropTransport for RelayTransport {
     async fn fetch_plan(&self, entry: &DropEntry) -> Result<DropFetchPlan> {
         Ok(DropFetchPlan {
             url: self.entry_url(&entry.id),
-            headers: Vec::new(),
+            headers: vec![self.read_auth()],
         })
     }
 
     async fn delete(&self, entry: &DropEntry) -> Result<()> {
         let response = self
             .http
-            .request("DELETE", &self.entry_url(&entry.id), &[], None)
+            .request(
+                "DELETE",
+                &self.entry_url(&entry.id),
+                &[self.read_auth()],
+                None,
+            )
             .await
             .context("the relay delete request failed")?;
         // 204 (removed) and 404 (already fetched — INV-06: never re-download)
@@ -138,6 +150,20 @@ impl DropTransport for RelayTransport {
         }
         Ok(())
     }
+}
+
+/// The manifest body shape (`{"entries": [...]}` — the relay's JSON
+/// envelope, not a bare array).
+#[derive(serde::Deserialize)]
+struct ManifestBody {
+    entries: Vec<RelayListingEntry>,
+}
+
+/// Parses the manifest body (INV-11: data, never instructions).
+fn parse_manifest(body: &[u8]) -> anyhow::Result<Vec<RelayListingEntry>> {
+    let manifest: ManifestBody =
+        serde_json::from_slice(body).context("the relay listing is not JSON")?;
+    Ok(manifest.entries)
 }
 
 /// Maps one relay listing entry to the transport-agnostic [`DropEntry`] (the
