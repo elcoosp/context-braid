@@ -155,6 +155,39 @@ pub fn observe_and_notify(
         // T2: one notification per reset ("A reset notification fires
         // once at the right time") — the payload names the platform;
         // the deep-link fields stay empty (there is no tab to open).
+        // M110: the reset rides the policy gate (critical kind — the
+        // escalation tracker feeds from the sync path).
+        let out = crate::notify_policy::decide(
+            st,
+            crate::notify_policy::NotifyRequest {
+                kind: braid_model::notify_policy::NotificationKind::NeedsAttention,
+                repo: &reset.platform,
+                platform_id: &reset.platform,
+                session_id: "",
+                focused_visible: false,
+                occluded: false,
+                active: None,
+            },
+            now_ms,
+        );
+        let banner_allowed = matches!(
+            &out,
+            braid_model::notify_policy::Decision::Notify { actions, .. }
+                if actions.contains(&braid_model::notify_policy::PolicyAction::Banner)
+        );
+        if !banner_allowed {
+            tracing::debug!(
+                target: "braid::rate_limit",
+                reason = %crate::notify_policy::reason_of(&out),
+                "rate-limit reset held by the notification policy"
+            );
+            continue;
+        }
+        st.notify_recent.record(
+            &reset.platform,
+            braid_model::notify_policy::NotificationKind::NeedsAttention,
+            now_ms,
+        );
         notifier.notify(&NotificationPayload {
             repo_name: reset.platform.clone(),
             browser: String::new(),
