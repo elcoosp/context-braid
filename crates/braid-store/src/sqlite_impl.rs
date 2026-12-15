@@ -12,13 +12,14 @@ use crate::sqlite_artifacts::{
     record_artifact, record_artifact_apply, record_artifact_review, record_handoff_link,
     record_ledger_entry, record_provenance, relink_provenance, set_artifact_state,
 };
-use crate::sqlite_ops::{apply_binding_upsert, apply_op};
+use crate::sqlite_ops::{apply_binding_upsert, apply_op, prompt_index, sync_prompt_index};
 use crate::sqlite_sync as sync_sql;
 use crate::store::{
     BindingKey, BraidStore, ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, RepoBinding,
     StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredCorrection,
     StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification, StoredProjectGroup,
-    StoredProvenance, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
+    StoredPromptIndex, StoredProvenance, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord,
+    WriteOp,
 };
 use anyhow::{Context, Result};
 
@@ -490,6 +491,17 @@ impl BraidStore for SqliteStore {
     /// endpoints), newest first.
     fn handoff_links_for_session(&self, session_id: &str) -> Result<Vec<StoredHandoffLink>> {
         self.read(|conn| handoff_links_for_session(conn, session_id))
+    }
+
+    /// Mirrors one prompt-library scan into the index (M149 T1): upsert
+    /// + prune in one write transaction, live row count returned.
+    fn sync_prompt_index(&self, rows: &[StoredPromptIndex]) -> Result<usize> {
+        self.write(|tx| sync_prompt_index(tx, rows))
+    }
+
+    /// Lists the prompt-library index rows (M149 T1/T2), name-ordered.
+    fn prompt_index(&self) -> Result<Vec<StoredPromptIndex>> {
+        self.read(prompt_index)
     }
 
     fn save_sync_record(&self, record: &StoredSyncRecord) -> Result<()> {
