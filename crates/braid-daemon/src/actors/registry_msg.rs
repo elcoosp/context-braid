@@ -322,6 +322,40 @@ pub enum RegistryMsg {
     CaptureEventRing {
         reply: oneshot::Sender<Vec<braid_proto::CaptureOutcome>>,
     },
+    /// M182 (`docs/milestones/M182.md`): the honest loop status for one
+    /// branch (the `ci_loop.status` explain surface).
+    CiLoopStatus {
+        branch: String,
+        reply: oneshot::Sender<Result<braid_proto::v2::CiLoopStatusResult, String>>,
+    },
+    /// M182 T1: binds a branch to the agent session (and optional push
+    /// target) the pack is delivered to.
+    CiLoopBind {
+        params: braid_proto::v2::CiLoopBindParams,
+        reply: oneshot::Sender<Result<(), String>>,
+    },
+    /// M182 A1: confirms the pending proposal and pushes the pack to the
+    /// bound target through the §7 command channel.
+    CiLoopConfirm {
+        branch: String,
+        reply: oneshot::Sender<Result<braid_proto::v2::CiLoopConfirmResult, String>>,
+    },
+    /// M182 T2: hits the stop switch for one branch.
+    CiLoopStop {
+        branch: String,
+        reply: oneshot::Sender<Result<(), String>>,
+    },
+    /// M182 T2: clears the stop switch for one branch.
+    CiLoopResume {
+        branch: String,
+        reply: oneshot::Sender<Result<(), String>>,
+    },
+    /// M184 (`docs/milestones/M184.md`): one prompt-hook report the
+    /// tracker folds (A2: the notification rides the platform notifier).
+    ShellReport {
+        params: braid_proto::v2::ShellReportParams,
+        reply: oneshot::Sender<Result<braid_proto::v2::ShellReportResult, String>>,
+    },
 }
 
 /// The M132 T4 capture receipt: how many outcomes were recorded and how
