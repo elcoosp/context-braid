@@ -12,11 +12,13 @@ pub mod durable_handle;
 pub mod effects;
 pub mod registry;
 pub mod registry_asp;
+pub mod registry_ci_loop;
 pub mod registry_handle;
 pub mod registry_learning;
 pub mod registry_msg;
 pub mod registry_projects;
 pub mod registry_sessions;
+pub mod registry_shell;
 pub mod supervisor;
 
 pub use daemon::{ActorSet, Daemon, RegistryHandle};
