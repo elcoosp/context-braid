@@ -376,7 +376,7 @@ impl ArtifactService {
         } else {
             braid_model::artifact::SafetyReport::default()
         };
-        let document = Artifact {
+        let mut document = Artifact {
             id: id.clone(),
             kind: request.kind,
             sha256: deduped.sha256.clone(),
@@ -400,11 +400,33 @@ impl ArtifactService {
                 detail: None,
             },
         };
-        let row = to_row(&document, now);
         let store = self
             .store
             .lock()
             .map_err(|_| anyhow::anyhow!("store lock poisoned"))?;
+        // Re-read under the write lock: a concurrent discard/transition (or
+        // prune) between the first read and this upsert must not regress —
+        // INV-14 ("retries never regress"). The more advanced of the two
+        // states wins; a blob pruned in that window is re-staged before the
+        // row lands (the A3 no-dangling-reference invariant).
+        if let Ok(Some(concurrent)) = store.artifact(&id) {
+            let concurrent_state =
+                ArtifactState::parse(&concurrent.state).unwrap_or(ArtifactState::Received);
+            if state_rank(concurrent_state) > state_rank(state) {
+                state = concurrent_state;
+            }
+            if concurrent.created_ms < document.created_at_ms {
+                document.created_at_ms = concurrent.created_ms;
+                document.provenance.captured_at_ms = concurrent.created_ms;
+            }
+            if !self.cas.has(&deduped.sha256) {
+                self.cas.ingest(&request.bytes)?;
+            }
+        }
+        // The merged state (and stamp) flow into the document before the
+        // row is built — the row column and the document JSON must agree.
+        document.state = state;
+        let row = to_row(&document, now);
         store.record_artifact(&row)?;
         store.record_event(EVENT_INGESTED, &format!("{id} {}", request.name), now)?;
         let sha256 = deduped.sha256.clone();
@@ -477,13 +499,21 @@ impl ArtifactService {
             sanitize_name(&artifact.name),
             std::process::id()
         ));
-        {
+        let staged: Result<()> = (|| {
             use std::io::Write as _;
             let mut file = std::fs::File::create(&part)?;
             file.write_all(&bytes)?;
             file.sync_all()?;
+            Ok(())
+        })();
+        if let Err(error) = staged {
+            let _ = std::fs::remove_file(&part);
+            return Err(error);
         }
-        std::fs::rename(&part, &target)?;
+        if let Err(error) = std::fs::rename(&part, &target) {
+            let _ = std::fs::remove_file(&part);
+            return Err(error.into());
+        }
         let now = now_ms();
         self.store
             .lock()
@@ -780,7 +810,22 @@ impl ArtifactService {
             .store
             .lock()
             .map_err(|_| anyhow::anyhow!("store lock poisoned"))?;
-        let rows = store.list_artifacts(1_000)?;
+        // The prune's semantics need the whole row set: the stale discarded
+        // rows are the *oldest* rows (outside any newest-first window), and
+        // the A3 no-orphan invariant needs the referenced-sha set across
+        // every surviving row — not just the newest page. Page with a
+        // doubling limit until a short page returns.
+        let mut rows;
+        let mut page_limit: usize = 1_000;
+        loop {
+            let page = store.list_artifacts(page_limit)?;
+            let page_full = page.len() == page_limit;
+            rows = page;
+            if !page_full || page_limit > usize::MAX / 2 {
+                break;
+            }
+            page_limit = page_limit.saturating_mul(2);
+        }
         let horizon = now_ms.saturating_sub(older_than_ms);
         let mut report = PruneReport::default();
         let mut deleted_ids: Vec<String> = Vec::new();
@@ -840,9 +885,11 @@ impl ArtifactService {
             .flatten()
             .map(|entry| entry.path())
             .filter(|path| path.is_file() && is_archive_name(&path.to_string_lossy()))
-            .take(MAX_BULK_FILES)
             .collect();
+        // Sort the full list before truncating: the cap must select a
+        // deterministic set, not readdir order.
         entries.sort();
+        entries.truncate(MAX_BULK_FILES);
         for path in entries {
             let name = path.file_name().map_or_else(
                 || "archive.zip".to_string(),
@@ -875,6 +922,17 @@ impl ArtifactService {
 /// Drop Inbox's artifact shape).
 fn is_archive_name(name: &str) -> bool {
     name.to_lowercase().ends_with(".zip")
+}
+
+/// The lifecycle rank used to merge concurrent state transitions: the more
+/// advanced state wins so a retry never regresses the user's move (INV-14).
+fn state_rank(state: ArtifactState) -> u8 {
+    match state {
+        ArtifactState::Received => 0,
+        ArtifactState::Inspected => 1,
+        ArtifactState::Applied => 2,
+        ArtifactState::Discarded => 3,
+    }
 }
 
 /// The capture name sanitized for export paths (INV-11: the name is
