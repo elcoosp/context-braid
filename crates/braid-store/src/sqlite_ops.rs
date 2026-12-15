@@ -5,7 +5,8 @@
 //! `sqlite.rs` imports these helpers.
 
 use crate::store::{
-    RepoBinding, StoredAlias, StoredCorrection, StoredProjectGroup, StoredSessionRecord, WriteOp,
+    RepoBinding, StoredAlias, StoredCorrection, StoredProjectGroup, StoredPromptIndex,
+    StoredSessionRecord, WriteOp,
 };
 use anyhow::{Context, Result};
 use rusqlite::Connection;
@@ -239,4 +240,89 @@ pub(crate) fn apply_group_upsert(tx: &Connection, group: &StoredProjectGroup) ->
     )
     .context("upserting project group")?;
     Ok(())
+}
+
+/// Mirrors one prompt-library scan into the `prompt_library` index inside
+/// the caller's write path (M149 T1): upserts every row by name and
+/// prunes the rows absent from the scan (the folder stays the source of
+/// truth). Idempotent (INV-14) — the same scan leaves the same rows
+/// except for the caller-supplied `updated_ms` stamp. Returns the live
+/// row count (INV-13: bounded by the scan's file cap).
+pub(crate) fn sync_prompt_index(tx: &Connection, rows: &[StoredPromptIndex]) -> Result<usize> {
+    for row in rows {
+        tx.execute(
+            "INSERT INTO prompt_library
+               (name, scope, path, description, tags_json, sha256, updated_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+             ON CONFLICT(name) DO UPDATE SET
+               scope = excluded.scope,
+               path = excluded.path,
+               description = excluded.description,
+               tags_json = excluded.tags_json,
+               sha256 = excluded.sha256,
+               updated_ms = excluded.updated_ms",
+            rusqlite::params![
+                row.name,
+                row.scope,
+                row.path,
+                row.description,
+                row.tags_json,
+                row.sha256,
+                i64::try_from(row.updated_ms).unwrap_or(i64::MAX),
+            ],
+        )
+        .context("upserting prompt-library index row")?;
+    }
+    // Prune the rows the scan no longer carries: build the keep-list as
+    // an IN clause, bounded by the scan's file cap (INV-13).
+    if rows.is_empty() {
+        tx.execute("DELETE FROM prompt_library", [])
+            .context("pruning prompt-library index")?;
+    } else {
+        let placeholders = rows.iter().map(|_| "?").collect::<Vec<_>>().join(", ");
+        let names: Vec<&str> = rows.iter().map(|row| row.name.as_str()).collect();
+        let sql = format!("DELETE FROM prompt_library WHERE name NOT IN ({placeholders})");
+        tx.execute(&sql, rusqlite::params_from_iter(names))
+            .context("pruning prompt-library index")?;
+    }
+    let live: i64 = tx
+        .query_row("SELECT COUNT(*) FROM prompt_library", [], |row| row.get(0))
+        .context("counting prompt-library index")?;
+    Ok(usize::try_from(live).unwrap_or(usize::MAX))
+}
+
+/// Lists the prompt-library index rows inside the caller's read path,
+/// name-ordered (M149 T1/T2).
+pub(crate) fn prompt_index(conn: &Connection) -> Result<Vec<StoredPromptIndex>> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT name, scope, path, description, tags_json, sha256, updated_ms
+             FROM prompt_library
+             ORDER BY name",
+        )
+        .context("preparing prompt-library query")?;
+    let rows = stmt
+        .query_map([], parse_prompt_index_row)
+        .context("querying prompt-library index")?;
+    let mut out = Vec::new();
+    for row in rows {
+        out.push(row.context("reading prompt-library row")?);
+    }
+    Ok(out)
+}
+
+/// Parses one prompt-library index row (column order matches the
+/// migration).
+pub(crate) fn parse_prompt_index_row(
+    row: &rusqlite::Row<'_>,
+) -> rusqlite::Result<StoredPromptIndex> {
+    Ok(StoredPromptIndex {
+        name: row.get(0)?,
+        scope: row.get(1)?,
+        path: row.get(2)?,
+        description: row.get(3)?,
+        tags_json: row.get(4)?,
+        sha256: row.get(5)?,
+        updated_ms: u64::try_from(row.get::<_, i64>(6)?).unwrap_or(0),
+    })
 }
