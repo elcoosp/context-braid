@@ -169,7 +169,7 @@ impl ZipFetchLedger {
 }
 
 /// The daemon-assisted fetch service (M48 T3): the gate + the M133
-/// DownloadManager pipeline + the exactly-once ledger. Cheap to clone;
+/// `DownloadManager` pipeline + the exactly-once ledger. Cheap to clone;
 /// the ledger is shared through `Arc`.
 pub struct ZipFetchService<S: HttpSource> {
     manager: DownloadManager<S>,
@@ -294,7 +294,7 @@ mod tests {
     use super::evaluate_zip_fetch;
     use braid_proto::DEFAULT_PROFILE_ID;
     use braid_proto::error_codes::{CodedError, ErrorCode};
-    use braid_proto::v2::ZipFetchDecline;
+    use braid_proto::v2::{ZipFetchDecline, ZipFetchParams};
 
     fn params(url: &str, platform: &str) -> ZipFetchParams {
         ZipFetchParams {
@@ -312,8 +312,8 @@ mod tests {
     fn consent_gate_fails_closed() {
         let p = params("https://chat.z.ai/api/v1/files/report.zip", "zai");
         assert_eq!(
-            evaluate_zip_fetch(&p, false),
-            Ok(super::ZipFetchGate::Declined(
+            evaluate_zip_fetch(&p, false).ok(),
+            Some(super::ZipFetchGate::Declined(
                 ZipFetchDecline::ConsentDisabled
             ))
         );
@@ -329,17 +329,21 @@ mod tests {
             evaluate_zip_fetch(&good, true),
             Ok(super::ZipFetchGate::Allowed(_))
         ));
+        // A look-alike host resolves to no registry platform at all — the
+        // honest decline is `UnknownPlatform` (the declared-id spoof shape
+        // is `platform_spoof_is_refused` below, a real platform host with
+        // a mismatched `platform_id`).
         let lookalike = params("https://z.ai.evil.com/report.zip", "zai");
         assert_eq!(
-            evaluate_zip_fetch(&lookalike, true),
-            Ok(super::ZipFetchGate::Declined(
-                ZipFetchDecline::HostNotAllowed
+            evaluate_zip_fetch(&lookalike, true).ok(),
+            Some(super::ZipFetchGate::Declined(
+                ZipFetchDecline::UnknownPlatform
             ))
         );
         let undeclared = params("https://example.com/report.zip", "example");
         assert_eq!(
-            evaluate_zip_fetch(&undeclared, true),
-            Ok(super::ZipFetchGate::Declined(
+            evaluate_zip_fetch(&undeclared, true).ok(),
+            Some(super::ZipFetchGate::Declined(
                 ZipFetchDecline::UnknownPlatform
             ))
         );
@@ -351,8 +355,8 @@ mod tests {
     fn platform_spoof_is_refused() {
         let spoofed = params("https://chat.qwen.ai/files/report.zip", "zai");
         assert_eq!(
-            evaluate_zip_fetch(&spoofed, true),
-            Ok(super::ZipFetchGate::Declined(
+            evaluate_zip_fetch(&spoofed, true).ok(),
+            Some(super::ZipFetchGate::Declined(
                 ZipFetchDecline::HostNotAllowed
             ))
         );
