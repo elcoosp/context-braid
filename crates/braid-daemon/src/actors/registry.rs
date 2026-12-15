@@ -447,7 +447,7 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         // M184 (`docs/milestones/M184.md`): the prompt-hook report folds
         // through the command tracker (A2) on its own arm.
         RegistryMsg::ShellReport { .. } => {
-            crate::actors::registry_shell::process_shell_msg(st, msg, effects).await;
+            crate::actors::registry_shell::process_shell_msg(st, msg, effects);
         }
     }
 }
