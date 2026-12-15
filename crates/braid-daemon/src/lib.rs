@@ -123,6 +123,11 @@ pub mod match_embedding;
 pub mod mcp_bridge;
 pub mod menubar;
 pub mod metrics;
+/// The M110 notification policy gate (`docs/milestones/M110.md` T2/T3):
+/// the daemon half of the engine — the bounded decision log, rate
+/// windows, digest buffer and escalation state every delivery path
+/// routes its notifications through.
+pub mod notify_policy;
 /// The M202 actions extension point (`docs/milestones/M202.md` T2):
 /// plugin-declared actions ride the M179 action library behind the
 /// same `Action` seam as the built-ins, gated by the plugin host.
