@@ -53,15 +53,25 @@ pub fn pr_event_dedup_first(repo: &str, event_id: &str) -> bool {
     dedup_first(repo, event_id)
 }
 
-/// Raises the M75 T3 CI-failure notification when `muted_until` is in the
-/// past and the `(repo, branch, head)` triple was not yet notified.
+/// Raises the M75 T3 CI-failure notification when the M110 policy gate
+/// allows it (mute windows, quiet hours, scope/kind policies — the forge
+/// events decide as `ci` kinds) and the `(repo, branch, head)` triple was
+/// not yet notified.
 pub fn notify_ci_failure(
     platform: &dyn Notifier,
+    gate: &crate::notify_policy::NotifyGate,
     repo_name: &str,
     ci: &BranchCiPayload,
-    muted_until: u64,
 ) {
-    if muted_until != 0 || ci.state != "failure" {
+    if ci.state != "failure" {
+        return;
+    }
+    if !gate_allows(
+        gate,
+        braid_model::notify_policy::NotificationKind::Ci,
+        repo_name,
+        "notify_ci_failure",
+    ) {
         return;
     }
     if !ci_failure_dedup_first(repo_name, &ci.branch, &ci.head_sha) {
@@ -81,16 +91,50 @@ pub fn notify_ci_failure(
     });
 }
 
+/// The shared gate consult for the forge paths: a `Notify` decision whose
+/// actions carry the banner lets the notification through; suppress and
+/// digest-hold decisions log their recorded reason (A1).
+fn gate_allows(
+    gate: &crate::notify_policy::NotifyGate,
+    kind: braid_model::notify_policy::NotificationKind,
+    repo_name: &str,
+    site: &str,
+) -> bool {
+    let out = gate.decide(kind, repo_name, "github", "", false, false);
+    match &out {
+        braid_model::notify_policy::Decision::Notify { actions, .. }
+            if actions.contains(&braid_model::notify_policy::PolicyAction::Banner) =>
+        {
+            true
+        }
+        _ => {
+            tracing::debug!(
+                site,
+                repo = %repo_name,
+                reason = %crate::notify_policy::reason_of(&out),
+                "forge notification held by the notification policy"
+            );
+            false
+        }
+    }
+}
+
 /// Raises one notification per unseen M76 T3 PR event (review requested /
 /// approved / changes requested / merged), deduplicated per PR event id
-/// (A2) and silenced while the repository is muted.
+/// (A2) and policy-gated while the repository is muted or a scope/kind
+/// policy holds it.
 pub fn notify_pr_events(
     platform: &dyn Notifier,
+    gate: &crate::notify_policy::NotifyGate,
     repo_name: &str,
     events: &[PrEventPayload],
-    muted_until: u64,
 ) {
-    if muted_until != 0 {
+    if !gate_allows(
+        gate,
+        braid_model::notify_policy::NotificationKind::Pr,
+        repo_name,
+        "notify_pr_events",
+    ) {
         return;
     }
     for event in events {
@@ -118,11 +162,16 @@ pub fn notify_pr_events(
 /// the run ("Open run").
 pub fn notify_ci_run_events(
     platform: &dyn Notifier,
+    gate: &crate::notify_policy::NotifyGate,
     repo_name: &str,
     events: &[CiRunPayload],
-    muted_until: u64,
 ) {
-    if muted_until != 0 {
+    if !gate_allows(
+        gate,
+        braid_model::notify_policy::NotificationKind::Ci,
+        repo_name,
+        "notify_ci_run_events",
+    ) {
         return;
     }
     for event in events {
@@ -183,13 +232,14 @@ mod tests {
             number: 12,
             url: "https://github.com/acme/widgets/pull/12".into(),
         };
+        let gate = crate::notify_policy::NotifyGate::unrestricted(1_000);
         notify_pr_events(
             fake.notifier.as_ref(),
+            &gate,
             "alpha",
             std::slice::from_ref(&event),
-            0,
         );
-        notify_pr_events(fake.notifier.as_ref(), "alpha", &[event], 0);
+        notify_pr_events(fake.notifier.as_ref(), &gate, "alpha", &[event]);
         let sent = fake.notifier.recorded();
         assert_eq!(sent.len(), 1, "the duplicate id never re-notifies");
         assert_eq!(sent[0].kind, AlertKind::PrUpdate);
@@ -202,7 +252,13 @@ mod tests {
             number: 13,
             url: String::new(),
         };
-        notify_pr_events(muted.notifier.as_ref(), "alpha", &[event], 9_000);
+        let gate = crate::notify_policy::NotifyGate::from_snapshot(
+            &braid_model::config::NotificationsConfig::default(),
+            1_000,
+            0,
+            &std::collections::HashMap::from([("alpha".to_string(), 9_000_u64)]),
+        );
+        notify_pr_events(muted.notifier.as_ref(), &gate, "alpha", &[event]);
         assert!(muted.notifier.recorded().is_empty(), "muted stays silent");
     }
 
@@ -235,13 +291,14 @@ mod tests {
                 },
             ],
         };
+        let gate = crate::notify_policy::NotifyGate::unrestricted(1_000);
         notify_ci_run_events(
             fake.notifier.as_ref(),
+            &gate,
             "alpha",
             std::slice::from_ref(&failure),
-            0,
         );
-        notify_ci_run_events(fake.notifier.as_ref(), "alpha", &[failure], 0);
+        notify_ci_run_events(fake.notifier.as_ref(), &gate, "alpha", &[failure]);
         let sent = fake.notifier.recorded();
         assert_eq!(sent.len(), 1, "the failing run notifies exactly once");
         assert_eq!(sent[0].kind, AlertKind::CiFailed);
@@ -261,7 +318,8 @@ mod tests {
             summary: String::new(),
             failing_jobs: Vec::new(),
         };
-        notify_ci_run_events(green.notifier.as_ref(), "alpha", &[success], 0);
+        let gate = crate::notify_policy::NotifyGate::unrestricted(1_000);
+        notify_ci_run_events(green.notifier.as_ref(), &gate, "alpha", &[success]);
         let sent = green.notifier.recorded();
         assert_eq!(sent.len(), 1);
         assert_eq!(sent[0].kind, AlertKind::CiSucceeded);
