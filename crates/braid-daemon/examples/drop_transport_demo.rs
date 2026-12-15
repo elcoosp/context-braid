@@ -41,7 +41,11 @@ fn main() {
                 let notifier = platform.handles().notifier;
                 let unconfigured = DropIngestor::unconfigured();
                 let report = unconfigured
-                    .sync_once(&TransportPollState::default(), notifier.as_ref())
+                    .sync_once(
+                        &TransportPollState::default(),
+                        notifier.as_ref(),
+                        &braid_daemon::notify_policy::NotifyGate::unrestricted(0),
+                    )
                     .await
                     .map_err(|err| format!("unconfigured pass: {err}"))?;
                 println!(
@@ -86,7 +90,11 @@ fn main() {
                 // Pass 1 (the immediate window): lists, lands, consumes.
                 let mut state = TransportPollState::default();
                 let report = ingestor
-                    .sync_once(&state, notifier.as_ref())
+                    .sync_once(
+                        &state,
+                        notifier.as_ref(),
+                        &braid_daemon::notify_policy::NotifyGate::unrestricted(0),
+                    )
                     .await
                     .map_err(|err| format!("pass 1: {err}"))?;
                 println!("pass 1: arrived {} archive(s)", report.arrived);
@@ -100,7 +108,11 @@ fn main() {
                 // fingerprint matches — the conditional answer stops the
                 // turn with zero fetches (T2).
                 let report = ingestor
-                    .sync_once(&state, notifier.as_ref())
+                    .sync_once(
+                        &state,
+                        notifier.as_ref(),
+                        &braid_daemon::notify_policy::NotifyGate::unrestricted(0),
+                    )
                     .await
                     .map_err(|err| format!("pass 2: {err}"))?;
                 println!(
