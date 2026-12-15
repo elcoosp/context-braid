@@ -118,6 +118,17 @@ fn required_capability(method: &str) -> Option<Capability> {
         // M54 T3: only the operator roles (cli/app) report agent states —
         // `docs/asp.md` §5.
         "asp.report" => Some(Capability::Report),
+        // M182 (`docs/milestones/M182.md`): the loop status is a read like
+        // the other explain surfaces; bind/confirm/stop/resume mutate the
+        // loop and push commands — user actions (Act).
+        "ci_loop.status" => Some(Capability::Read),
+        "ci_loop.bind" | "ci_loop.confirm" | "ci_loop.stop" | "ci_loop.resume" => {
+            Some(Capability::Act)
+        }
+        // M184 (`docs/milestones/M184.md`): the prompt hooks report like
+        // the other sensing uploads — the Report scope (the hook runs as
+        // the `cli` role, which holds it).
+        "shell.report" => Some(Capability::Report),
         _ => None,
     }
 }
