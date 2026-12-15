@@ -147,6 +147,18 @@ pub struct DaemonState {
     /// behind the `[matching].embedding_signal` opt-in — disabled by
     /// default (T3); the dashboard assembly consults it per pass.
     pub match_embeddings: Arc<crate::match_embedding::MatchEmbeddingIndex>,
+    /// M182 (`docs/milestones/M182.md`): the CI-failure-to-agent-loop
+    /// service — the assembly feeds `observe_branch_ci`, the `ci_loop.*`
+    /// methods drive the status/confirm surface.
+    pub ci_loop: Arc<crate::ci_loop_service::CiLoopService>,
+    /// M182: the branch → push-target records the `ci_loop.bind` callers
+    /// declared (the §7 `deliver_context` command's routing identity);
+    /// bounded by the same INV-13 discipline as the pending proposals.
+    pub ci_loop_targets: std::collections::BTreeMap<String, crate::ci_loop_service::CiLoopTarget>,
+    /// M184 (`docs/milestones/M184.md`): the long-command tracker the
+    /// `shell.report` reports fold through (A2: one notification per
+    /// long command in an unfocused terminal).
+    pub shell_tracker: crate::shell::CommandTracker,
     /// M193 (`docs/milestones/M193.md`): the per-platform rate-limit
     /// schedule — banner observations fold here and the once-per-reset
     /// marks survive restarts through the T3 settings persistence.
@@ -214,6 +226,13 @@ impl DaemonState {
             corrections: braid_model::corrections::CorrectionLayer::new(),
             learned_aliases: braid_model::corrections::LearnedAliases::new(),
             match_embeddings: Arc::new(crate::match_embedding::MatchEmbeddingIndex::new()),
+            ci_loop: Arc::new(crate::ci_loop_service::CiLoopService::new(
+                braid_model::ci_loop::CiLoopConfig::default(),
+            )),
+            ci_loop_targets: std::collections::BTreeMap::new(),
+            shell_tracker: crate::shell::CommandTracker::new(
+                braid_model::shell::LongCommandConfig::default(),
+            ),
             rate_limit: crate::rate_limit::RateLimitGuard::new(),
             session_registry: crate::agent_sessions::SessionRegistry::new(),
             dashboard_changes: Arc::new(watch::Sender::new(0)),
@@ -484,6 +503,10 @@ impl DaemonState {
             // M190: the embedding index rides every assembly — the pass
             // consults it for the (opt-in) topical channel snapshot.
             match_embeddings: Arc::clone(&self.match_embeddings),
+            // M182: the CI-failure detection rides every assembly — the
+            // failing branch-CI payloads propose the pack (T1); `None`
+            // keeps the pre-M182 behaviour for tests and benches.
+            ci_loop: Some(Arc::clone(&self.ci_loop)),
             now_millis: self.platform.clock.now_millis(),
             platform: self.platform.clone(),
             roots: crate::catalogue::config_roots(&self.config),
