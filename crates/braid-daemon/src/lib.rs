@@ -89,6 +89,8 @@ pub mod event_bus;
 /// carry an apply mapping; everything else defers or skips with a
 /// visible reason.
 pub mod review_triggers;
+/// The M48 daemon-assisted artifact fetch (`docs/milestones/M48.md`).
+pub mod zip_fetch;
 
 /// The M151 fan-out runner (`docs/milestones/M151.md`): dispatches the
 /// planned packs through the composer-delivery seam, ingests the results
