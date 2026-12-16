@@ -17,6 +17,7 @@ cli.git.about: "Operazioni git sicure dal cockpit (fetch, pull, branch, stash, c
 cli.commit-msg.about: "Redige un messaggio di commit convenzionale o una descrizione di PR dalle modifiche in staging (offline, modificabile)"
 cli.artifacts.about: "Gestisce lo store locale degli artifact (list, ingest, get, discard, export, prune)"
 cli.handoff.about: "Costruisce un pacchetto di hand-off strutturato per gli agenti (obiettivo, decisioni, diff, domande aperte) e collega le sessioni"
+cli.standup.about: "Genera il riepilogo standup e la bozza del changelog dall'archivio locale (Markdown, stile Slack o note di rilascio; offline)"
 cli.mcp.about: "Serve il cockpit come server MCP (stdio o HTTP-over-UDS)"
 cli.local-api.about: "Serve la API REST locale stabile su HTTP-over-UDS (o stampa il documento OpenAPI / gli SDK generati)"
 cli.events.about: "Riproduce o segue il registro eventi durevole (NDJSON o testo) con ripresa da cursore e filtri per tipo"
@@ -77,3 +78,13 @@ cli.integrate.shell.preview: "Aggiungerebbe il blocco hook della shell a %{path}
 cli.integrate.shell.uninstalled: "Integrazione della shell rimossa da %{path} (backup ripristinato: %{restored})"
 cli.integrate.already: "%{path} contiene già l'integrazione della shell; braid l'ha lasciata invariata"
 cli.report.about: "Punto di ingresso del report prompt-hook (preexec|precmd) — best-effort, silenzioso quando il demone è fermo (M184)"
+
+# M194 (docs/milestones/M194.md): the standup generator's frame copy (INV-07).
+standup.title: "Riepilogo standup"
+standup.sessions: "Sessioni"
+standup.work: "Lavoro"
+standup.commits: "commit"
+standup.pulls: "pull request"
+standup.other: "Lavoro generale"
+standup.empty: "Nessuna attività in questa finestra."
+standup.release_notes: "Bozza delle note di rilascio"
