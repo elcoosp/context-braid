@@ -88,6 +88,43 @@ storeListing:
         ContextBraid는 브라우저의 AI 코딩 세션을 로컬 macOS Git 저장소, 코드 편집기 및 Raycast 워크스페이스에 직접 연결합니다.
 
 releaseNotes:
+    it:
+      title: ContextBraid
+      summary: Collega le schede AI di coding (Z.ai, Qwen, Gemini, DeepSeek) ai repository Git locali e a Raycast con download ZIP automatici.
+      detailedDescription: >
+        ContextBraid collega le sessioni di coding con AI nel browser ai tuoi repository Git macOS, editor e cockpit Raycast — senza relay cloud e senza telemetria remota.
+    nl:
+      title: ContextBraid
+      summary: Koppel AI-codeertabs (Z.ai, Qwen, Gemini, DeepSeek) aan lokale Git-repositories & Raycast met automatische ZIP-downloads.
+      detailedDescription: >
+        ContextBraid verbindt je AI-codesessies in de browser rechtstreeks met je lokale macOS-Git-repositories, editors en de Raycast-cockpit — zonder cloudrelays en zonder externe telemetrie.
+    pl:
+      title: ContextBraid
+      summary: Powiąż karty AI do kodowania (Z.ai, Qwen, Gemini, DeepSeek) z lokalnymi repozytoriami Git i Raycast, z automatycznym pobieraniem ZIP.
+      detailedDescription: >
+        ContextBraid łączy sesje kodowania z AI w przeglądarce bezpośrednio z lokalnymi repozytoriami Git na macOS, edytorami i kokpitem Raycast — bez przekazników w chmurze i bez zdalnej telemetrii.
+    pt-BR:
+      title: ContextBraid
+      summary: Vincule abas de codificação com IA (Z.ai, Qwen, Gemini, DeepSeek) a repositórios Git locais e ao Raycast com download automático de ZIP.
+      detailedDescription: >
+        O ContextBraid conecta suas sessões de codificação com IA no navegador diretamente aos seus repositórios Git locais no macOS, editores e ao cockpit do Raycast — sem retransmissores na nuvem e sem telemetria remota.
+    ru:
+      title: ContextBraid
+      summary: Связывает вкладки ИИ-кодинга (Z.ai, Qwen, Gemini, DeepSeek) с локальными Git-репозиториями и Raycast с автоматической загрузкой ZIP.
+      detailedDescription: >
+        ContextBraid соединяет ваши ИИ-сессии кодирования в браузере напрямую с локальными Git-репозиториями macOS, редакторами и кокпитом Raycast — без облачных релеев и удалённой телеметрии.
+    tr:
+      title: ContextBraid
+      summary: Yapay zekâ kodlama sekmelerini (Z.ai, Qwen, Gemini, DeepSeek) yerel Git depolarıyla ve Raycast'la bağlar; ZIP'leri otomatik indirir.
+      detailedDescription: >
+        ContextBraid, tarayıcıdaki yapay zekâ kodlama oturumlarınızı yerel macOS Git depolarınıza, düzenleyicilerinize ve Raycast kokpitinize doğrudan bağlar — bulut aktarıcısı ve uzaktan telemetri olmadan.
+    zh-TW:
+      title: ContextBraid
+      summary: 將 AI 編碼分頁（Z.ai、Qwen、Gemini、DeepSeek）連結到本地 Git 儲存庫與 Raycast，支援 ZIP 自動下載。
+      detailedDescription: >
+        ContextBraid 將瀏覽器中的 AI 編碼會話直接連結到本地 macOS Git 儲存庫、編輯器與 Raycast 工作台，全程無雲端中繼與遠端遙測。
+
+
   en: Native macOS notifications with 2D window occlusion detection, network-based background AI turn detection, and hot-path performance caching.
   fr: Notifications natives macOS avec détection d'occlusion 2D des fenêtres, détection réseau des tours IA en arrière-plan et optimisation des performances.
 
@@ -114,7 +151,6 @@ supportedAgentPlatforms:
   extension: [Z.ai, Qwen, Gemini, Google AI, DeepSeek, Codex, Jules, Devin, Copilot, Claude, ChatGPT, Perplexity, Mistral, Grok, Microsoft Copilot]
   raycast: [Z.ai, Qwen, Gemini, Google AI, DeepSeek, Codex, Jules, Devin, Copilot, Claude, ChatGPT, Perplexity, Mistral, Grok, Microsoft Copilot, v0]
 # END GENERATED:agent-platforms
-
 
 
 
