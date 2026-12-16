@@ -310,25 +310,16 @@ pub fn production_review_runner(
 }
 
 /// The production service handle over the daemon's default store/CAS
-/// roots (the same convention as the Drop Inbox sink: a second SQLite
-/// handle on the private run dir, opened off the async runtime, INV-01).
+/// roots — the M132 wire seam's [`crate::artifacts_wire::default_service`]
+/// construction (one second SQLite handle on the private run dir, opened
+/// off the async runtime, INV-01); the trigger worker shares the single
+/// builder so the run-dir convention stays one source of truth.
 ///
 /// # Errors
 ///
 /// [`anyhow::Error`] when the store or the service fails to open.
 pub async fn default_trigger_service() -> Result<Arc<ArtifactService>> {
-    tokio::task::spawn_blocking(|| -> Result<Arc<ArtifactService>> {
-        let (db, _notice) = braid_store::SqliteStore::open(&braid_store::default_db_path())?;
-        let service = ArtifactService::new(
-            &ArtifactService::default_root(),
-            Arc::new(std::sync::Mutex::new(Box::new(db))),
-            None,
-            Arc::new(braid_store::artifacts::DesktopOpener),
-        )?;
-        Ok(Arc::new(service))
-    })
-    .await
-    .map_err(anyhow::Error::msg)?
+    crate::artifacts_wire::default_service().await
 }
 
 /// Spawns the opt-in worker (INV-01: the loop owns its task; INV-09:
