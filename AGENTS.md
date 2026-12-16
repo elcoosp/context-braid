@@ -94,12 +94,12 @@ Whenever Rust code in `crates/` changes, redeploy locally with `./scripts/deploy
 
 ---
 
-## 5. Localization Rules (7 Locales)
+## 5. Localization Rules (14 Locales)
 
 - Supported locales (M122 wave 1): `en`, `fr`, `zh-CN`, `zh-TW`, `pt-BR`, `ja`, `de`, `es`, `it`, `nl`, `pl`, `ru`, `tr`, `ko`.
 - Wrap all user-facing strings in Raycast with Lingui macros (`t` or `plural` from `@lingui/core/macro`).
 - Browser extension store metadata lives in `packages/extension/public/_locales/{en,fr,zh_CN,ja,de,es,ko}/messages.json` (note `zh_CN` with underscore for WebExtensions vs `zh-CN` with hyphen for Lingui).
-- After adding or modifying any `t` string, run `pnpm run i18n:extract --clean`, translate all 7 `.po` files, and verify `pnpm run i18n:check` outputs `0 missing`.
+- After adding or modifying any `t` string, run `pnpm run i18n:extract --clean`, translate all 14 `.po` files, and verify `pnpm run i18n:check` outputs `0 missing`.
 
 ---
 
