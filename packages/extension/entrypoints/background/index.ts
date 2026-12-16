@@ -35,6 +35,18 @@ import { urlMatchesAdapter, urlMatchesAdapterHost } from '@context-braid/adapter
 import { loadBundledAdapter, normalizeCaptureJobs } from '@context-braid/adapters';
 import type { AdapterArtifactSource } from '@context-braid/adapters';
 import { CaptureQueue, type CaptureJob, type CaptureOutcome } from '../../src/core/capture';
+import {
+  base64ToBytes,
+  BlobAssembler,
+  bytesToDataUrl,
+  looksLikeZip,
+  planBlobRelay,
+} from '../../src/core/blob_relay';
+import {
+  deliverContextFromCommand,
+  deliverOutcomeToReport,
+  type DeliverContextCommand,
+} from '../../src/core/deliver_command';
 import { StatusMachineV2 } from '../../src/core/status_machine';
 // M50 (`docs/milestones/M50.md`): the service-worker resilience primitives —
 // the reconnecting native-port link (T3), bounded maps (T4/INV-13) and the
@@ -469,12 +481,16 @@ export default defineBackground(() => {
     transportAvailable: (job) =>
       job.transport === 'browser_downloads'
         ? typeof browser.downloads?.download === 'function'
-        : job.transport === 'page_click'
-          ? true
-          : // M48 T3: the daemon-assisted transport is available wherever
-            // the native-messaging bridge is (the ack timeout makes a
-            // silent daemon an honest skip, never a fabricated capture).
-            capabilities.nativeMessaging,
+        : job.transport === 'page_blob'
+          ? // M132 T3: the in-page blob relay lands through the downloads
+            // API too — the probe mirrors the browser_downloads transport.
+            typeof browser.downloads?.download === 'function'
+          : job.transport === 'page_click'
+            ? true
+            : // M48 T3: the daemon-assisted transport is available wherever
+              // the native-messaging bridge is (the ack timeout makes a
+              // silent daemon an honest skip, never a fabricated capture).
+              capabilities.nativeMessaging,
   });
 
   /** Resolves the tab's adapter-declared artifact sources (M132 T1): the
@@ -614,6 +630,40 @@ export default defineBackground(() => {
             }
             await browser.tabs.update(cmd.tab_id, { active: true });
           } catch {}
+        }
+        if (cmd.action === 'deliver_context') {
+          // M146 (`docs/milestones/M146.md`): the composer-delivery push —
+          // the M182 confirm's extension half. The relay resolves the
+          // adapter's `composer` capability in the matched tab and inserts
+          // the text; nothing is ever submitted (A2), unsupported platforms
+          // degrade to the clipboard (A3), and the typed outcome rides the
+          // host link back as a `deliver_context_report` so the daemon's
+          // deliver ledger learns what actually happened (INV-15).
+          const mapped = deliverContextFromCommand(cmd as DeliverContextCommand);
+          if (!mapped) continue;
+          let outcome: unknown;
+          try {
+            outcome = await browser.tabs.sendMessage(mapped.tabId, {
+              type: 'DELIVER_CONTEXT',
+              text: mapped.text,
+            });
+          } catch {
+            // No content script in the target: the honest degradation.
+            outcome = undefined;
+          }
+          const report = deliverOutcomeToReport(
+            outcome as Parameters<typeof deliverOutcomeToReport>[0],
+            mapped.tabId,
+            mapped.sessionId,
+          );
+          void profileReady.then(() => {
+            ackLink.send({
+              type: 'deliver_context_report',
+              browser: browserName,
+              profile_id: profileId,
+              outcome: report,
+            });
+          });
         }
       }
     }
@@ -764,10 +814,92 @@ export default defineBackground(() => {
     });
   };
 
+  // M132 T3 (`docs/milestones/M132.md`): the blob-URL relay registry —
+  // one bounded assembler per in-flight `page_blob` capture. INV-13: the
+  // registry itself is capped (the oldest relay fails honestly when the
+  // cap is hit) and every relay carries a deadline, so a stalled content
+  // script can never hold the queue slot forever.
+  const BLOB_RELAY_DEADLINE_MS = 120_000;
+  const BLOB_RELAY_REGISTRY_CAP = 8;
+  const BLOB_RELAY_CHUNK_BUDGET = 256 * 1024;
+  interface BlobRelay {
+    assembler: BlobAssembler | null;
+    resolve: () => void;
+    reject: (reason: Error) => void;
+    deadline: ReturnType<typeof setTimeout>;
+  }
+  const blobRelays = new Map<string, BlobRelay>();
+
+  const failBlobRelay = (relayId: string, reason: string): boolean => {
+    const relay = blobRelays.get(relayId);
+    if (!relay) return false;
+    blobRelays.delete(relayId);
+    clearTimeout(relay.deadline);
+    relay.reject(new Error(reason));
+    return true;
+  };
+
+  const completeBlobRelay = async (relayId: string, bytes: Uint8Array): Promise<void> => {
+    const relay = blobRelays.get(relayId);
+    if (!relay) return;
+    // The fail-closed archive gate: a blob that is not an archive is an
+    // honest failure, never a fabricated capture (INV-15).
+    if (!looksLikeZip(bytes)) {
+      failBlobRelay(relayId, 'blob payload is not an archive');
+      return;
+    }
+    blobRelays.delete(relayId);
+    clearTimeout(relay.deadline);
+    try {
+      if (typeof browser.downloads?.download !== 'function') {
+        throw new Error('downloads api unavailable for the blob relay');
+      }
+      await browser.downloads.download({
+        url: bytesToDataUrl(bytes),
+        filename: 'braid-blob-capture.zip',
+        conflictAction: 'uniquify',
+        saveAs: false,
+      });
+      relay.resolve();
+    } catch (err) {
+      relay.reject(err instanceof Error ? err : new Error(String(err)));
+    }
+  };
+
+  /** Drives one in-page blob relay (M132 T3): START → META → chunked
+   * relay → reassembly → the ZIP gate → the downloads API. */
+  const relayBlobCapture = (tabId: number, url: string): Promise<void> =>
+    new Promise<void>((resolve, reject) => {
+      while (blobRelays.size >= BLOB_RELAY_REGISTRY_CAP) {
+        const oldest = blobRelays.keys().next().value;
+        if (oldest === undefined) break;
+        const evicted = blobRelays.get(oldest);
+        blobRelays.delete(oldest);
+        if (evicted) {
+          clearTimeout(evicted.deadline);
+          evicted.reject(new Error('blob relay registry overflow'));
+        }
+      }
+      const relayId = `blob-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+      const deadline = setTimeout(() => {
+        if (blobRelays.delete(relayId)) {
+          reject(new Error('blob relay deadline exceeded'));
+        }
+      }, BLOB_RELAY_DEADLINE_MS);
+      blobRelays.set(relayId, { assembler: null, resolve, reject, deadline });
+      void browser.tabs
+        .sendMessage(tabId, { type: 'CAPTURE_BLOB_START', relayId, url })
+        .catch(() => {
+          // No content script: the honest retryable failure (INV-15).
+          failBlobRelay(relayId, 'blob relay target has no content script');
+        });
+    });
+
   /** One capture side effect (M132 T2/T3): direct URLs ride the browser
    * downloads transport; declared buttons ride the page-click transport;
-   * browsers without a downloads API (Safari, M48 T2) route direct URLs to
-   * the daemon-assisted fetch. */
+   * the page's own `blob:` URLs ride the in-page chunked relay; browsers
+   * without a downloads API (Safari, M48 T2) route direct URLs to the
+   * daemon-assisted fetch. */
   const performCaptureJob = async (job: CaptureJob): Promise<void> => {
     if (job.transport === 'browser_downloads') {
       if (!job.url) throw new Error('browser_downloads job without a url');
@@ -781,6 +913,17 @@ export default defineBackground(() => {
     if (job.transport === 'page_click') {
       if (job.tabId == null) throw new Error('page_click job without a tab');
       await clickDeclaredDownloadButtons(job.tabId, job.selectors ?? []);
+      return;
+    }
+    if (job.transport === 'page_blob') {
+      // M132 T3: a `blob:` URL is the page's own generated file — the
+      // content script fetches it in-page and relays bounded chunks; the
+      // worker reassembles, gates on the ZIP magic and lands the body
+      // through the downloads API. A relay failure throws, so the queue
+      // reports the honest `transport_unavailable` skip (INV-15).
+      if (!job.url || job.tabId == null) throw new Error('page_blob job without a tab or url');
+      if (!job.url.startsWith('blob:')) throw new Error('page_blob job with a non-blob url');
+      await relayBlobCapture(job.tabId, job.url);
       return;
     }
     if (job.transport === 'daemon') {
@@ -818,6 +961,23 @@ export default defineBackground(() => {
     const platformId = (tabUrl ? platformForUrl(tabUrl)?.adapterId : undefined)
       ?? (zipUrl ? platformForUrl(zipUrl)?.adapterId : undefined)
       ?? 'unknown';
+    // M132 T3: a `blob:` URL is the page's own generated file — it rides
+    // the in-page fetch + chunked relay transport (the background can
+    // never fetch it; the daemon transport is for allow-listed https
+    // hosts with consent).
+    if (zipUrl.startsWith('blob:')) {
+      const job: CaptureJob = {
+        platformId,
+        conversationId,
+        artifactId: zipUrl,
+        url: zipUrl,
+        transport: 'page_blob',
+        tabId,
+        ...(visibleForTab(tabId) === undefined ? {} : { visible: visibleForTab(tabId) }),
+      };
+      void captureQueue.enqueue(job).then(() => {});
+      return;
+    }
     // M36 T4: the download-route validation reads the tab's adapter
     // declarations (urlRules/pathDenyPrefixes), not host literals.
     const directUrl =
@@ -1688,6 +1848,45 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
     }
     if (msg?.type === 'AUTO_DOWNLOAD_LOG' && msg.entry) {
     void appendAutoDownloadLog(msg.entry);
+    return;
+  }
+  // M132 T3: the blob-relay relay messages ride the same runtime channel.
+  // Every message is keyed by the relay id the START created, so one stale
+  // or foreign message can never attach to another relay (INV-11: the
+  // untrusted payload is data — bounds are enforced per chunk).
+  if (msg?.type === 'CAPTURE_BLOB_META' && typeof msg.relayId === 'string') {
+    const relay = blobRelays.get(msg.relayId);
+    if (!relay) return;
+    const totalBytes = typeof msg.totalBytes === 'number' ? msg.totalBytes : -1;
+    const chunks = typeof msg.chunks === 'number' ? msg.chunks : 0;
+    const plan = planBlobRelay(totalBytes);
+    if (!plan.accepted || chunks !== plan.chunks) {
+      failBlobRelay(msg.relayId, 'blob relay past the capture budget');
+      return;
+    }
+    relay.assembler = new BlobAssembler(totalBytes, chunks, BLOB_RELAY_CHUNK_BUDGET);
+    return;
+  }
+  if (msg?.type === 'CAPTURE_BLOB_CHUNK' && typeof msg.relayId === 'string') {
+    const relay = blobRelays.get(msg.relayId);
+    if (!relay || !relay.assembler) return;
+    const index = typeof msg.index === 'number' ? msg.index : -1;
+    if (typeof msg.data !== 'string') {
+      failBlobRelay(msg.relayId, 'blob relay chunk without bytes');
+      return;
+    }
+    const state = relay.assembler.push(index, base64ToBytes(msg.data));
+    if (state.status === 'rejected') {
+      failBlobRelay(msg.relayId, `blob relay chunk rejected (${state.reason})`);
+      return;
+    }
+    if (state.status === 'complete') {
+      void completeBlobRelay(msg.relayId, state.bytes);
+    }
+    return;
+  }
+  if (msg?.type === 'CAPTURE_BLOB_ERROR' && typeof msg.relayId === 'string') {
+    failBlobRelay(msg.relayId, `blob relay failed: ${String(msg.reason ?? 'unknown')}`);
     return;
   }
   if (msg?.type === 'AUTO_DOWNLOAD_ZIP' && typeof msg.url === 'string') {
