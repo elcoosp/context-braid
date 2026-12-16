@@ -1701,7 +1701,11 @@ browser.runtime.onMessage.addListener(async (msg, sender) => {
       if (msg.status === 'completed') {
         const zipUrl = typeof msg.zipDownloadUrl === 'string' ? msg.zipDownloadUrl : '';
         const tabUrl = typeof msg.url === 'string' ? msg.url : '';
-        const chatId = tabUrl.match(/\/c\/([^/?#]+)/)?.at(1) || '';
+        // M36 A2/T1: the conversation identity rides the adapter rule
+        // (`conversationIdForUrl`), not a literal regex — the capture
+        // idempotency key is conversation-scoped wherever a conversation id
+        // is declared, and stays '' where the adapter declares none.
+        const chatId = conversationIdForUrl(tabUrl) ?? '';
         // M132 T2: the queue replaces the 30 s per-tab limiter; the
         // conversation id keys the idempotency key (T1).
         triggerZipDownload(sender.tab.id, zipUrl, chatId);
