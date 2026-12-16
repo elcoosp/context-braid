@@ -260,6 +260,30 @@ pub async fn dispatch_ipc_message(
             registry.capture_report(outcomes).await?;
             Ok(IpcMessage::Ack)
         }
+        IpcMessage::DeliverContextReport {
+            browser: _,
+            profile_id: _,
+            outcome,
+        } => {
+            // M146 (`docs/milestones/M146.md`): the composer-delivery
+            // receipt rides the observability seam. The payload is
+            // size-bounded before any recording (INV-10) — an oversized
+            // field is the coded `E3004` validation error, and the
+            // connection stays open (H-020).
+            if !braid_proto::deliver_context_outcome_fields_bounded(&outcome) {
+                return Err(anyhow::Error::new(
+                    braid_proto::error_codes::CodedError::new(
+                        braid_proto::error_codes::ErrorCode::ParamsInvalid,
+                        format!(
+                            "deliver_context_report carries a field beyond the bounded schema (max {} chars per field)",
+                            braid_proto::MAX_DELIVER_REPORT_FIELD_LEN
+                        ),
+                    ),
+                ));
+            }
+            registry.deliver_context_report(outcome).await?;
+            Ok(IpcMessage::Ack)
+        }
         _ => Ok(IpcMessage::Ack),
     }
 }
