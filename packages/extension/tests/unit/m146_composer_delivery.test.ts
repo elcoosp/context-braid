@@ -24,6 +24,10 @@ import {
   resolveComposer,
   type ComposerCapability,
 } from '../../src/core/composer_delivery';
+import {
+  deliverContextFromCommand,
+  deliverOutcomeToReport,
+} from '../../src/core/deliver_command';
 
 const CAPABILITY: ComposerCapability = {
   input: [MOCK_COMPOSER_SELECTORS.input],
@@ -235,5 +239,64 @@ describe('M146 — the adapter capability flows through (data-only)', () => {
     expect(composerCapabilityOf(adapter)).toEqual(CAPABILITY);
     expect(composerCapabilityOf(null)).toBeNull();
     expect(composerCapabilityOf(undefined)).toBeNull();
+  });
+});
+
+// M146 (`docs/milestones/M146.md`) — the worker's deliver_context push
+// consumer (the M182 confirm's extension half): the command → relay mapping
+// and the honest outcome → ledger report mapping (INV-15: the daemon
+// learns what actually happened, never a fabricated insertion).
+describe('M146 — the deliver_context push consumer maps honestly', () => {
+  it('maps a well-formed push onto the composer relay', () => {
+    const mapped = deliverContextFromCommand({
+      action: 'deliver_context',
+      tab_id: 7,
+      session_id: 'sess-ci-fix',
+      text: '## failing CI\n…',
+    });
+    expect(mapped).toEqual({
+      tabId: 7,
+      sessionId: 'sess-ci-fix',
+      text: '## failing CI\n…',
+    });
+  });
+
+  it('skips non-deliverable pushes without touching the tab', () => {
+    expect(deliverContextFromCommand({ action: 'focus_tab', tab_id: 7, text: 'x' })).toBeNull();
+    expect(deliverContextFromCommand({ action: 'deliver_context', tab_id: 0, text: 'x' })).toBeNull();
+    expect(deliverContextFromCommand({ action: 'deliver_context', tab_id: 7 })).toBeNull();
+    expect(deliverContextFromCommand({ action: 'deliver_context', tab_id: 7, text: '' })).toBeNull();
+  });
+
+  it('maps the engine outcomes onto the wire vocabulary', () => {
+    expect(deliverOutcomeToReport({ kind: 'delivered', via: 'composer', chunks: 2, characters: 20_000 }, 7, 'sess')).toEqual({
+      session_id: 'sess',
+      tab_id: 7,
+      kind: 'delivered',
+    });
+    expect(deliverOutcomeToReport({ kind: 'clipboard-fallback', via: 'clipboard', characters: 12 }, 7, 'sess')).toEqual({
+      session_id: 'sess',
+      tab_id: 7,
+      kind: 'clipboard_fallback',
+    });
+    expect(deliverOutcomeToReport({ kind: 'composer-locked' }, 7, '')).toEqual({
+      session_id: '',
+      tab_id: 7,
+      kind: 'composer_locked',
+    });
+    expect(deliverOutcomeToReport({ kind: 'failed', reason: 'insert rejected' }, 7, '')).toEqual({
+      session_id: '',
+      tab_id: 7,
+      kind: 'failed',
+      reason: 'insert rejected',
+    });
+  });
+
+  it('reports a missing reply honestly as composer-not-found', () => {
+    expect(deliverOutcomeToReport(undefined, 9, 'sess')).toEqual({
+      session_id: 'sess',
+      tab_id: 9,
+      kind: 'composer_not_found',
+    });
   });
 });
