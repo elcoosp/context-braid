@@ -191,6 +191,11 @@ pub mod session_caches;
 pub mod shell;
 pub mod snapshot;
 pub mod soak;
+/// The M194 daemon join (`docs/milestones/M194.md`): the read-only fold
+/// of the durable provenance/ledger/session rows into the standup
+/// engine's input — local store reads only (A2), titles-only session
+/// parsing (A1).
+pub mod standup;
 pub mod state;
 pub mod state_ops;
 pub mod state_timing;
