@@ -66,7 +66,7 @@ toml.workspace = true
 tempfile.workspace = true
 
 [package.metadata.i18n]
-available-locales = ["en", "fr", "de", "es", "ja", "ko", "zh-CN"]
+available-locales = ["en", "fr", "de", "es", "it", "ja", "ko", "nl", "pl", "pt-BR", "ru", "tr", "zh-CN", "zh-TW"]
 default-locale = "en"
 load-path = "locales"
 
@@ -123,6 +123,12 @@ harness = false
 # the ingest fold and the CSV/JSON export.
 [[bench]]
 name = "analytics_criterion"
+harness = false
+
+# M186 (`docs/milestones/M186.md`): the insights report build and the
+# suggestion pass (INV-16: the weekly rollup stays within budget).
+[[bench]]
+name = "insights_criterion"
 harness = false
 
 # M178 (`docs/milestones/M178.md`): the rules engine hot paths —
