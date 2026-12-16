@@ -144,5 +144,14 @@
   },
   "browserSupportSafariLimitations": {
     "message": "No webRequest observation and no downloads API; direct-URL ZIP captures request the daemon to fetch them (consent-gated), and button captures click the page as usual. Xcode app-container packaging lands with the native app."
+  },
+  "uiLocaleTitle": {
+    "message": "Language"
+  },
+  "uiLocaleHint": {
+    "message": "Override the interface language independently of the browser language. Each option is shown in its own language; System follows the browser."
+  },
+  "uiLocaleSystemOption": {
+    "message": "System"
   }
 }
