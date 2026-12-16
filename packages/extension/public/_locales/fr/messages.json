@@ -144,5 +144,14 @@
   },
   "browserSupportSafariLimitations": {
     "message": "Ni observation webRequest ni API de téléchargement ; les ZIP à URL directe sont récupérés par le daemon (sous consentement), et les boutons de page fonctionnent normalement. L'empaquetage Xcode arrive avec l'app native."
+  },
+  "uiLocaleTitle": {
+    "message": "Langue"
+  },
+  "uiLocaleHint": {
+    "message": "Remplacez la langue de l'interface indépendamment de celle du navigateur. Chaque option s'affiche dans sa propre langue ; « Système » suit le navigateur."
+  },
+  "uiLocaleSystemOption": {
+    "message": "Système"
   }
 }
