@@ -144,5 +144,14 @@
   },
   "browserSupportSafariLimitations": {
     "message": "Sin observación webRequest ni API de descargas; los ZIP de URL directa los descarga el daemon (con consentimiento) y los botones de la página funcionan como siempre. El empaquetado del contenedor Xcode llega con la app nativa."
+  },
+  "uiLocaleTitle": {
+    "message": "Idioma"
+  },
+  "uiLocaleHint": {
+    "message": "Anula el idioma de la interfaz de forma independiente del idioma del navegador. Cada opción aparece en su propio idioma; «Sistema» sigue el navegador."
+  },
+  "uiLocaleSystemOption": {
+    "message": "Sistema"
   }
 }
