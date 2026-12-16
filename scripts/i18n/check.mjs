@@ -49,7 +49,23 @@ const YAML_SURFACES = [
 ];
 
 const MESSAGES_JSON = "packages/extension/public/_locales";
-const WEBEXT_LOCALES = ["de", "en", "es", "fr", "ja", "ko", "zh_CN"].sort();
+// M122 wave 1: the WebExtension directory spellings (underscore codes).
+const WEBEXT_LOCALES = [
+  "de",
+  "en",
+  "es",
+  "fr",
+  "it",
+  "ja",
+  "ko",
+  "nl",
+  "pl",
+  "pt_BR",
+  "ru",
+  "tr",
+  "zh_CN",
+  "zh_TW",
+].sort();
 const RAYCAST_PO = "packages/raycast/src/locales";
 
 function readText(relative) {
