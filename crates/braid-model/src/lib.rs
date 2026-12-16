@@ -54,6 +54,7 @@ pub mod event_catalogue;
 /// aggregated-status fold and the variant comparison the daemon's
 /// fan-out runner drives.
 pub mod fanout;
+pub mod insights;
 pub mod issues;
 /// M190 (`docs/milestones/M190.md`): the opt-in local vocabulary-
 /// embedding signal feeding the M69 matcher as a weak topical channel.
