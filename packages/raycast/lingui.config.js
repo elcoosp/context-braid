@@ -1,6 +1,6 @@
 /** @type {import('@lingui/conf').LinguiConfig} */
 export default {
-  locales: ['en', 'fr', 'zh-CN', 'ja', 'de', 'es', 'ko'],
+  locales: ['en', 'fr', 'zh-CN', 'zh-TW', 'pt-BR', 'ja', 'de', 'es', 'it', 'nl', 'pl', 'ru', 'tr', 'ko'],
   sourceLocale: 'en',
   compileNamespace: 'ts',
   catalogs: [
