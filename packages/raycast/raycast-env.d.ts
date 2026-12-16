@@ -14,6 +14,8 @@ type ExtensionPreferences = {
   "autoDownloadZip": boolean,
   /** Favorite Code Editor - Default editor used when opening repositories from the cockpit. */
   "favoriteEditor": "zed" | "cursor" | "vscode" | "windsurf" | "neovim",
+  /** Language - Override the UI language independently of the system language (M122 A2); "system" follows the macOS preference. */
+  "language": "system" | "de" | "en" | "es" | "fr" | "it" | "ja" | "ko" | "nl" | "pl" | "pt-BR" | "ru" | "tr" | "zh-CN" | "zh-TW",
   /** Default Alert Mute Duration - Duration used when muting repository notifications (Cmd+M). */
   "muteDurationMinutes": "15" | "30" | "60" | "240"
 }
