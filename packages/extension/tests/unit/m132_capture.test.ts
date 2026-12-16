@@ -67,6 +67,16 @@ function manualSink() {
   };
 }
 
+/** A fresh in-memory seen store with its claim ledger exposed. */
+function memorySeenStore() {
+  const claimed: string[] = [];
+  return {
+    claimed,
+    has: (key: string) => claimed.includes(key),
+    claim: (key: string) => claimed.push(key),
+  };
+}
+
 describe('M132 A1 — two ZIPs 10 s apart are both captured exactly once', () => {
   it('captures both artifacts with no 30 s per-tab throttle (T2, concurrency 2)', async () => {
     const sink = manualSink();
@@ -190,6 +200,55 @@ describe('M132 T4 — capture results are reported as events with skip reasons',
       status: 'captured',
       key: 'zai|chat-7|https://z.ai/api/task.zip',
     });
+  });
+});
+
+describe('M132 T3 — the blob transport rides the same queue semantics', () => {
+  it('performs a page_blob job through the queue when the probe allows it', async () => {
+    const { perform, performed } = autoSink();
+    const seen = memorySeenStore();
+    const queue = new CaptureQueue({
+      perform,
+      report: () => {},
+      seen,
+      transportAvailable: (candidate) =>
+        candidate.transport === 'page_blob' ? candidate.tabId != null : true,
+    });
+    const outcome = await queue.enqueue(
+      job({
+        artifactId: 'blob:https://chat.z.ai/9f2c-task-zip',
+        url: 'blob:https://chat.z.ai/9f2c-task-zip',
+        transport: 'page_blob',
+        tabId: 7,
+      }),
+    );
+    await queue.idle();
+    expect(outcome.status).toBe('captured');
+    expect(performed).toHaveLength(1);
+    expect(performed[0]?.transport).toBe('page_blob');
+  });
+
+  it('honestly skips a page_blob job without a tab (retryable, not claimed)', async () => {
+    const { perform } = autoSink();
+    const seen = memorySeenStore();
+    const reported: CaptureOutcome[] = [];
+    const queue = new CaptureQueue({
+      perform,
+      report: (outcome) => reported.push(outcome),
+      seen,
+      transportAvailable: (candidate) =>
+        candidate.transport === 'page_blob' ? candidate.tabId != null : true,
+    });
+    const outcome = await queue.enqueue(
+      job({
+        artifactId: 'blob:https://chat.z.ai/9f2c-task-zip',
+        url: 'blob:https://chat.z.ai/9f2c-task-zip',
+        transport: 'page_blob',
+      }),
+    );
+    expect(outcome.status).toBe('skipped');
+    expect(outcome.reason).toBe('transport_unavailable');
+    expect(seen.claimed).not.toContain('zai|chat-1|blob:https://chat.z.ai/9f2c-task-zip');
   });
 });
 
