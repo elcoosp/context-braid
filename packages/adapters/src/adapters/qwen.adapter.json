@@ -12,6 +12,7 @@
     "dom-state",
     "zip-download",
     "network-signals",
+    "conversation-id",
     "composer",
     "last_response"
   ],
@@ -76,6 +77,11 @@
     }
   ],
   "conversation": {
+    "id": {
+      "from": "url-path",
+      "pattern": "^/c/([^/?#]+)",
+      "group": 1
+    },
     "title": {
       "from": "title"
     },
