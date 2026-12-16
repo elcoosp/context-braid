@@ -21,7 +21,7 @@ ContextBraid is a local macOS workspace cockpit linking Git repositories, code e
   - `src/menu-bar.tsx` — macOS `MenuBarExtra` (grouped `Active` workspaces vs idle `Repositories`, semantic status icons, truncated tab titles).
   - `src/cycle-project.ts` & `src/jump-alert.ts` — Instant no-view commands.
   - `src/bootstrap.ts` — Downloads `braid-macos-universal` from GitHub Releases and installs `ContextBraid.app` + `com.contextbraid.daemon.plist`.
-  - `src/locales/{en,fr,zh-CN,ja,de,es,ko}/` — Lingui v5 message catalogs compiled via SWC (`@lingui/swc-plugin`).
+  - `src/locales/*/` — Lingui v5 message catalogs (one `.po` per supported locale) compiled via SWC (`@lingui/swc-plugin`).
 - **`packages/extension/`** — WXT WebExtension (`chrome-mv3` and `firefox-mv2`) detecting AI agent tabs (registry-driven since M35: the chat agents Z.ai, Qwen, Gemini,
   Google AI, DeepSeek, Claude, ChatGPT, Perplexity, Mistral, Grok, Microsoft Copilot and,
   since M43, the coding agents Codex, Jules, Devin and GitHub Copilot), auto-downloading newly generated `.zip` artifacts in background/minimized windows, and relaying tab context via Native Messaging., the issue and ticket linking seam (`crates/braid-model/src/issues.rs` key parser, `issue_connectors.rs` optional Linear/Jira connectors, `forge_worker/issues.rs` cache behind the off-by-default `[issue_links]` gate — M80, whose branch-issue payloads ride `ProjectWorkspace.issue_links`), and the monorepo awareness seam (`monorepo.rs`, M86) whose workspace detection feeds the matcher's package intel and `ProjectWorkspace.sub_projects`, and the artifact store (M131: `crates/braid-model/src/artifact.rs` schema + `crates/braid-store/src/cas.rs` content-addressed blobs at `<run dir>/artifacts/cas/<sha256>` + `crates/braid-store/src/artifacts.rs` service — hash-deduped atomic ingest, integrity-verified reads, quota/retention hooks, `artifact.*` events, served by `braid artifacts` (`cli_artifacts.rs`) with schema v6 replacing the `artifacts_stub`), and the M134 archive-inspection seam (`crates/braid-store/src/inspection.rs`: bounded central-directory parse behind the `ArchiveInspector` trait — zip-slip/absolute/symlink-escape/device/case-duplicate/zip-bomb-ratio+total/executable/hidden-path/embedded-archive/encrypted detection, `ok|warn|block` reports with a file tree, `EntrySecretScanner` hook the daemon wires to the M85 scanner; the Drop Inbox gate fails closed before the rename and artifact ingest fills `SafetyReport` + advances `received → inspected`)
@@ -41,7 +41,7 @@ cargo build --release --package braid-cli
 ```bash
 cd packages/raycast
 pnpm run i18n:extract
-pnpm run i18n:check       # Must pass with 0 missing translations across all 7 locales
+pnpm run i18n:check       # Must pass with 0 missing translations across all 14 locales
 pnpm run i18n:compile
 npx ray lint              # Must pass with 0 errors and 0 warnings
 pnpm build
@@ -96,7 +96,7 @@ Whenever Rust code in `crates/` changes, redeploy locally with `./scripts/deploy
 
 ## 5. Localization Rules (7 Locales)
 
-- Supported locales: `en`, `fr`, `zh-CN`, `ja`, `de`, `es`, `ko`.
+- Supported locales (M122 wave 1): `en`, `fr`, `zh-CN`, `zh-TW`, `pt-BR`, `ja`, `de`, `es`, `it`, `nl`, `pl`, `ru`, `tr`, `ko`.
 - Wrap all user-facing strings in Raycast with Lingui macros (`t` or `plural` from `@lingui/core/macro`).
 - Browser extension store metadata lives in `packages/extension/public/_locales/{en,fr,zh_CN,ja,de,es,ko}/messages.json` (note `zh_CN` with underscore for WebExtensions vs `zh-CN` with hyphen for Lingui).
 - After adding or modifying any `t` string, run `pnpm run i18n:extract --clean`, translate all 7 `.po` files, and verify `pnpm run i18n:check` outputs `0 missing`.
