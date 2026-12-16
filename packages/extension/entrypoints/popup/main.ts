@@ -9,6 +9,7 @@
  * INV-07).
  */
 import { popupViewModel, type LogEntry } from '../../src/core/popup_state';
+import { loadUiCatalog, type UiCatalog } from '../../src/core/ui_locale';
 
 type MessageKey =
   | 'popupTitle'
@@ -48,12 +49,22 @@ interface TabRepoReply {
   binding?: { repoName: string; repoPath: string } | null;
 }
 
-function localized(key: MessageKey): string {
+// M122 A2: when the options page stores a language override, the popup
+// renders from that locale's catalog instead of the browser-resolved one.
+let uiCatalog: UiCatalog | null = null;
+
+function systemMessage(key: string): string {
   try {
-    return browser.i18n.getMessage(key) || key;
+    // WXT narrows getMessage to the generated catalog-key union; the
+    // override catalog resolves plain string keys, so cast at the seam.
+    return browser.i18n.getMessage(key as MessageKey) || key;
   } catch {
     return key;
   }
+}
+
+function localized(key: MessageKey): string {
+  return uiCatalog ? uiCatalog.get(key) : systemMessage(key);
 }
 
 function localizeStatic(): void {
@@ -74,6 +85,7 @@ async function copyText(text: string): Promise<boolean> {
 }
 
 async function main(): Promise<void> {
+  uiCatalog = await loadUiCatalog(browser.storage.local, { systemMessage });
   localizeStatic();
 
   const tabs = await browser.tabs.query({ active: true, currentWindow: true });
