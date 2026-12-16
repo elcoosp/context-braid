@@ -39,7 +39,7 @@ const READ_KEY: &str = "relay-read-key-deadbeef";
 const UPLOAD_SECRET: &[u8] = b"relay-upload-secret";
 
 /// The seeded listing the relay serves for one outstanding upload.
-const LISTING_JSON: &[u8] = br#"[{"id":"relay-1","name":"widgets.zip","size":10}]"#;
+const LISTING_JSON: &[u8] = br#"{"entries":[{"id":"relay-1","name":"widgets.zip","size":10}]}"#;
 
 /// The scripted HTTP seam: one canned answer per route, with the conditional
 /// (If-None-Match → 304) and the delete-clears wiring the conformance
@@ -63,10 +63,13 @@ struct FakeRoute {
 impl FakeDropHttp {
     fn relay() -> Arc<Self> {
         let listing = Arc::new(Mutex::new(LISTING_JSON.to_vec()));
+        // The fake mirrors the shipped relay API surface (`GET
+        // /api/v1/manifest` with the read key as bearer, `DELETE
+        // /api/v1/payload/<id>`); the one-time agent URLs stay `/u/<token>`.
         let routes = vec![
             FakeRoute {
                 method: "GET",
-                suffix: "/u/relay-read-key-deadbeef",
+                suffix: "/api/v1/manifest",
                 status: 200,
                 body: Arc::clone(&listing),
                 etag: Some(r#""relay-v1""#.to_string()),
@@ -75,12 +78,12 @@ impl FakeDropHttp {
             },
             FakeRoute {
                 method: "DELETE",
-                suffix: "/u/relay-read-key-deadbeef/relay-1",
+                suffix: "/api/v1/payload/relay-1",
                 status: 204,
                 body: Arc::new(Mutex::new(Vec::new())),
                 etag: None,
                 conditional_status: None,
-                on_delete_clear: Some("/u/relay-read-key-deadbeef"),
+                on_delete_clear: Some("/api/v1/manifest"),
             },
         ];
         Arc::new(Self {
@@ -145,7 +148,8 @@ impl DropHttp for FakeDropHttp {
             *target
                 .body
                 .lock()
-                .map_err(|_| anyhow::anyhow!("poisoned fake body"))? = b"[]".to_vec();
+                .map_err(|_| anyhow::anyhow!("poisoned fake body"))? =
+                br#"{"entries":[]}"#.to_vec();
         }
         let status = if conditional {
             conditional_status.unwrap_or(status)
@@ -200,7 +204,7 @@ async fn relay_transport_round_trips_the_conformance_suite() -> anyhow::Result<(
     let plan = transport.fetch_plan(&entry).await?;
     assert_eq!(
         plan.url,
-        "https://relay.example.test/u/relay-read-key-deadbeef/relay-1"
+        "https://relay.example.test/api/v1/payload/relay-1"
     );
 
     // 3. INV-06/INV-14 — delete the consumed artifact; the next poll is empty.
