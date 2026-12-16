@@ -1,0 +1,1031 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-21 11:45+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: zh_TW\n"
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Plural-Forms: \n"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:100
+msgid "Action"
+msgstr "動作"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:102
+msgid "Open in Editor"
+msgstr "在編輯器中開啟"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:109
+msgid "Open in Terminal"
+msgstr "在終端機中開啟"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:116
+msgid "Open in Finder"
+msgstr "在 Finder 中開啟"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:122
+msgid "Open Repository on GitHub"
+msgstr "在 GitHub 上開啟儲存庫"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:129
+msgid "Mute Repo Alerts (30m)"
+msgstr "靜音儲存庫警報（30 分鐘）"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:153
+msgid "ContextBraid Engine Offline"
+msgstr "ContextBraid 引擎離線"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:155
+#: src/menu-bar.tsx:200
+msgid "Open Project Cockpit"
+msgstr "開啟專案駕駛艙"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:170
+msgid "Jump to Next Agent Alert"
+msgstr "跳到下一個代理警報"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:180
+msgid "Active"
+msgstr "作用中"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:185
+msgid "Repositories"
+msgstr "儲存庫"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:189
+msgid "Preferences"
+msgstr "偏好設定"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:193
+msgid "Notifications: Always On"
+msgstr "通知：一律開啟"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:194
+msgid "Notifications: Focus-Aware"
+msgstr "通知：感知焦點"
+
+#. js-lingui-explicit-id
+#: src/view-model/menuBar.ts:152
+msgid "Clean"
+msgstr "乾淨"
+
+#. placeholder {0}: proj.dirty_files
+#: src/view-model/detail.ts:11
+#: src/view-model/rows.ts:47
+msgid "{0, plural, one {# modified} other {# modified}}"
+msgstr "{0, plural, other {修改 # 處}}"
+
+#. placeholder {0}: proj.tabs.length
+#: src/view-model/rows.ts:58
+msgid "{0, plural, one {# window} other {# windows}}"
+msgstr "{0, plural, other {# 個視窗}}"
+
+#: src/view-model/ages.ts:66
+msgid "{days}d ago"
+msgstr "{days} 天前"
+
+#: src/view-model/ages.ts:29
+#: src/view-model/ages.ts:58
+msgid "{hrs}h ago"
+msgstr "{hrs} 小時前"
+
+#: src/view-model/ages.ts:21
+#: src/view-model/ages.ts:49
+msgid "{mins}m ago"
+msgstr "{mins} 分鐘前"
+
+#: src/PairBrowserForm.tsx:89
+msgid ""
+"1. Open chrome://extensions or brave://extensions\n"
+"2. Enable Developer Mode\n"
+"3. Copy the ID displayed under ContextBraid"
+msgstr ""
+"1. 開啟 chrome://extensions 或 brave://extensions\n"
+"2. 啟用開發人員模式\n"
+"3. 複製 ContextBraid 下方顯示的 ID"
+
+#: src/PairBrowserForm.tsx:76
+msgid "32-character Extension ID"
+msgstr "32 字元的擴充功能 ID"
+
+#. js-lingui-explicit-id
+#: src/lib/daemonActions.ts:20
+msgid "actionFailed"
+msgstr "動作失敗"
+
+#: src/view-model/status.ts:17
+msgid "Active"
+msgstr "作用中"
+
+#. js-lingui-explicit-id
+#: src/components/DetailPane.tsx:89
+#: src/view-model/rows.ts:163
+msgid "m37DegradedTooltip"
+msgstr "配接器已降級"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:55
+msgid "m37ReportSection"
+msgstr "配接器健康狀態"
+
+#. placeholder {0}: proj.repo_name
+#: src/index.tsx:105
+msgid "Alerts unmuted for {0}"
+msgstr "{0} 的警報已解除靜音"
+
+#. js-lingui-explicit-id
+#: src/components/DetailPane.tsx:85
+#: src/view-model/status.ts:28
+msgid "m37BlindBadge"
+msgstr "無法讀取頁面"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:84
+msgid "m102Recovering"
+msgstr "正在趕上進度…"
+
+#: src/view-model/rows.ts:54
+msgid "clean"
+msgstr "乾淨"
+
+#: src/view-model/detail.ts:18
+msgid "Clean"
+msgstr "乾淨"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: CLIPBOARD_AUTO_CLEAR_SECONDS
+#: src/lib/dropFlow.ts:171
+msgid "dropZipPromptConcealed"
+msgstr "隱藏副本 — {0} 秒後清除"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:168
+msgid "wmVzS_"
+msgstr "設定擴充功能 ID"
+
+#: src/components/ActionsPanel.tsx:289
+#: src/components/EmptyState.tsx:154
+#: src/index.tsx:234
+msgid "Connect Browser Extension ID"
+msgstr "連結瀏覽器擴充功能 ID"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:93
+msgid "m102Connecting"
+msgstr "正在連線到本地引擎…"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:45
+msgid "m102ConnLost"
+msgstr "連線中斷"
+
+#: src/index.tsx:77
+msgid "ContextBraid engine active"
+msgstr "ContextBraid 引擎運作中"
+
+#: src/components/EmptyState.tsx:32
+msgid "ContextBraid local engine is not running"
+msgstr "ContextBraid 本地引擎未執行"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: repoName
+#: src/lib/dropFlow.ts:166
+msgid "dropZipPromptCopied"
+msgstr "已複製 ZIP Drop 提示詞（{0}）"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:161
+msgid "m102CopyDoctor"
+msgstr "複製 `braid doctor` 命令"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:143
+msgid "m102CopyReposAdd"
+msgstr "複製 `braid repos add` 命令"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:267
+msgid "dropZipPromptCmd"
+msgstr "複製代理的 ZIP Drop 提示詞"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:61
+msgid "m37ReportAction"
+msgstr "複製故障配接器報告"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: proj.last_commit_sha
+#: src/components/ActionsPanel.tsx:166
+msgid "_EYfiL"
+msgstr "複製 HEAD 提交的 SHA（{0}）"
+
+#: src/components/ActionsPanel.tsx:280
+msgid "Copy Repository Path"
+msgstr "複製儲存庫路徑"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:26
+msgid "pX9nQs"
+msgstr "無法開啟日誌"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:128
+msgid "dropZipNotConfiguredBody"
+msgstr "請先建立 Application Support/ContextBraid/drop.json（repo、release_id、token）。"
+
+#: src/components/DetailPane.tsx:31
+msgid "Current Step"
+msgstr "目前步驟"
+
+#: src/components/ActionsPanel.tsx:103
+msgid "Cycle Project Windows"
+msgstr "循環切換專案視窗"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:124
+msgid "dropZipNotConfigured"
+msgstr "Drop Inbox 尚未設定"
+
+#: src/PairBrowserForm.tsx:48
+msgid "Error"
+msgstr "錯誤"
+
+#: src/PairBrowserForm.tsx:40
+msgid "Extension registered! Click Reload (↻) in your browser."
+msgstr "擴充功能已註冊！請在瀏覽器中點擊重新載入（↻）。"
+
+#: src/index.tsx:206
+msgid "Filter by status"
+msgstr "依狀態篩選"
+
+#: src/components/DetailPane.tsx:43
+msgid "Git"
+msgstr "Git"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:131
+msgid "UsyU-l"
+msgstr "Git 與 GitHub"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:253
+msgid "IJOMB_"
+msgstr "隱藏詳細資訊面板"
+
+#: src/PairBrowserForm.tsx:85
+msgid "How to find it"
+msgstr "如何找到它"
+
+#: src/index.tsx:223
+msgid "Install / Start Engine"
+msgstr "安裝／啟動引擎"
+
+#: src/components/EmptyState.tsx:129
+msgid "Install and Start Now"
+msgstr "立即安裝並啟動"
+
+#: src/index.tsx:81
+msgid "Installation error"
+msgstr "安裝錯誤"
+
+#: src/PairBrowserForm.tsx:23
+msgid "Invalid ID (32 lowercase letters expected)"
+msgstr "ID 無效（應為 32 個小寫字母）"
+
+#: src/components/ActionsPanel.tsx:116
+msgid "Jump to Next Agent Alert"
+msgstr "跳到下一個代理警報"
+
+#: src/jump-alert.ts:9
+msgid "Jumped to next agent alert"
+msgstr "已跳到下一個代理警報"
+
+#: src/view-model/ages.ts:15
+#: src/view-model/ages.ts:43
+msgid "just now"
+msgstr "剛剛"
+
+#. js-lingui-explicit-id
+#: src/view-model/rows.ts:137
+msgid "4AKv0-"
+msgstr "最後活動"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:221
+msgid "6fzWH-"
+msgstr "靜音儲存庫警報（{muteMinutes} 分鐘）"
+
+#. placeholder {0}: proj.repo_name
+#: src/index.tsx:106
+msgid "Muted {0} for {muteMinutes}m"
+msgstr "{0} 已靜音 {muteMinutes} 分鐘"
+
+#: src/view-model/rows.ts:71
+msgid "Muted {mutedRemainingMin}m"
+msgstr "已靜音 {mutedRemainingMin} 分鐘"
+
+#: src/components/ActionsPanel.tsx:85
+msgid "Navigation"
+msgstr "導覽"
+
+#: src/view-model/status.ts:38
+msgid "Needs Help"
+msgstr "需要協助"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:65
+msgid "m102NoSessions"
+msgstr "尚無 AI 代理會話"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:55
+msgid "m102NoRepos"
+msgstr "尚無儲存庫"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:102
+msgid "m102LiveUnexpected"
+msgstr "沒有可顯示的內容"
+
+#: src/index.tsx:228
+msgid "Open Extension Preferences"
+msgstr "開啟擴充功能偏好設定"
+
+#. placeholder {0}: row.editorLabel
+#: src/components/ActionsPanel.tsx:189
+msgid "Open in {0}"
+msgstr "在 {0} 中開啟"
+
+#: src/components/ActionsPanel.tsx:234
+msgid "Open in Terminal"
+msgstr "在終端機中開啟"
+
+#. placeholder {0}: row.latestPr.number
+#: src/components/ActionsPanel.tsx:138
+msgid "Open Latest PR (#{0})"
+msgstr "開啟最新的 PR（#{0}）"
+
+#: src/components/ActionsPanel.tsx:152
+msgid "Open Repository on GitHub"
+msgstr "在 GitHub 上開啟儲存庫"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:19
+msgid "oW3vRk"
+msgstr "已開啟 ContextBraid 日誌"
+
+#. placeholder {0}: row.editorLabel
+#: src/components/ActionsPanel.tsx:203
+msgid "Opened in {0}"
+msgstr "已在 {0} 中開啟"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:94
+msgid "m102ConnectingBody"
+msgstr "正在開啟私人 socket 並協商協定交握。"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:74
+msgid "m102Permissions"
+msgstr "權限遭拒"
+
+#: src/components/EmptyState.tsx:36
+msgid "Press Enter to automatically install and start the local background service."
+msgstr "按下 Enter 以自動安裝並啟動本地背景服務。"
+
+#: src/view-model/rows.ts:149
+msgid "Private window"
+msgstr "私人視窗"
+
+#: src/view-model/status.ts:62
+msgid "Ready"
+msgstr "就緒"
+
+#. js-lingui-explicit-id
+#: src/view-model/detail.ts:54
+msgid "so-RxJ"
+msgstr "最近合併的 PR"
+
+#: src/PairBrowserForm.tsx:58
+msgid "Register Local Browser Extension ID"
+msgstr "註冊本地瀏覽器擴充功能 ID"
+
+#. js-lingui-explicit-id
+#: src/PairBrowserForm.tsx:32
+msgid "Q_agIs"
+msgstr "正在註冊擴充功能…"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:75
+msgid "m37CopiedToast"
+msgstr "報告已複製 — 發送前請先檢視"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:66
+msgid "m102NoSessionsBody"
+msgstr "儲存庫已連線，但尚未連結任何 AI 代理分頁。"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:136
+msgid "m102RetryNow"
+msgstr "立即重試"
+
+#: src/PairBrowserForm.tsx:65
+msgid "Save and Reconnect"
+msgstr "儲存並重新連線"
+
+#: src/index.tsx:200
+msgid "Search a repo, branch, AI agent, or editor..."
+msgstr "搜尋儲存庫、分支、AI 代理或編輯器…"
+
+#: src/components/DetailPane.tsx:67
+msgid "Session"
+msgstr "會話"
+
+#: src/components/ActionsPanel.tsx:257
+msgid "Show Detail Pane"
+msgstr "顯示詳細資訊面板"
+
+#: src/index.tsx:72
+msgid "Starting ContextBraid engine..."
+msgstr "正在啟動 ContextBraid 引擎…"
+
+#. placeholder {0}: proj.repo_name
+#. placeholder {1}: row.role.name
+#: src/components/ActionsPanel.tsx:91
+msgid "Switch to {0} ({1})"
+msgstr "切換到 {0}（{1}）"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:103
+msgid "m102LiveUnexpectedBody"
+msgstr "儀表板為即時狀態，但此篩選沒有符合的會話。"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:56
+msgid "m102NoReposBody"
+msgstr "引擎未探索到儲存庫。請以 `braid repos add /路徑/到/儲存庫` 新增。"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:75
+msgid "m102PermissionsBody"
+msgstr "引擎拒絕了此用戶端的角色或憑證。請執行 `braid doctor` 進行診斷。"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:46
+msgid "m102ConnLostBody"
+msgstr "本地引擎停止回應 — 請立即重試或等待自動重新連線。"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:85
+msgid "m102RecoveringBody"
+msgstr "訂閱在錯過更新後已重新同步 — 檢視正在重建。"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:142
+msgid "dropZipTokenRefused"
+msgstr "權杖遭拒"
+
+#: src/components/ActionsPanel.tsx:217
+msgid "Unmute Repo Alerts"
+msgstr "解除儲存庫警報的靜音"
+
+#: src/view-model/status.ts:54
+msgid "Working"
+msgstr "工作中"
+
+#: src/components/ActionsPanel.tsx:183
+msgid "Workspace"
+msgstr "工作區"
+
+#: src/view-model/status.ts:46
+msgid "ZIP Ready"
+msgstr "ZIP 已就緒"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportEmpty"
+msgstr "doctor 輸出為空"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportTooLarge"
+msgstr "doctor 輸出過大"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportNotJson"
+msgstr "doctor 輸出不是 JSON"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportNotArray"
+msgstr "doctor 輸出不是檢查陣列"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportEntry"
+msgstr "doctor 輸出含有格式錯誤的檢查項目"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportStatus"
+msgstr "doctor 檢查具有未知狀態"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportId"
+msgstr "doctor 檢查缺少其 id"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardSkipped"
+msgstr "由使用者略過"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardNoRepos"
+msgstr "尚未探索到儲存庫"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardReposFound"
+msgstr "已探索到儲存庫"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestNotified"
+msgstr "已顯示測試通知"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardDoctorGreen"
+msgstr "doctor 全部通過"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEngineTitle"
+msgstr "安裝並更新引擎"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEngineSubtitle"
+msgstr "確認守護程序仍在運行且更新自檢通過"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepRepoRootsTitle"
+msgstr "選擇儲存庫根目錄"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepRepoRootsSubtitle"
+msgstr "列出在設定根目錄下探索到的儲存庫"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPairBrowsersTitle"
+msgstr "配對瀏覽器"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPairBrowsersSubtitle"
+msgstr "檢查已安裝瀏覽器的原生訊息 manifest"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEnablePlatformsTitle"
+msgstr "啟用平台"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEnablePlatformsSubtitle"
+msgstr "檢視與守護程序同步的感測偏好"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPermissionsTitle"
+msgstr "授予權限"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPermissionsSubtitle"
+msgstr "檢查私人執行目錄與 macOS 權限"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepTestNotificationTitle"
+msgstr "發送測試通知"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepTestNotificationSubtitle"
+msgstr "顯示測試警報，讓您認得 ContextBraid 的通知"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFinalHealthTitle"
+msgstr "最終健康檢查"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFinalHealthSubtitle"
+msgstr "執行完整的 doctor 並要求零失敗"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusPass"
+msgstr "完成"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusFail"
+msgstr "需要留意"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusSkip"
+msgstr "已略過"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusPending"
+msgstr "尚未執行"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallGreen"
+msgstr "設定完成 — doctor 全部通過"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallAttention"
+msgstr "設定未完成 — 步驟已略過或待處理"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallBlocked"
+msgstr "設定受阻 — 請修正失敗的步驟"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionRunStep"
+msgstr "執行步驟"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionRerunStep"
+msgstr "重新執行步驟"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryPassed"
+msgstr "通過"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryWarned"
+msgstr "警告"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryFailed"
+msgstr "失敗"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummarySkipped"
+msgstr "略過"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryChecks"
+msgstr "檢查"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestToastTitle"
+msgstr "ContextBraid 正在關注您的代理"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestToastMessage"
+msgstr "這就是代理警報的樣子"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFailedToast"
+msgstr "步驟需要留意"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepSkippedToast"
+msgstr "步驟已略過"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepCrashedToast"
+msgstr "步驟當機"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardFixRerunToast"
+msgstr "Doctor 修正流程完成 — 失敗的步驟已重新執行"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardFixFailedToast"
+msgstr "Doctor --fix 失敗"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardResetToast"
+msgstr "精靈已重設"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardSearchPlaceholder"
+msgstr "篩選設定步驟"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardNoEvidence"
+msgstr "尚無證據 — 請執行該步驟"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionSkipStep"
+msgstr "略過步驟"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionFix"
+msgstr "修正問題（doctor --fix）"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionReset"
+msgstr "重設精靈"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonNeedsAttention"
+msgstr "需要協助"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonZipReady"
+msgstr "ZIP 已就緒"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonProjectAlert"
+msgstr "儲存庫警報"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinCandidateNoMatch"
+msgstr "沒有自動訊號 — 釘選以教會比對器"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinCandidateMatchedOn"
+msgstr "依 {fields} 配對 · 分數 {score}"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindWeb"
+msgstr "網頁代理"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindCli"
+msgstr "CLI 代理"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindEditor"
+msgstr "編輯器代理"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionAgeNow"
+msgstr "剛剛"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionAgeMinutes"
+msgstr "{minutes} 分鐘前"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionRepoUnknown"
+msgstr "未配對"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionTurns"
+msgstr "輪次"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSearchPlaceholder"
+msgstr "篩選注意佇列"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSectionTitle"
+msgstr "等待您處理"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxEmpty"
+msgstr "沒有需要您處理的事項"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxEmptyHint"
+msgstr "代理警報會送到這裡 — 請確認或延後"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionAck"
+msgstr "確認"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxAckedToast"
+msgstr "已確認 — 相同狀態將保持靜默"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionSnooze"
+msgstr "延後儲存庫 30 分鐘（靜音）"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSnoozedToast"
+msgstr "儲存庫已延後 30 分鐘"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionUnack"
+msgstr "清除確認"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherSearchPlaceholder"
+msgstr "依儲存庫、分支或代理工作搜尋工作區"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherNoMatch"
+msgstr "沒有符合的工作區"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherNoMatchHint"
+msgstr "駕駛艙會顯示每個 braided 儲存庫及其代理分頁"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherFocusAgent"
+msgstr "聚焦代理分頁"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherOpenEditor"
+msgstr "在編輯器中開啟"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherOpenTerminal"
+msgstr "在終端機中開啟"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinnedToast"
+msgstr "分頁已釘選 — 比對器將學習（M70）"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabSearchPlaceholder"
+msgstr "篩選代理分頁"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCandidatesPlaceholder"
+msgstr "篩選候選儲存庫"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCandidatesTitle"
+msgstr "釘選到儲存庫"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinTo"
+msgstr "釘選到儲存庫…"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinAction"
+msgstr "釘選到此儲存庫"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCopyLink"
+msgstr "複製對話連結"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsSearchPlaceholder"
+msgstr "依標題、代理或儲存庫搜尋會話"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsNoMatch"
+msgstr "沒有符合的會話"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsNoMatchHint"
+msgstr "代理透過守護程序回報後，會話就會出現"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsOpenRepo"
+msgstr "在編輯器中開啟連結的儲存庫"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsCopyId"
+msgstr "複製會話 ID"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiPassing"
+msgstr "CI 通過"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiFailing"
+msgstr "CI 失敗"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiPending"
+msgstr "CI 等待中"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104TurnTimeline"
+msgstr "輪次時間軸"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104Turns"
+msgstr "{0, plural, other {# 輪}}"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104Artifacts"
+msgstr "{0, plural, other {# 個成品}}"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104NoSessions"
+msgstr "尚未回報任何代理會話"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104SessionsUnavailable"
+msgstr "會話歷史無法使用"
