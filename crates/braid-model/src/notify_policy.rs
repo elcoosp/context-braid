@@ -36,6 +36,8 @@ pub enum NotificationKind {
     Pr,
     /// An artifact entered the inbox (`artifact`).
     Artifact,
+    /// The M186 weekly insights digest (`digest`).
+    Digest,
 }
 
 impl NotificationKind {
@@ -49,6 +51,7 @@ impl NotificationKind {
             Self::Ci => "ci",
             Self::Pr => "pr",
             Self::Artifact => "artifact",
+            Self::Digest => "digest",
         }
     }
 
@@ -63,6 +66,7 @@ impl NotificationKind {
             "ci" => Self::Ci,
             "pr" => Self::Pr,
             "artifact" => Self::Artifact,
+            "digest" => Self::Digest,
             _ => return None,
         })
     }
