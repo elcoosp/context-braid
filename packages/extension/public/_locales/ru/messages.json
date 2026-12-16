@@ -1,0 +1,137 @@
+{
+  "extName": {
+    "message": "ContextBraid"
+  },
+  "extDesc": {
+    "message": "Связывает вкладки ИИ и сессии кодирования с локальными Git-репозиториями в Raycast."
+  },
+  "googleAiModeTitle": {
+    "message": "Google AI Mode в моей стране"
+  },
+  "googleAiModeDescription": {
+    "message": "Отслеживает разговоры Google AI Mode на домене Google вашей страны. При установке ничего не запрашивается, а обычные поисковые запросы Google остаются неотслеженными."
+  },
+  "googleAiModeStatusOn": {
+    "message": "Google AI Mode включён для домена Google вашей страны."
+  },
+  "googleAiModeStatusOff": {
+    "message": "Google AI Mode выключен для домена Google вашей страны."
+  },
+  "platformSettingsTitle": {
+    "message": "Платформы"
+  },
+  "platformSettingsHint": {
+    "message": "Отключение платформы останавливает её отслеживание и отзывает её дополнительные разрешения."
+  },
+  "popupTitle": {
+    "message": "ContextBraid"
+  },
+  "popupStateConnected": {
+    "message": "Подключено к демону"
+  },
+  "popupStateReconnecting": {
+    "message": "Демон недоступен — переподключение…"
+  },
+  "popupExtensionId": {
+    "message": "ID расширения"
+  },
+  "popupCopyExtensionId": {
+    "message": "Копировать ID"
+  },
+  "popupCopyHint": {
+    "message": "Свяжите, зарегистрировав этот ID в установщике демона, затем перезагрузите расширение."
+  },
+  "popupTabUnknown": {
+    "message": "Вкладка агента не обнаружена"
+  },
+  "popupTabIdle": {
+    "message": "Простаивает"
+  },
+  "popupTabWorking": {
+    "message": "Работает"
+  },
+  "popupTabNeedsAttention": {
+    "message": "Нуждается во внимании"
+  },
+  "popupTabCompleted": {
+    "message": "Завершено"
+  },
+  "popupRepoBinding": {
+    "message": "Сопоставленный репозиторий"
+  },
+  "popupNoBinding": {
+    "message": "Репозиторий ещё не сопоставлен"
+  },
+  "popupPinToRepo": {
+    "message": "Закрепить за репозиторием…"
+  },
+  "popupPlatformToggle": {
+    "message": "Сообщать об этой платформе"
+  },
+  "popupAutoDownload": {
+    "message": "Автоматически скачивать ZIP-архивы агентов"
+  },
+  "popupLogsTitle": {
+    "message": "Недавняя активность"
+  },
+  "popupNoLogs": {
+    "message": "Пока ничего не записано."
+  },
+  "popupCopyDiagnostics": {
+    "message": "Копировать диагностику"
+  },
+  "popupDiagnosticsCopied": {
+    "message": "Скопировано"
+  },
+  "privateApiTitle": {
+    "message": "Анализ артефактов через приватный API"
+  },
+  "privateApiHint": {
+    "message": "Некоторые сайты отдают созданные файлы только через их приватный API. Анализ по умолчанию выключен и выполняется лишь для включённых вами платформ."
+  },
+  "privateApiToggle": {
+    "message": "Разрешить анализ через приватный API"
+  },
+  "browserSupportTitle": {
+    "message": "Поддержка браузеров"
+  },
+  "browserSupportHint": {
+    "message": "Что умеет каждая семья браузеров и где теряет возможности. Хост WebKit в Safari не имеет webRequest и API загрузок — его захват ZIP идёт через загрузку с помощью демона, которую демон разрешает по вашему согласию на авто-загрузку и своему списку hosts."
+  },
+  "browserSupportStatusTracking": {
+    "message": "Отслеживание состояния"
+  },
+  "browserSupportZipCapture": {
+    "message": "Захват ZIP"
+  },
+  "browserSupportNotifications": {
+    "message": "Уведомления"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "прямая загрузка"
+  },
+  "browserSupportZipPageClick": {
+    "message": "кнопки на странице"
+  },
+  "browserSupportZipDaemon": {
+    "message": "загрузка с помощью демона"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "Полные возможности в Chrome и любом форке Chromium."
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "Полные возможности как в резервной MV2, так и в целевой event page MV3."
+  },
+  "browserSupportSafariLimitations": {
+    "message": "Нет наблюдения webRequest и API загрузок; захваты ZIP по прямому URL просят демон скачать их (с согласия), а захваты по кнопке нажимают страницу как обычно. Упаковка app-container Xcode придёт с нативным приложением."
+  },
+  "uiLocaleTitle": {
+    "message": "Язык"
+  },
+  "uiLocaleHint": {
+    "message": "Переопределите язык интерфейса независимо от языка браузера. Каждый вариант показан на своём языке; «Системный» следует браузеру."
+  },
+  "uiLocaleSystemOption": {
+    "message": "Системный"
+  }
+}
