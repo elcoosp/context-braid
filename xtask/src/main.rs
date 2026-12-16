@@ -36,22 +36,24 @@
 
 use anyhow::{Context, Result, bail};
 use braid_proto::v2::{
-    AspProgress, AspReportParams, AspReportResult, AspState, CiLoopBindParams, CiLoopConfirmParams,
-    CiLoopConfirmResult, CiLoopResumeParams, CiLoopStatusParams, CiLoopStatusResult,
-    CiLoopStopParams, ClientRole, CompatibilityStatus, CompatibilityVerdict, ConfigGetResult,
-    ConfigSetParams, ConfigSetResult, DashboardPatch, DashboardPatchOp, DashboardPayload,
-    DashboardSubscribeParams, DashboardSubscribeResult, DashboardUnsubscribeParams,
-    DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand, LearningAliasRemoveParams,
-    LearningAliasRemoveResult, LearningCorrectParams, LearningCorrectResult, LearningExportResult,
-    LearningImportParams, LearningImportResult, LearningListResult, LearningResetResult,
-    LearningUnpinParams, LearningUnpinResult, MetricSample, MetricsGetResult, ProjectListResult,
-    ProjectMuteParams, ProjectMuteResult, ProjectRemoveParams, ProjectRemoveResult,
-    ProjectSetParams, ProjectSuggestResult, ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult,
-    RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams, SessionArchiveParams,
-    SessionArchiveResult, SessionCapabilities, SessionGetParams, SessionGetResult,
-    SessionListParams, SessionListResult, SessionOpenParams, SessionPingResult, SessionSummary,
-    ShellReportParams, ShellReportResult, TabFocusEvent, TabFocusParams, TabSyncParams,
-    TabSyncResult, ZipFetchDecline, ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
+    ArtifactDiscardParams, ArtifactDiscardResult, ArtifactGetParams, ArtifactGetResult,
+    ArtifactListParams, ArtifactListResult, AspProgress, AspReportParams, AspReportResult,
+    AspState, CiLoopBindParams, CiLoopConfirmParams, CiLoopConfirmResult, CiLoopResumeParams,
+    CiLoopStatusParams, CiLoopStatusResult, CiLoopStopParams, ClientRole, CompatibilityStatus,
+    CompatibilityVerdict, ConfigGetResult, ConfigSetParams, ConfigSetResult, DashboardPatch,
+    DashboardPatchOp, DashboardPayload, DashboardSubscribeParams, DashboardSubscribeResult,
+    DashboardUnsubscribeParams, DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand,
+    LearningAliasRemoveParams, LearningAliasRemoveResult, LearningCorrectParams,
+    LearningCorrectResult, LearningExportResult, LearningImportParams, LearningImportResult,
+    LearningListResult, LearningResetResult, LearningUnpinParams, LearningUnpinResult,
+    MetricSample, MetricsGetResult, ProjectListResult, ProjectMuteParams, ProjectMuteResult,
+    ProjectRemoveParams, ProjectRemoveResult, ProjectSetParams, ProjectSuggestResult,
+    ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult, RepoMuteParams, RepoMuteResult,
+    RepoOpenParams, RepoSetRootParams, SessionArchiveParams, SessionArchiveResult,
+    SessionCapabilities, SessionGetParams, SessionGetResult, SessionListParams, SessionListResult,
+    SessionOpenParams, SessionPingResult, SessionSummary, ShellReportParams, ShellReportResult,
+    TabFocusEvent, TabFocusParams, TabSyncParams, TabSyncResult, ZipFetchDecline, ZipFetchParams,
+    ZipFetchReceipt, ZipFetchResult,
 };
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
@@ -189,6 +191,15 @@ fn schema_body() -> Result<String> {
         SessionGetResult,
         SessionArchiveParams,
         SessionArchiveResult,
+        // M132 (`docs/milestones/M132.md`): the `artifact.*` catalogue
+        // methods join the schema-first projection with the rest of the
+        // catalogue.
+        ArtifactListParams,
+        ArtifactListResult,
+        ArtifactGetParams,
+        ArtifactGetResult,
+        ArtifactDiscardParams,
+        ArtifactDiscardResult,
     );
 
     let meta = serde_json::json!({
