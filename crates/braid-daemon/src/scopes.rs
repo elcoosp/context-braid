@@ -102,7 +102,11 @@ fn required_capability(method: &str) -> Option<Capability> {
         // M182 (`docs/milestones/M182.md`): the loop status is a read like
         // the other explain surfaces (bind/confirm/stop/resume below stay
         // user actions).
-        | "ci_loop.status" => Some(Capability::Read),
+        | "ci_loop.status"
+        // M132 (`docs/milestones/M132.md`): the artifact catalogue reads —
+        // the M131 store's honest list/get surface (the discard below is
+        // the user action).
+        | "artifact.list" | "artifact.get" => Some(Capability::Read),
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
         "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
         // M66 T3 (`docs/milestones/M66.md`): catalogue reads are Read; pin
@@ -116,7 +120,11 @@ fn required_capability(method: &str) -> Option<Capability> {
         // matching state; alias delete, reset-learning and the import are
         // the settings writes — all user actions like repo.mute.
         | "learning.correct" | "learning.unpin" | "learning.alias_remove" | "learning.reset"
-        | "learning.import" => Some(Capability::Act),
+        | "learning.import"
+        // M132 (`docs/milestones/M132.md`): the artifact discard is the
+        // user action (INV-12: reversible-by-default lives on the
+        // retention window; the state move itself is the Act).
+        | "artifact.discard" => Some(Capability::Act),
         "config.set" => Some(Capability::Configure),
         "metrics.get" => Some(Capability::Debug),
         // M54 T3: only the operator roles (cli/app) report agent states —
