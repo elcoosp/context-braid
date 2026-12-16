@@ -3,7 +3,23 @@ import fs from "node:fs";
 import path from "node:path";
 
 const ROOT = path.resolve(import.meta.dirname, "..");
-const CANONICAL_LOCALES = ["de", "en", "es", "fr", "ja", "ko", "zh-CN"].sort();
+// M122 wave 1: the canonical locale list (AGENTS.md §5 — 14 locales).
+const CANONICAL_LOCALES = [
+  "de",
+  "en",
+  "es",
+  "fr",
+  "it",
+  "ja",
+  "ko",
+  "nl",
+  "pl",
+  "pt-BR",
+  "ru",
+  "tr",
+  "zh-CN",
+  "zh-TW",
+].sort();
 
 function fail(msg) {
   console.error(`✗ Locale sync error: ${msg}`);
