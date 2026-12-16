@@ -144,5 +144,14 @@
   },
   "browserSupportSafariLimitations": {
     "message": "webRequest 관측과 downloads API가 없습니다. 직접 URL의 ZIP은 데몬이 가져오고(동의 게이트), 페이지 버튼 캡처는 기존처럼 클릭으로 처리됩니다. Xcode 앱 컨테이너 패키징은 네이티브 앱과 함께 제공됩니다."
+  },
+  "uiLocaleTitle": {
+    "message": "언어"
+  },
+  "uiLocaleHint": {
+    "message": "브라우저 언어와 별개로 UI 언어를 재정의합니다. 각 옵션은 해당 언어로 표시되며 '시스템'은 브라우저를 따릅니다."
+  },
+  "uiLocaleSystemOption": {
+    "message": "시스템 따르기"
   }
 }
