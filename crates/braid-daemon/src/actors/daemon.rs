@@ -127,6 +127,44 @@ impl RegistryHandle {
             .unwrap_or_default()
     }
 
+    /// Records an IPC `deliver_context_report` (M146,
+    /// `docs/milestones/M146.md`): the worker's honest receipt for one
+    /// pushed `deliver_context` command, recorded in the bounded ledger.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unavailable or the
+    /// handler rejected the report.
+    pub async fn deliver_context_report(
+        &self,
+        outcome: braid_proto::DeliverContextOutcome,
+    ) -> Result<crate::actors::registry_msg::DeliverReportSummary> {
+        self.call(|reply| RegistryMsg::DeliverContextReport { outcome, reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// The aggregate deliver counters over the bounded ledger (M146
+    /// operator/doctor seam). Zeroes while the actor is unavailable.
+    pub async fn deliver_context_summary(
+        &self,
+    ) -> crate::actors::registry_msg::DeliverReportSummary {
+        self.call(|reply| RegistryMsg::DeliverContextSummary { reply })
+            .await
+            .unwrap_or(crate::actors::registry_msg::DeliverReportSummary {
+                recorded: 0,
+                delivered: 0,
+                degraded: 0,
+            })
+    }
+
+    /// The bounded deliver ledger, oldest first (M146 operator seam).
+    pub async fn deliver_context_ring(&self) -> Vec<braid_proto::DeliverContextOutcome> {
+        self.call(|reply| RegistryMsg::DeliverEventRing { reply })
+            .await
+            .unwrap_or_default()
+    }
+
     /// Focuses one tab (M0 `focus_tab` semantics, I/O via the executor).
     pub async fn focus_tab(&self, tab: TabContextPayload, profile: String) {
         let _ = self
