@@ -226,6 +226,13 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// Generate the standup summary and changelog draft from the local
+    /// store (M194 T2/T3) — Markdown, Slack-style or a release-notes draft.
+    Standup {
+        /// Arguments passed through to the generator.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
     /// The reusable prompt library: initialize starters, list, search,
     /// render with variables, import/export (M149 T2/T3).
     Prompts {
@@ -520,6 +527,7 @@ mod tests {
             "cli.commit-msg.about",
             "cli.artifacts.about",
             "cli.handoff.about",
+            "cli.standup.about",
             "cli.prompts.about",
             "cli.mcp.about",
             "cli.local-api.about",
