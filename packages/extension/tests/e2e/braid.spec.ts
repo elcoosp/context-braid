@@ -34,22 +34,33 @@ async function startIsolatedDaemon(tmpDir: string, repoNames: string[]) {
 
   const sockPath = path.join(tmpDir, 'braid.sock');
   const lockPath = path.join(tmpDir, 'daemon.lock');
-  const cfgDir = path.join(fakeHome, 'Library/Application Support/contextbraid');
-  fs.mkdirSync(cfgDir, { recursive: true });
+  // M14 (`docs/milestones/M14.md`): the daemon migrates a v1 config and
+  // rewrites `socket_path` to the default run dir, so the isolated socket
+  // must ride a schema-v2 config, written at every config dir the daemon
+  // reads (`~/.config` on Linux, `~/Library/Application Support` on macOS)
+  // so the leg runs on either runner.
+  const configToml = `
+schema_version = 2
 
-  fs.writeFileSync(
-    path.join(cfgDir, 'config.toml'),
-    `
 [repos]
-root_dir = "${reposRoot}"
+roots = ["${reposRoot}"]
+pinned = []
+root_options = []
 
 [daemon]
 socket_path = "${sockPath}"
+protocol_v1_shim = true
 
-[editor]
+[editors]
 favorite = "zed"
-`,
-  );
+`;
+  for (const dir of [
+    path.join(fakeHome, '.config/contextbraid'),
+    path.join(fakeHome, 'Library/Application Support/contextbraid'),
+  ]) {
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'config.toml'), configToml);
+  }
 
   const rootDir = path.resolve(import.meta.dirname, '../../../../');
   const braidBin = path.join(rootDir, 'target/debug/braid');
