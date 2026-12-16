@@ -1,0 +1,137 @@
+{
+  "extName": {
+    "message": "ContextBraid"
+  },
+  "extDesc": {
+    "message": "Powiąż karty AI i sesje kodowania z lokalnymi repozytoriami Git w Raycast."
+  },
+  "googleAiModeTitle": {
+    "message": "Google AI Mode w moim kraju"
+  },
+  "googleAiModeDescription": {
+    "message": "Śledź rozmowy Google AI Mode na domenie Google Twojego kraju. Instalacja niczego nie wymaga, a zwykłe wyszukiwania Google pozostają nieśledzone."
+  },
+  "googleAiModeStatusOn": {
+    "message": "Google AI Mode jest włączony dla domeny Google Twojego kraju."
+  },
+  "googleAiModeStatusOff": {
+    "message": "Google AI Mode jest wyłączony dla domeny Google Twojego kraju."
+  },
+  "platformSettingsTitle": {
+    "message": "Platformy"
+  },
+  "platformSettingsHint": {
+    "message": "Wyłączenie platformy zatrzymuje jej śledzenie i odbiera jej opcjonalne uprawnienia."
+  },
+  "popupTitle": {
+    "message": "ContextBraid"
+  },
+  "popupStateConnected": {
+    "message": "Połączono z demonem"
+  },
+  "popupStateReconnecting": {
+    "message": "Demon nieosiągalny — ponawianie połączenia…"
+  },
+  "popupExtensionId": {
+    "message": "Identyfikator rozszerzenia"
+  },
+  "popupCopyExtensionId": {
+    "message": "Kopiuj identyfikator"
+  },
+  "popupCopyHint": {
+    "message": "Powiąż, rejestrując ten identyfikator w instalatorze demona, a następnie przeładuj rozszerzenie."
+  },
+  "popupTabUnknown": {
+    "message": "Nie wykryto karty agenta"
+  },
+  "popupTabIdle": {
+    "message": "Bezczenny"
+  },
+  "popupTabWorking": {
+    "message": "Pracuje"
+  },
+  "popupTabNeedsAttention": {
+    "message": "Wymaga Twojej uwagi"
+  },
+  "popupTabCompleted": {
+    "message": "Ukończono"
+  },
+  "popupRepoBinding": {
+    "message": "Dopasowane repozytorium"
+  },
+  "popupNoBinding": {
+    "message": "Jeszcze nie dopasowano repozytorium"
+  },
+  "popupPinToRepo": {
+    "message": "Przypnij do repozytorium…"
+  },
+  "popupPlatformToggle": {
+    "message": "Zgłaszaj tę platformę"
+  },
+  "popupAutoDownload": {
+    "message": "Automatycznie pobieraj ZIP-y agentów"
+  },
+  "popupLogsTitle": {
+    "message": "Ostatnia aktywność"
+  },
+  "popupNoLogs": {
+    "message": "Nic jeszcze nie zarejestrowano."
+  },
+  "popupCopyDiagnostics": {
+    "message": "Kopiuj diagnostykę"
+  },
+  "popupDiagnosticsCopied": {
+    "message": "Skopiowano"
+  },
+  "privateApiTitle": {
+    "message": "Analiza artefaktów przez prywatne API"
+  },
+  "privateApiHint": {
+    "message": "Niektóre serwisy udostępniają wygenerowane pliki tylko przez swoje prywatne API. Analiza jest domyślnie wyłączona i działa tylko dla platform, które włączysz."
+  },
+  "privateApiToggle": {
+    "message": "Zezwól na analizę przez prywatne API"
+  },
+  "browserSupportTitle": {
+    "message": "Obsługa przeglądarek"
+  },
+  "browserSupportHint": {
+    "message": "Co potrafi każda rodzina przeglądarek i gdzie traci możliwości. Host WebKit Safari nie ma webRequest ani API downloads — jego przechwyty ZIP jadą z pobieraniem wspomaganym przez demona, które demon ogranicza Twoją zgodą na automatyczne pobieranie i swoją listą dozwolonych hostów."
+  },
+  "browserSupportStatusTracking": {
+    "message": "Śledzenie stanu"
+  },
+  "browserSupportZipCapture": {
+    "message": "Przechwyt ZIP"
+  },
+  "browserSupportNotifications": {
+    "message": "Powiadomienia"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "pobieranie bezpośrednie"
+  },
+  "browserSupportZipPageClick": {
+    "message": "przyciski na stronie"
+  },
+  "browserSupportZipDaemon": {
+    "message": "pobieranie wspomagane demonem"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "Pełne możliwości na Chrome i każdym forku Chromium."
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "Pełne możliwości zarówno na rezerwie MV2, jak i na celu event page MV3."
+  },
+  "browserSupportSafariLimitations": {
+    "message": "Brak obserwacji webRequest i brak API downloads; przechwyty ZIP z bezpośredniego URL proszą demona o pobranie (za zgodą), a przechwyty z przycisków klikają stronę jak zwykle. Pakowanie kontenera aplikacji Xcode przyjdzie z aplikacją natywną."
+  },
+  "uiLocaleTitle": {
+    "message": "Język"
+  },
+  "uiLocaleHint": {
+    "message": "Zastąp język interfejsu niezależnie od języka przeglądarki. Każda opcja jest wyświetlana w swoim języku; „System” kieruje się przeglądarką."
+  },
+  "uiLocaleSystemOption": {
+    "message": "Systemowy"
+  }
+}
