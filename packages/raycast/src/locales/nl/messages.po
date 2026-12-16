@@ -1,0 +1,1031 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-21 11:45+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: nl\n"
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Plural-Forms: \n"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:100
+msgid "Action"
+msgstr "Actie"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:102
+msgid "Open in Editor"
+msgstr "Open in editor"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:109
+msgid "Open in Terminal"
+msgstr "Open in terminal"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:116
+msgid "Open in Finder"
+msgstr "Open in Finder"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:122
+msgid "Open Repository on GitHub"
+msgstr "Open repository op GitHub"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:129
+msgid "Mute Repo Alerts (30m)"
+msgstr "Demp repo-alerts (30m)"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:153
+msgid "ContextBraid Engine Offline"
+msgstr "ContextBraid-engine offline"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:155
+#: src/menu-bar.tsx:200
+msgid "Open Project Cockpit"
+msgstr "Open projectcockpit"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:170
+msgid "Jump to Next Agent Alert"
+msgstr "Spring naar de volgende agentalert"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:180
+msgid "Active"
+msgstr "Actief"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:185
+msgid "Repositories"
+msgstr "Repositories"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:189
+msgid "Preferences"
+msgstr "Voorkeuren"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:193
+msgid "Notifications: Always On"
+msgstr "Meldingen: altijd aan"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:194
+msgid "Notifications: Focus-Aware"
+msgstr "Meldingen: focusbewust"
+
+#. js-lingui-explicit-id
+#: src/view-model/menuBar.ts:152
+msgid "Clean"
+msgstr "Schoon"
+
+#. placeholder {0}: proj.dirty_files
+#: src/view-model/detail.ts:11
+#: src/view-model/rows.ts:47
+msgid "{0, plural, one {# modified} other {# modified}}"
+msgstr "{0, plural, one {# gewijzigd} other {# gewijzigd}}"
+
+#. placeholder {0}: proj.tabs.length
+#: src/view-model/rows.ts:58
+msgid "{0, plural, one {# window} other {# windows}}"
+msgstr "{0, plural, one {# venster} other {# vensters}}"
+
+#: src/view-model/ages.ts:66
+msgid "{days}d ago"
+msgstr "{days}d geleden"
+
+#: src/view-model/ages.ts:29
+#: src/view-model/ages.ts:58
+msgid "{hrs}h ago"
+msgstr "{hrs}u geleden"
+
+#: src/view-model/ages.ts:21
+#: src/view-model/ages.ts:49
+msgid "{mins}m ago"
+msgstr "{mins}m geleden"
+
+#: src/PairBrowserForm.tsx:89
+msgid ""
+"1. Open chrome://extensions or brave://extensions\n"
+"2. Enable Developer Mode\n"
+"3. Copy the ID displayed under ContextBraid"
+msgstr ""
+"1. Open chrome://extensions of brave://extensions\n"
+"2. Schakel ontwikkelaarsmodus in\n"
+"3. Kopieer de ID die onder ContextBraid staat"
+
+#: src/PairBrowserForm.tsx:76
+msgid "32-character Extension ID"
+msgstr "32-tekens extensie-ID"
+
+#. js-lingui-explicit-id
+#: src/lib/daemonActions.ts:20
+msgid "actionFailed"
+msgstr "Actie mislukt"
+
+#: src/view-model/status.ts:17
+msgid "Active"
+msgstr "Actief"
+
+#. js-lingui-explicit-id
+#: src/components/DetailPane.tsx:89
+#: src/view-model/rows.ts:163
+msgid "m37DegradedTooltip"
+msgstr "Adapter verslechterd"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:55
+msgid "m37ReportSection"
+msgstr "Adaptergezondheid"
+
+#. placeholder {0}: proj.repo_name
+#: src/index.tsx:105
+msgid "Alerts unmuted for {0}"
+msgstr "Alerts gedempt voor {0}"
+
+#. js-lingui-explicit-id
+#: src/components/DetailPane.tsx:85
+#: src/view-model/status.ts:28
+msgid "m37BlindBadge"
+msgstr "Kan pagina niet lezen"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:84
+msgid "m102Recovering"
+msgstr "Aan het bijwerken…"
+
+#: src/view-model/rows.ts:54
+msgid "clean"
+msgstr "schoon"
+
+#: src/view-model/detail.ts:18
+msgid "Clean"
+msgstr "Schoon"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: CLIPBOARD_AUTO_CLEAR_SECONDS
+#: src/lib/dropFlow.ts:171
+msgid "dropZipPromptConcealed"
+msgstr "Verhullen kopie — verdwijnt in {0}s"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:168
+msgid "wmVzS_"
+msgstr "Configureer extensie-ID"
+
+#: src/components/ActionsPanel.tsx:289
+#: src/components/EmptyState.tsx:154
+#: src/index.tsx:234
+msgid "Connect Browser Extension ID"
+msgstr "Verbind de browserextensie-ID"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:93
+msgid "m102Connecting"
+msgstr "Verbinden met de lokale engine…"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:45
+msgid "m102ConnLost"
+msgstr "Verbinding verbroken"
+
+#: src/index.tsx:77
+msgid "ContextBraid engine active"
+msgstr "ContextBraid-engine actief"
+
+#: src/components/EmptyState.tsx:32
+msgid "ContextBraid local engine is not running"
+msgstr "De lokale ContextBraid-engine draait niet"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: repoName
+#: src/lib/dropFlow.ts:166
+msgid "dropZipPromptCopied"
+msgstr "ZIP Drop-prompt gekopieerd ({0})"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:161
+msgid "m102CopyDoctor"
+msgstr "Kopieer `braid doctor`-opdracht"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:143
+msgid "m102CopyReposAdd"
+msgstr "Kopieer `braid repos add`-opdracht"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:267
+msgid "dropZipPromptCmd"
+msgstr "Kopieer de ZIP Drop-prompt van de agent"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:61
+msgid "m37ReportAction"
+msgstr "Kopieer het kapotte-adapterrapport"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: proj.last_commit_sha
+#: src/components/ActionsPanel.tsx:166
+msgid "_EYfiL"
+msgstr "Kopieer HEAD-commit-SHA ({0})"
+
+#: src/components/ActionsPanel.tsx:280
+msgid "Copy Repository Path"
+msgstr "Kopieer repositorypad"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:26
+msgid "pX9nQs"
+msgstr "Kon logs niet openen"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:128
+msgid "dropZipNotConfiguredBody"
+msgstr "Maak eerst Application Support/ContextBraid/drop.json (repo, release_id, token)."
+
+#: src/components/DetailPane.tsx:31
+msgid "Current Step"
+msgstr "Huidige stap"
+
+#: src/components/ActionsPanel.tsx:103
+msgid "Cycle Project Windows"
+msgstr "Cycle projectvensters"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:124
+msgid "dropZipNotConfigured"
+msgstr "Drop Inbox is niet geconfigureerd"
+
+#: src/PairBrowserForm.tsx:48
+msgid "Error"
+msgstr "Fout"
+
+#: src/PairBrowserForm.tsx:40
+msgid "Extension registered! Click Reload (↻) in your browser."
+msgstr "Extensie geregistreerd! Klik op Herladen (↻) in je browser."
+
+#: src/index.tsx:206
+msgid "Filter by status"
+msgstr "Filter op status"
+
+#: src/components/DetailPane.tsx:43
+msgid "Git"
+msgstr "Git"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:131
+msgid "UsyU-l"
+msgstr "Git & GitHub"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:253
+msgid "IJOMB_"
+msgstr "Verberg detailvenster"
+
+#: src/PairBrowserForm.tsx:85
+msgid "How to find it"
+msgstr "Hoe het te vinden"
+
+#: src/index.tsx:223
+msgid "Install / Start Engine"
+msgstr "Installeer / start engine"
+
+#: src/components/EmptyState.tsx:129
+msgid "Install and Start Now"
+msgstr "Nu installeren en starten"
+
+#: src/index.tsx:81
+msgid "Installation error"
+msgstr "Installatiefout"
+
+#: src/PairBrowserForm.tsx:23
+msgid "Invalid ID (32 lowercase letters expected)"
+msgstr "Ongeldige ID (32 kleine letters verwacht)"
+
+#: src/components/ActionsPanel.tsx:116
+msgid "Jump to Next Agent Alert"
+msgstr "Spring naar de volgende agentalert"
+
+#: src/jump-alert.ts:9
+msgid "Jumped to next agent alert"
+msgstr "Gesprongen naar de volgende agentalert"
+
+#: src/view-model/ages.ts:15
+#: src/view-model/ages.ts:43
+msgid "just now"
+msgstr "net nu"
+
+#. js-lingui-explicit-id
+#: src/view-model/rows.ts:137
+msgid "4AKv0-"
+msgstr "Laatste activiteit"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:221
+msgid "6fzWH-"
+msgstr "Demp repo-alerts ({muteMinutes}m)"
+
+#. placeholder {0}: proj.repo_name
+#: src/index.tsx:106
+msgid "Muted {0} for {muteMinutes}m"
+msgstr "{0} gedempt voor {muteMinutes}m"
+
+#: src/view-model/rows.ts:71
+msgid "Muted {mutedRemainingMin}m"
+msgstr "Gedempt voor {mutedRemainingMin}m"
+
+#: src/components/ActionsPanel.tsx:85
+msgid "Navigation"
+msgstr "Navigatie"
+
+#: src/view-model/status.ts:38
+msgid "Needs Help"
+msgstr "Heeft hulp nodig"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:65
+msgid "m102NoSessions"
+msgstr "Nog geen AI-agentsessies"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:55
+msgid "m102NoRepos"
+msgstr "Nog geen repositories"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:102
+msgid "m102LiveUnexpected"
+msgstr "Niets te tonen"
+
+#: src/index.tsx:228
+msgid "Open Extension Preferences"
+msgstr "Open extensievoorkeuren"
+
+#. placeholder {0}: row.editorLabel
+#: src/components/ActionsPanel.tsx:189
+msgid "Open in {0}"
+msgstr "Open in {0}"
+
+#: src/components/ActionsPanel.tsx:234
+msgid "Open in Terminal"
+msgstr "Open in terminal"
+
+#. placeholder {0}: row.latestPr.number
+#: src/components/ActionsPanel.tsx:138
+msgid "Open Latest PR (#{0})"
+msgstr "Open laatste PR (#{0})"
+
+#: src/components/ActionsPanel.tsx:152
+msgid "Open Repository on GitHub"
+msgstr "Open repository op GitHub"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:19
+msgid "oW3vRk"
+msgstr "ContextBraid-logs geopend"
+
+#. placeholder {0}: row.editorLabel
+#: src/components/ActionsPanel.tsx:203
+msgid "Opened in {0}"
+msgstr "Geopend in {0}"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:94
+msgid "m102ConnectingBody"
+msgstr "De privé-socket openen en de protocolhandshake onderhandelen."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:74
+msgid "m102Permissions"
+msgstr "Toestemming geweigerd"
+
+#: src/components/EmptyState.tsx:36
+msgid "Press Enter to automatically install and start the local background service."
+msgstr "Druk op Enter om de lokale achtergronddienst automatisch te installeren en te starten."
+
+#: src/view-model/rows.ts:149
+msgid "Private window"
+msgstr "Privévenster"
+
+#: src/view-model/status.ts:62
+msgid "Ready"
+msgstr "Gereed"
+
+#. js-lingui-explicit-id
+#: src/view-model/detail.ts:54
+msgid "so-RxJ"
+msgstr "Recent gemergde PR's"
+
+#: src/PairBrowserForm.tsx:58
+msgid "Register Local Browser Extension ID"
+msgstr "Registreer de lokale browserextensie-ID"
+
+#. js-lingui-explicit-id
+#: src/PairBrowserForm.tsx:32
+msgid "Q_agIs"
+msgstr "Extensie registreren..."
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:75
+msgid "m37CopiedToast"
+msgstr "Rapport gekopieerd — controleer vóór het verzenden"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:66
+msgid "m102NoSessionsBody"
+msgstr "Repositories zijn verbonden, maar er zijn nog geen AI-agent-tabs gekoppeld."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:136
+msgid "m102RetryNow"
+msgstr "Nu opnieuw proberen"
+
+#: src/PairBrowserForm.tsx:65
+msgid "Save and Reconnect"
+msgstr "Opslaan en opnieuw verbinden"
+
+#: src/index.tsx:200
+msgid "Search a repo, branch, AI agent, or editor..."
+msgstr "Zoek een repo, branch, AI-agent of editor..."
+
+#: src/components/DetailPane.tsx:67
+msgid "Session"
+msgstr "Sessie"
+
+#: src/components/ActionsPanel.tsx:257
+msgid "Show Detail Pane"
+msgstr "Toon detailvenster"
+
+#: src/index.tsx:72
+msgid "Starting ContextBraid engine..."
+msgstr "ContextBraid-engine starten..."
+
+#. placeholder {0}: proj.repo_name
+#. placeholder {1}: row.role.name
+#: src/components/ActionsPanel.tsx:91
+msgid "Switch to {0} ({1})"
+msgstr "Schakel naar {0} ({1})"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:103
+msgid "m102LiveUnexpectedBody"
+msgstr "De dashboard is live maar heeft geen bijpassende sessies voor dit filter."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:56
+msgid "m102NoReposBody"
+msgstr "De engine ontdekte geen repositories. Voeg er een toe met `braid repos add /path/to/repo`."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:75
+msgid "m102PermissionsBody"
+msgstr "De engine weigerde de rol of referenties van deze client. Voer `braid doctor` uit voor diagnose."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:46
+msgid "m102ConnLostBody"
+msgstr "De lokale engine reageerde niet meer — probeer nu opnieuw of wacht op de automatische herverbinding."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:85
+msgid "m102RecoveringBody"
+msgstr "Het abonnement is opnieuw gesynchroniseerd na gemiste updates — de weergave wordt herbouwd."
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:142
+msgid "dropZipTokenRefused"
+msgstr "Token geweigerd"
+
+#: src/components/ActionsPanel.tsx:217
+msgid "Unmute Repo Alerts"
+msgstr "Hef demping van repo-alerts op"
+
+#: src/view-model/status.ts:54
+msgid "Working"
+msgstr "Aan het werk"
+
+#: src/components/ActionsPanel.tsx:183
+msgid "Workspace"
+msgstr "Werkruimte"
+
+#: src/view-model/status.ts:46
+msgid "ZIP Ready"
+msgstr "ZIP klaar"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportEmpty"
+msgstr "doctor-uitvoer is leeg"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportTooLarge"
+msgstr "doctor-uitvoer is te groot"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportNotJson"
+msgstr "doctor-uitvoer is geen JSON"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportNotArray"
+msgstr "doctor-uitvoer is geen check-array"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportEntry"
+msgstr "doctor-uitvoer heeft een misvormde check-invoer"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportStatus"
+msgstr "een doctor-check heeft een onbekende status"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportId"
+msgstr "een doctor-check mist zijn id"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardSkipped"
+msgstr "door de gebruiker overgeslagen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardNoRepos"
+msgstr "nog geen repositories ontdekt"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardReposFound"
+msgstr "repositories ontdekt"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestNotified"
+msgstr "testmelding getoond"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardDoctorGreen"
+msgstr "doctor is groen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEngineTitle"
+msgstr "Installeer & update engine"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEngineSubtitle"
+msgstr "Controleert of de daemon leeft en de update-zelfcheck slaagt"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepRepoRootsTitle"
+msgstr "Kies repositoryroots"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepRepoRootsSubtitle"
+msgstr "Zet de repositories op een rij die onder je geconfigureerde roots zijn ontdekt"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPairBrowsersTitle"
+msgstr "Koppel browsers"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPairBrowsersSubtitle"
+msgstr "Controleert de native-messaging-manifests voor je geïnstalleerde browsers"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEnablePlatformsTitle"
+msgstr "Schakel platforms in"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEnablePlatformsSubtitle"
+msgstr "Beoordeelt de sensing-voorkeuren gesynchroniseerd met de daemon"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPermissionsTitle"
+msgstr "Verleen machtigingen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPermissionsSubtitle"
+msgstr "Controleert de privé-rundirectory en macOS-machtigingen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepTestNotificationTitle"
+msgstr "Stuur een testmelding"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepTestNotificationSubtitle"
+msgstr "Toont een testalert zodat je ContextBraid-meldingen herkent"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFinalHealthTitle"
+msgstr "Eindgezondheidscontrole"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFinalHealthSubtitle"
+msgstr "Draait de volledige doctor en vereist nul mislukkingen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusPass"
+msgstr "Gereed"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusFail"
+msgstr "Vereist aandacht"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusSkip"
+msgstr "Overgeslagen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusPending"
+msgstr "Nog niet uitgevoerd"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallGreen"
+msgstr "Instelling voltooid — doctor is groen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallAttention"
+msgstr "Instelling onvolledig — stappen overgeslagen of in behandeling"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallBlocked"
+msgstr "Instelling geblokkeerd — los de falende stappen op"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionRunStep"
+msgstr "Voer stap uit"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionRerunStep"
+msgstr "Voer stap opnieuw uit"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryPassed"
+msgstr "geslaagd"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryWarned"
+msgstr "waarschuwingen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryFailed"
+msgstr "mislukt"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummarySkipped"
+msgstr "overgeslagen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryChecks"
+msgstr "controles"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestToastTitle"
+msgstr "ContextBraid kijkt naar je agents"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestToastMessage"
+msgstr "Dit is hoe een agentalert eruitziet"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFailedToast"
+msgstr "Stap vereist aandacht"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepSkippedToast"
+msgstr "Stap overgeslagen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepCrashedToast"
+msgstr "Stap gecrasht"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardFixRerunToast"
+msgstr "Doctor-fixpass klaar — falende stappen opnieuw uitgevoerd"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardFixFailedToast"
+msgstr "Doctor --fix mislukt"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardResetToast"
+msgstr "Wizard gereset"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardSearchPlaceholder"
+msgstr "Filter instellingsstappen"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardNoEvidence"
+msgstr "Nog geen bewijs — voer de stap uit"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionSkipStep"
+msgstr "Stap overslaan"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionFix"
+msgstr "Los problemen op (doctor --fix)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionReset"
+msgstr "Reset wizard"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonNeedsAttention"
+msgstr "Heeft hulp nodig"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonZipReady"
+msgstr "ZIP klaar"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonProjectAlert"
+msgstr "Repo-alert"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinCandidateNoMatch"
+msgstr "Geen automatische signalen — pin om de matcher te leren"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinCandidateMatchedOn"
+msgstr "Gekoppeld op {fields} · score {score}"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindWeb"
+msgstr "Web-agent"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindCli"
+msgstr "CLI-agent"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindEditor"
+msgstr "Editor-agent"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionAgeNow"
+msgstr "net nu"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionAgeMinutes"
+msgstr "{minutes} min geleden"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionRepoUnknown"
+msgstr "ongeëvenaard"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionTurns"
+msgstr "beurten"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSearchPlaceholder"
+msgstr "Filter de aandachtswachtrij"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSectionTitle"
+msgstr "Wacht op jou"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxEmpty"
+msgstr "Niets vereist jou"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxEmptyHint"
+msgstr "Agentalerts arriveren hier — bevestig of snooze ze"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionAck"
+msgstr "Bevestig"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxAckedToast"
+msgstr "Bevestigd — dezelfde status blijft stil"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionSnooze"
+msgstr "Snooze repo 30m (demp)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSnoozedToast"
+msgstr "Repository 30 minuten uitgesteld"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionUnack"
+msgstr "Bevestiging ongedaan maken"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherSearchPlaceholder"
+msgstr "Zoek werkruimten op repo, branch of agenttaak"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherNoMatch"
+msgstr "Geen bijpassende werkruimte"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherNoMatchHint"
+msgstr "De cockpit toont elke braided repo met zijn agent-tabs"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherFocusAgent"
+msgstr "Focus agent-tab"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherOpenEditor"
+msgstr "Open in editor"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherOpenTerminal"
+msgstr "Open in terminal"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinnedToast"
+msgstr "Tab gekoppeld — de matcher leert (M70)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabSearchPlaceholder"
+msgstr "Filter agent-tabs"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCandidatesPlaceholder"
+msgstr "Filter kandidaat-repositories"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCandidatesTitle"
+msgstr "Pin aan repository"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinTo"
+msgstr "Pin aan repo…"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinAction"
+msgstr "Pin aan deze repo"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCopyLink"
+msgstr "Kopieer gesprekslink"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsSearchPlaceholder"
+msgstr "Zoek sessies op titel, agent of repo"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsNoMatch"
+msgstr "Geen bijpassende sessies"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsNoMatchHint"
+msgstr "Sessies verschijnen zodra agents via de daemon rapporteren"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsOpenRepo"
+msgstr "Open gebonden repo in editor"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsCopyId"
+msgstr "Kopieer sessie-id"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiPassing"
+msgstr "CI geslaagd"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiFailing"
+msgstr "CI falend"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiPending"
+msgstr "CI in behandeling"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104TurnTimeline"
+msgstr "Turn-tijdlijn"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104Turns"
+msgstr "{0, plural, one {# beurt} other {# beurten}}"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104Artifacts"
+msgstr "{0, plural, one {# artifact} other {# artifacts}}"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104NoSessions"
+msgstr "Nog geen agentsessies gerapporteerd"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104SessionsUnavailable"
+msgstr "Sessiehistorie niet beschikbaar"
