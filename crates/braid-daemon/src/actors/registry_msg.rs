@@ -322,6 +322,21 @@ pub enum RegistryMsg {
     CaptureEventRing {
         reply: oneshot::Sender<Vec<braid_proto::CaptureOutcome>>,
     },
+    /// M146 (`docs/milestones/M146.md`): the worker's honest receipt for one
+    /// pushed `deliver_context` command; the actor records it in the
+    /// bounded deliver ledger and answers with the summary counts.
+    DeliverContextReport {
+        outcome: braid_proto::DeliverContextOutcome,
+        reply: oneshot::Sender<Result<DeliverReportSummary, String>>,
+    },
+    /// M146: the aggregate deliver counters (doctor/operator seam).
+    DeliverContextSummary {
+        reply: oneshot::Sender<DeliverReportSummary>,
+    },
+    /// M146: the bounded deliver ledger, oldest first.
+    DeliverEventRing {
+        reply: oneshot::Sender<Vec<braid_proto::DeliverContextOutcome>>,
+    },
     /// M182 (`docs/milestones/M182.md`): the honest loop status for one
     /// branch (the `ci_loop.status` explain surface).
     CiLoopStatus {
@@ -365,4 +380,14 @@ pub struct CaptureReportSummary {
     pub recorded: u32,
     pub captured: u32,
     pub skipped: u32,
+}
+
+/// The M146 deliver receipt: how many outcomes were recorded and how many
+/// settled delivered vs degraded (clipboard/locked/not-found/failed — a
+/// degraded push is never counted as a delivery, INV-15).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DeliverReportSummary {
+    pub recorded: u32,
+    pub delivered: u32,
+    pub degraded: u32,
 }
