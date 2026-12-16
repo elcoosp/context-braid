@@ -128,6 +128,11 @@ jobs:
         run: |
           pnpm --filter @context-braid/extension typecheck
           pnpm --filter @context-braid/extension test:unit
+      # M26 A1 (`docs/milestones/M26.md`): each supported platform's pins ride
+      # the adapters suite (schema, conformance, capture, composer); a
+      # fixture/adapter drift fails the PR here, not on the nightly e2e leg.
+      - name: Adapters suite (per-platform pins)
+        run: pnpm --filter @context-braid/adapters test
       - name: Compile lingui catalogs (generated, gitignored)
         run: pnpm --filter context-braid-raycast exec lingui compile --typescript
       - name: Raycast vitest (pure helpers, view-models and testkit-mocked commands, M24 T2 + M101 T4)
