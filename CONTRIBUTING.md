@@ -93,7 +93,7 @@ enforced signal; the macOS-only suites run on the macOS runners.
 - **Bounded resources** (INV-13): every cache/queue/map/log has a cap and
   eviction; soak tests verify flat memory/fds/threads.
 - **Localized strings** (INV-07): every user-facing string goes through Lingui
-  (`t`/`plural`); `pnpm run i18n:check` reports `0 missing` across the 7 locales.
+  (`t`/`plural`); `pnpm run i18n:check` reports `0 missing` across the 14 locales (M122 wave 1).
 - **Commits**: Conventional Commits (`feat:`/`fix:`/`docs:`/…); the release
    notes are generated from them (M31).
 
