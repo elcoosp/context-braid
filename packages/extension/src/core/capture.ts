@@ -28,8 +28,11 @@ export type CaptureSkipReason = 'dedupe' | 'baseline' | 'disabled' | 'transport_
 /** Terminal capture states. */
 export type CaptureStatus = 'captured' | 'skipped';
 
-/** Transports the capture pipeline can choose per artifact (M132 T3). */
-export type CaptureTransport = 'browser_downloads' | 'page_click' | 'daemon';
+/** Transports the capture pipeline can choose per artifact (M132 T3):
+ * the `downloads` API for URLs, the page-click transport for declared
+ * buttons, the daemon-assisted fetch for allow-listed hosts, and the
+ * in-page fetch + chunked relay for the page's own `blob:` URLs. */
+export type CaptureTransport = 'browser_downloads' | 'page_click' | 'daemon' | 'page_blob';
 
 /** One normalized capture job flowing through the queue. */
 export interface CaptureJob {
