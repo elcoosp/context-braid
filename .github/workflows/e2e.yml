@@ -34,6 +34,13 @@ jobs:
     runs-on: macos-latest
     permissions:
       contents: read
+    # M26 A3 (`docs/milestones/M26.md`): the suite runs headless in < 6 min —
+    # the budget is enforced, not aspirational. `BRAID_E2E_HEADLESS` selects
+    # the new headless mode (`channel: 'chromium'`), the only one that loads
+    # MV3 extensions.
+    timeout-minutes: 6
+    env:
+      BRAID_E2E_HEADLESS: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
