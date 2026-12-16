@@ -16,6 +16,9 @@ rust_i18n::i18n!();
 
 pub mod error_codes;
 pub mod v2;
+/// The M132 `artifact.*` catalogue methods (`docs/milestones/M132.md`;
+/// re-exported through `v2`, own file for the M1 A3 source budget).
+pub mod v2_artifacts;
 /// The M77 receipts methods (re-exported through `v2`; own file for the
 /// M1 A3 source budget).
 pub mod v2_asp;
@@ -170,6 +173,18 @@ pub enum IpcMessage {
         profile_id: String,
         outcomes: Vec<CaptureOutcome>,
     },
+    /// M146 (`docs/milestones/M146.md`): the worker's honest receipt for one
+    /// pushed `deliver_context` command — the composer-delivery outcome the
+    /// M146 engine produced (delivered, the clipboard/locked/not-found
+    /// degradations, or a bounded failure reason). The daemon records it in
+    /// a bounded ledger (INV-13) so the push is observable end-to-end.
+    DeliverContextReport {
+        browser: String,
+        /// M46 T1: the profile the delivery belongs to.
+        #[serde(default = "default_profile_id")]
+        profile_id: String,
+        outcome: DeliverContextOutcome,
+    },
 }
 
 /// The capture kinds the extension pipeline can report (M132 T1: links,
@@ -254,6 +269,59 @@ pub fn capture_outcome_fields_bounded(outcome: &CaptureOutcome) -> bool {
     .into_iter()
     .chain(outcome.url.iter().map(String::as_str))
     .all(|field| field.len() <= MAX_CAPTURE_FIELD_LEN)
+}
+
+/// The composer-delivery outcome kinds (M146): the honest vocabulary the
+/// worker reports for one pushed `deliver_context` command — a delivery,
+/// one of the plan's degradations, or a bounded failure (INV-15: the
+/// daemon learns what actually happened, never a fabricated insertion).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum DeliverOutcomeKind {
+    /// The composer received the full text (nothing was submitted — M146
+    /// A2 stays the engine's invariant, not this report's business).
+    Delivered,
+    /// M146 A3: the platform degraded to the clipboard.
+    ClipboardFallback,
+    /// The composer is locked by a turn anchor (M40).
+    ComposerLocked,
+    /// No composer resolved for the matched tab.
+    ComposerNotFound,
+    /// The insertion failed for a bounded, reported reason.
+    Failed,
+}
+
+/// One composer-delivery receipt (M146): the tab the push targeted, the
+/// session the pack belonged to (the M182 bind's echo, empty when the push
+/// carried none) and the typed outcome.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct DeliverContextOutcome {
+    /// The session id the pushed pack rode (bounded, INV-10).
+    #[serde(default)]
+    pub session_id: String,
+    /// The tab the composer lived in.
+    pub tab_id: i64,
+    /// The honest outcome kind.
+    pub kind: DeliverOutcomeKind,
+    /// Present exactly when `kind` is [`DeliverOutcomeKind::Failed`]
+    /// (bounded, INV-10).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub reason: Option<String>,
+}
+
+/// Field-length budget for one delivery report (INV-10): the session id and
+/// the failure reason are untrusted peer input; anything longer is rejected
+/// wholesale with the coded validation error.
+pub const MAX_DELIVER_REPORT_FIELD_LEN: usize = 2048;
+
+/// Returns true when every field of the outcome respects the string budgets
+/// (INV-10); the daemon handler rejects the whole report otherwise.
+#[must_use]
+pub fn deliver_context_outcome_fields_bounded(outcome: &DeliverContextOutcome) -> bool {
+    [outcome.session_id.as_str()]
+        .into_iter()
+        .chain(outcome.reason.iter().map(String::as_str))
+        .all(|field| field.len() <= MAX_DELIVER_REPORT_FIELD_LEN)
 }
 
 /// Convenience re-export so protocol consumers see the domain payloads they
