@@ -105,7 +105,7 @@ name = "events_stream_criterion"
 harness = false
 
 [package.metadata.i18n]
-available-locales = ["en", "fr", "de", "es", "ja", "ko", "zh-CN"]
+available-locales = ["en", "fr", "de", "es", "it", "ja", "ko", "nl", "pl", "pt-BR", "ru", "tr", "zh-CN", "zh-TW"]
 default-locale = "en"
 load-path = "locales"
 
