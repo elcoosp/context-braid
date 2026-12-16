@@ -1,6 +1,7 @@
 import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { SignalEngine } from '../../src/core/signal_engine';
 import { composerCapabilityOf, deliverContextToComposer } from '../../src/core/composer_delivery';
+import { bytesToBase64, planBlobRelay } from '../../src/core/blob_relay';
 import { extractLastResponse, lastResponseCapabilityOf } from '../../src/core/last_response';
 import { AI_OPTIONAL_MATCH_PATTERNS } from '../../src/core/origins';
 import { expandAdapterAiModeUrls } from '../../src/core/google_ai_mode';
@@ -312,10 +313,79 @@ export default defineContentScript({
     // the text with the shared engine. Insertion never submits (A2)
     // and unsupported platforms degrade to the clipboard (A3). The
     // returned outcome rides the messaging reply back to the caller.
-    const onRuntimeMessage = (msg: { type?: string; text?: unknown }) => {
+    // M132 T3 (`docs/milestones/M132.md`): the blob-URL transport — the
+    // page's own generated file, fetched in the page origin (the worker
+    // can never fetch a `blob:` URL) and relayed to the worker in bounded
+    // chunks (256 KiB, the INV-13 budget the worker re-checks). Every
+    // failure is reported honestly as CAPTURE_BLOB_ERROR — a blob the
+    // page revoked or that fetch cannot read is a skip, never a
+    // fabricated capture.
+    const relayBlobToWorker = async (relayId: string, url: string): Promise<void> => {
+      const report = (reason: string): void => {
+        void browser.runtime
+          .sendMessage({ type: 'CAPTURE_BLOB_ERROR', relayId, reason })
+          .catch(() => {});
+      };
+      let response: Response;
+      try {
+        response = await fetch(url);
+      } catch (err) {
+        report(`blob fetch failed: ${String(err)}`);
+        return;
+      }
+      if (!response.ok) {
+        report(`blob fetch status ${response.status}`);
+        return;
+      }
+      let bytes: Uint8Array;
+      try {
+        bytes = new Uint8Array(await response.arrayBuffer());
+      } catch (err) {
+        report(`blob read failed: ${String(err)}`);
+        return;
+      }
+      const plan = planBlobRelay(bytes.length);
+      if (!plan.accepted) {
+        report(`blob past the capture budget (${bytes.length} bytes)`);
+        return;
+      }
+      try {
+        await browser.runtime.sendMessage({
+          type: 'CAPTURE_BLOB_META',
+          relayId,
+          totalBytes: plan.totalBytes,
+          chunks: plan.chunks,
+        });
+        for (let index = 0; index < plan.chunks; index += 1) {
+          const chunk = bytes.subarray(
+            index * 256 * 1024,
+            Math.min((index + 1) * 256 * 1024, bytes.length),
+          );
+          await browser.runtime.sendMessage({
+            type: 'CAPTURE_BLOB_CHUNK',
+            relayId,
+            index,
+            data: bytesToBase64(chunk),
+            last: index === plan.chunks - 1,
+          });
+        }
+      } catch (err) {
+        report(`blob relay send failed: ${String(err)}`);
+      }
+    };
+
+    const onRuntimeMessage = (msg: { type?: string; text?: unknown; relayId?: unknown; url?: unknown }) => {
       if (msg?.type === 'PING_EXTRACT') {
         engine.evaluate(document, env(), { force: true });
         return undefined;
+      }
+      if (
+        msg?.type === 'CAPTURE_BLOB_START' &&
+        typeof msg.relayId === 'string' &&
+        typeof msg.url === 'string'
+      ) {
+        void relayBlobToWorker(msg.relayId, msg.url);
+        return { started: true };
       }
       if (msg?.type === 'DELIVER_CONTEXT' && typeof msg.text === 'string') {
         const platform = platformForUrl(window.location.href);
