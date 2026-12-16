@@ -43,6 +43,10 @@ pub mod analytics;
 /// sessions and emit suggested actions, with per-session+platform
 /// suppression and false-positive feedback tracking.
 pub mod anomaly;
+/// The M132 `artifact.*` wire methods (`docs/milestones/M132.md`): the
+/// protocol surface for the M131 artifact store — the catalogue reads and
+/// the user-action discard, served off the private run dir (INV-01).
+pub mod artifacts_wire;
 pub mod asp;
 pub mod assembly;
 pub mod catalogue;
