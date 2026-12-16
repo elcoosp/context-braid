@@ -12,6 +12,635 @@
   "spec": "docs/protocol/v2.md",
   "title": "ContextBraid IPC protocol v2",
   "types": {
+    "ArtifactDiscardParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.discard` params (M132): the user action that moves one\nartifact into the `discarded` lifecycle state (M9 Act scope).",
+      "properties": {
+        "id": {
+          "description": "The stable artifact id to discard.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ArtifactDiscardParams",
+      "type": "object"
+    },
+    "ArtifactDiscardResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.discard` result (M132): `true` when this call moved the state,\n`false` when it was already discarded (or the id is unknown) — the\nidempotent, honest report (INV-14).",
+      "properties": {
+        "discarded": {
+          "description": "`true` exactly when this call moved the lifecycle state.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "discarded"
+      ],
+      "title": "ArtifactDiscardResult",
+      "type": "object"
+    },
+    "ArtifactGetParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.get` params (M132): one artifact by its stable id.",
+      "properties": {
+        "id": {
+          "description": "The stable artifact id (`art-<sha12>-<slug>`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ArtifactGetParams",
+      "type": "object"
+    },
+    "ArtifactGetResult": {
+      "$defs": {
+        "Artifact": {
+          "description": "One first-class artifact (T1): metadata only — the content lives in\nthe CAS under [`Artifact::sha256`].",
+          "properties": {
+            "created_at_ms": {
+              "description": "When it was ingested (epoch ms; upserts keep the first stamp).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "description": "The stable id ([`compose_artifact_id`] of sha256 + name).",
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/ArtifactKind",
+              "description": "What the artifact is."
+            },
+            "location": {
+              "$ref": "#/$defs/ArtifactLocation",
+              "description": "Where it belongs."
+            },
+            "name": {
+              "description": "The capture name (file name).",
+              "type": "string"
+            },
+            "provenance": {
+              "$ref": "#/$defs/Provenance",
+              "description": "The provenance record."
+            },
+            "safety_report": {
+              "$ref": "#/$defs/SafetyReport",
+              "description": "The safety report (M134 fills it)."
+            },
+            "sha256": {
+              "description": "The content hash (the CAS blob name).",
+              "type": "string"
+            },
+            "size": {
+              "description": "The content size in bytes (the CAS blob size).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "source": {
+              "$ref": "#/$defs/ArtifactSource",
+              "description": "Where it came from."
+            },
+            "state": {
+              "$ref": "#/$defs/ArtifactState",
+              "description": "The lifecycle state."
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "sha256",
+            "size",
+            "name",
+            "source",
+            "location",
+            "created_at_ms",
+            "state",
+            "safety_report",
+            "provenance"
+          ],
+          "type": "object"
+        },
+        "ArtifactKind": {
+          "description": "What the artifact is (T1 `kind`).",
+          "oneOf": [
+            {
+              "const": "archive",
+              "description": "A ZIP/archive the agent produced or the Drop Inbox received.",
+              "type": "string"
+            },
+            {
+              "const": "patch",
+              "description": "A patch or unified diff to apply in a worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "file",
+              "description": "A single file (source, config, asset).",
+              "type": "string"
+            },
+            {
+              "const": "code_block",
+              "description": "A code block extracted from a response (M141).",
+              "type": "string"
+            },
+            {
+              "const": "context_pack",
+              "description": "A budgeted context bundle (M145).",
+              "type": "string"
+            }
+          ]
+        },
+        "ArtifactLocation": {
+          "description": "Where the artifact lives (T1 `repo/worktree`).",
+          "properties": {
+            "repo": {
+              "default": null,
+              "description": "The repository path the artifact belongs to; `None` = unassigned.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "worktree": {
+              "default": null,
+              "description": "The isolated worktree an apply step created (M140); `None` until\nthe artifact is applied.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "ArtifactOrigin": {
+          "description": "How the artifact entered the store (T1 `provenance`).",
+          "oneOf": [
+            {
+              "const": "adapter",
+              "description": "A browser adapter captured it (M132).",
+              "type": "string"
+            },
+            {
+              "const": "drop_inbox",
+              "description": "The Drop Inbox received it (M133).",
+              "type": "string"
+            },
+            {
+              "const": "asp",
+              "description": "A CLI-agent artifact report carried it (M153).",
+              "type": "string"
+            },
+            {
+              "const": "cli_ingest",
+              "description": "The user ingested it explicitly (T4: existing Downloads ZIPs).",
+              "type": "string"
+            }
+          ]
+        },
+        "ArtifactSource": {
+          "description": "Where the artifact came from (T1 `source(session, platform, url?)`).",
+          "properties": {
+            "platform": {
+              "default": "",
+              "description": "The reporting platform id (`chrome`, `codex`, `drop-inbox`, …).",
+              "type": "string"
+            },
+            "session": {
+              "default": null,
+              "description": "The stable session id (M72) the capture belongs to; `None` when the\ncapture predates session tracking or arrived unattributed.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
+              "default": null,
+              "description": "The source URL when the capture rode a tab (browser captures).",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "ArtifactState": {
+          "description": "The lifecycle state (T1: `received|inspected|applied|discarded`).",
+          "oneOf": [
+            {
+              "const": "received",
+              "description": "Ingested, not yet analyzed (the M134 inspection upgrades it).",
+              "type": "string"
+            },
+            {
+              "const": "inspected",
+              "description": "The archive inspection and safety analysis ran (M134).",
+              "type": "string"
+            },
+            {
+              "const": "applied",
+              "description": "Applied into an isolated worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "discarded",
+              "description": "The user discarded it; retention owns the delete (T2).",
+              "type": "string"
+            }
+          ]
+        },
+        "Provenance": {
+          "description": "The provenance record (T1 `provenance`).",
+          "properties": {
+            "captured_at_ms": {
+              "default": 0,
+              "description": "When the capture happened (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "detail": {
+              "default": null,
+              "description": "Bounded extra detail (the Drop Inbox's release asset id, the ASP\nreporter's name, …).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "origin": {
+              "$ref": "#/$defs/ArtifactOrigin",
+              "default": "adapter",
+              "description": "How it entered the store."
+            }
+          },
+          "type": "object"
+        },
+        "SafetyReport": {
+          "description": "The safety report the pipeline attaches (T1 `safety_report`; M134 owns\nthe analysis, the model owns the shape).",
+          "properties": {
+            "notes": {
+              "default": "",
+              "description": "The inspector's bounded notes (`None`/empty until M134 runs).",
+              "type": "string"
+            },
+            "verdict": {
+              "$ref": "#/$defs/SafetyVerdict",
+              "default": "pending",
+              "description": "The current verdict (ingestion starts [`SafetyVerdict::Pending`])."
+            }
+          },
+          "type": "object"
+        },
+        "SafetyVerdict": {
+          "description": "The safety verdict (the M134 seam: the real archive inspection fills\nit; ingestion always starts `pending`).",
+          "oneOf": [
+            {
+              "const": "pending",
+              "description": "Not yet analyzed (M134 T1).",
+              "type": "string"
+            },
+            {
+              "const": "clean",
+              "description": "The inspection found nothing actionable.",
+              "type": "string"
+            },
+            {
+              "const": "suspicious",
+              "description": "The inspection flagged findings for review.",
+              "type": "string"
+            },
+            {
+              "const": "blocked",
+              "description": "The inspection blocked the artifact (INV-11: never executed).",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.get` result (M132): the document, or an honest `null` when the\nid is unknown (INV-15 — a missing artifact is a result, not an error).",
+      "properties": {
+        "artifact": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Artifact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The artifact document, absent when the id is unknown."
+        }
+      },
+      "title": "ArtifactGetResult",
+      "type": "object"
+    },
+    "ArtifactListParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.list` params (M132): one bounded page over the captured\nartifacts, newest first (the store's list order).",
+      "properties": {
+        "limit": {
+          "description": "The page size (INV-13 bound; defaults to\n[`DEFAULT_ARTIFACT_LIST_LIMIT`]).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "title": "ArtifactListParams",
+      "type": "object"
+    },
+    "ArtifactListResult": {
+      "$defs": {
+        "Artifact": {
+          "description": "One first-class artifact (T1): metadata only — the content lives in\nthe CAS under [`Artifact::sha256`].",
+          "properties": {
+            "created_at_ms": {
+              "description": "When it was ingested (epoch ms; upserts keep the first stamp).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "description": "The stable id ([`compose_artifact_id`] of sha256 + name).",
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/ArtifactKind",
+              "description": "What the artifact is."
+            },
+            "location": {
+              "$ref": "#/$defs/ArtifactLocation",
+              "description": "Where it belongs."
+            },
+            "name": {
+              "description": "The capture name (file name).",
+              "type": "string"
+            },
+            "provenance": {
+              "$ref": "#/$defs/Provenance",
+              "description": "The provenance record."
+            },
+            "safety_report": {
+              "$ref": "#/$defs/SafetyReport",
+              "description": "The safety report (M134 fills it)."
+            },
+            "sha256": {
+              "description": "The content hash (the CAS blob name).",
+              "type": "string"
+            },
+            "size": {
+              "description": "The content size in bytes (the CAS blob size).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "source": {
+              "$ref": "#/$defs/ArtifactSource",
+              "description": "Where it came from."
+            },
+            "state": {
+              "$ref": "#/$defs/ArtifactState",
+              "description": "The lifecycle state."
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "sha256",
+            "size",
+            "name",
+            "source",
+            "location",
+            "created_at_ms",
+            "state",
+            "safety_report",
+            "provenance"
+          ],
+          "type": "object"
+        },
+        "ArtifactKind": {
+          "description": "What the artifact is (T1 `kind`).",
+          "oneOf": [
+            {
+              "const": "archive",
+              "description": "A ZIP/archive the agent produced or the Drop Inbox received.",
+              "type": "string"
+            },
+            {
+              "const": "patch",
+              "description": "A patch or unified diff to apply in a worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "file",
+              "description": "A single file (source, config, asset).",
+              "type": "string"
+            },
+            {
+              "const": "code_block",
+              "description": "A code block extracted from a response (M141).",
+              "type": "string"
+            },
+            {
+              "const": "context_pack",
+              "description": "A budgeted context bundle (M145).",
+              "type": "string"
+            }
+          ]
+        },
+        "ArtifactLocation": {
+          "description": "Where the artifact lives (T1 `repo/worktree`).",
+          "properties": {
+            "repo": {
+              "default": null,
+              "description": "The repository path the artifact belongs to; `None` = unassigned.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "worktree": {
+              "default": null,
+              "description": "The isolated worktree an apply step created (M140); `None` until\nthe artifact is applied.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "ArtifactOrigin": {
+          "description": "How the artifact entered the store (T1 `provenance`).",
+          "oneOf": [
+            {
+              "const": "adapter",
+              "description": "A browser adapter captured it (M132).",
+              "type": "string"
+            },
+            {
+              "const": "drop_inbox",
+              "description": "The Drop Inbox received it (M133).",
+              "type": "string"
+            },
+            {
+              "const": "asp",
+              "description": "A CLI-agent artifact report carried it (M153).",
+              "type": "string"
+            },
+            {
+              "const": "cli_ingest",
+              "description": "The user ingested it explicitly (T4: existing Downloads ZIPs).",
+              "type": "string"
+            }
+          ]
+        },
+        "ArtifactSource": {
+          "description": "Where the artifact came from (T1 `source(session, platform, url?)`).",
+          "properties": {
+            "platform": {
+              "default": "",
+              "description": "The reporting platform id (`chrome`, `codex`, `drop-inbox`, …).",
+              "type": "string"
+            },
+            "session": {
+              "default": null,
+              "description": "The stable session id (M72) the capture belongs to; `None` when the\ncapture predates session tracking or arrived unattributed.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
+              "default": null,
+              "description": "The source URL when the capture rode a tab (browser captures).",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "ArtifactState": {
+          "description": "The lifecycle state (T1: `received|inspected|applied|discarded`).",
+          "oneOf": [
+            {
+              "const": "received",
+              "description": "Ingested, not yet analyzed (the M134 inspection upgrades it).",
+              "type": "string"
+            },
+            {
+              "const": "inspected",
+              "description": "The archive inspection and safety analysis ran (M134).",
+              "type": "string"
+            },
+            {
+              "const": "applied",
+              "description": "Applied into an isolated worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "discarded",
+              "description": "The user discarded it; retention owns the delete (T2).",
+              "type": "string"
+            }
+          ]
+        },
+        "Provenance": {
+          "description": "The provenance record (T1 `provenance`).",
+          "properties": {
+            "captured_at_ms": {
+              "default": 0,
+              "description": "When the capture happened (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "detail": {
+              "default": null,
+              "description": "Bounded extra detail (the Drop Inbox's release asset id, the ASP\nreporter's name, …).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "origin": {
+              "$ref": "#/$defs/ArtifactOrigin",
+              "default": "adapter",
+              "description": "How it entered the store."
+            }
+          },
+          "type": "object"
+        },
+        "SafetyReport": {
+          "description": "The safety report the pipeline attaches (T1 `safety_report`; M134 owns\nthe analysis, the model owns the shape).",
+          "properties": {
+            "notes": {
+              "default": "",
+              "description": "The inspector's bounded notes (`None`/empty until M134 runs).",
+              "type": "string"
+            },
+            "verdict": {
+              "$ref": "#/$defs/SafetyVerdict",
+              "default": "pending",
+              "description": "The current verdict (ingestion starts [`SafetyVerdict::Pending`])."
+            }
+          },
+          "type": "object"
+        },
+        "SafetyVerdict": {
+          "description": "The safety verdict (the M134 seam: the real archive inspection fills\nit; ingestion always starts `pending`).",
+          "oneOf": [
+            {
+              "const": "pending",
+              "description": "Not yet analyzed (M134 T1).",
+              "type": "string"
+            },
+            {
+              "const": "clean",
+              "description": "The inspection found nothing actionable.",
+              "type": "string"
+            },
+            {
+              "const": "suspicious",
+              "description": "The inspection flagged findings for review.",
+              "type": "string"
+            },
+            {
+              "const": "blocked",
+              "description": "The inspection blocked the artifact (INV-11: never executed).",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.list` result (M132): the captured artifacts with their full\nM131 metadata documents — no blob bytes (content stays in the CAS,\nINV-11).",
+      "properties": {
+        "artifacts": {
+          "description": "The artifacts on this page (newest first, the store's order).",
+          "items": {
+            "$ref": "#/$defs/Artifact"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "artifacts"
+      ],
+      "title": "ArtifactListResult",
+      "type": "object"
+    },
     "AspProgress": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "Optional progress readout (`docs/asp.md` §3): bounded counts plus an\noptional label. Bounded on the wire by the ASP limits (INV-10).",
@@ -6403,6 +7032,64 @@
         "archived"
       ],
       "title": "SessionSummary",
+      "type": "object"
+    },
+    "ShellReportParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`shell.report` params (T1): one prompt-hook observation. `phase` is\n`preexec` (a command started) or `precmd` (the prompt redrawn — the\ncompletion event the tracker folds).",
+      "properties": {
+        "branch": {
+          "default": "",
+          "description": "The repository branch, best-effort (INV-08: cwd/repo only).",
+          "type": "string"
+        },
+        "cwd": {
+          "default": "",
+          "description": "The working directory the command ran in (INV-08: never arguments).",
+          "type": "string"
+        },
+        "duration_ms": {
+          "default": 0,
+          "description": "The command duration in ms (precmd only).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "exit_status": {
+          "default": 0,
+          "description": "The command exit status (precmd only; A2: \"with exit status\").",
+          "format": "int32",
+          "type": "integer"
+        },
+        "phase": {
+          "description": "The hook phase: `preexec` | `precmd`.",
+          "type": "string"
+        },
+        "terminal_focused": {
+          "default": false,
+          "description": "Whether the terminal is focused (T2: the suppression flag rides\nthe report — the tracker never reads the window server).",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "phase"
+      ],
+      "title": "ShellReportParams",
+      "type": "object"
+    },
+    "ShellReportResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`shell.report` result (A2/T3): whether the fold raised the long-command\nnotification. Honest absence (`notified: false`) covers below-threshold,\nfocused-suppressed and spurious-precmd shapes alike — the reply is an\nack, never a fabricated success.",
+      "properties": {
+        "notified": {
+          "description": "Whether one long-command notification was raised.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "notified"
+      ],
+      "title": "ShellReportResult",
       "type": "object"
     },
     "TabFocusEvent": {
