@@ -240,6 +240,14 @@ harness = false
 # M48 (`docs/milestones/M48.md`): the daemon-assisted fetch hot paths —
 # the INV-10 gate and the full service pass over the fake source.
 [[bench]]
+name = "artifacts_wire_criterion"
+harness = false
+
+[[bench]]
+name = "deliver_report_criterion"
+harness = false
+
+[[bench]]
 name = "zip_fetch_criterion"
 harness = false
 
