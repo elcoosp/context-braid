@@ -1,0 +1,137 @@
+{
+  "extName": {
+    "message": "ContextBraid"
+  },
+  "extDesc": {
+    "message": "Yapay zekâ sekmelerini ve kodlama oturumlarını Raycast'teki yerel Git depolarınıza bağlar."
+  },
+  "googleAiModeTitle": {
+    "message": "Ülkemde Google AI Mode"
+  },
+  "googleAiModeDescription": {
+    "message": "Ülkenizin Google alan adındaki Google AI Mode konuşmalarını izler. Kurulum sırasında hiçbir şey istenmez ve normal Google aramaları izlenmez."
+  },
+  "googleAiModeStatusOn": {
+    "message": "Google AI Mode, ülkenizin Google alan adı için etkin."
+  },
+  "googleAiModeStatusOff": {
+    "message": "Google AI Mode, ülkenizin Google alan adı için kapalı."
+  },
+  "platformSettingsTitle": {
+    "message": "Platformlar"
+  },
+  "platformSettingsHint": {
+    "message": "Bir platformu kapatmak izlenmesini durdurur ve isteğe bağlı izinlerini kaldırır."
+  },
+  "popupTitle": {
+    "message": "ContextBraid"
+  },
+  "popupStateConnected": {
+    "message": "Daemon'a bağlı"
+  },
+  "popupStateReconnecting": {
+    "message": "Daemon erişilemez — yeniden bağlanılıyor…"
+  },
+  "popupExtensionId": {
+    "message": "Uzantı kimliği"
+  },
+  "popupCopyExtensionId": {
+    "message": "Kimliği kopyala"
+  },
+  "popupCopyHint": {
+    "message": "Eşleştirmek için bu kimliği daemon kurucusuna kaydedin, sonra uzantıyı yeniden yükleyin."
+  },
+  "popupTabUnknown": {
+    "message": "Ajan sekmesi algılanmadı"
+  },
+  "popupTabIdle": {
+    "message": "Boşta"
+  },
+  "popupTabWorking": {
+    "message": "Çalışıyor"
+  },
+  "popupTabNeedsAttention": {
+    "message": "İlginizi bekliyor"
+  },
+  "popupTabCompleted": {
+    "message": "Tamamlandı"
+  },
+  "popupRepoBinding": {
+    "message": "Eşleşen depo"
+  },
+  "popupNoBinding": {
+    "message": "Henüz depo eşleşmedi"
+  },
+  "popupPinToRepo": {
+    "message": "Depoya sabitle…"
+  },
+  "popupPlatformToggle": {
+    "message": "Bu platformu bildir"
+  },
+  "popupAutoDownload": {
+    "message": "Ajan ZIP'lerini otomatik indir"
+  },
+  "popupLogsTitle": {
+    "message": "Son etkinlik"
+  },
+  "popupNoLogs": {
+    "message": "Henüz kaydedilen bir şey yok."
+  },
+  "popupCopyDiagnostics": {
+    "message": "Tanılamayı kopyala"
+  },
+  "popupDiagnosticsCopied": {
+    "message": "Kopyalandı"
+  },
+  "privateApiTitle": {
+    "message": "Özel API üzerinden artifact keşfi"
+  },
+  "privateApiHint": {
+    "message": "Bazı siteler üretilen dosyaları yalnızca özel API'leriyle sunar. Keşif varsayılan olarak kapalıdır ve yalnızca etkinleştirdiğiniz platformlar için çalışır."
+  },
+  "privateApiToggle": {
+    "message": "Özel API keşfine izin ver"
+  },
+  "browserSupportTitle": {
+    "message": "Tarayıcı desteği"
+  },
+  "browserSupportHint": {
+    "message": "Her tarayıcı ailesinin neler yapabildiği ve nerede sınırlandığı. Safari'nin WebKit ana makinesinde webRequest ve downloads API'si yoktur — ZIP yakalamaları daemon destekli fetch ile taşınır; daemon bunu otomatik indirme onayınıza ve kendi makine izin listesine göre sınırlar."
+  },
+  "browserSupportStatusTracking": {
+    "message": "Durum izleme"
+  },
+  "browserSupportZipCapture": {
+    "message": "ZIP yakalama"
+  },
+  "browserSupportNotifications": {
+    "message": "Bildirimler"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "doğrudan indirme"
+  },
+  "browserSupportZipPageClick": {
+    "message": "sayfa içi düğmeler"
+  },
+  "browserSupportZipDaemon": {
+    "message": "daemon destekli fetch"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "Chrome ve tüm Chromium çatallarında tam yetenekler."
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "Hem MV2 yedeğinde hem MV3 event page hedefinde tam yetenekler."
+  },
+  "browserSupportSafariLimitations": {
+    "message": "webRequest gözlemi ve downloads API'si yok; doğrudan URL'li ZIP yakalamaları daemon'dan getirmesini ister (onaylı) ve düğme yakalamaları sayfayı her zamanki gibi tıklar. Xcode app-container paketleme yerel uygulamayla gelir."
+  },
+  "uiLocaleTitle": {
+    "message": "Dil"
+  },
+  "uiLocaleHint": {
+    "message": "Arayüz dilini tarayıcı dilinden bağımsız olarak değiştirin. Her seçenek kendi dilinde görünür; 'Sistem' tarayıcıyı izler."
+  },
+  "uiLocaleSystemOption": {
+    "message": "Sistem"
+  }
+}
