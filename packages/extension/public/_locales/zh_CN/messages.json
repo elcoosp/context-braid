@@ -144,5 +144,14 @@
   },
   "browserSupportSafariLimitations": {
     "message": "没有 webRequest 观测与 downloads API；直连 URL 的 ZIP 捕获请求守护进程代取（经授权把关），按钮捕获照常点击页面。Xcode 应用容器打包随原生应用交付。"
+  },
+  "uiLocaleTitle": {
+    "message": "语言"
+  },
+  "uiLocaleHint": {
+    "message": "覆盖界面语言，不受浏览器语言影响。每个选项以其自身语言显示；“系统”会跟随浏览器。"
+  },
+  "uiLocaleSystemOption": {
+    "message": "跟随系统"
   }
 }
