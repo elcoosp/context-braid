@@ -177,6 +177,76 @@
       ]
     },
     {
+      "name": "language",
+      "type": "dropdown",
+      "title": "Language",
+      "description": "Override the UI language independently of the system language (M122 A2). Each option is shown in its own language; System follows the macOS preference.",
+      "default": "system",
+      "required": false,
+      "data": [
+        {
+          "title": "System",
+          "value": "system"
+        },
+        {
+          "title": "Deutsch",
+          "value": "de"
+        },
+        {
+          "title": "English",
+          "value": "en"
+        },
+        {
+          "title": "Español",
+          "value": "es"
+        },
+        {
+          "title": "Français",
+          "value": "fr"
+        },
+        {
+          "title": "Italiano",
+          "value": "it"
+        },
+        {
+          "title": "Nederlands",
+          "value": "nl"
+        },
+        {
+          "title": "Polski",
+          "value": "pl"
+        },
+        {
+          "title": "Português (Brasil)",
+          "value": "pt-BR"
+        },
+        {
+          "title": "Русский",
+          "value": "ru"
+        },
+        {
+          "title": "Türkçe",
+          "value": "tr"
+        },
+        {
+          "title": "日本語",
+          "value": "ja"
+        },
+        {
+          "title": "한국어",
+          "value": "ko"
+        },
+        {
+          "title": "简体中文",
+          "value": "zh-CN"
+        },
+        {
+          "title": "繁體中文",
+          "value": "zh-TW"
+        }
+      ]
+    },
+    {
       "name": "muteDurationMinutes",
       "type": "dropdown",
       "title": "Default Alert Mute Duration",
