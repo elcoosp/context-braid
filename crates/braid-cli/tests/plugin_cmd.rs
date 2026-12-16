@@ -133,8 +133,11 @@ fn a1_scaffold_build_conform_dev_pack_round_trip() -> anyhow::Result<()> {
         "scaffold manifest must validate"
     );
 
-    // Build (the guide's `cargo build --release`).
-    let target = tmp.path().join("target");
+    // Build (the guide's `cargo build --release`). The target dir is the
+    // plugin's own: the scaffold's manifest entry points at
+    // `<plugin>/target/release/<bin>`, and the conformance gate checks the
+    // entry artefact there before driving the child.
+    let target = dir.join("target");
     build_scaffold(&dir, &target)?;
 
     // The conformance gate + dev mode pass against the real child.
