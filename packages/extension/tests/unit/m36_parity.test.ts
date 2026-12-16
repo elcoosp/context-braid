@@ -218,6 +218,31 @@ describe('M36 T3/A3 — private-API probing is opt-in through the adapter declar
       adapterConversationId(zai, 'https://chat.z.ai/c/68653f2e1234abcd'),
     ).toBe('68653f2e1234abcd');
     expect(adapterConversationId(zai, 'https://chat.z.ai/')).toBeNull();
+    // M36 T1 (five adapters, conversation id included): qwen declares the
+    // same `/c/<id>` shape the legacy extractor keyed on (the download pins
+    // above ride `chat.qwen.ai/c/...` URLs); gemini and deepseek resolve
+    // their declared URL-path ids, so the capture idempotency key is
+    // conversation-scoped everywhere a conversation id exists.
+    const qwen = adapterFor('qwen');
+    expect(qwen.capabilities).toContain('conversation-id');
+    const qwenId = qwen.conversation?.id;
+    expect(qwenId && qwenId.from === 'url-path' ? qwenId.pattern : null).toBe('^/c/([^/?#]+)');
+    expect(adapterConversationId(qwen, 'https://chat.qwen.ai/c/7f3b9c2e')).toBe('7f3b9c2e');
+    expect(adapterConversationId(qwen, 'https://chat.qwen.ai/')).toBeNull();
+    expect(
+      adapterConversationId(adapterFor('gemini'), 'https://gemini.google.com/app/8f2e01ab'),
+    ).toBe('8f2e01ab');
+    expect(
+      adapterConversationId(
+        adapterFor('deepseek'),
+        'https://chat.deepseek.com/a/chat/s/3d91feed',
+      ),
+    ).toBe('3d91feed');
+    // Google AI Mode has no URL conversation id — identity rides the M39
+    // response-thread baseline, and declaring a pattern that never matches
+    // would fabricate identity as data.
+    expect(adapterFor('google').conversation?.id).toBeUndefined();
+    expect(adapterFor('google-fr').conversation?.id).toBeUndefined();
   });
 });
 
@@ -239,6 +264,10 @@ describe('M36 A2 — no vendor-specific string remains in background/index.ts', 
       [/aliyunCaptcha/, 'aliyun captcha ids'],
       [/group\\\/item|·\\s\*zip|· zip/, 'z.ai artifact row selectors'],
       [/data-slot="agent-thinking/, 'z.ai working selector literal'],
+      // M36 A2 (the last vendor literal): the z.ai/qwen conversation-path
+      // regex the TAB_CONTEXT_UPDATE completed path carried instead of the
+      // adapter rule (`conversationIdForUrl`).
+      [/\\\/c\\\/\(\[\^\/\?#\]\+\)/, 'the z.ai/qwen conversation-path regex literal'],
     ];
     for (const [pattern, why] of banned) {
       expect(source, `background/index.ts must not contain ${why}`).not.toMatch(pattern);
