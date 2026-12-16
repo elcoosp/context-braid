@@ -123,3 +123,54 @@ describe('normalizeCaptureJobs (M132 T1)', () => {
     expect(jobs).toHaveLength(0);
   });
 });
+
+// M132 T3 (`docs/milestones/M132.md`) — the blob-URL transport:
+// > **T3.** Choose transport per artifact: browser `downloads` API for
+// > URLs, in-page fetch + chunked relay for blob URLs, daemon-side fetch
+// > only for allow-listed hosts with user consent.
+//
+// A `blob:` URL is the agent page's own generated file (no host, so the
+// host allow-list can never admit it). It normalizes only through an
+// explicitly declared `generated_files` source whose `urlPattern` matches
+// — least privilege stays data (INV-09), never widened by the legacy rules.
+describe('M132 T3 — blob URLs normalize through declared generated-file sources', () => {
+  const BLOB = 'blob:https://chat.z.ai/9f2c-4f18-8b7e-task-zip';
+
+  it('normalizes a blob URL a declared generated_files source names', () => {
+    const manifest = manifestWith({
+      allowedDownloadHosts: ['z.ai'],
+      sources: [{ kind: 'generated_files', urlPattern: '^blob:https://chat\\.z\\.ai/' }],
+    });
+    const jobs = normalizeCaptureJobs(manifest, { urls: [BLOB] });
+    expect(jobs).toHaveLength(1);
+    expect(jobs[0]?.kind).toBe('generated_files');
+    expect(jobs[0]?.url).toBe(BLOB);
+    expect(jobs[0]?.artifactId).toBe(BLOB);
+  });
+
+  it('returns zero jobs for a blob URL no declared source names', () => {
+    const manifest = manifestWith({ allowedDownloadHosts: ['z.ai'] });
+    expect(normalizeCaptureJobs(manifest, { urls: [BLOB] })).toHaveLength(0);
+  });
+
+  it('never widens the legacy host rules to admit a blob URL', () => {
+    const manifest = manifestWith({
+      allowedDownloadHosts: ['z.ai'],
+      urlRules: [{ hostSuffix: 'z.ai', pathPattern: '^/api/.*\\.zip$' }],
+    });
+    expect(normalizeCaptureJobs(manifest, { urls: [BLOB] })).toHaveLength(0);
+  });
+
+  it('keeps https sources and blob sources side by side', () => {
+    const manifest = manifestWith({
+      allowedDownloadHosts: ['z.ai'],
+      urlRules: [{ hostSuffix: 'z.ai', pathPattern: '^/api/.*\\.zip$' }],
+      sources: [{ kind: 'generated_files', urlPattern: '^blob:https://chat\\.z\\.ai/' }],
+    });
+    const jobs = normalizeCaptureJobs(manifest, {
+      urls: ['https://z.ai/api/task.zip', BLOB],
+    });
+    expect(jobs).toHaveLength(2);
+    expect(jobs.map((job) => job.kind).sort()).toEqual(['api_endpoint', 'generated_files']);
+  });
+});
