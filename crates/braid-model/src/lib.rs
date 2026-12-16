@@ -103,6 +103,16 @@ pub mod session_identity;
 /// command-completion notification the daemon's shell integrator +
 /// command tracker emit.
 pub mod shell;
+/// The M194 standup engine (`docs/milestones/M194.md` T1/T3): the
+/// store-free input/report shapes, the project-and-issue grouping, the
+/// day/week windows and the schedule/due math, all pure functions of
+/// their input (A2) and metadata-only (A1).
+pub mod standup;
+/// The M194 renderers (`docs/milestones/M194.md` T2): the Markdown,
+/// Slack-style and release-notes-draft formats over
+/// [`standup::StandupReport`] with injected frame copy and the optional
+/// M188 phrasing hook.
+pub mod standup_render;
 pub mod status_machine;
 /// The M192 proactive-suggestions model (`docs/milestones/M192.md`
 /// T1/T2/T3): the suggestion-kind and candidate shapes, the fatigue
