@@ -1,0 +1,137 @@
+{
+  "extName": {
+    "message": "ContextBraid"
+  },
+  "extDesc": {
+    "message": "Collega le schede AI e le sessioni di coding ai tuoi repository Git locali in Raycast."
+  },
+  "googleAiModeTitle": {
+    "message": "Google AI Mode nel mio paese"
+  },
+  "googleAiModeDescription": {
+    "message": "Traccia le conversazioni di Google AI Mode sul dominio Google del tuo paese. Nulla viene richiesto all'installazione e le ricerche Google normali restano non tracciate."
+  },
+  "googleAiModeStatusOn": {
+    "message": "Google AI Mode è abilitato per il dominio Google del tuo paese."
+  },
+  "googleAiModeStatusOff": {
+    "message": "Google AI Mode è disattivato per il dominio Google del tuo paese."
+  },
+  "platformSettingsTitle": {
+    "message": "Piattaforme"
+  },
+  "platformSettingsHint": {
+    "message": "Disattivare una piattaforma ne arresta il tracciamento e ne rimuove i permessi opzionali."
+  },
+  "popupTitle": {
+    "message": "ContextBraid"
+  },
+  "popupStateConnected": {
+    "message": "Connesso al demone"
+  },
+  "popupStateReconnecting": {
+    "message": "Demone irraggiungibile — riconnessione…"
+  },
+  "popupExtensionId": {
+    "message": "ID estensione"
+  },
+  "popupCopyExtensionId": {
+    "message": "Copia ID"
+  },
+  "popupCopyHint": {
+    "message": "Abbina registrando questo ID con l'installer del demone, poi ricarica l'estensione."
+  },
+  "popupTabUnknown": {
+    "message": "Nessuna scheda AI rilevata"
+  },
+  "popupTabIdle": {
+    "message": "Inattivo"
+  },
+  "popupTabWorking": {
+    "message": "Al lavoro"
+  },
+  "popupTabNeedsAttention": {
+    "message": "Richiede la tua attenzione"
+  },
+  "popupTabCompleted": {
+    "message": "Completato"
+  },
+  "popupRepoBinding": {
+    "message": "Repository abbinato"
+  },
+  "popupNoBinding": {
+    "message": "Nessun repository abbinato"
+  },
+  "popupPinToRepo": {
+    "message": "Abbina al repository…"
+  },
+  "popupPlatformToggle": {
+    "message": "Riporta questa piattaforma"
+  },
+  "popupAutoDownload": {
+    "message": "Scarica automaticamente gli ZIP degli agenti"
+  },
+  "popupLogsTitle": {
+    "message": "Attività recente"
+  },
+  "popupNoLogs": {
+    "message": "Nulla registrato finora."
+  },
+  "popupCopyDiagnostics": {
+    "message": "Copia diagnostica"
+  },
+  "popupDiagnosticsCopied": {
+    "message": "Copiato"
+  },
+  "privateApiTitle": {
+    "message": "Analisi artifact via API private"
+  },
+  "privateApiHint": {
+    "message": "Alcuni siti espongono i file generati solo tramite la loro API privata. L'analisi è disattivata per impostazione predefinita e gira solo per le piattaforme che abiliti."
+  },
+  "privateApiToggle": {
+    "message": "Consenti l'analisi via API private"
+  },
+  "browserSupportTitle": {
+    "message": "Supporto dei browser"
+  },
+  "browserSupportHint": {
+    "message": "Cosa può fare ciascuna famiglia di browser, e dove degrada. L'host WebKit di Safari non offre webRequest né l'API downloads — le sue acquisizioni ZIP passano dal recupero assistito dal demone, che il demone concede secondo il tuo consenso all'auto-download e la sua allow-list dell'host."
+  },
+  "browserSupportStatusTracking": {
+    "message": "Tracciamento dello stato"
+  },
+  "browserSupportZipCapture": {
+    "message": "Acquisizione ZIP"
+  },
+  "browserSupportNotifications": {
+    "message": "Notifiche"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "download diretto"
+  },
+  "browserSupportZipPageClick": {
+    "message": "pulsanti nella pagina"
+  },
+  "browserSupportZipDaemon": {
+    "message": "recupero assistito dal demone"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "Funzionalità complete su Chrome e su ogni fork Chromium."
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "Funzionalità complete sia sul fallback MV2 sia sull'event page MV3."
+  },
+  "browserSupportSafariLimitations": {
+    "message": "Nessuna osservazione webRequest né API downloads; le acquisizioni ZIP per URL diretto chiedono al demone di scaricarle (con consenso), e le acquisizioni da pulsante cliccano la pagina come al solito. Il pacchetto app-container Xcode arriva con l'app nativa."
+  },
+  "uiLocaleTitle": {
+    "message": "Lingua"
+  },
+  "uiLocaleHint": {
+    "message": "Sostituisci la lingua dell'interfaccia indipendentemente dalla lingua del browser. Ogni opzione appare nella propria lingua; «Sistema» segue il browser."
+  },
+  "uiLocaleSystemOption": {
+    "message": "Sistema"
+  }
+}
