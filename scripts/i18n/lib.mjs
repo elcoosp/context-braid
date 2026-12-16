@@ -22,8 +22,96 @@ export const PLACEHOLDER_FORMATS = {
   lingui: /\{([a-zA-Z0-9_]+)\}/g,
 };
 
-/** The canonical locale list (AGENTS.md §5 — 7 locales). */
-export const CANONICAL_LOCALES = ["de", "en", "es", "fr", "ja", "ko", "zh-CN"].sort();
+/**
+ * The canonical locale list (AGENTS.md §5 — 14 locales since M122 wave 1:
+ * `de, en, es, fr, it, ja, ko, nl, pl, pt-BR, ru, tr, zh-CN, zh-TW`).
+ * A1: "All catalogs complete (CI)" — every surface must carry exactly this
+ * list (WebExtension directories use the underscore spellings `zh_CN` /
+ * `pt_BR`).
+ */
+export const CANONICAL_LOCALES = [
+  "de",
+  "en",
+  "es",
+  "fr",
+  "it",
+  "ja",
+  "ko",
+  "nl",
+  "pl",
+  "pt-BR",
+  "ru",
+  "tr",
+  "zh-CN",
+  "zh-TW",
+].sort();
+
+/**
+ * M122 T1/A2 — the shared BCP-47 resolution rule table: a raw locale tag
+ * (system locale, `Locale.preferredLanguages` entry or CLI tag) resolves to
+ * one of the catalog locales. Script subtags decide the Chinese variant —
+ * Traditional Chinese resolves to `zh-TW`, never the Simplified catalog —
+ * and `pt` collapses to the shipped `pt-BR` variant. Regional variants of a
+ * supported language keep the base catalog (`fr-CA` → `fr`); unknown tags
+ * fall back to `en`.
+ *
+ * A2: an explicit `override` (the user's language choice) is resolved
+ * through the same rules and wins over the system tag; an unresolvable
+ * (unknown-language) override is ignored so a typo cannot blank the UI,
+ * and an empty override means "no override".
+ *
+ * Mirrored by `crates/braid-platform/src/locale.rs`
+ * (`resolve_catalog_locale` / `resolve_catalog_locale_with_override`),
+ * `packages/raycast/src/i18n.ts` and
+ * `packages/extension/src/core/ui_locale.ts`; the identical vector tables
+ * in `scripts/i18n/check.test.mjs`,
+ * `crates/braid-platform/tests/locale_resolution.rs`,
+ * `packages/raycast/src/i18n.test.ts` and
+ * `packages/extension/tests/unit/m122_locales.test.ts` pin all four.
+ *
+ * @param {string} tag the raw locale tag ("" is allowed and falls back)
+ * @param {string} [override] the user's explicit language choice ("" = none)
+ * @returns {string} the canonical catalog locale code
+ */
+export function resolveCatalogLocale(tag, override = "") {
+  const chosen = String(override ?? "").trim();
+  if (chosen !== "") {
+    const forced = resolveTagged(chosen);
+    if (forced !== null) {
+      return forced;
+    }
+  }
+  return resolveTagged(tag) ?? "en";
+}
+
+/** The rule table; `null` marks the final unknown-tag fallback. */
+function resolveTagged(tag) {
+  const norm = String(tag ?? "").trim().replaceAll("_", "-").toLowerCase();
+  if (norm === "") {
+    return "en";
+  }
+  const canonical = ["de", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "pt-br", "ru", "tr", "zh-cn", "zh-tw"];
+  if (canonical.includes(norm)) {
+    return norm.replace("pt-br", "pt-BR").replace("zh-cn", "zh-CN").replace("zh-tw", "zh-TW");
+  }
+  if (norm.startsWith("zh")) {
+    // T1: script subtags separate Traditional Chinese from Simplified.
+    const subtags = norm.split("-");
+    if (subtags.includes("hant") || subtags.includes("tw") || subtags.includes("hk") || subtags.includes("mo")) {
+      return "zh-TW";
+    }
+    // Bare `zh` and every other region/script keep the Simplified catalog.
+    return "zh-CN";
+  }
+  if (norm.startsWith("pt")) {
+    return "pt-BR";
+  }
+  const base = norm.split("-")[0];
+  if (["de", "en", "es", "fr", "it", "ja", "ko", "nl", "pl", "ru", "tr"].includes(base)) {
+    return base;
+  }
+  return null;
+}
 
 /**
  * Parses a flat rust-i18n YAML catalog (`key: "value"` lines) into a Map.
