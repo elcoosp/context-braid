@@ -105,3 +105,62 @@ msgstr "Salut {name}"
   assert.equal(entries.get("Welcome"), "Bienvenue");
   assert.equal(entries.get("Hi {name}"), "Salut {name}");
 });
+
+/**
+ * M122 — Locale wave 1 (`docs/milestones/M122.md`). The first failing tests
+ * encode the milestone's acceptance criteria, quoted for plan-fidelity:
+ *
+ * > **A1.** All catalogs complete (CI); layout checks pass with long
+ * > strings (German/Russian) and CJK.
+ * > **T1.** Correct locale resolution using `Locale.preferredLanguages` and
+ * > script subtags; add Traditional Chinese separately.
+ * > **A2.** Language can be overridden independently of the system language.
+ *
+ * The "why this matters" line the zh pins guard against:
+ * "Locale detection collapses every `zh*` to Simplified Chinese … so
+ * Traditional Chinese users get the wrong script."
+ */
+import { CANONICAL_LOCALES, resolveCatalogLocale } from "./lib.mjs";
+
+const M122_RESOLUTION_VECTORS = [
+  // Exact canonical matches (case/separator insensitive).
+  ["de", "de"], ["en", "en"], ["es", "es"], ["fr", "fr"], ["ja", "ja"],
+  ["ko", "ko"], ["zh-CN", "zh-CN"], ["zh_TW", "zh-TW"],
+  ["IT", "it"], ["RU", "ru"],
+  // T1: script subtags separate Traditional Chinese from Simplified.
+  ["zh-TW", "zh-TW"], ["zh_Hant", "zh-TW"], ["zh-Hant-TW", "zh-TW"],
+  ["zh-HK", "zh-TW"], ["zh-MO", "zh-TW"], ["zh-Hant-HK", "zh-TW"],
+  ["zh-Hans", "zh-CN"], ["zh-Hans-CN", "zh-CN"], ["zh-SG", "zh-CN"],
+  ["zh-MY", "zh-CN"], ["zh", "zh-CN"],
+  // T2: the pt-BR variant and the new base languages.
+  ["pt-BR", "pt-BR"], ["pt_BR", "pt-BR"], ["pt", "pt-BR"], ["pt-PT", "pt-BR"],
+  ["it-IT", "it"], ["nl-NL", "nl"], ["nl", "nl"], ["pl-PL", "pl"], ["pl", "pl"],
+  ["ru-RU", "ru"], ["tr-TR", "tr"], ["tr", "tr"],
+  // Regional variants of a supported language keep the base catalog.
+  ["fr-CA", "fr"],
+  // Unknown locales fall back to English.
+  ["nn-NO", "en"], ["", "en"],
+];
+
+test("M122 A1: the canonical list carries the wave-1 locales (14 total)", () => {
+  assert.equal(CANONICAL_LOCALES.length, 14);
+  for (const added of ["it", "nl", "pl", "pt-BR", "ru", "tr", "zh-TW"]) {
+    assert.ok(CANONICAL_LOCALES.includes(added), `missing wave-1 locale ${added}`);
+  }
+});
+
+test("M122 T1: script subtags resolve Traditional Chinese separately", () => {
+  for (const [tag, expected] of M122_RESOLUTION_VECTORS) {
+    assert.equal(resolveCatalogLocale(tag), expected, `tag ${JSON.stringify(tag)}`);
+  }
+});
+
+test("M122 A2: an explicit override wins over the system locale", () => {
+  assert.equal(resolveCatalogLocale("fr", "zh-TW"), "zh-TW");
+  assert.equal(resolveCatalogLocale("de", "pt-BR"), "pt-BR");
+  assert.equal(resolveCatalogLocale("fr", "tr"), "tr");
+  // An unresolvable override is ignored and the system tag decides.
+  assert.equal(resolveCatalogLocale("fr", "xx-Invalid"), "fr");
+  // An empty override means "no override".
+  assert.equal(resolveCatalogLocale("fr", ""), "fr");
+});
