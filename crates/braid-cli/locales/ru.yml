@@ -17,6 +17,7 @@ cli.git.about: "Безопасные git-операции из кокпита (f
 cli.commit-msg.about: "Составить conventional-коммит или описание PR из подготовленных изменений (офлайн, с возможностью правки)"
 cli.artifacts.about: "Управление локальным хранилищем артефактов (list, ingest, get, discard, export, prune)"
 cli.handoff.about: "Собрать структурированный пакет передачи от агента (цель, решения, diff, открытые вопросы) и связать сессии"
+cli.standup.about: "Формирует саммари стендапа и черновик changelog из локального хранилища (Markdown, стиль Slack или черновик заметок о релизе; офлайн)"
 cli.mcp.about: "Предоставить кокпит как сервер MCP (stdio или HTTP-over-UDS)"
 cli.local-api.about: "Предоставить стабильный локальный REST API через HTTP-over-UDS (или напечатать документ OpenAPI / сгенерированные SDK)"
 cli.events.about: "Воспроизвести или следить за долговременным журналом событий (NDJSON или текст) с возобновлением по курсору и фильтрами по типу"
@@ -77,3 +78,13 @@ cli.integrate.shell.preview: "Добавит блок hook оболочки в %
 cli.integrate.shell.uninstalled: "Интеграция оболочки удалена из %{path} (резервная копия восстановлена: %{restored})"
 cli.integrate.already: "%{path} уже содержит интеграцию оболочки; braid оставил её без изменений"
 cli.report.about: "Точка входа отчёта prompt-hook (preexec|precmd) — по возможности, беззвучно при неработающем демоне (M184)"
+
+# M194 (docs/milestones/M194.md): the standup generator's frame copy (INV-07).
+standup.title: "Стендап"
+standup.sessions: "Сессии"
+standup.work: "Работа"
+standup.commits: "коммитов"
+standup.pulls: "пулл-реквестов"
+standup.other: "Общая работа"
+standup.empty: "За этот период активности нет."
+standup.release_notes: "Черновик заметок о релизе"
