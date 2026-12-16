@@ -67,9 +67,10 @@ const ASSETS_JSON: &[u8] = br#"[{"id": 1, "name": "widgets--20260101--aaaa1111.z
 /// The `ListObjectsV2` page shape (five keys).
 const S3_LISTING: &[u8] = br"<ListBucketResult><IsTruncated>false</IsTruncated><Contents><Key>drops/widgets.zip</Key><Size>1048576</Size></Contents><Contents><Key>drops/gadgets.zip</Key><Size>2097152</Size></Contents><Contents><Key>drops/gizmos.zip</Key><Size>524288</Size></Contents><Contents><Key>drops/doohickeys.zip</Key><Size>262144</Size></Contents><Contents><Key>drops/contraptions.zip</Key><Size>131072</Size></Contents></ListBucketResult>";
 
-/// M138 — the relay listing shape (five uploads), the JSON the
-/// `RelayTransport` parses on each poll.
-const RELAY_LISTING: &[u8] = br#"[{"id":"relay-1","name":"widgets.zip","size":1048576},{"id":"relay-2","name":"gadgets.zip","size":2097152},{"id":"relay-3","name":"gizmos.zip","size":524288},{"id":"relay-4","name":"doohickeys.zip","size":262144},{"id":"relay-5","name":"contraptions.zip","size":131072}]"#;
+/// M138 — the relay listing shape (five uploads), the `{"entries":
+/// [...]}` manifest JSON the `RelayTransport` parses on each poll (the
+/// shipped `/api/v1/manifest` shape, matching the test fake).
+const RELAY_LISTING: &[u8] = br#"{"entries":[{"id":"relay-1","name":"widgets.zip","size":1048576},{"id":"relay-2","name":"gadgets.zip","size":2097152},{"id":"relay-3","name":"gizmos.zip","size":524288},{"id":"relay-4","name":"doohickeys.zip","size":262144},{"id":"relay-5","name":"contraptions.zip","size":131072}]}"#;
 
 fn bench_drop_transports(c: &mut Criterion) {
     let runtime = bench_exit(
@@ -140,7 +141,7 @@ fn bench_drop_transports(c: &mut Criterion) {
     // M138 — the relay list path: one conditional-poll-shaped `list()` per
     // iteration (JSON parse + entry mapping over five uploads).
     let relay_http = Arc::new(FakeHttp {
-        routes: Mutex::new(vec![("GET", "/u/relay-bench-read-key", 200, RELAY_LISTING)]),
+        routes: Mutex::new(vec![("GET", "/api/v1/manifest", 200, RELAY_LISTING)]),
         calls: AtomicUsize::new(0),
     });
     let relay_settings = DropSettings::Relay {
