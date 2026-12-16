@@ -144,5 +144,14 @@
   },
   "browserSupportSafariLimitations": {
     "message": "Keine webRequest-Beobachtung und keine Downloads-API; ZIPs mit direkter URL holt der Daemon (zustimmungsgesteuert), Seitenbuttons funktionieren wie gewohnt. Das Xcode-App-Container-Packaging kommt mit der nativen App."
+  },
+  "uiLocaleTitle": {
+    "message": "Sprache"
+  },
+  "uiLocaleHint": {
+    "message": "Überschreibe die Sprache der Oberfläche unabhängig von der Browsersprache. Jede Option erscheint in ihrer eigenen Sprache; „System“ folgt dem Browser."
+  },
+  "uiLocaleSystemOption": {
+    "message": "System"
   }
 }
