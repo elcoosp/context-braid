@@ -134,17 +134,28 @@ export function normalizeCaptureJobs(
   }
 
   // Explicit M132 `sources` declarations narrow and extend the above; a
-  // declaration never widens the host set the verifier enforces.
+  // declaration never widens the host set the verifier enforces. A `blob:`
+  // URL is the page's own generated file — it has no host, so the host
+  // allow-list can never admit it; it normalizes only through an explicitly
+  // declared `generated_files` source whose `urlPattern` matched (M132 T3:
+  // the in-page fetch + chunked relay transport; INV-09 least privilege
+  // stays data, never widened by the legacy rules).
   const sources = Array.isArray(artifacts.sources) ? artifacts.sources : [];
   for (const source of sources) {
     if (source.urlPattern === undefined) continue;
     const pattern = compilePattern(source.urlPattern);
     if (!pattern) continue;
+    const blobThroughGeneratedFiles = source.kind === 'generated_files';
     for (const raw of observation.urls ?? []) {
       const trimmed = raw.trim();
       if (trimmed.length === 0 || !pattern.test(trimmed)) continue;
       const url = safeUrl(trimmed);
-      if (!url || !hostAllowed(url)) continue;
+      if (!url) continue;
+      if (url.protocol === 'blob:') {
+        if (!blobThroughGeneratedFiles) continue;
+      } else if (!hostAllowed(url)) {
+        continue;
+      }
       push(source.kind, url.toString(), source.filenamePattern);
     }
   }
