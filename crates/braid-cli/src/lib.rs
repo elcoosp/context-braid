@@ -72,6 +72,10 @@ pub mod cli_shell;
 /// The `braid snapshot` exporter command (M147 T1–T3,
 /// `docs/milestones/M147.md`) — shared by the binary dispatch.
 pub mod cli_snapshot;
+/// The `braid standup` command (M194 T2/T3, `docs/milestones/M194.md`)
+/// — the standup and changelog generator's CLI surface; shared by the
+/// binary dispatch.
+pub mod cli_standup;
 pub mod completions;
 /// The `braid config` manager (M14 T3) — shared by the binary dispatch.
 pub mod config_cmd;
