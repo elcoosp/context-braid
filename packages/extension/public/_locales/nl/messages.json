@@ -1,0 +1,137 @@
+{
+  "extName": {
+    "message": "ContextBraid"
+  },
+  "extDesc": {
+    "message": "Koppel AI-browsertabs en codeersessies aan je lokale Git-repositories in Raycast."
+  },
+  "googleAiModeTitle": {
+    "message": "Google AI Mode in mijn land"
+  },
+  "googleAiModeDescription": {
+    "message": "Volg Google AI Mode-gesprekken op het Google-domein van je land. Er wordt bij installatie niets aangevraagd en gewone Google-zoekopdrachten blijven niet gevolgd."
+  },
+  "googleAiModeStatusOn": {
+    "message": "Google AI Mode staat aan voor het Google-domein van je land."
+  },
+  "googleAiModeStatusOff": {
+    "message": "Google AI Mode staat uit voor het Google-domein van je land."
+  },
+  "platformSettingsTitle": {
+    "message": "Platforms"
+  },
+  "platformSettingsHint": {
+    "message": "Een platform uitschakelen stopt het volgen ervan en verwijdert de optionele machtigingen."
+  },
+  "popupTitle": {
+    "message": "ContextBraid"
+  },
+  "popupStateConnected": {
+    "message": "Verbonden met de daemon"
+  },
+  "popupStateReconnecting": {
+    "message": "Daemon onbereikbaar — opnieuw verbinden…"
+  },
+  "popupExtensionId": {
+    "message": "Extensie-ID"
+  },
+  "popupCopyExtensionId": {
+    "message": "ID kopiëren"
+  },
+  "popupCopyHint": {
+    "message": "Koppel door deze ID te registreren bij de daemon-installatieprogramma en herlaad daarna de extensie."
+  },
+  "popupTabUnknown": {
+    "message": "Geen agent-tab gedetecteerd"
+  },
+  "popupTabIdle": {
+    "message": "Inactief"
+  },
+  "popupTabWorking": {
+    "message": "Aan het werk"
+  },
+  "popupTabNeedsAttention": {
+    "message": "Vraagt je aandacht"
+  },
+  "popupTabCompleted": {
+    "message": "Voltooid"
+  },
+  "popupRepoBinding": {
+    "message": "Gekoppelde repo"
+  },
+  "popupNoBinding": {
+    "message": "Nog geen repo gekoppeld"
+  },
+  "popupPinToRepo": {
+    "message": "Aan repo vastpinnen…"
+  },
+  "popupPlatformToggle": {
+    "message": "Rapporteer dit platform"
+  },
+  "popupAutoDownload": {
+    "message": "Agent-ZIP's automatisch downloaden"
+  },
+  "popupLogsTitle": {
+    "message": "Recente activiteit"
+  },
+  "popupNoLogs": {
+    "message": "Nog niets gelogd."
+  },
+  "popupCopyDiagnostics": {
+    "message": "Diagnose kopiëren"
+  },
+  "popupDiagnosticsCopied": {
+    "message": "Gekopieerd"
+  },
+  "privateApiTitle": {
+    "message": "Artifact-analyse via privé-API's"
+  },
+  "privateApiHint": {
+    "message": "Sommige sites tonen gegenereerde bestanden alleen via hun privé-API. Analyse staat standaard uit en draait alleen voor de platforms die je inschakelt."
+  },
+  "privateApiToggle": {
+    "message": "Analyse via privé-API's toestaan"
+  },
+  "browserSupportTitle": {
+    "message": "Browserondersteuning"
+  },
+  "browserSupportHint": {
+    "message": "Wat elke browserfamilie kan, en waar de het moet afleggen. Safari's WebKit-host heeft geen webRequest en geen downloads-API — zijn ZIP-vangsten rijden mee met de daemon-ondersteunde fetch, die de daemon gate met je auto-downloadtoestemming en zijn host-allowlist."
+  },
+  "browserSupportStatusTracking": {
+    "message": "Statusvolgen"
+  },
+  "browserSupportZipCapture": {
+    "message": "ZIP-vangst"
+  },
+  "browserSupportNotifications": {
+    "message": "Meldingen"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "directe download"
+  },
+  "browserSupportZipPageClick": {
+    "message": "knoppen op de pagina"
+  },
+  "browserSupportZipDaemon": {
+    "message": "daemon-ondersteunde fetch"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "Volledige mogelijkheden op Chrome en elke Chromium-fork."
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "Volledige mogelijkheden op zowel de MV2-fallback als het MV3-eventpage-doel."
+  },
+  "browserSupportSafariLimitations": {
+    "message": "Geen webRequest-observatie en geen downloads-API; directe-URL-ZIP-vangsten vragen de daemon ze op te halen (met toestemming) en knopvangsten klikken de pagina zoals gewoonlijk. De Xcode app-containerverpakking komt met de native app."
+  },
+  "uiLocaleTitle": {
+    "message": "Taal"
+  },
+  "uiLocaleHint": {
+    "message": "Overschrijf de UI-taal onafhankelijk van de browsertaal. Elke optie staat in zijn eigen taal; 'Systeem' volgt de browser."
+  },
+  "uiLocaleSystemOption": {
+    "message": "Systeem"
+  }
+}
