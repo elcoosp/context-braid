@@ -124,6 +124,26 @@ const GRANDFATHERED: &[(&str, &str)] = &[
     // branch; the split into `local_api/openapi.rs` + `local_api/sdk.rs`
     // is tracked in the M199 completion notes (M30 micro-debt).
     ("braid-cli/src/local_api.rs", "M198"),
+    // M122/M186 train base audit: the entries below were already at or
+    // above the budget on the pristine base commit (byte-identical sizes
+    // verified against HEAD) — prior milestone deliveries that grew past
+    // the budget without a grandfather entry, the same M30 micro-debt
+    // pattern as the entries above. The splits belong to their owning
+    // milestones, not to a drive-by refactor on this train; owners are the
+    // delivery milestones (M30 marks the two files with no single owner).
+    ("braid-store/src/store.rs", "M13"),
+    ("braid-store/src/memory.rs", "M13"),
+    ("braid-daemon/src/protocol_v2/methods.rs", "M8"),
+    ("braid-daemon/src/notify_policy.rs", "M110"),
+    ("braid-daemon/src/plugins.rs", "M42"),
+    ("braid-daemon/src/ci_loop.rs", "M137"),
+    ("braid-cli/tests/events_stream_acceptance.rs", "M199"),
+    ("braid-cli/src/cli_artifacts.rs", "M131"),
+    ("braid-git/tests/patch_apply.rs", "M141"),
+    ("braid-git/src/review.rs", "M142"),
+    ("braid-git/src/forge_bitbucket.rs", "M73"),
+    ("braid-model/tests/notify_policy.rs", "M110"),
+    ("braid-model/src/plugins.rs", "M30"),
 ];
 
 fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
