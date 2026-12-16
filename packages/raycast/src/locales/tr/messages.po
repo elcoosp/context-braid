@@ -1,0 +1,1031 @@
+msgid ""
+msgstr ""
+"POT-Creation-Date: 2026-11-21 11:45+0100\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=utf-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"X-Generator: @lingui/cli\n"
+"Language: tr\n"
+"Project-Id-Version: \n"
+"Report-Msgid-Bugs-To: \n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Plural-Forms: \n"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:100
+msgid "Action"
+msgstr "Eylem"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:102
+msgid "Open in Editor"
+msgstr "Düzenleyicide aç"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:109
+msgid "Open in Terminal"
+msgstr "Terminalde aç"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:116
+msgid "Open in Finder"
+msgstr "Finder'da aç"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:122
+msgid "Open Repository on GitHub"
+msgstr "Depoyu GitHub'da aç"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:129
+msgid "Mute Repo Alerts (30m)"
+msgstr "Depo alarmlarını sessize al (30dk)"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:153
+msgid "ContextBraid Engine Offline"
+msgstr "ContextBraid motoru çevrimdışı"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:155
+#: src/menu-bar.tsx:200
+msgid "Open Project Cockpit"
+msgstr "Proje kokpitini aç"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:170
+msgid "Jump to Next Agent Alert"
+msgstr "Sonraki ajan alarmına atla"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:180
+msgid "Active"
+msgstr "Etkin"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:185
+msgid "Repositories"
+msgstr "Depolar"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:189
+msgid "Preferences"
+msgstr "Tercihler"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:193
+msgid "Notifications: Always On"
+msgstr "Bildirimler: her zaman açık"
+
+#. js-lingui-explicit-id
+#: src/menu-bar.tsx:194
+msgid "Notifications: Focus-Aware"
+msgstr "Bildirimler: odak duyarlı"
+
+#. js-lingui-explicit-id
+#: src/view-model/menuBar.ts:152
+msgid "Clean"
+msgstr "Temiz"
+
+#. placeholder {0}: proj.dirty_files
+#: src/view-model/detail.ts:11
+#: src/view-model/rows.ts:47
+msgid "{0, plural, one {# modified} other {# modified}}"
+msgstr "{0, plural, one {# değiştirilmiş} other {# değiştirilmiş}}"
+
+#. placeholder {0}: proj.tabs.length
+#: src/view-model/rows.ts:58
+msgid "{0, plural, one {# window} other {# windows}}"
+msgstr "{0, plural, one {# pencere} other {# pencere}}"
+
+#: src/view-model/ages.ts:66
+msgid "{days}d ago"
+msgstr "{days}g önce"
+
+#: src/view-model/ages.ts:29
+#: src/view-model/ages.ts:58
+msgid "{hrs}h ago"
+msgstr "{hrs}sa önce"
+
+#: src/view-model/ages.ts:21
+#: src/view-model/ages.ts:49
+msgid "{mins}m ago"
+msgstr "{mins}dk önce"
+
+#: src/PairBrowserForm.tsx:89
+msgid ""
+"1. Open chrome://extensions or brave://extensions\n"
+"2. Enable Developer Mode\n"
+"3. Copy the ID displayed under ContextBraid"
+msgstr ""
+"1. chrome://extensions veya brave://extensions sayfasını açın\n"
+"2. Geliştirici modunu etkinleştirin\n"
+"3. ContextBraid altında görünen kimliği kopyalayın"
+
+#: src/PairBrowserForm.tsx:76
+msgid "32-character Extension ID"
+msgstr "32 karakterli uzantı kimliği"
+
+#. js-lingui-explicit-id
+#: src/lib/daemonActions.ts:20
+msgid "actionFailed"
+msgstr "Eylem başarısız"
+
+#: src/view-model/status.ts:17
+msgid "Active"
+msgstr "Etkin"
+
+#. js-lingui-explicit-id
+#: src/components/DetailPane.tsx:89
+#: src/view-model/rows.ts:163
+msgid "m37DegradedTooltip"
+msgstr "Adaptör kısıtlı"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:55
+msgid "m37ReportSection"
+msgstr "Adaptör sağlığı"
+
+#. placeholder {0}: proj.repo_name
+#: src/index.tsx:105
+msgid "Alerts unmuted for {0}"
+msgstr "{0} için alarmlar sessizden çıkarıldı"
+
+#. js-lingui-explicit-id
+#: src/components/DetailPane.tsx:85
+#: src/view-model/status.ts:28
+msgid "m37BlindBadge"
+msgstr "Sayfa okunamıyor"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:84
+msgid "m102Recovering"
+msgstr "Yetişiyor…"
+
+#: src/view-model/rows.ts:54
+msgid "clean"
+msgstr "temiz"
+
+#: src/view-model/detail.ts:18
+msgid "Clean"
+msgstr "Temiz"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: CLIPBOARD_AUTO_CLEAR_SECONDS
+#: src/lib/dropFlow.ts:171
+msgid "dropZipPromptConcealed"
+msgstr "Gizli kopya — {0} sn içinde kaybolur"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:168
+msgid "wmVzS_"
+msgstr "Uzantı kimliğini yapılandır"
+
+#: src/components/ActionsPanel.tsx:289
+#: src/components/EmptyState.tsx:154
+#: src/index.tsx:234
+msgid "Connect Browser Extension ID"
+msgstr "Tarayıcı uzantı kimliğini bağla"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:93
+msgid "m102Connecting"
+msgstr "Yerel motora bağlanılıyor…"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:45
+msgid "m102ConnLost"
+msgstr "Bağlantı kesildi"
+
+#: src/index.tsx:77
+msgid "ContextBraid engine active"
+msgstr "ContextBraid motoru etkin"
+
+#: src/components/EmptyState.tsx:32
+msgid "ContextBraid local engine is not running"
+msgstr "ContextBraid yerel motoru çalışmıyor"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: repoName
+#: src/lib/dropFlow.ts:166
+msgid "dropZipPromptCopied"
+msgstr "ZIP Drop istemi kopyalandı ({0})"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:161
+msgid "m102CopyDoctor"
+msgstr "`braid doctor` komutunu kopyala"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:143
+msgid "m102CopyReposAdd"
+msgstr "`braid repos add` komutunu kopyala"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:267
+msgid "dropZipPromptCmd"
+msgstr "Ajanın ZIP Drop istemini kopyala"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:61
+msgid "m37ReportAction"
+msgstr "Bozuk adaptör raporunu kopyala"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: proj.last_commit_sha
+#: src/components/ActionsPanel.tsx:166
+msgid "_EYfiL"
+msgstr "HEAD commit SHA'sını kopyala ({0})"
+
+#: src/components/ActionsPanel.tsx:280
+msgid "Copy Repository Path"
+msgstr "Depo yolunu kopyala"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:26
+msgid "pX9nQs"
+msgstr "Günlükler açılamadı"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:128
+msgid "dropZipNotConfiguredBody"
+msgstr "Önce Application Support/ContextBraid/drop.json oluşturun (repo, release_id, token)."
+
+#: src/components/DetailPane.tsx:31
+msgid "Current Step"
+msgstr "Geçerli adım"
+
+#: src/components/ActionsPanel.tsx:103
+msgid "Cycle Project Windows"
+msgstr "Proje pencerelerini dolaş"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:124
+msgid "dropZipNotConfigured"
+msgstr "Drop Inbox yapılandırılmamış"
+
+#: src/PairBrowserForm.tsx:48
+msgid "Error"
+msgstr "Hata"
+
+#: src/PairBrowserForm.tsx:40
+msgid "Extension registered! Click Reload (↻) in your browser."
+msgstr "Uzantı kaydedildi! Tarayıcınızda Yeniden Yükle'ye (↻) tıklayın."
+
+#: src/index.tsx:206
+msgid "Filter by status"
+msgstr "Duruma göre filtrele"
+
+#: src/components/DetailPane.tsx:43
+msgid "Git"
+msgstr "Git"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:131
+msgid "UsyU-l"
+msgstr "Git ve GitHub"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:253
+msgid "IJOMB_"
+msgstr "Ayrıntı bölmesini gizle"
+
+#: src/PairBrowserForm.tsx:85
+msgid "How to find it"
+msgstr "Nasıl bulunur"
+
+#: src/index.tsx:223
+msgid "Install / Start Engine"
+msgstr "Motoru kur / başlat"
+
+#: src/components/EmptyState.tsx:129
+msgid "Install and Start Now"
+msgstr "Şimdi kur ve başlat"
+
+#: src/index.tsx:81
+msgid "Installation error"
+msgstr "Kurulum hatası"
+
+#: src/PairBrowserForm.tsx:23
+msgid "Invalid ID (32 lowercase letters expected)"
+msgstr "Geçersiz kimlik (32 küçük harf bekleniyor)"
+
+#: src/components/ActionsPanel.tsx:116
+msgid "Jump to Next Agent Alert"
+msgstr "Sonraki ajan alarmına atla"
+
+#: src/jump-alert.ts:9
+msgid "Jumped to next agent alert"
+msgstr "Sonraki ajan alarmına atlandı"
+
+#: src/view-model/ages.ts:15
+#: src/view-model/ages.ts:43
+msgid "just now"
+msgstr "şimdi"
+
+#. js-lingui-explicit-id
+#: src/view-model/rows.ts:137
+msgid "4AKv0-"
+msgstr "Son etkinlik"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:221
+msgid "6fzWH-"
+msgstr "Depo alarmlarını sessize al ({muteMinutes}dk)"
+
+#. placeholder {0}: proj.repo_name
+#: src/index.tsx:106
+msgid "Muted {0} for {muteMinutes}m"
+msgstr "{0}, {muteMinutes}dk süreyle sessize alındı"
+
+#: src/view-model/rows.ts:71
+msgid "Muted {mutedRemainingMin}m"
+msgstr "{mutedRemainingMin}dk süreyle sessizde"
+
+#: src/components/ActionsPanel.tsx:85
+msgid "Navigation"
+msgstr "Gezinme"
+
+#: src/view-model/status.ts:38
+msgid "Needs Help"
+msgstr "Yardıma ihtiyacı var"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:65
+msgid "m102NoSessions"
+msgstr "Henüz yapay zekâ ajan oturumu yok"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:55
+msgid "m102NoRepos"
+msgstr "Henüz depo yok"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:102
+msgid "m102LiveUnexpected"
+msgstr "Gösterilecek bir şey yok"
+
+#: src/index.tsx:228
+msgid "Open Extension Preferences"
+msgstr "Uzantı tercihlerini aç"
+
+#. placeholder {0}: row.editorLabel
+#: src/components/ActionsPanel.tsx:189
+msgid "Open in {0}"
+msgstr "{0} içinde aç"
+
+#: src/components/ActionsPanel.tsx:234
+msgid "Open in Terminal"
+msgstr "Terminalde aç"
+
+#. placeholder {0}: row.latestPr.number
+#: src/components/ActionsPanel.tsx:138
+msgid "Open Latest PR (#{0})"
+msgstr "Son PR'yi aç (#{0})"
+
+#: src/components/ActionsPanel.tsx:152
+msgid "Open Repository on GitHub"
+msgstr "Depoyu GitHub'da aç"
+
+#. js-lingui-explicit-id
+#: src/show-logs.ts:19
+msgid "oW3vRk"
+msgstr "ContextBraid günlükleri açıldı"
+
+#. placeholder {0}: row.editorLabel
+#: src/components/ActionsPanel.tsx:203
+msgid "Opened in {0}"
+msgstr "{0} içinde açıldı"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:94
+msgid "m102ConnectingBody"
+msgstr "Özel socket açılıyor ve protokol el sıkışması pazarlık ediliyor."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:74
+msgid "m102Permissions"
+msgstr "İzin reddedildi"
+
+#: src/components/EmptyState.tsx:36
+msgid "Press Enter to automatically install and start the local background service."
+msgstr "Yerel arka plan hizmetini otomatik olarak kurmak ve başlatmak için Enter'a basın."
+
+#: src/view-model/rows.ts:149
+msgid "Private window"
+msgstr "Özel pencere"
+
+#: src/view-model/status.ts:62
+msgid "Ready"
+msgstr "Hazır"
+
+#. js-lingui-explicit-id
+#: src/view-model/detail.ts:54
+msgid "so-RxJ"
+msgstr "Son birleştirilen PR'ler"
+
+#: src/PairBrowserForm.tsx:58
+msgid "Register Local Browser Extension ID"
+msgstr "Yerel tarayıcı uzantı kimliğini kaydet"
+
+#. js-lingui-explicit-id
+#: src/PairBrowserForm.tsx:32
+msgid "Q_agIs"
+msgstr "Uzantı kaydediliyor..."
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:75
+msgid "m37CopiedToast"
+msgstr "Rapor kopyalandı — göndermeden önce gözden geçirin"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:66
+msgid "m102NoSessionsBody"
+msgstr "Depolar bağlı, ama henüz hiçbir yapay zekâ ajan sekmesi eşlenmedi."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:136
+msgid "m102RetryNow"
+msgstr "Şimdi yeniden dene"
+
+#: src/PairBrowserForm.tsx:65
+msgid "Save and Reconnect"
+msgstr "Kaydet ve yeniden bağlan"
+
+#: src/index.tsx:200
+msgid "Search a repo, branch, AI agent, or editor..."
+msgstr "Depo, dal, yapay zekâ ajanı veya düzenleyici arayın..."
+
+#: src/components/DetailPane.tsx:67
+msgid "Session"
+msgstr "Oturum"
+
+#: src/components/ActionsPanel.tsx:257
+msgid "Show Detail Pane"
+msgstr "Ayrıntı bölmesini göster"
+
+#: src/index.tsx:72
+msgid "Starting ContextBraid engine..."
+msgstr "ContextBraid motoru başlatılıyor..."
+
+#. placeholder {0}: proj.repo_name
+#. placeholder {1}: row.role.name
+#: src/components/ActionsPanel.tsx:91
+msgid "Switch to {0} ({1})"
+msgstr "{0} ({1}) öğesine geç"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:103
+msgid "m102LiveUnexpectedBody"
+msgstr "Pano canlı ama bu filtre için eşleşen oturum yok."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:56
+msgid "m102NoReposBody"
+msgstr "Motor hiçbir depo keşfetmedi. `braid repos add /dizin/depo` ile bir tane ekleyin."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:75
+msgid "m102PermissionsBody"
+msgstr "Motor bu istemcinin rolünü veya kimlik bilgilerini reddetti. Teşhis için `braid doctor` çalıştırın."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:46
+msgid "m102ConnLostBody"
+msgstr "Yerel motor yanıt vermeyi kesti — şimdi yeniden deneyin veya otomatik yeniden bağlanmayı bekleyin."
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:85
+msgid "m102RecoveringBody"
+msgstr "Abonelik, kaçırılan güncellemelerden sonra yeniden eşitlendi — görünüm yeniden inşa ediliyor."
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:142
+msgid "dropZipTokenRefused"
+msgstr "Token reddedildi"
+
+#: src/components/ActionsPanel.tsx:217
+msgid "Unmute Repo Alerts"
+msgstr "Depo alarmlarının sessizliğini kaldır"
+
+#: src/view-model/status.ts:54
+msgid "Working"
+msgstr "Çalışıyor"
+
+#: src/components/ActionsPanel.tsx:183
+msgid "Workspace"
+msgstr "Çalışma alanı"
+
+#: src/view-model/status.ts:46
+msgid "ZIP Ready"
+msgstr "ZIP hazır"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportEmpty"
+msgstr "doctor çıktısı boş"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportTooLarge"
+msgstr "doctor çıktısı çok büyük"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportNotJson"
+msgstr "doctor çıktısı JSON değil"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportNotArray"
+msgstr "doctor çıktısı bir denetim dizisi değil"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportEntry"
+msgstr "doctor çıktısında bozuk bir denetim girdisi var"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportStatus"
+msgstr "bir doctor denetimi bilinmeyen bir duruma sahip"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorReportId"
+msgstr "bir doctor denetiminin id'si eksik"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardSkipped"
+msgstr "kullanıcı tarafından atlandı"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardNoRepos"
+msgstr "henüz depo keşfedilmedi"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardReposFound"
+msgstr "depolar keşfedildi"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestNotified"
+msgstr "test bildirimi gösterildi"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardDoctorGreen"
+msgstr "doctor yeşil"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEngineTitle"
+msgstr "Motoru kur ve güncelle"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEngineSubtitle"
+msgstr "Daemon'ın canlı olduğunu ve güncelleme kendi kendine kontrolünün geçtiğini doğrular"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepRepoRootsTitle"
+msgstr "Depo köklerini seçin"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepRepoRootsSubtitle"
+msgstr "Yapılandırdığınız kökler altında keşfedilen depoları listeler"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPairBrowsersTitle"
+msgstr "Tarayıcıları eşleştir"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPairBrowsersSubtitle"
+msgstr "Kurulu tarayıcılarınız için native messaging manifestlarını denetler"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEnablePlatformsTitle"
+msgstr "Platformları etkinleştir"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepEnablePlatformsSubtitle"
+msgstr "Daemon'la eşitlenen algılama tercihlerini gözden geçirir"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPermissionsTitle"
+msgstr "İzinleri verin"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepPermissionsSubtitle"
+msgstr "Özel çalışma dizinini ve macOS izinlerini denetler"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepTestNotificationTitle"
+msgstr "Bir test bildirimi gönderin"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepTestNotificationSubtitle"
+msgstr "ContextBraid bildirimlerini tanımanız için bir test alarmı gösterir"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFinalHealthTitle"
+msgstr "Son sağlık denetimi"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFinalHealthSubtitle"
+msgstr "Tam doctor'u çalıştırır ve sıfır başarısızlık ister"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusPass"
+msgstr "Tamam"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusFail"
+msgstr "İlgi gerekiyor"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusSkip"
+msgstr "Atlandı"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStatusPending"
+msgstr "Henüz çalıştırılmadı"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallGreen"
+msgstr "Kurulum tamamlandı — doctor yeşil"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallAttention"
+msgstr "Kurulum tamamlanmadı — adımlar atlandı veya beklemede"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardOverallBlocked"
+msgstr "Kurulum engellendi — başarısız adımları düzeltin"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionRunStep"
+msgstr "Adımı çalıştır"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionRerunStep"
+msgstr "Adımı yeniden çalıştır"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryPassed"
+msgstr "geçti"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryWarned"
+msgstr "uyarılar"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryFailed"
+msgstr "başarısızlık"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummarySkipped"
+msgstr "atlandı"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "doctorSummaryChecks"
+msgstr "denetimler"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestToastTitle"
+msgstr "ContextBraid ajanlarınızı izliyor"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardTestToastMessage"
+msgstr "Bir ajan alarmı böyle görünür"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepFailedToast"
+msgstr "Adım ilgi gerektiriyor"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepSkippedToast"
+msgstr "Adım atlandı"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardStepCrashedToast"
+msgstr "Adım çöktü"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardFixRerunToast"
+msgstr "Doctor düzeltme turu tamamlandı — başarısız adımlar yeniden çalıştırıldı"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardFixFailedToast"
+msgstr "Doctor --fix başarısız"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardResetToast"
+msgstr "Sihirbazı sıfırlandı"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardSearchPlaceholder"
+msgstr "Kurulum adımlarını filtrele"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardNoEvidence"
+msgstr "Henüz kanıt yok — adımı çalıştırın"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionSkipStep"
+msgstr "Adımı atla"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionFix"
+msgstr "Sorunları düzelt (doctor --fix)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "wizardActionReset"
+msgstr "Sihirbazı sıfırla"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonNeedsAttention"
+msgstr "Yardıma ihtiyaç var"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonZipReady"
+msgstr "ZIP hazır"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxReasonProjectAlert"
+msgstr "Depo alarmı"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinCandidateNoMatch"
+msgstr "Otomatik sinyal yok — eşleştiriciye öğretmek için sabitleyin"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinCandidateMatchedOn"
+msgstr "{fields} üzerinde eşleşti · puan {score}"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindWeb"
+msgstr "Web ajanı"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindCli"
+msgstr "CLI ajanı"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionKindEditor"
+msgstr "Düzenleyici ajanı"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionAgeNow"
+msgstr "şimdi"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionAgeMinutes"
+msgstr "{minutes} dk önce"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionRepoUnknown"
+msgstr "eşleşmemiş"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionTurns"
+msgstr "turlar"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSearchPlaceholder"
+msgstr "Dikkat kuyruğunu filtrele"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSectionTitle"
+msgstr "Sizi bekliyor"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxEmpty"
+msgstr "Sizi bekleyen bir şey yok"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxEmptyHint"
+msgstr "Ajan alarmları buraya gelir — onaylayın veya erteleme koyun"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionAck"
+msgstr "Onayla"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxAckedToast"
+msgstr "Onaylandı — aynı durum sessiz kalır"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionSnooze"
+msgstr "Depoyu 30dk ertele (sessize al)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxSnoozedToast"
+msgstr "Depo 30 dakika ertelendi"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "inboxActionUnack"
+msgstr "Onayı kaldır"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherSearchPlaceholder"
+msgstr "Depo, dal veya ajan görevine göre çalışma alanı arayın"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherNoMatch"
+msgstr "Eşleşen çalışma alanı yok"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherNoMatchHint"
+msgstr "Kokpit, her braided depoyu ajan sekmeleriyle birlikte gösterir"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherFocusAgent"
+msgstr "Ajan sekmesine odaklan"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherOpenEditor"
+msgstr "Düzenleyicide aç"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "switcherOpenTerminal"
+msgstr "Terminalde aç"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinnedToast"
+msgstr "Sekme sabitlendi — eşleştirici öğreniyor (M70)"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabSearchPlaceholder"
+msgstr "Ajan sekmelerini filtrele"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCandidatesPlaceholder"
+msgstr "Aday depoları filtrele"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCandidatesTitle"
+msgstr "Depoya sabitle"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinTo"
+msgstr "Depoya sabitle…"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabPinAction"
+msgstr "Bu depoya sabitle"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "pinTabCopyLink"
+msgstr "Konuşma bağlantısını kopyala"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsSearchPlaceholder"
+msgstr "Başlık, ajan veya depoya göre oturum arayın"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsNoMatch"
+msgstr "Eşleşen oturum yok"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsNoMatchHint"
+msgstr "Ajanlar daemon üzerinden bildirdiğinde oturumlar görünür"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsOpenRepo"
+msgstr "Bağlı depoyu düzenleyicide aç"
+
+#. js-lingui-explicit-id
+#: src/lib+src/view-model (M103/M105 milestone strings)
+msgid "sessionsCopyId"
+msgstr "Oturum id'sini kopyala"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiPassing"
+msgstr "CI geçiyor"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiFailing"
+msgstr "CI başarısız"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104CiPending"
+msgstr "CI bekliyor"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104TurnTimeline"
+msgstr "Tur zaman çizelgesi"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104Turns"
+msgstr "{0, plural, other {# tur}}"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104Artifacts"
+msgstr "{0, plural, other {# artifact}}"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104NoSessions"
+msgstr "Henüz ajan oturumu bildirilmedi"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts
+#: src/view-model/turnTimeline.ts
+msgid "m104SessionsUnavailable"
+msgstr "Oturum geçmişi kullanılamıyor"
