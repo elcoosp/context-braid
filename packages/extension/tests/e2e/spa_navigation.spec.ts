@@ -104,6 +104,37 @@ test('M39 T4/A1+A2 — historical conversations download nothing, the active tur
     const page = await context.newPage();
     page.on('console', (msg) => pageLogs.push(msg.text()));
 
+    // M45 consent model (`docs/milestones/M45.md`): the content script ships
+    // nowhere at install time — it is registered dynamically once the user
+    // grants the platform. The M39 flow under test presupposes the
+    // post-consent state, so the harness seeds it through the same seams
+    // the production consent path uses: the `platformSettings` storage key
+    // (`setPlatformEnabled`) and the `scripting.registerContentScripts`
+    // shape `syncPlatformRegistrations` builds (`platform-content-zai` over
+    // the manifest content-script file). The grant dialog itself is Chrome
+    // UI, not scriptable from Playwright — the consent flow stays pinned by
+    // the m45 unit tests over the polyfill fake (M26 T3).
+    for (let i = 0; i < 20 && context.serviceWorkers().length === 0; i++) {
+      await page.waitForTimeout(250);
+    }
+    const worker = context.serviceWorkers().at(-1);
+    if (!worker) throw new Error('the background service worker did not start');
+    await worker.evaluate(async () => {
+      const manifest = browser.runtime.getManifest();
+      const files = manifest.content_scripts?.at(0)?.js ?? ['content-scripts/content.js'];
+      await browser.scripting.registerContentScripts([
+        {
+          id: 'platform-content-zai',
+          matches: ['https://chat.z.ai/*'],
+          js: files,
+          persistAcrossSessions: true,
+        },
+      ]);
+      await browser.storage.local.set({
+        'platformSettings.zai': { enabled: true, notifications: true, autoDownload: true },
+      });
+    });
+
     // Poll the background's authoritative download log (storage.local,
     // `cb_autodownload_logs`): every download_started / rejected_* event the
     // MV3 worker records, including ones outside the route interceptor.
