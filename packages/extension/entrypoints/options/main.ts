@@ -25,6 +25,13 @@ import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { BROWSER_SUPPORT_MATRIX, type ZipCaptureMode } from '../../src/core/browser_capabilities';
 import { PLATFORMS } from '../../src/core/registry.gen';
 import { redactForDisplay, type LogEntry } from '../../src/core/popup_state';
+import {
+  SUPPORTED_UI_LOCALES,
+  loadUiCatalog,
+  loadUiLocale,
+  saveUiLocale,
+  type UiCatalog,
+} from '../../src/core/ui_locale';
 
 const toggle = document.querySelector<HTMLInputElement>('#google-ai-mode-toggle');
 const status = document.querySelector<HTMLElement>('#google-ai-mode-status');
@@ -52,14 +59,28 @@ type MessageKey =
   | 'browserSupportZipDaemon'
   | 'browserSupportChromiumLimitations'
   | 'browserSupportFirefoxLimitations'
-  | 'browserSupportSafariLimitations';
+  | 'browserSupportSafariLimitations'
+  // M122 A2: the language override section.
+  | 'uiLocaleTitle'
+  | 'uiLocaleHint'
+  | 'uiLocaleSystemOption';
 
-function localized(key: MessageKey): string {
+// M122 A2: when a language override is stored, every option-page string
+// renders from that locale's catalog instead of the browser-resolved one.
+let uiCatalog: UiCatalog | null = null;
+
+function systemMessage(key: string): string {
   try {
-    return browser.i18n.getMessage(key) || key;
+    // WXT narrows getMessage to the generated catalog-key union; the
+    // override catalog resolves plain string keys, so cast at the seam.
+    return browser.i18n.getMessage(key as MessageKey) || key;
   } catch {
     return key;
   }
+}
+
+function localized(key: MessageKey): string {
+  return uiCatalog ? uiCatalog.get(key) : systemMessage(key);
 }
 
 /**
@@ -127,8 +148,10 @@ async function apply(): Promise<void> {
   await reflect();
 }
 
-function main(): void {
+async function main(): Promise<void> {
+  uiCatalog = await loadUiCatalog(browser.storage.local, { systemMessage });
   localizeStatic();
+  void renderUiLocaleSelect();
   toggle?.addEventListener('change', () => {
     void apply();
   });
@@ -136,6 +159,51 @@ function main(): void {
   void renderPlatformToggles();
   void renderBrowserSupportMatrix();
   void renderActivityLog();
+  // M36 T3: render the private-API consent toggles on load.
+  void renderPrivateApiToggles();
+}
+
+/** The option labels are the languages' own names (conventionally never
+ * translated); the section strings around them ride the `_locales`
+ * pipeline. */
+const UI_LOCALE_NAMES: Record<string, string> = {
+  de: 'Deutsch',
+  en: 'English',
+  es: 'Español',
+  fr: 'Français',
+  it: 'Italiano',
+  ja: '日本語',
+  ko: '한국어',
+  nl: 'Nederlands',
+  pl: 'Polski',
+  'pt-BR': 'Português (Brasil)',
+  ru: 'Русский',
+  tr: 'Türkçe',
+  'zh-CN': '简体中文',
+  'zh-TW': '繁體中文',
+};
+
+/** M122 A2 (`docs/milestones/M122.md`): the language override — one select
+ * persisting the choice under `uiLocale`; '' (System) follows the browser.
+ * The popup and this page re-render from the chosen catalog on load. */
+async function renderUiLocaleSelect(): Promise<void> {
+  const select = document.querySelector<HTMLSelectElement>('#ui-locale');
+  if (!select) return;
+  select.textContent = '';
+  const system = document.createElement('option');
+  system.value = '';
+  system.textContent = localized('uiLocaleSystemOption');
+  select.append(system);
+  for (const locale of SUPPORTED_UI_LOCALES) {
+    const option = document.createElement('option');
+    option.value = locale;
+    option.textContent = UI_LOCALE_NAMES[locale] ?? locale;
+    select.append(option);
+  }
+  select.value = await loadUiLocale(browser.storage.local);
+  select.addEventListener('change', () => {
+    void saveUiLocale(browser.storage.local, select.value);
+  });
 }
 
 /** M48 A2 (`docs/milestones/M48.md`): the per-browser feature matrix. The
@@ -272,7 +340,4 @@ async function renderPlatformToggles(): Promise<void> {
   }
 }
 
-main();
-
-// M36 T3: render the private-API consent toggles on load.
-void renderPrivateApiToggles();
+void main();
