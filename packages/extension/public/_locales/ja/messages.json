@@ -144,5 +144,14 @@
   },
   "browserSupportSafariLimitations": {
     "message": "webRequest の監視と downloads API はありません。URL 直指定の ZIP はデーモンが取得し（同意ゲート付き）、ページ内ボタンの取得は従来どおりクリックで処理します。Xcode アプリコンテナのパッケージングはネイティブアプリと共に提供されます。"
+  },
+  "uiLocaleTitle": {
+    "message": "言語"
+  },
+  "uiLocaleHint": {
+    "message": "ブラウザーの言語とは独立に UI の言語を上書きします。各選択肢はその言語自体で表示され、「システム」はブラウザーに従います。"
+  },
+  "uiLocaleSystemOption": {
+    "message": "システムに従う"
   }
 }
