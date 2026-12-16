@@ -482,8 +482,8 @@ mod tests {
     }
 
     /// `count_locale_dirs` reads the real tree so the locale constant drifts
-    /// with the locales actually shipped (seven today: en, fr, zh-CN, ja, de,
-    /// es, ko).
+    /// with the locales actually shipped (fourteen since the M122 wave 1:
+    /// en, fr, zh-CN, zh-TW, pt-BR, ja, de, es, it, nl, pl, ru, tr, ko).
     #[test]
     fn locale_count_reads_the_real_tree() {
         let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
@@ -491,8 +491,8 @@ mod tests {
             .map_or_else(|| PathBuf::from("."), std::path::Path::to_path_buf);
         assert_eq!(
             count_locale_dirs(&root),
-            7,
-            "seven locales are shipped today"
+            14,
+            "the M122 wave-1 locales are shipped today"
         );
     }
 }
