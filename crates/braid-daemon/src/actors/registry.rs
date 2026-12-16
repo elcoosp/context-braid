@@ -14,8 +14,8 @@
 
 use crate::actors::effects::Effect;
 use crate::actors::registry_asp::send_store_batch;
-pub use crate::actors::registry_msg::CaptureReportSummary;
 pub use crate::actors::registry_msg::RegistryMsg;
+pub use crate::actors::registry_msg::{CaptureReportSummary, DeliverReportSummary};
 use crate::actors::supervisor::shutdown_signal;
 use crate::commands::{
     apply_focus_decision, apply_repo_pin, apply_repo_unpin, apply_update_config,
@@ -156,6 +156,27 @@ async fn process_session_msg(
                 recorded,
                 captured,
                 skipped,
+            }));
+        }
+        RegistryMsg::DeliverContextReport { outcome, reply } => {
+            // M146: record the receipt in the bounded deliver ledger
+            // (INV-13) and answer with the summary counts. The tracing
+            // fields carry the session/tab/kind so the composer-delivery
+            // push is observable in the daemon logs (M15 conventions).
+            let delivered = matches!(outcome.kind, braid_proto::DeliverOutcomeKind::Delivered);
+            debug!(
+                target: "deliver",
+                session = %outcome.session_id,
+                tab = outcome.tab_id,
+                kind = ?outcome.kind,
+                reason = ?outcome.reason,
+                "composer delivery outcome"
+            );
+            st.record_deliver_event(outcome);
+            let _ = reply.send(Ok(DeliverReportSummary {
+                recorded: 1,
+                delivered: u32::from(delivered),
+                degraded: u32::from(!delivered),
             }));
         }
         // Unreachable: `process_msg` routes exactly these variants here.
@@ -362,6 +383,28 @@ async fn process_config_msg(
         RegistryMsg::CaptureEventRing { reply } => {
             let _ = reply.send(st.capture_event_ring());
         }
+        RegistryMsg::DeliverContextSummary { reply } => {
+            // M146: aggregate counters over the bounded ledger.
+            let (delivered, degraded) =
+                st.deliver_events
+                    .iter()
+                    .fold((0u32, 0u32), |(delivered, degraded), event| {
+                        match event.kind {
+                            braid_proto::DeliverOutcomeKind::Delivered => {
+                                (delivered.saturating_add(1), degraded)
+                            }
+                            _ => (delivered, degraded.saturating_add(1)),
+                        }
+                    });
+            let _ = reply.send(DeliverReportSummary {
+                recorded: u32::try_from(st.deliver_events.len()).unwrap_or(u32::MAX),
+                delivered,
+                degraded,
+            });
+        }
+        RegistryMsg::DeliverEventRing { reply } => {
+            let _ = reply.send(st.deliver_event_ring());
+        }
         // Unreachable: `process_msg` routes exactly these variants here.
         _ => {}
     }
@@ -373,7 +416,8 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
     match msg {
         RegistryMsg::NotifyFocused { .. }
         | RegistryMsg::SyncTabs { .. }
-        | RegistryMsg::CaptureReport { .. } => {
+        | RegistryMsg::CaptureReport { .. }
+        | RegistryMsg::DeliverContextReport { .. } => {
             process_session_msg(st, msg, effects).await;
         }
         RegistryMsg::FocusTab { .. }
@@ -387,7 +431,9 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::RepoUnpin { .. }
         | RegistryMsg::ConfigView { .. }
         | RegistryMsg::CaptureSummary { .. }
-        | RegistryMsg::CaptureEventRing { .. } => process_config_msg(st, msg, effects).await,
+        | RegistryMsg::CaptureEventRing { .. }
+        | RegistryMsg::DeliverContextSummary { .. }
+        | RegistryMsg::DeliverEventRing { .. } => process_config_msg(st, msg, effects).await,
         RegistryMsg::DashboardInputs { .. }
         | RegistryMsg::LearnMatches { .. }
         | RegistryMsg::ValidationDeps { .. }
