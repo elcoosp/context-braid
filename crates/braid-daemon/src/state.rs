@@ -41,6 +41,10 @@ pub const PEER_AUDIT_CAP: usize = 256;
 /// Bounded capture-ledger size (M132 T4, INV-13): the most recent capture
 /// outcomes the extension reported, oldest dropped first.
 pub const CAPTURE_EVENT_CAP: usize = 256;
+/// The bounded deliver ledger (M146): the most recent
+/// `DELIVER_EVENT_CAP` composer-delivery outcomes reported by the
+/// extension, oldest dropped first (INV-13).
+pub const DELIVER_EVENT_CAP: usize = 256;
 
 /// Settings key holding the per-browser session epochs as a JSON map
 /// (`browser|profile → epoch`), persisted on every bump (M13 A3).
@@ -121,6 +125,11 @@ pub struct DaemonState {
     /// `CAPTURE_EVENT_CAP` artifact-capture outcomes reported by the
     /// extension, oldest dropped first (INV-13).
     pub capture_events: std::collections::VecDeque<braid_proto::CaptureOutcome>,
+    /// Bounded deliver ledger (M146): the most recent
+    /// `DELIVER_EVENT_CAP` composer-delivery outcomes reported by the
+    /// extension for the pushed `deliver_context` commands, oldest dropped
+    /// first (INV-13).
+    pub deliver_events: std::collections::VecDeque<braid_proto::DeliverContextOutcome>,
     /// Bounded turn-event channel (M40 T3): the sync path publishes
     /// `turn.started/turn.completed` here for later analytics (M185).
     pub turn_events: crate::turn::TurnEventsHandle,
@@ -230,6 +239,7 @@ impl DaemonState {
             last_menubar_sig: (0, 0, 0, 0, 0),
             peer_audit: std::collections::VecDeque::with_capacity(PEER_AUDIT_CAP),
             capture_events: std::collections::VecDeque::with_capacity(CAPTURE_EVENT_CAP),
+            deliver_events: std::collections::VecDeque::with_capacity(DELIVER_EVENT_CAP),
             turn_events: crate::turn::TurnEventsHandle::default(),
             asp: crate::asp::AspRegistry::new(),
             cli_turns: crate::cli_capture::CliTurnSignalsHandle::new(),
@@ -320,6 +330,21 @@ impl DaemonState {
     #[must_use]
     pub fn capture_event_ring(&self) -> Vec<braid_proto::CaptureOutcome> {
         self.capture_events.iter().cloned().collect()
+    }
+
+    /// Records one composer-delivery outcome (M146): entries beyond
+    /// [`DELIVER_EVENT_CAP`] are dropped oldest-first (INV-13).
+    pub fn record_deliver_event(&mut self, outcome: braid_proto::DeliverContextOutcome) {
+        while self.deliver_events.len() >= DELIVER_EVENT_CAP {
+            self.deliver_events.pop_front();
+        }
+        self.deliver_events.push_back(outcome);
+    }
+
+    /// Snapshot of the deliver ledger, oldest first (M146 operator seam).
+    #[must_use]
+    pub fn deliver_event_ring(&self) -> Vec<braid_proto::DeliverContextOutcome> {
+        self.deliver_events.iter().cloned().collect()
     }
 
     /// Bumps the dashboard version (M8): subscription tasks wake on this and
