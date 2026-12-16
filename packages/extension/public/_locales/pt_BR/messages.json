@@ -1,0 +1,137 @@
+{
+  "extName": {
+    "message": "ContextBraid"
+  },
+  "extDesc": {
+    "message": "Vincule abas de IA e sessões de codificação aos seus repositórios Git locais no Raycast."
+  },
+  "googleAiModeTitle": {
+    "message": "Google AI Mode no meu país"
+  },
+  "googleAiModeDescription": {
+    "message": "Acompanhe conversas do Google AI Mode no domínio Google do seu país. Nada é solicitado na instalação e pesquisas comuns no Google ficam sem rastreamento."
+  },
+  "googleAiModeStatusOn": {
+    "message": "O Google AI Mode está ativado para o domínio Google do seu país."
+  },
+  "googleAiModeStatusOff": {
+    "message": "O Google AI Mode está desativado para o domínio Google do seu país."
+  },
+  "platformSettingsTitle": {
+    "message": "Plataformas"
+  },
+  "platformSettingsHint": {
+    "message": "Desativar uma plataforma interrompe o rastreamento dela e remove as permissões opcionais."
+  },
+  "popupTitle": {
+    "message": "ContextBraid"
+  },
+  "popupStateConnected": {
+    "message": "Conectado ao daemon"
+  },
+  "popupStateReconnecting": {
+    "message": "Daemon inalcançável — reconectando…"
+  },
+  "popupExtensionId": {
+    "message": "ID da extensão"
+  },
+  "popupCopyExtensionId": {
+    "message": "Copiar ID"
+  },
+  "popupCopyHint": {
+    "message": "Pareie registrando este ID no instalador do daemon e recarregue a extensão."
+  },
+  "popupTabUnknown": {
+    "message": "Nenhuma aba de agente detectada"
+  },
+  "popupTabIdle": {
+    "message": "Ocioso"
+  },
+  "popupTabWorking": {
+    "message": "Trabalhando"
+  },
+  "popupTabNeedsAttention": {
+    "message": "Precisa da sua atenção"
+  },
+  "popupTabCompleted": {
+    "message": "Concluído"
+  },
+  "popupRepoBinding": {
+    "message": "Repositório pareado"
+  },
+  "popupNoBinding": {
+    "message": "Nenhum repositório pareado ainda"
+  },
+  "popupPinToRepo": {
+    "message": "Fixar a um repositório…"
+  },
+  "popupPlatformToggle": {
+    "message": "Relatar esta plataforma"
+  },
+  "popupAutoDownload": {
+    "message": "Baixar ZIPs de agentes automaticamente"
+  },
+  "popupLogsTitle": {
+    "message": "Atividade recente"
+  },
+  "popupNoLogs": {
+    "message": "Nada registrado ainda."
+  },
+  "popupCopyDiagnostics": {
+    "message": "Copiar diagnóstico"
+  },
+  "popupDiagnosticsCopied": {
+    "message": "Copiado"
+  },
+  "privateApiTitle": {
+    "message": "Análise de artefatos por API privada"
+  },
+  "privateApiHint": {
+    "message": "Alguns sites só expõem arquivos gerados por meio da API privada deles. A análise fica desativada por padrão e roda apenas para as plataformas que você habilitar."
+  },
+  "privateApiToggle": {
+    "message": "Permitir análise por API privada"
+  },
+  "browserSupportTitle": {
+    "message": "Suporte a navegadores"
+  },
+  "browserSupportHint": {
+    "message": "O que cada família de navegadores pode fazer e onde perde recursos. O host WebKit do Safari não tem webRequest nem API de downloads — as capturas de ZIP dele vão pelo fetch assistido pelo daemon, que o daemon autoriza pelo seu consentimento de download automático e pela lista de hosts permitidos."
+  },
+  "browserSupportStatusTracking": {
+    "message": "Rastreamento de estado"
+  },
+  "browserSupportZipCapture": {
+    "message": "Captura de ZIP"
+  },
+  "browserSupportNotifications": {
+    "message": "Notificações"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "download direto"
+  },
+  "browserSupportZipPageClick": {
+    "message": "botões na página"
+  },
+  "browserSupportZipDaemon": {
+    "message": "fetch assistido pelo daemon"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "Recursos completos no Chrome e em todo fork Chromium."
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "Recursos completos tanto na reserva MV2 quanto no alvo de event page MV3."
+  },
+  "browserSupportSafariLimitations": {
+    "message": "Sem observação de webRequest nem API de downloads; capturas de ZIP por URL direto pedem ao daemon para buscá-los (com consentimento) e capturas por botão clicam na página como de costume. O empacotamento em app-container Xcode chega com o app nativo."
+  },
+  "uiLocaleTitle": {
+    "message": "Idioma"
+  },
+  "uiLocaleHint": {
+    "message": "Substitui o idioma da interface de forma independente do idioma do navegador. Cada opção aparece no próprio idioma; \"Sistema\" segue o navegador."
+  },
+  "uiLocaleSystemOption": {
+    "message": "Sistema"
+  }
+}
