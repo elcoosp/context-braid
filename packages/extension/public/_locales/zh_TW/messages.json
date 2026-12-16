@@ -1,0 +1,137 @@
+{
+  "extName": {
+    "message": "ContextBraid"
+  },
+  "extDesc": {
+    "message": "將 AI 瀏覽器分頁與編碼會話連結到 Raycast 中的本地 Git 儲存庫。"
+  },
+  "googleAiModeTitle": {
+    "message": "在我所在國家的 Google AI Mode"
+  },
+  "googleAiModeDescription": {
+    "message": "追蹤您國家 Google 網域上的 Google AI Mode 對話。安裝時不會請求任何權限，一般的 Google 搜尋也不會被追蹤。"
+  },
+  "googleAiModeStatusOn": {
+    "message": "您國家 Google 網域的 Google AI Mode 已啟用。"
+  },
+  "googleAiModeStatusOff": {
+    "message": "您國家 Google 網域的 Google AI Mode 已關閉。"
+  },
+  "platformSettingsTitle": {
+    "message": "平台"
+  },
+  "platformSettingsHint": {
+    "message": "關閉平台會停止追蹤該平台並移除其選用權限。"
+  },
+  "popupTitle": {
+    "message": "ContextBraid"
+  },
+  "popupStateConnected": {
+    "message": "已連線到守護程序"
+  },
+  "popupStateReconnecting": {
+    "message": "守護程序無法連線 — 重新連線中…"
+  },
+  "popupExtensionId": {
+    "message": "擴充功能 ID"
+  },
+  "popupCopyExtensionId": {
+    "message": "複製 ID"
+  },
+  "popupCopyHint": {
+    "message": "將此 ID 註冊到守護程序安裝程式以完成配對，然後重新載入擴充功能。"
+  },
+  "popupTabUnknown": {
+    "message": "未偵測到代理分頁"
+  },
+  "popupTabIdle": {
+    "message": "閒置"
+  },
+  "popupTabWorking": {
+    "message": "工作中"
+  },
+  "popupTabNeedsAttention": {
+    "message": "需要您留意"
+  },
+  "popupTabCompleted": {
+    "message": "已完成"
+  },
+  "popupRepoBinding": {
+    "message": "配對的儲存庫"
+  },
+  "popupNoBinding": {
+    "message": "尚未配對儲存庫"
+  },
+  "popupPinToRepo": {
+    "message": "釘選到儲存庫…"
+  },
+  "popupPlatformToggle": {
+    "message": "回報此平台"
+  },
+  "popupAutoDownload": {
+    "message": "自動下載代理 ZIP"
+  },
+  "popupLogsTitle": {
+    "message": "最近活動"
+  },
+  "popupNoLogs": {
+    "message": "尚無任何記錄。"
+  },
+  "popupCopyDiagnostics": {
+    "message": "複製診斷資訊"
+  },
+  "popupDiagnosticsCopied": {
+    "message": "已複製"
+  },
+  "privateApiTitle": {
+    "message": "透過私有 API 探測成品"
+  },
+  "privateApiHint": {
+    "message": "部分網站僅透過其私有 API 公開產生的檔案。探測預設關閉，只會為您啟用的平台執行。"
+  },
+  "privateApiToggle": {
+    "message": "允許私有 API 探測"
+  },
+  "browserSupportTitle": {
+    "message": "瀏覽器支援"
+  },
+  "browserSupportHint": {
+    "message": "各瀏覽器家族的能力與降級之處。Safari 的 WebKit 主機沒有 webRequest 與 downloads API — 其 ZIP 擷取改走守護程序協助的抓取，守護程序會依您的自動下載同意與主機允許清單加以把關。"
+  },
+  "browserSupportStatusTracking": {
+    "message": "狀態追蹤"
+  },
+  "browserSupportZipCapture": {
+    "message": "ZIP 擷取"
+  },
+  "browserSupportNotifications": {
+    "message": "通知"
+  },
+  "browserSupportZipBrowserDownloads": {
+    "message": "直接下載"
+  },
+  "browserSupportZipPageClick": {
+    "message": "頁面內按鈕"
+  },
+  "browserSupportZipDaemon": {
+    "message": "守護程序協助抓取"
+  },
+  "browserSupportChromiumLimitations": {
+    "message": "在 Chrome 與所有 Chromium 衍生版上具備完整能力。"
+  },
+  "browserSupportFirefoxLimitations": {
+    "message": "在 MV2 後備與 MV3 事件頁目標上都具備完整能力。"
+  },
+  "browserSupportSafariLimitations": {
+    "message": "沒有 webRequest 觀察與 downloads API；直接 URL 的 ZIP 擷取會請守護程序代為抓取（需同意），按鈕擷取則照常點擊頁面。Xcode app-container 打包將隨原生應用程式提供。"
+  },
+  "uiLocaleTitle": {
+    "message": "語言"
+  },
+  "uiLocaleHint": {
+    "message": "覆蓋介面語言，不受瀏覽器語言影響。每個選項以其自身語言顯示；「系統」會跟隨瀏覽器。"
+  },
+  "uiLocaleSystemOption": {
+    "message": "跟隨系統"
+  }
+}
