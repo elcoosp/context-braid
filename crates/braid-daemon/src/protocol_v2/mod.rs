@@ -514,6 +514,13 @@ async fn route_method(
             let result = methods::handle_zip_fetch(&conn.registry, &p).await?;
             result_envelope(v, id, &result)
         }
+        // M132 (`docs/milestones/M132.md`): the `artifact.*` catalogue —
+        // the honest reads over the M131 store (`artifact.list`/`get`,
+        // Read scope) and the user-action lifecycle move (`artifact.discard`,
+        // Act scope). Routed in one place like the other catalogue groups.
+        "artifact.list" | "artifact.get" | "artifact.discard" => {
+            crate::artifacts_wire::route_artifacts(v, id, method, raw_params).await
+        }
         // M57 T1/T2 (`docs/milestones/M57.md`): raise the tab/pane hosting a
         // detected session through the configured terminal's driver — the
         // daemon degrades honestly (A2) and answers with the focus report.
