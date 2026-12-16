@@ -57,7 +57,8 @@ docs-lint:
 version-check:
     cargo run -p xtask -- version-check
 
-# M26 fixture capture — declared ahead of the TS harness; today a no-op the
-# extension test harness (M26) will fill in.
+# M26 fixture capture (`docs/milestones/M26.md` T1): refresh the sanitized
+# fixture corpus (`packages/extension/tests/fixtures/`) from the mock agent
+# sites and re-pin the manifest ground truth.
 fixtures:
-    @echo "fixtures: pending M26 (packages/extension fixture capture)"
+    pnpm --filter @context-braid/extension fixtures:capture
