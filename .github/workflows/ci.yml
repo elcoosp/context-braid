@@ -9,7 +9,10 @@
 #         specifics are covered by the release runner), benches compile+run,
 #         the M205 adapter conformance pipeline + dashboard drift gate.
 #   js:   pnpm install, extension typecheck + unit tests, raycast vitest,
-#         `check:sync` (locale/version parity) and both package builds.
+#         `check:sync` (locale/version parity) and the package builds
+#         (chrome-mv3, firefox-mv2, firefox-mv3, safari-mv2).
+#   safari-container (M48 T1): xcodebuild + XCTest over the committed
+#         `safari-app/` container on macOS.
 #   supply-chain (M4): cargo-deny, cargo-audit, pnpm audit --prod gate and
 #         gitleaks secret scanning.
 #
@@ -158,6 +161,8 @@ jobs:
         run: pnpm --filter @context-braid/extension build:firefox
       - name: Build extension (firefox-mv3, M49 T1)
         run: pnpm --filter @context-braid/extension build:firefox-mv3
+      - name: Build extension (safari-mv2, M48 T1)
+        run: pnpm --filter @context-braid/extension build:safari
       - name: web-ext lint (both Firefox targets, M49 A2 readiness)
         run: |
           pnpm --filter @context-braid/extension lint:firefox
@@ -166,6 +171,36 @@ jobs:
         run: pnpm --filter @context-braid/extension firefox:parity && git diff --exit-code -- docs/firefox-parity.md
       - name: Build Raycast extension
         run: pnpm --filter context-braid-raycast run build
+
+  # M48 T1/A2 (`docs/milestones/M48.md`): the committed Safari container
+  # (`safari-app/`, the converter-shaped Xcode project) builds and its
+  # XCTest envelope/transport suite passes on every PR — the macOS leg
+  # the portable Linux jobs cannot execute. Unsigned (CODE_SIGNING_
+  # ALLOWED=NO); the Developer ID signing stays on the M21 release train.
+  safari-container:
+    name: safari-container (M48 T1 xcodebuild + XCTest)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 9
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile=false
+      - name: Build the shared WXT safari-mv2 output
+        run: pnpm --filter @context-braid/extension build:safari
+      - name: Sync the WXT output into the container resources
+        run: ./safari-app/Scripts/sync-extension-resources.sh
+      - name: xcodebuild test (envelope golden vectors + AF_UNIX transport)
+        run: >-
+          xcodebuild -project safari-app/ContextBraid.xcodeproj
+          -scheme 'ContextBraid Extension'
+          -destination 'platform=macOS'
+          CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" -quiet test
 
   supply-chain:
     name: supply-chain (deny, audit, npm audit, secrets)
@@ -224,11 +259,11 @@ jobs:
   coverage-artifact:
     name: test summary artifact
     runs-on: ubuntu-latest
-    needs: [rust, js, supply-chain, compat-matrix]
+    needs: [rust, js, safari-container, supply-chain, compat-matrix]
     if: always()
     steps:
       - name: Summarize
-        run: echo "rust=${{ needs.rust.result }} js=${{ needs.js.result }} supply-chain=${{ needs.supply-chain.result }} compat-matrix=${{ needs.compat-matrix.result }}" > summary.txt
+        run: echo "rust=${{ needs.rust.result }} js=${{ needs.js.result }} safari-container=${{ needs.safari-container.result }} supply-chain=${{ needs.supply-chain.result }} compat-matrix=${{ needs.compat-matrix.result }}" > summary.txt
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ci-summary
