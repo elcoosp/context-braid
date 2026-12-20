@@ -59,6 +59,13 @@ harness = false
 name = "repo_discovery_criterion"
 harness = false
 
+# M66 T1 (`docs/milestones/M66.md`): the auto-detection sources' hot path —
+# the bounded history parse and the candidate pre-check the blocking
+# discovery pass pays per watcher-triggered rescan (INV-16).
+[[bench]]
+name = "auto_detect_criterion"
+harness = false
+
 [[bench]]
 name = "git_engine_criterion"
 harness = false
