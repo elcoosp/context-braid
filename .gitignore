@@ -14,6 +14,9 @@ packages/extension/.output/
 test-results/
 playwright-report/
 
+# M24 T4: vitest coverage output is uploaded by CI, never committed
+coverage/
+
 # ship ceremony artifacts (generated per delivery, not committed)
 ship.toml
 .github/pr-body.md
