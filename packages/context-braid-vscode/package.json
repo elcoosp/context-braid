@@ -2,7 +2,7 @@
   "name": "@context-braid/vscode-companion",
   "displayName": "ContextBraid Companion",
   "description": "Publishes editor focus, workspace folders, git branch and agent state to the local ContextBraid daemon (ASP). Pairs with the ContextBraid cockpit.",
-  "version": "0.2.0",
+  "version": "0.5.0-beta.1",
   "private": true,
   "license": "MIT",
   "publisher": "context-braid",
