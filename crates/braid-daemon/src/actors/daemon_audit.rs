@@ -8,8 +8,7 @@ use crate::actors::daemon::RegistryHandle;
 use crate::actors::registry::RegistryMsg;
 use crate::state::{PeerAudit, RepoDiscovery};
 use anyhow::Result;
-use braid_git::discovery::{DiscoveredRepo, RepoRoot};
-use std::path::PathBuf;
+use braid_git::discovery::DiscoveredRepo;
 
 impl RegistryHandle {
     /// Swaps the repository discovery seam (H-026/M66 test seam).
@@ -101,7 +100,7 @@ impl RegistryHandle {
     /// # Errors
     ///
     /// Returns an error when the registry actor is unreachable.
-    pub async fn discovery_inputs(&self) -> Result<(Vec<RepoRoot>, Vec<PathBuf>)> {
+    pub async fn discovery_inputs(&self) -> Result<crate::catalogue::DiscoveryInputs> {
         self.call(|reply| RegistryMsg::DiscoveryInputs { reply })
             .await
     }
