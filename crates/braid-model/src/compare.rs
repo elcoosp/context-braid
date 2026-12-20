@@ -389,6 +389,7 @@ pub fn export_csv(stats: &[AgentOutcomeStats]) -> String {
         ] {
             match rate {
                 Some(stat) => {
+                    // `String`'s `Write` impl cannot fail (M29 T2)
                     let _ = write!(out, ",{:.6},{:.6},{:.6}", stat.rate, stat.low, stat.high);
                 }
                 None => out.push_str(",,,"),
