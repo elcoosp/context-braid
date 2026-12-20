@@ -16,7 +16,7 @@ export default defineConfig({
       {
         name: '__MSG_extName__',
         description: '__MSG_extDesc__',
-        version: '0.2.0',
+        version: '0.5.0-beta.1',
       },
     ),
     default_locale: 'en',
