@@ -178,6 +178,7 @@ fn inputs(
         roots,
         pinned: Vec::new(),
         discovery: Arc::new(braid_daemon::catalogue::discover_pairs),
+        auto: None,
     }
 }
 
