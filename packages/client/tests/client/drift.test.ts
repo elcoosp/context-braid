@@ -44,14 +44,31 @@ describe('schema drift (M6 A1)', () => {
   it('object shapes: same properties, same required sets', () => {
     const schema = JSON.parse(readFileSync(SCHEMA_PATH, 'utf8'));
     for (const [typeName, typeSchema] of Object.entries(
-      schema.types as Record<string, { properties?: Record<string, unknown>; required?: string[]; enum?: string[] }>,
+      schema.types as Record<
+        string,
+        {
+          properties?: Record<string, unknown>;
+          required?: string[];
+          enum?: string[];
+          // schemars also projects doc-commented unit enums as
+          // `oneOf: [{ const, description }, …]` (ZipFetchDecline, M48).
+          oneOf?: Array<{ const?: string }>;
+        }
+      >,
     )) {
       const validator = VALIDATORS[typeName as keyof typeof VALIDATORS];
       expect(validator, `${typeName} must have a validator`).toBeDefined();
-      if (Array.isArray(typeSchema.enum)) {
-        // Enum-shaped (ClientRole, EnvelopeKind): values must match exactly.
+      // Enum-shaped values must match exactly, in both projection styles:
+      // a plain `enum` array (ClientRole, EnvelopeKind) and the oneOf/const
+      // projection of a doc-commented unit enum (ZipFetchDecline, M48).
+      const schemaEnumValues = Array.isArray(typeSchema.enum)
+        ? typeSchema.enum
+        : (typeSchema.oneOf ?? [])
+            .map((variant) => variant.const)
+            .filter((value): value is string => typeof value === 'string');
+      if (schemaEnumValues.length > 0) {
         const options = (validator as unknown as { options: string[] }).options;
-        expect([...options].sort(), `${typeName} enum values`).toEqual([...typeSchema.enum].sort());
+        expect([...options].sort(), `${typeName} enum values`).toEqual([...schemaEnumValues].sort());
         continue;
       }
       interface FieldLike {
