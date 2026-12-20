@@ -62,6 +62,10 @@ pub struct DashboardInputs {
     pub now_millis: u64,
     pub platform: PlatformHandles,
     pub discovery: RepoDiscovery,
+    /// The M66 T1 auto-detection inputs (`None` when
+    /// `[repos.auto_detect]` is disabled); the candidates resolve inside
+    /// the blocking assembly pass and ride the same discovery seam.
+    pub auto: Option<braid_git::auto_detect::AutoDetectInputs>,
 }
 
 /// Grouped tabs, the learned match triples and the per-tab match
@@ -183,10 +187,17 @@ pub fn assemble_dashboard(
         now_millis,
         platform,
         discovery,
+        auto,
         ..
     } = inputs;
 
-    let repos = (discovery)(&roots, &pinned)?;
+    // M66 T1: the auto sources resolve inside the blocking pass (H-026 /
+    // INV-01 — file reads never run under the actor), then ride the same
+    // discovery seam the roots and pins use.
+    let auto = auto
+        .as_ref()
+        .map_or_else(Vec::new, braid_git::auto_detect::candidate_paths);
+    let repos = (discovery)(&roots, &pinned, &auto)?;
     // M68 T1/A1: worktrees are first-class workspaces (INV-13 capped).
     let repos = crate::catalogue::merge_worktrees(repos);
     // M110 T2: the forge-event notifications gate through one policy
@@ -275,7 +286,7 @@ pub fn assemble_dashboard(
                     AgentStatus::NeedsAttention | AgentStatus::Completed
                 )
             });
-            let git_meta = crate::state_timing::timed_git_repo_stats(&repo_path, &repo_name);
+            let git_meta = crate::state_timing::timed_engine_git_meta(&repo_path, &repo_name);
             let muted_until = muted_until_ms
                 .get(&repo_name)
                 .copied()
