@@ -13,6 +13,7 @@
 rust_i18n::i18n!();
 
 pub mod editor;
+pub mod editor_state;
 pub mod fake;
 pub mod fake_activator;
 pub mod focus;
