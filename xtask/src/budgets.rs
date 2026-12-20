@@ -45,6 +45,13 @@ fn default_true() -> bool {
 #[derive(Debug, Clone, Deserialize)]
 pub struct Budgets {
     pub budgets: std::collections::BTreeMap<String, Budget>,
+    /// M32 T4 (`docs/milestones/M32.md`): "Record the baseline performance
+    /// budget file and freeze it for Phase B comparisons." `frozen = true`
+    /// turns the file into a recorded-baseline contract — the gate refuses
+    /// a frozen file while any row lacks its `baseline` provenance, so the
+    /// Phase B comparison always has a measured reference point.
+    #[serde(default)]
+    pub frozen: bool,
 }
 
 /// The metrics the loadtest records (`perf/last-loadtest.json`).
@@ -137,7 +144,7 @@ pub fn verdicts(budgets: &Budgets, metrics: &Metrics) -> Vec<(String, Verdict)> 
 /// fails CI on regression).
 pub fn run_gate(budgets: &Budgets, metrics: &Metrics) -> Result<Vec<(String, Verdict)>> {
     let verdicts: Vec<(String, Verdict)> = verdicts(budgets, metrics);
-    let failures: Vec<String> = verdicts
+    let mut failures: Vec<String> = verdicts
         .iter()
         .filter_map(|(name, verdict)| match verdict {
             Verdict::Exceeded { budget, measured } => Some(format!(
@@ -147,6 +154,23 @@ pub fn run_gate(budgets: &Budgets, metrics: &Metrics) -> Result<Vec<(String, Ver
             _ => None,
         })
         .collect();
+    // M32 T4: a frozen budgets file is a recorded-baseline file. Every row
+    // must cite where its baseline number comes from — a frozen row without
+    // a baseline is not comparable, so the Phase B reference would be a
+    // number nobody measured.
+    if budgets.frozen {
+        for (name, budget) in &budgets.budgets {
+            if budget
+                .baseline
+                .as_deref()
+                .is_none_or(|baseline| baseline.trim().is_empty())
+            {
+                failures.push(format!(
+                    "{name}: frozen file (M32 T4) requires a non-empty `baseline` on every row"
+                ));
+            }
+        }
+    }
     if !failures.is_empty() {
         bail!("budget gate failed (M27 A1):\n  {}", failures.join("\n  "));
     }
@@ -208,6 +232,11 @@ pub fn run_budgets_cli(args: &[String]) -> Result<()> {
                 println!("FAIL  {name}: {measured} > {budget}");
             }
         }
+    }
+    if budgets.frozen {
+        println!(
+            "budgets: file is frozen for Phase B comparisons (M32 T4) — every row carries its baseline provenance"
+        );
     }
     println!("budgets check ok: every enforced budget holds within tolerance (M27 A1)");
     Ok(())
@@ -285,6 +314,57 @@ mod tests {
             by_name("content_script_ms_per_mutation"),
             Some(Verdict::NotEnforced)
         );
+        Ok(())
+    }
+
+    /// M32 T4 (`docs/milestones/M32.md`): "Record the baseline performance
+    /// budget file and freeze it for Phase B comparisons." A frozen file is
+    /// a *recorded-baseline* file: `frozen = true` fails the gate while any
+    /// row still lacks its `baseline` provenance, so Phase B can never
+    /// inherit a budget nobody measured. The plan line the test pins:
+    ///
+    /// > "Record the baseline performance budget file and freeze it for
+    /// > Phase B comparisons."
+    #[test]
+    fn frozen_file_requires_a_baseline_on_every_row() -> Result<()> {
+        let metrics = Metrics {
+            metrics: [("dashboard_get_p99_ms".to_string(), 0.5)]
+                .into_iter()
+                .collect(),
+            runner: None,
+        };
+        let missing_baseline: Budgets =
+            toml::from_str("frozen = true\n[budgets.dashboard_get_p99_ms]\nbudget = 1.0\n")?;
+        let err = run_gate(&missing_baseline, &metrics)
+            .expect_err("a frozen row without a baseline is not comparable");
+        assert!(
+            err.to_string().contains("M32 T4"),
+            "the failure names the freeze rule: {err:#}"
+        );
+        let recorded: Budgets = toml::from_str(
+            "frozen = true\n[budgets.dashboard_get_p99_ms]\nbudget = 1.0\nbaseline = \"v0.5 recorded 0.0998 ms\"\n",
+        )?;
+        assert!(
+            run_gate(&recorded, &metrics).is_ok(),
+            "a frozen file whose rows all carry baselines passes"
+        );
+        Ok(())
+    }
+
+    /// Regression guard for the freeze rule: an *unfrozen* file keeps the
+    /// M27 behavior — rows without baselines are legal there (M27 recorded
+    /// the targets before the measurements existed).
+    #[test]
+    fn unfrozen_file_allows_rows_without_baselines() -> Result<()> {
+        let parsed: Budgets = toml::from_str("[budgets.dashboard_get_p99_ms]\nbudget = 1.0\n")?;
+        assert!(!parsed.frozen, "frozen defaults to false");
+        let metrics = Metrics {
+            metrics: [("dashboard_get_p99_ms".to_string(), 0.5)]
+                .into_iter()
+                .collect(),
+            runner: None,
+        };
+        assert!(run_gate(&parsed, &metrics).is_ok());
         Ok(())
     }
 }
