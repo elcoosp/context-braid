@@ -143,6 +143,8 @@ fn set_owner_only(file: &std::fs::File) -> io::Result<()> {
     }
     #[cfg(not(unix))]
     {
+        // M29 T2 rationale: non-Unix builds have no permission bits to set;
+        // the file binding is consumed only to silence the unused warning.
         let _ = file;
     }
     Ok(())
