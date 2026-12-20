@@ -59,10 +59,12 @@ fn repo_root_with(count: usize) -> anyhow::Result<PathBuf> {
 /// Counting discovery seam: counts every invocation so tests can prove
 /// `dashboard.get` does not rescan repositories (M66 seam shape).
 fn counting_scanner(calls: Arc<AtomicUsize>) -> braid_daemon::state::RepoDiscovery {
-    Arc::new(move |roots: &[RepoRoot], pinned: &[PathBuf]| {
-        calls.fetch_add(1, Ordering::SeqCst);
-        Ok(repo_pairs(roots, pinned))
-    })
+    Arc::new(
+        move |roots: &[RepoRoot], pinned: &[PathBuf], _auto: &[PathBuf]| {
+            calls.fetch_add(1, Ordering::SeqCst);
+            Ok(repo_pairs(roots, pinned))
+        },
+    )
 }
 
 fn tab_payload(title: &str, tab_id: i64) -> TabContextPayload {
@@ -406,14 +408,14 @@ async fn hung_refresh_cannot_delay_dashboard_get_or_sync_tabs() -> anyhow::Resul
     // duration) until the flag flips, then it returns promptly.
     let hang_done = Arc::new(AtomicBool::new(false));
     let hang_for_scanner = Arc::clone(&hang_done);
-    daemon
-        .registry
-        .set_scanner(Arc::new(move |_roots: &[RepoRoot], _pinned: &[PathBuf]| {
+    daemon.registry.set_scanner(Arc::new(
+        move |_roots: &[RepoRoot], _pinned: &[PathBuf], _auto: &[PathBuf]| {
             while !hang_for_scanner.load(Ordering::SeqCst) {
                 std::thread::sleep(Duration::from_millis(10));
             }
             Ok(Vec::<(String, PathBuf)>::new())
-        }));
+        },
+    ));
 
     // sync_tabs must still ack immediately (the hang lives in spawn_blocking).
     let started = Instant::now();
