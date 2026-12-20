@@ -48,6 +48,7 @@ fn store_with_rows() -> InMemoryStore {
         trailer: String::new(),
         at_ms: NOW_MS - 3_600_000,
     });
+    // test fixture: the seed write is verified through the read path, not here (M29 T2)
     let _ = store.record_provenance(&StoredProvenance {
         artifact_id: "art-2".to_string(),
         commit_sha: "def456".to_string(),
@@ -108,6 +109,7 @@ fn store_with_rows() -> InMemoryStore {
             at_ms: NOW_MS - DAY_MS,
         },
     ] {
+        // test fixture: the seed write is verified through the read path, not here (M29 T2)
         let _ = store.record_ledger_entry(&entry);
     }
     // Two session rows: one valid (titled), one corrupted (skipped
@@ -126,6 +128,7 @@ fn store_with_rows() -> InMemoryStore {
             archived: false,
         },
     }]);
+    // test fixture: the seed write is verified through the read path, not here (M29 T2)
     let _ = store.write_batch(&[WriteOp::UpsertSession {
         record: StoredSessionRecord {
             id: "conv-broken".to_string(),
@@ -197,6 +200,7 @@ fn hostile_session_fields_never_reach_the_entry() {
     let mut document = session_doc("conv-x", None, "zai", "/repos/api", NOW_MS - 600_000);
     document.pop();
     document.push_str(r#","content":"SECRET_CONVERSATION_PAYLOAD"}"#);
+    // test fixture: the seed write is verified through the read path, not here (M29 T2)
     let _ = store.write_batch(&[WriteOp::UpsertSession {
         record: StoredSessionRecord {
             id: "conv-x".to_string(),
