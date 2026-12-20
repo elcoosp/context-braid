@@ -29,7 +29,7 @@ fn fake_discovery(repos: &[&str]) -> RepoDiscovery {
         .iter()
         .map(|name| ((*name).to_string(), PathBuf::from(format!("/code/{name}"))))
         .collect();
-    Arc::new(move |_roots, _pinned| Ok(pairs.clone()))
+    Arc::new(move |_roots, _pinned, _auto| Ok(pairs.clone()))
 }
 
 fn conversation_tab(url: &str, title: &str, conversation_id: Option<&str>) -> TabContextPayload {
