@@ -1,6 +1,6 @@
 {
   "name": "@context-braid/testkit",
-  "version": "0.2.0",
+  "version": "0.5.0-beta.1",
   "private": true,
   "type": "module",
   "description": "Deterministic test infrastructure shared by ContextBraid TypeScript packages (M24 T2 + M26 T2/T3): the @raycast/api mock, a scripted clock, M6-schema fixtures, the webextension-polyfill browser fake and the mock agent sites.",
