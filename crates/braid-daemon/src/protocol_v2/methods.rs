@@ -120,11 +120,19 @@ pub(crate) async fn handle_repo_remove(
 /// pins (blocking work off the actor, INV-01); the fresh catalogue mirrors
 /// into the store (M66 T2) and feeds the dashboard (A1 immediacy).
 pub(crate) async fn handle_repo_list(registry: &RegistryHandle) -> Result<RepoListResult, V2Error> {
-    let (roots, pinned) = registry.discovery_inputs().await.map_err(V2Error::from)?;
-    let repos = tokio::task::spawn_blocking(move || discovery::discover(&roots, &pinned))
-        .await
-        .context("repo.list discovery task failed")?
-        .repos;
+    let inputs = registry.discovery_inputs().await.map_err(V2Error::from)?;
+    let repos = tokio::task::spawn_blocking(move || {
+        // M66 T1: the auto sources resolve in the same blocking pass as the
+        // root walk (INV-01), then validate through the engine's auto stage.
+        let auto = inputs
+            .auto
+            .as_ref()
+            .map_or_else(Vec::new, braid_git::auto_detect::candidate_paths);
+        discovery::discover_from(&inputs.roots, &inputs.pinned, &auto)
+    })
+    .await
+    .context("repo.list discovery task failed")?
+    .repos;
     registry
         .record_catalogue(repos.clone())
         .await
