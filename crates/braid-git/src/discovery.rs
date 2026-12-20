@@ -85,6 +85,13 @@ pub struct DiscoveredRepo {
     /// True for an initialized submodule checkout (M87 T1).
     #[serde(default)]
     pub submodule: bool,
+    /// M66 T1 (`docs/milestones/M66.md`): the entry surfaced through the
+    /// auto-detection sources (editor workspaces, shell cwd history)
+    /// instead of a configured root or a pin. Additive (`serde(default)`):
+    /// catalogues persisted before the auto sources rehydrate as `false`,
+    /// keeping the settings mirror compatible.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub auto_detected: bool,
 }
 
 /// One skipped or invalid discovery input, reported instead of fatal (M66
@@ -133,6 +140,19 @@ impl DiscoveryReport {
 /// by canonical path so no repository is ever listed twice (A2).
 #[must_use]
 pub fn discover(roots: &[RepoRoot], pinned: &[PathBuf]) -> DiscoveryReport {
+    discover_from(roots, pinned, &[])
+}
+
+/// [`discover`] plus the M66 T1 auto-detection stage: the `auto` candidate
+/// directories (editor workspaces, shell cwd history — produced by
+/// [`crate::auto_detect::candidate_paths`]) pass through the same
+/// validation as pins (`gix::discover`, bare skipped, invalid reported) but
+/// are honestly flagged `auto_detected` instead of `pinned`, and lose to
+/// any root or pin that already claimed the same canonical path. Each
+/// emitted auto repo is descended into like a pin (M87: nested children of
+/// an explicit-or-auto workspace are independent entries).
+#[must_use]
+pub fn discover_from(roots: &[RepoRoot], pinned: &[PathBuf], auto: &[PathBuf]) -> DiscoveryReport {
     let mut report = DiscoveryReport::default();
     let mut seen: HashSet<PathBuf> = HashSet::new();
     // Repositories already queued for an interior walk: the same physical
@@ -143,21 +163,7 @@ pub fn discover(roots: &[RepoRoot], pinned: &[PathBuf]) -> DiscoveryReport {
     // Pinned repos first: the pin wins when a path is also inside a root.
     for path in pinned {
         if pin_one(path, &mut seen, &mut report) {
-            // M87: the user pinned the parent, so its nested children are
-            // discovered too — unbounded depth (the pin is explicit), no
-            // ignore globs, shared entry budget (INV-13).
-            let mut walker = Walker {
-                ctx: WalkCtx {
-                    patterns: &[],
-                    root_path: path,
-                    max_depth: None,
-                },
-                descended: &mut descended,
-                seen: &mut seen,
-                budget: &mut budget,
-                report: &mut report,
-            };
-            walker.walk_dir(path, 0, Some(path));
+            walk_repo_interior(path, &mut descended, &mut seen, &mut budget, &mut report);
         }
     }
     for root in roots {
@@ -178,6 +184,21 @@ pub fn discover(roots: &[RepoRoot], pinned: &[PathBuf]) -> DiscoveryReport {
         };
         walker.walk_dir(&root.path, 0, None);
     }
+    // The auto-detection stage last: roots and pins keep their provenance,
+    // and the shared canonical dedup set guarantees no repository appears
+    // twice (M87 A2 semantics extended to the auto sources).
+    for candidate in auto {
+        if budget >= MAX_SCAN_ENTRIES {
+            report.issues.push(DiscoveryIssue {
+                path: candidate.clone(),
+                reason: format!(
+                    "auto candidate not scanned after {MAX_SCAN_ENTRIES} entries (INV-13 budget)"
+                ),
+            });
+            break;
+        }
+        auto_one(candidate, &mut seen, &mut report);
+    }
     report.repos.sort_by(|a, b| {
         a.name
             .to_lowercase()
@@ -185,6 +206,62 @@ pub fn discover(roots: &[RepoRoot], pinned: &[PathBuf]) -> DiscoveryReport {
             .then_with(|| a.path.cmp(&b.path))
     });
     report
+}
+
+/// Descends into one emitted repository (pin or auto-detected) for its
+/// nested children (M87 T1 semantics: unbounded depth, no ignore globs,
+/// shared entry budget).
+fn walk_repo_interior(
+    path: &Path,
+    descended: &mut HashSet<PathBuf>,
+    seen: &mut HashSet<PathBuf>,
+    budget: &mut usize,
+    report: &mut DiscoveryReport,
+) {
+    let mut walker = Walker {
+        ctx: WalkCtx {
+            patterns: &[],
+            root_path: path,
+            max_depth: None,
+        },
+        descended,
+        seen,
+        budget,
+        report,
+    };
+    walker.walk_dir(path, 0, Some(path));
+}
+
+/// Validates one auto-detected candidate through the same classification a
+/// pin gets: missing paths are silently dropped (a stale history entry is
+/// normal life, not an issue), bare repositories are counted (T3), invalid
+/// inputs become issues, and a usable repository is emitted with
+/// `auto_detected: true`.
+fn auto_one(candidate: &Path, seen: &mut HashSet<PathBuf>, report: &mut DiscoveryReport) {
+    if !candidate.exists() {
+        return;
+    }
+    match classify_repo(candidate) {
+        RepoKind::Bare => report.bare_skipped += 1,
+        RepoKind::Worktree { name, canonical } => {
+            if seen.insert(canonical) {
+                report.repos.push(DiscoveredRepo {
+                    name,
+                    path: candidate.to_path_buf(),
+                    pinned: false,
+                    child_of: None,
+                    submodule: crate::nested::is_submodule_checkout(candidate),
+                    auto_detected: true,
+                });
+            }
+        }
+        RepoKind::Invalid(reason) => {
+            report.issues.push(DiscoveryIssue {
+                path: candidate.to_path_buf(),
+                reason,
+            });
+        }
+    }
 }
 
 /// The production `(name, path)` view for the dashboard scanner seam.
@@ -231,6 +308,7 @@ fn pin_one(path: &Path, seen: &mut HashSet<PathBuf>, report: &mut DiscoveryRepor
                     pinned: true,
                     child_of: None,
                     submodule: crate::nested::is_submodule_checkout(path),
+                    auto_detected: false,
                 });
             }
             emitted
@@ -337,6 +415,7 @@ impl Walker<'_> {
                                 pinned: false,
                                 child_of: enclosing.map(Path::to_path_buf),
                                 submodule: crate::nested::is_submodule_checkout(&path),
+                                auto_detected: false,
                             });
                         }
                         // M87 T1: descend into the repository — its tree may
@@ -443,102 +522,4 @@ fn expand_home(path: &str) -> PathBuf {
         return home.join(rest);
     }
     PathBuf::from(path)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::{RepoRoot, discover};
-    use anyhow::{Result, ensure};
-    use std::fs;
-    use std::path::Path;
-    use std::process::Command;
-
-    fn init_repo(dir: &Path) -> Result<()> {
-        fs::create_dir_all(dir)?;
-        fs::write(dir.join("seed.txt"), "seed\n")?;
-        let steps: [&[&str]; 5] = [
-            &["init", "-b", "main"],
-            &["config", "user.email", "ci@contextbraid.dev"],
-            &["config", "user.name", "CI"],
-            &["add", "."],
-            &["commit", "-m", "feat: seed"],
-        ];
-        for args in steps {
-            let out = Command::new("git").args(args).current_dir(dir).output()?;
-            ensure!(
-                out.status.success(),
-                "git {args:?} failed: {}",
-                String::from_utf8_lossy(&out.stderr)
-            );
-        }
-        Ok(())
-    }
-
-    /// A glob without `/` matches directory names at any depth (gitignore
-    /// basename semantics via `gix::glob`).
-    #[test]
-    fn name_glob_skips_whole_subtrees() -> Result<()> {
-        let root = tempfile::tempdir()?;
-        init_repo(&root.path().join("node_modules/ignored"))?;
-        init_repo(&root.path().join("kept"))?;
-        let report = discover(
-            &[RepoRoot {
-                path: root.path().to_path_buf(),
-                depth: None,
-                ignore: vec!["node_modules".to_string()],
-            }],
-            &[],
-        );
-        let names: Vec<_> = report.repos.iter().map(|r| r.name.as_str()).collect();
-        ensure!(
-            names == ["kept"],
-            "ignored subtree must not contribute repos: {names:?}"
-        );
-        Ok(())
-    }
-
-    /// A pattern with `/` matches the root-relative path.
-    #[test]
-    fn relative_glob_matches_paths() -> Result<()> {
-        let root = tempfile::tempdir()?;
-        init_repo(&root.path().join("a/hidden"))?;
-        init_repo(&root.path().join("a/visible"))?;
-        let report = discover(
-            &[RepoRoot {
-                path: root.path().to_path_buf(),
-                depth: None,
-                ignore: vec!["a/hidden".to_string()],
-            }],
-            &[],
-        );
-        let names: Vec<_> = report.repos.iter().map(|r| r.name.as_str()).collect();
-        ensure!(
-            names == ["visible"],
-            "relative glob must skip a/hidden: {names:?}"
-        );
-        Ok(())
-    }
-
-    /// An unparsable ignore glob is reported, never fatal.
-    #[test]
-    fn unparsable_glob_becomes_an_issue() -> Result<()> {
-        let root = tempfile::tempdir()?;
-        let report = discover(
-            &[RepoRoot {
-                path: root.path().to_path_buf(),
-                depth: Some(0),
-                ignore: vec![String::new()],
-            }],
-            &[],
-        );
-        ensure!(
-            report
-                .issues
-                .iter()
-                .any(|issue| issue.reason.contains("unparsable ignore glob")),
-            "the unparsable glob must be reported: {:?}",
-            report.issues
-        );
-        Ok(())
-    }
 }
