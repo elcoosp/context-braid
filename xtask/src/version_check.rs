@@ -109,8 +109,12 @@ impl VersionSource for PackageJsonSource {
 
 /// The extension version embedded in the `store-listing.yml` zip names
 /// (`context-braidextension-<version>-chrome.zip`). Parsed manually (no regex
-/// dep) by locating the `context-braidextension-` prefix and reading up to
-/// the next dash.
+/// dep): the zip-name token runs to the next whitespace and ends in `.zip`;
+/// the version is everything after the `context-braidextension-` prefix up to
+/// the *last* dash of the token — the trailing segment is the product
+/// (`chrome`, `firefox`, `sources`). Reading to the *first* dash would
+/// truncate a pre-release version (`0.5.0-beta.1` → `0.5.0`, the M32 T3
+/// release train found exactly that when the beta bumped the workspace).
 pub struct StoreListingSource;
 
 impl VersionSource for StoreListingSource {
@@ -129,10 +133,14 @@ impl VersionSource for StoreListingSource {
             .with_context(|| "store-listing.yml has no context-braidextension- zip name")?
             + prefix.len();
         let rest = &raw[start..];
-        let end = rest
-            .find('-')
-            .with_context(|| "store-listing.yml zip name has no trailing dash after the version")?;
-        Ok(rest[..end].to_string())
+        let token_end = rest.find(|c: char| c.is_whitespace()).unwrap_or(rest.len());
+        let token = rest[..token_end]
+            .strip_suffix(".zip")
+            .with_context(|| "store-listing.yml zip name does not end in .zip")?;
+        let version_end = token.rfind('-').with_context(
+            || "store-listing.yml zip name has no product suffix after the version",
+        )?;
+        Ok(token[..version_end].to_string())
     }
 }
 
@@ -275,7 +283,7 @@ fn repo_root() -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::{Reading, VersionChecker, divergences};
+    use super::{Reading, StoreListingSource, VersionChecker, VersionSource, divergences};
     use std::path::PathBuf;
 
     /// M31 A2 — "CI fails if component versions diverge from the release
@@ -346,6 +354,27 @@ mod tests {
         assert!(
             divergences.is_empty(),
             "the workspace versions must stay aligned: {divergences:?}"
+        );
+        Ok(())
+    }
+
+    /// M32 T3 (`docs/milestones/M32.md`): the beta release bumps the
+    /// workspace to a pre-release version (`0.5.0-beta.1`). The store-listing
+    /// parser must read the *full* semver from the zip name — reading to the
+    /// first dash truncated `0.5.0-beta.1` to `0.5.0` and failed the gate on
+    /// an aligned tree. The plan line pinned: "Publish v0.5.0 beta".
+    #[test]
+    fn store_listing_parses_pre_release_versions() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let listing = dir.path().join("store-listing.yml");
+        std::fs::write(
+            &listing,
+            "assets:\n  packageZip: packages/extension/.output/context-braidextension-0.5.0-beta.1-chrome.zip\n  firefoxZip: packages/extension/.output/context-braidextension-0.5.0-beta.1-firefox.zip\n",
+        )?;
+        let version = StoreListingSource.version(dir.path())?;
+        assert_eq!(
+            version, "0.5.0-beta.1",
+            "the pre-release suffix survives the parse"
         );
         Ok(())
     }
