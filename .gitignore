@@ -21,7 +21,3 @@ pr-body.md
 
 # Ship-delivery artifacts (kept out of the PR train)
 packages/raycast/.wxt/
-
-# ship tooling (untracked hand-off artifacts)
-ship.toml
-.github/pr-body.md
