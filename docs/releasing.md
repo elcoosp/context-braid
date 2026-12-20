@@ -42,9 +42,10 @@ The compatibility promise (M31 T2):
 3. **Generate the changelog.** `git-cliff --tag vX.Y.Z -o CHANGELOG.md`
    (config in `cliff.toml`, M31 T1). Conventional Commits (`feat:`, `fix:`,
    `docs:`, …) are grouped into the release-note sections.
-4. **Dry-run on a fork.** `git-cliff --unreleased --dry-run` prints the notes
-   that *would* land for the unreleased commits without writing the file (M31
-   A1 — "dry-run on a fork passes").
+4. **Dry-run on a fork.** `git-cliff --unreleased` prints the notes that
+   *would* land for the unreleased commits to stdout without writing a file —
+   git-cliff 2.x has no `--dry-run` flag; printing *is* the dry-run (M31 A1 —
+   "dry-run on a fork passes", validated against the pinned 2.14.2).
 5. **Tag.** `git tag vX.Y.Z && git push origin vX.Y.Z` triggers
    `.github/workflows/release.yml` (gates → universal macOS binary → SBOMs →
    signed/notarized app → GitHub Release). The workflow is idempotent and
@@ -72,8 +73,8 @@ node scripts/sync-version.mjs --set v0.3.0
 # parity gate (read-side, typed)
 cargo run -p xtask -- version-check
 
-# changelog dry-run (no file written)
-git-cliff --unreleased --dry-run
+# changelog dry-run (stdout, no file written — git-cliff 2.x has no --dry-run)
+git-cliff --unreleased
 
 # changelog for a tag
 git-cliff --tag v0.3.0 -o CHANGELOG.md
