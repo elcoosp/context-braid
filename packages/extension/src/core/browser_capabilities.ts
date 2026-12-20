@@ -30,8 +30,15 @@ export interface BrowserCapabilities {
   webRequest: boolean;
   /** `browser.downloads.download` exists (the direct-URL transport). */
   downloadsApi: boolean;
-  /** The native-messaging port bridge (`runtime.connectNative`). */
+  /** The native-messaging bridge reaches the daemon at all (the port API, or on Safari the committed container handler). */
   nativeMessaging: boolean;
+  /**
+   * M48 T1: `runtime.connectNative` port streaming exists. Safari's host
+   * ships only `sendNativeMessage` — its messages ride the committed app
+   * container (`safari-app/`) instead of the port link, so the worker
+   * selects the `SafariMessageLink` when this is false.
+   */
+  nativePort: boolean;
   /** The daemon-assisted `zip_fetch` transport is available (T3). */
   daemonAssist: boolean;
   /** The M45 per-site consent model applies to platform hosts. */
@@ -43,16 +50,20 @@ const FULL_CAPABILITIES: BrowserCapabilities = {
   webRequest: true,
   downloadsApi: true,
   nativeMessaging: true,
+  nativePort: true,
   daemonAssist: false,
   perSitePermissions: true,
 };
 
 /** Safari's profile (T2): the two absent APIs degrade to the daemon
- * transport, everything else keeps parity. */
+ * transport, everything else keeps parity. M48 T1: there is no
+ * `connectNative` port — the committed app container's handler is the
+ * native-messaging surface (`safari_message_link.ts`). */
 const SAFARI_CAPABILITIES: BrowserCapabilities = {
   webRequest: false,
   downloadsApi: false,
   nativeMessaging: true,
+  nativePort: false,
   daemonAssist: true,
   perSitePermissions: true,
 };
