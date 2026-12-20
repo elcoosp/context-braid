@@ -52,6 +52,14 @@ import { StatusMachineV2 } from '../../src/core/status_machine';
 // the reconnecting native-port link (T3), bounded maps (T4/INV-13) and the
 // write-behind batching for storage.session (T1).
 import { BoundedMap, PortLink, createWriteBehind } from '../../src/core/worker_resilience';
+// M48 T1 (`docs/milestones/M48.md`): Safari has no `connectNative` port —
+// its link rides the committed app container's `sendNativeMessage`
+// handler (`safari-app/`), which bridges into the daemon over the App
+// Group rendezvous with the braid-host framing unchanged.
+import {
+  SafariMessageLink,
+  type NativeMessageSender,
+} from '../../src/core/safari_message_link';
 // M51 T2 (`docs/milestones/M51.md`): protocol v2 adoption — message ids with
 // expected acks, tab.sync idempotency keys and the popup-facing link state.
 import {
@@ -682,18 +690,60 @@ export default defineBackground(() => {
     void browser.storage?.session?.set({ linkState: state }).catch(() => {});
     void browser.runtime?.sendMessage?.({ type: 'LINK_STATE', state }).catch(() => {});
   };
-  const link = new PortLink<Record<string, unknown>>({
-    connect: () => {
-      const p = browser.runtime.connectNative(HOST_NAME);
-      p.onMessage.addListener(handleDaemonResponse);
-      return p;
-    },
-    onSend: (message, port) => port.postMessage(message),
-    baseDelayMs: 500,
-    maxDelayMs: 30_000,
-    queueCap: 50,
-    onStateChange: publishLinkState,
-  });
+  // M48 T1 (`docs/milestones/M48.md`): the capability profile picks the
+  // transport — the port link everywhere `connectNative` exists, the
+  // committed Safari app container's `sendNativeMessage` bridge (App
+  // Group rendezvous → daemon UDS, braid-host framing unchanged) where it
+  // does not. The M50/M51 contract is identical: bounded queue, full-
+  // jitter backoff, honest states, the idempotent `sync_tabs` redelivery.
+  const safariSendNativeMessage = (): NativeMessageSender => {
+    const runtime = browser.runtime as typeof browser.runtime & {
+      sendNativeMessage?: (
+        application: string,
+        message: unknown,
+      ) => Promise<unknown>;
+    };
+    const send = runtime.sendNativeMessage;
+    if (typeof send !== 'function') {
+      // Honest absence (INV-15): every send rejects, the link stays in
+      // `reconnecting` and drops nothing silently.
+      return async () => {
+        throw new Error('sendNativeMessage is unavailable in this runtime');
+      };
+    }
+    return (message) => send.call(runtime, HOST_NAME, message);
+  };
+  const link: { send(message: Record<string, unknown>): void } =
+    capabilities.nativePort
+      ? new PortLink<Record<string, unknown>>({
+          connect: () => {
+            const p = browser.runtime.connectNative(HOST_NAME);
+            p.onMessage.addListener(handleDaemonResponse);
+            return p;
+          },
+          onSend: (message, port) => port.postMessage(message),
+          baseDelayMs: 500,
+          maxDelayMs: 30_000,
+          queueCap: 50,
+          onStateChange: publishLinkState,
+        })
+      : new SafariMessageLink<Record<string, unknown>>({
+          sendNativeMessage: safariSendNativeMessage(),
+          onReply: (reply) => void handleDaemonResponse(reply),
+          baseDelayMs: 500,
+          maxDelayMs: 30_000,
+          queueCap: 50,
+          onStateChange: publishLinkState,
+          onDropped: (message, reason) => {
+            // INV-15: the drop is observable — the honest log line the
+            // worker keeps for every fabricated-nothing path.
+            console.warn(
+              'contextbraid: dropped non-idempotent message after container failure',
+              message.type,
+              reason,
+            );
+          },
+        });
   const ackLink = new AckLink<Record<string, unknown>>(link, {
     ackTimeoutMs: 8_000,
   });
