@@ -145,45 +145,63 @@ fn render_markdown(
     phraser: Option<&dyn StandupPhraser>,
 ) -> String {
     let mut out = String::new();
+    // `String`'s `Write` impl cannot fail (M29 T2)
     let _ = writeln!(out, "# {} — {}", copy.title, date);
     if report.sections.is_empty() && report.sessions.is_empty() {
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out);
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out, "{}", copy.empty);
         return out;
     }
     for section in &report.sections {
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out);
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out, "## {}", section.repo);
         if let Some(lead) = phraser.and_then(|phraser| phraser.phrase(section)) {
+            // `String`'s `Write` impl cannot fail (M29 T2)
             let _ = writeln!(out);
+            // `String`'s `Write` impl cannot fail (M29 T2)
             let _ = writeln!(out, "{lead}");
         }
         for group in &section.issue_groups {
+            // `String`'s `Write` impl cannot fail (M29 T2)
             let _ = writeln!(out);
             let heading = group.issue.clone().unwrap_or_else(|| copy.other.clone());
+            // `String`'s `Write` impl cannot fail (M29 T2)
             let _ = writeln!(out, "### {heading}");
             for item in &group.items {
+                // `String`'s `Write` impl cannot fail (M29 T2)
                 let _ = writeln!(out, "{}", work_bullet(item));
             }
         }
     }
     if !report.sessions.is_empty() {
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out);
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out, "## {}", copy.sessions);
         for session in &report.sessions {
             let title = session
                 .title
                 .clone()
                 .unwrap_or_else(|| session.session_id.clone());
+            // `String`'s `Write` impl cannot fail (M29 T2)
             let _ = write!(out, "- {title}");
             if let Some(note) = &session.note {
+                // `String`'s `Write` impl cannot fail (M29 T2)
                 let _ = write!(out, " — _{note}_");
             }
+            // `String`'s `Write` impl cannot fail (M29 T2)
             let _ = writeln!(out, " ({})", session.agent_id);
         }
     }
+    // `String`'s `Write` impl cannot fail (M29 T2)
     let _ = writeln!(out);
+    // `String`'s `Write` impl cannot fail (M29 T2)
     let _ = writeln!(out, "---");
+    // `String`'s `Write` impl cannot fail (M29 T2)
     let _ = writeln!(out, "{}", totals_line(report, copy));
     out
 }
@@ -191,12 +209,15 @@ fn render_markdown(
 /// T2's Slack-style rendering.
 fn render_slack(report: &StandupReport, copy: &StandupCopy, date: &str) -> String {
     let mut out = String::new();
+    // `String`'s `Write` impl cannot fail (M29 T2)
     let _ = writeln!(out, "*{} — {}*", copy.title, date);
     if report.sections.is_empty() && report.sessions.is_empty() {
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out, "{}", copy.empty);
         return out;
     }
     for section in &report.sections {
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out, "*{}*", section.repo);
         for group in &section.issue_groups {
             let heading = group.issue.clone().unwrap_or_else(|| copy.other.clone());
@@ -206,8 +227,10 @@ fn render_slack(report: &StandupReport, copy: &StandupCopy, date: &str) -> Strin
                     WorkKind::PullRequest => " (PR)".to_string(),
                 };
                 if item.platform.is_empty() {
+                    // `String`'s `Write` impl cannot fail (M29 T2)
                     let _ = writeln!(out, "• [{}] {}{}", heading, item.subject, marker);
                 } else {
+                    // `String`'s `Write` impl cannot fail (M29 T2)
                     let _ = writeln!(
                         out,
                         "• [{}] {}{} — _{}_",
@@ -218,6 +241,7 @@ fn render_slack(report: &StandupReport, copy: &StandupCopy, date: &str) -> Strin
         }
     }
     if !report.sessions.is_empty() {
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out, "*{}*", copy.sessions);
         for session in &report.sessions {
             let title = session
@@ -225,12 +249,15 @@ fn render_slack(report: &StandupReport, copy: &StandupCopy, date: &str) -> Strin
                 .clone()
                 .unwrap_or_else(|| session.session_id.clone());
             if let Some(note) = &session.note {
+                // `String`'s `Write` impl cannot fail (M29 T2)
                 let _ = writeln!(out, "• {title} — _{note}_ ({})", session.agent_id);
             } else {
+                // `String`'s `Write` impl cannot fail (M29 T2)
                 let _ = writeln!(out, "• {title} ({})", session.agent_id);
             }
         }
     }
+    // `String`'s `Write` impl cannot fail (M29 T2)
     let _ = writeln!(out, "{}", totals_line(report, copy));
     out
 }
@@ -239,14 +266,19 @@ fn render_slack(report: &StandupReport, copy: &StandupCopy, date: &str) -> Strin
 /// one section per repository.
 fn render_release_notes(report: &StandupReport, copy: &StandupCopy) -> String {
     let mut out = String::new();
+    // `String`'s `Write` impl cannot fail (M29 T2)
     let _ = writeln!(out, "## {}", copy.release_notes);
     if report.sections.is_empty() {
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out);
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out, "{}", copy.empty);
         return out;
     }
     for section in &report.sections {
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out);
+        // `String`'s `Write` impl cannot fail (M29 T2)
         let _ = writeln!(out, "### {}", section.repo);
         for group in &section.issue_groups {
             for item in &group.items {
@@ -254,6 +286,7 @@ fn render_release_notes(report: &StandupReport, copy: &StandupCopy) -> String {
                     WorkKind::Commit => String::new(),
                     WorkKind::PullRequest => " (PR)".to_string(),
                 };
+                // `String`'s `Write` impl cannot fail (M29 T2)
                 let _ = writeln!(out, "- {}{}", item.subject, marker);
             }
         }
