@@ -331,6 +331,8 @@ fn run_with_timeout(mut cmd: Command) -> Option<std::process::Output> {
             Ok(None) => {
                 if started.elapsed() >= GIT_TIMEOUT {
                     let _ = child.kill(); // best-effort teardown; not actionable.
+                    // the reaped exit status of a killed child is not actionable (M29 T2)
+                    // the reaped exit status of a killed child is not actionable (M29 T2)
                     let _ = child.wait();
                     return None;
                 }
