@@ -13,6 +13,15 @@
 # mechanism lands with the milestone that can measure them (M28 soak rig for
 # idle CPU / wakeups, M128 for content-script cost) — the budgets themselves
 # are the ROADMAP §6 targets and are already pinned here.
+#
+# M32 T4 (`docs/milestones/M32.md`): "Record the baseline performance budget
+# file and freeze it for Phase B comparisons." `frozen = true` below is that
+# freeze, enforced by the gate: while the flag is set, every row must keep a
+# non-empty `baseline` (the budgets gate fails otherwise), so the Phase B
+# comparison always references a measured number. Un-freezing (or removing a
+# baseline) is a deliberate gate-visible act, not a drive-by edit.
+
+frozen = true
 
 [budgets.dashboard_get_p99_ms]
 budget = 1.0
