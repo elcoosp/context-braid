@@ -506,6 +506,7 @@ pub fn run_sandboxed(
             apply_rlimits().map_err(std::io::Error::other)?;
             Ok::<(), std::io::Error>(())
         };
+        // builder result discarded: the hook's failure surfaces as the spawn error (M29 T2)
         let _ = unsafe { cmd.pre_exec(hook) };
     }
     let mut child = cmd
@@ -518,7 +519,9 @@ pub fn run_sandboxed(
             Ok(Some(exit)) => break Some(exit),
             Ok(None) => {
                 if started.elapsed() >= timeout {
+                    // best-effort teardown: the child is being killed on timeout, an error here is not actionable (M29 T2)
                     let _ = child.kill();
+                    // the reaped exit status of a killed child is not actionable (M29 T2)
                     let _ = child.wait();
                     timed_out = true;
                     break None;
@@ -530,8 +533,10 @@ pub fn run_sandboxed(
     };
     let mut log = String::new();
     if let Some(mut stdout) = child.stdout.take() {
+        // best-effort log capture; a short read does not invalidate the excerpt (M29 T2)
         let _ = std::io::Read::read_to_string(&mut stdout, &mut log);
     }
+    // the reaped exit status of a killed child is not actionable (M29 T2)
     let _ = child.wait();
     Ok(SandboxRunOutput {
         exit_code: status.and_then(|exit| exit.code()),
