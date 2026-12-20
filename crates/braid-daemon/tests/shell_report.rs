@@ -276,7 +276,7 @@ fn a2_notification_copy_carries_exit_status_and_duration() {
     let notifier = Arc::clone(&fake.notifier);
     let mut st = braid_daemon::state::DaemonState::new(BraidConfig::default(), tx, fake.handles());
 
-    let (effects_tx, mut effects_rx) = mpsc::channel(8);
+    let (effects_tx, _effects_rx) = mpsc::channel(8);
     let (reply_tx, mut reply_rx) = oneshot::channel();
     st.shell_tracker
         .on_preexec(&braid_model::shell::PromptReport::preexec(
@@ -290,9 +290,12 @@ fn a2_notification_copy_carries_exit_status_and_duration() {
         .enable_all()
         .build()
         .expect("rt");
+    // The sync arm answers the caller synchronously and records the banner
+    // on the platform notifier; it emits no effect on this path, so there is
+    // nothing to await here — the pre-c01e77e7-follow-up
+    // `effects_rx.recv().await` deadlocked the test (nothing ever sends).
     rt.block_on(async move {
         braid_daemon::actors::registry_shell::process_shell_msg(&mut st, msg, &effects_tx);
-        let _ = effects_rx.recv().await;
     });
     let result = reply_rx
         .try_recv()
