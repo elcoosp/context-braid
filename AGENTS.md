@@ -32,6 +32,7 @@ ContextBraid is a local macOS workspace cockpit linking Git repositories, code e
 
 ### Rust Daemon & Native Host
 ```bash
+just check                # fmt + clippy (pedantic, denied) + tests + benches + the xtask gate set
 cargo test --workspace
 cargo build --release --package braid-cli
 ```
@@ -92,6 +93,32 @@ Whenever Rust code in `crates/` changes, redeploy locally with `./scripts/deploy
    - Every transport lands archives through the same download manager pipeline (`DownloadManager` over the routing source): stream to a `.part` file, the M134 inspection gate, atomic rename into `~/Downloads`, then delete the remote artifact (INV-06: never re-download; a failed delete marks the entry consumed for the session). The archive also ingests into the M131 artifact store (origin `drop_inbox`, best-effort).
    - Keep `-x "*.git*"` in the `⌘U` prompt template so downstream ship tools accept the archive cleanly.
 
+### Invariants registry (INV-01…INV-16)
+
+`ROADMAP.md` §12 is the authoritative registry; this table is the doc side of
+the same mapping — every invariant cites the named test or benchmark that
+enforces it (M30 A2). `cargo run -p xtask -- docs-lint` fails CI when a cited
+test disappears or the citation drifts, so neither side can rot silently.
+
+| ID | Invariant (short) | Enforcing test / bench |
+|---|---|---|
+| INV-01 | Tokio runtime never blocks; OS/Git/network work runs off the state lock | `crates/braid-platform/tests/fake_platform_scriptable.rs` |
+| INV-02 | Chart files are content-addressed; an existing non-empty file short-circuits rendering | `crates/braid-git/tests/graphics.rs` |
+| INV-03 | Single-pass DOM extraction; hidden tabs keep downloading; logs batch-flushed | `crates/braid-daemon/tests/download_manager.rs` |
+| INV-04 | Dashboard data is reference-stable; unchanged state never re-renders | `crates/braid-daemon/tests/dashboard_subscription.rs` |
+| INV-05 | Menu-bar titles truncated (≤ 38 chars), full text in tooltips; no `subtitle` prop | `crates/braid-platform/tests/golden_notifications.rs` |
+| INV-06 | Drop Inbox streams → validates → renames → deletes; never re-downloads | `crates/braid-daemon/tests/drop_inbox_properties.rs` |
+| INV-07 | User-facing strings localized in every supported locale; 0 missing | `crates/braid-platform/tests/golden_notifications.rs` |
+| INV-08 | Zero telemetry by default; the egress test enforces it | `crates/braid-daemon/tests/logging_redaction.rs` |
+| INV-09 | Least privilege for permissions/entitlements/TCC; degraded mode when denied | `crates/braid-platform/tests/permission_discovery.rs` |
+| INV-10 | Private IPC: 0700 dirs, peer auth, scope checks, size-bounded inputs | `crates/braid-daemon/tests/transport_security.rs` |
+| INV-11 | Untrusted content is data, never instructions | `crates/braid-store/tests/inspection.rs` |
+| INV-12 | Reversible by default; preview/confirm/undo for state changes | `crates/braid-git/tests/safe_ops.rs` |
+| INV-13 | Bounded resources: every cache/queue/log has a cap and eviction | `crates/braid-store/tests/store_behavior.rs` |
+| INV-14 | Idempotent, exactly-once user-visible effects | `crates/braid-daemon/tests/pr_notification.rs` |
+| INV-15 | Honest state: live / stale / unknown / blind are distinct | `crates/braid-model/tests/adapter_health.rs` |
+| INV-16 | Budgets are code (`perf/budgets.toml`); CI fails on regression | `crates/braid-daemon/benches/state_churn_bench.rs` |
+
 ---
 
 ## 5. Localization Rules (14 Locales)
@@ -112,32 +139,105 @@ Whenever Rust code in `crates/` changes, redeploy locally with `./scripts/deploy
   ```
 - **Reloading after extension build:** Reloading the extension (`↻`) on `brave://extensions` automatically re-injects the updated content script into all open AI tabs via `probeAllOpenAiTabs()` — no need to refresh open browser tabs.
 
-## Icon Asset Single Source of Truth
+## 7. Icon Asset Single Source of Truth
 - `docs/logo.png` (1024x1024 transparent PNG) is the raw logo mark used in README/docs.
 - `docs/icons/{main,cockpit,cycle,alert}.png` (1024x1024 master artworks on `#0D1628`) are the single sources of truth for all macOS squircle icons (Raycast commands, Menu Bar, browser extension, Store listings, and `docs/icon-squircle.png` embedded in `crates/braid-cli/src/installer.rs` for `AppIcon.icns`).
 - Run `pnpm icons:sync` (or `just icons`) after any change to `docs/icons/*.png`.
 
 ---
 
-## 7. Release & Custom Banner Workflow
+## 8. Release & Custom Banner Workflow
 
-Every tagged release (`vX.Y.Z`) follows a strict 5-step sequence grounded in the full Git diff and commit history since the previous tag (`vPrev`):
+The release train is **generated, not hand-written** — the canonical policy
+(versioning, compatibility promises, deprecation windows) lives in
+[`docs/releasing.md`](docs/releasing.md) (M31):
 
-1. **Audit `git log` & `git diff` Since `vPrev` and Write Complete English Release Notes First:**
-   - Inspect the full commit log and diff stat from the latest tag (`vPrev`) to `HEAD` before writing anything:
-     ```bash
-     PREV_TAG=\$(git describe --tags --abbrev=0)
-     git --no-pager log --oneline "\${PREV_TAG}..HEAD"
-     git --no-pager diff --stat "\${PREV_TAG}..HEAD"
-     ```
-   - Draft the complete English Markdown release notes first (overview paragraph, categorized `### What's New in vX.Y.Z` bullets covering every user-facing feature, icon/UI change, dependency upgrade, and doc update, plus `**Compare:** vPrev...vX.Y.Z`).
-2. **Generate the Google Stitch Banner Prompt from the Release Notes (Using Reference Logo & Consistent Style):**
-   - Only after the release notes are finalized, write the Google Stitch prompt directly from those release highlights.
-   - Always attach/reference **`docs/logo.png`** (or `docs/icon-squircle.png`) and enforce the exact same visual language across all `docs/releases/banner-v*.png` banners: deep obsidian-navy background (`#0D1628`), subtle technical grid/ambient glow, the 3D braided infinity knot mark with coral-to-cyan specular highlights, high-contrast `RELEASE vX.Y.Z` badge, and glassmorphic feature pills.
-3. **Auto-Import & Rename Banner via Apple Vision OCR (`./scripts/import-release-banner.sh`):**
-   - Download the generated PNG from Google Stitch to `~/Downloads` and run `./scripts/import-release-banner.sh` — it uses macOS Apple Vision OCR (`VNRecognizeTextRequest` via Swift) to detect the `vX.Y.Z` version string inside the image and automatically moves/renames it to `docs/releases/banner-vX.Y.Z.png`.
-   - Update the version badge in `README.md` (`vX.Y.Z`) and commit both `docs/releases/banner-vX.Y.Z.png` and `README.md` on `main`.
-4. **Tag & Trigger CI Release Builds (`.github/workflows/release.yml`):**
-   - Push the tag (`git tag vX.Y.Z && git push origin vX.Y.Z`) to trigger `.github/workflows/release.yml` on `macos-latest`, which runs `cargo test --workspace`, builds `braid-macos-universal` (`arm64` + `x86_64` via `lipo`) + `.sha256`, packages the Chromium MV3 and Firefox MV2 ZIPs, and creates the GitHub Release via `softprops/action-gh-release`.
-5. **Update the Published GitHub Release with Banner & Final Notes:**
-   - Once the CI release job publishes `vX.Y.Z`, immediately update the GitHub Release title (`ContextBraid vX.Y.Z — <Headline>`) and body via `gh release edit vX.Y.Z` (or the GitHub UI) so the Stitch banner (`![ContextBraid vX.Y.Z Release Banner](https://jsdelivr.net)`) and the complete English Markdown release notes from Step 1 are live on the release page.
+1. **Bump the version:** `node scripts/sync-version.mjs --set vX.Y.Z` writes
+   every manifest (`Cargo.toml`, all `package.json`s, `wxt.config.ts`,
+   `store-listing.yml`); `cargo run -p xtask -- version-check` fails the PR
+   when any component manifest diverges from the workspace version (M31 A2).
+2. **Dry-run the notes on a fork:** `git-cliff --unreleased` prints the
+   release body that the next tag would produce to stdout, without writing
+   anything (M31 A1; git-cliff 2.x has no `--dry-run` flag).
+3. **Tag:** `git tag vX.Y.Z && git push origin vX.Y.Z` triggers
+   `.github/workflows/release.yml` — CI gates, universal macOS binary,
+   extension ZIPs, SBOMs, sign/notarize (M21) — and publishes the GitHub
+   Release **with release notes generated by git-cliff from Conventional
+   Commits** (`cliff.toml`, M31 A1: tagging produces complete notes without
+   manual editing; no `gh release edit` ritual).
+4. **Banner (optional, scripted, never blocking):** `just banner vX.Y.Z`
+   imports the Google Stitch banner from `~/Downloads` via Apple Vision OCR
+   (`./scripts/import-release-banner.sh`) and renames it to
+   `docs/releases/banner-vX.Y.Z.png` — commit it and attach it to the
+   published release if wanted. Visual language: deep obsidian-navy
+   `#0D1628`, the braided-knot mark with coral-to-cyan highlights, a
+   `RELEASE vX.Y.Z` badge (see `docs/releases/`).
+
+---
+
+## 9. Milestone workflow
+
+Work is planned in [`ROADMAP.md`](ROADMAP.md) and executed one milestone at a
+time; every milestone is a self-contained work order in
+[`docs/milestones/`](docs/milestones/):
+
+1. **Pick the earliest row whose deliverables are not done** — verify with
+   evidence: a status line is a claim, not a fact, so grep for the real seam
+   before believing it. `CONTRIBUTING.md` §4 has the picker details; a
+   milestone's scope may never silently stretch past 1.5× its estimate (file
+   a split proposal `M<NN>.<k>` instead).
+2. **Read first:** the milestone file, every milestone it depends on,
+   `ROADMAP.md` §11 (agent protocol) and §12 (invariants registry), the ADRs
+   it references (§10 below), and this file.
+3. **Branch:** `m<NN>/<short-slug>` — one milestone per PR train; split PRs
+   only along the task list, never across milestones.
+4. **Plan, then tests:** write the plan into the PR body; pin each acceptance
+   criterion with a failing test that quotes the plan line and exercises the
+   real seam, then implement to green.
+5. **Gates before hand-off:** `just check` (fmt, clippy pedantic with
+   warnings denied, tests, benches, the xtask gate set) plus `pnpm -r
+   typecheck` and `pnpm run check:sync` when TypeScript or locales move.
+6. **Hand-off:** append `## Completion notes` to the milestone file, flip the
+   status line (`⬜ Not started` → `✅ Done (…)` with evidence), and fill in
+   `.github/pull_request_template.md` for the reviewer.
+
+---
+
+## 10. ADR process
+
+Architecture decisions live in [`docs/adr/`](docs/adr/) as numbered
+`NNNN-kebab-title.md` files, indexed from
+[`docs/README.md`](docs/README.md). The key decisions D-01…D-14 of
+`ROADMAP.md` §5 are the source ADRs — each records the decision, its
+rationale and the milestone that decided it.
+
+- **When to write one:** any decision that is expensive to reverse or that
+  later milestones must build on (new protocol semantics, a new store, a new
+  distribution surface, a new class of external dependency). Feature work
+  inside an existing decision does not need an ADR.
+- **How:** follow the structure of the existing ADRs (context → decision →
+  consequences), take the next free number (`ls docs/adr`), link it from the
+  docs index, and reference it from the milestone that lands it.
+- **Superseding:** the new ADR names the old one and the old file gets a
+  superseded-by note — ADRs are immutable after merge, never deleted.
+
+---
+
+## 11. Glossary
+
+Source of truth: `ROADMAP.md` Appendix A. The terms every contributor needs:
+
+| Term | Meaning |
+|---|---|
+| Adapter | Declarative description of how to read an agent product's state/artifacts from a web page |
+| ASP | Agent Status Protocol — tiny open protocol for any tool to report agent state |
+| Artifact | A captured deliverable (archive, patch, file, context pack) with provenance and safety report |
+| CAS | Content-addressed store (blobs named by SHA-256) |
+| Context pack | Budgeted, scrubbed bundle of repo context to hand to an agent |
+| Daemon (`braidd`) | The local Rust source of truth; every front-end is a client of its protocol |
+| Drop Inbox | The pipeline that receives agent-produced archives, inspects and lands them |
+| Session | Durable identity for an agent conversation/run, across tabs, restarts and kinds |
+| Snapshot | Immutable, versioned view of daemon state served lock-free |
+| Worktree | Additional git checkout used to isolate agent changes |
+| TCC | macOS privacy permission database (Accessibility, Screen Recording, …) |
+| Gate | Certification milestone ending a phase (M32, M130, M160, M174, M201) |
