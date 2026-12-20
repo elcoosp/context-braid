@@ -27,6 +27,9 @@ M30 T3: a single entry point for the `docs/` tree so contributors do not have to
 - [`forge-capabilities.md`](forge-capabilities.md) — forge provider capability
   matrix (M73/M78/M79).
 - [`firefox-parity.md`](firefox-parity.md) — Firefox MV3 parity plan (M49).
+- [`ux-principles.md`](ux-principles.md) — the five UX principles (calm,
+  fast, keyboard-first, honest about state, zero surprise network) every
+  front-end is judged against (M89).
 
 ## Drop Relay & transports
 
@@ -38,6 +41,10 @@ M30 T3: a single entry point for the `docs/` tree so contributors do not have to
 
 - [`adr/`](adr/) — Architecture Decision Records (numbered, immutable). Open a
   new ADR for any decision that becomes a long-term constraint.
+  - [`adr/0020-native-app-architecture.md`](adr/0020-native-app-architecture.md)
+    — the native app is a SwiftUI/AppKit thin client; the daemon stays a
+    separate supervised helper; Raycast remains a first-class client (M89,
+    scaffolds M90).
 
 ## Releases & security
 
