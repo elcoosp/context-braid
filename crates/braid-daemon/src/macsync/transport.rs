@@ -13,6 +13,7 @@ use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 use std::collections::VecDeque;
 use std::sync::{Arc, Condvar, Mutex};
+use std::time::Duration;
 
 /// One wire frame. `Hello` is the public handshake (device id, pubkey,
 /// PSK-bound signature); `Ciphertext` carries the sealed state.
@@ -81,7 +82,10 @@ pub struct InProcessWire {
     a_to_b: WireSide,
     b_to_a: WireSide,
     duplication: bool,
-    captured: Mutex<Vec<WireFrame>>,
+    /// The same buffer the sides' `capture` handles append to — a
+    /// separate mutex here made `captured_frames` read a buffer nothing
+    /// ever wrote (the A2 capture was always empty).
+    captured: Arc<Mutex<Vec<WireFrame>>>,
 }
 
 impl InProcessWire {
@@ -154,6 +158,14 @@ impl InProcessWire {
         Ok(())
     }
 
+    /// How long the blocking receive waits for a frame before declaring
+    /// the peer unresponsive. The real transports error on connection
+    /// close or a network failure; this double has no close signal a
+    /// mid-round refusal can raise (the revoked peer's responder bails
+    /// before replying), so the bounded wait is what turns that refusal
+    /// into an initiator-side error instead of a deadlock.
+    const UNRESPONSIVE_PEER: Duration = Duration::from_secs(2);
+
     fn pull(side: &WireSide, block: bool) -> Result<Option<WireFrame>> {
         let mut queue = side
             .queue
@@ -169,10 +181,14 @@ impl InProcessWire {
             if !block {
                 return Ok(None);
             }
-            queue = side
+            let (woken, timed_out) = side
                 .signal
-                .wait(queue)
+                .wait_timeout(queue, Self::UNRESPONSIVE_PEER)
                 .map_err(|_| anyhow::anyhow!("sync wire state poisoned"))?;
+            queue = woken;
+            if timed_out.timed_out() && queue.frames.is_empty() {
+                anyhow::bail!("the sync wire peer is unresponsive");
+            }
         }
         Ok(queue.frames.pop_front())
     }
@@ -190,10 +206,10 @@ impl Default for InProcessWire {
             b_to_a: WireSide {
                 queue: Mutex::new(WireQueue::default()),
                 signal: Condvar::new(),
-                capture,
+                capture: Arc::clone(&capture),
             },
             duplication: false,
-            captured: Mutex::new(Vec::new()),
+            captured: capture,
         }
     }
 }
