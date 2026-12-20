@@ -63,6 +63,9 @@ async-trait.workspace = true
 # M140 (docs/milestones/M140.md): the apply acceptance tests build the
 # archive artifacts in-process through the same reader the pipeline uses.
 zip.workspace = true
+# M32 (docs/milestones/M32.md): the upgrade regression asserts the store
+# lands on the current `PRAGMA user_version` after the first open.
+rusqlite.workspace = true
 
 [[bench]]
 name = "cli_render_bench"
