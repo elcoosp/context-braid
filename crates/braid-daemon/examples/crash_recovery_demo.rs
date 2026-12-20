@@ -63,7 +63,7 @@ fn main() -> anyhow::Result<()> {
     let flag = std::sync::Arc::clone(&panicked);
     daemon
         .registry
-        .set_scanner(std::sync::Arc::new(move |_, _| {
+        .set_scanner(std::sync::Arc::new(move |_, _, _auto| {
             assert!(
                 !flag.swap(true, std::sync::atomic::Ordering::SeqCst),
                 "demo: injected actor panic"
