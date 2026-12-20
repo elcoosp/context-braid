@@ -437,9 +437,8 @@ pub async fn process_admin_msg(
             let _ = reply.send(changed);
         }
         RegistryMsg::DiscoveryInputs { reply } => {
-            let _ = reply.send((
-                crate::catalogue::config_roots(&st.config),
-                st.config.resolved_pinned(),
+            let _ = reply.send(crate::catalogue::discovery_inputs_from(
+                &st.config, &st.home,
             ));
         }
         // Unreachable: `process_msg` routes exactly these variants here.
