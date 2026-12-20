@@ -488,6 +488,194 @@ export const aspReportResultSchema = z.object({
   expires_in_ms: z.number().int().min(0),
 });
 
+
+// ---------------------------------------------------------------------------
+// M132 artifact document (M131 schema; mirrored from
+// `crates/braid-model/src/artifact.rs`). Re-anchored after the Dec-16
+// schema regeneration (689cddc1) extended the projection without these.
+// ---------------------------------------------------------------------------
+export const artifactKindSchema = z.enum([
+  "archive",
+  "patch",
+  "file",
+  "code_block",
+  "context_pack",
+]);
+
+export const artifactStateSchema = z.enum([
+  "received",
+  "inspected",
+  "applied",
+  "discarded",
+]);
+
+export const artifactOriginSchema = z.enum([
+  "adapter",
+  "drop_inbox",
+  "asp",
+  "cli_ingest",
+]);
+
+export const safetyVerdictSchema = z.enum([
+  "pending",
+  "clean",
+  "suspicious",
+  "blocked",
+]);
+
+export const artifactLocationSchema = z.object({
+  repo: z.string().nullable().optional(),
+  worktree: z.string().nullable().optional(),
+});
+
+export const artifactSourceSchema = z.object({
+  platform: z.string().optional(),
+  session: z.string().nullable().optional(),
+  url: z.string().nullable().optional(),
+});
+
+export const provenanceSchema = z.object({
+  captured_at_ms: z.number().int().min(0).optional(),
+  origin: artifactOriginSchema.optional(),
+  detail: z.string().nullable().optional(),
+});
+
+export const safetyReportSchema = z.object({
+  notes: z.string().optional(),
+  verdict: safetyVerdictSchema.optional(),
+});
+
+export const artifactSchema = z.object({
+  id: z.string(),
+  kind: artifactKindSchema,
+  sha256: z.string(),
+  size: z.number().int().min(0),
+  name: z.string(),
+  source: artifactSourceSchema,
+  location: artifactLocationSchema,
+  created_at_ms: z.number().int().min(0),
+  state: artifactStateSchema,
+  safety_report: safetyReportSchema,
+  provenance: provenanceSchema,
+});
+
+export const artifactDiscardParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const artifactDiscardResultSchema = z.object({
+  discarded: z.boolean(),
+});
+
+export const artifactGetParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const artifactGetResultSchema = z.object({
+  artifact: artifactSchema.nullable().optional(),
+});
+
+export const artifactListParamsSchema = z.object({
+  limit: z.number().int().min(0).nullable().optional(),
+});
+
+export const artifactListResultSchema = z.object({
+  artifacts: z.array(artifactSchema),
+});
+
+// ---------------------------------------------------------------------------
+// M182 CI-failure loop (mirrored from `crates/braid-proto/src/v2_ci_loop.rs`).
+// ---------------------------------------------------------------------------
+export const ciLoopBindParamsSchema = z.object({
+  branch: z.string(),
+  session_id: z.string(),
+  browser: z.string().optional(),
+  profile_id: z.string().optional(),
+  tab_id: z.number().int().optional(),
+  window_id: z.number().int().optional(),
+});
+
+export const ciLoopConfirmParamsSchema = z.object({
+  branch: z.string(),
+});
+
+export const ciLoopConfirmResultSchema = z.object({
+  delivered: z.boolean(),
+  branch: z.string(),
+  session_id: z.string(),
+  attempt: z.number().int().min(0),
+  note: z.string().optional(),
+});
+
+export const ciLoopResumeParamsSchema = z.object({
+  branch: z.string(),
+});
+
+export const ciLoopStatusParamsSchema = z.object({
+  branch: z.string(),
+});
+
+export const ciLoopStatusResultSchema = z.object({
+  branch: z.string(),
+  decision: z.string(),
+  attempts: z.number().int().min(0),
+  cooldown_remaining_ms: z.number().int().min(0),
+  proposed: z.boolean(),
+  session_id: z.string(),
+  preview: z.string(),
+});
+
+export const ciLoopStopParamsSchema = z.object({
+  branch: z.string(),
+});
+
+// ---------------------------------------------------------------------------
+// M184 shell hook report (mirrored from `crates/braid-proto/src/v2_shell.rs`).
+// ---------------------------------------------------------------------------
+export const shellReportParamsSchema = z.object({
+  phase: z.string(),
+  branch: z.string().optional(),
+  cwd: z.string().optional(),
+  duration_ms: z.number().int().min(0).optional(),
+  exit_status: z.number().int().optional(),
+  terminal_focused: z.boolean().optional(),
+});
+
+export const shellReportResultSchema = z.object({
+  notified: z.boolean(),
+});
+
+// ---------------------------------------------------------------------------
+// M48 zip-fetch (mirrored from the `artifact.zip_fetch` projection).
+// ---------------------------------------------------------------------------
+export const zipFetchDeclineSchema = z.enum([
+  "consent_disabled",
+  "unknown_platform",
+  "host_not_allowed",
+  "already_fetched",
+]);
+
+export const zipFetchParamsSchema = z.object({
+  url: z.string(),
+  platform_id: z.string(),
+  artifact_id: z.string().optional(),
+  conversation_id: z.string().optional(),
+  profile_id: z.string().optional(),
+});
+
+export const zipFetchReceiptSchema = z.object({
+  path: z.string(),
+  sha256: z.string(),
+  bytes: z.number().int().min(0),
+  already_present: z.boolean(),
+});
+
+export const zipFetchResultSchema = z.object({
+  accepted: z.boolean(),
+  declined: zipFetchDeclineSchema.nullable().optional(),
+  receipt: zipFetchReceiptSchema.nullable().optional(),
+});
+
 export const VALIDATORS = {
   Envelope: envelopeSchema,
   EnvelopeKind: envelopeKindSchema,
@@ -551,4 +739,23 @@ export const VALIDATORS = {
   SessionListParams: sessionListParamsSchema,
   SessionListResult: sessionListResultSchema,
   SessionSummary: sessionSummarySchema,
+  ArtifactDiscardParams: artifactDiscardParamsSchema,
+  ArtifactDiscardResult: artifactDiscardResultSchema,
+  ArtifactGetParams: artifactGetParamsSchema,
+  ArtifactGetResult: artifactGetResultSchema,
+  ArtifactListParams: artifactListParamsSchema,
+  ArtifactListResult: artifactListResultSchema,
+  CiLoopBindParams: ciLoopBindParamsSchema,
+  CiLoopConfirmParams: ciLoopConfirmParamsSchema,
+  CiLoopConfirmResult: ciLoopConfirmResultSchema,
+  CiLoopResumeParams: ciLoopResumeParamsSchema,
+  CiLoopStatusParams: ciLoopStatusParamsSchema,
+  CiLoopStatusResult: ciLoopStatusResultSchema,
+  CiLoopStopParams: ciLoopStopParamsSchema,
+  ShellReportParams: shellReportParamsSchema,
+  ShellReportResult: shellReportResultSchema,
+  ZipFetchDecline: zipFetchDeclineSchema,
+  ZipFetchParams: zipFetchParamsSchema,
+  ZipFetchReceipt: zipFetchReceiptSchema,
+  ZipFetchResult: zipFetchResultSchema,
 } as const;
