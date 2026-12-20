@@ -138,6 +138,7 @@ fn dashboard_inputs(
         now_millis: 0,
         platform: FakePlatform::new().handles(),
         discovery: Arc::new(braid_daemon::catalogue::discover_pairs),
+        auto: None,
         config,
     }
 }
