@@ -9,15 +9,59 @@ use anyhow::Result;
 use braid_git::discovery::{DiscoveredRepo, RepoRoot};
 use braid_model::BraidConfig;
 use braid_store::{BraidStore, WriteOp};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 /// Injectable repository discovery seam (M66 T1, `docs/milestones/M66.md`):
 /// production uses the `braid-git` discovery engine; tests substitute
 /// scripted finders to prove that blocking work never runs under the state
 /// write lock (H-026). Receives the expanded roots and pinned paths.
-pub type RepoDiscovery =
-    Arc<dyn Fn(&[RepoRoot], &[PathBuf]) -> Result<Vec<(String, PathBuf)>> + Send + Sync>;
+pub type RepoDiscovery = Arc<
+    dyn Fn(&[RepoRoot], &[PathBuf], &[PathBuf]) -> Result<Vec<(String, PathBuf)>> + Send + Sync,
+>;
+
+/// Everything one discovery pass needs (M66 T1): the expanded roots, the
+/// pins and — when `[repos.auto_detect]` is enabled — the auto-detection
+/// inputs the blocking pass resolves into candidate paths.
+#[derive(Debug, Clone)]
+pub struct DiscoveryInputs {
+    /// Expanded discovery roots (M66 T1).
+    pub roots: Vec<RepoRoot>,
+    /// Explicitly pinned repository paths (M66 T1).
+    pub pinned: Vec<PathBuf>,
+    /// `Some` when auto-detection is enabled; `None` reads no source at all.
+    pub auto: Option<braid_git::auto_detect::AutoDetectInputs>,
+}
+
+/// Maps the `[repos.auto_detect]` section onto the engine inputs (tests
+/// drive this pure mapping directly); `None` when the section is disabled —
+/// no source is ever read (the privacy opt-out is enforced by the mapping).
+#[must_use]
+pub fn auto_detect_inputs(
+    config: &BraidConfig,
+    home: &Path,
+) -> Option<braid_git::auto_detect::AutoDetectInputs> {
+    let section = &config.repos.auto_detect;
+    if !section.enabled {
+        return None;
+    }
+    Some(braid_git::auto_detect::AutoDetectInputs {
+        home: home.to_path_buf(),
+        editors: section.editors,
+        shell_history: section.shell_history,
+    })
+}
+
+/// The registry-facing mapping (M66 T1): config + home → one
+/// [`DiscoveryInputs`].
+#[must_use]
+pub fn discovery_inputs_from(config: &BraidConfig, home: &Path) -> DiscoveryInputs {
+    DiscoveryInputs {
+        roots: config_roots(config),
+        pinned: config.resolved_pinned(),
+        auto: auto_detect_inputs(config, home),
+    }
+}
 
 /// Settings key holding the persisted repository catalogue (M66 T2), a JSON
 /// array of [`DiscoveredRepo`] entries refreshed by `repo.list`,
@@ -50,8 +94,12 @@ pub fn config_roots(config: &BraidConfig) -> Vec<RepoRoot> {
 ///
 /// Infallible in practice: the engine reports invalid inputs as issues, so
 /// this only propagates the seam's own `Result` shape (H-026).
-pub fn discover_pairs(roots: &[RepoRoot], pinned: &[PathBuf]) -> Result<Vec<(String, PathBuf)>> {
-    Ok(braid_git::discovery::repo_pairs(roots, pinned))
+pub fn discover_pairs(
+    roots: &[RepoRoot],
+    pinned: &[PathBuf],
+    auto: &[PathBuf],
+) -> Result<Vec<(String, PathBuf)>> {
+    Ok(braid_git::discovery::discover_from(roots, pinned, auto).pairs())
 }
 
 impl DaemonState {
