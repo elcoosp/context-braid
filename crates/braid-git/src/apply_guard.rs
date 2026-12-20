@@ -231,6 +231,8 @@ pub fn restrict_file_mode(path: &Path) -> Result<()> {
     }
     #[cfg(not(unix))]
     {
+        // non-unix stub: the parameter is intentionally unused on this platform (M29 T2)
+        // non-unix stub: the parameter is intentionally unused on this platform (M29 T2)
         let _ = path;
         Ok(())
     }
