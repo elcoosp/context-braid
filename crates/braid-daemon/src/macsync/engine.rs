@@ -181,7 +181,7 @@ impl SyncEngine {
             .unwrap_or_default()
             .into_iter()
             .find(|(name, _)| name == category.as_str())
-            .map_or(true, |(_, enabled)| enabled)
+            .is_none_or(|(_, enabled)| enabled)
     }
 
     /// The trust-registry row for `device_id` — refused when missing or
