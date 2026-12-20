@@ -177,10 +177,12 @@ impl CasStore {
             Ok(())
         })();
         if let Err(error) = staged {
+            // best-effort cleanup of the staged .part; retention sweeps any leftover (M29 T2)
             let _ = std::fs::remove_file(&part);
             return Err(error);
         }
         if let Err(error) = std::fs::rename(&part, &final_path) {
+            // best-effort cleanup of the staged .part; retention sweeps any leftover (M29 T2)
             let _ = std::fs::remove_file(&part);
             return Err(error.into());
         }
