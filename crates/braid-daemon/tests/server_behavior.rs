@@ -245,7 +245,7 @@ async fn sync_tabs_latency_stays_low_while_dashboard_scans_slowly() -> anyhow::R
     let (push_tx, _) = broadcast::channel(4);
     let daemon = Daemon::start(cfg, push_tx, FakePlatform::new().handles()).await?;
     // The H-026 test seam: an artificially slow scanner holding no locks.
-    daemon.registry.set_scanner(Arc::new(|_root, _ignore| {
+    daemon.registry.set_scanner(Arc::new(|_root, _pins, _auto| {
         std::thread::sleep(Duration::from_millis(150));
         Ok(Vec::new())
     }));
