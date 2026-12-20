@@ -294,3 +294,272 @@ export interface ConfigGetResult {
   notify_when_focused: boolean;
   min_working_ms: number;
 }
+
+// ---------------------------------------------------------------------------
+// M132 artifact document (M131 schema, mirrored from
+// `crates/braid-model/src/artifact.rs` via the v2 projection). The Dec-16
+// schema regeneration (689cddc1) added these types; the mirror rides the
+// M6 drift gate (tests/client/drift.test.ts).
+// ---------------------------------------------------------------------------
+
+/** What the artifact is (M131 `kind`). */
+export type ArtifactKind = "archive" | "patch" | "file" | "code_block" | "context_pack";
+
+/** The lifecycle state (M131: `received | inspected | applied | discarded`). */
+export type ArtifactState = "received" | "inspected" | "applied" | "discarded";
+
+/** How the artifact entered the store (M131 `provenance.origin`). */
+export type ArtifactOrigin = "adapter" | "drop_inbox" | "asp" | "cli_ingest";
+
+/** The safety verdict (the M134 seam; ingestion always starts `pending`). */
+export type SafetyVerdict = "pending" | "clean" | "suspicious" | "blocked";
+
+/** Where the artifact lives (`repo/worktree`). */
+export interface ArtifactLocation {
+  /** The repository path; `null` = unassigned. */
+  repo?: string | null;
+  /** The isolated worktree an apply step created (M140). */
+  worktree?: string | null;
+}
+
+/** Where the artifact came from (`source(session, platform, url?)`). */
+export interface ArtifactSource {
+  /** The reporting platform id (`chrome`, `codex`, `drop-inbox`, …). */
+  platform?: string;
+  /** The stable session id (M72); `null` when unattributed. */
+  session?: string | null;
+  /** The source URL when the capture rode a tab. */
+  url?: string | null;
+}
+
+/** The provenance record (M131). */
+export interface Provenance {
+  /** When the capture happened (epoch ms). */
+  captured_at_ms?: number;
+  /** How it entered the store. */
+  origin?: ArtifactOrigin;
+  /** Bounded extra detail (release asset id, ASP reporter name, …). */
+  detail?: string | null;
+}
+
+/** The safety report the pipeline attaches (M134 owns the analysis). */
+export interface SafetyReport {
+  /** The inspector's bounded notes (empty until M134 runs). */
+  notes?: string;
+  /** The current verdict. */
+  verdict?: SafetyVerdict;
+}
+
+/** One first-class artifact (M131): metadata only — content lives in the CAS. */
+export interface Artifact {
+  /** The stable id (`compose_artifact_id` of sha256 + name). */
+  id: string;
+  /** What the artifact is. */
+  kind: ArtifactKind;
+  /** The content hash (the CAS blob name). */
+  sha256: string;
+  /** The content size in bytes. */
+  size: number;
+  /** The capture name (file name). */
+  name: string;
+  /** Where it came from. */
+  source: ArtifactSource;
+  /** Where it belongs. */
+  location: ArtifactLocation;
+  /** When it was ingested (epoch ms; upserts keep the first stamp). */
+  created_at_ms: number;
+  /** The lifecycle state. */
+  state: ArtifactState;
+  /** The safety report (M134 fills it). */
+  safety_report: SafetyReport;
+  /** The provenance record. */
+  provenance: Provenance;
+}
+
+/** `artifact.discard` params (M132). */
+export interface ArtifactDiscardParams {
+  /** The stable artifact id to discard. */
+  id: string;
+}
+
+/** `artifact.discard` result (M132): the idempotent, honest report (INV-14). */
+export interface ArtifactDiscardResult {
+  /** `true` exactly when this call moved the lifecycle state. */
+  discarded: boolean;
+}
+
+/** `artifact.get` params (M132): one artifact by its stable id. */
+export interface ArtifactGetParams {
+  /** The stable artifact id (`art-<sha12>-<slug>`). */
+  id: string;
+}
+
+/** `artifact.get` result (M132): the document, or an honest `null` (INV-15). */
+export interface ArtifactGetResult {
+  /** The artifact document, absent when the id is unknown. */
+  artifact?: Artifact | null;
+}
+
+/** `artifact.list` params (M132): one bounded page, newest first. */
+export interface ArtifactListParams {
+  /** The page size (INV-13 bound). */
+  limit?: number | null;
+}
+
+/** `artifact.list` result (M132): metadata documents, no blob bytes (INV-11). */
+export interface ArtifactListResult {
+  /** The artifacts on this page (newest first). */
+  artifacts: Artifact[];
+}
+
+// ---------------------------------------------------------------------------
+// M182 CI-failure loop wire shapes (mirrored from
+// `crates/braid-proto/src/v2_ci_loop.rs` via the v2 projection).
+// ---------------------------------------------------------------------------
+
+/** `ci_loop.bind` params (M182): binds a branch to the owning agent session. */
+export interface CiLoopBindParams {
+  /** The agent branch the loop watches (the M75 vocabulary). */
+  branch: string;
+  /** The session the pack is delivered to (M72 identity). */
+  session_id: string;
+  /** The hosting browser, when the session is a web-agent tab. */
+  browser?: string;
+  /** The hosting profile (M46 identity). */
+  profile_id?: string;
+  /** The hosting tab id. */
+  tab_id?: number;
+  /** The hosting window id. */
+  window_id?: number;
+}
+
+/** `ci_loop.confirm` params (A1: the user's one confirmation). */
+export interface CiLoopConfirmParams {
+  /** The branch whose pending proposal is confirmed. */
+  branch: string;
+}
+
+/** `ci_loop.confirm` result (A1): accepted-for-delivery report (INV-15). */
+export interface CiLoopConfirmResult {
+  /** Whether the pack was accepted by the composer sink. */
+  delivered: boolean;
+  /** The confirmed branch (echoed). */
+  branch: string;
+  /** The session the pack is bound to. */
+  session_id: string;
+  /** The 1-based attempt this confirmation consumed. */
+  attempt: number;
+  /** The honest delivery note (empty when the §7 push went out). */
+  note?: string;
+}
+
+/** `ci_loop.resume` params (T2): clears the stop switch. */
+export interface CiLoopResumeParams {
+  /** The branch to resume. */
+  branch: string;
+}
+
+/** `ci_loop.status` params (T2/T3: the explain surface). */
+export interface CiLoopStatusParams {
+  /** The branch to inspect. */
+  branch: string;
+}
+
+/** `ci_loop.status` result: guard decision, attempts, cooldown, proposal. */
+export interface CiLoopStatusResult {
+  /** The inspected branch (echoed). */
+  branch: string;
+  /** The guard decision (`allow|stopped|no_session|attempts_exhausted|cooldown`). */
+  decision: string;
+  /** Attempts consumed so far (T2). */
+  attempts: number;
+  /** Cooldown remaining in ms (`0` when eligible). */
+  cooldown_remaining_ms: number;
+  /** Whether a proposal is pending. */
+  proposed: boolean;
+  /** The bound session id (empty when unbound). */
+  session_id: string;
+  /** The pending proposal's preview (empty when none pending). */
+  preview: string;
+}
+
+/** `ci_loop.stop` params (T2: the stop switch). */
+export interface CiLoopStopParams {
+  /** The branch to stop. */
+  branch: string;
+}
+
+// ---------------------------------------------------------------------------
+// M184 shell hook report shapes (mirrored from
+// `crates/braid-proto/src/v2_shell.rs` via the v2 projection).
+// ---------------------------------------------------------------------------
+
+/** `shell.report` params (T1): one prompt-hook observation (INV-08 scope). */
+export interface ShellReportParams {
+  /** The hook phase: `preexec` | `precmd`. */
+  phase: string;
+  /** The repository branch, best-effort. */
+  branch?: string;
+  /** The working directory (never arguments). */
+  cwd?: string;
+  /** The command duration in ms (precmd only). */
+  duration_ms?: number;
+  /** The command exit status (precmd only). */
+  exit_status?: number;
+  /** Whether the terminal is focused (T2 suppression flag). */
+  terminal_focused?: boolean;
+}
+
+/** `shell.report` result (A2/T3): honest ack, never a fabricated success. */
+export interface ShellReportResult {
+  /** Whether one long-command notification was raised. */
+  notified: boolean;
+}
+
+// ---------------------------------------------------------------------------
+// M48 zip-fetch wire shapes (mirrored from
+// `crates/braid-proto/src/v2.rs` via the v2 projection).
+// ---------------------------------------------------------------------------
+
+/** Why a fetch was declined (M48 T3: honest degraded state, INV-15). */
+export type ZipFetchDecline =
+  | "consent_disabled"
+  | "unknown_platform"
+  | "host_not_allowed"
+  | "already_fetched";
+
+/** `artifact.zip_fetch` params (M48 T3): a daemon-assisted download. */
+export interface ZipFetchParams {
+  /** The direct artifact URL (https only; registry-host-validated). */
+  url: string;
+  /** The adapter/platform id the artifact belongs to. */
+  platform_id: string;
+  /** The extension's artifact identity (capture idempotency key). */
+  artifact_id?: string;
+  /** The stable conversation the artifact belongs to (M39/M72). */
+  conversation_id?: string;
+  /** The requesting browser (the M46 identity, for the ledger). */
+  profile_id?: string;
+}
+
+/** The landed receipt (the M133 `DownloadReceipt` wire projection). */
+export interface ZipFetchReceipt {
+  /** The final file path (already renamed into the downloads directory). */
+  path: string;
+  /** The streamed SHA-256, hex (T1: ingest by hash). */
+  sha256: string;
+  /** Total bytes in the final file. */
+  bytes: number;
+  /** True when the identical content-addressed target already existed. */
+  already_present: boolean;
+}
+
+/** `artifact.zip_fetch` result (M48 T3): declined with reason, or landed. */
+export interface ZipFetchResult {
+  /** `true` exactly when the archive landed (or was already present). */
+  accepted: boolean;
+  /** Present exactly when `accepted` is `false`. */
+  declined?: ZipFetchDecline | null;
+  /** Present exactly when `accepted` is `true`. */
+  receipt?: ZipFetchReceipt | null;
+}
