@@ -2,7 +2,7 @@
 
 use crate::actors::registry::{ConfigView, TabSyncOutcome};
 use crate::state::{DashboardInputs, PeerAudit, RepoDiscovery, RepoMatch};
-use braid_git::discovery::{DiscoveredRepo, RepoRoot};
+use braid_git::discovery::DiscoveredRepo;
 use braid_model::remote_host::{HostToken, RemoteHostId, RemoteHostPolicy};
 use braid_model::{BraidConfig, ProjectWorkspace, TabContextPayload};
 use std::path::PathBuf;
@@ -104,7 +104,7 @@ pub enum RegistryMsg {
     },
     /// M66 watcher input: the expanded roots and pinned paths.
     DiscoveryInputs {
-        reply: oneshot::Sender<(Vec<RepoRoot>, Vec<PathBuf>)>,
+        reply: oneshot::Sender<crate::catalogue::DiscoveryInputs>,
     },
     DashboardInputs {
         reply: oneshot::Sender<DashboardInputs>,
