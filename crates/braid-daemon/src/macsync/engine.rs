@@ -172,12 +172,16 @@ impl SyncEngine {
     /// enabled).
     #[must_use]
     pub fn category_enabled(&self, category: SyncCategory) -> bool {
+        // The toggles are opt-out: a category with no stored row syncs by
+        // default, and `set_category_enabled(false)` is what disables it
+        // (T2). Treating "no row" as disabled made a fresh engine sync
+        // nothing — the acceptance exchange moved zero records.
         self.store
             .sync_category_enableds()
             .unwrap_or_default()
             .into_iter()
             .find(|(name, _)| name == category.as_str())
-            .is_some_and(|(_, enabled)| enabled)
+            .map_or(true, |(_, enabled)| enabled)
     }
 
     /// The trust-registry row for `device_id` — refused when missing or
@@ -213,7 +217,18 @@ impl SyncEngine {
     /// Receives and verifies the peer's handshake: the registry row must
     /// exist, be un-revoked, and its pubkey must verify the PSK-bound
     /// signature (A2: a wrong short code or an unregistered key fails).
-    fn receive_hello(&self, wire: &mut impl SyncWire) -> Result<(String, RoundKeys)> {
+    ///
+    /// `responder` selects the round-key role: the initiator derives
+    /// `(self, peer)` directly, the responder derives the same secret
+    /// material with the directions swapped ([`RoundKeys::derive_responder`]).
+    /// Deriving both sides as `(self, peer)` produced two unrelated key
+    /// sets, so no state frame ever opened and both peers then blocked on
+    /// their next receive (the M207 acceptance hang).
+    fn receive_hello(
+        &self,
+        wire: &mut impl SyncWire,
+        responder: bool,
+    ) -> Result<(String, RoundKeys)> {
         let frame = wire.receive().context("receiving the sync handshake")?;
         let WireFrame::Hello {
             device_id,
@@ -236,7 +251,11 @@ impl SyncEngine {
             .context("decoding the handshake signature")?;
         DeviceIdentity::verify(&pubkey, &message, &signature)
             .context("verifying the sync handshake (A2: paired peers only)")?;
-        let keys = RoundKeys::derive(&self.secret, self.device_id(), &device_id);
+        let keys = if responder {
+            RoundKeys::derive_responder(&self.secret, &device_id, self.device_id())
+        } else {
+            RoundKeys::derive(&self.secret, self.device_id(), &device_id)
+        };
         Ok((device_id, keys))
     }
 
@@ -295,9 +314,15 @@ impl SyncEngine {
     /// Returns an error for unpaired/revoked peers (A1/T2), handshake or
     /// AEAD failures (A2) and transport/store failures.
     pub fn sync_round(&mut self, wire: &mut impl SyncWire) -> Result<SyncStats> {
-        let _ = self.trusted_peer(self.device_id())?; // this side stays paired too
+        // This side stays paired too: a fresh engine's registry holds only
+        // the peers it was given, so the self row is registered on first
+        // use — without it the "still paired" check failed every round
+        // before the handshake even started.
+        if self.trusted_peer(self.device_id()).is_err() {
+            self.remember_device(&self.paired_self())?;
+        }
         self.send_hello(wire)?;
-        let (_, keys) = self.receive_hello(wire)?;
+        let (_, keys) = self.receive_hello(wire, false)?;
         let outgoing = self.enabled_records()?;
         let sent = outgoing.len();
         let payload = serde_json::to_vec(&outgoing).context("encoding the sync state")?;
@@ -312,14 +337,7 @@ impl SyncEngine {
         };
         // T3: duplicated frames replay harmlessly — drain without
         // blocking and merge any extra state batches.
-        while let Some(frame) = wire.try_receive()? {
-            if let WireFrame::Ciphertext { seq, payload } = frame
-                && let Ok(bytes) = keys.open(seq, &payload)
-                && let Ok(incoming) = serde_json::from_slice::<Vec<SyncRecord>>(&bytes)
-            {
-                stats.records_received += self.merge_incoming(&incoming)?;
-            }
-        }
+        stats.records_received += self.drain_replays(wire, &keys)?;
         Ok(stats)
     }
 
@@ -329,7 +347,7 @@ impl SyncEngine {
     ///
     /// As [`Self::sync_round`].
     pub fn respond_round(&mut self, wire: &mut impl SyncWire) -> Result<SyncStats> {
-        let (_, keys) = self.receive_hello(wire)?;
+        let (_, keys) = self.receive_hello(wire, true)?;
         self.send_hello(wire)?;
         let received = self.receive_state(wire, &keys)?;
         let outgoing = self.enabled_records()?;
@@ -339,10 +357,32 @@ impl SyncEngine {
             seq: 1,
             payload: keys.seal(1, &payload)?,
         })?;
-        Ok(SyncStats {
+        let mut stats = SyncStats {
             records_sent: sent,
             records_received: received,
-        })
+        };
+        // The responder drains its inbound too: with the duplicating wire
+        // the initiator's duplicated state frame would otherwise sit in
+        // the queue and masquerade as the next round's handshake (the
+        // next `receive_hello` errors on it, and the initiator then
+        // times out waiting for a reply that never comes).
+        stats.records_received += self.drain_replays(wire, &keys)?;
+        Ok(stats)
+    }
+
+    /// Consumes the peer's duplicated state frames (T3) without blocking,
+    /// merging each idempotent replay; returns the extra merged count.
+    fn drain_replays(&self, wire: &mut impl SyncWire, keys: &RoundKeys) -> Result<usize> {
+        let mut merged = 0_usize;
+        while let Some(frame) = wire.try_receive()? {
+            if let WireFrame::Ciphertext { seq, payload } = frame
+                && let Ok(bytes) = keys.open(seq, &payload)
+                && let Ok(incoming) = serde_json::from_slice::<Vec<SyncRecord>>(&bytes)
+            {
+                merged += self.merge_incoming(&incoming)?;
+            }
+        }
+        Ok(merged)
     }
 
     /// Receives the peer's state batch, skipping handshake retransmits
