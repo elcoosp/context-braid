@@ -1,0 +1,35 @@
+name: Feature request
+description: Propose a capability or a change to an existing one.
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [`ROADMAP.md` §9](https://github.com/elcoosp/context-braid/blob/main/ROADMAP.md)
+        (milestone index) first — the feature may already be a planned
+        milestone row; comment there instead so it stays attached to the plan.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can you not do today? A concrete scenario beats an abstract need.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal
+      description: What should happen instead? Describe observable behavior, not implementation.
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Principles
+      description: The product principles this request will be weighed against.
+      options:
+        - label: This fits the local-first, zero-telemetry promise (INV-08) and PRIVACY.md.
+        - label: It respects the invariants registry (ROADMAP.md §12) or proposes a bounded exception.
+    validations:
+      required: true
