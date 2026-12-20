@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<!-- M48 T1: the same App Group as the containing app — the
+		     sandboxed extension resolves the daemon socket through the
+		     shared daemon.endpoint rendezvous (INV-09/INV-10). -->
+		<string>group.com.contextbraid</string>
+	</array>
+</dict>
+</plist>
