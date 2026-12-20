@@ -712,6 +712,8 @@ impl crate::forge_write::ForgePrCreate for GithubForge {
             if let Some(token) = &self.token {
                 meta_request = meta_request.bearer_auth(token);
             }
+            // best-effort metadata update; the PR itself was already created (M29 T2)
+            // best-effort metadata update; the PR itself was already created (M29 T2)
             let _ = meta_request.send().await;
         }
         Ok(ForgePullRequest {
