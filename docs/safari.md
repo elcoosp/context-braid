@@ -47,20 +47,43 @@ the allow-list (`host_not_allowed`). Those artifacts stay available through the 
 button; widening the allow-list is an adapter-corpus decision (`allowedDownloadHosts`
 compiled per platform), not a runtime hole.
 
-## The Xcode container (T1) — macOS-runner steps
+## The Xcode container (T1) — committed in-repo
 
-T1's build half lives where the toolchain lives. The `safari` manifest target
-(`packages/extension/src/core/manifest_targets.ts`, MV2 — the converter's default
-shape, permissions minus `webRequest`/`downloads`) is kept in-repo; the app
-container is generated once and committed:
+T1's build half lives where the toolchain lives — and now lives in the
+repo: `safari-app/` is the committed, converter-shaped Xcode project
+(`ContextBraid.app` + `ContextBraid Extension.appex`, bundle ids
+`com.contextbraid.safari` / `com.contextbraid.safari.Extension`, the one
+App Group entitlement `group.com.contextbraid`). The Swift handler
+(`SafariWebExtensionHandler`) wraps each `sendNativeMessage` into a v2
+envelope (`Bridge/EnvelopeBridge.swift`, the golden vectors locked to
+`crates/braid-host`'s tests) and rides the daemon-published rendezvous
+(`crates/braid-daemon/src/app_group.rs` writes
+`daemon.endpoint` into the container) over an `AF_UNIX` socket with the
+braid-host framing unchanged (`Bridge/DaemonLink.swift`). The extension
+side picks this transport via the capability profile
+(`nativePort: false` → `safari_message_link.ts`).
+
+The shared WXT output feeds the container: `build:safari` produces
+`.output/safari-mv2`, `Scripts/sync-extension-resources.sh` copies it
+into the extension target's `www/`, and the CI `safari-container` job
+(macOS) builds and tests the project on every PR:
 
 ```sh
-pnpm --filter @context-braid/extension build        # the WXT output Safari shares
+pnpm --filter @context-braid/extension build:safari   # the WXT output Safari shares
+./safari-app/Scripts/sync-extension-resources.sh
+xcodebuild -project safari-app/ContextBraid.xcodeproj \
+  -scheme 'ContextBraid Extension' -destination 'platform=macOS' \
+  CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" test
+```
+
+(The original one-shot converter command is preserved for provenance —
+the committed project is that output, hand-finished to the repo's
+entitlement table:)
+
+```sh
 xcrun safari-web-extension-converter --project-location safari-app \
   --app-name ContextBraid --bundle-identifier com.contextbraid.safari \
   --no-open .output/chrome-mv3
-# commit the generated project; native messaging bridges through the app's
-# App Group + the daemon's UDS socket (the braid-host framing is unchanged)
 ```
 
 ## Distribution (T4)
@@ -76,11 +99,18 @@ xcrun safari-web-extension-converter --project-location safari-app \
 
 - Portable (this repo, CI): extension unit suite (capability profile, manifest
   target, ack-link fetch flow, MV3-restart exactly-once, chromium regression
-  guard), adapter conformance surface (unforked), the Rust gate/service
-  integration tests over the scripted source, the criterion bench, the demo, and
-  `codegen --check` over the schema projection.
+  guard, the M48 T1 `SafariMessageLink`), adapter conformance surface
+  (unforked), the Rust gate/service integration tests over the scripted
+  source, the criterion bench, the demo, and `codegen --check` over the
+  schema projection. The App Group rendezvous (`app_group.rs`) is pinned by
+  `crates/braid-daemon/tests/safari_container.rs` (write/read/remove + a real
+  `session.open` through the endpoint file) and the
+  `safari_container_criterion` bench.
+- macOS runner (CI): the `safari-container` job builds the committed
+  container and runs the XCTest suite (envelope golden vectors + the real
+  AF_UNIX transport round trip) on every PR.
 - macOS runner (follow-up, same shape as M61's T4 deviation): the on-device
-  matrix — `xcrun` container build, Safari load, per-site prompts, and A1's
-  Gemini/ChatGPT/Claude focus measurements on current macOS. The M46 registry
-  entry (`safari` → `com.apple.Safari`) makes the app a first-class focus target
-  for that runner.
+  matrix — Safari load, per-site prompts, and A1's Gemini/ChatGPT/Claude
+  focus measurements on current macOS. The M46 registry entry
+  (`safari` → `com.apple.Safari`) makes the app a first-class focus target
+  for that runner, and the committed container is the bundle it loads.
