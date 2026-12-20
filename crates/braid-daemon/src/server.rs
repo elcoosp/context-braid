@@ -465,6 +465,12 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
         crate::repo_watch::REPO_WATCH_DEBOUNCE,
         shutdown.clone(),
     ));
+    // M67 T1: the watched-engine invalidation worker — platform filesystem
+    // events invalidate the GitEngine cache, coalesced per tick.
+    tokio::spawn(crate::git_watch::git_watch_loop(
+        registry.clone(),
+        shutdown.clone(),
+    ));
 
     // M10 T3: SIGINT/SIGTERM trigger the graceful drain (persist, stop
     // accepting, remove socket) instead of a hard kill.
