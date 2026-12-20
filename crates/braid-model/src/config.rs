@@ -27,6 +27,13 @@ pub struct ReposConfig {
     /// root's configured path string.
     #[serde(default)]
     pub root_options: Vec<RootOption>,
+    /// Auto-detection sources (M66 T1): editor workspaces and shell cwd
+    /// history feed candidate repositories into discovery, so a new user
+    /// without `repos.roots[]` still sees repositories (A1). Both sources
+    /// read strictly local files; each can be turned off independently
+    /// (PRIVACY.md documents the opt-out).
+    #[serde(default)]
+    pub auto_detect: AutoDetectConfig,
     #[serde(default = "default_ignore")]
     pub ignore: Vec<String>,
 }
@@ -44,6 +51,36 @@ pub struct RootOption {
     /// `.gitignore`-style ignore glob patterns for this root.
     #[serde(default)]
     pub ignore: Vec<String>,
+}
+
+/// Auto-detection sources for the repository discovery engine (M66 T1,
+/// `docs/milestones/M66.md`): candidates surface from the editors' own
+/// recent-workspace records and the shell `cd` history, then pass through
+/// the same `gix::discover` validation as roots and pins. Everything is
+/// read locally and never leaves the machine (INV-08); the per-source
+/// switches are the privacy opt-out.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct AutoDetectConfig {
+    /// Master switch: `false` disables auto-detection entirely.
+    #[serde(default = "default_true")]
+    pub enabled: bool,
+    /// Read the editors' recent-workspace records (the M63 registry-driven
+    /// recipes: `JetBrains` `recentProjects.xml`, Sublime sessions).
+    #[serde(default = "default_true")]
+    pub editors: bool,
+    /// Read the shell history's `cd` targets (zsh extended, bash, fish).
+    #[serde(default = "default_true")]
+    pub shell_history: bool,
+}
+
+impl Default for AutoDetectConfig {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            editors: true,
+            shell_history: true,
+        }
+    }
 }
 
 pub(crate) fn default_root_dir() -> String {
@@ -294,6 +331,7 @@ impl Default for BraidConfig {
                 roots: Vec::new(),
                 pinned: Vec::new(),
                 root_options: Vec::new(),
+                auto_detect: AutoDetectConfig::default(),
                 ignore: default_ignore(),
             },
             daemon: DaemonConfig {
