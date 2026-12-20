@@ -235,6 +235,11 @@ export class FakeBrowser {
     onMessage: FakeEvent;
     onInstalled: FakeEvent;
     connectNative: (name: string) => FakeNativePort;
+    /** M48 T1: Safari's one-shot native surface (no connectNative there). */
+    sendNativeMessage: (
+      name: string,
+      message: Record<string, unknown>,
+    ) => Promise<unknown>;
     getManifest: () => { content_scripts?: Array<{ js?: string[] }> };
     openOptionsPage: () => Promise<void>;
   };
@@ -242,6 +247,12 @@ export class FakeBrowser {
   optionsPageOpens = 0;
   /** Live native-messaging ports, oldest first. */
   readonly nativePorts: FakeNativePort[] = [];
+  /** One-shot sendNativeMessage payloads, oldest first (M48 T1). */
+  readonly nativeMessages: Array<Record<string, unknown>> = [];
+  private pendingNative: Array<{
+    resolve: (reply: unknown) => void;
+    reject: (reason: unknown) => void;
+  }> = [];
 
   private tabDb = new Map<number, FakeTab>();
   private windowDb = new Map<number, FakeWindow>();
@@ -438,6 +449,16 @@ export class FakeBrowser {
         runtime.nativePorts.push(port);
         return port;
       },
+      // M48 T1 (`docs/milestones/M48.md`): Safari's WebKit host has no
+      // connectNative port — messages go one-shot through the container
+      // handler, and the reply resolves the same call's promise (FIFO
+      // pairing, the way sendNativeMessage pairs request→response).
+      sendNativeMessage(_name, message) {
+        runtime.nativeMessages.push(message);
+        return new Promise((resolve, reject) => {
+          runtime.pendingNative.push({ resolve, reject });
+        });
+      },
       getManifest() {
         return { content_scripts: [{ js: ['content-scripts/content.js'] }] };
       },
@@ -460,5 +481,25 @@ export class FakeBrowser {
   /** Test seam: the native host died (worker restarts reconnect afterwards). */
   disconnectNativeHosts(): void {
     for (const port of [...this.nativePorts]) port.disconnect();
+  }
+
+  /**
+   * Test seam (M48 T1): the container handler answers the oldest pending
+   * `sendNativeMessage` call — Safari pairs request→response FIFO.
+   */
+  receiveNativeMessage(message: unknown): void {
+    const pending = this.pendingNative.shift();
+    if (!pending) throw new Error('no pending sendNativeMessage call');
+    pending.resolve(message);
+  }
+
+  /**
+   * Test seam (M48 T1): every pending `sendNativeMessage` call rejects —
+   * the container being unreachable, the honest failure the link retries.
+   */
+  failNativeMessages(reason: unknown): void {
+    const pending = [...this.pendingNative];
+    this.pendingNative = [];
+    for (const entry of pending) entry.reject(reason);
   }
 }
