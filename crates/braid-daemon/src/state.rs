@@ -78,6 +78,9 @@ pub struct DaemonState {
     pub config: BraidConfig,
     /// Explicit config file override (tests); `None` uses the standard path.
     pub config_path: Option<PathBuf>,
+    /// The home directory the M66 auto-detection sources resolve against
+    /// (tests point it at a throwaway tree; production uses the user's).
+    pub home: PathBuf,
     pub platform: PlatformHandles,
     /// Injectable discovery used by dashboard builds (H-026/M66 seam).
     pub discovery: RepoDiscovery,
@@ -217,6 +220,7 @@ impl DaemonState {
             terminal_editor_browsers: std::collections::HashMap::new(),
             config,
             config_path,
+            home: dirs::home_dir().unwrap_or_else(|| PathBuf::from(".")),
             platform,
             discovery: Arc::new(crate::catalogue::discover_pairs),
             catalogue: Vec::new(),
@@ -554,6 +558,7 @@ impl DaemonState {
             roots: crate::catalogue::config_roots(&self.config),
             pinned: self.config.resolved_pinned(),
             discovery: Arc::clone(&self.discovery),
+            auto: crate::catalogue::auto_detect_inputs(&self.config, &self.home),
         }
     }
 
