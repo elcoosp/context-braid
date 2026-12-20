@@ -77,9 +77,11 @@ fn inputs_for(
         ci_loop: None,
         discovery: {
             let pairs = pairs.clone();
-            let discovery: RepoDiscovery = Arc::new(move |_roots, _pinned| Ok(pairs.clone()));
+            let discovery: RepoDiscovery =
+                Arc::new(move |_roots, _pinned, _auto| Ok(pairs.clone()));
             discovery
         },
+        auto: None,
     }
 }
 
