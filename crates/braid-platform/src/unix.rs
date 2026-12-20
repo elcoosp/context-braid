@@ -195,6 +195,7 @@ pub fn apply_review_rlimits() -> Result<(), std::io::Error> {
 /// only). Best effort: the limits are hardening, not a correctness
 /// requirement; a failure to lower them never aborts the review launch.
 pub fn apply_review_rlimits_public() {
+    // best-effort hardening: lowering limits never aborts the launch (M29 T2)
     let _ = apply_review_rlimits();
 }
 
