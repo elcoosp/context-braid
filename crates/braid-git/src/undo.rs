@@ -112,7 +112,9 @@ fn run_git(dir: &Path, args: &[&str]) -> Result<String> {
             Ok(Some(_)) => break,
             Ok(None) => {
                 if started.elapsed() >= GIT_TIMEOUT {
+                    // best-effort teardown: the child is being killed on timeout, an error here is not actionable (M29 T2)
                     let _ = child.kill();
+                    // the reaped exit status of a killed child is not actionable (M29 T2)
                     let _ = child.wait();
                     bail!("git {args:?} exceeded the {GIT_TIMEOUT:?} deadline");
                 }
