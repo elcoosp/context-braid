@@ -24,6 +24,11 @@ mod apply_archive;
 /// sensitive/pipeline-critical path classification, the Unicode-path
 /// refusals and the file-mode restriction the apply/patch flows consume.
 pub mod apply_guard;
+/// The M66 T1 auto-detection sources (`docs/milestones/M66.md`): editor
+/// workspaces and shell cwd history feed candidate directories into the
+/// discovery engine's auto stage, where every candidate is validated like
+/// any root or pin.
+pub mod auto_detect;
 /// The M153 CLI turn-boundary capture plumbing (`docs/milestones/M153.md`):
 /// read-only working-tree snapshots against a session base.
 pub mod cli_capture;
@@ -179,7 +184,7 @@ pub use safe_ops::{
     SafeOpAuditRecord, SafeOpError, SafeOpEvent, SafeOpOutcome, UndoSpec, now_ms, preflight_report,
     run_op, run_undo,
 };
-pub use status::{GitRepoMeta, git_repo_stats};
+pub use status::{GitRepoMeta, engine_git_meta, git_repo_stats};
 pub use vault::{CredentialSource, ForgeVault, ResolvedCredential, StoredGithubToken, VaultError};
 pub use worktrees::{
     RemovedWorktree, WorktreeInfo, WorktreeParent, classify_worktree, create_worktree,
