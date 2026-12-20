@@ -178,6 +178,8 @@ pub fn ingest_variant(
     result: &VariantResult,
     at_ms: u64,
 ) -> Result<braid_store::artifacts::IngestedArtifact> {
+    // intentionally unused: `at_ms` stays in the seam signature for future fanout timestamping (M29 T2)
+    // intentionally unused: `at_ms` stays in the seam signature for future fanout timestamping (M29 T2)
     let _ = at_ms;
     service.ingest(&IngestRequest {
         name: format!(
@@ -254,7 +256,9 @@ impl BranchCreator for GitWorktreeBranchCreator {
             })
         })();
         // INV-13/12: the scratch worktree never lingers after the pick.
+        // best-effort prune; a stale worktree registration is retried by the next prune (M29 T2)
         let _ = std::fs::remove_dir_all(&worktree);
+        // best-effort prune; a stale worktree registration is retried by the next prune (M29 T2)
         let _ = run_git(repo_path, &["worktree", "prune"]);
         outcome
     }
