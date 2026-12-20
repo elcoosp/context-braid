@@ -101,7 +101,7 @@
   "info": {
     "description": "The stable local API subset (M198) served over HTTP-over-UDS. Semantic versioning: breaking path/payload changes bump the major version.",
     "title": "ContextBraid Local API",
-    "version": "0.2.0"
+    "version": "0.5.0-beta.1"
   },
   "openapi": "3.1.0",
   "paths": {
