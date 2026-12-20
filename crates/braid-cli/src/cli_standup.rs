@@ -204,6 +204,8 @@ mod tests {
     #[test]
     fn runs_against_the_in_memory_store() {
         let store = InMemoryStore::new();
+        // test fixture: the seed write is verified through the read path below, not here (M29 T2)
+        // test fixture: the seed write is verified through the read path, not here (M29 T2)
         let _ = store.record_ledger_entry(&StoredLedgerEntry {
             artifact_id: "art-1".to_string(),
             operation: "apply".to_string(),
