@@ -77,9 +77,10 @@ fn inputs(
         platform: FakePlatform::new().handles(),
         discovery: {
             let discovery: braid_daemon::state::RepoDiscovery =
-                Arc::new(move |_roots, _pinned| Ok(repos.clone()));
+                Arc::new(move |_roots, _pinned, _auto| Ok(repos.clone()));
             discovery
         },
+        auto: None,
     }
 }
 
