@@ -89,6 +89,7 @@ fn synthetic_projects(count: usize, drift: usize) -> Vec<ProjectWorkspace> {
 fn scanner(
     _roots: &[braid_git::discovery::RepoRoot],
     _pinned: &[std::path::PathBuf],
+    _auto: &[std::path::PathBuf],
 ) -> Vec<(String, PathBuf)> {
     (0..25)
         .map(|i| {
@@ -135,12 +136,14 @@ fn inputs_for(tabs: usize) -> DashboardInputs {
         pinned: Vec::new(),
         discovery: {
             let fn_ptr = |roots: &[braid_git::discovery::RepoRoot],
-                          pinned: &[std::path::PathBuf]|
+                          pinned: &[std::path::PathBuf],
+                          auto: &[std::path::PathBuf]|
              -> anyhow::Result<Vec<(String, PathBuf)>> {
-                Ok(scanner(roots, pinned))
+                Ok(scanner(roots, pinned, auto))
             };
             Arc::new(fn_ptr) as braid_daemon::state::RepoDiscovery
         },
+        auto: None,
     }
 }
 
