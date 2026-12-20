@@ -42,7 +42,10 @@ M30 T3: a single entry point for the `docs/` tree so contributors do not have to
 ## Releases & security
 
 - [`releases/`](releases/) — release notes per version (generated from
-  Conventional Commits by `git-cliff`, M31).
+  Conventional Commits by `git-cliff`, M31); the beta notes, migration guide
+  and rollback live in [`releases/v0.5.0-beta.md`](releases/v0.5.0-beta.md).
+- [`gate/m32-re-audit.md`](gate/m32-re-audit.md) — the M32 foundation-gate
+  re-audit of all 71 M0 findings (every row closed or owned).
 - [`security/`](security/) — threat model, audit notes.
 - [`../PRIVACY.md`](../PRIVACY.md) — the data inventory and zero-telemetry
   promise (INV-08).
