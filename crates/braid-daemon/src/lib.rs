@@ -113,6 +113,8 @@ pub mod zip_fetch;
 pub mod fanout;
 
 pub mod focus_commands;
+/// The M67 watched-engine invalidation worker (`docs/milestones/M67.md`).
+pub mod git_watch;
 pub mod learning_commands;
 pub mod logging;
 /// The M207 multi-Mac sync engine (`docs/milestones/M207.md`) — the
