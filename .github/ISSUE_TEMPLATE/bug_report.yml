@@ -1,0 +1,51 @@
+name: Bug report
+description: Something in ContextBraid is broken, wrong or regressed.
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. ContextBraid is local-first with zero telemetry —
+        anything you paste here leaves your machine only because you pasted it,
+        so redact paths, tokens and conversation content as you see fit.
+
+        Daemon/CLI logs live under `~/Library/Logs/ContextBraid/` (private,
+        0700); the extension's auto-download log is in the service-worker
+        console (`cb_autodownload_logs`, see AGENTS.md §6).
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Surface
+      description: Which front-end or component shows the problem?
+      options:
+        - daemon (`braidd`)
+        - CLI (`braid`)
+        - browser extension (Chromium)
+        - browser extension (Firefox)
+        - Raycast extension
+        - native app / installer
+        - docs / other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: "`braid --version` (CLI/daemon), the extension version from the zip name, or the commit you are on."
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Steps to reproduce, expected vs actual behavior, and the relevant log excerpt.
+    validations:
+      required: true
+  - type: input
+    id: milestone
+    attributes:
+      label: Related milestone
+      description: "If you can pin it: the `M<NN>` row from docs/milestones/ (optional)."
+    validations:
+      required: false
