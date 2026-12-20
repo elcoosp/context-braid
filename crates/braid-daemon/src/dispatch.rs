@@ -61,6 +61,7 @@ pub fn validate_repo_path(
     let repos = (discovery)(
         &crate::catalogue::config_roots(config),
         &config.resolved_pinned(),
+        &[],
     )?;
     if repos.iter().any(|(_, path)| path == &canonical) {
         return Ok(canonical);
