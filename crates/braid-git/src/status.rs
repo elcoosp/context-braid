@@ -99,14 +99,14 @@ pub fn git_repo_stats(repo_path: &Path) -> GitRepoMeta {
         refresh_receipts_if_due(repo_path);
         return cached;
     }
-    let meta = compute_git_repo_stats_uncached(repo_path);
+    let meta = git_meta_inner(repo_path, None);
     if let Ok(mut g) = git_stats_cache().lock() {
         g.insert(cache_lookup_key, (Some(fingerprint), meta.clone()));
     }
     meta
 }
 
-fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
+fn git_meta_inner(repo_path: &Path, facts: Option<&crate::engine::RepoGitState>) -> GitRepoMeta {
     let Ok(repo) = gix::open(repo_path) else {
         return GitRepoMeta {
             branch: String::new(),
@@ -131,13 +131,18 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         };
     };
 
-    let branch = repo.head_name().ok().flatten().map_or_else(
+    let branch = facts.map_or_else(
         || {
-            repo.head_id()
-                .ok()
-                .map_or_else(String::new, |id| id.to_hex_with_len(7).to_string())
+            repo.head_name().ok().flatten().map_or_else(
+                || {
+                    repo.head_id()
+                        .ok()
+                        .map_or_else(String::new, |id| id.to_hex_with_len(7).to_string())
+                },
+                |n| n.shorten().to_string(),
+            )
         },
-        |n| n.shorten().to_string(),
+        |s| s.branch.clone(),
     );
 
     let mut commit_sha = String::new();
@@ -179,11 +184,27 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         refresh_receipts_if_due(repo_path);
     }
 
-    let dirty = repo
-        .status(gix::progress::Discard)
-        .ok()
-        .and_then(|platform| platform.into_index_worktree_iter(Vec::new()).ok())
-        .map_or(0, |iter| iter.filter_map(Result::ok).count());
+    // M67: with engine facts supplied, the production read skips the full
+    // worktree walk entirely (A1: an unchanged repo costs ~0).
+    let dirty = facts.map_or_else(
+        || {
+            repo.status(gix::progress::Discard)
+                .ok()
+                .and_then(|platform| platform.into_index_worktree_iter(Vec::new()).ok())
+                .map_or(0, |iter| iter.filter_map(Result::ok).count())
+        },
+        |s| {
+            let breakdown = &s.dirty;
+            usize::try_from(breakdown.staged + breakdown.unstaged + breakdown.untracked)
+                .unwrap_or(usize::MAX)
+        },
+    );
+
+    // M67: the engine's authoritative facts win where supplied.
+    if let Some(s) = facts {
+        commit_sha.clone_from(&s.head_sha);
+        commit_msg.clone_from(&s.head_summary);
+    }
 
     let raw_remote = read_default_remote_url(&repo);
     let repo_url = raw_remote
@@ -265,6 +286,21 @@ fn compute_git_repo_stats_uncached(repo_path: &Path) -> GitRepoMeta {
         issue_links,
         sub_projects,
     }
+}
+
+/// The M67 production conversion (`docs/milestones/M67.md`): the watched
+/// engine's [`RepoGitState`] supplies the git facts (A1: fingerprint-gated,
+/// no worktree walk on an unchanged repository); the enrichment pipeline
+/// (commit-velocity sparkline, default-remote URL, receipts/CI caches,
+/// chart, nested children, freshness) is unchanged.
+///
+/// # Errors
+///
+/// None are returned: an unusable path yields the same empty `GitRepoMeta`
+/// the legacy path produced (INV-11 total).
+#[must_use]
+pub fn engine_git_meta(repo_path: &Path, state: &crate::engine::RepoGitState) -> GitRepoMeta {
+    git_meta_inner(repo_path, Some(state))
 }
 
 /// Reads the remote URL of the default remote — `origin` first, otherwise the
