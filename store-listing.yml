@@ -1,7 +1,7 @@
 assets:
-  packageZip: packages/extension/.output/context-braidextension-0.2.0-chrome.zip
-  firefoxZip: packages/extension/.output/context-braidextension-0.2.0-firefox.zip
-  sourcesZip: packages/extension/.output/context-braidextension-0.2.0-sources.zip
+  packageZip: packages/extension/.output/context-braidextension-0.5.0-beta.1-chrome.zip
+  firefoxZip: packages/extension/.output/context-braidextension-0.5.0-beta.1-firefox.zip
+  sourcesZip: packages/extension/.output/context-braidextension-0.5.0-beta.1-sources.zip
   icon128: packages/extension/.output/chrome-mv3/icon/128.png
   edgeIcon300: packages/extension/store-assets/edge-icon-300x300.png
   promoSmall: packages/extension/store-assets/promo-small-440x280.png
