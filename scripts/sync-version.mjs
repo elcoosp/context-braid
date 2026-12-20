@@ -37,6 +37,30 @@ const targets = [
     regex: /"version":\s*"[^"]+"/,
     replacement: `"version": "${targetVersion}"`,
   },
+  // M32 T3: the writer set must mirror the `version-check` gate's source set
+  // (xtask/src/version_check.rs `VersionChecker::new`) exactly — these four
+  // workspace packages were covered by the gate but missed by the writer, so
+  // any bump left them behind and only the CI gate caught the divergence.
+  {
+    file: "packages/adapters/package.json",
+    regex: /"version":\s*"[^"]+"/,
+    replacement: `"version": "${targetVersion}"`,
+  },
+  {
+    file: "packages/client/package.json",
+    regex: /"version":\s*"[^"]+"/,
+    replacement: `"version": "${targetVersion}"`,
+  },
+  {
+    file: "packages/context-braid-vscode/package.json",
+    regex: /"version":\s*"[^"]+"/,
+    replacement: `"version": "${targetVersion}"`,
+  },
+  {
+    file: "packages/testkit/package.json",
+    regex: /"version":\s*"[^"]+"/,
+    replacement: `"version": "${targetVersion}"`,
+  },
   {
     file: "packages/extension/wxt.config.ts",
     regex: /version:\s*'[^']+'/,
