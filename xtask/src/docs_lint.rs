@@ -261,6 +261,7 @@ impl DocsLintRunner {
                 Box::new(SectionLintRule),
                 Box::new(CommandLintRule),
                 Box::new(ReleaseNotesRule),
+                Box::new(AppAdrRule),
             ],
         }
     }
@@ -301,7 +302,7 @@ pub fn run_docs_lint(args: &[String]) -> Result<()> {
     let findings = DocsLintRunner::new().run(&ctx);
     if findings.is_empty() {
         println!(
-            "docs-lint ok: constants match code, every invariant maps to a named test, deploy snippet externalized"
+            "docs-lint ok: constants match code, every invariant maps to a named test, deploy snippet externalized, the M89 app-ADR seam is pinned"
         );
         return Ok(());
     }
@@ -1169,4 +1170,248 @@ fn release_notes_rule_flags_the_manual_ritual() -> anyhow::Result<()> {
         "the missing `banner` recipe is its own finding"
     );
     Ok(())
+}
+
+/// M89 T4/A1/A2/A3 against the real tree — ADR 0020 exists with the
+/// trade-off table, rollback plan, app-target skeleton (targets +
+/// entitlements), the supervised-helper process model and the Raycast
+/// decision; the UX principles one-pager carries the five principles; the
+/// docs index links both.
+#[test]
+fn real_tree_m89_app_adr_seam_is_pinned() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map_or_else(|| PathBuf::from("."), std::path::Path::to_path_buf);
+    let ctx = LintCtx { root: &root };
+    let findings = AppAdrRule.check(&ctx);
+    assert!(
+        findings.is_empty(),
+        "the M89 app-ADR seam must stay pinned (ROADMAP.md §9 M89 — \"ADR: native app architecture and design principles\"): {findings:?}"
+    );
+}
+
+/// A tree without the M89 seam (the state before this milestone) is one
+/// finding per missing doc plus one per missing index link; a tree that
+/// carries the full seam shape is clean.
+#[test]
+fn app_adr_rule_flags_the_missing_seam() -> anyhow::Result<()> {
+    let dir = tempfile::tempdir()?;
+    std::fs::create_dir_all(dir.path().join("docs"))?;
+    std::fs::write(
+        dir.path().join("docs/README.md"),
+        "# ContextBraid docs index\n",
+    )?;
+    let ctx = LintCtx { root: dir.path() };
+    let findings = AppAdrRule.check(&ctx);
+    assert_eq!(findings.len(), 4, "{findings:?}");
+    assert!(
+        findings
+            .iter()
+            .any(|f| f.file == ADR_0020_PATH && f.reason.contains("M89 T4")),
+        "the missing ADR is its own finding"
+    );
+    assert!(
+        findings
+            .iter()
+            .any(|f| f.file == UX_PRINCIPLES_PATH && f.reason.contains("M89 T4")),
+        "the missing UX principles doc is its own finding"
+    );
+    assert_eq!(
+        findings
+            .iter()
+            .filter(|f| f.file == "docs/README.md")
+            .count(),
+        2,
+        "each unindexed doc is its own finding"
+    );
+
+    // The full seam shape (the docs this milestone writes) is clean — this
+    // also guards the pin needles against rotting away from the real docs.
+    let adr = "# ADR 0020 — Native app architecture\n\n\
+               - **Status:** Accepted (M89, `docs/milestones/M89.md`)\n\n\
+               ## Trade-offs\n\ntable\n\n\
+               ## Rollback plan\n\nsteps\n\n\
+               ### App targets\n\n\
+               - Main app (`ContextBraid.app`) — entitlements\n\
+               - Safari Web Extension\n\
+               - Widgets (WidgetKit)\n\
+               - Intents (App Intents)\n\n\
+               The daemon remains a separate supervised helper; SwiftUI over \
+               AppKit; Raycast stays a first-class client.\n";
+    let principles = "## Calm\n\n## Fast\n\n## Keyboard-first\n\n\
+                      ## Honest about state\n\n## Zero surprise network\n";
+    let index = "docs: [ADR 0020](docs/adr/0020-native-app-architecture.md) \
+                 [ux-principles](docs/ux-principles.md)\n";
+    std::fs::create_dir_all(dir.path().join("docs/adr"))?;
+    std::fs::write(dir.path().join(ADR_0020_PATH), adr)?;
+    std::fs::write(dir.path().join(UX_PRINCIPLES_PATH), principles)?;
+
+    std::fs::write(dir.path().join("docs/README.md"), index)?;
+    let findings = AppAdrRule.check(&ctx);
+    assert!(
+        findings.is_empty(),
+        "the complete M89 seam shape is clean: {findings:?}"
+    );
+    Ok(())
+}
+
+/// M89 T4/A1/A2/A3 — the native-app architecture decision (ADR 0020) and
+/// the one-page UX principles doc, pinned the same way
+/// [`ReleaseNotesRule`] pins the release train: the acceptance criteria
+/// are doc-shaped, so the gate greps the exact seams a reviewer reads.
+///
+/// ADR 0020 must carry the explicit trade-off table and the rollback plan
+/// (A1: "ADR approved with explicit trade-off table and rollback plan"),
+/// the skeleton plan naming the four app targets with their entitlements
+/// (A2: "A skeleton plan lists app targets (app, Safari extension,
+/// widgets, intents) and their entitlements"), the supervised-helper
+/// process model (T2) and the Raycast decision (A3: "Decision recorded on
+/// keeping Raycast as a first-class client"). The UX principles one-pager
+/// must exist with the five principles T4 names ("calm, fast,
+/// keyboard-first, honest about state, zero surprise network") and both
+/// docs must be indexed from `docs/README.md` (AGENTS.md §10). The seam
+/// disappearing is a CI failure, not a silent regression of the decision
+/// M90 (`apps/ContextBraid`, `packages/swift-client`) builds on.
+pub struct AppAdrRule;
+
+/// Repo-relative path of the ADR the rule pins.
+const ADR_0020_PATH: &str = "docs/adr/0020-native-app-architecture.md";
+/// Repo-relative path of the UX principles one-pager the rule pins.
+const UX_PRINCIPLES_PATH: &str = "docs/ux-principles.md";
+
+/// (needle, why) pairs required inside ADR 0020.
+const ADR_0020_PINS: &[(&str, &str)] = &[
+    (
+        "# ADR 0020 — Native app architecture",
+        "the ADR title follows the `NNNN-kebab-title.md` convention (AGENTS.md §10)",
+    ),
+    (
+        "Accepted (M89",
+        "the status header references the milestone that lands it (AGENTS.md §10, the 0012 shape)",
+    ),
+    (
+        "## Trade-offs",
+        "M89 A1 — \"ADR approved with explicit trade-off table and rollback plan\" (table half)",
+    ),
+    (
+        "## Rollback plan",
+        "M89 A1 — \"ADR approved with explicit trade-off table and rollback plan\" (rollback half)",
+    ),
+    (
+        "### App targets",
+        "M89 A2 — \"A skeleton plan lists app targets (app, Safari extension, widgets, intents) and their entitlements\"",
+    ),
+    ("ContextBraid.app", "M89 A2 — the main app target is named"),
+    (
+        "Safari Web Extension",
+        "M89 A2 — the Safari extension target is named",
+    ),
+    ("WidgetKit", "M89 A2 — the widgets target is named"),
+    ("App Intents", "M89 A2 — the intents target is named"),
+    ("entitlements", "M89 A2 — \"and their entitlements\""),
+    (
+        "SwiftUI",
+        "M89 T1/T3 — the thin-client options comparison names the recommended UI framework",
+    ),
+    ("AppKit", "M89 T1/T3 — the SwiftUI/AppKit boundary is drawn"),
+    (
+        "supervised helper",
+        "M89 T2 — \"daemon remains a separate supervised helper\" is the decided process model",
+    ),
+    (
+        "Raycast",
+        "M89 A3 — \"Decision recorded on keeping Raycast as a first-class client\"",
+    ),
+    (
+        "first-class",
+        "M89 A3 — the Raycast decision is recorded in the ADR's own words",
+    ),
+];
+
+/// (needle, why) pairs required inside the UX principles one-pager.
+const UX_PRINCIPLES_PINS: &[(&str, &str)] = &[
+    ("## Calm", "M89 T4 — \"calm\" is one of the five principles"),
+    ("## Fast", "M89 T4 — \"fast\" is one of the five principles"),
+    (
+        "## Keyboard-first",
+        "M89 T4 — \"keyboard-first\" is one of the five principles",
+    ),
+    (
+        "## Honest about state",
+        "M89 T4 — \"honest about state\" is one of the five principles (INV-15)",
+    ),
+    (
+        "## Zero surprise network",
+        "M89 T4 — \"zero surprise network\" is one of the five principles (INV-08)",
+    ),
+];
+
+/// One finding per pin missing from `doc`. Extracted from
+/// [`AppAdrRule::check`] so a fixture can exercise the pin table without
+/// the real tree.
+fn missing_pins(doc: &str, pins: &[(&str, &str)], file: &str, rule: &'static str) -> Vec<Finding> {
+    pins.iter()
+        .filter(|(needle, _)| !doc.contains(needle))
+        .map(|(needle, why)| Finding {
+            rule,
+            file: file.to_string(),
+            line: 1,
+            reason: format!("`{needle}` missing — {why}"),
+        })
+        .collect()
+}
+
+impl LintRule for AppAdrRule {
+    fn id(&self) -> &'static str {
+        "app-adr"
+    }
+
+    fn check(&self, ctx: &LintCtx<'_>) -> Vec<Finding> {
+        let mut findings = Vec::new();
+        match ctx.read(ADR_0020_PATH) {
+            Some(adr) => findings.extend(missing_pins(&adr, ADR_0020_PINS, ADR_0020_PATH, self.id())),
+            None => findings.push(Finding {
+                rule: self.id(),
+                file: ADR_0020_PATH.to_string(),
+                line: 1,
+                reason: "ADR 0020 is missing — M89 T4 \"Write ADR 0020\" decides the native app architecture (D-05) that M90 builds on".to_string(),
+            }),
+        }
+        match ctx.read(UX_PRINCIPLES_PATH) {
+            Some(principles) => {
+                findings.extend(missing_pins(
+                    &principles,
+                    UX_PRINCIPLES_PINS,
+                    UX_PRINCIPLES_PATH,
+                    self.id(),
+                ));
+            }
+            None => findings.push(Finding {
+                rule: self.id(),
+                file: UX_PRINCIPLES_PATH.to_string(),
+                line: 1,
+                reason: "the UX principles one-pager is missing — M89 T4 \"a one-page UX principles doc (calm, fast, keyboard-first, honest about state, zero surprise network)\"".to_string(),
+            }),
+        }
+        let index = ctx.read("docs/README.md").unwrap_or_default();
+        // The docs index lives inside `docs/`, so its links are
+        // directory-relative — pin the file name, not the `docs/`-prefixed
+        // repo path.
+        for (doc_path, needle) in [
+            (ADR_0020_PATH, "0020-native-app-architecture.md"),
+            (UX_PRINCIPLES_PATH, "ux-principles.md"),
+        ] {
+            if !index.contains(needle) {
+                findings.push(Finding {
+                    rule: self.id(),
+                    file: "docs/README.md".to_string(),
+                    line: 1,
+                    reason: format!(
+                        "`{doc_path}` is not linked from the docs index (AGENTS.md §10 — \"link it from the docs index\")"
+                    ),
+                });
+            }
+        }
+        findings
+    }
 }
