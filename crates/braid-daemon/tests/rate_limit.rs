@@ -67,13 +67,17 @@ fn t3_schedule_persistence_round_trips_through_settings() {
         T0,
         0,
     );
-    assert_eq!(guard.due_resets(T0 + 60_000).len(), 1);
+    // The banner lands at 10:30 (T0) and the reset fires AT 11:31 — one
+    // minute later the limit is still active, so the due query must target
+    // the reset instant itself. (The original query at T0+60 s predates the
+    // reset and could never be due; the M32 full regression caught it.)
+    assert_eq!(guard.due_resets(T0 + 61 * 60_000).len(), 1);
     let doc = guard.persist_doc();
     let restarted = braid_daemon::rate_limit::RateLimitGuard::new();
     restarted.restore(&doc);
     assert!(
-        restarted.due_resets(T0 + 3_600_000).is_empty(),
-        "the fired mark survives the restore (INV-14)"
+        restarted.due_resets(T0 + 62 * 60_000).is_empty(),
+        "past the reset instant the restored fired mark never re-fires (INV-14)"
     );
 }
 
