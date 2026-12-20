@@ -63,6 +63,7 @@ fn resolve_repo_label(
         (st.discovery)(
             &crate::catalogue::config_roots(&st.config),
             &st.config.resolved_pinned(),
+            &[],
         )
         .unwrap_or_default()
     });
