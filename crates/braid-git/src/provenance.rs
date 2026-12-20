@@ -161,6 +161,8 @@ pub fn relink_plan(
 ) -> Vec<RelinkCandidate> {
     let mut out = Vec::new();
     for (artifact_id, patch_id, commit_sha) in stored {
+        // intentionally unused: keeps the tuple destructure readable (M29 T2)
+        // intentionally unused: keeps the tuple destructure readable (M29 T2)
         let _ = artifact_id;
         if let Some(scanned) = scan
             .iter()
