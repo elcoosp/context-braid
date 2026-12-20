@@ -385,7 +385,9 @@ fn run_git_output(dir: &Path, args: &[&str]) -> Option<std::process::Output> {
             Ok(Some(_status)) => break,
             Ok(None) => {
                 if started.elapsed() >= GIT_TIMEOUT {
+                    // best-effort teardown: the child is being killed on timeout, an error here is not actionable (M29 T2)
                     let _ = child.kill();
+                    // the reaped exit status of a killed child is not actionable (M29 T2)
                     let _ = child.wait();
                     return None;
                 }
