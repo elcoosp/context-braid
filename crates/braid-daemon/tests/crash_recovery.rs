@@ -136,7 +136,7 @@ async fn actor_panic_produces_a_report_and_recovers_without_disconnect() -> anyh
     let panicked_for_scanner = std::sync::Arc::clone(&panicked);
     daemon
         .registry
-        .set_scanner(std::sync::Arc::new(move |_, _| {
+        .set_scanner(std::sync::Arc::new(move |_, _, _| {
             // The injected panic happens on the FIRST recomposition with this
             // scanner — exactly once, so the recovery (not a crash loop) is
             // what A1 observes; later calls succeed so the supervisor restart
