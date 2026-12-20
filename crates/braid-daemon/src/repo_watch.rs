@@ -9,7 +9,7 @@
 
 use crate::actors::daemon::RegistryHandle;
 use crate::actors::supervisor::shutdown_signal;
-use braid_git::discovery::{RepoRoot, discover};
+use braid_git::discovery::RepoRoot;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
 use std::path::{Path, PathBuf};
@@ -135,21 +135,29 @@ pub async fn repo_watch_loop(
                 return;
             }
             _ = timer.tick() => {
-                let (roots, pinned) = match registry.discovery_inputs().await {
+                let inputs = match registry.discovery_inputs().await {
                     Ok(inputs) => inputs,
                     Err(err) => {
                         debug!(%err, "repo watcher: registry unreachable");
                         return;
                     }
                 };
-                if watch_tick(&roots, &pinned, &mut last) == TickOutcome::Quiet {
+                if watch_tick(&inputs.roots, &inputs.pinned, &mut last) == TickOutcome::Quiet {
                     continue;
                 }
                 // Debounce the burst, then take one consistent discovery pass.
                 tokio::time::sleep(debounce).await;
-                let repos = tokio::task::spawn_blocking(move || discover(&roots, &pinned).repos)
-                    .await
-                    .unwrap_or_default();
+                let repos = tokio::task::spawn_blocking(move || {
+                    // M66 T1: the auto sources resolve in the same blocking
+                    // pass, then validate through the engine's auto stage.
+                    let auto = inputs
+                        .auto
+                        .as_ref()
+                        .map_or_else(Vec::new, braid_git::auto_detect::candidate_paths);
+                    braid_git::discovery::discover_from(&inputs.roots, &inputs.pinned, &auto).repos
+                })
+                .await
+                .unwrap_or_default();
                 match registry.record_catalogue(repos).await {
                     Ok(true) => debug!("repo catalogue refreshed after a root change"),
                     Ok(false) => {}
