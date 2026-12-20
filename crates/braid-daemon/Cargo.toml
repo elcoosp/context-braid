@@ -305,3 +305,10 @@ harness = false
 name = "fanout_criterion"
 harness = false
 
+# M48 (`docs/milestones/M48.md`): the Safari App Group rendezvous hot
+# paths — the atomic endpoint publish, the extension-side read and the
+# shutdown removal over a temp container root.
+[[bench]]
+name = "safari_container_criterion"
+harness = false
+
