@@ -703,12 +703,16 @@ fn run_step(
             }
             Ok(None) => {
                 if options.cancel.load(Ordering::Relaxed) {
+                    // best-effort teardown: the child is being killed on timeout, an error here is not actionable (M29 T2)
                     let _ = child.kill();
+                    // the reaped exit status of a killed child is not actionable (M29 T2)
                     let _ = child.wait();
                     return Err(ReviewError::Cancelled.into());
                 }
                 if started.elapsed() >= deadline {
+                    // best-effort teardown: the child is being killed on timeout, an error here is not actionable (M29 T2)
                     let _ = child.kill();
+                    // the reaped exit status of a killed child is not actionable (M29 T2)
                     let _ = child.wait();
                     status = None;
                     break;
@@ -826,6 +830,8 @@ pub fn strip_ansi(text: &str) -> String {
                     match chars.next() {
                         Some('\u{7}') | None => break,
                         Some('\u{1b}') => {
+                            // consume the ESC introducer; the escape sequence continues below (M29 T2)
+                            // consume the ESC introducer; the escape sequence continues below (M29 T2)
                             let _ = chars.next();
                             break;
                         }
