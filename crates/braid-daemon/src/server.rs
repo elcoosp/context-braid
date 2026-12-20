@@ -478,6 +478,40 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
         let _ = fs::set_permissions(&sock_path, std::fs::Permissions::from_mode(0o600)); // best-effort filesystem hygiene; failure is non-fatal.
         leave_migration_symlink(&sock_path);
     }
+    // M48 T1 (`docs/milestones/M48.md`): publish the socket into the App
+    // Group container so the sandboxed Safari extension can resolve it
+    // ("native messaging … through App Group + XPC/UDS bridge"). The
+    // container is optional — every other client keeps the run-dir socket,
+    // and a failed publish degrades to today's world (INV-10). The
+    // rendezvous is removed when the shutdown watch fires so a dead socket
+    // path is never advertised (INV-15).
+    if let Some(group_root) = crate::app_group::default_group_container_dir() {
+        let endpoint = crate::app_group::GroupEndpoint {
+            socket_path: sock_path.to_string_lossy().into_owned(),
+            protocol: "v2".to_string(),
+            daemon_version: env!("CARGO_PKG_VERSION").to_string(),
+        };
+        match crate::app_group::write_endpoint(&group_root, &endpoint) {
+            Ok(()) => {
+                info!(
+                    "safari app-group endpoint published at {}",
+                    crate::app_group::endpoint_path(&group_root).display()
+                );
+                let mut endpoint_shutdown = shutdown.clone();
+                tokio::spawn(async move {
+                    while endpoint_shutdown.changed().await.is_ok() {
+                        if *endpoint_shutdown.borrow() {
+                            if let Err(err) = crate::app_group::remove_endpoint(&group_root) {
+                                warn!("app-group endpoint removal failed: {err}");
+                            }
+                            break;
+                        }
+                    }
+                });
+            }
+            Err(err) => warn!("safari app-group endpoint publish failed: {err}"),
+        }
+    }
     info!("braid daemon ready on {}", sock_path.display());
     serve_with_shutdown(listener, registry, shutdown, SessionConfig::default()).await
 }
