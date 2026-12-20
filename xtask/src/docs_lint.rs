@@ -242,13 +242,15 @@ fn missing_invariant_paths(root: &Path, rows: &[(&str, &str)], rule: &'static st
 }
 
 /// The runner wiring the M30 rule set in a stable order (constants → deploy
-/// snippet → invariants) so CI output is diff-stable.
+/// snippet → invariants → guide sections → documented commands) so CI output
+/// is diff-stable.
 pub struct DocsLintRunner {
     rules: Vec<Box<dyn LintRule>>,
 }
 
 impl DocsLintRunner {
-    /// The default rule set the `docs-lint` CI step enforces.
+    /// The default rule set the `docs-lint` CI step enforces (M30 accuracy +
+    /// the M31 release-notes seam).
     #[must_use]
     pub fn new() -> Self {
         Self {
@@ -256,6 +258,9 @@ impl DocsLintRunner {
                 Box::new(ConstantLintRule),
                 Box::new(DeploySnippetRule),
                 Box::new(InvariantLintRule),
+                Box::new(SectionLintRule),
+                Box::new(CommandLintRule),
+                Box::new(ReleaseNotesRule),
             ],
         }
     }
@@ -495,4 +500,673 @@ mod tests {
             "the M122 wave-1 locales are shipped today"
         );
     }
+}
+
+/// T1 (the documented M30 drift, second wave): AGENTS.md documents the
+/// architecture, commands, invariants, deployment, localization, debugging,
+/// icons and the release ritual — but the M30 T1 deliverables "milestone
+/// workflow", "ADR process (`docs/adr/`)", "glossary" and the PR-template
+/// pointer were never added, and §4 does not name the tests that enforce the
+/// invariants. [`SectionLintRule`] makes those sections a gate: removing one
+/// is a CI failure, not a silent regression.
+pub struct SectionLintRule;
+
+/// The M30 T1 sections AGENTS.md must carry, as `(required marker, reason)`
+/// pairs. Markers are the heading titles the rewritten guide uses (without
+/// the section number, so the rule is stable under renumbering but not under
+/// deletion).
+const SECTION_REQUIREMENTS: &[(&str, &str)] = &[
+    (
+        "Milestone workflow",
+        "M30 T1 — the milestone workflow (status-line protocol, branch naming, one-milestone PR train) must be documented in AGENTS.md",
+    ),
+    (
+        "ADR process",
+        "M30 T1 — the ADR process (docs/adr/) must be documented in AGENTS.md",
+    ),
+    (
+        "Glossary",
+        "M30 T1 — the glossary must be documented in AGENTS.md",
+    ),
+    (
+        ".github/pull_request_template.md",
+        "M30 T1 — AGENTS.md must point at the PR template",
+    ),
+];
+
+impl LintRule for SectionLintRule {
+    fn id(&self) -> &'static str {
+        "sections"
+    }
+
+    fn check(&self, ctx: &LintCtx<'_>) -> Vec<Finding> {
+        let mut findings = Vec::new();
+        let Some(agents) = ctx.read("AGENTS.md") else {
+            findings.push(Finding {
+                rule: self.id(),
+                file: "AGENTS.md".to_string(),
+                line: 1,
+                reason: "AGENTS.md is missing — M30 T1 rewrites it as the agent guide".to_string(),
+            });
+            return findings;
+        };
+        let lines: Vec<&str> = agents.lines().collect();
+        for (marker, why) in SECTION_REQUIREMENTS {
+            if !agents.contains(marker) {
+                findings.push(Finding {
+                    rule: self.id(),
+                    file: "AGENTS.md".to_string(),
+                    line: 1,
+                    reason: format!("`{marker}` missing — {why}"),
+                });
+            }
+        }
+        for (inv, test_path) in INVARIANT_TESTS {
+            let cited = lines
+                .iter()
+                .any(|line| line.contains(inv) && line.contains(test_path));
+            if !cited {
+                findings.push(Finding {
+                    rule: self.id(),
+                    file: "AGENTS.md".to_string(),
+                    line: 1,
+                    reason: format!(
+                        "{inv} must cite its enforcing test `{test_path}` in the AGENTS.md invariants registry (M30 A2 — every invariant maps to a named test)"
+                    ),
+                });
+            }
+        }
+        findings
+    }
+}
+
+/// T1: "commands (verified by a CI job that executes them in dry-run)". The
+/// enforceable reading: every build/lint/test command AGENTS.md §2 documents
+/// must be executed by some workflow in `.github/workflows/` (the CI job set)
+/// or resolve to a script/recipe that exists — otherwise the doc drifts from
+/// what CI actually runs and a fresh clone + `just check` (A1) silently stops
+/// covering the documented commands. [`CommandLintRule`] pins that with the
+/// same normalization a reviewer applies by eye: `-p` ≡ `--package`,
+/// `--target <triple>` dropped (platform qualifier), inline `#` comments and
+/// whitespace ignored, and a `pnpm <script>` in a section directory resolved
+/// through the nearest `package.json` into its `pnpm --filter <pkg>` form.
+pub struct CommandLintRule;
+
+/// Documented commands CI cannot literally execute, each with the reason and
+/// the CI ground that covers it. Explicit, reviewed, reasoned — the same
+/// convention `divergent_defaults` uses for its default overrides.
+const COMMAND_ALLOWLIST: &[(&str, &str)] = &[
+    (
+        "pnpm --filter context-braid-raycast run i18n:extract",
+        "lingui extract regenerates source catalogs from code; CI verifies the outputs instead — compiled catalogs (`exec lingui compile --typescript`) plus the M121 unified locale/key parity check (`node scripts/i18n/check.mjs`) run on every PR (ci.yml js)",
+    ),
+    (
+        "pnpm --filter context-braid-raycast run i18n:check",
+        "superseded in CI by the M121 unified pipeline check `node scripts/i18n/check.mjs` (locale list + key parity on all four surfaces), which runs on every PR (ci.yml js)",
+    ),
+    (
+        "npx ray lint",
+        "the Raycast CLI lint bundles ESLint + Prettier + tsc + store metadata; CI runs the same ground directly (`exec tsc --noEmit` + vitest, ci.yml js) and store metadata is validated at publish",
+    ),
+];
+
+/// Collapses whitespace, strips an inline `# …` comment, rewrites the `-p`
+/// alias to `--package` and drops `--target <triple>` pairs so the same
+/// command spelled differently in docs and workflows matches.
+fn normalize_command(line: &str) -> String {
+    let no_comment = line.split_once('#').map_or(line, |(code, _)| code);
+    let mut out = Vec::new();
+    let mut skip_next = false;
+    for token in no_comment.split_whitespace() {
+        if skip_next {
+            skip_next = false;
+            continue;
+        }
+        if token == "--target" {
+            skip_next = true;
+            continue;
+        }
+        out.push(if token == "-p" { "--package" } else { token });
+    }
+    out.join(" ")
+}
+
+/// One command line of AGENTS.md §2 with its 1-based source line, order
+/// preserved (the `cd` context matters to the verifier).
+struct DocCommand {
+    line_no: usize,
+    text: String,
+}
+
+/// Extracts the command lines of AGENTS.md §2 (the `## 2.` … next `## `
+/// window, inside fenced code blocks) preserving order.
+fn agents_command_lines(agents: &str) -> Vec<DocCommand> {
+    let mut commands = Vec::new();
+    let mut in_section = false;
+    let mut in_fence = false;
+    for (index, raw) in agents.lines().enumerate() {
+        let trimmed = raw.trim_start();
+        if trimmed.starts_with("## ") {
+            in_section = trimmed.starts_with("## 2.");
+            continue;
+        }
+        if !in_section {
+            continue;
+        }
+        if trimmed.starts_with("```") {
+            in_fence = !in_fence;
+            continue;
+        }
+        if in_fence && !trimmed.is_empty() && !trimmed.starts_with('#') {
+            commands.push(DocCommand {
+                line_no: index + 1,
+                text: trimmed.to_string(),
+            });
+        }
+    }
+    commands
+}
+
+/// The recipe names defined in the root `justfile` (lines like `name: deps`;
+/// a parameterized recipe such as `banner version *args:` contributes its
+/// recipe name only).
+fn justfile_recipes(root: &Path) -> Vec<String> {
+    let Ok(justfile) = std::fs::read_to_string(root.join("justfile")) else {
+        return Vec::new();
+    };
+    justfile
+        .lines()
+        .map(|line| {
+            line.trim_start()
+                .strip_prefix('@')
+                .unwrap_or(line.trim_start())
+        })
+        .filter_map(|line| line.split(':').next())
+        .filter_map(|head| head.split_whitespace().next())
+        .filter(|name| {
+            !name.is_empty()
+                && name
+                    .chars()
+                    .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        })
+        .map(str::to_string)
+        .collect()
+}
+
+/// Resolves `<cwd>/package.json`'s `name` and `scripts[script]` body so a
+/// documented `pnpm <script>` can be matched against its `pnpm --filter <pkg>`
+/// workflow form and against the commands the script body actually runs.
+fn package_script(root: &Path, cwd: &str, script: &str) -> Option<(String, String)> {
+    let manifest_path = if cwd.is_empty() {
+        root.join("package.json")
+    } else {
+        root.join(cwd).join("package.json")
+    };
+    let manifest = std::fs::read_to_string(manifest_path).ok()?;
+    let value: serde_json::Value = serde_json::from_str(&manifest).ok()?;
+    let name = value.get("name")?.as_str()?.to_string();
+    let body = value.get("scripts")?.get(script)?.as_str()?.to_string();
+    Some((name, body))
+}
+
+/// The normalized per-line text of every workflow file, the corpus a
+/// documented command must appear in.
+fn workflow_lines(root: &Path) -> Vec<String> {
+    let Ok(entries) = std::fs::read_dir(root.join(".github/workflows")) else {
+        return Vec::new();
+    };
+    let mut lines = Vec::new();
+    for entry in entries.flatten() {
+        if let Ok(text) = std::fs::read_to_string(entry.path()) {
+            lines.extend(text.lines().map(normalize_command));
+        }
+    }
+    lines
+}
+
+/// `true` when every `&&`-split command of `body` appears in the workflows.
+fn body_commands_run_in_ci(body: &str, workflows: &[String]) -> bool {
+    body.split(" && ")
+        .map(normalize_command)
+        .all(|part| !part.is_empty() && workflows.iter().any(|line| line.contains(&part)))
+}
+
+impl LintRule for CommandLintRule {
+    fn id(&self) -> &'static str {
+        "commands"
+    }
+
+    fn check(&self, ctx: &LintCtx<'_>) -> Vec<Finding> {
+        let mut findings = Vec::new();
+        let Some(agents) = ctx.read("AGENTS.md") else {
+            findings.push(Finding {
+                rule: self.id(),
+                file: "AGENTS.md".to_string(),
+                line: 1,
+                reason:
+                    "AGENTS.md is missing — M30 T1 documents the build/lint/test commands there"
+                        .to_string(),
+            });
+            return findings;
+        };
+        let workflows = workflow_lines(ctx.root);
+        let mut cwd = String::new();
+        for command in agents_command_lines(&agents) {
+            let normalized = normalize_command(&command.text);
+            let reason = if normalized.is_empty() {
+                None
+            } else if let Some(rest) = normalized.strip_prefix("cd ") {
+                if ctx.root.join(rest).is_dir() {
+                    cwd = rest.to_string();
+                    None
+                } else {
+                    Some(format!(
+                        "`{normalized}` target directory does not exist (M30 T1 — documented commands must stay runnable)"
+                    ))
+                }
+            } else if let Some(recipe) = normalized
+                .strip_prefix("just ")
+                .and_then(|rest| rest.split(' ').next())
+            {
+                if justfile_recipes(ctx.root)
+                    .iter()
+                    .any(|known| known == recipe)
+                {
+                    None
+                } else {
+                    Some(format!(
+                        "`just {recipe}` has no recipe in the justfile (M30 T1 — documented commands must stay runnable)"
+                    ))
+                }
+            } else if normalized.starts_with("pnpm --filter ") {
+                let covered = workflows.iter().any(|line| line.contains(&normalized));
+                let allowlisted = COMMAND_ALLOWLIST.iter().any(|(key, _)| *key == normalized);
+                if covered || allowlisted {
+                    None
+                } else {
+                    Some(format!(
+                        "`{normalized}` is executed by no workflow in .github/workflows/ (M30 T1 — commands are verified by the CI job set; extend COMMAND_ALLOWLIST only with a reason)"
+                    ))
+                }
+            } else if normalized.starts_with("pnpm ") {
+                let script = normalized
+                    .strip_prefix("pnpm run ")
+                    .or_else(|| normalized.strip_prefix("pnpm "))
+                    .and_then(|rest| rest.split(' ').next());
+                match (script, package_script(ctx.root, &cwd, script.unwrap_or(""))) {
+                    (Some(script), Some((name, body))) => {
+                        let filter_key = format!("pnpm --filter {name} run {script}");
+                        let covered = workflows.iter().any(|line| line.contains(&filter_key))
+                            || body_commands_run_in_ci(&body, &workflows);
+                        let allowlisted =
+                            COMMAND_ALLOWLIST.iter().any(|(key, _)| *key == filter_key);
+                        if covered || allowlisted {
+                            None
+                        } else {
+                            Some(format!(
+                                "`{normalized}` (→ `{filter_key}`) is executed by no workflow in .github/workflows/ (M30 T1 — commands are verified by the CI job set; extend COMMAND_ALLOWLIST only with a reason)"
+                            ))
+                        }
+                    }
+                    _ => Some(format!(
+                        "`{normalized}` resolves to no script in `{cwd}/package.json` (M30 T1 — documented commands must stay runnable)"
+                    )),
+                }
+            } else {
+                let covered = workflows.iter().any(|line| line.contains(&normalized));
+                let allowlisted = COMMAND_ALLOWLIST.iter().any(|(key, _)| *key == normalized);
+                if covered || allowlisted {
+                    None
+                } else {
+                    Some(format!(
+                        "`{normalized}` is executed by no workflow in .github/workflows/ (M30 T1 — commands are verified by the CI job set; extend COMMAND_ALLOWLIST only with a reason)"
+                    ))
+                }
+            };
+            if let Some(reason) = reason {
+                findings.push(Finding {
+                    rule: self.id(),
+                    file: "AGENTS.md".to_string(),
+                    line: command.line_no,
+                    reason,
+                });
+            }
+        }
+        findings
+    }
+}
+
+#[cfg(test)]
+mod section_command_tests {
+    use super::{CommandLintRule, Finding, LintCtx, LintRule, SectionLintRule, normalize_command};
+    use std::path::PathBuf;
+
+    /// `normalize_command` is the documented reviewer-alias normalization:
+    /// `-p` ≡ `--package`, `--target <triple>` dropped, comments and
+    /// whitespace ignored.
+    #[test]
+    fn normalize_command_applies_the_documented_aliases() {
+        assert_eq!(
+            normalize_command("cargo build --release --target aarch64-apple-darwin -p braid-cli"),
+            "cargo build --release --package braid-cli",
+            "the release.yml spelling normalizes to the AGENTS.md §2 spelling"
+        );
+        assert_eq!(
+            normalize_command("pnpm run i18n:check       # Must pass with 0 missing"),
+            "pnpm run i18n:check",
+            "inline comments are stripped"
+        );
+        assert_eq!(
+            normalize_command("   cargo   test   --workspace  "),
+            "cargo test --workspace"
+        );
+    }
+
+    /// M30 T1 — "Rewrite AGENTS.md: … milestone workflow, PR template, ADR
+    /// process (`docs/adr/`), glossary." A guide missing a required section
+    /// is one finding per missing marker.
+    #[test]
+    fn section_rule_flags_missing_m30_sections() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        std::fs::write(
+            dir.path().join("AGENTS.md"),
+            "# AGENTS.md\n\n## 1. Repository Architecture\nsome\n",
+        )
+        .expect("write");
+        let ctx = LintCtx { root: dir.path() };
+        let findings = SectionLintRule.check(&ctx);
+        let markers = [
+            "Milestone workflow",
+            "ADR process",
+            "Glossary",
+            ".github/pull_request_template.md",
+        ];
+        for marker in markers {
+            assert!(
+                findings.iter().any(|f: &Finding| f.reason.contains(marker)),
+                "a guide without `{marker}` must be flagged: {findings:?}"
+            );
+        }
+        // And the 16 invariant rows of the registry must be cited too.
+        assert!(
+            findings
+                .iter()
+                .filter(|f| f.reason.contains("INV-"))
+                .count()
+                >= 16,
+            "{findings:?}"
+        );
+    }
+
+    /// The rewritten guide satisfies the rule: every required section present
+    /// and every INV row citing its enforcing test path.
+    #[test]
+    fn section_rule_passes_complete_agents_md() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let mut agents = String::from("# AGENTS.md\n## 1. Repository Architecture\n");
+        agents.push_str(
+            "## Milestone workflow\nFill the PR template at .github/pull_request_template.md.\n",
+        );
+        agents.push_str("## ADR process\nWrite docs/adr/NNNN-title.md.\n");
+        agents.push_str("## Glossary\nAdapter, CAS, session.\n");
+        agents.push_str(
+            "| INV-01 | non-blocking | crates/braid-platform/tests/fake_platform_scriptable.rs |\n",
+        );
+        agents.push_str("| INV-02 | charts | crates/braid-git/tests/graphics.rs |\n");
+        agents.push_str("| INV-03 | dom | crates/braid-daemon/tests/download_manager.rs |\n");
+        agents.push_str(
+            "| INV-04 | stable | crates/braid-daemon/tests/dashboard_subscription.rs |\n",
+        );
+        agents
+            .push_str("| INV-05 | menu | crates/braid-platform/tests/golden_notifications.rs |\n");
+        agents.push_str("| INV-06 | drop | crates/braid-daemon/tests/drop_inbox_properties.rs |\n");
+        agents
+            .push_str("| INV-07 | i18n | crates/braid-platform/tests/golden_notifications.rs |\n");
+        agents.push_str("| INV-08 | egress | crates/braid-daemon/tests/logging_redaction.rs |\n");
+        agents
+            .push_str("| INV-09 | least | crates/braid-platform/tests/permission_discovery.rs |\n");
+        agents.push_str("| INV-10 | ipc | crates/braid-daemon/tests/transport_security.rs |\n");
+        agents.push_str("| INV-11 | data | crates/braid-store/tests/inspection.rs |\n");
+        agents.push_str("| INV-12 | undo | crates/braid-git/tests/safe_ops.rs |\n");
+        agents.push_str("| INV-13 | bounded | crates/braid-store/tests/store_behavior.rs |\n");
+        agents.push_str("| INV-14 | once | crates/braid-daemon/tests/pr_notification.rs |\n");
+        agents.push_str("| INV-15 | honest | crates/braid-model/tests/adapter_health.rs |\n");
+        agents
+            .push_str("| INV-16 | budgets | crates/braid-daemon/benches/state_churn_bench.rs |\n");
+        std::fs::write(dir.path().join("AGENTS.md"), agents)?;
+        let ctx = LintCtx { root: dir.path() };
+        assert!(
+            SectionLintRule.check(&ctx).is_empty(),
+            "a complete guide passes the section rule"
+        );
+        Ok(())
+    }
+
+    /// M30 T1 — commands verified by the CI job set: a §2 command no workflow
+    /// executes and no allowlist row covers is a finding.
+    #[test]
+    fn command_rule_flags_command_missing_from_ci() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        std::fs::create_dir_all(dir.path().join(".github/workflows"))?;
+        std::fs::write(
+            dir.path().join(".github/workflows/ci.yml"),
+            "      - run: cargo test --workspace --all-features\n",
+        )?;
+        std::fs::write(
+            dir.path().join("AGENTS.md"),
+            "## 2. Build, Lint & Test Commands\n\n```bash\ncargo frobnicate --workspace\n```\n",
+        )?;
+        let ctx = LintCtx { root: dir.path() };
+        let findings = CommandLintRule.check(&ctx);
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert!(
+            findings[0].reason.contains("frobnicate"),
+            "{}",
+            findings[0].reason
+        );
+        Ok(())
+    }
+
+    /// The `--target <triple>` / `-p` normalization lets the documented
+    /// release build match release.yml's per-target invocation.
+    #[test]
+    fn command_rule_matches_normalized_release_build() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        std::fs::create_dir_all(dir.path().join(".github/workflows"))?;
+        std::fs::write(
+            dir.path().join(".github/workflows/release.yml"),
+            "      - run: cargo build --release --target aarch64-apple-darwin -p braid-cli\n",
+        )?;
+        std::fs::write(
+            dir.path().join("AGENTS.md"),
+            "## 2. Build\n\n```bash\ncargo build --release --package braid-cli\n```\n",
+        )?;
+        let ctx = LintCtx { root: dir.path() };
+        assert!(
+            CommandLintRule.check(&ctx).is_empty(),
+            "the normalized release build is CI-executed"
+        );
+        Ok(())
+    }
+
+    /// A section-scoped `pnpm <script>` resolves through the nearest
+    /// `package.json` into its `pnpm --filter <pkg> run <script>` workflow
+    /// form (or through the script body's own commands).
+    #[test]
+    fn command_rule_expands_pnpm_script_via_filter_alias() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        std::fs::create_dir_all(dir.path().join(".github/workflows"))?;
+        std::fs::create_dir_all(dir.path().join("packages/raycast"))?;
+        std::fs::write(
+            dir.path().join(".github/workflows/ci.yml"),
+            "      - run: pnpm --filter context-braid-raycast run build\n",
+        )?;
+        std::fs::write(
+            dir.path().join("packages/raycast/package.json"),
+            r#"{"name":"context-braid-raycast","scripts":{"build":"node scripts/build-raycast.mjs"}}"#,
+        )?;
+        std::fs::write(
+            dir.path().join("AGENTS.md"),
+            "## 2. Build\n\n```bash\ncd packages/raycast\npnpm build\n```\n",
+        )?;
+        let ctx = LintCtx { root: dir.path() };
+        assert!(
+            CommandLintRule.check(&ctx).is_empty(),
+            "`pnpm build` under packages/raycast matches the --filter workflow form"
+        );
+        // Without the workflow coverage the same command is a finding.
+        std::fs::write(
+            dir.path().join(".github/workflows/ci.yml"),
+            "      - run: other\n",
+        )?;
+        let findings = CommandLintRule.check(&ctx);
+        assert_eq!(findings.len(), 1, "{findings:?}");
+        assert!(
+            findings[0]
+                .reason
+                .contains("--filter context-braid-raycast run build"),
+            "{}",
+            findings[0].reason
+        );
+        Ok(())
+    }
+
+    /// The allowlist is reasoned, not a silent escape hatch: every entry
+    /// carries a substantive reason.
+    #[test]
+    fn allowlist_entries_carry_reasons() {
+        for (key, reason) in super::COMMAND_ALLOWLIST {
+            assert!(
+                key.starts_with("pnpm --filter ") || key.starts_with("npx "),
+                "{key}"
+            );
+            assert!(
+                reason.len() >= 80 && reason.contains("ci.yml"),
+                "allowlist rows must cite the CI ground covering them: {reason}"
+            );
+        }
+    }
+
+    /// M30 T1/A2 against the real tree — the gate the CI `docs-lint` step
+    /// enforces: the rewritten guide carries every required section, the
+    /// INV registry citations, and CI-verifiable §2 commands.
+    #[test]
+    fn real_tree_agents_md_passes_both_m30_rules() {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .parent()
+            .map_or_else(|| PathBuf::from("."), std::path::Path::to_path_buf);
+        let ctx = LintCtx { root: &root };
+        let section_findings = SectionLintRule.check(&ctx);
+        assert!(
+            section_findings.is_empty(),
+            "AGENTS.md must carry the M30 sections + INV citations: {section_findings:?}"
+        );
+        let command_findings = CommandLintRule.check(&ctx);
+        assert!(
+            command_findings.is_empty(),
+            "every AGENTS.md §2 command must be CI-executed or reasoned: {command_findings:?}"
+        );
+    }
+}
+
+/// A1 (M31): "Tagging produces complete release notes without manual
+/// editing." The mechanism is a release-time seam — `.github/workflows/
+/// release.yml` must generate the tag's notes with git-cliff and hand them
+/// to the publish step, and the justfile must carry the optional
+/// `just banner` recipe T3 promises. Neither is unit-testable in CI, so
+/// [`ReleaseNotesRule`] pins the seam the same way [`DeploySnippetRule`]
+/// pins the externalized deploy script: the wiring disappearing is a CI
+/// failure, not a silent return of the manual `gh release edit` ritual.
+pub struct ReleaseNotesRule;
+
+impl LintRule for ReleaseNotesRule {
+    fn id(&self) -> &'static str {
+        "release-notes"
+    }
+
+    fn check(&self, ctx: &LintCtx<'_>) -> Vec<Finding> {
+        let mut findings = Vec::new();
+        let Some(release) = ctx.read(".github/workflows/release.yml") else {
+            findings.push(Finding {
+                rule: self.id(),
+                file: ".github/workflows/release.yml".to_string(),
+                line: 1,
+                reason: "release.yml is missing — M31 A1 requires the tag-triggered release train"
+                    .to_string(),
+            });
+            return findings;
+        };
+        if !release.contains("git-cliff") {
+            findings.push(Finding {
+                rule: self.id(),
+                file: ".github/workflows/release.yml".to_string(),
+                line: 1,
+                reason: "release.yml generates no release notes with git-cliff (M31 T1/A1 — tagging must produce complete release notes without manual editing)".to_string(),
+            });
+        }
+        if !release.contains("steps.release_notes.outputs.body") {
+            findings.push(Finding {
+                rule: self.id(),
+                file: ".github/workflows/release.yml".to_string(),
+                line: 1,
+                reason: "the generated release notes are not wired into the publish step (M31 A1 — the notes body must feed the GitHub Release)".to_string(),
+            });
+        }
+        if !release.contains("fetch-depth: 0") {
+            findings.push(Finding {
+                rule: self.id(),
+                file: ".github/workflows/release.yml".to_string(),
+                line: 1,
+                reason: "release.yml checks out shallow — git-cliff needs the full history + tags to render the tag's notes (M31 T1/A1)".to_string(),
+            });
+        }
+        if !justfile_recipes(ctx.root)
+            .iter()
+            .any(|recipe| recipe == "banner")
+        {
+            findings.push(Finding {
+                rule: self.id(),
+                file: "justfile".to_string(),
+                line: 1,
+                reason: "the `banner` recipe is missing — M31 T3 keeps the release banner an optional scripted step (`just banner vX.Y.Z`) that never blocks the train".to_string(),
+            });
+        }
+        findings
+    }
+}
+
+/// M31 A1/T3 against the real tree — release.yml generates the tag's
+/// release notes with git-cliff, wires them into the publish step,
+/// checks out the full history, and the justfile carries `banner`.
+#[test]
+fn real_tree_release_notes_seam_is_pinned() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .parent()
+        .map_or_else(|| PathBuf::from("."), std::path::Path::to_path_buf);
+    let ctx = LintCtx { root: &root };
+    let findings = ReleaseNotesRule.check(&ctx);
+    assert!(
+        findings.is_empty(),
+        "the M31 release-notes seam must stay wired: {findings:?}"
+    );
+}
+
+/// A workflow that lost the notes wiring (the documented pre-M31 state)
+/// is one finding per missing seam piece.
+#[test]
+fn release_notes_rule_flags_the_manual_ritual() -> anyhow::Result<()> {
+    let dir = tempfile::tempdir()?;
+    std::fs::create_dir_all(dir.path().join(".github/workflows"))?;
+    std::fs::write(
+        dir.path().join(".github/workflows/release.yml"),
+        "      - uses: actions/checkout@abc\n      - run: echo no notes\n",
+    )?;
+    let ctx = LintCtx { root: dir.path() };
+    let findings = ReleaseNotesRule.check(&ctx);
+    assert_eq!(findings.len(), 4, "{findings:?}");
+    assert!(
+        findings.iter().any(|f| f.file == "justfile"),
+        "the missing `banner` recipe is its own finding"
+    );
+    Ok(())
 }
