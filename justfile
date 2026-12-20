@@ -57,6 +57,14 @@ docs-lint:
 version-check:
     cargo run -p xtask -- version-check
 
+# M31 T3 (`docs/milestones/M31.md`): the release banner stays an optional,
+# scripted, non-blocking step — `just banner vX.Y.Z` imports the Google Stitch
+# banner from ~/Downloads via Apple Vision OCR
+# (scripts/import-release-banner.sh, renamed to docs/releases/banner-vX.Y.Z.png)
+# and never gates the release train.
+banner version *args:
+    ./scripts/import-release-banner.sh "{{version}}" {{args}}
+
 # M26 fixture capture (`docs/milestones/M26.md` T1): refresh the sanitized
 # fixture corpus (`packages/extension/tests/fixtures/`) from the mock agent
 # sites and re-pin the manifest ground truth.
