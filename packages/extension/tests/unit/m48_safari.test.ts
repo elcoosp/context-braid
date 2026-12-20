@@ -211,7 +211,9 @@ describe('M48 T3 — the daemon-assisted ZIP fetch over the ack link', () => {
   it('routes a direct-URL capture to zip_fetch on Safari (no downloads API call)', async () => {
     const backend = new FakeStorageBackend();
     backend.local.seed('autoDownloadZip', true);
-    const { fake, port } = await initBackground(backend, 'safari');
+    // M48 T1: Safari has no connectNative port — the request rides the
+    // container handler's sendNativeMessage surface (the fake's twin).
+    const { fake } = await initBackground(backend, 'safari');
 
     await fake.runtime.onMessage.fire(
       {
@@ -227,10 +229,10 @@ describe('M48 T3 — the daemon-assisted ZIP fetch over the ack link', () => {
     );
 
     await waitFor(
-      () => port.sent.some((m) => (m as { type?: string }).type === 'zip_fetch'),
+      () => fake.nativeMessages.some((m) => (m as { type?: string }).type === 'zip_fetch'),
       'the worker asks the daemon to fetch the artifact',
     );
-    const request = port.sent.find(
+    const request = fake.nativeMessages.find(
       (m) => (m as { type?: string }).type === 'zip_fetch',
     ) as {
       id: string;
@@ -249,7 +251,7 @@ describe('M48 T3 — the daemon-assisted ZIP fetch over the ack link', () => {
 
     // The daemon's receipt resolves the ack (M51 contract: the reply rides
     // the same id); the capture completes exactly once (INV-14).
-    await port.receiveMessage({
+    fake.receiveNativeMessage({
       type: 'ack',
       id: request.id,
       accepted: true,
@@ -267,7 +269,7 @@ describe('M48 T3 — the daemon-assisted ZIP fetch over the ack link', () => {
   it('reports a daemon decline honestly and never fakes a capture (INV-15)', async () => {
     const backend = new FakeStorageBackend();
     backend.local.seed('autoDownloadZip', true);
-    const { fake, port } = await initBackground(backend, 'safari');
+    const { fake } = await initBackground(backend, 'safari');
 
     await fake.runtime.onMessage.fire(
       {
@@ -282,13 +284,13 @@ describe('M48 T3 — the daemon-assisted ZIP fetch over the ack link', () => {
       { tab: { id: 5, windowId: 10, openerTabId: null, incognito: false } },
     );
     await waitFor(
-      () => port.sent.some((m) => (m as { type?: string }).type === 'zip_fetch'),
+      () => fake.nativeMessages.some((m) => (m as { type?: string }).type === 'zip_fetch'),
       'the zip_fetch request',
     );
-    const request = port.sent.find(
+    const request = fake.nativeMessages.find(
       (m) => (m as { type?: string }).type === 'zip_fetch',
     ) as { id: string };
-    await port.receiveMessage({
+    fake.receiveNativeMessage({
       type: 'ack',
       id: request.id,
       accepted: false,
@@ -326,10 +328,10 @@ describe('M48 T3 — the daemon-assisted ZIP fetch over the ack link', () => {
     );
     await waitFor(
       () =>
-        first.port.sent.some((m) => (m as { type?: string }).type === 'zip_fetch'),
+        first.fake.nativeMessages.some((m) => (m as { type?: string }).type === 'zip_fetch'),
       'the first worker fetches once',
     );
-    const fetches = first.port.sent.filter(
+    const fetches = first.fake.nativeMessages.filter(
       (m) => (m as { type?: string }).type === 'zip_fetch',
     ).length;
     expect(fetches).toBe(1);
@@ -351,7 +353,7 @@ describe('M48 T3 — the daemon-assisted ZIP fetch over the ack link', () => {
     );
     await settle(300);
     expect(
-      second.port.sent.filter((m) => (m as { type?: string }).type === 'zip_fetch'),
+      second.fake.nativeMessages.filter((m) => (m as { type?: string }).type === 'zip_fetch'),
       'the restored store blocks the re-fetch',
     ).toHaveLength(0);
   });
