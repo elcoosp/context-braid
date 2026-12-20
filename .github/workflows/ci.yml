@@ -145,7 +145,9 @@ jobs:
       # check — locale-list + key parity on all four surfaces, placeholder
       # mismatches, the pseudo-locale pass and the Rust i18n-key lint (A1/A2).
       - name: i18n pipeline check
-        run: node scripts/i18n/check.mjs && node --test scripts/i18n/check.test.mjs && 
+        run: node scripts/i18n/check.mjs && node --test scripts/i18n/check.test.mjs
+      - name: Coverage ratchet script tests (M24 T4)
+        run: node --test tools/coverage_ratchet.test.mjs
       - name: Protocol client tests (schema drift + round-trip, M6)
         run: |
           pnpm --filter @context-braid/client typecheck
@@ -232,8 +234,11 @@ jobs:
           name: ci-summary
           path: summary.txt
 
-  # M24 T4: Rust coverage published as an artifact with a never-decreasing
-  # ratchet (`tools/coverage_ratchet.py`, baseline in docs/coverage-baseline.txt).
+  # M24 T4: coverage published as an artifact with a never-decreasing
+  # ratchet. Rust: `tools/coverage_ratchet.py` over `cargo llvm-cov` lcov
+  # (baseline docs/coverage-baseline.txt). TypeScript: the same script in
+  # labeled mode over the vitest v8 lcov (baseline
+  # docs/ts-coverage-baseline.txt, one line per surface).
   coverage:
     runs-on: ubuntu-latest
     steps:
@@ -242,7 +247,32 @@ jobs:
       - run: cargo install cargo-llvm-cov --locked
       - run: cargo llvm-cov --workspace --lcov --output-path /tmp/coverage.lcov
       - run: python tools/coverage_ratchet.py /tmp/coverage.lcov
+      - uses: pnpm/action-setup@a7487c7e89a18df4991f7f222e4898a00d66ddda # v4.1.0
+        with:
+          version: 9
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Install workspace dependencies
+        run: pnpm install --frozen-lockfile=false
+      - name: Extension core coverage (M24 T4/A1)
+        run: pnpm --filter @context-braid/extension test:coverage
+      - name: Raycast logic coverage (M24 T4/A1)
+        run: pnpm --filter context-braid-raycast test:coverage
+      - name: TypeScript coverage ratchet (never decreases)
+        run: |
+          python tools/coverage_ratchet.py packages/extension/coverage/lcov.info \
+            --baseline docs/ts-coverage-baseline.txt --label extension
+          python tools/coverage_ratchet.py packages/raycast/coverage/lcov.info \
+            --baseline docs/ts-coverage-baseline.txt --label raycast
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: coverage-lcov
           path: /tmp/coverage.lcov
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ts-coverage-lcov
+          path: |
+            packages/extension/coverage/lcov.info
+            packages/raycast/coverage/lcov.info
