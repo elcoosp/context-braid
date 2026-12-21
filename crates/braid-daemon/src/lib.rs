@@ -97,6 +97,10 @@ pub mod editor_agents;
 /// durable cursor replay over the `braid_store::BraidStore` event log.
 pub mod event_bus;
 pub mod insights;
+/// The M95 `pack.build` wire method (`docs/milestones/M95.md`; the
+/// artifacts_wire shape: public handler, injectable nowhere — the M145
+/// builder is the in-process seam).
+pub mod pack_wire;
 /// The M142 T3 daemon-side review triggers (`docs/milestones/M142.md`):
 /// the opt-in worker over the M177 event bus — `artifact.applied` /
 /// `artifact.received` events start the review loop for artifacts that
