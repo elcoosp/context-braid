@@ -440,3 +440,49 @@ pub struct SessionArchiveResult {
     /// Whether the session was archived.
     pub archived: bool,
 }
+
+/// One timeline turn (M95 T1, `docs/milestones/M95.md`): the metadata-only
+/// entry the `session.timeline` method serves — identity, time, duration
+/// and the honest status word (`working` for the in-flight turn,
+/// `completed` for the ring), never conversation content (T4).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct TimelineTurnDto {
+    /// The stable turn id (the M40 grammar).
+    pub turn_id: String,
+    /// Epoch-ms: the streak start for a `working` turn, the completion for
+    /// a `completed` one.
+    pub at_ms: u64,
+    /// The measured duration (M95 T1 "durations"); `None` when the streak
+    /// start was never seen — no fabricated numbers (INV-15).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
+    /// `working` | `completed` (M95 T1 "statuses").
+    pub status: String,
+}
+
+/// `session.timeline` params (M95 T1): the session id plus the bounded
+/// page size (INV-13; `None` serves the server's bound).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SessionTimelineParams {
+    /// The stable session id.
+    pub id: String,
+    /// The requested page size, capped by the server.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub limit: Option<u32>,
+}
+
+/// `session.timeline` result (M95 T1): the bounded completed-turn ring
+/// (newest last, the record's order) plus the in-flight turn, honest
+/// absence (`turns: []` + `open_turn: null`) when the id is unknown.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SessionTimelineResult {
+    /// The completed turns (bounded ring, newest last).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub turns: Vec<TimelineTurnDto>,
+    /// The in-flight turn, when the session is mid-streak.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open_turn: Option<TimelineTurnDto>,
+    /// The server's ring bound (INV-13) — the client renders the honest
+    /// "oldest turns pruned" note against it.
+    pub ring_cap: u32,
+}
