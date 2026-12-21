@@ -350,16 +350,24 @@ fn apply_in_process(
         });
     };
 
+    // M195's durable mapping rides the same `StoredArtifactApply` record
+    // the CLI's `finish_apply` builds — the repair the unfinished
+    // artifacts_wire refactor left at this call site (the function
+    // signature moved to the record shape; the caller had not).
     record_apply_mapping(
         service,
-        &p.id,
+        &braid_store::StoredArtifactApply {
+            artifact_id: p.id.clone(),
+            repo: repo.display().to_string(),
+            branch: branch.clone(),
+            worktree: worktree_path.display().to_string(),
+            base_sha: base_sha.clone(),
+            head_sha: head_sha.clone(),
+            mode: mode.as_str().to_string(),
+            applied_ms: braid_store::artifacts::now_ms(),
+        },
         repo,
-        &branch,
-        &worktree_path,
-        &base_sha,
-        &head_sha,
-        mode,
-    )?;
+    );
     Ok(ArtifactApplyResult {
         applied: true,
         branch: Some(branch),
@@ -391,9 +399,8 @@ fn record_apply_mapping(
     record: &braid_store::StoredArtifactApply,
     repo: &std::path::Path,
 ) {
-    let recorded = match service.mark_applied(record) {
-        Ok(applied) => applied,
-        Err(_) => return,
+    let Ok(recorded) = service.mark_applied(record) else {
+        return;
     };
     let head_sha = record.head_sha.as_str();
     if recorded
