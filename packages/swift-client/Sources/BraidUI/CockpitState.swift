@@ -703,7 +703,7 @@ public enum CockpitStateDerivation {
     /// both the aged status and the user-actioned archived flag hide it).
     static func sessionRow(_ summary: SessionSummary, nowMs: UInt64) -> CockpitRow? {
         guard summary.status != .archived, !summary.archived else { return nil }
-        let title = summary.title ?? summary.conversationId
+        let title = summary.title ?? summary.conversation_id
         let full = "\(summary.agent_id) — \(title) (\(summary.kind.rawValue))"
         return CockpitRow(
             id: "session:\(summary.id)",
@@ -715,7 +715,7 @@ public enum CockpitStateDerivation {
             branch: nil,
             detail: "\(summary.kind.rawValue) · \(ageText(ms: summary.last_activity_ms, nowMs: nowMs) ?? "unknown age")",
             session: CockpitSessionEvidence(
-                conversationId: summary.conversationId,
+                conversationId: summary.conversation_id,
                 platform: summary.agent_id,
                 statusText: summary.status.rawValue
             )
