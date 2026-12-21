@@ -491,6 +491,14 @@ pub struct EditorCatalogEntry {
 mod v2_catalogue;
 pub use v2_catalogue::*;
 
+// M96 (`docs/milestones/M96.md`): the `config.describe` method — the
+// settings panes' honest read over the M14 layered loader. Own file for
+// the M1 A3 source budget, re-exported here like the other catalogue
+// groups so the wire stays one namespace.
+#[path = "v2_config.rs"]
+mod v2_config;
+pub use v2_config::*;
+
 // M23 (`docs/milestones/M23.md`): the compatibility engine lives in
 // `crate::v2_compat` (own file for the M1 A3 source budget) and is
 // re-exported here so clients reach everything handshake-related through
