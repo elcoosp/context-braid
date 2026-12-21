@@ -27,6 +27,11 @@
 // timeline/cards/artifact view over one M72 session, driven by its own
 // client session and opened by the T3 deep link
 // `braid://session/<id>` (the session route; M99 owns the full scheme).
+//
+// M96 (`docs/milestones/M96.md`) replaces the M92 settings placeholder
+// with the real settings window: the pane sidebar over the daemon's
+// `config.describe` layered answer (its own client session, started on
+// open) plus the pause gate and the login item the M91/M92 seams own.
 
 import BraidClient
 import BraidUI
@@ -39,6 +44,7 @@ struct ContextBraidApp: App {
     @StateObject private var model: DashboardViewModel
     @StateObject private var menuBar: MenuBarViewModel
     @StateObject private var sessionDetail: SessionDetailViewModel
+    @StateObject private var settings: SettingsViewModel
     @Environment(\.openWindow) private var openWindow
 
     init() {
@@ -82,6 +88,12 @@ struct ContextBraidApp: App {
         // The menu bar runs its own session so the icon stays live even
         // when the cockpit window is closed (M92 T3).
         _menuBar = StateObject(wrappedValue: MenuBarViewModel(
+            client: BraidClient(transport: PosixSocketTransport())
+        ))
+        // M96: the settings window runs its own session too and starts on
+        // open (a settings read is not worth a launch-time session; the
+        // `.task` reconnects harmlessly on every open).
+        _settings = StateObject(wrappedValue: SettingsViewModel(
             client: BraidClient(transport: PosixSocketTransport())
         ))
     }
@@ -158,10 +170,17 @@ struct ContextBraidApp: App {
         .menuBarExtraStyle(.window)
         .badge(menuBar.state.badgeCount)
 
-        // M92 T2: the "Settings…" entry opens this scene — the pause gate
-        // and the login-item registration the seams already own.
+        // M92 T2 opened this scene; M96 owns the full settings window —
+        // the pane sidebar over the daemon's `config.describe` answer plus
+        // the pause gate (the menu bar model's seam) and the login item.
         Settings {
-            SettingsView(model: menuBar)
+            SettingsView(model: settings, menuBar: menuBar)
+                .task {
+                    await settings.start(
+                        clientVersion: Self.clientVersion,
+                        socketPath: BraidClient.defaultSocketPath()
+                    )
+                }
         }
     }
 
