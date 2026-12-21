@@ -78,6 +78,100 @@ public enum JSONValue: Codable, Sendable, Equatable {
   }
 }
 
+/// `artifact.apply` params (M95 T2, `docs/milestones/M95.md`: the detail view's "apply artifact" action): the M140 pipeline over the protocol — the same seams the `braid artifacts apply` verb drives, without the app shelling out (ADR 0020: t…
+public struct ArtifactApplyParams: Codable, Sendable, Equatable {
+/// Confirm pipeline-critical paths (M158 T2: blocked by default).
+  public var confirm_pipeline_critical: Bool?
+
+/// Confirm credential-shaped paths (M141 T3).
+  public var confirm_sensitive: Bool?
+
+/// Preview the plan without writing anything (INV-12).
+  public var dry_run: Bool?
+
+/// The artifact id.
+  public var id: String
+
+/// The deletion semantics: `overlay` (default) | `replace` | `patch_only` (the M140/M141 vocabulary).
+  public var mode: String?
+
+/// The repository to apply into.
+  public var repo_path: String
+
+  public init(confirm_pipeline_critical: Bool?, confirm_sensitive: Bool?, dry_run: Bool?, id: String, mode: String?, repo_path: String) {
+    self.confirm_pipeline_critical = confirm_pipeline_critical
+    self.confirm_sensitive = confirm_sensitive
+    self.dry_run = dry_run
+    self.id = id
+    self.mode = mode
+    self.repo_path = repo_path
+  }
+  private enum CodingKeys: String, CodingKey {
+    case confirm_pipeline_critical
+    case confirm_sensitive
+    case dry_run
+    case id
+    case mode
+    case repo_path
+  }
+}
+
+/// One planned file of a dry-run preview (INV-12: the plan precedes the write).
+public struct ArtifactApplyPlanEntry: Codable, Sendable, Equatable {
+/// The destination path (normalized, bounded).
+  public var path: String
+
+  public init(path: String) {
+    self.path = path
+  }
+  private enum CodingKeys: String, CodingKey {
+    case path
+  }
+}
+
+/// `artifact.apply` result: the applied branch facts (honest absence on a dry run — the plan rides `plan` instead) or the coded failure.
+public struct ArtifactApplyResult: Codable, Sendable, Equatable {
+/// Whether anything was applied (`false` on a dry run).
+  public var applied: Bool
+
+/// Abbreviated base commit, when applied.
+  public var base_sha: String?
+
+/// The worktree branch (`braid/<session>/<short>`), when applied.
+  public var branch: String?
+
+/// The bounded numstat summary the pipeline renders (T1's diff stat).
+  public var diff_stat: String?
+
+/// Abbreviated HEAD commit, when applied.
+  public var head_sha: String?
+
+/// The dry-run preview: the first planned paths, bounded (INV-13).
+  public var plan: [ArtifactApplyPlanEntry]?
+
+/// The worktree path, when applied.
+  public var worktree_path: String?
+
+  public init(applied: Bool, base_sha: String?, branch: String?, diff_stat: String?, head_sha: String?, plan: [ArtifactApplyPlanEntry]?, worktree_path: String?) {
+    self.applied = applied
+    self.base_sha = base_sha
+    self.branch = branch
+    self.diff_stat = diff_stat
+    self.head_sha = head_sha
+    self.plan = plan
+    self.worktree_path = worktree_path
+  }
+  private enum CodingKeys: String, CodingKey {
+    case applied
+    case base_sha
+    case branch
+    case diff_stat
+    case head_sha
+    case plan
+    case worktree_path
+  }
+}
+
 /// Client roles (REQ-012).
 public enum ClientRole: String, Codable, Sendable, CaseIterable {
   case `extension`
@@ -325,6 +419,52 @@ public enum EnvelopeKind: String, Codable, Sendable, CaseIterable {
   case error
 }
 
+/// `pack.build` params: the repository to pack plus the budget knob the detail view exposes (the A1 default rides when omitted).
+public struct PackBuildParams: Codable, Sendable, Equatable {
+/// The token budget; `None` serves the M145 A1 default (30 k).
+  public var max_tokens: UInt32?
+
+/// The repository root to pack (any path `gix::discover` accepts).
+  public var repo_path: String
+
+  public init(max_tokens: UInt32?, repo_path: String) {
+    self.max_tokens = max_tokens
+    self.repo_path = repo_path
+  }
+  private enum CodingKeys: String, CodingKey {
+    case max_tokens
+    case repo_path
+  }
+}
+
+/// `pack.build` result: the rendered pack plus the manifest accounting the M145 A3 contract pins (every inclusion/explanation rides the manifest).
+public struct PackBuildResult: Codable, Sendable, Equatable {
+/// The rendered pack text (Markdown — the T3 default format).
+  public var content: String
+
+/// How many budget/limit exclusions the manifest recorded (INV-13's aggregate `budget_skipped` plus the typed ones).
+  public var excluded_count: UInt32
+
+/// How many files the pack included (the budgeted walk's count).
+  public var file_count: UInt32
+
+/// The manifest's content hash (the T4 provenance key the UI shows).
+  public var sha256: String
+
+  public init(content: String, excluded_count: UInt32, file_count: UInt32, sha256: String) {
+    self.content = content
+    self.excluded_count = excluded_count
+    self.file_count = file_count
+    self.sha256 = sha256
+  }
+  private enum CodingKeys: String, CodingKey {
+    case content
+    case excluded_count
+    case file_count
+    case sha256
+  }
+}
+
 /// Error object per the M5 registry (`docs/protocol/v2.md` §9).
 public struct ProtocolError: Codable, Sendable, Equatable {
 /// Registry code (`E1xxx` transport, `E2xxx` auth, `E3xxx` validation, `E4xxx` state, `E5xxx` platform) as its integer value (e.g. 1002).
@@ -524,6 +664,150 @@ public struct SessionSummary: Codable, Sendable, Equatable {
     case status
     case title
     case turn_count
+  }
+}
+
+/// `session.timeline` params (M95 T1): the session id plus the bounded page size (INV-13; `None` serves the server's bound).
+public struct SessionTimelineParams: Codable, Sendable, Equatable {
+/// The stable session id.
+  public var id: String
+
+/// The requested page size, capped by the server.
+  public var limit: UInt32?
+
+  public init(id: String, limit: UInt32?) {
+    self.id = id
+    self.limit = limit
+  }
+  private enum CodingKeys: String, CodingKey {
+    case id
+    case limit
+  }
+}
+
+/// `session.timeline` result (M95 T1): the bounded completed-turn ring (newest last, the record's order) plus the in-flight turn, honest absence (`turns: []` + `open_turn: null`) when the id is unknown.
+public struct SessionTimelineResult: Codable, Sendable, Equatable {
+/// The in-flight turn, when the session is mid-streak.
+  public var open_turn: TimelineTurnDto?
+
+/// The server's ring bound (INV-13) — the client renders the honest "oldest turns pruned" note against it.
+  public var ring_cap: UInt32
+
+/// The completed turns (bounded ring, newest last).
+  public var turns: [TimelineTurnDto]?
+
+  public init(open_turn: TimelineTurnDto?, ring_cap: UInt32, turns: [TimelineTurnDto]?) {
+    self.open_turn = open_turn
+    self.ring_cap = ring_cap
+    self.turns = turns
+  }
+  private enum CodingKeys: String, CodingKey {
+    case open_turn
+    case ring_cap
+    case turns
+  }
+}
+
+/// One timeline turn (M95 T1, `docs/milestones/M95.md`): the metadata-only entry the `session.timeline` method serves — identity, time, duration and the honest status word (`working` for the in-flight turn, `completed` for the ring), never c…
+public struct TimelineTurnDto: Codable, Sendable, Equatable {
+/// Epoch-ms: the streak start for a `working` turn, the completion for a `completed` one.
+  public var at_ms: UInt64
+
+/// The measured duration (M95 T1 "durations"); `None` when the streak start was never seen — no fabricated numbers (INV-15).
+  public var duration_ms: UInt64?
+
+/// `working` | `completed` (M95 T1 "statuses").
+  public var status: String
+
+/// The stable turn id (the M40 grammar).
+  public var turn_id: String
+
+  public init(at_ms: UInt64, duration_ms: UInt64?, status: String, turn_id: String) {
+    self.at_ms = at_ms
+    self.duration_ms = duration_ms
+    self.status = status
+    self.turn_id = turn_id
+  }
+  private enum CodingKeys: String, CodingKey {
+    case at_ms
+    case duration_ms
+    case status
+    case turn_id
+  }
+}
+
+/// `worktree.create` params (M68 T1): create a worktree on `branch` (created from HEAD when missing) named `<repo>-<branch>` in `parent_dir`, or beside the repository when omitted.
+public struct WorktreeCreateParams: Codable, Sendable, Equatable {
+  public var branch: String
+
+  public var parent_dir: String?
+
+  public var repo_path: String
+
+  public init(branch: String, parent_dir: String?, repo_path: String) {
+    self.branch = branch
+    self.parent_dir = parent_dir
+    self.repo_path = repo_path
+  }
+  private enum CodingKeys: String, CodingKey {
+    case branch
+    case parent_dir
+    case repo_path
+  }
+}
+
+/// `worktree.create` result: the created entry.
+public struct WorktreeCreateResult: Codable, Sendable, Equatable {
+  public var worktree: WorktreeEntry
+
+  public init(worktree: WorktreeEntry) {
+    self.worktree = worktree
+  }
+  private enum CodingKeys: String, CodingKey {
+    case worktree
+  }
+}
+
+/// One worktree entry (M68 T1): the main working tree or a linked worktree with its branch and HEAD.
+public struct WorktreeEntry: Codable, Sendable, Equatable {
+/// Short branch name; empty when `detached`.
+  public var branch: String
+
+/// True when the worktree is on a detached HEAD.
+  public var detached: Bool
+
+/// Abbreviated (7-char) HEAD commit.
+  public var head_sha: String
+
+/// True for the repository's main working tree.
+  public var is_main: Bool
+
+/// Directory name of the worktree.
+  public var name: String
+
+/// Absolute path of the working tree.
+  public var path: String
+
+/// True when the working tree vanished while the metadata lingers (honest state, INV-15; `worktree.prune` cleans these).
+  public var prunable: Bool
+
+  public init(branch: String, detached: Bool, head_sha: String, is_main: Bool, name: String, path: String, prunable: Bool) {
+    self.branch = branch
+    self.detached = detached
+    self.head_sha = head_sha
+    self.is_main = is_main
+    self.name = name
+    self.path = path
+    self.prunable = prunable
+  }
+  private enum CodingKeys: String, CodingKey {
+    case branch
+    case detached
+    case head_sha
+    case is_main
+    case name
+    case path
+    case prunable
   }
 }
 
