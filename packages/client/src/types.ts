@@ -293,6 +293,8 @@ export interface ConfigGetResult {
   favorite_editor: string;
   notify_when_focused: boolean;
   min_working_ms: number;
+  /** M92 T3: the "Pause ContextBraid" flag — absent on pre-M92 daemons (INV-15 honest state). */
+  paused?: boolean;
 }
 
 // ---------------------------------------------------------------------------
