@@ -424,20 +424,20 @@ fn render_type(name: &str, node: &Value) -> Result<String> {
         );
     }
     out.push_str("  }\n");
-    if rendered
-        .iter()
-        .any(|property| escaped_identifier(&property.name) != property.name)
-    {
+    // Swift requires a *complete* CodingKeys enum: a partial one (only
+    // the renamed cases) fails Codable synthesis for every other
+    // property, so every property gets a case — identity for plain
+    // `lower_snake_case` names, the wire name for escaped ones.
+    if !rendered.is_empty() {
         out.push_str("  private enum CodingKeys: String, CodingKey {\n");
         for property in &rendered {
-            if escaped_identifier(&property.name) != property.name {
+            let escaped = escaped_identifier(&property.name);
+            if escaped == property.name {
                 // String writes are infallible (std::fmt::Write on String).
-                let _ = writeln!(
-                    out,
-                    "    case {} = \"{}\"",
-                    escaped_identifier(&property.name),
-                    property.name
-                );
+                let _ = writeln!(out, "    case {}", property.name);
+            } else {
+                // String writes are infallible (std::fmt::Write on String).
+                let _ = writeln!(out, "    case {} = \"{}\"", escaped, property.name);
             }
         }
         out.push_str("  }\n");
