@@ -286,7 +286,13 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
             print!("{script}");
         }
         Command::Version => println!("braid {}", env!("CARGO_PKG_VERSION")),
-        Command::Daemon { debug_unsafe } => run_daemon(*debug_unsafe)?,
+        Command::Daemon {
+            debug_unsafe,
+            command,
+        } => match command {
+            None => run_daemon(*debug_unsafe)?,
+            Some(crate::cli::DaemonVerb::Quit) => run_daemon_quit()?,
+        },
         Command::Host { args } => run_host_command(args)?,
         Command::Notify { args } => run_notify(args),
         Command::NotifyAgent { args } => run_notify_agent(args.first().map(String::as_str))?,
@@ -409,6 +415,35 @@ fn delegated(command: impl Fn(&[String]) -> Result<()>, args: &[String]) -> Resu
 }
 
 /// The daemon entry (M15 T2: `--debug-unsafe` is the redaction bypass).
+/// M91 T4: ``braid daemon quit`` — send the one-word ``quit_daemon`` v1
+/// message over the daemon socket and read the ack. The daemon drains
+/// asynchronously (the ack fires before the teardown), so the command
+/// never waits on the shutdown itself; the launchd supervisor (or the app
+/// that unregistered the login item first) observes a clean exit.
+fn run_daemon_quit() -> Result<(), CliError> {
+    let op = CliError::Operation;
+    let sock = query::configured_socket_path().map_err(op)?;
+    if !sock.exists() {
+        return Err(op(anyhow::anyhow!(
+            "no daemon is running (socket {} missing)",
+            sock.display()
+        )));
+    }
+    let mut stream = std::os::unix::net::UnixStream::connect(&sock)
+        .map_err(|err| op(anyhow::anyhow!("connecting to {}: {err}", sock.display())))?;
+    std::io::Write::write_all(&mut stream, b"{\"type\":\"quit_daemon\"}\n")
+        .map_err(|err| op(anyhow::anyhow!("sending quit_daemon: {err}")))?;
+    let mut reader = std::io::BufReader::new(stream);
+    let mut reply = String::new();
+    std::io::BufRead::read_line(&mut reader, &mut reply)
+        .map_err(|err| op(anyhow::anyhow!("reading the quit ack: {err}")))?;
+    if !reply.contains("\"ack\"") {
+        return Err(op(anyhow::anyhow!("the daemon refused the quit: {reply}")));
+    }
+    println!("ContextBraid daemon draining (config persisted; socket removed)");
+    Ok(())
+}
+
 fn run_daemon(debug_unsafe: bool) -> Result<(), CliError> {
     let rt =
         tokio::runtime::Runtime::new().map_err(|err| CliError::Operation(anyhow::anyhow!(err)))?;
