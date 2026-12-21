@@ -221,7 +221,7 @@ jobs:
       - name: swift-format lint (hand-written sources; generated files excluded)
         run: |
           cd packages/swift-client
-          swift format lint --recursive --strict Sources/BraidClient/BraidClient.swift Sources/BraidClient/BraidClientError.swift Sources/BraidClient/BraidClientFake.swift Sources/BraidClient/BraidModels.swift Sources/BraidClient/DashboardFeed.swift Sources/BraidClient/Transport.swift Sources/BraidDesign Sources/BraidUI Tests/BraidClientTests
+          swift format lint --recursive --strict Sources/BraidClient/BraidClient.swift Sources/BraidClient/BraidClientError.swift Sources/BraidClient/BraidClientFake.swift Sources/BraidClient/BraidModels.swift Sources/BraidClient/DashboardFeed.swift Sources/BraidClient/Transport.swift Sources/BraidClient/V1Sidecar.swift Sources/BraidDesign Sources/BraidUI Tests/BraidClientTests Tests/BraidUITests
       - name: xcodebuild build (app scaffold, unsigned)
         run: >-
           xcodebuild -project apps/ContextBraid/ContextBraid.xcodeproj
