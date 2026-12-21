@@ -508,9 +508,10 @@ fn worktree_entry(info: braid_git::worktrees::WorktreeInfo) -> WorktreeEntry {
     }
 }
 
-/// Routes the three M72 session methods (`docs/milestones/M72.md` T4):
-/// `session.list` and `session.get` are honest reads; `session.archive`
-/// is the user-actioned lifecycle mutation.
+/// Routes the M72 session methods (`docs/milestones/M72.md` T4) plus the
+/// M95 timeline read (`docs/milestones/M95.md` T1): `session.list`,
+/// `session.get` and `session.timeline` are honest reads;
+/// `session.archive` is the user-actioned lifecycle mutation.
 pub(crate) async fn route_sessions(
     v: u16,
     id: &str,
@@ -523,6 +524,14 @@ pub(crate) async fn route_sessions(
             let p: braid_proto::v2::SessionGetParams = params(raw_params)?;
             let session = registry.session_get(&p.id).await.map_err(V2Error::from)?;
             result_envelope(v, id, &braid_proto::v2::SessionGetResult { session })
+        }
+        "session.timeline" => {
+            let p: braid_proto::v2::SessionTimelineParams = params(raw_params)?;
+            let timeline = registry
+                .session_timeline(&p.id, p.limit)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &timeline)
         }
         "session.archive" => {
             let p: braid_proto::v2::SessionArchiveParams = params(raw_params)?;
