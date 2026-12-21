@@ -83,6 +83,75 @@ pub(crate) async fn handle_config_set(
     Ok(braid_proto::v2::ConfigSetResult { changed })
 }
 
+/// `config.describe` (M96 T1, `docs/milestones/M96.md`: "show effective
+/// values and their source layer"): the layered v2 view the settings
+/// panes render — per-section provenance from the same loader inputs the
+/// M14 watcher merges, the exact validation problems, and the live
+/// `config.get` projection the editable controls bind to. The file reads
+/// run off the actor (INV-01: blocking work never on the registry task);
+/// a load failure degrades to defaults with the exact problem (M14 A1).
+pub(crate) async fn handle_config_describe(
+    registry: &RegistryHandle,
+    user_path: Option<&PathBuf>,
+) -> Result<braid_proto::v2::ConfigDescribeResult, V2Error> {
+    // The authoritative in-memory state for the editable keys (INV-15:
+    // the panes bind to what the daemon runs, not what a file says).
+    let view = registry.config_view().await.map_err(V2Error::from)?;
+    let live = braid_proto::v2::ConfigGetResult {
+        auto_download_zip: view.auto_download_zip,
+        favorite_editor: view.favorite_editor,
+        notify_when_focused: view.notify_when_focused,
+        min_working_ms: view.min_working_ms,
+        editors: view.editors,
+        paused: Some(view.paused),
+    };
+    // The layered provenance: reload from the same files the watcher
+    // watches (spawn_blocking — INV-01), describe per section, collect
+    // the loader's exact errors plus the effective config's validation.
+    // The system layer rides `None` exactly like the daemon's own loader
+    // and watcher (no system path is resolved anywhere today, M14 T1's
+    // machinery stands ready) — `system_path` stays `None`, never a
+    // fabricated path (INV-15).
+    let user = user_path
+        .cloned()
+        .unwrap_or_else(crate::server::user_config_path);
+    let describe = tokio::task::spawn_blocking(move || {
+        let runtime = braid_model::config_v2::RuntimeOverrides::from_env();
+        braid_model::config_v2::load_layered_for_paths(None, &user, &runtime).map(|report| {
+            let effective = report.effective_config(&runtime);
+            let mut problems: Vec<String> = report
+                .errors()
+                .iter()
+                .map(|error| match error.line {
+                    Some(ln) => format!("{} (line {ln})", error.message),
+                    None => error.message.clone(),
+                })
+                .collect();
+            problems.extend(effective.validate());
+            let sections = braid_model::config_v2::ConfigSectionProvenance::describe(
+                report
+                    .system
+                    .as_ref()
+                    .and_then(|outcome| outcome.specified()),
+                report.user.as_ref().and_then(|outcome| outcome.specified()),
+                &runtime,
+            );
+            braid_proto::v2::ConfigDescribeResult {
+                schema_version: effective.schema_version,
+                sections,
+                problems,
+                live,
+                user_path: Some(user.to_string_lossy().into_owned()),
+                system_path: None,
+            }
+        })
+    })
+    .await
+    .context("config.describe load task failed")?
+    .map_err(V2Error::from)?;
+    Ok(describe)
+}
+
 /// `repo.add` (M66 T3): validates the candidate off the actor (blocking gix
 /// work, INV-01), pins it into the config (persisted via the executor) and
 /// reports the canonical entry — A1 "a new user can add a root from the
