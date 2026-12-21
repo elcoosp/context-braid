@@ -45,6 +45,7 @@ pub fn apply_update_config(
     favorite_editor: Option<String>,
     notify_when_focused: Option<bool>,
     terminal: Option<String>,
+    paused: Option<bool>,
 ) -> Result<Vec<String>> {
     let mut changed = Vec::new();
     if let Some(nf) = notify_when_focused
@@ -52,6 +53,16 @@ pub fn apply_update_config(
     {
         st.config.notifications.notify_when_focused = nf;
         changed.push("notify_when_focused".to_string());
+    }
+    // M91 T4 (`docs/milestones/M91.md`): the "Pause `ContextBraid`" flag is a
+    // persisted config field — the delivery gate reads it through
+    // `NotificationsConfig::effective_policies`, so pause survives launchd
+    // respawns exactly like the rest of the config.
+    if let Some(paused) = paused
+        && st.config.notifications.paused != paused
+    {
+        st.config.notifications.paused = paused;
+        changed.push("paused".to_string());
     }
     if let Some(auto_dl) = auto_download_zip
         && st.config.auto_download_zip != auto_dl
@@ -348,4 +359,83 @@ pub fn editor_catalogue(st: &DaemonState) -> Vec<braid_proto::v2::EditorCatalogE
         });
     }
     catalogue
+}
+
+/// M91 T4 (`docs/milestones/M91.md`) — "Pause `ContextBraid`" rides the
+/// existing `update_config` seam: the flag is a persisted config field the
+/// delivery policy layer reads, so pause survives daemon restarts like the
+/// rest of the config.
+#[cfg(test)]
+mod pause_tests {
+    use super::apply_update_config;
+    use crate::notify_policy::NotifyGate;
+    use crate::state::DaemonState;
+    use braid_model::notify_policy::Decision;
+    use braid_platform::FakePlatform;
+    use std::sync::Arc;
+    use tokio::sync::broadcast;
+
+    /// M91 T4: `update_config { paused: true }` records the `paused` key and
+    /// flips the config flag; a later `paused: false` resumes and records
+    /// again (the changed-keys report drives the `PersistConfig` effect).
+    #[test]
+    fn paused_rides_update_config_and_reports_changed_keys() {
+        let fake = Arc::new(FakePlatform::new());
+        let (tx, _) = broadcast::channel(16);
+        let mut st = DaemonState::new(braid_model::BraidConfig::default(), tx, fake.handles());
+
+        let changed = apply_update_config(&mut st, None, None, None, None, Some(true))
+            .expect("pause applies");
+        assert_eq!(changed, vec!["paused".to_string()]);
+        assert!(st.config.notifications.paused, "state must be paused");
+
+        let resumed = apply_update_config(&mut st, None, None, None, None, Some(false))
+            .expect("resume applies");
+        assert_eq!(resumed, vec!["paused".to_string()]);
+        assert!(!st.config.notifications.paused, "state must be resumed");
+
+        // A repeated pause with no change reports no keys (no persist).
+        let idle =
+            apply_update_config(&mut st, None, None, None, None, Some(false)).expect("idempotent");
+        assert!(idle.is_empty(), "unchanged pause must not persist");
+    }
+
+    /// M91 T4: the delivery gate honours the pause — a paused state
+    /// synthesizes no policies, so the decision the notifier would act on
+    /// is a suppression for every kind, repo and platform.
+    #[test]
+    fn paused_gate_suppresses_every_notification() {
+        let fake = Arc::new(FakePlatform::new());
+        let (tx, _) = broadcast::channel(16);
+        let mut st = DaemonState::new(braid_model::BraidConfig::default(), tx, fake.handles());
+
+        let gate = NotifyGate::from_state(&st);
+        let awake = gate.decide(
+            braid_model::notify_policy::NotificationKind::TurnComplete,
+            "demo-repo",
+            "chromium",
+            "session-1",
+            false,
+            false,
+        );
+        assert!(
+            !matches!(awake, Decision::Suppress { .. }),
+            "the unpaused gate must deliver (legacy policy)"
+        );
+
+        let changed =
+            apply_update_config(&mut st, None, None, None, None, Some(true)).expect("pause");
+        assert_eq!(changed, vec!["paused".to_string()]);
+        let gate = NotifyGate::from_state(&st);
+        for kind in [
+            braid_model::notify_policy::NotificationKind::TurnComplete,
+            braid_model::notify_policy::NotificationKind::NeedsAttention,
+        ] {
+            let decision = gate.decide(kind, "demo-repo", "chromium", "session-1", false, false);
+            assert!(
+                matches!(decision, Decision::Suppress { .. }),
+                "a paused gate must suppress {kind:?}"
+            );
+        }
+    }
 }
