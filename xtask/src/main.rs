@@ -35,6 +35,7 @@
 //!   `--prev`, the kill-switch list from `--revoke id=reason`.
 
 use anyhow::{Context, Result, bail};
+use braid_proto::v2::{ArtifactApplyParams, ArtifactApplyPlanEntry, ArtifactApplyResult};
 use braid_proto::v2::{
     ArtifactDiscardParams, ArtifactDiscardResult, ArtifactGetParams, ArtifactGetResult,
     ArtifactListParams, ArtifactListResult, AspProgress, AspReportParams, AspReportResult,
@@ -51,10 +52,12 @@ use braid_proto::v2::{
     ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult, RepoMuteParams, RepoMuteResult,
     RepoOpenParams, RepoSetRootParams, SessionArchiveParams, SessionArchiveResult,
     SessionCapabilities, SessionGetParams, SessionGetResult, SessionListParams, SessionListResult,
-    SessionOpenParams, SessionPingResult, SessionSummary, ShellReportParams, ShellReportResult,
-    TabFocusEvent, TabFocusParams, TabSyncParams, TabSyncResult, ZipFetchDecline, ZipFetchParams,
-    ZipFetchReceipt, ZipFetchResult,
+    SessionOpenParams, SessionPingResult, SessionSummary, SessionTimelineParams,
+    SessionTimelineResult, ShellReportParams, ShellReportResult, TabFocusEvent, TabFocusParams,
+    TabSyncParams, TabSyncResult, TimelineTurnDto, WorktreeCreateParams, WorktreeCreateResult,
+    WorktreeEntry, ZipFetchDecline, ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
 };
+use braid_proto::v2::{PackBuildParams, PackBuildResult};
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
 // `docs_lint` and `version_check` live in the `xtask` lib target (src/lib.rs)
@@ -192,6 +195,23 @@ fn schema_body() -> Result<String> {
         SessionGetResult,
         SessionArchiveParams,
         SessionArchiveResult,
+        // M95 T1 (`docs/milestones/M95.md`): the turn timeline joins the
+        // schema-first projection with the rest of the session surface.
+        SessionTimelineParams,
+        SessionTimelineResult,
+        TimelineTurnDto,
+        // M95 T2: the detail view's apply/copy-pack actions ride the
+        // schema-first projection (the M140/M145 in-process pipelines).
+        ArtifactApplyParams,
+        ArtifactApplyPlanEntry,
+        ArtifactApplyResult,
+        PackBuildParams,
+        PackBuildResult,
+        // M95 T2: the detail view's worktree action speaks the M68 create
+        // verb — the entry types join the projection with it.
+        WorktreeCreateParams,
+        WorktreeCreateResult,
+        WorktreeEntry,
         // M132 (`docs/milestones/M132.md`): the `artifact.*` catalogue
         // methods join the schema-first projection with the rest of the
         // catalogue.
