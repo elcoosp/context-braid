@@ -208,6 +208,11 @@ fn upgrade_removes_legacy_artifacts_and_loses_no_state() -> anyhow::Result<()> {
         !state_before.is_empty(),
         "the fixture must carry durable state"
     );
+    // run_install's contract stages `current_exe` — the new-release binary
+    // that downloaded itself and now runs the installer (M20 T1/T3). The
+    // upgrade simulation therefore hands it the V2 marker, and the final
+    // assertion reads the staged V2 back out of the swapped bundle.
+    fs::write(&fx.exe, V2)?;
 
     let report = run_install(
         &fx.layout,
