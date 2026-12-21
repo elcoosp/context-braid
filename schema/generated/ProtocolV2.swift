@@ -212,6 +212,44 @@ public struct CompatibilityVerdict: Codable, Sendable, Equatable {
   }
 }
 
+/// `config.describe` result: the layered v2 view the settings panes render. The `sections` catalogue is complete (A1: every config key is either exposed in UI or explicitly marked advanced/hidden — nothing hides implicitly), `problems` carri…
+public struct ConfigDescribeResult: Codable, Sendable, Equatable {
+/// The `config.get` projection (the editors catalogue included): the daemon's authoritative in-memory state for the keys the panes edit.
+  public var live: ConfigGetResult
+
+/// The loader's exact parse errors plus `ConfigV2::validate()`'s findings — the pane's live-validation surface (M14 A1's doctor read-side; empty when the layered view is clean).
+  public var problems: [String]
+
+/// The file schema version the layered view describes (`2`).
+  public var schema_version: UInt32
+
+/// Every v2 section with its source layer and effective value (sorted by section name — a stable catalogue the panes walk).
+  public var sections: [ConfigSectionProvenance]
+
+/// The system-wide config file, when one exists on this machine.
+  public var system_path: String?
+
+/// The user config file the panes edit (`None` when the daemon could not resolve one — the panes degrade to read-only honestly).
+  public var user_path: String?
+
+  public init(live: ConfigGetResult, problems: [String], schema_version: UInt32, sections: [ConfigSectionProvenance], system_path: String?, user_path: String?) {
+    self.live = live
+    self.problems = problems
+    self.schema_version = schema_version
+    self.sections = sections
+    self.system_path = system_path
+    self.user_path = user_path
+  }
+  private enum CodingKeys: String, CodingKey {
+    case live
+    case problems
+    case schema_version
+    case sections
+    case system_path
+    case user_path
+  }
+}
+
 /// `config.get` result (M5 catalogue §5). M59 T2 extends it with the editor catalogue (`docs/milestones/M59.md`: the settings UIs list the registry editors plus the user-defined ones, each with the installed flag the installation probe answer…
 public struct ConfigGetResult: Codable, Sendable, Equatable {
   public var auto_download_zip: Bool
@@ -242,6 +280,49 @@ public struct ConfigGetResult: Codable, Sendable, Equatable {
     case min_working_ms
     case notify_when_focused
     case paused
+  }
+}
+
+/// The layer a config section's effective value came from (M14 T1's precedence chain): `Default` is the compiled-in default (`ConfigV2::default()`), `System` the system-wide file, `User` the per-user file, `Runtime` the `CONTEXT_BRAID_*` envir…
+public enum ConfigSectionLayer: String, Codable, Sendable, CaseIterable {
+  case `default`
+  case system
+  case user
+  case runtime
+}
+
+/// One v2 section's provenance: the section name, the layer that supplied its effective value and that value serialized as JSON (the exact bytes `serde` produces for the typed section — the panes render known sections against their typed mir…
+public struct ConfigSectionProvenance: Codable, Sendable, Equatable {
+/// The layer the effective value came from.
+  public var layer: ConfigSectionLayer
+
+/// The section name as it appears in the TOML document (`[repos]` → `"repos"`).
+  public var section: String
+
+/// The effective section value (the merged one the daemon uses).
+  public var value: JSONValue
+
+  public init(layer: ConfigSectionLayer, section: String, value: JSONValue) {
+    self.layer = layer
+    self.section = section
+    self.value = value
+  }
+  private enum CodingKeys: String, CodingKey {
+    case layer
+    case section
+    case value
+  }
+}
+
+/// `config.set` result: the keys that actually changed.
+public struct ConfigSetResult: Codable, Sendable, Equatable {
+  public var changed: [String]
+
+  public init(changed: [String]) {
+    self.changed = changed
+  }
+  private enum CodingKeys: String, CodingKey {
+    case changed
   }
 }
 
@@ -500,6 +581,38 @@ public struct ProtocolError: Codable, Sendable, Equatable {
     case message
     case remedy
     case title
+  }
+}
+
+/// One repository catalogue entry (`repo.list`, M66 T3).
+public struct RepoEntry: Codable, Sendable, Equatable {
+  public var name: String
+
+  public var path: String
+
+  public var pinned: Bool
+
+  public init(name: String, path: String, pinned: Bool) {
+    self.name = name
+    self.path = path
+    self.pinned = pinned
+  }
+  private enum CodingKeys: String, CodingKey {
+    case name
+    case path
+    case pinned
+  }
+}
+
+/// `repo.list` result: the discovered catalogue, sorted by name.
+public struct RepoListResult: Codable, Sendable, Equatable {
+  public var repos: [RepoEntry]
+
+  public init(repos: [RepoEntry]) {
+    self.repos = repos
+  }
+  private enum CodingKeys: String, CodingKey {
+    case repos
   }
 }
 
