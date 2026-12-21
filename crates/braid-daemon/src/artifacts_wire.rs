@@ -25,8 +25,9 @@ use crate::protocol_v2::{RouteOutcome, V2Error, codes, error_envelope, params, r
 use anyhow::{Context as _, Result, anyhow};
 use braid_proto::error_codes::{CodedError, ErrorCode};
 use braid_proto::v2::{
-    ArtifactDiscardParams, ArtifactDiscardResult, ArtifactGetParams, ArtifactGetResult,
-    ArtifactListParams, ArtifactListResult, DEFAULT_ARTIFACT_LIST_LIMIT,
+    ArtifactApplyParams, ArtifactApplyPlanEntry, ArtifactApplyResult, ArtifactDiscardParams,
+    ArtifactDiscardResult, ArtifactGetParams, ArtifactGetResult, ArtifactListParams,
+    ArtifactListResult, DEFAULT_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_WIRE_FIELD_LEN,
 };
 use braid_store::artifacts::ArtifactService;
 use serde_json::Value;
@@ -114,6 +115,18 @@ where
                 .map_err(V2Error::from)?;
             result_envelope(v, id, &result)
         }
+        "artifact.apply" => {
+            let p: ArtifactApplyParams = params(raw_params)?;
+            validate_id_bounded(
+                p.id.chars().count() <= MAX_ARTIFACT_WIRE_FIELD_LEN,
+                "artifact.apply id",
+            )?;
+            let service = provider().await.map_err(V2Error::from)?;
+            let result = handle_artifact_apply(&service, &p)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &result)
+        }
         // Unreachable: the router arm matches exactly these methods.
         _ => Ok(RouteOutcome::Reply(error_envelope(
             v,
@@ -173,6 +186,230 @@ pub async fn handle_artifact_get(
         .map_err(|err| anyhow!("artifact.get task panicked: {err}"))?
         .context("artifact.get failed")?;
     Ok(ArtifactGetResult { artifact })
+}
+
+/// `artifact.apply` (M95 T2, `docs/milestones/M95.md`: the detail view's
+/// "apply artifact" action): the M140/M141 pipeline over the protocol —
+/// the same in-process seams the `braid artifacts apply` verb drives
+/// (the M131 store read, the M133-bounded archive extraction, the M140
+/// worktree apply, the M141 patch flow), without the app shelling out
+/// (ADR 0020). INV-01: every git/store touch runs inside
+/// `spawn_blocking`. INV-12: the dry run previews the plan and writes
+/// nothing; sensitive and pipeline-critical paths refuse until
+/// confirmed (the M141 T3/M158 T2 gates ride the options verbatim).
+///
+/// # Errors
+///
+/// The coded `E3004` error for an oversized id; [`anyhow::Error`] for
+/// unknown artifacts, refused paths and git failures.
+pub async fn handle_artifact_apply(
+    service: &Arc<ArtifactService>,
+    p: &ArtifactApplyParams,
+) -> Result<ArtifactApplyResult> {
+    validate_id(
+        p.id.chars().count() <= MAX_ARTIFACT_WIRE_FIELD_LEN,
+        "artifact.apply id",
+    )?;
+    let mode = braid_git::apply::ApplyMode::parse(&p.mode)
+        .ok_or_else(|| anyhow!("unknown mode {:?} — overlay|replace|patch_only", p.mode))?;
+    let repo = std::path::PathBuf::from(p.repo_path.trim());
+    let service = Arc::clone(service);
+    let params = p.clone();
+    let outcome =
+        tokio::task::spawn_blocking(move || apply_in_process(&service, &params, mode, &repo))
+            .await
+            .map_err(|err| anyhow!("artifact.apply task panicked: {err}"))??;
+    Ok(outcome)
+}
+
+/// The applied-branch facts one successful pipeline run returns
+/// (branch, worktree, base sha, head sha, the numstat summary).
+type AppliedFacts = (String, std::path::PathBuf, String, String, Option<String>);
+
+/// The blocking M140/M141 pipeline (one place, the CLI's `apply` shape
+/// without the rendering). Returns the wire result; the dry run answers
+/// the bounded plan and never records a mapping (INV-12).
+fn apply_in_process(
+    service: &ArtifactService,
+    p: &ArtifactApplyParams,
+    mode: braid_git::apply::ApplyMode,
+    repo: &std::path::Path,
+) -> Result<ArtifactApplyResult> {
+    use braid_git::apply::{
+        ApplyLimits, ApplyOptions, PlannedFile, apply_artifact, extract_archive,
+    };
+    use braid_git::health::ScanOptions;
+    use braid_git::patch::{PatchOptions, apply_patch};
+    use braid_model::artifact::{ArtifactKind, ArtifactState};
+
+    let document = service
+        .get(&p.id)?
+        .ok_or_else(|| anyhow!("no artifact {}", p.id))?;
+    if document.state == ArtifactState::Discarded {
+        anyhow::bail!(
+            "artifact {} is discarded — un-discard it before applying",
+            p.id
+        );
+    }
+    let bytes = service.read_blob(&p.id)?;
+    let session = document
+        .source
+        .session
+        .clone()
+        .unwrap_or_else(|| "wire".to_string());
+    let short: String = document.sha256.chars().take(7).collect();
+    let confirms = (p.confirm_sensitive, p.confirm_pipeline_critical);
+
+    let result: Result<Option<AppliedFacts>> =
+        if document.kind == ArtifactKind::Patch || document.kind == ArtifactKind::CodeBlock {
+            // M141: the response text places through the patch flow (the
+            // dry run is byte-exact — M141 A2).
+            let text = String::from_utf8_lossy(&bytes).into_owned();
+            let options = PatchOptions {
+                session_slug: &session,
+                short: &short,
+                mode,
+                parent_dir: None,
+                scan: ScanOptions::default(),
+                confirm_sensitive: confirms.0,
+                confirm_pipeline_critical: confirms.1,
+                limits: braid_git::patch::PatchLimits::default(),
+                dry_run: p.dry_run,
+                fuzz: braid_git::patch::DEFAULT_FUZZ,
+            };
+            let report = apply_patch(repo, &text, &options)?;
+            Ok(report
+                .branch
+                .clone()
+                .zip(report.worktree_path.clone())
+                .map(|(branch, worktree)| {
+                    (
+                        branch,
+                        worktree,
+                        report.base_sha.clone(),
+                        report.head_sha.clone().unwrap_or_default(),
+                        None,
+                    )
+                }))
+        } else {
+            // M140: archives extract through the bounded reader; single
+            // files carry their capture name as the target path (refused
+            // when hostile).
+            let planned: Vec<PlannedFile> = if document.kind == ArtifactKind::Archive {
+                extract_archive(&bytes, &ApplyLimits::default())?
+            } else {
+                let path = braid_git::apply::normalize_entry_path(&document.name)?;
+                vec![PlannedFile {
+                    path,
+                    bytes: Some(bytes),
+                }]
+            };
+            if p.dry_run {
+                return Ok(ArtifactApplyResult {
+                    applied: false,
+                    branch: None,
+                    worktree_path: None,
+                    base_sha: None,
+                    head_sha: None,
+                    diff_stat: None,
+                    plan: bounded_plan(&planned),
+                });
+            }
+            let options = ApplyOptions {
+                session_slug: &session,
+                short: &short,
+                mode,
+                parent_dir: None,
+                scan: ScanOptions::default(),
+                confirm_sensitive: confirms.0,
+                confirm_pipeline_critical: confirms.1,
+                limits: ApplyLimits::default(),
+            };
+            let applied = apply_artifact(repo, &planned, &options)?;
+            Ok(Some((
+                applied.branch,
+                applied.worktree_path,
+                applied.base_sha,
+                applied.head_sha,
+                Some(applied.diff_stat),
+            )))
+        };
+
+    let Some((branch, worktree_path, base_sha, head_sha, diff_stat)) = result? else {
+        // The patch dry run answers the honest "nothing applied" result —
+        // the patch report's plan rides nowhere on the wire (the M141
+        // preview is the caller's `dry_run` loop).
+        return Ok(ArtifactApplyResult {
+            applied: false,
+            branch: None,
+            worktree_path: None,
+            base_sha: None,
+            head_sha: None,
+            diff_stat: None,
+            plan: Vec::new(),
+        });
+    };
+
+    record_apply_mapping(
+        service,
+        &p.id,
+        repo,
+        &branch,
+        &worktree_path,
+        &base_sha,
+        &head_sha,
+        mode,
+    )?;
+    Ok(ArtifactApplyResult {
+        applied: true,
+        branch: Some(branch),
+        worktree_path: Some(worktree_path.display().to_string()),
+        base_sha: Some(base_sha),
+        head_sha: Some(head_sha),
+        diff_stat,
+        plan: Vec::new(),
+    })
+}
+
+/// The dry-run preview: the first planned paths, bounded (INV-13's page
+/// shape — the wire never carries the full tree).
+fn bounded_plan(planned: &[braid_git::apply::PlannedFile]) -> Vec<ArtifactApplyPlanEntry> {
+    planned
+        .iter()
+        .take(50)
+        .map(|file| ArtifactApplyPlanEntry {
+            path: file.path.display().to_string(),
+        })
+        .collect()
+}
+
+/// The durable apply mapping (the CLI's `finish_apply` shape): the
+/// `artifact_applies` upsert plus the best-effort M195 patch-id
+/// provenance — a provenance failure never undoes the mapping.
+fn record_apply_mapping(
+    service: &ArtifactService,
+    record: &braid_store::StoredArtifactApply,
+    repo: &std::path::Path,
+) {
+    let recorded = match service.mark_applied(record) {
+        Ok(applied) => applied,
+        Err(_) => return,
+    };
+    let head_sha = record.head_sha.as_str();
+    if recorded
+        && !head_sha.is_empty()
+        && let Ok(patch_id) =
+            braid_git::provenance::commit_patch_id(std::path::Path::new(&record.worktree), head_sha)
+        && !patch_id.is_empty()
+    {
+        let _ = service.record_provenance(&braid_store::ProvenanceRequest {
+            artifact_id: &record.artifact_id,
+            commit_sha: head_sha,
+            patch_id: &patch_id,
+            repo: &repo.display().to_string(),
+            trailer: None,
+        });
+    }
 }
 
 /// `artifact.discard` (M132): the lifecycle move (Act scope); `false` when
