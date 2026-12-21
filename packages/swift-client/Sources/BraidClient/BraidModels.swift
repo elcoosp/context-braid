@@ -337,6 +337,18 @@ public struct TabMatchDetail: Codable, Sendable, Equatable {
     public var confidence: Double
     /// The human-readable reasons, strongest signal first.
     public var reasons: [String]
+
+    public init(
+        browser: String, window_id: Int64, tab_id: Int64, repo: String,
+        confidence: Double, reasons: [String]
+    ) {
+        self.browser = browser
+        self.window_id = window_id
+        self.tab_id = tab_id
+        self.repo = repo
+        self.confidence = confidence
+        self.reasons = reasons
+    }
 }
 
 /// The per-workspace project reference (M71 T3): the unit-of-attention the
