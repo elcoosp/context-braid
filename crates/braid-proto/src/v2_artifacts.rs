@@ -148,3 +148,66 @@ mod tests {
         assert!(!discard.fields_bounded());
     }
 }
+
+/// `artifact.apply` params (M95 T2, `docs/milestones/M95.md`: the detail
+/// view's "apply artifact" action): the M140 pipeline over the protocol —
+/// the same seams the `braid artifacts apply` verb drives, without the
+/// app shelling out (ADR 0020: the app is a pure protocol client).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactApplyParams {
+    /// The artifact id.
+    pub id: String,
+    /// The repository to apply into.
+    pub repo_path: String,
+    /// The deletion semantics: `overlay` (default) | `replace` |
+    /// `patch_only` (the M140/M141 vocabulary).
+    #[serde(default = "default_apply_mode")]
+    pub mode: String,
+    /// Preview the plan without writing anything (INV-12).
+    #[serde(default)]
+    pub dry_run: bool,
+    /// Confirm credential-shaped paths (M141 T3).
+    #[serde(default)]
+    pub confirm_sensitive: bool,
+    /// Confirm pipeline-critical paths (M158 T2: blocked by default).
+    #[serde(default)]
+    pub confirm_pipeline_critical: bool,
+}
+
+fn default_apply_mode() -> String {
+    "overlay".to_string()
+}
+
+/// One planned file of a dry-run preview (INV-12: the plan precedes the
+/// write).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactApplyPlanEntry {
+    /// The destination path (normalized, bounded).
+    pub path: String,
+}
+
+/// `artifact.apply` result: the applied branch facts (honest absence on a
+/// dry run — the plan rides `plan` instead) or the coded failure.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactApplyResult {
+    /// Whether anything was applied (`false` on a dry run).
+    pub applied: bool,
+    /// The worktree branch (`braid/<session>/<short>`), when applied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub branch: Option<String>,
+    /// The worktree path, when applied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub worktree_path: Option<String>,
+    /// Abbreviated base commit, when applied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub base_sha: Option<String>,
+    /// Abbreviated HEAD commit, when applied.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub head_sha: Option<String>,
+    /// The bounded numstat summary the pipeline renders (T1's diff stat).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub diff_stat: Option<String>,
+    /// The dry-run preview: the first planned paths, bounded (INV-13).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub plan: Vec<ArtifactApplyPlanEntry>,
+}
