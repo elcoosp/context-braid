@@ -520,11 +520,17 @@ pub use crate::v2_ci_loop::{
 // groups so the wire stays one namespace.
 pub use crate::v2_shell::{MAX_SHELL_REPORT_FIELD_LEN, ShellReportParams, ShellReportResult};
 
+// M95 (`docs/milestones/M95.md`): the `pack.build` method — own file for
+// the M1 A3 source budget, re-exported here like the other catalogue
+// groups so the wire stays one namespace.
+pub use crate::v2_pack::{PackBuildParams, PackBuildResult};
+
 // M132 (`docs/milestones/M132.md`): the `artifact.*` catalogue methods —
 // own file for the M1 A3 source budget, re-exported here like the other
 // catalogue groups so the wire stays one namespace.
 pub use crate::v2_artifacts::{
-    ArtifactDiscardParams, ArtifactDiscardResult, ArtifactGetParams, ArtifactGetResult,
-    ArtifactListParams, ArtifactListResult, DEFAULT_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_LIST_LIMIT,
+    ArtifactApplyParams, ArtifactApplyPlanEntry, ArtifactApplyResult, ArtifactDiscardParams,
+    ArtifactDiscardResult, ArtifactGetParams, ArtifactGetResult, ArtifactListParams,
+    ArtifactListResult, DEFAULT_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_LIST_LIMIT,
     MAX_ARTIFACT_WIRE_FIELD_LEN,
 };
