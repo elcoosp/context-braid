@@ -17,6 +17,11 @@
 // dashboard subscription, started at launch so opening shows the
 // already-cached data (A1). The M90 debug dashboard stays reachable as
 // its own window (the cockpit's "Debug Dashboard" button).
+//
+// M94 (`docs/milestones/M94.md`) adds the command palette: the built-in
+// fuzzy switcher across repos, sessions, artifacts and actions for users
+// without Raycast (and a faster path for those with it), started at
+// launch like the cockpit so it opens onto already-ranked recents.
 
 import BraidClient
 import BraidUI
@@ -25,6 +30,7 @@ import SwiftUI
 @main
 struct ContextBraidApp: App {
     @StateObject private var cockpit: CockpitViewModel
+    @StateObject private var palette: PaletteViewModel
     @StateObject private var model: DashboardViewModel
     @StateObject private var menuBar: MenuBarViewModel
 
@@ -39,6 +45,17 @@ struct ContextBraidApp: App {
         _cockpit = StateObject(wrappedValue: cockpit)
         Task { @MainActor in
             await cockpit.start(
+                clientVersion: Self.clientVersion,
+                socketPath: BraidClient.defaultSocketPath()
+            )
+        }
+        // M94: the palette runs its own session too and starts at launch
+        // so opening shows the already-ranked recents (the cockpit's
+        // cached-open rule).
+        let palette = PaletteViewModel(client: BraidClient(transport: PosixSocketTransport()))
+        _palette = StateObject(wrappedValue: palette)
+        Task { @MainActor in
+            await palette.start(
                 clientVersion: Self.clientVersion,
                 socketPath: BraidClient.defaultSocketPath()
             )
@@ -60,6 +77,14 @@ struct ContextBraidApp: App {
         // keyboard map ride the live subscription.
         WindowGroup("ContextBraid", id: Self.cockpitWindowID) {
             CockpitView(model: cockpit)
+        }
+        .windowStyle(.hiddenTitleBar)
+
+        // M94 T1–T4: the command palette window the menu bar's "Open
+        // Palette" activates — the fuzzy switcher with the frecency
+        // recents and the quick toggle.
+        WindowGroup("Command Palette", id: Self.paletteWindowID) {
+            PaletteView(model: palette)
         }
         .windowStyle(.hiddenTitleBar)
 
@@ -104,6 +129,9 @@ struct ContextBraidApp: App {
 
     /// The cockpit window id the menu bar's "Open Cockpit" activates.
     static let cockpitWindowID = "cockpit"
+
+    /// The M94 command palette's window id (opened from the menu bar).
+    static let paletteWindowID = "palette"
 
     /// The M90 debug dashboard's window id (opened from the cockpit).
     static let debugWindowID = "debug"
