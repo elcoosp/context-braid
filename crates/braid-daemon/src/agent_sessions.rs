@@ -318,6 +318,14 @@ impl SessionRegistry {
         self.records.get(id).map(SessionSummary::from_record)
     }
 
+    /// One full record by id (M95 `session.timeline`'s read seam); honest
+    /// absence (`None`). The caller must not mutate through it — the
+    /// mutation seams ride [`Self::summary_mut`].
+    #[must_use]
+    pub fn record(&self, id: &str) -> Option<&SessionRecord> {
+        self.records.get(id)
+    }
+
     /// Mutable record access for the mutation seams (the sync-path turn
     /// stamps); the caller persists through `session_upsert_op`.
     pub fn summary_mut(&mut self, id: &str) -> Option<&mut SessionRecord> {
