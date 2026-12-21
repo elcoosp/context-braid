@@ -481,6 +481,7 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         RegistryMsg::SessionProcessObserved { .. }
         | RegistryMsg::SessionList { .. }
         | RegistryMsg::SessionGet { .. }
+        | RegistryMsg::SessionTimeline { .. }
         | RegistryMsg::SessionArchive { .. }
         | RegistryMsg::SessionsSnapshot { .. } => {
             crate::actors::registry_sessions::process_session_msg(st, msg, effects).await;
