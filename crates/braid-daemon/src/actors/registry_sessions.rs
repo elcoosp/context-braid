@@ -113,6 +113,60 @@ pub(crate) async fn process_session_msg(
             }
             let _ = reply.send(Ok(archived));
         }
+        RegistryMsg::SessionTimeline { id, limit, reply } => {
+            // M95 T1 (`docs/milestones/M95.md`): the bounded timeline —
+            // the completed ring (newest last, the record's order) paged
+            // from the tail, plus the in-flight turn. Unknown ids answer
+            // empty honestly (INV-15), never a fabricated history.
+            let timeline = match st.session_registry.record(&id) {
+                None => braid_proto::v2::SessionTimelineResult {
+                    turns: Vec::new(),
+                    open_turn: None,
+                    ring_cap: u32::try_from(braid_model::session_identity::SESSION_TURNS_CAP)
+                        .unwrap_or(u32::MAX),
+                },
+                Some(record) => {
+                    let cap = usize::try_from(
+                        limit.unwrap_or(
+                            u32::try_from(braid_model::session_identity::SESSION_TURNS_CAP)
+                                .unwrap_or(u32::MAX),
+                        ),
+                    )
+                    .unwrap_or(braid_model::session_identity::SESSION_TURNS_CAP)
+                    .min(braid_model::session_identity::SESSION_TURNS_CAP);
+                    let turns: Vec<braid_proto::v2::TimelineTurnDto> = record
+                        .turns
+                        .iter()
+                        .rev()
+                        .take(cap)
+                        .rev()
+                        .map(|turn| braid_proto::v2::TimelineTurnDto {
+                            turn_id: turn.turn_id.clone(),
+                            at_ms: turn.at_ms,
+                            duration_ms: turn.duration_ms,
+                            status: "completed".to_string(),
+                        })
+                        .collect();
+                    let open_turn =
+                        record
+                            .open_turn
+                            .as_ref()
+                            .map(|turn| braid_proto::v2::TimelineTurnDto {
+                                turn_id: turn.turn_id.clone(),
+                                at_ms: turn.at_ms,
+                                duration_ms: turn.duration_ms,
+                                status: "working".to_string(),
+                            });
+                    braid_proto::v2::SessionTimelineResult {
+                        turns,
+                        open_turn,
+                        ring_cap: u32::try_from(braid_model::session_identity::SESSION_TURNS_CAP)
+                            .unwrap_or(u32::MAX),
+                    }
+                }
+            };
+            let _ = reply.send(Ok(timeline));
+        }
         RegistryMsg::SessionsSnapshot { reply } => {
             let sessions: Vec<SessionSummary> = st
                 .session_registry
