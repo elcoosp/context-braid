@@ -12,6 +12,133 @@
   "spec": "docs/protocol/v2.md",
   "title": "ContextBraid IPC protocol v2",
   "types": {
+    "ArtifactApplyParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.apply` params (M95 T2, `docs/milestones/M95.md`: the detail\nview's \"apply artifact\" action): the M140 pipeline over the protocol —\nthe same seams the `braid artifacts apply` verb drives, without the\napp shelling out (ADR 0020: the app is a pure protocol client).",
+      "properties": {
+        "confirm_pipeline_critical": {
+          "default": false,
+          "description": "Confirm pipeline-critical paths (M158 T2: blocked by default).",
+          "type": "boolean"
+        },
+        "confirm_sensitive": {
+          "default": false,
+          "description": "Confirm credential-shaped paths (M141 T3).",
+          "type": "boolean"
+        },
+        "dry_run": {
+          "default": false,
+          "description": "Preview the plan without writing anything (INV-12).",
+          "type": "boolean"
+        },
+        "id": {
+          "description": "The artifact id.",
+          "type": "string"
+        },
+        "mode": {
+          "default": "overlay",
+          "description": "The deletion semantics: `overlay` (default) | `replace` |\n`patch_only` (the M140/M141 vocabulary).",
+          "type": "string"
+        },
+        "repo_path": {
+          "description": "The repository to apply into.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "repo_path"
+      ],
+      "title": "ArtifactApplyParams",
+      "type": "object"
+    },
+    "ArtifactApplyPlanEntry": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One planned file of a dry-run preview (INV-12: the plan precedes the\nwrite).",
+      "properties": {
+        "path": {
+          "description": "The destination path (normalized, bounded).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ArtifactApplyPlanEntry",
+      "type": "object"
+    },
+    "ArtifactApplyResult": {
+      "$defs": {
+        "ArtifactApplyPlanEntry": {
+          "description": "One planned file of a dry-run preview (INV-12: the plan precedes the\nwrite).",
+          "properties": {
+            "path": {
+              "description": "The destination path (normalized, bounded).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "path"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.apply` result: the applied branch facts (honest absence on a\ndry run — the plan rides `plan` instead) or the coded failure.",
+      "properties": {
+        "applied": {
+          "description": "Whether anything was applied (`false` on a dry run).",
+          "type": "boolean"
+        },
+        "base_sha": {
+          "description": "Abbreviated base commit, when applied.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "branch": {
+          "description": "The worktree branch (`braid/<session>/<short>`), when applied.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "diff_stat": {
+          "description": "The bounded numstat summary the pipeline renders (T1's diff stat).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "head_sha": {
+          "description": "Abbreviated HEAD commit, when applied.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plan": {
+          "description": "The dry-run preview: the first planned paths, bounded (INV-13).",
+          "items": {
+            "$ref": "#/$defs/ArtifactApplyPlanEntry"
+          },
+          "type": "array"
+        },
+        "worktree_path": {
+          "description": "The worktree path, when applied.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "applied"
+      ],
+      "title": "ArtifactApplyResult",
+      "type": "object"
+    },
     "ArtifactDiscardParams": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`artifact.discard` params (M132): the user action that moves one\nartifact into the `discarded` lifecycle state (M9 Act scope).",
@@ -5883,6 +6010,64 @@
       "title": "MetricsGetResult",
       "type": "object"
     },
+    "PackBuildParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`pack.build` params: the repository to pack plus the budget knob the\ndetail view exposes (the A1 default rides when omitted).",
+      "properties": {
+        "max_tokens": {
+          "description": "The token budget; `None` serves the M145 A1 default (30 k).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "repo_path": {
+          "description": "The repository root to pack (any path `gix::discover` accepts).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo_path"
+      ],
+      "title": "PackBuildParams",
+      "type": "object"
+    },
+    "PackBuildResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`pack.build` result: the rendered pack plus the manifest accounting the\nM145 A3 contract pins (every inclusion/explanation rides the manifest).",
+      "properties": {
+        "content": {
+          "description": "The rendered pack text (Markdown — the T3 default format).",
+          "type": "string"
+        },
+        "excluded_count": {
+          "description": "How many budget/limit exclusions the manifest recorded (INV-13's\naggregate `budget_skipped` plus the typed ones).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "file_count": {
+          "description": "How many files the pack included (the budgeted walk's count).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sha256": {
+          "description": "The manifest's content hash (the T4 provenance key the UI shows).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "content",
+        "sha256",
+        "file_count",
+        "excluded_count"
+      ],
+      "title": "PackBuildResult",
+      "type": "object"
+    },
     "ProjectListResult": {
       "$defs": {
         "ProjectGroup": {
@@ -7041,6 +7226,101 @@
       "title": "SessionSummary",
       "type": "object"
     },
+    "SessionTimelineParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`session.timeline` params (M95 T1): the session id plus the bounded\npage size (INV-13; `None` serves the server's bound).",
+      "properties": {
+        "id": {
+          "description": "The stable session id.",
+          "type": "string"
+        },
+        "limit": {
+          "description": "The requested page size, capped by the server.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "SessionTimelineParams",
+      "type": "object"
+    },
+    "SessionTimelineResult": {
+      "$defs": {
+        "TimelineTurnDto": {
+          "description": "One timeline turn (M95 T1, `docs/milestones/M95.md`): the metadata-only\nentry the `session.timeline` method serves — identity, time, duration\nand the honest status word (`working` for the in-flight turn,\n`completed` for the ring), never conversation content (T4).",
+          "properties": {
+            "at_ms": {
+              "description": "Epoch-ms: the streak start for a `working` turn, the completion for\na `completed` one.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "duration_ms": {
+              "description": "The measured duration (M95 T1 \"durations\"); `None` when the streak\nstart was never seen — no fabricated numbers (INV-15).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "status": {
+              "description": "`working` | `completed` (M95 T1 \"statuses\").",
+              "type": "string"
+            },
+            "turn_id": {
+              "description": "The stable turn id (the M40 grammar).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "turn_id",
+            "at_ms",
+            "status"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`session.timeline` result (M95 T1): the bounded completed-turn ring\n(newest last, the record's order) plus the in-flight turn, honest\nabsence (`turns: []` + `open_turn: null`) when the id is unknown.",
+      "properties": {
+        "open_turn": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/TimelineTurnDto"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The in-flight turn, when the session is mid-streak."
+        },
+        "ring_cap": {
+          "description": "The server's ring bound (INV-13) — the client renders the honest\n\"oldest turns pruned\" note against it.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "turns": {
+          "description": "The completed turns (bounded ring, newest last).",
+          "items": {
+            "$ref": "#/$defs/TimelineTurnDto"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "ring_cap"
+      ],
+      "title": "SessionTimelineResult",
+      "type": "object"
+    },
     "ShellReportParams": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`shell.report` params (T1): one prompt-hook observation. `phase` is\n`preexec` (a command started) or `precmd` (the prompt redrawn — the\ncompletion event the tracker folds).",
@@ -7484,6 +7764,170 @@
         "deduplicated"
       ],
       "title": "TabSyncResult",
+      "type": "object"
+    },
+    "TimelineTurnDto": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One timeline turn (M95 T1, `docs/milestones/M95.md`): the metadata-only\nentry the `session.timeline` method serves — identity, time, duration\nand the honest status word (`working` for the in-flight turn,\n`completed` for the ring), never conversation content (T4).",
+      "properties": {
+        "at_ms": {
+          "description": "Epoch-ms: the streak start for a `working` turn, the completion for\na `completed` one.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "duration_ms": {
+          "description": "The measured duration (M95 T1 \"durations\"); `None` when the streak\nstart was never seen — no fabricated numbers (INV-15).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "status": {
+          "description": "`working` | `completed` (M95 T1 \"statuses\").",
+          "type": "string"
+        },
+        "turn_id": {
+          "description": "The stable turn id (the M40 grammar).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "turn_id",
+        "at_ms",
+        "status"
+      ],
+      "title": "TimelineTurnDto",
+      "type": "object"
+    },
+    "WorktreeCreateParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`worktree.create` params (M68 T1): create a worktree on `branch`\n(created from HEAD when missing) named `<repo>-<branch>` in\n`parent_dir`, or beside the repository when omitted.",
+      "properties": {
+        "branch": {
+          "type": "string"
+        },
+        "parent_dir": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "repo_path": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo_path",
+        "branch"
+      ],
+      "title": "WorktreeCreateParams",
+      "type": "object"
+    },
+    "WorktreeCreateResult": {
+      "$defs": {
+        "WorktreeEntry": {
+          "description": "One worktree entry (M68 T1): the main working tree or a linked worktree\nwith its branch and HEAD.",
+          "properties": {
+            "branch": {
+              "description": "Short branch name; empty when `detached`.",
+              "type": "string"
+            },
+            "detached": {
+              "description": "True when the worktree is on a detached HEAD.",
+              "type": "boolean"
+            },
+            "head_sha": {
+              "description": "Abbreviated (7-char) HEAD commit.",
+              "type": "string"
+            },
+            "is_main": {
+              "description": "True for the repository's main working tree.",
+              "type": "boolean"
+            },
+            "name": {
+              "description": "Directory name of the worktree.",
+              "type": "string"
+            },
+            "path": {
+              "description": "Absolute path of the working tree.",
+              "type": "string"
+            },
+            "prunable": {
+              "description": "True when the working tree vanished while the metadata lingers\n(honest state, INV-15; `worktree.prune` cleans these).",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "path",
+            "branch",
+            "head_sha",
+            "is_main",
+            "prunable",
+            "detached"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`worktree.create` result: the created entry.",
+      "properties": {
+        "worktree": {
+          "$ref": "#/$defs/WorktreeEntry"
+        }
+      },
+      "required": [
+        "worktree"
+      ],
+      "title": "WorktreeCreateResult",
+      "type": "object"
+    },
+    "WorktreeEntry": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One worktree entry (M68 T1): the main working tree or a linked worktree\nwith its branch and HEAD.",
+      "properties": {
+        "branch": {
+          "description": "Short branch name; empty when `detached`.",
+          "type": "string"
+        },
+        "detached": {
+          "description": "True when the worktree is on a detached HEAD.",
+          "type": "boolean"
+        },
+        "head_sha": {
+          "description": "Abbreviated (7-char) HEAD commit.",
+          "type": "string"
+        },
+        "is_main": {
+          "description": "True for the repository's main working tree.",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "Directory name of the worktree.",
+          "type": "string"
+        },
+        "path": {
+          "description": "Absolute path of the working tree.",
+          "type": "string"
+        },
+        "prunable": {
+          "description": "True when the working tree vanished while the metadata lingers\n(honest state, INV-15; `worktree.prune` cleans these).",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "branch",
+        "head_sha",
+        "is_main",
+        "prunable",
+        "detached"
+      ],
+      "title": "WorktreeEntry",
       "type": "object"
     },
     "ZipFetchDecline": {
