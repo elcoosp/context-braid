@@ -110,6 +110,16 @@ pub struct Cli {
     pub command: Option<Command>,
 }
 
+/// M91 T4 (`docs/milestones/M91.md`): the daemon lifecycle verbs. `quit`
+/// asks the running daemon to drain through the same graceful path
+/// SIGINT/SIGTERM drive (persist → stop accepting → remove socket).
+#[derive(Debug, Clone, clap::Subcommand)]
+pub enum DaemonVerb {
+    /// Ask the running daemon to drain gracefully (the "Quit completely"
+    /// half; unregistering the login item is the app's `BraidLaunch` job).
+    Quit,
+}
+
 /// Every `braid` subcommand (M19 T1). Support commands delegate to their
 /// existing parsers (one source of truth for their flags).
 #[derive(Subcommand)]
@@ -393,6 +403,9 @@ pub enum Command {
         /// Redact nothing (M15 T2: the explicit log-redaction bypass).
         #[arg(long)]
         debug_unsafe: bool,
+        /// M91 T4: the daemon lifecycle verbs (`quit`); absent means run.
+        #[command(subcommand)]
+        command: Option<DaemonVerb>,
     },
     /// Run the native-messaging host loop (browser side).
     Host {
