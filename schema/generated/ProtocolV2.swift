@@ -111,6 +111,11 @@ public struct CompatibilityVerdict: Codable, Sendable, Equatable {
     self.reason = reason
     self.status = status
   }
+  private enum CodingKeys: String, CodingKey {
+    case degraded_features
+    case reason
+    case status
+  }
 }
 
 /// `config.get` result (M5 catalogue §5). M59 T2 extends it with the editor catalogue (`docs/milestones/M59.md`: the settings UIs list the registry editors plus the user-defined ones, each with the installed flag the installation probe answer…
@@ -136,6 +141,14 @@ public struct ConfigGetResult: Codable, Sendable, Equatable {
     self.notify_when_focused = notify_when_focused
     self.paused = paused
   }
+  private enum CodingKeys: String, CodingKey {
+    case auto_download_zip
+    case editors
+    case favorite_editor
+    case min_working_ms
+    case notify_when_focused
+    case paused
+  }
 }
 
 /// One keyed patch: identified by `repo_name`, carrying the project state for upserts (M8 T1).
@@ -150,6 +163,11 @@ public struct DashboardPatch: Codable, Sendable, Equatable {
     self.op = op
     self.project = project
     self.repo_name = repo_name
+  }
+  private enum CodingKeys: String, CodingKey {
+    case op
+    case project
+    case repo_name
   }
 }
 
@@ -170,6 +188,10 @@ public struct DashboardPayload: Codable, Sendable, Equatable {
     self.projects = projects
     self.sessions = sessions
   }
+  private enum CodingKeys: String, CodingKey {
+    case projects
+    case sessions
+  }
 }
 
 /// `dashboard.subscribe` params (REQ-037).
@@ -178,6 +200,9 @@ public struct DashboardSubscribeParams: Codable, Sendable, Equatable {
 
   public init(include_snapshot: Bool?) {
     self.include_snapshot = include_snapshot
+  }
+  private enum CodingKeys: String, CodingKey {
+    case include_snapshot
   }
 }
 
@@ -191,6 +216,10 @@ public struct DashboardSubscribeResult: Codable, Sendable, Equatable {
     self.snapshot = snapshot
     self.subscription_id = subscription_id
   }
+  private enum CodingKeys: String, CodingKey {
+    case snapshot
+    case subscription_id
+  }
 }
 
 /// `dashboard.unsubscribe` params (REQ-030: idempotent).
@@ -199,6 +228,9 @@ public struct DashboardUnsubscribeParams: Codable, Sendable, Equatable {
 
   public init(subscription_id: String) {
     self.subscription_id = subscription_id
+  }
+  private enum CodingKeys: String, CodingKey {
+    case subscription_id
   }
 }
 
@@ -219,6 +251,12 @@ public struct DashboardUpdatedEvent: Codable, Sendable, Equatable {
     self.patches = patches
     self.recovery = recovery
     self.seq = seq
+  }
+  private enum CodingKeys: String, CodingKey {
+    case full
+    case patches
+    case recovery
+    case seq
   }
 }
 
@@ -266,6 +304,18 @@ public struct Envelope: Codable, Sendable, Equatable {
     self.ts = ts
     self.v = v
   }
+  private enum CodingKeys: String, CodingKey {
+    case data
+    case error
+    case event
+    case id
+    case kind
+    case method
+    case params
+    case result
+    case ts
+    case v
+  }
 }
 
 public enum EnvelopeKind: String, Codable, Sendable, CaseIterable {
@@ -303,6 +353,14 @@ public struct ProtocolError: Codable, Sendable, Equatable {
     self.remedy = remedy
     self.title = title
   }
+  private enum CodingKeys: String, CodingKey {
+    case code
+    case data
+    case doc
+    case message
+    case remedy
+    case title
+  }
 }
 
 /// `session.open` result: the negotiated capabilities (REQ-013). The M7 handshake additionally reports the daemon version and server time (`docs/milestones/M7.md` T3). M23 T1: the computed compatibility verdict rides alongside — `None` for c…
@@ -337,7 +395,14 @@ public struct SessionCapabilities: Codable, Sendable, Equatable {
     self.server_time_ms = server_time_ms
   }
   private enum CodingKeys: String, CodingKey {
+    case compatibility
+    case daemon_version
+    case events
+    case features
+    case heartbeat_ms
+    case max_frame
     case `protocol` = "protocol"
+    case server_time_ms
   }
 }
 
@@ -367,6 +432,14 @@ public struct SessionOpenParams: Codable, Sendable, Equatable {
     self.protocol_min = protocol_min
     self.role = role
   }
+  private enum CodingKeys: String, CodingKey {
+    case accept
+    case client_version
+    case component
+    case protocol_max
+    case protocol_min
+    case role
+  }
 }
 
 /// `session.ping` result (heartbeat answer, REQ-015).
@@ -375,6 +448,9 @@ public struct SessionPingResult: Codable, Sendable, Equatable {
 
   public init(server_time_ms: UInt64) {
     self.server_time_ms = server_time_ms
+  }
+  private enum CodingKeys: String, CodingKey {
+    case server_time_ms
   }
 }
 
@@ -433,6 +509,21 @@ public struct SessionSummary: Codable, Sendable, Equatable {
     self.status = status
     self.title = title
     self.turn_count = turn_count
+  }
+  private enum CodingKeys: String, CodingKey {
+    case agent_id
+    case archived
+    case artifact_count
+    case conversation_id
+    case id
+    case kind
+    case last_activity_ms
+    case profile
+    case repo
+    case started_at_ms
+    case status
+    case title
+    case turn_count
   }
 }
 
