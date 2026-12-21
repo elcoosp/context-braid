@@ -23,6 +23,8 @@
 
 pub mod engine;
 pub mod layout;
+pub mod login_item;
+pub mod migration;
 pub mod registry;
 pub mod signing;
 pub mod update;
@@ -32,6 +34,11 @@ pub use engine::{
     run_install,
 };
 pub use layout::InstallLayout;
+pub use login_item::{AGENT_PLIST_NAME, DAEMON_LABEL, agent_plist, embedded_agent_plist_path};
+pub use migration::{
+    LEGACY_AGENT_PLIST_NAME, LEGACY_TMP_LOGS, LEGACY_TMP_ROOT, LegacyArtifacts,
+    LegacyMigrationReport, scan_legacy_install,
+};
 pub use registry::{
     ApprovalLedger, BrowserFamily, BrowserTarget, FIREFOX_ADDON_ID, NM_HOST_NAME, NM_MANIFEST_FILE,
     SHIPPED_EXTENSION_IDS, browser_registry, detected_targets, installed_targets,
@@ -64,6 +71,7 @@ pub fn install_self(ext_ids: &[String]) -> Result<()> {
         &InstallOptions {
             ext_ids: ext_ids.to_vec(),
             fault_injection: FaultInjection::Disabled,
+            legacy_tmp_root: std::path::PathBuf::from(migration::LEGACY_TMP_ROOT),
         },
         &*braid_platform::default_app_probe(),
     )?;
