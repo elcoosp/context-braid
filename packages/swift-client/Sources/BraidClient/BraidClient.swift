@@ -76,6 +76,32 @@ public protocol BraidSessionClient: Sendable {
     /// joined the M6 schema closure — the `muteRepo` precedent).
     func listArtifacts(limit: UInt32) async throws -> [ArtifactSummary]
 
+    // MARK: Session detail (M95, `docs/milestones/M95.md`)
+
+    /// One `session.timeline` round trip (M95 T1): the bounded turn
+    /// history of one session — the completed ring plus the in-flight
+    /// turn, metadata only (the detail view's timeline section).
+    func sessionTimeline(id: String, limit: UInt32?) async throws -> SessionTimelineResult
+
+    /// One `session.archive` round trip (M72 T4): the user-actioned
+    /// lifecycle move; `false` when the id was unknown (INV-14 idempotent).
+    func archiveSession(id: String) async throws -> Bool
+
+    /// One `worktree.create` round trip (M68 T1): creates the isolated
+    /// `<repo>-<branch>` worktree the detail view's worktree action
+    /// offers (created from HEAD when the branch is missing).
+    func createWorktree(repoPath: String, branch: String, parentDir: String?) async throws -> WorktreeEntry
+
+    /// One `artifact.apply` round trip (M95 T2): the M140/M141 pipeline
+    /// over the protocol — the dry run previews the plan and writes
+    /// nothing (INV-12); the real apply lands the isolated worktree and
+    /// records the durable mapping.
+    func applyArtifact(_ params: ArtifactApplyParams) async throws -> ArtifactApplyResult
+
+    /// One `pack.build` round trip (M95 T2): the M145 builder renders the
+    /// context pack the detail view's copy action places on the pasteboard.
+    func buildPack(repoPath: String, maxTokens: UInt32?) async throws -> PackBuildResult
+
     /// Closes the session.
     func close() async
 }
@@ -640,6 +666,83 @@ public actor BraidClient: BraidSessionClient {
     // MARK: Event routing (REQ-033: connection-wide)
 
     /// The connection-wide event envelopes, routed to every subscriber.
+    // MARK: Session detail (M95)
+
+    /// One `session.timeline` round trip (M95 T1): the bounded turn
+    /// history — the generated Codable twins decode the answer.
+    public func sessionTimeline(id: String, limit: UInt32?) async throws -> SessionTimelineResult {
+        var params: [String: JSONValue] = ["id": .string(id)]
+        if let limit {
+            params["limit"] = .int(Int64(limit))
+        }
+        let envelope = try await request("session.timeline", params: JSONValue(params))
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("session.timeline answered without a result")
+        }
+        return try decode(result, as: SessionTimelineResult.self, method: "session.timeline")
+    }
+
+    /// One `session.archive` round trip (M72 T4): the honest `archived`
+    /// verdict rides back (`false` when the id was unknown).
+    public func archiveSession(id: String) async throws -> Bool {
+        let envelope = try await request(
+            "session.archive",
+            params: JSONValue(["id": .string(id)])
+        )
+        guard let result = envelope.result,
+            case let .bool(archived)? = result.objectValue?["archived"] else {
+            throw BraidClientError.transport("session.archive answered without archived")
+        }
+        return archived
+    }
+
+    /// One `worktree.create` round trip (M68 T1): the generated
+    /// `WorktreeCreateResult` twin decodes the created entry.
+    public func createWorktree(
+        repoPath: String, branch: String, parentDir: String?
+    ) async throws -> WorktreeEntry {
+        var params: [String: JSONValue] = [
+            "repo_path": .string(repoPath),
+            "branch": .string(branch),
+        ]
+        if let parentDir {
+            params["parent_dir"] = .string(parentDir)
+        }
+        let envelope = try await request("worktree.create", params: JSONValue(params))
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("worktree.create answered without a result")
+        }
+        return try decode(result, as: WorktreeCreateResult.self, method: "worktree.create")
+            .worktree
+    }
+
+    /// One `artifact.apply` round trip (M95 T2): the params/result ride
+    /// the generated twins (the M95 types joined the schema closure).
+    public func applyArtifact(_ params: ArtifactApplyParams) async throws -> ArtifactApplyResult {
+        let envelope = try await request(
+            "artifact.apply",
+            params: try Self.encodeParams(params)
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("artifact.apply answered without a result")
+        }
+        return try decode(result, as: ArtifactApplyResult.self, method: "artifact.apply")
+    }
+
+    /// One `pack.build` round trip (M95 T2): the rendered pack plus the
+    /// manifest accounting (the copy action's payload).
+    public func buildPack(repoPath: String, maxTokens: UInt32?) async throws -> PackBuildResult {
+        var params: [String: JSONValue] = ["repo_path": .string(repoPath)]
+        if let maxTokens {
+            params["max_tokens"] = .int(Int64(maxTokens))
+        }
+        let envelope = try await request("pack.build", params: JSONValue(params))
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("pack.build answered without a result")
+        }
+        return try decode(result, as: PackBuildResult.self, method: "pack.build")
+    }
+
     public func events() -> AsyncStream<Envelope> {
         let (stream, continuation) = AsyncStream.makeStream(of: Envelope.self, bufferingPolicy: .unbounded)
         eventContinuations[UUID()] = continuation
@@ -706,6 +809,17 @@ public actor BraidClient: BraidSessionClient {
 
     private static func decodeEnvelope(from line: Data) -> Envelope? {
         try? JSONDecoder().decode(Envelope.self, from: line)
+    }
+
+    /// Encodes a Codable params twin as the wire's any-shape `params`
+    /// value (the generated structs' JSON keys are the wire's, REQ-005).
+    private static func encodeParams<T: Encodable>(_ value: T) throws -> JSONValue {
+        let bytes = try JSONEncoder().encode(value)
+        do {
+            return try JSONDecoder().decode(JSONValue.self, from: bytes)
+        } catch {
+            throw BraidClientError.transport("params shape rejected — \(error)")
+        }
     }
 
     private func decode<T: Decodable>(
