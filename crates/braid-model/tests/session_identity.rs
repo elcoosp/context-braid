@@ -132,3 +132,82 @@ fn turns_are_bounded_metadata_only() {
     }
     assert!(document.contains("turn-32"), "the newest stamps survive");
 }
+
+/// M95 T1 (`docs/milestones/M95.md`), quoting the plan:
+/// > **T1.** Timeline of turns with durations and statuses (metadata only),
+/// > artifact list, git diff summary, branch/PR/CI cards, binding
+/// > explanation, notes.
+///
+/// The turn timeline rides the durable record: an open turn stamps as
+/// `working` (start known, no duration yet), a completion folds it into
+/// the bounded ring with its duration (metadata only — no conversation
+/// content anywhere), and the additive fields round-trip through the
+/// persisted document so old mirrors deserialize unchanged.
+#[test]
+fn turn_timeline_stamps_durations_and_statuses() {
+    let mut session = SessionRecord::new(
+        SessionKind::Web,
+        "brave",
+        "default",
+        "m95-detail",
+        None,
+        None,
+        1_000,
+    );
+    // The working streak opens: the open turn carries its start, no
+    // duration yet (the honest "working" state, INV-15).
+    session.begin_open_turn("brave|default|1|2|0|1|1".to_string(), 1_500);
+    assert_eq!(
+        session.open_turn.as_ref().map(|turn| turn.turn_id.as_str()),
+        Some("brave|default|1|2|0|1|1"),
+        "the open turn is the in-flight timeline entry"
+    );
+    assert!(
+        session
+            .open_turn
+            .as_ref()
+            .is_some_and(|turn| turn.duration_ms.is_none()),
+        "a working turn has no duration yet"
+    );
+    // The confirmed completion folds the open turn into the ring with the
+    // measured duration (T1 "durations").
+    session.complete_open_turn("brave|default|1|2|0|1|1".to_string(), Some(74_000), 3_100);
+    assert!(
+        session.open_turn.is_none(),
+        "the completion clears the open turn"
+    );
+    let finished = session.turns.last().expect("the completed turn stamped");
+    assert_eq!(finished.turn_id, "brave|default|1|2|0|1|1");
+    assert_eq!(finished.duration_ms, Some(74_000));
+    assert_eq!(finished.at_ms, 3_100, "the completion stamp rides the ring");
+
+    // A completion without a seen start (event-bus replay mid-stream, the
+    // M185 analytics precedent) still stamps a completed turn — with no
+    // fabricated duration.
+    session.complete_open_turn("brave|default|1|2|0|1|2".to_string(), None, 3_200);
+    let replayed = session.turns.last().expect("the replayed turn stamped");
+    assert_eq!(
+        replayed.turn_id, "brave|default|1|2|0|1|2",
+        "the replay stamps the caller's authoritative turn id"
+    );
+    assert_eq!(
+        replayed.duration_ms, None,
+        "no invented duration for an unseen start"
+    );
+
+    // The additive fields round-trip (old stored documents deserialize:
+    // serde defaults, T2's durable mirror).
+    let document = serde_json::to_string(&session).expect("records serialize");
+    let revived: SessionRecord =
+        serde_json::from_str(&document).expect("the additive fields round-trip");
+    assert_eq!(revived.turns.len(), session.turns.len());
+    assert_eq!(
+        revived.turns.first().and_then(|turn| turn.duration_ms),
+        Some(74_000),
+        "durations survive the durable mirror"
+    );
+    assert!(
+        !document.to_lowercase().contains("content"),
+        "the timeline stays metadata only (T4)"
+    );
+}
