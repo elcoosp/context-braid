@@ -462,6 +462,13 @@ pub struct ConfigGetResult {
     pub notify_when_focused: bool,
     pub min_working_ms: u64,
     pub editors: Vec<EditorCatalogEntry>,
+    /// M92 T3 (`docs/milestones/M92.md`): the "Pause `ContextBraid`" flag,
+    /// so the menu bar renders the daemon's honest state instead of a local
+    /// guess (INV-15). The write side stays the v1 `update_config` shim
+    /// (schema-frozen per M91); this read side is additive — an older
+    /// daemon omits the field and a v0.2 client ignores it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub paused: Option<bool>,
 }
 
 /// One editor of the settings catalogue (M59 T2): a registry entry or a
