@@ -44,6 +44,38 @@ public protocol BraidSessionClient: Sendable {
     /// `getConfiguration` instead of guessing the outcome (INV-15).
     func setNotificationsPaused(_ paused: Bool, socketPath: String) async throws
 
+    // MARK: Cockpit actions (M93 T2, `docs/milestones/M93.md`)
+
+    /// One `tab.focus` round trip (M0 focus semantics, ⏎ on a session row):
+    /// raises the browser tab hosting the agent conversation. The profile is
+    /// omitted when the tab carried none, so the daemon's
+    /// `default_profile_id` applies (M46 T1).
+    func focusTab(
+        browser: String, profileId: String?, windowId: Int64, tabId: Int64
+    ) async throws
+
+    /// One `repo.open` round trip (⌘O editor / repo-level ⌘T): opens the
+    /// validated repository path in the favorite editor or a terminal —
+    /// the daemon validates the path before spawning (M66 T3 seam).
+    func openRepo(path: String, target: RepoOpenTarget) async throws
+
+    /// One `terminal.focus` round trip (⌘T on a terminal-backed session,
+    /// M57 T1/T2): raises the tab/pane hosting the session's tty (or, for
+    /// SSH-forwarded sessions, the local `ssh <host>` tab). Exactly one of
+    /// `tty`/`pid`/`remoteHost` must be non-nil (REQ-022 parity).
+    func focusTerminal(tty: String?, pid: UInt32?, remoteHost: String?) async throws -> TerminalFocusOutcome
+
+    /// One `learning.correct` round trip with the pin action (⌘P, M105 T1
+    /// parity over the M70 correction seam): pins the conversation to the
+    /// repo and returns whether the correction was applied.
+    func pinSession(platform: String, conversationId: String, repo: String) async throws -> Bool
+
+    /// One `artifact.list` round trip (M132): one bounded page of the
+    /// artifact catalogue that powers the cockpit's ZIP/artifacts filters
+    /// (T1). The documents are hand-decoded (the artifact types never
+    /// joined the M6 schema closure — the `muteRepo` precedent).
+    func listArtifacts(limit: UInt32) async throws -> [ArtifactSummary]
+
     /// Closes the session.
     func close() async
 }
@@ -100,6 +132,69 @@ public struct ReconnectPolicy: Sendable, Equatable {
 /// Injected wall-clock pause for the retry loop (tests record instead of
 /// sleeping — M24's deterministic-test rule).
 public typealias RetrySleep = @Sendable (UInt64) async throws -> Void
+
+/// The `repo.open` target (`braid_proto::v2::RepoOpenTarget`, M66 T3):
+/// the validated repository path opens in the favorite editor or a
+/// terminal.
+public enum RepoOpenTarget: String, Sendable, Equatable {
+    /// Open the repository in the configured favorite editor.
+    case editor
+    /// Open the repository in a terminal.
+    case terminal
+}
+
+/// One cockpit-filtered artifact row: the fields of the M131 metadata
+/// document the cockpit's ZIP/artifacts filters and detail pane render.
+/// Hand-decoded from the `artifact.list` result (the artifact types never
+/// joined the M6 schema closure — REQ-008 tolerance for unknown fields
+/// keeps the decoder honest about only what it reads).
+public struct ArtifactSummary: Equatable, Sendable {
+    /// The stable artifact id (`art-<sha12>-<slug>`).
+    public let id: String
+    /// The capture name (file name); the `.zip` suffix drives the ZIP filter.
+    public let name: String
+    /// The artifact kind (`archive`, `patch`, `context_pack`, …).
+    public let kind: String?
+    /// The bound repository path (`location.repo`); `nil` = unassigned.
+    public let repoPath: String?
+    /// The lifecycle state (`received` / `inspected` / `applied` / `discarded`).
+    public let state: String?
+    /// The M134 safety verdict (`pending` / `clean` / `suspicious` / `blocked`).
+    public let verdict: String?
+    /// The ingestion stamp (epoch ms).
+    public let createdAtMs: UInt64?
+
+    public init(
+        id: String, name: String, kind: String? = nil, repoPath: String? = nil,
+        state: String? = nil, verdict: String? = nil, createdAtMs: UInt64? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.kind = kind
+        self.repoPath = repoPath
+        self.state = state
+        self.verdict = verdict
+        self.createdAtMs = createdAtMs
+    }
+}
+
+/// The `terminal.focus` outcome (`braid_platform::terminal::FocusReport`,
+/// M57 T2): the honest raise report the cockpit surfaces — `sessionTargeted`
+/// `false` means the app-level fallback ran, never a silent ok (INV-15).
+public struct TerminalFocusOutcome: Equatable, Sendable {
+    /// Whether the session itself was raised (false = app-level fallback).
+    public let sessionTargeted: Bool?
+    /// The registry terminal the flow ran against.
+    public let terminalId: String?
+    /// The honest-state note for the outcome.
+    public let note: String?
+
+    public init(sessionTargeted: Bool?, terminalId: String?, note: String?) {
+        self.sessionTargeted = sessionTargeted
+        self.terminalId = terminalId
+        self.note = note
+    }
+}
 
 /// The default sleep: cooperative, cancellable.
 public func defaultRetrySleep(_ ms: UInt64) async throws {
@@ -374,6 +469,152 @@ public actor BraidClient: BraidSessionClient {
         let line = String(data: data, encoding: .utf8) ?? "{}"
         let sidecar = V1Sidecar(transport: v1TransportFactory())
         try await sidecar.sendLine(line, socketPath: socketPath)
+    }
+
+    // MARK: Cockpit actions (M93 T2)
+
+    public func focusTab(
+        browser: String, profileId: String?, windowId: Int64, tabId: Int64
+    ) async throws {
+        // The profile is omitted when the tab carried none: the daemon's
+        // serde `default_profile_id` applies (M46 T1) instead of a local
+        // guess of the id format.
+        var params: [String: JSONValue] = [
+            "browser": .string(browser),
+            "window_id": .int(windowId),
+            "tab_id": .int(tabId),
+        ]
+        if let profileId {
+            params["profile_id"] = .string(profileId)
+        }
+        let envelope = try await request("tab.focus", params: JSONValue(params))
+        guard envelope.error == nil else {
+            throw BraidClientError.transport("tab.focus answered with an error")
+        }
+    }
+
+    public func openRepo(path: String, target: RepoOpenTarget) async throws {
+        let envelope = try await request(
+            "repo.open",
+            params: JSONValue([
+                "repo_path": .string(path),
+                "target": .string(target.rawValue),
+            ])
+        )
+        guard envelope.error == nil else {
+            throw BraidClientError.transport("repo.open answered with an error")
+        }
+    }
+
+    public func focusTerminal(tty: String?, pid: UInt32?, remoteHost: String?) async throws -> TerminalFocusOutcome {
+        var params: [String: JSONValue] = [:]
+        if let tty {
+            params["tty"] = .string(tty)
+        }
+        if let pid {
+            params["pid"] = .int(Int64(pid))
+        }
+        if let remoteHost {
+            params["remote_host"] = .string(remoteHost)
+        }
+        let envelope = try await request("terminal.focus", params: JSONValue(params))
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("terminal.focus answered without a result")
+        }
+        let object = result.objectValue ?? [:]
+        let sessionTargeted: Bool?
+        if case let .bool(targeted)? = object["session_targeted"] {
+            sessionTargeted = targeted
+        } else {
+            sessionTargeted = nil
+        }
+        let terminalId: String?
+        if case let .string(id)? = object["terminal_id"] {
+            terminalId = id
+        } else {
+            terminalId = nil
+        }
+        let note: String?
+        if case let .string(text)? = object["note"] {
+            note = text
+        } else {
+            note = nil
+        }
+        return TerminalFocusOutcome(sessionTargeted: sessionTargeted, terminalId: terminalId, note: note)
+    }
+
+    public func pinSession(platform: String, conversationId: String, repo: String) async throws -> Bool {
+        // The correction action rides the M70 serde tag shape
+        // (`{"kind": "pin", "repo": …}`), the M105 pin-parity params.
+        let envelope = try await request(
+            "learning.correct",
+            params: JSONValue([
+                "platform": .string(platform),
+                "conversation_id": .string(conversationId),
+                "action": JSONValue([
+                    "kind": .string("pin"),
+                    "repo": .string(repo),
+                ]),
+            ])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("learning.correct answered without a result")
+        }
+        guard case let .bool(applied)? = result.objectValue?["applied"] else {
+            throw BraidClientError.transport("learning.correct answered without applied")
+        }
+        return applied
+    }
+
+    public func listArtifacts(limit: UInt32) async throws -> [ArtifactSummary] {
+        let envelope = try await request(
+            "artifact.list",
+            params: JSONValue(["limit": .int(Int64(limit))])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("artifact.list answered without a result")
+        }
+        guard case let .array(documents)? = result.objectValue?["artifacts"] else {
+            throw BraidClientError.transport("artifact.list answered without artifacts")
+        }
+        return documents.compactMap(Self.decodeArtifactSummary)
+    }
+
+    /// Decodes one artifact document leniently (REQ-008): the fields the
+    /// cockpit renders; unknown shapes keep the row out instead of lying.
+    private static func decodeArtifactSummary(_ value: JSONValue) -> ArtifactSummary? {
+        guard let object = value.objectValue else { return nil }
+        guard case let .string(id)? = object["id"],
+              case let .string(name)? = object["name"] else {
+            return nil
+        }
+        func string(_ key: String) -> String? {
+            if case let .string(text)? = object[key] { return text }
+            return nil
+        }
+        var repoPath: String?
+        if case let .object(location)? = object["location"],
+           case let .string(path)? = location["repo"] {
+            repoPath = path
+        }
+        var createdAtMs: UInt64?
+        if case let .int(stamp)? = object["created_at_ms"], stamp >= 0 {
+            createdAtMs = UInt64(stamp)
+        }
+        var verdict: String?
+        if case let .object(report)? = object["safety_report"],
+           case let .string(entered)? = report["verdict"] {
+            verdict = entered
+        }
+        return ArtifactSummary(
+            id: id,
+            name: name,
+            kind: string("kind"),
+            repoPath: repoPath,
+            state: string("state"),
+            verdict: verdict,
+            createdAtMs: createdAtMs
+        )
     }
 
     // MARK: Event routing (REQ-033: connection-wide)
