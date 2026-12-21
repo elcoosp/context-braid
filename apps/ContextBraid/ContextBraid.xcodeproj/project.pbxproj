@@ -1,0 +1,280 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		CB0000000000000000000081 /* ContextBraidApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000060 /* ContextBraidApp.swift */; };
+		CB0000000000000000000082 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000061 /* RootView.swift */; };
+		CB00000000000000000000E1 /* BraidClient in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F1 /* BraidClient */; };
+		CB00000000000000000000E2 /* BraidUI in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F2 /* BraidUI */; };
+		CB00000000000000000000E3 /* BraidDesign in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F3 /* BraidDesign */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		CB0000000000000000000040 /* ContextBraid.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ContextBraid.app"; sourceTree = BUILT_PRODUCTS_DIR; };
+		CB0000000000000000000060 /* ContextBraidApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ContextBraidApp.swift"; sourceTree = "<group>"; };
+		CB0000000000000000000061 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RootView.swift"; sourceTree = "<group>"; };
+		CB0000000000000000000064 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
+		CB0000000000000000000066 /* ContextBraid.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ContextBraid.entitlements"; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CB0000000000000000000092 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB00000000000000000000E1 /* BraidClient in Frameworks */,
+				CB00000000000000000000E2 /* BraidUI in Frameworks */,
+				CB00000000000000000000E3 /* BraidDesign in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		CB0000000000000000000009 /* ContextBraid */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000051 /* ContextBraid */,
+				CB00000000000000000000D1 /* swift-client */,
+				CB0000000000000000000008 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		CB0000000000000000000051 /* ContextBraid */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000060 /* ContextBraidApp.swift */,
+				CB0000000000000000000061 /* RootView.swift */,
+				CB0000000000000000000064 /* Info.plist */,
+				CB0000000000000000000066 /* ContextBraid.entitlements */,
+			);
+			path = "ContextBraid";
+			sourceTree = "<group>";
+		};
+		CB0000000000000000000008 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000040 /* ContextBraid.app */,
+			);
+			name = "Products";
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		CB0000000000000000000005 /* ContextBraid */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CB0000000000000000000010 /* Build configuration list for PBXNativeTarget "ContextBraid" */;
+			buildPhases = (
+				CB0000000000000000000091 /* Sources */,
+				CB0000000000000000000092 /* Frameworks */,
+				CB0000000000000000000093 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = "ContextBraid";
+			packageProductDependencies = (
+				CB00000000000000000000F1 /* BraidClient */,
+				CB00000000000000000000F2 /* BraidUI */,
+				CB00000000000000000000F3 /* BraidDesign */,
+			);
+			productName = "ContextBraid";
+			productReference = CB0000000000000000000040 /* ContextBraid.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		CB0000000000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 1600;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					CB0000000000000000000005 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+				};
+			};
+			buildConfigurationList = CB0000000000000000000002 /* Build configuration list for PBXProject "ContextBraid" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = CB0000000000000000000009 /* ContextBraid */;
+			packageReferences = (
+				CB00000000000000000000D1 /* XCLocalSwiftPackageReference "swift-client" */,
+			);
+			productRefGroup = CB0000000000000000000008 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				CB0000000000000000000005 /* ContextBraid */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		CB0000000000000000000093 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		CB0000000000000000000091 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB0000000000000000000081 /* ContextBraidApp.swift in Sources */,
+				CB0000000000000000000082 /* RootView.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		CB0000000000000000000003 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				ONLY_ACTIVE_ARCH = YES;
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG $(inherited)";
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		CB0000000000000000000004 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = NO;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				MACOSX_DEPLOYMENT_TARGET = 14.0;
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		CB0000000000000000000011 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ContextBraid/ContextBraid.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "ContextBraid/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.5.0-beta.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.contextbraid.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		CB0000000000000000000012 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ContextBraid/ContextBraid.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = "ContextBraid/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 0.5.0-beta.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.contextbraid.app;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		CB0000000000000000000002 /* Build configuration list for PBXProject "ContextBraid" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB0000000000000000000003 /* Debug */,
+				CB0000000000000000000004 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CB0000000000000000000010 /* Build configuration list for PBXNativeTarget "ContextBraid" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB0000000000000000000011 /* Debug */,
+				CB0000000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		CB00000000000000000000D1 /* XCLocalSwiftPackageReference "swift-client" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../packages/swift-client";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		CB00000000000000000000F1 /* BraidClient */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BraidClient;
+		};
+		CB00000000000000000000F2 /* BraidUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BraidUI;
+		};
+		CB00000000000000000000F3 /* BraidDesign */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BraidDesign;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = CB0000000000000000000001 /* Project object */;
+}
