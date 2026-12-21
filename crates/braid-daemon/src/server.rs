@@ -98,6 +98,7 @@ pub async fn serve_with_shutdown(
                 Ok((stream, _)) => {
                     backoff_ms = 50;
                     let registry = registry.clone();
+                    let session_config = session_config.clone();
                     tokio::spawn(async move {
                         if let Err(e) = handle_client(stream, registry, session_config).await {
                             error!("client loop failed: {e:#}");
@@ -116,7 +117,7 @@ pub async fn serve_with_shutdown(
 
 /// The user configuration file path (the watcher and the loader agree on
 /// `CONTEXT_BRAID_CONFIG_FILE` overrides).
-fn user_config_path() -> PathBuf {
+pub(crate) fn user_config_path() -> PathBuf {
     BraidConfig::config_path().unwrap_or_else(|_| PathBuf::from("config.toml"))
 }
 
