@@ -13,6 +13,9 @@
 #         (chrome-mv3, firefox-mv2, firefox-mv3, safari-mv2).
 #   safari-container (M48 T1): xcodebuild + XCTest over the committed
 #         `safari-app/` container on macOS.
+#   swift-client (M90 T3): `swift test` over `packages/swift-client`
+#         (BraidClient golden + AF_UNIX integration) and an unsigned
+#         `xcodebuild` build of the `apps/ContextBraid` app scaffold.
 #   supply-chain (M4): cargo-deny, cargo-audit, pnpm audit --prod gate and
 #         gitleaks secret scanning.
 #
@@ -201,6 +204,30 @@ jobs:
           -scheme 'ContextBraid Extension'
           -destination 'platform=macOS'
           CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" -quiet test
+
+  # M90 T3 (`docs/milestones/M90.md`): the Swift client and app scaffold
+  # gain their required macOS leg — `swift test` over the package (golden
+  # envelopes, reconnect policy, the real AF_UNIX loopback integration) and
+  # an unsigned `xcodebuild build` of the app target (A2: "CI builds app
+  # unsigned on every PR"). The codegen drift gate already covers the Swift
+  # projections from the Linux `rust` job (`codegen --check`, M90 A2).
+  swift-client:
+    name: swift-client (M90 T3 swift test + xcodebuild)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: swift test (BraidClient golden, feed folding, AF_UNIX loopback)
+        run: swift test --package-path packages/swift-client
+      - name: swift-format lint (hand-written sources; generated files excluded)
+        run: |
+          cd packages/swift-client
+          swift format lint --recursive --strict Sources/BraidClient/BraidClient.swift Sources/BraidClient/BraidClientError.swift Sources/BraidClient/BraidClientFake.swift Sources/BraidClient/BraidModels.swift Sources/BraidClient/DashboardFeed.swift Sources/BraidClient/Transport.swift Sources/BraidDesign Sources/BraidUI Tests/BraidClientTests
+      - name: xcodebuild build (app scaffold, unsigned)
+        run: >-
+          xcodebuild -project apps/ContextBraid/ContextBraid.xcodeproj
+          -scheme 'ContextBraid'
+          -destination 'platform=macOS'
+          CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" -quiet build
 
   supply-chain:
     name: supply-chain (deny, audit, npm audit, secrets)
