@@ -84,6 +84,12 @@ pub enum Effect {
         remote_host: Option<String>,
         reply: Option<oneshot::Sender<Result<braid_platform::terminal::FocusReport, String>>>,
     },
+    /// M91 T4 ("Quit completely", `docs/milestones/M91.md`): flip the
+    /// daemon shutdown watch. The production graceful-shutdown loop (the
+    /// same loop SIGINT/SIGTERM drive) observes the flip and drains:
+    /// persist → stop accepting → remove socket — a launchd-supervised
+    /// daemon therefore exits cleanly instead of being killed.
+    QuitDaemon,
     /// M13 T2: apply one batch of durable mirror ops to the store
     /// (fire-and-forget; failures are logged, never crash the executor).
     StoreBatch { ops: Vec<WriteOp> },
@@ -106,6 +112,7 @@ pub(crate) async fn effects_executor(
     push_tx: broadcast::Sender<String>,
     store: Option<Arc<dyn BraidStore>>,
     shutdown: watch::Receiver<bool>,
+    shutdown_tx: watch::Sender<bool>,
 ) -> Result<()> {
     let mut shutdown = shutdown;
     loop {
@@ -120,6 +127,12 @@ pub(crate) async fn effects_executor(
             },
         };
         match effect {
+            Effect::QuitDaemon => {
+                // M91 T4: the actor-side quit request arrives as an effect;
+                // flipping the watch wakes the graceful-shutdown loop, which
+                // persists, stops the accept loop and removes the socket.
+                shutdown_tx.send_replace(true);
+            }
             Effect::FocusBrowser {
                 browser,
                 profile_id,
