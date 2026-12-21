@@ -119,12 +119,20 @@ pub fn compose_session_id(
 }
 
 /// One turn stamp (T1 `turns[]`): identity and time, metadata only (T4).
+/// The M95 timeline serves the same stamps (`session.timeline`): a ring
+/// entry is a completed turn (`duration_ms` set when the streak start was
+/// seen), the record's open turn is the in-flight one.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct TurnStamp {
     /// The stable turn id (the M40 grammar, `key.turn_id(epoch)`).
     pub turn_id: String,
     /// When the turn happened (epoch ms).
     pub at_ms: u64,
+    /// The measured duration (T1 "durations"): `now − streak start` at the
+    /// confirmed completion. `None` when the start was never seen (event
+    /// replay mid-stream) — no fabricated numbers (INV-15).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub duration_ms: Option<u64>,
 }
 
 /// One durable agent session (T1): the unified web/CLI/editor record the
@@ -163,6 +171,11 @@ pub struct SessionRecord {
     /// The bounded turn stamps (T1 `turns[]`, INV-13).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub turns: Vec<TurnStamp>,
+    /// The in-flight turn (M95 T1 "statuses"): the working streak's start
+    /// stamp while the turn runs, `None` between turns. Bounded to one —
+    /// the ring below stays the completed-turn history.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub open_turn: Option<TurnStamp>,
     /// The artifact count the reporters announced (T1 `artifacts[]`
     /// bounded to a count: the artifacts themselves live in the M131
     /// pipeline).
@@ -198,6 +211,7 @@ impl SessionRecord {
             last_activity_ms: now_ms,
             status: SessionStatus::Live,
             turns: Vec::new(),
+            open_turn: None,
             artifact_count: 0,
             archived: false,
         }
@@ -249,7 +263,49 @@ impl SessionRecord {
         if self.turns.len() >= SESSION_TURNS_CAP {
             self.turns.remove(0);
         }
-        self.turns.push(TurnStamp { turn_id, at_ms });
+        self.turns.push(TurnStamp {
+            turn_id,
+            at_ms,
+            duration_ms: None,
+        });
+    }
+
+    /// Stamps the in-flight turn (M95 T1 "statuses"): the working streak
+    /// opened. One open turn per session — a re-observed start refreshes
+    /// the stamp instead of stacking.
+    pub fn begin_open_turn(&mut self, turn_id: String, at_ms: u64) {
+        self.open_turn = Some(TurnStamp {
+            turn_id,
+            at_ms,
+            duration_ms: None,
+        });
+    }
+
+    /// Folds the open turn into the completed ring (M95 T1 "durations"):
+    /// the confirmed completion carries the M40 turn id (authoritative —
+    /// the caller computes it from the epoch), its measured duration
+    /// (`None` when the streak start was never seen — event replay
+    /// mid-stream, the M185 analytics precedent) and the completion stamp.
+    /// Without an open turn the completion still stamps a fresh entry,
+    /// never a fabricated duration.
+    pub fn complete_open_turn(&mut self, turn_id: String, duration_ms: Option<u64>, at_ms: u64) {
+        let stamp = match self.open_turn.take() {
+            Some(mut open) => {
+                open.turn_id = turn_id;
+                open.at_ms = at_ms;
+                open.duration_ms = duration_ms;
+                open
+            }
+            None => TurnStamp {
+                turn_id,
+                at_ms,
+                duration_ms: None,
+            },
+        };
+        if self.turns.len() >= SESSION_TURNS_CAP {
+            self.turns.remove(0);
+        }
+        self.turns.push(stamp);
     }
 
     /// The status the record reads as at `now_ms` (INV-15): archived wins,
