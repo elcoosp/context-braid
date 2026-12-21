@@ -31,13 +31,17 @@ fn temp_root(tag: &str) -> anyhow::Result<PathBuf> {
 
 /// Bounded spin until `pred` holds (no fixed sleeps — M24's determinism
 /// bar). Errors instead of panicking (the `clippy::panic` bar) so the
-/// failure names what never became true.
+/// failure names what never became true. The 15 s ceiling covers the
+/// graceful drain's full bound on slower filesystems — persist (up to the
+/// 2 s `persist_now` timeout) plus five actor-stop waits precede the
+/// socket unlink; the old 1 s budget flaked ~50% in the M93 authoring
+/// sandbox while CI's ext4 drained well inside it.
 fn wait_for(mut pred: impl FnMut() -> bool, what: &str) -> anyhow::Result<()> {
-    for _ in 0..200 {
+    for _ in 0..1500 {
         if pred() {
             return Ok(());
         }
-        std::thread::sleep(Duration::from_millis(5));
+        std::thread::sleep(Duration::from_millis(10));
     }
     anyhow::bail!("timeout waiting for {what}");
 }
@@ -150,6 +154,26 @@ async fn quit_daemon_is_idempotent_after_the_socket_is_gone() -> anyhow::Result<
         || *shutdown.borrow_and_update(),
         "the shutdown watch to flip",
     )?;
+    // The drain is asynchronous and bounded but not instant: the shutdown
+    // runs the config persist (up to the 2 s persist_now timeout) and five
+    // actor-stop waits before the socket unlink, so the removal can land
+    // well past a 1 s budget on slower filesystems (flaky ~50% in the M93
+    // authoring sandbox, deterministic on CI's ext4). The poll awaits —
+    // `#[tokio::test]` runs a current-thread runtime, so a blocking sleep
+    // here would starve the drain task it is waiting for — and stays
+    // bounded (30 s), never a hang.
+    let mut removed = false;
+    for _ in 0..3000 {
+        if !sock.exists() {
+            removed = true;
+            break;
+        }
+        tokio::time::sleep(Duration::from_millis(10)).await;
+    }
+    anyhow::ensure!(
+        removed,
+        "the graceful drain never removed the socket within 30 s"
+    );
     let second = send_quit(&sock).await;
     assert!(
         second.is_err(),
