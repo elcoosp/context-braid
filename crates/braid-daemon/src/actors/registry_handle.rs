@@ -131,6 +131,26 @@ impl RegistryHandle {
         .map_err(|err| anyhow::anyhow!(err))
     }
 
+    /// M95 T1: the bounded turn timeline (completed ring + open turn);
+    /// `Ok(_)` with empty turns is honest absence.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable.
+    pub async fn session_timeline(
+        &self,
+        id: &str,
+        limit: Option<u32>,
+    ) -> Result<braid_proto::v2::SessionTimelineResult> {
+        self.call(|reply| RegistryMsg::SessionTimeline {
+            id: id.to_string(),
+            limit,
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
+
     /// M72 A3: the snapshot actor's pull of the uniform summaries.
     ///
     /// # Errors
