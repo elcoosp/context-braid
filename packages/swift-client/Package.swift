@@ -43,6 +43,13 @@ let package = Package(
             dependencies: ["BraidClient", "BraidDesign"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        // M92 T1–T4 (`docs/milestones/M92.md`): the menu-bar derivation and
+        // view-model tests — the off-AppKit core the `MenuBarExtra` renders.
+        .testTarget(
+            name: "BraidUITests",
+            dependencies: ["BraidClient", "BraidUI", "BraidDesign"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
         .testTarget(
             name: "BraidLaunchTests",
             dependencies: ["BraidLaunch"],
