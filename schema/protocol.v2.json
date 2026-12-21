@@ -1210,6 +1210,166 @@
       "title": "CompatibilityVerdict",
       "type": "object"
     },
+    "ConfigDescribeParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.describe` params: the whole describe is one read, no knobs —\nthe layering answer only makes sense as a complete snapshot.",
+      "title": "ConfigDescribeParams",
+      "type": "object"
+    },
+    "ConfigDescribeResult": {
+      "$defs": {
+        "ConfigGetResult": {
+          "description": "`config.get` result (M5 catalogue §5). M59 T2 extends it with the\neditor catalogue (`docs/milestones/M59.md`: the settings UIs list the\nregistry editors plus the user-defined ones, each with the installed\nflag the installation probe answers).",
+          "properties": {
+            "auto_download_zip": {
+              "type": "boolean"
+            },
+            "editors": {
+              "items": {
+                "$ref": "#/$defs/EditorCatalogEntry"
+              },
+              "type": "array"
+            },
+            "favorite_editor": {
+              "type": "string"
+            },
+            "min_working_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "notify_when_focused": {
+              "type": "boolean"
+            },
+            "paused": {
+              "description": "M92 T3 (`docs/milestones/M92.md`): the \"Pause `ContextBraid`\" flag,\nso the menu bar renders the daemon's honest state instead of a local\nguess (INV-15). The write side stays the v1 `update_config` shim\n(schema-frozen per M91); this read side is additive — an older\ndaemon omits the field and a v0.2 client ignores it.",
+              "type": [
+                "boolean",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "auto_download_zip",
+            "favorite_editor",
+            "notify_when_focused",
+            "min_working_ms",
+            "editors"
+          ],
+          "type": "object"
+        },
+        "ConfigSectionLayer": {
+          "description": "The layer a config section's effective value came from (M14 T1's\nprecedence chain): `Default` is the compiled-in default\n(`ConfigV2::default()`), `System` the system-wide file, `User` the\nper-user file, `Runtime` the `CONTEXT_BRAID_*` environment overrides /\nIPC runtime layer. Serialized lowercase on the wire; the Swift settings\nstate renders the raw names so a new layer cannot silently desync.\n\nVariant docs stay in this doc comment (not per-variant) so schemars\nprojects the plain `{\"type\":\"string\",\"enum\":[…]}` shape the pinned\nSwift emitter renders; a per-variant doc would split the projection\ninto a `oneOf` of consts.",
+          "enum": [
+            "default",
+            "system",
+            "user",
+            "runtime"
+          ],
+          "type": "string"
+        },
+        "ConfigSectionProvenance": {
+          "description": "One v2 section's provenance: the section name, the layer that supplied\nits effective value and that value serialized as JSON (the exact bytes\n`serde` produces for the typed section — the panes render known\nsections against their typed mirrors and unknown ones as raw JSON).",
+          "properties": {
+            "layer": {
+              "$ref": "#/$defs/ConfigSectionLayer",
+              "description": "The layer the effective value came from."
+            },
+            "section": {
+              "description": "The section name as it appears in the TOML document (`[repos]` →\n`\"repos\"`).",
+              "type": "string"
+            },
+            "value": {
+              "description": "The effective section value (the merged one the daemon uses)."
+            }
+          },
+          "required": [
+            "section",
+            "layer",
+            "value"
+          ],
+          "type": "object"
+        },
+        "EditorCatalogEntry": {
+          "description": "One editor of the settings catalogue (M59 T2): a registry entry or a\nuser-defined `[editors.custom]` editor with the probe's installed flag.",
+          "properties": {
+            "custom": {
+              "description": "True for the user-defined editors.",
+              "type": "boolean"
+            },
+            "id": {
+              "description": "Stable id (registry id or custom slug).",
+              "type": "string"
+            },
+            "installed": {
+              "description": "True when the installation probe finds the editor on this machine.",
+              "type": "boolean"
+            },
+            "label": {
+              "description": "User-facing display name.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "installed",
+            "custom"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.describe` result: the layered v2 view the settings panes\nrender. The `sections` catalogue is complete (A1: every config key is\neither exposed in UI or explicitly marked advanced/hidden — nothing\nhides implicitly), `problems` carries the loader's exact errors and the\neffective config's validation, and `live` repeats the `config.get`\nprojection so the editable controls bind to the daemon's authoritative\nin-memory state while the sections carry provenance.",
+      "properties": {
+        "live": {
+          "$ref": "#/$defs/ConfigGetResult",
+          "description": "The `config.get` projection (the editors catalogue included): the\ndaemon's authoritative in-memory state for the keys the panes edit."
+        },
+        "problems": {
+          "description": "The loader's exact parse errors plus `ConfigV2::validate()`'s\nfindings — the pane's live-validation surface (M14 A1's doctor\nread-side; empty when the layered view is clean).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "schema_version": {
+          "description": "The file schema version the layered view describes (`2`).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "sections": {
+          "description": "Every v2 section with its source layer and effective value (sorted\nby section name — a stable catalogue the panes walk).",
+          "items": {
+            "$ref": "#/$defs/ConfigSectionProvenance"
+          },
+          "type": "array"
+        },
+        "system_path": {
+          "description": "The system-wide config file, when one exists on this machine.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "user_path": {
+          "description": "The user config file the panes edit (`None` when the daemon could\nnot resolve one — the panes degrade to read-only honestly).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "schema_version",
+        "sections",
+        "problems",
+        "live"
+      ],
+      "title": "ConfigDescribeResult",
+      "type": "object"
+    },
     "ConfigGetResult": {
       "$defs": {
         "EditorCatalogEntry": {
@@ -1280,6 +1440,54 @@
         "editors"
       ],
       "title": "ConfigGetResult",
+      "type": "object"
+    },
+    "ConfigSectionLayer": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "The layer a config section's effective value came from (M14 T1's\nprecedence chain): `Default` is the compiled-in default\n(`ConfigV2::default()`), `System` the system-wide file, `User` the\nper-user file, `Runtime` the `CONTEXT_BRAID_*` environment overrides /\nIPC runtime layer. Serialized lowercase on the wire; the Swift settings\nstate renders the raw names so a new layer cannot silently desync.\n\nVariant docs stay in this doc comment (not per-variant) so schemars\nprojects the plain `{\"type\":\"string\",\"enum\":[…]}` shape the pinned\nSwift emitter renders; a per-variant doc would split the projection\ninto a `oneOf` of consts.",
+      "enum": [
+        "default",
+        "system",
+        "user",
+        "runtime"
+      ],
+      "title": "ConfigSectionLayer",
+      "type": "string"
+    },
+    "ConfigSectionProvenance": {
+      "$defs": {
+        "ConfigSectionLayer": {
+          "description": "The layer a config section's effective value came from (M14 T1's\nprecedence chain): `Default` is the compiled-in default\n(`ConfigV2::default()`), `System` the system-wide file, `User` the\nper-user file, `Runtime` the `CONTEXT_BRAID_*` environment overrides /\nIPC runtime layer. Serialized lowercase on the wire; the Swift settings\nstate renders the raw names so a new layer cannot silently desync.\n\nVariant docs stay in this doc comment (not per-variant) so schemars\nprojects the plain `{\"type\":\"string\",\"enum\":[…]}` shape the pinned\nSwift emitter renders; a per-variant doc would split the projection\ninto a `oneOf` of consts.",
+          "enum": [
+            "default",
+            "system",
+            "user",
+            "runtime"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One v2 section's provenance: the section name, the layer that supplied\nits effective value and that value serialized as JSON (the exact bytes\n`serde` produces for the typed section — the panes render known\nsections against their typed mirrors and unknown ones as raw JSON).",
+      "properties": {
+        "layer": {
+          "$ref": "#/$defs/ConfigSectionLayer",
+          "description": "The layer the effective value came from."
+        },
+        "section": {
+          "description": "The section name as it appears in the TOML document (`[repos]` →\n`\"repos\"`).",
+          "type": "string"
+        },
+        "value": {
+          "description": "The effective section value (the merged one the daemon uses)."
+        }
+      },
+      "required": [
+        "section",
+        "layer",
+        "value"
+      ],
+      "title": "ConfigSectionProvenance",
       "type": "object"
     },
     "ConfigSetParams": {
@@ -6452,6 +6660,67 @@
         "seen_at_ms"
       ],
       "title": "ReceiptsSeenResult",
+      "type": "object"
+    },
+    "RepoEntry": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One repository catalogue entry (`repo.list`, M66 T3).",
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "path": {
+          "type": "string"
+        },
+        "pinned": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "name",
+        "path",
+        "pinned"
+      ],
+      "title": "RepoEntry",
+      "type": "object"
+    },
+    "RepoListResult": {
+      "$defs": {
+        "RepoEntry": {
+          "description": "One repository catalogue entry (`repo.list`, M66 T3).",
+          "properties": {
+            "name": {
+              "type": "string"
+            },
+            "path": {
+              "type": "string"
+            },
+            "pinned": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "name",
+            "path",
+            "pinned"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`repo.list` result: the discovered catalogue, sorted by name.",
+      "properties": {
+        "repos": {
+          "items": {
+            "$ref": "#/$defs/RepoEntry"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "repos"
+      ],
+      "title": "RepoListResult",
       "type": "object"
     },
     "RepoMuteParams": {
