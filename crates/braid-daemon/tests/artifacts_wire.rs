@@ -18,12 +18,12 @@
 //! discipline — deterministic, no network, no sleeps).
 
 use braid_daemon::artifacts_wire::{
-    handle_artifact_discard, handle_artifact_get, handle_artifact_list,
+    handle_artifact_apply, handle_artifact_discard, handle_artifact_get, handle_artifact_list,
 };
 use braid_proto::error_codes::{CodedError, ErrorCode};
 use braid_proto::v2::{
-    ArtifactDiscardParams, ArtifactGetParams, ArtifactListParams, MAX_ARTIFACT_LIST_LIMIT,
-    MAX_ARTIFACT_WIRE_FIELD_LEN,
+    ArtifactApplyParams, ArtifactDiscardParams, ArtifactGetParams, ArtifactListParams,
+    MAX_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_WIRE_FIELD_LEN,
 };
 use braid_store::artifacts::{ArtifactService, IngestRequest, NoopOpener};
 use braid_store::{BraidStore, InMemoryStore};
@@ -343,4 +343,139 @@ mod wire {
         );
         Ok(())
     }
+}
+
+// M95 T2 (`docs/milestones/M95.md`) — the detail view's "apply artifact"
+// action over the protocol: the M140 pipeline drives through
+// `handle_artifact_apply` exactly like the CLI verb does, INV-12's dry
+// run writes nothing, and the durable mapping records the applied branch.
+//
+// Quoting the plan task:
+// > **T2.** Actions: focus, open editor/terminal, create worktree, apply
+// > artifact, mute, archive, copy context pack.
+
+/// Creates a committed repository under `dir` (the M140 fixture pattern).
+fn init_repo(dir: &std::path::Path) -> anyhow::Result<()> {
+    std::fs::create_dir_all(dir)?;
+    std::fs::write(dir.join("seed.txt"), "seed\n")?;
+    let git = |args: &[&str]| -> anyhow::Result<String> {
+        let out = std::process::Command::new("git")
+            .args(args)
+            .current_dir(dir)
+            .output()?;
+        anyhow::ensure!(
+            out.status.success(),
+            "git {args:?} failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+    };
+    git(&["init", "-b", "main"])?;
+    git(&["config", "user.email", "ci@contextbraid.dev"])?;
+    git(&["config", "user.name", "CI"])?;
+    git(&["add", "."])?;
+    git(&["commit", "-m", "feat: seed"])?;
+    Ok(())
+}
+
+fn file_ingest(name: &str, body: &[u8]) -> IngestRequest {
+    IngestRequest {
+        name: name.to_string(),
+        kind: braid_model::artifact::ArtifactKind::File,
+        bytes: body.to_vec(),
+        session: Some("sess-9".to_string()),
+        platform: "zai".to_string(),
+        url: None,
+        repo: None,
+        worktree: None,
+        origin: braid_model::artifact::ArtifactOrigin::Adapter,
+    }
+}
+
+#[tokio::test]
+async fn apply_dry_run_previews_without_writing() -> anyhow::Result<()> {
+    let service = temp_service("apply-dry")?;
+    let repo = tempfile::tempdir()?;
+    init_repo(repo.path())?;
+    let ingested = service.ingest(&file_ingest("config.toml", b"[daemon]\nmode = \"demo\"\n"))?;
+
+    let result = handle_artifact_apply(
+        &service,
+        &ArtifactApplyParams {
+            id: ingested.id.clone(),
+            repo_path: repo.path().display().to_string(),
+            mode: "overlay".to_string(),
+            dry_run: true,
+            confirm_sensitive: false,
+            confirm_pipeline_critical: false,
+        },
+    )
+    .await?;
+    assert!(!result.applied, "INV-12: the dry run writes nothing");
+    assert_eq!(result.plan.len(), 1, "the plan previews the one file");
+    assert_eq!(result.plan[0].path, "config.toml");
+    assert!(result.branch.is_none() && result.worktree_path.is_none());
+    assert!(
+        service.apply_record(&ingested.id)?.is_none(),
+        "no mapping records before the real apply"
+    );
+    Ok(())
+}
+
+#[tokio::test]
+async fn apply_lands_the_isolated_worktree_and_records_the_mapping() -> anyhow::Result<()> {
+    let service = temp_service("apply-real")?;
+    let repo = tempfile::tempdir()?;
+    init_repo(repo.path())?;
+    let ingested = service.ingest(&file_ingest("config.toml", b"[daemon]\nmode = \"demo\"\n"))?;
+
+    let result = handle_artifact_apply(
+        &service,
+        &ArtifactApplyParams {
+            id: ingested.id.clone(),
+            repo_path: repo.path().display().to_string(),
+            mode: "overlay".to_string(),
+            dry_run: false,
+            confirm_sensitive: false,
+            confirm_pipeline_critical: false,
+        },
+    )
+    .await?;
+    assert!(result.applied, "the real apply lands");
+    let branch = result.branch.expect("the isolated branch");
+    assert!(
+        branch.starts_with("braid/sess-9/"),
+        "the M140 branch grammar (braid/<session>/<short>): {branch}"
+    );
+    let worktree = result.worktree_path.expect("the isolated worktree");
+    assert!(
+        std::path::Path::new(&worktree).join("config.toml").exists(),
+        "the artifact bytes landed in the worktree"
+    );
+    let mapping = service.apply_record(&ingested.id)?;
+    let mapping = mapping.expect("the durable mapping records");
+    assert_eq!(mapping.branch, branch);
+    assert_eq!(mapping.worktree, worktree);
+    Ok(())
+}
+
+#[tokio::test]
+async fn apply_unknown_artifact_answers_honestly() -> anyhow::Result<()> {
+    let service = temp_service("apply-missing")?;
+    let repo = tempfile::tempdir()?;
+    init_repo(repo.path())?;
+    let result = handle_artifact_apply(
+        &service,
+        &ArtifactApplyParams {
+            id: "art-does-not-exist".to_string(),
+            repo_path: repo.path().display().to_string(),
+            mode: "overlay".to_string(),
+            dry_run: false,
+            confirm_sensitive: false,
+            confirm_pipeline_critical: false,
+        },
+    )
+    .await;
+    assert!(result.is_err(), "an unknown artifact is an honest error");
+    Ok(())
 }
