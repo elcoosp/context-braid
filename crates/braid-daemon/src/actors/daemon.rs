@@ -268,7 +268,7 @@ impl RegistryHandle {
             .map_err(|err| anyhow::anyhow!(err))
     }
 
-    /// Validates and applies `update_config`; persists through the executor
+    /// Validates and applies ``update_config``; persists through the executor
     /// and reports the changed keys.
     ///
     /// # Errors
@@ -281,16 +281,31 @@ impl RegistryHandle {
         favorite_editor: Option<String>,
         notify_when_focused: Option<bool>,
         terminal: Option<String>,
+        paused: Option<bool>,
     ) -> Result<Vec<String>> {
         self.call(|reply| RegistryMsg::UpdateConfig {
             auto_download_zip,
             favorite_editor,
             notify_when_focused,
             terminal,
+            paused,
             reply,
         })
         .await?
         .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M91 T4 ("Quit completely"): asks the daemon to drain through the
+    /// same graceful path the signal handlers use. Returns once the quit
+    /// effect is enqueued (the ack must not wait on the teardown).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unavailable.
+    pub async fn quit_daemon(&self) -> Result<()> {
+        self.call(|reply| RegistryMsg::QuitDaemon { reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
     }
 
     /// Validates and applies `set_repos_root` (persisted via the executor).
