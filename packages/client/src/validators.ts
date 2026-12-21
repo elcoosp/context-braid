@@ -433,6 +433,8 @@ export const configGetResultSchema = z.object({
   favorite_editor: z.string(),
   min_working_ms: z.number().int().min(0),
   notify_when_focused: z.boolean(),
+  // M92 T3: additive pause flag — absent on pre-M92 daemons.
+  paused: z.boolean().optional(),
 });
 
 export const metricSampleSchema = z.object({
