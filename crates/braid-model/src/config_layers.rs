@@ -25,6 +25,14 @@ pub struct LoadOutcome {
 }
 
 impl LoadOutcome {
+    /// The sections this layer's document specified (M96 T1's provenance
+    /// describes from these; `None` when the layer was absent or failed
+    /// to parse — a failed layer contributes defaults plus its error).
+    #[must_use]
+    pub fn specified(&self) -> Option<&PartialSections> {
+        self.specified.as_ref()
+    }
+
     /// Parses one layer's raw text; a malformed file yields the defaults
     /// plus the exact-line error (A1), a v1-shaped file projects to v2.
     #[must_use]
@@ -445,7 +453,10 @@ impl RuntimeOverrides {
         }
     }
 
-    fn partial(&self, defaults: &ConfigV2) -> PartialSections {
+    /// The runtime layer's specified sections: only the keys the
+    /// `CONTEXT_BRAID_*` overrides carry, so unset overrides never fake a
+    /// runtime layer (the M96 provenance describes from the same input).
+    pub(crate) fn partial(&self, defaults: &ConfigV2) -> PartialSections {
         let mut partial = PartialSections::default();
         if let Some(root) = &self.repos_root {
             partial.repos = Some(ReposV2 {
