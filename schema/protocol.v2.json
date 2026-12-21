@@ -1136,6 +1136,13 @@
         },
         "notify_when_focused": {
           "type": "boolean"
+        },
+        "paused": {
+          "description": "M92 T3 (`docs/milestones/M92.md`): the \"Pause `ContextBraid`\" flag,\nso the menu bar renders the daemon's honest state instead of a local\nguess (INV-15). The write side stays the v1 `update_config` shim\n(schema-frozen per M91); this read side is additive — an older\ndaemon omits the field and a v0.2 client ignores it.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
       "required": [
