@@ -176,7 +176,7 @@ pub(crate) async fn route_session_open(
     result_envelope(
         v,
         id,
-        &capabilities(conn.session, conn.clock.as_ref(), compatibility),
+        &capabilities(&conn.session, conn.clock.as_ref(), compatibility),
     )
 }
 
