@@ -498,6 +498,7 @@ async fn route_method(
                 notify_when_focused: view.notify_when_focused,
                 min_working_ms: view.min_working_ms,
                 editors: view.editors,
+                paused: Some(view.paused),
             };
             result_envelope(v, id, &result)
         }
