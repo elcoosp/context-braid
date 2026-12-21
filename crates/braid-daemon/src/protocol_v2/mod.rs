@@ -519,7 +519,7 @@ async fn route_method(
         // the honest reads over the M131 store (`artifact.list`/`get`,
         // Read scope) and the user-action lifecycle move (`artifact.discard`,
         // Act scope). Routed in one place like the other catalogue groups.
-        "artifact.list" | "artifact.get" | "artifact.discard" => {
+        "artifact.list" | "artifact.get" | "artifact.apply" | "artifact.discard" => {
             crate::artifacts_wire::route_artifacts(v, id, method, raw_params).await
         }
         // M57 T1/T2 (`docs/milestones/M57.md`): raise the tab/pane hosting a
@@ -565,9 +565,18 @@ async fn route_method(
         // (`docs/asp.md` §5/§6).
         "asp.report" => route_asp_report(v, id, raw_params, conn).await,
         // M72 T4 (`docs/milestones/M72.md`): the session lifecycle methods,
-        // routed in one place like the other catalogue groups.
-        "session.list" | "session.get" | "session.archive" => {
+        // routed in one place like the other catalogue groups. M95 T1 adds
+        // the turn timeline read.
+        "session.list" | "session.get" | "session.timeline" | "session.archive" => {
             methods::route_sessions(v, id, method, raw_params, &conn.registry).await
+        }
+        // M95 T2 (`docs/milestones/M95.md`): the detail view's
+        // "copy context pack" action — the M145 builder over the protocol,
+        // read-scoped (the pack is repository content).
+        "pack.build" => {
+            let p: braid_proto::v2::PackBuildParams = params(raw_params)?;
+            let result = crate::pack_wire::handle_pack_build(&p).await?;
+            result_envelope(v, id, &result)
         }
         // M182 (`docs/milestones/M182.md`): the CI-failure-to-agent-loop
         // methods — the explain read, the bind, the one confirmation and
