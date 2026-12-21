@@ -22,6 +22,11 @@
 // fuzzy switcher across repos, sessions, artifacts and actions for users
 // without Raycast (and a faster path for those with it), started at
 // launch like the cockpit so it opens onto already-ranked recents.
+//
+// M95 (`docs/milestones/M95.md`) adds the session detail window: the
+// timeline/cards/artifact view over one M72 session, driven by its own
+// client session and opened by the T3 deep link
+// `braid://session/<id>` (the session route; M99 owns the full scheme).
 
 import BraidClient
 import BraidUI
@@ -33,6 +38,8 @@ struct ContextBraidApp: App {
     @StateObject private var palette: PaletteViewModel
     @StateObject private var model: DashboardViewModel
     @StateObject private var menuBar: MenuBarViewModel
+    @StateObject private var sessionDetail: SessionDetailViewModel
+    @Environment(\.openWindow) private var openWindow
 
     init() {
         // The real client: the daemon's run-dir socket (M0 H-003), the
@@ -60,6 +67,14 @@ struct ContextBraidApp: App {
                 socketPath: BraidClient.defaultSocketPath()
             )
         }
+        // M95: the session detail runs its own session and starts at
+        // launch so the deep link opens onto already-folded data (the
+        // cached-open rule); the window's `.task` may call again
+        // harmlessly.
+        let sessionDetail = SessionDetailViewModel(
+            client: BraidClient(transport: PosixSocketTransport())
+        )
+        _sessionDetail = StateObject(wrappedValue: sessionDetail)
         // The M90 debug dashboard keeps its own client; its window starts
         // on open (it is a diagnostic surface, not the daily driver).
         let client = BraidClient(transport: PosixSocketTransport())
@@ -77,6 +92,16 @@ struct ContextBraidApp: App {
         // keyboard map ride the live subscription.
         WindowGroup("ContextBraid", id: Self.cockpitWindowID) {
             CockpitView(model: cockpit)
+                // M95 T3: the session deep link (`braid://session/<id>`)
+                // opens the detail window on the parsed session — the
+                // session route only; M99 owns the rest of the scheme.
+                .onOpenURL { url in
+                    guard case let .session(id) = SessionDeepLink.parse(url.absoluteString) else {
+                        return
+                    }
+                    sessionDetail.sessionId = id
+                    openWindow(id: Self.sessionDetailWindowID)
+                }
         }
         .windowStyle(.hiddenTitleBar)
 
@@ -85,6 +110,19 @@ struct ContextBraidApp: App {
         // recents and the quick toggle.
         WindowGroup("Command Palette", id: Self.paletteWindowID) {
             PaletteView(model: palette)
+        }
+        .windowStyle(.hiddenTitleBar)
+
+        // M95 T1–T3: the session detail window the deep link opens —
+        // timeline, cards, artifacts and the T2 actions.
+        WindowGroup("Session Detail", id: Self.sessionDetailWindowID) {
+            SessionDetailView(model: sessionDetail)
+                .task {
+                    await sessionDetail.start(
+                        clientVersion: Self.clientVersion,
+                        socketPath: BraidClient.defaultSocketPath()
+                    )
+                }
         }
         .windowStyle(.hiddenTitleBar)
 
@@ -135,6 +173,9 @@ struct ContextBraidApp: App {
 
     /// The M90 debug dashboard's window id (opened from the cockpit).
     static let debugWindowID = "debug"
+
+    /// The M95 session detail's window id (opened by the deep link).
+    static let sessionDetailWindowID = "session-detail"
 
     /// The app's declared component version (M23 T1 handshake identity).
     static let clientVersion = "0.5.0-beta.1"
