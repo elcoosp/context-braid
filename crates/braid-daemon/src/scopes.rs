@@ -98,6 +98,12 @@ fn required_capability(method: &str) -> Option<Capability> {
         // reads join the read scope.
         "dashboard.get" | "config.get" | "repo.list" | "worktree.list" | "diff.get"
         | "repo.health" | "project.list" | "project.suggest" | "session.list" | "session.get"
+        // M95 T1 (`docs/milestones/M95.md`): the turn timeline is the
+        // detail view's read seam — metadata only, like `session.get`.
+        | "session.timeline"
+        // M95 T2: the "copy context pack" action exports repository
+        // content — a read like `diff.get` (the M145 builder, no writes).
+        | "pack.build"
         | "learning.list" | "learning.export"
         // M182 (`docs/milestones/M182.md`): the loop status is a read like
         // the other explain surfaces (bind/confirm/stop/resume below stay
@@ -116,6 +122,9 @@ fn required_capability(method: &str) -> Option<Capability> {
         "tab.focus" | "repo.open" | "repo.mute" | "repo.set_root" | "repo.add" | "repo.remove"
         | "worktree.create" | "worktree.remove" | "worktree.prune" | "worktree.open"
         | "project.set" | "project.remove" | "project.mute" | "session.archive"
+        // M95 T2: the detail view's "apply artifact" action — the M140
+        // pipeline writes a worktree and records the mapping (Act, the
+        // `artifact.discard` precedent).
         // M70 T1/T3: the correction actions (pin/unpin) mutate the
         // matching state; alias delete, reset-learning and the import are
         // the settings writes — all user actions like repo.mute.
@@ -124,7 +133,7 @@ fn required_capability(method: &str) -> Option<Capability> {
         // M132 (`docs/milestones/M132.md`): the artifact discard is the
         // user action (INV-12: reversible-by-default lives on the
         // retention window; the state move itself is the Act).
-        | "artifact.discard" => Some(Capability::Act),
+        | "artifact.discard" | "artifact.apply" => Some(Capability::Act),
         "config.set" => Some(Capability::Configure),
         "metrics.get" => Some(Capability::Debug),
         // M54 T3: only the operator roles (cli/app) report agent states —
@@ -300,6 +309,11 @@ mod tests {
             "session.list",
             "session.get",
             "session.archive",
+            // M95 (`docs/milestones/M95.md`): the detail view's seams join
+            // the matrix.
+            "session.timeline",
+            "artifact.apply",
+            "pack.build",
         ] {
             assert!(
                 required_capability(method).is_some(),
