@@ -190,6 +190,12 @@ struct MenuBarView: View {
             .buttonStyle(.plain)
             .accessibilityLabel(MenuBarAction.openCockpit.accessibilityLabel)
 
+            Button("Open Palette") {
+                openWindow(id: ContextBraidApp.paletteWindowID)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(MenuBarAction.openPalette.accessibilityLabel)
+
             Button("Settings…") {
                 openSettings()
             }
