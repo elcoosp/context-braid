@@ -94,6 +94,7 @@ async fn demo_daemon(dir: &std::path::Path) -> anyhow::Result<std::path::PathBuf
         daemon.registry.clone(),
         SessionConfig {
             heartbeat_ms: 2_000,
+            user_config_path: None,
         },
     ));
     println!("daemon (fake platform) listening on {}", sock.display());
