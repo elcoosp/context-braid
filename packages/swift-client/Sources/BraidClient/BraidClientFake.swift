@@ -15,6 +15,11 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     private var capabilities: SessionCapabilities?
     private var dashboard: DashboardPayload
     private var configuration: ConfigGetResult
+    /// The staged layered view (M96 T1); unseeded describes throw honestly
+    /// instead of inventing a snapshot.
+    private var describe: ConfigDescribeResult?
+    /// The staged discovery catalogue (M96 T2).
+    private var repos: [RepoEntry] = []
     private var muteWindows: [String: UInt64] = [:]
     private var updateContinuations: [UUID: AsyncStream<DashboardUpdate>.Continuation] = [:]
     private var history: [String] = []
@@ -56,6 +61,20 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func seed(configuration: ConfigGetResult) {
         lock.lock()
         self.configuration = configuration
+        lock.unlock()
+    }
+
+    /// Stages the layered view `describeConfiguration` answers (M96 T1).
+    public func seed(describe: ConfigDescribeResult) {
+        lock.lock()
+        self.describe = describe
+        lock.unlock()
+    }
+
+    /// Stages the discovery catalogue `listRepos` answers (M96 T2).
+    public func seed(repos: [RepoEntry]) {
+        lock.lock()
+        self.repos = repos
         lock.unlock()
     }
 
@@ -143,6 +162,50 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         lock.lock()
         history.append("config.get")
         let staged = configuration
+        lock.unlock()
+        return staged
+    }
+
+    /// Answers the staged layered view; a write through
+    /// `setAutoDownloadZip` flips the staged live value so the next
+    /// describe reads back honestly (INV-15).
+    public func describeConfiguration() async throws -> ConfigDescribeResult {
+        lock.lock()
+        history.append("config.describe")
+        let answer = describe
+        lock.unlock()
+        guard let answer else {
+            throw BraidClientError.transport("no config.describe staged in the fake")
+        }
+        return answer
+    }
+
+    /// Records the write and flips the staged live value (the fake's
+    /// stand-in for the daemon's `config.set` + watcher convergence), then
+    /// answers the daemon's changed-keys shape.
+    public func setAutoDownloadZip(_ enabled: Bool) async throws -> [String] {
+        lock.lock()
+        history.append("config.set")
+        describe?.live.auto_download_zip = enabled
+        lock.unlock()
+        return ["auto_download_zip"]
+    }
+
+    /// Records the write and flips the staged favorite editor; the unknown
+    /// id rejection is the caller's concern (the fake stages valid ids).
+    public func setFavoriteEditor(_ id: String) async throws -> [String] {
+        lock.lock()
+        history.append("config.set")
+        describe?.live.favorite_editor = id
+        lock.unlock()
+        return ["favorite_editor"]
+    }
+
+    /// Answers the staged discovery catalogue.
+    public func listRepos() async throws -> [RepoEntry] {
+        lock.lock()
+        history.append("repo.list")
+        let staged = repos
         lock.unlock()
         return staged
     }
