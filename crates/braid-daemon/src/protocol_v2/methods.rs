@@ -66,12 +66,17 @@ pub(crate) async fn handle_config_set(
     registry: &RegistryHandle,
     p: &ConfigSetParams,
 ) -> Result<braid_proto::v2::ConfigSetResult, V2Error> {
+    // M91 note: the v2 `config.set` params stay schema-frozen (M6/M23
+    // drift gates); the "Pause `ContextBraid`" toggle rides the v1
+    // `update_config` shim until the next schema revision, so `paused` is
+    // `None` here and the flag is only touched over the v1 message.
     let changed = registry
         .update_config(
             p.auto_download_zip,
             p.favorite_editor.clone(),
             p.notify_when_focused,
             p.terminal.clone(),
+            None,
         )
         .await
         .map_err(V2Error::from)?;
