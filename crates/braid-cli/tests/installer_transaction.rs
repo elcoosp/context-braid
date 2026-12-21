@@ -25,6 +25,7 @@ use installer_support::*;
 #[test]
 fn fault_at_any_step_leaves_a_working_installation() -> anyhow::Result<()> {
     let steps = [
+        InstallStep::MigrateLegacyAgent,
         InstallStep::SwapBinary,
         InstallStep::StageBundle,
         InstallStep::VerifyStagedBundle,
@@ -53,6 +54,12 @@ fn fault_at_any_step_leaves_a_working_installation() -> anyhow::Result<()> {
             &InstallOptions {
                 ext_ids: Vec::new(),
                 fault_injection: FaultInjection::AbortBefore(step),
+                // M91 T2: the migration scans the real /tmp root by
+                // default; these M20 fault-injection runs seed no legacy
+                // artifacts, so the default keeps the contract.
+                legacy_tmp_root: std::path::PathBuf::from(
+                    braid_cli::installer::migration::LEGACY_TMP_ROOT,
+                ),
             },
             &all_detected_probe(),
         );
@@ -67,7 +74,11 @@ fn fault_at_any_step_leaves_a_working_installation() -> anyhow::Result<()> {
         // live; everything after it leaves the new bundle live (the swap
         // itself is atomic — there is no torn state in between).
         let expected: &[u8] = match step {
-            InstallStep::SwapBinary
+            // M91 T2: the migration is the first step — a kill before it
+            // leaves the previous (v1) bundle live, exactly like the
+            // pre-swap steps.
+            InstallStep::MigrateLegacyAgent
+            | InstallStep::SwapBinary
             | InstallStep::StageBundle
             | InstallStep::VerifyStagedBundle
             | InstallStep::SwapBundle => V1,
@@ -243,6 +254,9 @@ fn manifests_cover_the_whole_registry() -> anyhow::Result<()> {
         &InstallOptions {
             ext_ids: vec!["aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaob".to_string()],
             fault_injection: FaultInjection::Disabled,
+            legacy_tmp_root: std::path::PathBuf::from(
+                braid_cli::installer::migration::LEGACY_TMP_ROOT,
+            ),
         },
         &all_detected_probe(),
     )?;
