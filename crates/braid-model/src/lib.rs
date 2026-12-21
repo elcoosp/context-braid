@@ -40,6 +40,10 @@ pub mod config;
 pub mod config_edit;
 pub mod config_layers;
 pub mod config_notify;
+/// The M96 settings-provenance model (`docs/milestones/M96.md` T1):
+/// per-section source layers over the M14 layered loader, the honest
+/// "which layer supplied this value" the settings panes render.
+pub mod config_provenance;
 pub mod config_v2;
 pub mod corrections;
 pub mod datafile;

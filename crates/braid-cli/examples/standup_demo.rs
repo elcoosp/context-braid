@@ -94,6 +94,7 @@ fn main() {
             started_at_ms: at_ms - 3_600_000,
             last_activity_ms: at_ms,
             status: SessionStatus::Live,
+            open_turn: None,
             turns: Vec::new(),
             artifact_count: 1,
             archived: false,
