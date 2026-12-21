@@ -245,11 +245,130 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     private var artifacts: [ArtifactSummary] = []
     /// The verdict the scripted pin correction reports.
     private var pinApplied = true
+    /// The scripted session-detail answers (M95).
+    private var timeline = SessionTimelineResult(turns: [], open_turn: nil, ring_cap: 32)
+    private var archiveApplied = true
+    private var worktree = WorktreeEntry(
+        branch: "scripted", detached: false, head_sha: "0000000",
+        is_main: false, name: "scripted", path: "/tmp/scripted-worktree",
+        prunable: false
+    )
+    private var applyResult = ArtifactApplyResult(
+        applied: false, branch: nil, worktree_path: nil, base_sha: nil,
+        head_sha: nil, diff_stat: nil, plan: []
+    )
+    private var applyError: BraidClientError?
+    private var pack = PackBuildResult(
+        content: "", excluded_count: 0, file_count: 0, sha256: ""
+    )
+    private var scriptedTimelineCalls: [(id: String, limit: UInt32?)] = []
+    private var scriptedArchiveCalls: [String] = []
+    private var scriptedWorktreeCalls: [CockpitWorktreeCall] = []
+    private var scriptedApplyCalls: [ArtifactApplyParams] = []
+    private var scriptedPackCalls: [CockpitPackCall] = []
     /// The recorded cockpit action calls (guarded by `lock`).
     private var scriptedFocusCalls: [CockpitFocusCall] = []
     private var scriptedOpenCalls: [CockpitOpenCall] = []
     private var scriptedTerminalCalls: [CockpitTerminalCall] = []
     private var scriptedPinCalls: [CockpitPinCall] = []
+
+    // MARK: Session detail (M95)
+
+    /// Stages the timeline `sessionTimeline` returns (M95 T1).
+    public func seed(timeline: SessionTimelineResult) {
+        lock.lock()
+        self.timeline = timeline
+        lock.unlock()
+    }
+
+    /// Stages the verdict `archiveSession` reports (tests script the
+    /// unknown-id path).
+    public func seed(archiveApplied: Bool) {
+        lock.lock()
+        self.archiveApplied = archiveApplied
+        lock.unlock()
+    }
+
+    /// Stages the worktree `createWorktree` answers.
+    public func seed(worktree: WorktreeEntry) {
+        lock.lock()
+        self.worktree = worktree
+        lock.unlock()
+    }
+
+    /// Stages the apply `applyArtifact` answers (plan or branch).
+    public func seed(applyResult: ArtifactApplyResult) {
+        lock.lock()
+        self.applyResult = applyResult
+        lock.unlock()
+    }
+
+    /// Stages the pack `buildPack` answers.
+    public func seed(pack: PackBuildResult) {
+        lock.lock()
+        self.pack = pack
+        lock.unlock()
+    }
+
+    /// Arms the apply/pack failures the honest error paths script.
+    public func seed(applyError: BraidClientError) {
+        lock.lock()
+        self.applyError = applyError
+        lock.unlock()
+    }
+
+    public func sessionTimeline(id: String, limit: UInt32?) async throws -> SessionTimelineResult {
+        lock.lock()
+        history.append("session.timeline")
+        scriptedTimelineCalls.append((id: id, limit: limit))
+        let staged = timeline
+        lock.unlock()
+        return staged
+    }
+
+    public func archiveSession(id: String) async throws -> Bool {
+        lock.lock()
+        history.append("session.archive")
+        scriptedArchiveCalls.append(id)
+        let applied = archiveApplied
+        lock.unlock()
+        return applied
+    }
+
+    public func createWorktree(
+        repoPath: String, branch: String, parentDir: String?
+    ) async throws -> WorktreeEntry {
+        lock.lock()
+        history.append("worktree.create")
+        scriptedWorktreeCalls.append(CockpitWorktreeCall(repoPath: repoPath, branch: branch, parentDir: parentDir))
+        let staged = worktree
+        lock.unlock()
+        return staged
+    }
+
+    public func applyArtifact(_ params: ArtifactApplyParams) async throws -> ArtifactApplyResult {
+        lock.lock()
+        history.append("artifact.apply")
+        scriptedApplyCalls.append(params)
+        let error = applyError
+        lock.unlock()
+        if let error {
+            throw error
+        }
+        lock.lock()
+        let staged = applyResult
+        lock.unlock()
+        return staged
+    }
+
+    public func buildPack(repoPath: String, maxTokens: UInt32?) async throws -> PackBuildResult {
+        lock.lock()
+        history.append("pack.build")
+        scriptedPackCalls.append(CockpitPackCall(repoPath: repoPath, maxTokens: maxTokens))
+        let staged = pack
+        lock.unlock()
+        return staged
+    }
 
     /// The scripted mute windows (tests assert the honest mute state).
     public var mutes: [String: UInt64] {
@@ -284,6 +403,41 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return scriptedPinCalls
+    }
+
+    /// The recorded `session.timeline` reads, in order (M95 T1).
+    public var timelineCalls: [(id: String, limit: UInt32?)] {
+        lock.lock()
+        defer { lock.unlock() }
+        return scriptedTimelineCalls
+    }
+
+    /// The recorded `session.archive` ids, in order.
+    public var archiveCalls: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return scriptedArchiveCalls
+    }
+
+    /// The recorded `worktree.create` calls, in order.
+    public var worktreeCalls: [CockpitWorktreeCall] {
+        lock.lock()
+        defer { lock.unlock() }
+        return scriptedWorktreeCalls
+    }
+
+    /// The recorded `artifact.apply` params, in order.
+    public var applyCalls: [ArtifactApplyParams] {
+        lock.lock()
+        defer { lock.unlock() }
+        return scriptedApplyCalls
+    }
+
+    /// The recorded `pack.build` calls, in order.
+    public var packCalls: [CockpitPackCall] {
+        lock.lock()
+        defer { lock.unlock() }
+        return scriptedPackCalls
     }
 
     public func close() async {
@@ -354,5 +508,30 @@ public struct CockpitPinCall: Equatable, Sendable {
         self.platform = platform
         self.conversationId = conversationId
         self.repo = repo
+    }
+}
+
+
+/// One recorded `worktree.create` call (the fake's wire stand-in).
+public struct CockpitWorktreeCall: Equatable, Sendable {
+    public let repoPath: String
+    public let branch: String
+    public let parentDir: String?
+
+    public init(repoPath: String, branch: String, parentDir: String?) {
+        self.repoPath = repoPath
+        self.branch = branch
+        self.parentDir = parentDir
+    }
+}
+
+/// One recorded `pack.build` call.
+public struct CockpitPackCall: Equatable, Sendable {
+    public let repoPath: String
+    public let maxTokens: UInt32?
+
+    public init(repoPath: String, maxTokens: UInt32?) {
+        self.repoPath = repoPath
+        self.maxTokens = maxTokens
     }
 }
