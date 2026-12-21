@@ -28,6 +28,22 @@ public protocol BraidSessionClient: Sendable {
     /// Stops the dashboard subscription (REQ-030, idempotent).
     func unsubscribeDashboard() async
 
+    /// One `config.get` round trip — the honest configuration the menu bar
+    /// renders (M92 T3, INV-15: the paused flag is the daemon's, never a
+    /// local guess).
+    func getConfiguration() async throws -> ConfigGetResult
+
+    /// One `repo.mute` round trip (M0 mute semantics): arms (or clears with
+    /// `durationMs == 0`) the mute window and returns the effective
+    /// muted-until epoch-ms.
+    func muteRepo(name: String, durationMs: UInt64) async throws -> UInt64
+
+    /// Flips the "Pause `ContextBraid`" gate (M91 T4) over the v1 shim line
+    /// — the documented write seam (`V1Sidecar`; the v2 `config.set` params
+    /// stay schema-frozen). Read-back stays honest: callers refresh through
+    /// `getConfiguration` instead of guessing the outcome (INV-15).
+    func setNotificationsPaused(_ paused: Bool, socketPath: String) async throws
+
     /// Closes the session.
     func close() async
 }
@@ -105,6 +121,11 @@ public actor BraidClient: BraidSessionClient {
     private let transport: BraidTransport
     private let requestTimeoutMs: UInt64
     private let sleep: RetrySleep
+    /// The fresh-transport factory the v1 toggle sidecar uses (M92 T2):
+    /// production builds a real `PosixSocketTransport` per toggle, tests
+    /// script the frames (§8: the first line decides, so the sidecar needs
+    /// its own connection anyway).
+    private let v1TransportFactory: @Sendable () -> BraidTransport
 
     private var nextRequestId = 0
     private var pending: [String: PendingRequest] = [:]
@@ -124,14 +145,18 @@ public actor BraidClient: BraidSessionClient {
     ///   - requestTimeoutMs: per-request timeout (REQ-020 parity with the
     ///     TS client's 5 s default).
     ///   - sleep: the retry pause (injected in tests).
+    ///   - v1TransportFactory: builds the sidecar transport for the v1
+    ///     pause-toggle line (M92 T2; injected in tests).
     public init(
         transport: BraidTransport,
         requestTimeoutMs: UInt64 = 5_000,
-        sleep: @escaping RetrySleep = defaultRetrySleep
+        sleep: @escaping RetrySleep = defaultRetrySleep,
+        v1TransportFactory: @escaping @Sendable () -> BraidTransport = { PosixSocketTransport() }
     ) {
         self.transport = transport
         self.requestTimeoutMs = requestTimeoutMs
         self.sleep = sleep
+        self.v1TransportFactory = v1TransportFactory
     }
 
     // MARK: Session lifecycle
@@ -297,6 +322,58 @@ public actor BraidClient: BraidSessionClient {
         guard let feed = activeFeed else { return }
         activeFeed = nil
         await feed.stop()
+    }
+
+    // MARK: Config + toggles (M92 T2/T3)
+
+    /// One `config.get` round trip: the honest view the menu bar and the
+    /// settings surface render, including the M92 additive `paused` flag.
+    public func getConfiguration() async throws -> ConfigGetResult {
+        let envelope = try await request("config.get")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("config.get answered without a result")
+        }
+        return try decode(result, as: ConfigGetResult.self, method: "config.get")
+    }
+
+    /// One `repo.mute` round trip (M0 mute semantics): `durationMs == 0`
+    /// clears the window. Returns the effective muted-until epoch-ms. The
+    /// result is read straight off the any-shape: `RepoMuteResult` never
+    /// joined the M6 schema closure, so there is no generated twin.
+    public func muteRepo(name: String, durationMs: UInt64) async throws -> UInt64 {
+        let envelope = try await request(
+            "repo.mute",
+            params: JSONValue([
+                "repo_name": .string(name),
+                "duration_ms": .int(Int64(durationMs)),
+            ])
+        )
+        guard case let .int(until)? = envelope.result?.objectValue?["muted_until_ms"] else {
+            throw BraidClientError.transport("repo.mute answered without muted_until_ms")
+        }
+        guard until >= 0 else {
+            throw BraidClientError.transport("repo.mute answered a negative muted_until_ms")
+        }
+        return UInt64(until)
+    }
+
+    /// Flips the "Pause `ContextBraid`" gate over the v1 shim (M91 T4's
+    /// documented write seam): one catalogued `update_config` line on a
+    /// fresh sidecar connection. The outcome is verified by the shim's
+    /// ack/error reply — read-back happens through `getConfiguration`.
+    public func setNotificationsPaused(_ paused: Bool, socketPath: String) async throws {
+        // The params are a JSON object so the flag lands exactly as the v1
+        // `IpcMessage::UpdateConfig { paused }` decoder expects it.
+        let payload = JSONValue([
+            "type": .string("update_config"),
+            "paused": .bool(paused),
+        ])
+        guard let data = try? JSONEncoder().encode(payload) else {
+            throw BraidClientError.transport("update_config line encoding failed")
+        }
+        let line = String(data: data, encoding: .utf8) ?? "{}"
+        let sidecar = V1Sidecar(transport: v1TransportFactory())
+        try await sidecar.sendLine(line, socketPath: socketPath)
     }
 
     // MARK: Event routing (REQ-033: connection-wide)
