@@ -310,6 +310,20 @@ fn sync_one_tab(
         // M40 T3: the streak opened — the turn starts on the analytics
         // channel (id correlates with the alert dedup id, H-071).
         let turn_id = key.turn_id(session.turn_epoch + 1);
+        // M95 T1 (`docs/milestones/M95.md`): the in-flight turn stamps the
+        // durable session too — the open entry the `session.timeline`
+        // serves, metadata only (T4). The stamp persists through the same
+        // mirror ops the observation pushed.
+        if let Some(record) = session_id
+            .as_deref()
+            .and_then(|id| st.session_registry.summary_mut(id))
+        {
+            record.begin_open_turn(turn_id.clone(), now);
+            match crate::agent_sessions::session_upsert_op(record) {
+                Ok(op) => ops.push(op),
+                Err(err) => tracing::warn!("session open-turn op failed: {err}"),
+            }
+        }
         st.turn_events.publish(braid_model::TurnEvent::TurnStarted {
             turn_id,
             at_ms: now,
@@ -381,7 +395,12 @@ fn sync_one_tab(
                 &conversation,
             );
             if let Some(record) = st.session_registry.summary_mut(&id) {
-                record.push_turn(key.turn_id(decision.turn_epoch), now);
+                // M95 T1: the completion folds the open turn into the
+                // bounded ring with its measured duration (`None` when the
+                // streak start predates the observation — replay honesty,
+                // INV-15); `push_turn`'s stamp-only shape is gone.
+                let duration = streak_start_before.map(|started_at| now.saturating_sub(started_at));
+                record.complete_open_turn(key.turn_id(decision.turn_epoch), duration, now);
                 match crate::agent_sessions::session_upsert_op(record) {
                     Ok(op) => ops.push(op),
                     Err(err) => tracing::warn!("session turn op failed: {err}"),
