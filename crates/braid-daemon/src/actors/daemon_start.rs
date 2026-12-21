@@ -160,6 +160,9 @@ impl Daemon {
         let push_for_factory = registry.push_tx.clone();
         let store_for_executor = store.clone();
         let eff_shutdown = shutdown_rx.clone();
+        // M91 T4: the executor needs the sender half so ``Effect::QuitDaemon``
+        // can flip the same watch the graceful-shutdown loop observes.
+        let eff_shutdown_tx = shutdown_tx.clone();
         let effects_actor_handle = spawn_supervised(
             "effects",
             shutdown_rx.clone(),
@@ -169,7 +172,10 @@ impl Daemon {
                 let push_tx = push_for_factory.clone();
                 let store = store_for_executor.clone();
                 let shutdown = eff_shutdown.clone();
-                async move { effects_executor(mailbox, platform, push_tx, store, shutdown).await }
+                let shutdown_tx = eff_shutdown_tx.clone();
+                async move {
+                    effects_executor(mailbox, platform, push_tx, store, shutdown, shutdown_tx).await
+                }
             },
             RestartPolicy::daemon_default(),
         );
