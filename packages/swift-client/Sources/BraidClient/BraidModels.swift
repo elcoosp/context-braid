@@ -1,0 +1,521 @@
+// Domain payload mirrors (`BraidModels.swift`) — hand-maintained, M90 T1.
+//
+// Swift twin of the domain section of `packages/client/src/types.ts`: the
+// payloads `crates/braid-model` puts on the wire that
+// `schema/protocol.v2.json` references by `$ref` without defining (the
+// schemars projection keeps them external). The protocol types these feed
+// are generated into `Generated/ProtocolV2.swift` by
+// `cargo run -p xtask -- codegen`, whose mirror contract
+// (`EXPECTED_EXTERNAL_TYPES`) pins exactly which names this file must
+// define: `ProjectWorkspace`, `SessionKind`, `SessionStatus` and
+// `EditorCatalogEntry`. The remaining payloads below exist because
+// `ProjectWorkspace`'s own fields reference them.
+//
+// Field rules follow the schema projection: a field outside the Rust
+// struct's `required` set (serde default / skip_serializing_if) is Swift
+// `Optional`; JSON keys stay lower_snake_case so synthesized Codable needs
+// no CodingKeys. Unknown wire fields are tolerated (REQ-008).
+
+import Foundation
+
+/// The tab agent status (`braid_model::domain::AgentStatus`).
+public enum AgentStatus: String, Codable, Sendable, CaseIterable {
+    case idle
+    case working
+    case needsAttention = "needs_attention"
+    case completed
+}
+
+/// The adapter health grammar (M37 T1): `ok | degraded | blind` — blind is
+/// an honest state (INV-15), never presented as idle.
+public enum AdapterHealthState: String, Codable, Sendable, CaseIterable {
+    case ok
+    case degraded
+    case blind
+}
+
+/// The runtime-computed rollup of an adapter's canary assertions (M37 T1).
+public struct AdapterHealth: Codable, Sendable, Equatable {
+    /// The honest verdict.
+    public var state: AdapterHealthState
+    /// Canonical platform id (`zai`, `gemini`, …).
+    public var adapter_id: String?
+    /// Ids of the failed canary checks; the runtime caps the list (INV-13).
+    public var failed_checks: [String]?
+
+    public init(state: AdapterHealthState, adapter_id: String? = nil, failed_checks: [String]? = nil) {
+        self.state = state
+        self.adapter_id = adapter_id
+        self.failed_checks = failed_checks
+    }
+}
+
+/// The long-running task lifecycle phase of a browser coding agent (M43 T1).
+public enum TaskPhase: String, Codable, Sendable, CaseIterable {
+    case queued
+    case running
+    case waitingReview = "waiting_review"
+    case prOpened = "pr_opened"
+    case failed
+}
+
+/// The task hints the wave-3 adapters extract from a coding agent's page
+/// (M43 T1/T2). `nil` on the payload for chat tabs and v0.2 clients.
+public struct TaskHints: Codable, Sendable, Equatable {
+    /// The task/session id the page carries.
+    public var task_id: String
+    /// The claimed lifecycle phase.
+    public var phase: TaskPhase
+    /// The extracted `owner/repo` reference (M43 A2), when known.
+    public var repo_ref: String?
+    /// The extracted branch hint, when known.
+    public var branch: String?
+    /// The extracted PR deep link (M43 A1), when known.
+    public var pr_url: String?
+    /// The extracted progress line (M43 T2), when known.
+    public var progress: String?
+
+    public init(
+        task_id: String,
+        phase: TaskPhase,
+        repo_ref: String? = nil,
+        branch: String? = nil,
+        pr_url: String? = nil,
+        progress: String? = nil
+    ) {
+        self.task_id = task_id
+        self.phase = phase
+        self.repo_ref = repo_ref
+        self.branch = branch
+        self.pr_url = pr_url
+        self.progress = progress
+    }
+}
+
+/// The window geometry of the tab's browser window
+/// (`braid_model::domain::WindowBounds`).
+public struct WindowBounds: Codable, Sendable, Equatable {
+    public var left: Double
+    public var top: Double
+    public var width: Double
+    public var height: Double
+
+    public init(left: Double, top: Double, width: Double, height: Double) {
+        self.left = left
+        self.top = top
+        self.width = width
+        self.height = height
+    }
+}
+
+/// The tab context the extension pushes (`braid_model::domain::TabContextPayload`).
+public struct TabContextPayload: Codable, Sendable, Equatable {
+    public var browser: String
+    public var window_id: Int64
+    public var tab_id: Int64
+    public var opener_tab_id: Int64?
+    public var incognito: Bool?
+    public var url: String
+    public var title: String
+    public var context_snippet: String
+    public var status: AgentStatus
+    public var is_focused: Bool?
+    public var window_bounds: WindowBounds?
+    public var updated_at_ms: UInt64
+    /// M37 T1: the adapter health verdict, `nil` when never computed.
+    public var adapter_health: AdapterHealth?
+    /// M43 T1: the long-running task hints, `nil` for chat tabs.
+    public var task: TaskHints?
+    /// M57 T1: the controlling tty of a terminal-backed session.
+    public var tty: String?
+    /// M58 T2: the git branch the session's editor workspace checked out.
+    public var branch: String?
+    /// M70 T1: the conversation identity the reporter computed (M39).
+    public var conversation_id: String?
+    /// M209 T2: the remote host an SSH-forwarded session connects to.
+    public var remote_host: String?
+
+    /// The required core; additive fields default to `nil`/`false` so
+    /// previews and tests build payloads tersely (M90 T4).
+    public init(
+        browser: String,
+        window_id: Int64,
+        tab_id: Int64,
+        url: String,
+        title: String,
+        context_snippet: String,
+        status: AgentStatus,
+        updated_at_ms: UInt64,
+        opener_tab_id: Int64? = nil,
+        incognito: Bool = false,
+        is_focused: Bool = false,
+        window_bounds: WindowBounds? = nil,
+        adapter_health: AdapterHealth? = nil,
+        task: TaskHints? = nil,
+        tty: String? = nil,
+        branch: String? = nil,
+        conversation_id: String? = nil,
+        remote_host: String? = nil
+    ) {
+        self.browser = browser
+        self.window_id = window_id
+        self.tab_id = tab_id
+        self.url = url
+        self.title = title
+        self.context_snippet = context_snippet
+        self.status = status
+        self.updated_at_ms = updated_at_ms
+        self.opener_tab_id = opener_tab_id
+        self.incognito = incognito
+        self.is_focused = is_focused
+        self.window_bounds = window_bounds
+        self.adapter_health = adapter_health
+        self.task = task
+        self.tty = tty
+        self.branch = branch
+        self.conversation_id = conversation_id
+        self.remote_host = remote_host
+    }
+}
+
+/// One merged pull request (`braid_model::domain::MergedPr`).
+public struct MergedPr: Codable, Sendable, Equatable {
+    public var number: UInt64
+    public var title: String
+    public var url: String
+    /// M77 T2: the merge time as epoch ms (0 = the forge answered none).
+    public var merged_at_ms: Int64?
+    /// M77 T2: the PR author's login (empty when the forge omits it).
+    public var author: String?
+    /// M77 T2: the base branch the PR merged into.
+    public var base_branch: String?
+    /// M77 T3: newer than the repository's last visit.
+    public var is_new: Bool?
+
+    public init(number: UInt64, title: String, url: String) {
+        self.number = number
+        self.title = title
+        self.url = url
+    }
+}
+
+/// One failed check on the branch (M75 A2).
+public struct BranchCiCheck: Codable, Sendable, Equatable {
+    public var name: String
+    public var url: String
+
+    public init(name: String, url: String) {
+        self.name = name
+        self.url = url
+    }
+}
+
+/// The M75 T2 branch-CI payload; `state` keeps the T2 vocabulary
+/// (`pending | success | failure | neutral | unknown`).
+public struct BranchCiPayload: Codable, Sendable, Equatable {
+    public var branch: String
+    public var state: String
+    /// The remote head the forge reported; the exactly-once key rides it.
+    public var head_sha: String?
+    public var failing_checks: [BranchCiCheck]?
+
+    public init(branch: String, state: String) {
+        self.branch = branch
+        self.state = state
+    }
+}
+
+/// The M76 T1 PR payload for the checked-out branch (`state`: draft/open/
+/// merged/closed; `review_decision`: approved/changes_requested/…).
+public struct PrPayload: Codable, Sendable, Equatable {
+    public var number: UInt64
+    public var title: String
+    public var url: String
+    public var state: String
+    public var review_decision: String
+    public var merge_state: String?
+    public var head_branch: String
+    public var requested_reviewers: [String]?
+    public var labels: [String]?
+    /// Absent when the forge does not expose thread resolution (INV-15).
+    public var unresolved_threads: UInt32?
+
+    public init(number: UInt64, title: String, url: String, state: String, review_decision: String, head_branch: String) {
+        self.number = number
+        self.title = title
+        self.url = url
+        self.state = state
+        self.review_decision = review_decision
+        self.head_branch = head_branch
+    }
+}
+
+/// The M79 A1 forge capability payload: the provider kind plus the verbs it
+/// declares — the UI degrades gracefully when a verb is absent (INV-15).
+public struct ForgeCapabilitiesPayload: Codable, Sendable, Equatable {
+    /// The registry vocabulary (`github`, `gitlab`, `gitea`, …).
+    public var provider: String
+    /// The declared verbs in matrix order (`repo_info`, `branch_ci`, …).
+    public var capabilities: [String]
+
+    public init(provider: String, capabilities: [String]) {
+        self.provider = provider
+        self.capabilities = capabilities
+    }
+}
+
+/// One forge-derived field's freshness (M88 T1): live / stale / unavailable
+/// are first-class states instead of silent staleness.
+public struct ForgeFreshnessPayload: Codable, Sendable, Equatable {
+    /// `receipts` / `branch_ci` / `branch_pr` / `run_events`.
+    public var field: String
+    /// `live` / `stale` / `unavailable`.
+    public var state: String
+    /// `stale`: the age in seconds of the last-good data served.
+    public var since_secs: UInt64?
+    /// `unavailable`: the typed reason (`never_fetched`, `offline`, …).
+    public var reason: String?
+    /// `unavailable(rate_limited)`: the server's reset window in seconds.
+    public var retry_after_secs: UInt64?
+
+    public init(field: String, state: String) {
+        self.field = field
+        self.state = state
+    }
+}
+
+/// One nested repository or submodule summarized under its parent (M87 T2);
+/// `kind` carries the M87 vocabulary (`submodule` / `nested`).
+public struct ChildRepoPayload: Codable, Sendable, Equatable {
+    public var name: String
+    public var path: String
+    public var kind: String
+    /// The child's checked-out branch; empty on a detached HEAD.
+    public var branch: String?
+    /// The child's own dirty file count.
+    public var dirty: Int?
+}
+
+/// One issue/ticket reference resolved on a branch (M80 A1).
+public struct IssueLinkPayload: Codable, Sendable, Equatable {
+    /// The normalized key (`ABC-123`, `#123`).
+    public var key: String
+    /// The tracker family (`github` / `linear` / `jira` / `custom`).
+    public var system: String
+    /// The fetched title (empty when the connector is not configured).
+    public var title: String?
+    /// `open` / `closed`; empty when not fetched.
+    public var state: String?
+    /// The deep link the cockpit opens; empty when not fetched.
+    public var url: String?
+
+    public init(key: String, system: String) {
+        self.key = key
+        self.system = system
+    }
+}
+
+/// One detected sub-project of a monorepo (M86 T2); `kind` carries the
+/// manifest vocabulary (`pnpm` / `npm` / `yarn` / `cargo` / `go` / `python`).
+public struct SubProjectPayload: Codable, Sendable, Equatable {
+    public var name: String
+    public var path: String
+    public var kind: String
+    /// The sub-project's own test command, when its manifest declares one.
+    public var test_cmd: String?
+}
+
+/// One bound tab's match explanation (M69 T2/A2): confidence plus the
+/// per-signal reasons ("Why is this here?").
+public struct TabMatchDetail: Codable, Sendable, Equatable {
+    public var browser: String
+    public var window_id: Int64
+    public var tab_id: Int64
+    /// The matched repository (equals the workspace name).
+    public var repo: String
+    /// Decision confidence in `[0, 0.99]`.
+    public var confidence: Double
+    /// The human-readable reasons, strongest signal first.
+    public var reasons: [String]
+}
+
+/// The per-workspace project reference (M71 T3): the unit-of-attention the
+/// dashboards group and order by.
+public struct ProjectRefPayload: Codable, Sendable, Equatable {
+    public var name: String
+    /// The display color hint (empty when unset).
+    public var color: String?
+    /// The display icon hint (empty when unset).
+    public var icon: String?
+    /// Whether the project is a favorite (the ordering pin, T2).
+    public var favorite: Bool?
+
+    public init(name: String) {
+        self.name = name
+    }
+}
+
+/// The workspace the dashboard renders (`braid_model::domain::ProjectWorkspace`).
+public struct ProjectWorkspace: Codable, Sendable, Equatable {
+    public var repo_name: String
+    public var repo_path: String
+    public var git_branch: String?
+    public var dirty_files: Int?
+    public var favorite_editor: String?
+    public var last_commit_sha: String?
+    public var last_commit_msg: String?
+    public var last_commit_ts: Int64?
+    public var commit_sparkline: [UInt32]?
+    public var sparkline_png_path: String?
+    public var repo_url: String?
+    public var recent_prs: [MergedPr]?
+    public var main_ci_status: String?
+    public var tabs: [TabContextPayload]
+    public var has_alert: Bool
+    public var muted_until_ms: UInt64?
+    /// M68 A1: the parent repository when this workspace is a worktree.
+    public var worktree_of: String?
+    /// M68 A1: the branch checked out in this worktree.
+    public var worktree_branch: String?
+    /// M75 T3: the structured CI status of the checked-out branch.
+    public var branch_ci: BranchCiPayload?
+    /// M76 T1: the open PR for the branch (honest absence, INV-15).
+    public var pull_request: PrPayload?
+    /// M77 A2: the receipts are last-good data served past their TTL.
+    public var receipts_stale: Bool?
+    /// M79 A1: the forge provider's declared capability vocabulary.
+    public var forge_capabilities: ForgeCapabilitiesPayload?
+    /// M87 T2: nested repositories summarized under this workspace.
+    public var child_repos: [ChildRepoPayload]?
+    /// M88 T1: the freshness of every forge-derived field.
+    public var forge_freshness: [ForgeFreshnessPayload]?
+    /// M69 A2: why each bound tab rides this workspace.
+    public var match_details: [TabMatchDetail]?
+    /// M71 T3: the project group this workspace belongs to.
+    public var project: ProjectRefPayload?
+    /// M80 A1: the issues/tickets the branch, PR title and HEAD reference.
+    public var issue_links: [IssueLinkPayload]?
+    /// M86 T2: the sub-projects detected inside this repository.
+    public var sub_projects: [SubProjectPayload]?
+
+    /// The required core; additive fields default to `nil` so previews and
+    /// tests build payloads tersely (M90 T4).
+    public init(
+        repo_name: String,
+        repo_path: String,
+        tabs: [TabContextPayload],
+        has_alert: Bool,
+        git_branch: String? = nil,
+        dirty_files: Int? = nil,
+        favorite_editor: String? = nil,
+        last_commit_sha: String? = nil,
+        last_commit_msg: String? = nil,
+        last_commit_ts: Int64? = nil,
+        commit_sparkline: [UInt32]? = nil,
+        sparkline_png_path: String? = nil,
+        repo_url: String? = nil,
+        recent_prs: [MergedPr]? = nil,
+        main_ci_status: String? = nil,
+        muted_until_ms: UInt64? = nil,
+        worktree_of: String? = nil,
+        worktree_branch: String? = nil,
+        branch_ci: BranchCiPayload? = nil,
+        pull_request: PrPayload? = nil,
+        receipts_stale: Bool? = nil,
+        forge_capabilities: ForgeCapabilitiesPayload? = nil,
+        child_repos: [ChildRepoPayload]? = nil,
+        forge_freshness: [ForgeFreshnessPayload]? = nil,
+        match_details: [TabMatchDetail]? = nil,
+        project: ProjectRefPayload? = nil,
+        issue_links: [IssueLinkPayload]? = nil,
+        sub_projects: [SubProjectPayload]? = nil
+    ) {
+        self.repo_name = repo_name
+        self.repo_path = repo_path
+        self.tabs = tabs
+        self.has_alert = has_alert
+        self.git_branch = git_branch
+        self.dirty_files = dirty_files
+        self.favorite_editor = favorite_editor
+        self.last_commit_sha = last_commit_sha
+        self.last_commit_msg = last_commit_msg
+        self.last_commit_ts = last_commit_ts
+        self.commit_sparkline = commit_sparkline
+        self.sparkline_png_path = sparkline_png_path
+        self.repo_url = repo_url
+        self.recent_prs = recent_prs
+        self.main_ci_status = main_ci_status
+        self.muted_until_ms = muted_until_ms
+        self.worktree_of = worktree_of
+        self.worktree_branch = worktree_branch
+        self.branch_ci = branch_ci
+        self.pull_request = pull_request
+        self.receipts_stale = receipts_stale
+        self.forge_capabilities = forge_capabilities
+        self.child_repos = child_repos
+        self.forge_freshness = forge_freshness
+        self.match_details = match_details
+        self.project = project
+        self.issue_links = issue_links
+        self.sub_projects = sub_projects
+    }
+}
+
+/// The reporting kind of a session (M72 T1): `web | cli | editor`.
+public enum SessionKind: String, Codable, Sendable, CaseIterable {
+    /// A browser conversation (adapter or SPA identity derived).
+    case web
+    /// A CLI agent run (ASP report or process detection derived).
+    case cli
+    /// An editor-embedded agent (companion extension / editor registry).
+    case editor
+}
+
+/// The honest lifecycle status of a session (M72 T1, INV-15):
+/// `live | stale | unknown | blind | archived`.
+public enum SessionStatus: String, Codable, Sendable, CaseIterable {
+    /// Fresh activity inside the stale window.
+    case live
+    /// No activity inside the stale window — honest staleness.
+    case stale
+    /// No reporter signal at all (predates the status field).
+    case unknown
+    /// The adapter cannot read the page (M37 blind, INV-15).
+    case blind
+    /// The user archived the session (T4 `session.archive`); terminal.
+    case archived
+}
+
+/// One settings-catalogue editor (M59 T2): a registry entry or a
+/// user-defined `[editors.custom]` editor with the probe's installed flag.
+/// Hand-mirrored because the type never joined the M6 schema projection.
+public struct EditorCatalogEntry: Codable, Sendable, Equatable {
+    /// Stable id (registry id or custom slug).
+    public var id: String
+    /// User-facing display name.
+    public var label: String
+    /// True when the installation probe finds the editor on this machine.
+    public var installed: Bool
+    /// True for the user-defined editors.
+    public var custom: Bool
+
+    public init(id: String, label: String, installed: Bool, custom: Bool) {
+        self.id = id
+        self.label = label
+        self.installed = installed
+        self.custom = custom
+    }
+}
+
+/// One repository catalogue entry (`repo.list`, M66 T3). Hand-mirrored for
+/// the same reason as `EditorCatalogEntry`.
+public struct RepoEntry: Codable, Sendable, Equatable {
+    public var name: String
+    public var path: String
+    public var pinned: Bool
+}
+
+/// `repo.list` result: the discovered catalogue, sorted by name (M66 T3).
+public struct RepoListResult: Codable, Sendable, Equatable {
+    public var repos: [RepoEntry]
+}
