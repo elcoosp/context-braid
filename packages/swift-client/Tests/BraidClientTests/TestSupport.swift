@@ -61,6 +61,27 @@ final class FakeDaemonTransport: BraidTransport, @unchecked Sendable {
         let params = envelope.params ?? JSONValue([:])
         let reply = handler?(method, params)
         guard let reply else { return }
+        // A reply in the coded-error shape (REQ-007: `{code, message, …}`)
+        // rides a `kind: "error"` envelope on the real daemon — REQ-011's
+        // rejection path. The fake speaks the same wire, so a coded
+        // rejection reaches the client as a typed error, never as a
+        // result-shape transport failure.
+        if let error = Self.codedError(reply) {
+            let response = Envelope(
+                data: nil,
+                error: error,
+                event: nil,
+                id: envelope.id,
+                kind: .error,
+                method: nil,
+                params: nil,
+                result: nil,
+                ts: nil,
+                v: 2
+            )
+            yieldFrame(response)
+            return
+        }
         let response = Envelope(
             data: nil,
             error: nil,
@@ -74,6 +95,25 @@ final class FakeDaemonTransport: BraidTransport, @unchecked Sendable {
             v: 2
         )
         yieldFrame(response)
+    }
+
+    /// The `ProtocolError` behind a handler reply in the REQ-007 coded
+    /// error shape (`code` + `message`), `nil` for ordinary results.
+    private static func codedError(_ reply: JSONValue) -> ProtocolError? {
+        guard let object = reply.objectValue,
+              case let .int(code)? = object["code"],
+              code >= 0, code <= Int64(UInt16.max),
+              case let .string(message)? = object["message"] else {
+            return nil
+        }
+        func optionalString(_ key: String) -> String? {
+            if case let .string(text)? = object[key] { return text }
+            return nil
+        }
+        return ProtocolError(
+            code: UInt16(code), data: object["data"], doc: optionalString("doc"),
+            message: message, remedy: optionalString("remedy"), title: optionalString("title")
+        )
     }
 
     /// Pushes one event envelope to the client (the fake daemon's push leg).
