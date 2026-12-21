@@ -24,7 +24,7 @@ use std::fmt::Write as _;
 /// The protocol.v2.json types the Swift projection starts from (the
 /// session/dashboard/config surface M90 T2's client and the M90 A1 debug
 /// view speak). Discovery order does not matter: the emitter sorts names.
-pub const ROOT_TYPES: [&str; 18] = [
+pub const ROOT_TYPES: [&str; 26] = [
     "CompatibilityStatus",
     "CompatibilityVerdict",
     "ClientRole",
@@ -43,6 +43,16 @@ pub const ROOT_TYPES: [&str; 18] = [
     "SessionOpenParams",
     "SessionPingResult",
     "SessionSummary",
+    // M95 (`docs/milestones/M95.md`): the session detail surface — the
+    // timeline read plus the apply/worktree/copy-pack action verbs.
+    "SessionTimelineParams",
+    "SessionTimelineResult",
+    "ArtifactApplyParams",
+    "ArtifactApplyResult",
+    "PackBuildParams",
+    "PackBuildResult",
+    "WorktreeCreateParams",
+    "WorktreeCreateResult",
 ];
 
 /// The `$ref`s outside `schema/protocol.v2.json` the closure is allowed to
