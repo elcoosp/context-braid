@@ -139,8 +139,10 @@ public struct MenuBarRecentRepoItem: Equatable, Identifiable, Sendable {
 /// The fixed menu actions T2 names; the copy is stable English until the
 /// Swift i18n surface joins the M121 pipeline (tracked gap).
 public enum MenuBarAction: String, CaseIterable, Sendable {
-    /// Opens the cockpit window (the M90 debug dashboard until M93).
+    /// Opens the cockpit window (M93).
     case openCockpit
+    /// Opens the command palette window (M94).
+    case openPalette
     /// Opens the settings window (the M92 scene until M96).
     case settings
     /// Flips the "Pause ContextBraid" gate (M91 T4 seam).
@@ -149,6 +151,7 @@ public enum MenuBarAction: String, CaseIterable, Sendable {
     public var title: String {
         switch self {
         case .openCockpit: "Open Cockpit"
+        case .openPalette: "Open Palette"
         case .settings: "Settings…"
         case .togglePause: "Pause ContextBraid"
         }
@@ -158,6 +161,7 @@ public enum MenuBarAction: String, CaseIterable, Sendable {
     public var accessibilityLabel: String {
         switch self {
         case .openCockpit: "Open the ContextBraid cockpit window"
+        case .openPalette: "Open the ContextBraid command palette"
         case .settings: "Open ContextBraid settings"
         case .togglePause: "Pause or resume ContextBraid notifications"
         }
