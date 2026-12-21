@@ -4,6 +4,20 @@
 <dict>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
+	<!-- M95 T3 (`docs/milestones/M95.md`): the `braid://` URL scheme — the
+	     session deep link route the app handles; M99 owns the full scheme
+	     surface (App Intents, the remaining routes). -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.contextbraid.app</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>braid</string>
+			</array>
+		</dict>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
