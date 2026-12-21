@@ -43,6 +43,9 @@ pub struct ConfigView {
     pub auto_download_zip: bool,
     pub favorite_editor: String,
     pub notify_when_focused: bool,
+    /// M91 T4: the "Pause `ContextBraid`" flag, so the menu bar (M92) can
+    /// show the honest state instead of guessing (INV-15).
+    pub paused: bool,
     pub min_working_ms: u64,
     pub protocol_v1_shim: bool,
     /// The editor catalogue for the settings UIs (M59 T2): registry
@@ -293,6 +296,7 @@ async fn process_config_msg(
             favorite_editor,
             notify_when_focused,
             terminal,
+            paused,
             reply,
         } => match apply_update_config(
             st,
@@ -300,6 +304,7 @@ async fn process_config_msg(
             favorite_editor,
             notify_when_focused,
             terminal,
+            paused,
         ) {
             Ok(changed) => {
                 // H-016: the auto-download flip broadcasts the legacy
@@ -331,6 +336,13 @@ async fn process_config_msg(
                 let _ = reply.send(Err(format!("{err:#}")));
             }
         },
+        // M91 T4 ("Quit completely"): enqueue the quit effect — the
+        // executor flips the shutdown watch; the production graceful loop
+        // drains. The reply fires now (the ack must not wait on teardown).
+        RegistryMsg::QuitDaemon { reply } => {
+            let _ = effects.send(Effect::QuitDaemon).await;
+            let _ = reply.send(Ok(()));
+        }
         RegistryMsg::SetReposRoot { root_dir, reply } => {
             crate::actors::registry_asp::set_repos_root_arm(st, effects, &root_dir, reply).await;
         }
@@ -360,6 +372,7 @@ async fn process_config_msg(
                 auto_download_zip: st.config.auto_download_zip,
                 favorite_editor: st.config.editor.favorite.clone(),
                 notify_when_focused: st.config.notifications.notify_when_focused,
+                paused: st.config.notifications.paused,
                 min_working_ms: st.config.notifications.min_working_ms,
                 protocol_v1_shim: st.config.daemon.protocol_v1_shim,
                 editors: editor_catalogue(st),
@@ -426,6 +439,7 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::JumpNextAlert { .. } => process_focus_msg(st, msg, effects).await,
         RegistryMsg::ToggleMute { .. }
         | RegistryMsg::UpdateConfig { .. }
+        | RegistryMsg::QuitDaemon { .. }
         | RegistryMsg::SetReposRoot { .. }
         | RegistryMsg::RepoPin { .. }
         | RegistryMsg::RepoUnpin { .. }
