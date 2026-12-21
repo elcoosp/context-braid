@@ -14,7 +14,11 @@ let package = Package(
     products: [
         .library(name: "BraidClient", targets: ["BraidClient"]),
         .library(name: "BraidUI", targets: ["BraidUI"]),
-        .library(name: "BraidDesign", targets: ["BraidDesign"])
+        .library(name: "BraidDesign", targets: ["BraidDesign"]),
+        // M91 T1 (`docs/milestones/M91.md`): the login-item service — the
+        // app-side SMAppService registrar the installer's embedded agent
+        // plist pairs with.
+        .library(name: "BraidLaunch", targets: ["BraidLaunch"])
     ],
     targets: [
         .target(
@@ -30,9 +34,18 @@ let package = Package(
             dependencies: ["BraidClient", "BraidDesign"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
+        .target(
+            name: "BraidLaunch",
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
         .testTarget(
             name: "BraidClientTests",
             dependencies: ["BraidClient", "BraidDesign"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        .testTarget(
+            name: "BraidLaunchTests",
+            dependencies: ["BraidLaunch"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         )
     ]
