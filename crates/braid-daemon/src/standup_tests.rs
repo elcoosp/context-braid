@@ -29,6 +29,7 @@ fn session_doc(id: &str, title: Option<&str>, agent: &str, repo: &str, at_ms: u6
         last_activity_ms: at_ms,
         status: SessionStatus::Live,
         turns: Vec::new(),
+        open_turn: None,
         artifact_count: 0,
         archived: false,
     };
