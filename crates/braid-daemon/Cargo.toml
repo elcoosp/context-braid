@@ -74,6 +74,10 @@ load-path = "locales"
 workspace = true
 
 [[bench]]
+name = "session_timeline_criterion"
+harness = false
+
+[[bench]]
 name = "protocol_bench"
 harness = false
 
