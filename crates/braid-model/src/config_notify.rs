@@ -12,6 +12,15 @@ pub struct NotificationsConfig {
     pub notify_when_focused: bool,
     #[serde(default = "default_min_working_ms")]
     pub min_working_ms: u64,
+    /// M91 T4 (`docs/milestones/M91.md`): the "Pause `ContextBraid`" gate.
+    /// While `true` the daemon synthesizes **no** notification policies, so
+    /// every delivery path (the legacy synthesized policy and the explicit
+    /// M110 entries alike) stays quiet until the user resumes. Persisted
+    /// with the rest of the config — a pause survives launchd respawns, and
+    /// the serde default (`false`) keeps pre-M91 configs behaviour-identical
+    /// (the M110 A2 migration rule).
+    #[serde(default)]
+    pub paused: bool,
     /// M38 T2 (`docs/milestones/M38.md`): the daemon-side anti-glitch guard
     /// is configurable per platform — the working-confirmation window
     /// overrides the global `min_working_ms` for these browser/platform ids
@@ -47,8 +56,16 @@ impl NotificationsConfig {
     /// are configured, else the legacy-equivalent global policy synthesized
     /// from `notify_when_focused` (T4 migration — old configs keep their
     /// behaviour byte-for-byte).
+    ///
+    /// M91 T4: while [`Self::paused`] the set is empty — pause is a
+    /// daemon-wide gate that outranks every entry, so the decision layer
+    /// (`crate::notify_policy::evaluate`) sees "nothing matches" and every
+    /// delivery path suppresses.
     #[must_use]
     pub fn effective_policies(&self) -> Vec<NotificationPolicy> {
+        if self.paused {
+            return Vec::new();
+        }
         if self.policies.is_empty() {
             vec![legacy_global_policy(self.notify_when_focused)]
         } else {
@@ -222,9 +239,53 @@ impl Default for NotificationsConfig {
         Self {
             notify_when_focused: false,
             min_working_ms: default_min_working_ms(),
+            paused: false,
             min_working_ms_per_platform: std::collections::BTreeMap::new(),
             mute_duration_ms: default_mute_duration_ms(),
             policies: Vec::new(),
         }
+    }
+}
+
+/// M91 T4 (`docs/milestones/M91.md`) — the pause semantics' config gate.
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// M91 T4 — "Pause `ContextBraid`": while paused the effective policy set
+    /// is empty, so every delivery path (the legacy synthesized policy and
+    /// the explicit M110 entries alike) stays quiet until the user resumes.
+    #[test]
+    fn paused_yields_no_effective_policies() {
+        let mut cfg = NotificationsConfig::default();
+        assert!(
+            !cfg.effective_policies().is_empty(),
+            "the unpaused default must synthesize the legacy global policy"
+        );
+        cfg.paused = true;
+        assert!(
+            cfg.effective_policies().is_empty(),
+            "a paused daemon must synthesize no policies"
+        );
+        // Explicit policies do not survive the pause either — pause is a
+        // daemon-wide gate, not a filter over entries.
+        cfg.policies.push(legacy_global_policy(true));
+        assert!(
+            cfg.effective_policies().is_empty(),
+            "explicit M110 policies must stay gated while paused"
+        );
+    }
+
+    /// M91 A2 spirit — pre-M91 config files carry no `paused` key; the
+    /// serde default must be unpaused so old configs keep their behaviour
+    /// byte-for-byte (the M110 migration rule).
+    #[test]
+    fn paused_defaults_off_through_serde() {
+        let legacy: NotificationsConfig =
+            toml::from_str("notify_when_focused = false\nmin_working_ms = 1200\n")
+                .expect("pre-M91 config parses");
+        assert!(!legacy.paused, "a pre-M91 config must be unpaused");
+        let explicit: NotificationsConfig = toml::from_str("paused = true\n").expect("parses");
+        assert!(explicit.paused, "the key round-trips");
     }
 }
