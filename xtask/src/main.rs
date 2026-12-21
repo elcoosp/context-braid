@@ -72,6 +72,7 @@ mod registry_gen;
 mod registry_sign;
 mod release_sign;
 mod soak;
+mod swift_models_gen;
 mod update_manifest;
 
 fn fnv1a64(data: &[u8]) -> u64 {
@@ -421,6 +422,18 @@ fn codegen(check: bool) -> Result<()> {
     artifacts.push((
         root.join("schema/generated/ErrorCodes.swift"),
         error_codes_gen::swift_module(&registry),
+    ));
+    // M90 T1 (`docs/milestones/M90.md`): the Swift Codable twin of the
+    // protocol types joins the same drift gate (M90 A2) — the canonical
+    // `schema/generated/` copy plus the client package's synced source.
+    let swift_models = swift_models_gen::swift_module(&body)?;
+    artifacts.push((
+        root.join("schema/generated/ProtocolV2.swift"),
+        swift_models.clone(),
+    ));
+    artifacts.push((
+        root.join("packages/swift-client/Sources/BraidClient/Generated/ProtocolV2.swift"),
+        swift_models,
     ));
     for (locale, _, _) in error_codes_gen::LOCALES {
         artifacts.push((
