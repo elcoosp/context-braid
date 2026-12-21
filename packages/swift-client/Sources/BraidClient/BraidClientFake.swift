@@ -14,13 +14,27 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     private let lock = NSLock()
     private var capabilities: SessionCapabilities?
     private var dashboard: DashboardPayload
+    private var configuration: ConfigGetResult
+    private var muteWindows: [String: UInt64] = [:]
     private var updateContinuations: [UUID: AsyncStream<DashboardUpdate>.Continuation] = [:]
     private var history: [String] = []
 
     /// Starts unconnected: previews call [`seed`] to stage what the UI
-    /// should render.
-    public init(dashboard: DashboardPayload = DashboardPayload(projects: [], sessions: nil)) {
+    /// should render. The default configuration mirrors a fresh daemon
+    /// (`paused` false — M92 T3's honest baseline).
+    public init(
+        dashboard: DashboardPayload = DashboardPayload(projects: [], sessions: nil),
+        configuration: ConfigGetResult = ConfigGetResult(
+            auto_download_zip: false,
+            editors: [],
+            favorite_editor: "",
+            min_working_ms: 0,
+            notify_when_focused: false,
+            paused: false
+        )
+    ) {
         self.dashboard = dashboard
+        self.configuration = configuration
     }
 
     /// The requests the fake observed, in order (tests assert on the
@@ -35,6 +49,13 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func seed(capabilities: SessionCapabilities) {
         lock.lock()
         self.capabilities = capabilities
+        lock.unlock()
+    }
+
+    /// Stages the configuration `getConfiguration` returns (M92 T3).
+    public func seed(configuration: ConfigGetResult) {
+        lock.lock()
+        self.configuration = configuration
         lock.unlock()
     }
 
@@ -114,6 +135,52 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         for continuation in continuations {
             continuation.finish()
         }
+    }
+
+    // MARK: Config + toggles (M92 T2/T3)
+
+    public func getConfiguration() async throws -> ConfigGetResult {
+        lock.lock()
+        history.append("config.get")
+        let staged = configuration
+        lock.unlock()
+        return staged
+    }
+
+    /// Arms (or clears, `durationMs == 0`) the scripted mute window and
+    /// returns it — the fake's stand-in for the daemon's effective
+    /// `muted_until_ms`.
+    public func muteRepo(name: String, durationMs: UInt64) async throws -> UInt64 {
+        lock.lock()
+        history.append("repo.mute")
+        let until: UInt64 = durationMs == 0 ? 0 : 1_766_000_000_000 + durationMs
+        muteWindows[name] = until
+        lock.unlock()
+        return until
+    }
+
+    /// Flips the scripted pause flag (the read-back `getConfiguration`
+    /// returns) and records the toggle line, so tests pin the call without
+    /// a socket.
+    public func setNotificationsPaused(_ paused: Bool, socketPath: String) async throws {
+        lock.lock()
+        history.append("update_config")
+        configuration = ConfigGetResult(
+            auto_download_zip: configuration.auto_download_zip,
+            editors: configuration.editors,
+            favorite_editor: configuration.favorite_editor,
+            min_working_ms: configuration.min_working_ms,
+            notify_when_focused: configuration.notify_when_focused,
+            paused: paused
+        )
+        lock.unlock()
+    }
+
+    /// The scripted mute windows (tests assert the honest mute state).
+    public var mutes: [String: UInt64] {
+        lock.lock()
+        defer { lock.unlock() }
+        return muteWindows
     }
 
     public func close() async {
