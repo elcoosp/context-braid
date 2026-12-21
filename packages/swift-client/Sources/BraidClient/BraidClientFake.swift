@@ -176,11 +176,114 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         lock.unlock()
     }
 
+    // MARK: Cockpit actions (M93 T2)
+
+    /// Records the focus call; tests assert the addressable facts on
+    /// `focusCalls`.
+    public func focusTab(
+        browser: String, profileId: String?, windowId: Int64, tabId: Int64
+    ) async throws {
+        lock.lock()
+        history.append("tab.focus")
+        focusCalls.append(CockpitFocusCall(
+            browser: browser, profileId: profileId, windowId: windowId, tabId: tabId
+        ))
+        lock.unlock()
+    }
+
+    /// Records the open call (editor/terminal); tests assert the target.
+    public func openRepo(path: String, target: RepoOpenTarget) async throws {
+        lock.lock()
+        history.append("repo.open")
+        openCalls.append(CockpitOpenCall(path: path, target: target))
+        lock.unlock()
+    }
+
+    /// Records the terminal address and answers the honest report.
+    public func focusTerminal(tty: String?, pid: UInt32?, remoteHost: String?) async throws -> TerminalFocusOutcome {
+        lock.lock()
+        history.append("terminal.focus")
+        terminalCalls.append(CockpitTerminalCall(tty: tty, pid: pid, remoteHost: remoteHost))
+        lock.unlock()
+        return TerminalFocusOutcome(sessionTargeted: tty != nil, terminalId: "scripted", note: nil)
+    }
+
+    /// Records the pin correction and flips the scripted applied verdict.
+    public func pinSession(platform: String, conversationId: String, repo: String) async throws -> Bool {
+        lock.lock()
+        history.append("learning.correct")
+        pinCalls.append(CockpitPinCall(platform: platform, conversationId: conversationId, repo: repo))
+        let applied = pinApplied
+        lock.unlock()
+        return applied
+    }
+
+    /// Returns the scripted catalogue and records the read.
+    public func listArtifacts(limit: UInt32) async throws -> [ArtifactSummary] {
+        lock.lock()
+        history.append("artifact.list")
+        let staged = artifacts
+        lock.unlock()
+        return staged
+    }
+
+    /// The scripted artifact catalogue `listArtifacts` returns (M93 T1).
+    public func seed(artifacts: [ArtifactSummary]) {
+        lock.lock()
+        self.artifacts = artifacts
+        lock.unlock()
+    }
+
+    /// The verdict `pinSession` reports (tests script the refusal path).
+    public func seed(pinApplied: Bool) {
+        lock.lock()
+        self.pinApplied = pinApplied
+        lock.unlock()
+    }
+
+    /// The scripted artifact catalogue.
+    private var artifacts: [ArtifactSummary] = []
+    /// The verdict the scripted pin correction reports.
+    private var pinApplied = true
+    /// The recorded cockpit action calls (guarded by `lock`).
+    private var focusCalls: [CockpitFocusCall] = []
+    private var openCalls: [CockpitOpenCall] = []
+    private var terminalCalls: [CockpitTerminalCall] = []
+    private var pinCalls: [CockpitPinCall] = []
+
     /// The scripted mute windows (tests assert the honest mute state).
     public var mutes: [String: UInt64] {
         lock.lock()
         defer { lock.unlock() }
         return muteWindows
+    }
+
+    /// The recorded `tab.focus` calls, in order (M93 T2 wire pinning).
+    public var focusCalls: [CockpitFocusCall] {
+        lock.lock()
+        defer { lock.unlock() }
+        return focusCalls
+    }
+
+    /// The recorded `repo.open` calls, in order.
+    public var openCalls: [CockpitOpenCall] {
+        lock.lock()
+        defer { lock.unlock() }
+        return openCalls
+    }
+
+    /// The recorded `terminal.focus` addresses, in order.
+    public var terminalCalls: [CockpitTerminalCall] {
+        lock.lock()
+        defer { lock.unlock() }
+        return terminalCalls
+    }
+
+    /// The recorded `learning.correct` pin corrections, in order.
+    public var pinCalls: [CockpitPinCall] {
+        lock.lock()
+        defer { lock.unlock() }
+        return pinCalls
     }
 
     public func close() async {
@@ -199,5 +302,57 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     private func nextSeq() -> UInt64 {
         scriptedSeq += 1
         return scriptedSeq
+    }
+}
+
+/// One recorded `tab.focus` call (the fake's stand-in for the wire frame).
+public struct CockpitFocusCall: Equatable, Sendable {
+    public let browser: String
+    public let profileId: String?
+    public let windowId: Int64
+    public let tabId: Int64
+
+    public init(browser: String, profileId: String?, windowId: Int64, tabId: Int64) {
+        self.browser = browser
+        self.profileId = profileId
+        self.windowId = windowId
+        self.tabId = tabId
+    }
+}
+
+/// One recorded `repo.open` call.
+public struct CockpitOpenCall: Equatable, Sendable {
+    public let path: String
+    public let target: RepoOpenTarget
+
+    public init(path: String, target: RepoOpenTarget) {
+        self.path = path
+        self.target = target
+    }
+}
+
+/// One recorded `terminal.focus` address.
+public struct CockpitTerminalCall: Equatable, Sendable {
+    public let tty: String?
+    public let pid: UInt32?
+    public let remoteHost: String?
+
+    public init(tty: String?, pid: UInt32?, remoteHost: String?) {
+        self.tty = tty
+        self.pid = pid
+        self.remoteHost = remoteHost
+    }
+}
+
+/// One recorded `learning.correct` pin correction.
+public struct CockpitPinCall: Equatable, Sendable {
+    public let platform: String
+    public let conversationId: String
+    public let repo: String
+
+    public init(platform: String, conversationId: String, repo: String) {
+        self.platform = platform
+        self.conversationId = conversationId
+        self.repo = repo
     }
 }
