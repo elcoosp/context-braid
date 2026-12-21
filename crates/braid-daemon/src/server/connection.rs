@@ -292,14 +292,14 @@ async fn serve_v2(
         event_counter: Arc::new(AtomicU64::new(0)),
         heartbeat_misses: Arc::new(AtomicUsize::new(0)),
         clock: Arc::clone(&registry.clock),
-        session: session_config,
+        session: session_config.clone(),
         peer_uid,
     };
     let mut session = V2Session::default();
 
     // REQ-015 heartbeat and the §7 push pump run as sibling tasks feeding the
     // same outbound channel; both are aborted when the loop below exits.
-    let heartbeat_task = spawn_heartbeat(&conn, out_tx.clone(), session_config);
+    let heartbeat_task = spawn_heartbeat(&conn, out_tx.clone(), session_config.clone());
     let pump_task = spawn_push_pump(&conn, Arc::clone(&session.identity));
 
     let mut pending = Some(first_line);
@@ -370,6 +370,10 @@ fn spawn_heartbeat(
     out_tx: mpsc::Sender<Envelope>,
     session_config: SessionConfig,
 ) -> JoinHandle<()> {
+    // Read the knob before the move (the spawned task outlives the
+    // parameter; disjoint field capture would copy it, but the struct
+    // move below consumes the whole config).
+    let interval_ms = session_config.heartbeat_ms.max(1);
     let hb_conn = V2Conn {
         registry: conn.registry.clone(),
         out_tx,
@@ -381,7 +385,6 @@ fn spawn_heartbeat(
     };
     tokio::spawn(async move {
         let started = std::time::Instant::now();
-        let interval_ms = session_config.heartbeat_ms.max(1);
         let mut timer = tokio::time::interval(std::time::Duration::from_millis(interval_ms));
         timer.tick().await; // the first tick completes immediately
         loop {
@@ -414,7 +417,7 @@ fn spawn_push_pump(
         event_counter: Arc::clone(&conn.event_counter),
         heartbeat_misses: Arc::clone(&conn.heartbeat_misses),
         clock: Arc::clone(&conn.clock),
-        session: conn.session,
+        session: conn.session.clone(),
         peer_uid: conn.peer_uid,
     };
     tokio::spawn(async move {
