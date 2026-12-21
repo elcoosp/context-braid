@@ -518,3 +518,7 @@ pub use crate::config_edit::{
 pub use crate::config_layers::{
     LoadOutcome, LoadReport, PartialSections, RuntimeOverrides, v1_specified,
 };
+
+// M96 T1: the per-section provenance the settings panes render ("effective
+// values and their source layer") rides the loader's own inputs.
+pub use crate::config_provenance::{ConfigSectionLayer, ConfigSectionProvenance};
