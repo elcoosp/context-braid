@@ -228,6 +228,16 @@ pub async fn dispatch_ipc_message(
         IpcMessage::UpdateConfig { .. } | IpcMessage::SetReposRoot { .. } => {
             dispatch_config_msg(msg, registry).await
         }
+        // M91 T4 ("Quit completely"): the graceful drain the signal path
+        // also drives. The registry actor emits the quit effect, the
+        // executor flips the shutdown watch and the production
+        // graceful-shutdown loop finishes the drain (persist → socket
+        // removal). The ack goes out before the drain, so the client never
+        // waits on the teardown.
+        IpcMessage::QuitDaemon => {
+            registry.quit_daemon().await?;
+            Ok(IpcMessage::Ack)
+        }
         IpcMessage::TabClosed { .. } | IpcMessage::BrowserRestarted { .. } => {
             dispatch_lifecycle_msg(msg, registry).await
         }
@@ -331,7 +341,7 @@ async fn assemble_offlock(
     Ok((learned, projects))
 }
 
-/// M14-era config mutations over IPC: `update_config` and H-054's
+/// M14-era config mutations over IPC: ``update_config`` and H-054's
 /// `set_repos_root` (the daemon persists through the effects executor).
 async fn dispatch_config_msg(msg: IpcMessage, registry: &RegistryHandle) -> Result<IpcMessage> {
     match msg {
@@ -339,6 +349,7 @@ async fn dispatch_config_msg(msg: IpcMessage, registry: &RegistryHandle) -> Resu
             auto_download_zip,
             favorite_editor,
             notify_when_focused,
+            paused,
         } => {
             registry
                 .update_config(
@@ -346,6 +357,7 @@ async fn dispatch_config_msg(msg: IpcMessage, registry: &RegistryHandle) -> Resu
                     favorite_editor,
                     notify_when_focused,
                     None,
+                    paused,
                 )
                 .await?;
         }
