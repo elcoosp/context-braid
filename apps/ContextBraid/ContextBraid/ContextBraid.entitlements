@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- ADR 0020 App targets: the main app takes NO App Sandbox (it
+	     mediates TCC-adjacent surfaces) and no extra entitlements at the
+	     M90 scaffold — the entitlement rows are the *maximum* set (INV-09
+	     least privilege) and each row's necessity is re-argued at review;
+	     M91/M97/M111 add their row when they need it. -->
+</dict>
+</plist>
