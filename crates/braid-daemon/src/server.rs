@@ -473,9 +473,15 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     ));
 
     // M10 T3: SIGINT/SIGTERM trigger the graceful drain (persist, stop
-    // accepting, remove socket) instead of a hard kill.
+    // accepting, remove socket) instead of a hard kill. M91 T4: the IPC
+    // ``quit_daemon`` message drives the same loop through the shutdown
+    // watch (the effects executor flips it), so every quit source —
+    // signal, supervisor or the app's "Quit completely" — drains once.
     #[cfg(unix)]
-    tokio::spawn(graceful_signal_loop(std::sync::Arc::new(daemon)));
+    {
+        let watcher = daemon.shutdown_subscriber();
+        tokio::spawn(graceful_shutdown_loop(std::sync::Arc::new(daemon), watcher));
+    }
 
     let listener = UnixListener::bind(&sock_path)?;
     #[cfg(unix)]
@@ -523,8 +529,16 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
 }
 
 /// M10 T3: watches SIGINT/SIGTERM and runs the graceful shutdown.
+/// M91 T4 (`docs/milestones/M91.md`): the IPC ``quit_daemon`` seam drains
+/// through the same loop — the effects executor flips the shutdown watch
+/// after the ack, and this loop (signals OR watch) runs the drain exactly
+/// once. Public so the acceptance test drives the production loop, not a
+/// mirror of it.
 #[cfg(unix)]
-async fn graceful_signal_loop(daemon: std::sync::Arc<Daemon>) {
+pub async fn graceful_shutdown_loop(
+    daemon: std::sync::Arc<Daemon>,
+    shutdown: tokio::sync::watch::Receiver<bool>,
+) {
     let mut sigterm = match tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
     {
         Ok(signal) => signal,
@@ -533,15 +547,28 @@ async fn graceful_signal_loop(daemon: std::sync::Arc<Daemon>) {
             return;
         }
     };
+    let mut shutdown = shutdown;
+    // Only a true flip (or a signal) drains; a dropped sender is not a quit.
+    let mut quit_requested = false;
     tokio::select! {
         _ = tokio::signal::ctrl_c() => {
             info!("SIGINT received; shutting down gracefully");
+            quit_requested = true;
         }
         _ = sigterm.recv() => {
             info!("SIGTERM received; shutting down gracefully");
+            quit_requested = true;
+        }
+        // M91 T4: the IPC quit — the watch fires before the drain, so the
+        // ack is already on the wire when the drain starts.
+        flipped = shutdown.changed() => {
+            if flipped.is_ok() && *shutdown.borrow() {
+                info!("quit_daemon received (M91 T4); shutting down gracefully");
+                quit_requested = true;
+            }
         }
     }
-    if let Err(err) = daemon.shutdown().await {
+    if quit_requested && let Err(err) = daemon.shutdown().await {
         error!("graceful shutdown failed: {err:#}");
     }
 }
