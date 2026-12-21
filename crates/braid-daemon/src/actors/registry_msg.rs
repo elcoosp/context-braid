@@ -277,6 +277,14 @@ pub enum RegistryMsg {
         id: String,
         reply: oneshot::Sender<Result<bool, String>>,
     },
+    /// M95 T1 (`docs/milestones/M95.md`): the bounded turn timeline of one
+    /// session — the completed ring plus the in-flight turn, honest
+    /// absence when the id is unknown.
+    SessionTimeline {
+        id: String,
+        limit: Option<u32>,
+        reply: oneshot::Sender<Result<braid_proto::v2::SessionTimelineResult, String>>,
+    },
     /// M72 A3: the snapshot actor pulls the uniform summaries.
     SessionsSnapshot {
         reply: oneshot::Sender<Vec<braid_proto::v2::SessionSummary>>,
