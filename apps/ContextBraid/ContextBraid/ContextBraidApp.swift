@@ -11,6 +11,12 @@
 // `MenuBarExtra` driven by its own client session (many front-ends, one
 // brain — the menu bar is a client like the cockpit, the CLI and
 // Raycast), plus the `Settings…` scene the menu entry opens.
+//
+// M93 (`docs/milestones/M93.md`) replaces the scaffold's debug view with
+// the real cockpit window: the keyboard-first outline over the folded
+// dashboard subscription, started at launch so opening shows the
+// already-cached data (A1). The M90 debug dashboard stays reachable as
+// its own window (the cockpit's "Debug Dashboard" button).
 
 import BraidClient
 import BraidUI
@@ -18,12 +24,27 @@ import SwiftUI
 
 @main
 struct ContextBraidApp: App {
+    @StateObject private var cockpit: CockpitViewModel
     @StateObject private var model: DashboardViewModel
     @StateObject private var menuBar: MenuBarViewModel
 
     init() {
         // The real client: the daemon's run-dir socket (M0 H-003), the
         // `app` role (M9 role-scoped capabilities), the workspace version.
+        // The cockpit runs its own session like the menu bar (many
+        // front-ends, one brain), and subscribes at launch so the window
+        // opens onto already-folded data (M93 A1's cached open; `start`
+        // is idempotent, so a re-open is harmless).
+        let cockpit = CockpitViewModel(client: BraidClient(transport: PosixSocketTransport()))
+        _cockpit = StateObject(wrappedValue: cockpit)
+        Task { @MainActor in
+            await cockpit.start(
+                clientVersion: Self.clientVersion,
+                socketPath: BraidClient.defaultSocketPath()
+            )
+        }
+        // The M90 debug dashboard keeps its own client; its window starts
+        // on open (it is a diagnostic surface, not the daily driver).
         let client = BraidClient(transport: PosixSocketTransport())
         _model = StateObject(wrappedValue: DashboardViewModel(client: client))
         // The menu bar runs its own session so the icon stays live even
@@ -34,7 +55,17 @@ struct ContextBraidApp: App {
     }
 
     var body: some Scene {
+        // M93 T1–T4: the cockpit window the menu bar's "Open Cockpit"
+        // activates — search, filters, the grouped outline and the
+        // keyboard map ride the live subscription.
         WindowGroup("ContextBraid", id: Self.cockpitWindowID) {
+            CockpitView(model: cockpit)
+        }
+        .windowStyle(.hiddenTitleBar)
+
+        // M90 A1: the debug dashboard window (the scaffold's honest
+        // connection proof), now opened from the cockpit's detail pane.
+        WindowGroup("Debug Dashboard", id: Self.debugWindowID) {
             RootView(model: model)
                 .task {
                     await model.start(
@@ -73,6 +104,9 @@ struct ContextBraidApp: App {
 
     /// The cockpit window id the menu bar's "Open Cockpit" activates.
     static let cockpitWindowID = "cockpit"
+
+    /// The M90 debug dashboard's window id (opened from the cockpit).
+    static let debugWindowID = "debug"
 
     /// The app's declared component version (M23 T1 handshake identity).
     static let clientVersion = "0.5.0-beta.1"
