@@ -71,7 +71,18 @@ pub enum RegistryMsg {
         /// M57 T4: the preferred terminal id, validated through the
         /// terminal registry (unknown ids are `E3003`).
         terminal: Option<String>,
+        /// M91 T4 (`docs/milestones/M91.md`): the "Pause `ContextBraid`"
+        /// toggle; `None` leaves the flag untouched.
+        paused: Option<bool>,
         reply: oneshot::Sender<Result<Vec<String>, String>>,
+    },
+    /// M91 T4: "Quit completely" — the registry actor emits
+    /// [`crate::actors::effects::Effect::QuitDaemon`]; the effects executor
+    /// flips the shutdown watch and the production graceful-shutdown loop
+    /// drains (persist → socket removal). The reply fires as soon as the
+    /// effect is enqueued, never after the drain.
+    QuitDaemon {
+        reply: oneshot::Sender<Result<(), String>>,
     },
     SetReposRoot {
         root_dir: String,
