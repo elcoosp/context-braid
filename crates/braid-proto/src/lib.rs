@@ -122,7 +122,22 @@ pub enum IpcMessage {
         favorite_editor: Option<String>,
         #[serde(default)]
         notify_when_focused: Option<bool>,
+        /// M91 T4 (`docs/milestones/M91.md`): the "Pause `ContextBraid`"
+        /// toggle rides the existing config mutation (persisted with the
+        /// rest of the config). `None` leaves the flag untouched so older
+        /// senders that never name the field keep their semantics.
+        #[serde(default)]
+        paused: Option<bool>,
     },
+    /// M91 T4: "Quit completely" — a local operator peer (the app's
+    /// `BraidLaunch` service after unregistering the login item, or
+    /// `braid daemon quit`) asks the daemon to drain. The daemon answers
+    /// `ack` first, then runs the same graceful shutdown SIGINT/SIGTERM use
+    /// (M10 T3: persist → stop accepting → remove socket), so the launchd
+    /// supervisor sees a clean exit rather than a crash. Private-IPC rules
+    /// (INV-10: 0600 socket + peer-credential admission) are the trust
+    /// boundary, the same tier that may run `pkill braid`.
+    QuitDaemon,
     /// M0 H-054: lets the Raycast empty state point the daemon at a new
     /// repositories root without hand-editing `config.toml`.
     SetReposRoot {
