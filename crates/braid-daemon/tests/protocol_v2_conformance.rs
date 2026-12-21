@@ -498,7 +498,14 @@ async fn plugin_role_is_refused_repo_mutations_with_e2003() -> anyhow::Result<()
 async fn heartbeat_events_arrive_and_session_ping_answers() -> anyhow::Result<()> {
     // REQ-015 seam: a 300 ms heartbeat keeps the test deterministic and fast.
     let registry = state_with().await?;
-    let sock = spawn_server_with("heartbeat", registry, SessionConfig { heartbeat_ms: 300 })?;
+    let sock = spawn_server_with(
+        "heartbeat",
+        registry,
+        SessionConfig {
+            heartbeat_ms: 300,
+            user_config_path: None,
+        },
+    )?;
     let mut reader = connect(&sock).await?;
     handshake(&mut reader).await?;
 
