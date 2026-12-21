@@ -125,12 +125,16 @@ public struct ConfigGetResult: Codable, Sendable, Equatable {
 
   public var notify_when_focused: Bool
 
-  public init(auto_download_zip: Bool, editors: [EditorCatalogEntry], favorite_editor: String, min_working_ms: UInt64, notify_when_focused: Bool) {
+/// M92 T3 (`docs/milestones/M92.md`): the "Pause `ContextBraid`" flag, so the menu bar renders the daemon's honest state instead of a local guess (INV-15). The write side stays the v1 `update_config` shim (schema-frozen per M91); this read sid…
+  public var paused: Bool?
+
+  public init(auto_download_zip: Bool, editors: [EditorCatalogEntry], favorite_editor: String, min_working_ms: UInt64, notify_when_focused: Bool, paused: Bool?) {
     self.auto_download_zip = auto_download_zip
     self.editors = editors
     self.favorite_editor = favorite_editor
     self.min_working_ms = min_working_ms
     self.notify_when_focused = notify_when_focused
+    self.paused = paused
   }
 }
 
