@@ -136,7 +136,9 @@ public final class DashboardFeed: Sendable {
         lastSeq = event.seq
         let continuations = Array(updateContinuations.values)
         lock.unlock()
-        let update = DashboardUpdate(seq: event.seq, recovery: event.recovery, payload: payload)
+        // The wire flag is additive-optional (REQ-032): an absent flag is
+        // "not a recovery", the same semantics the seq-gap check applies.
+        let update = DashboardUpdate(seq: event.seq, recovery: event.recovery ?? false, payload: payload)
         for continuation in continuations {
             continuation.yield(update)
         }
