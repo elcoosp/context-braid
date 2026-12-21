@@ -41,23 +41,27 @@ use braid_proto::v2::{
     ArtifactListParams, ArtifactListResult, AspProgress, AspReportParams, AspReportResult,
     AspState, CiLoopBindParams, CiLoopConfirmParams, CiLoopConfirmResult, CiLoopResumeParams,
     CiLoopStatusParams, CiLoopStatusResult, CiLoopStopParams, ClientRole, CompatibilityStatus,
-    CompatibilityVerdict, ConfigGetResult, ConfigSetParams, ConfigSetResult, DashboardPatch,
-    DashboardPatchOp, DashboardPayload, DashboardSubscribeParams, DashboardSubscribeResult,
-    DashboardUnsubscribeParams, DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand,
-    LearningAliasRemoveParams, LearningAliasRemoveResult, LearningCorrectParams,
-    LearningCorrectResult, LearningExportResult, LearningImportParams, LearningImportResult,
-    LearningListResult, LearningResetResult, LearningUnpinParams, LearningUnpinResult,
-    MetricSample, MetricsGetResult, ProjectListResult, ProjectMuteParams, ProjectMuteResult,
-    ProjectRemoveParams, ProjectRemoveResult, ProjectSetParams, ProjectSuggestResult,
-    ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult, RepoMuteParams, RepoMuteResult,
-    RepoOpenParams, RepoSetRootParams, SessionArchiveParams, SessionArchiveResult,
-    SessionCapabilities, SessionGetParams, SessionGetResult, SessionListParams, SessionListResult,
-    SessionOpenParams, SessionPingResult, SessionSummary, SessionTimelineParams,
-    SessionTimelineResult, ShellReportParams, ShellReportResult, TabFocusEvent, TabFocusParams,
-    TabSyncParams, TabSyncResult, TimelineTurnDto, WorktreeCreateParams, WorktreeCreateResult,
-    WorktreeEntry, ZipFetchDecline, ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
+    CompatibilityVerdict, ConfigDescribeParams, ConfigDescribeResult, ConfigGetResult,
+    ConfigSetParams, ConfigSetResult, DashboardPatch, DashboardPatchOp, DashboardPayload,
+    DashboardSubscribeParams, DashboardSubscribeResult, DashboardUnsubscribeParams,
+    DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand, LearningAliasRemoveParams,
+    LearningAliasRemoveResult, LearningCorrectParams, LearningCorrectResult, LearningExportResult,
+    LearningImportParams, LearningImportResult, LearningListResult, LearningResetResult,
+    LearningUnpinParams, LearningUnpinResult, MetricSample, MetricsGetResult, ProjectListResult,
+    ProjectMuteParams, ProjectMuteResult, ProjectRemoveParams, ProjectRemoveResult,
+    ProjectSetParams, ProjectSuggestResult, ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult,
+    RepoEntry, RepoListResult, RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams,
+    SessionArchiveParams, SessionArchiveResult, SessionCapabilities, SessionGetParams,
+    SessionGetResult, SessionListParams, SessionListResult, SessionOpenParams, SessionPingResult,
+    SessionSummary, SessionTimelineParams, SessionTimelineResult, ShellReportParams,
+    ShellReportResult, TabFocusEvent, TabFocusParams, TabSyncParams, TabSyncResult,
+    TimelineTurnDto, WorktreeCreateParams, WorktreeCreateResult, WorktreeEntry, ZipFetchDecline,
+    ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
 };
 use braid_proto::v2::{PackBuildParams, PackBuildResult};
+// M96 T1: the provenance types live in `braid-model` (the proto embeds
+// them); the schema projection lists them like any other root.
+use braid_model::config_v2::{ConfigSectionLayer, ConfigSectionProvenance};
 use schemars::schema_for;
 use std::path::{Path, PathBuf};
 // `docs_lint` and `version_check` live in the `xtask` lib target (src/lib.rs)
@@ -133,6 +137,17 @@ fn schema_body() -> Result<String> {
         ConfigSetParams,
         ConfigSetResult,
         ConfigGetResult,
+        // M96 T1 (`docs/milestones/M96.md`): the settings panes' layered
+        // read joins the schema-first projection — per-section provenance
+        // (the model type the proto embeds) and the describe result.
+        ConfigDescribeParams,
+        ConfigDescribeResult,
+        ConfigSectionLayer,
+        ConfigSectionProvenance,
+        // M96 T2: the Repositories pane's discovered preview rides the
+        // M66 `repo.list` catalogue.
+        RepoEntry,
+        RepoListResult,
         MetricSample,
         MetricsGetResult,
         // M54 T1 (`docs/milestones/M54.md`): the ASP payload types join the
