@@ -25,6 +25,10 @@ const KNOWN_V1_TYPES: &[&str] = &[
     "cycle_project",
     "update_config",
     "set_repos_root",
+    // M91 T4 ("Quit completely"): the graceful-drain request the app's
+    // BraidLaunch service and `braid daemon quit` send after unregistering
+    // the login item.
+    "quit_daemon",
     "browser_command",
     "ack",
 ];
@@ -93,10 +97,18 @@ pub fn map_v1_to_v2(msg: &IpcMessage) -> Option<(String, Value)> {
             "repo.mute".to_string(),
             json!({"repo_name": repo_name, "duration_ms": duration_ms}),
         )),
+        // M91: the `paused` flag rides only the v1 handler (the v2
+        // `config.set` schema stays frozen per M6/M23). A payload that
+        // names the flag therefore keeps the legacy route — mapping it to
+        // `config.set` would silently drop the flip.
+        IpcMessage::UpdateConfig {
+            paused: Some(_), ..
+        } => None,
         IpcMessage::UpdateConfig {
             auto_download_zip,
             favorite_editor,
             notify_when_focused,
+            ..
         } => Some((
             "config.set".to_string(),
             json!({
