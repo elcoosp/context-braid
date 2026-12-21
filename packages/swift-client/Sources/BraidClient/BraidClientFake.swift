@@ -185,7 +185,7 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     ) async throws {
         lock.lock()
         history.append("tab.focus")
-        focusCalls.append(CockpitFocusCall(
+        scriptedFocusCalls.append(CockpitFocusCall(
             browser: browser, profileId: profileId, windowId: windowId, tabId: tabId
         ))
         lock.unlock()
@@ -195,7 +195,7 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func openRepo(path: String, target: RepoOpenTarget) async throws {
         lock.lock()
         history.append("repo.open")
-        openCalls.append(CockpitOpenCall(path: path, target: target))
+        scriptedOpenCalls.append(CockpitOpenCall(path: path, target: target))
         lock.unlock()
     }
 
@@ -203,7 +203,7 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func focusTerminal(tty: String?, pid: UInt32?, remoteHost: String?) async throws -> TerminalFocusOutcome {
         lock.lock()
         history.append("terminal.focus")
-        terminalCalls.append(CockpitTerminalCall(tty: tty, pid: pid, remoteHost: remoteHost))
+        scriptedTerminalCalls.append(CockpitTerminalCall(tty: tty, pid: pid, remoteHost: remoteHost))
         lock.unlock()
         return TerminalFocusOutcome(sessionTargeted: tty != nil, terminalId: "scripted", note: nil)
     }
@@ -212,7 +212,7 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func pinSession(platform: String, conversationId: String, repo: String) async throws -> Bool {
         lock.lock()
         history.append("learning.correct")
-        pinCalls.append(CockpitPinCall(platform: platform, conversationId: conversationId, repo: repo))
+        scriptedPinCalls.append(CockpitPinCall(platform: platform, conversationId: conversationId, repo: repo))
         let applied = pinApplied
         lock.unlock()
         return applied
@@ -246,10 +246,10 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     /// The verdict the scripted pin correction reports.
     private var pinApplied = true
     /// The recorded cockpit action calls (guarded by `lock`).
-    private var focusCalls: [CockpitFocusCall] = []
-    private var openCalls: [CockpitOpenCall] = []
-    private var terminalCalls: [CockpitTerminalCall] = []
-    private var pinCalls: [CockpitPinCall] = []
+    private var scriptedFocusCalls: [CockpitFocusCall] = []
+    private var scriptedOpenCalls: [CockpitOpenCall] = []
+    private var scriptedTerminalCalls: [CockpitTerminalCall] = []
+    private var scriptedPinCalls: [CockpitPinCall] = []
 
     /// The scripted mute windows (tests assert the honest mute state).
     public var mutes: [String: UInt64] {
@@ -262,28 +262,28 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public var focusCalls: [CockpitFocusCall] {
         lock.lock()
         defer { lock.unlock() }
-        return focusCalls
+        return scriptedFocusCalls
     }
 
     /// The recorded `repo.open` calls, in order.
     public var openCalls: [CockpitOpenCall] {
         lock.lock()
         defer { lock.unlock() }
-        return openCalls
+        return scriptedOpenCalls
     }
 
     /// The recorded `terminal.focus` addresses, in order.
     public var terminalCalls: [CockpitTerminalCall] {
         lock.lock()
         defer { lock.unlock() }
-        return terminalCalls
+        return scriptedTerminalCalls
     }
 
     /// The recorded `learning.correct` pin corrections, in order.
     public var pinCalls: [CockpitPinCall] {
         lock.lock()
         defer { lock.unlock() }
-        return pinCalls
+        return scriptedPinCalls
     }
 
     public func close() async {
