@@ -1,7 +1,7 @@
-// `RootView.swift` — the app's root (M90 A1: the debug view showing the
-// live dashboard JSON once connected to the daemon). The cockpit, menu
-// bar and settings surfaces are M92–M96; they render on top of this
-// model, not beside it.
+// `RootView.swift` — the M90 debug dashboard window (A1: the live
+// dashboard JSON once connected to the daemon, the honest connection
+// proof). Since M93 the cockpit window renders `CockpitView`; this
+// surface stays reachable as the `debug` window for diagnostics.
 
 import BraidUI
 import SwiftUI
