@@ -104,6 +104,7 @@ async fn ipc_update_persists_v2_and_stays_consistent() -> anyhow::Result<()> {
             auto_download_zip: None,
             favorite_editor: Some("cursor".into()),
             notify_when_focused: None,
+            paused: None,
         },
         &daemon.registry,
     )
