@@ -287,6 +287,26 @@ public actor BraidClient: BraidSessionClient {
 
     /// Connects (when needed), starts the inbound pump, sends
     /// `session.open` (REQ-012/REQ-014) and returns the capabilities.
+    /// The [`BraidSessionClient`] witness is the exact three-parameter
+    /// signature — protocol witnesses must match a requirement's
+    /// parameters exactly (a defaulted extra parameter does not witness),
+    /// so this form delegates to the socket-addressable variant below.
+    public func openSession(
+        role: ClientRole,
+        component: String,
+        clientVersion: String
+    ) async throws -> SessionCapabilities {
+        try await openSession(
+            role: role,
+            component: component,
+            clientVersion: clientVersion,
+            socketPath: Self.defaultSocketPath()
+        )
+    }
+
+    /// The socket-addressable `session.open` (the loopback and golden
+    /// tests drive a non-default socket): connects, then sends the same
+    /// REQ-012/REQ-014 handshake as the witness above.
     @discardableResult
     public func openSession(
         role: ClientRole,
