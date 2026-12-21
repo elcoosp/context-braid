@@ -33,6 +33,26 @@ public protocol BraidSessionClient: Sendable {
     /// local guess).
     func getConfiguration() async throws -> ConfigGetResult
 
+    /// One `config.describe` round trip (M96 T1, `docs/milestones/M96.md`:
+    /// "show effective values and their source layer"): the layered view
+    /// the settings panes render — every v2 section with its supplying
+    /// layer, the exact validation problems and the live values the
+    /// editable controls bind to.
+    func describeConfiguration() async throws -> ConfigDescribeResult
+
+    /// One `config.set` round trip for the Privacy pane's auto-download
+    /// toggle (M96 T2): the answer lists the keys that actually changed.
+    func setAutoDownloadZip(_ enabled: Bool) async throws -> [String]
+
+    /// One `config.set` round trip for the General pane's favorite-editor
+    /// picker (M96 T1): an unknown registry id is the daemon's coded
+    /// `E3003` rejection (REQ-049), surfaced as a typed protocol error.
+    func setFavoriteEditor(_ id: String) async throws -> [String]
+
+    /// One `repo.list` round trip (M66 T3): the fresh discovery catalogue
+    /// the Repositories pane previews.
+    func listRepos() async throws -> [RepoEntry]
+
     /// One `repo.mute` round trip (M0 mute semantics): arms (or clears with
     /// `durationMs == 0`) the mute window and returns the effective
     /// muted-until epoch-ms.
@@ -475,6 +495,57 @@ public actor BraidClient: BraidSessionClient {
             throw BraidClientError.transport("config.get answered without a result")
         }
         return try decode(result, as: ConfigGetResult.self, method: "config.get")
+    }
+
+    /// One `config.describe` round trip (M96 T1): the generated twin
+    /// decodes the layered answer — per-section provenance rides the same
+    /// `ConfigSectionProvenance` the schema projects.
+    public func describeConfiguration() async throws -> ConfigDescribeResult {
+        let envelope = try await request("config.describe")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("config.describe answered without a result")
+        }
+        return try decode(result, as: ConfigDescribeResult.self, method: "config.describe")
+    }
+
+    /// One `config.set` round trip for the Privacy pane's auto-download
+    /// toggle (M96 T2): the generated `ConfigSetResult` twin decodes the
+    /// changed-keys answer; callers refresh the describe instead of
+    /// trusting the write (INV-15).
+    public func setAutoDownloadZip(_ enabled: Bool) async throws -> [String] {
+        let envelope = try await request(
+            "config.set",
+            params: JSONValue(["auto_download_zip": .bool(enabled)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("config.set answered without a result")
+        }
+        return try decode(result, as: ConfigSetResult.self, method: "config.set").changed
+    }
+
+    /// One `config.set` round trip for the General pane's favorite-editor
+    /// picker (M96 T1); the daemon answers `E3003` for an unknown id
+    /// (REQ-049) and the picker surfaces the rejection honestly.
+    public func setFavoriteEditor(_ id: String) async throws -> [String] {
+        let envelope = try await request(
+            "config.set",
+            params: JSONValue(["favorite_editor": .string(id)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("config.set answered without a result")
+        }
+        return try decode(result, as: ConfigSetResult.self, method: "config.set").changed
+    }
+
+    /// One `repo.list` round trip (M66 T3): the generated `RepoListResult`
+    /// twin decodes the fresh discovery catalogue the Repositories pane
+    /// previews.
+    public func listRepos() async throws -> [RepoEntry] {
+        let envelope = try await request("repo.list")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("repo.list answered without a result")
+        }
+        return try decode(result, as: RepoListResult.self, method: "repo.list").repos
     }
 
     /// One `repo.mute` round trip (M0 mute semantics): `durationMs == 0`
