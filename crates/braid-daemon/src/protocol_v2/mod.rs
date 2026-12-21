@@ -25,9 +25,10 @@ use crate::dispatch::dispatch_ipc_message;
 use crate::snapshot::dashboard_offlock;
 use anyhow::Result;
 use braid_proto::v2::{
-    ClientRole, ConfigGetResult, ConfigSetParams, DashboardPayload, Envelope, EnvelopeKind,
-    ReceiptsSeenParams, RepoMuteParams, RepoOpenParams, RepoOpenTarget, RepoSetRootParams,
-    SessionCapabilities, TabFocusParams, TabSyncParams, TerminalFocusParams, ZipFetchParams,
+    ClientRole, ConfigDescribeParams, ConfigGetResult, ConfigSetParams, DashboardPayload, Envelope,
+    EnvelopeKind, ReceiptsSeenParams, RepoMuteParams, RepoOpenParams, RepoOpenTarget,
+    RepoSetRootParams, SessionCapabilities, TabFocusParams, TabSyncParams, TerminalFocusParams,
+    ZipFetchParams,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -96,16 +97,22 @@ fn code_from_anyhow(err: &anyhow::Error) -> Option<(u16, String)> {
     Some((code, message))
 }
 
-/// Per-connection session configuration (test seam: shrink the heartbeat).
-#[derive(Debug, Clone, Copy)]
+/// Per-connection session configuration (test seam: shrink the heartbeat;
+/// M96: pin the user config file the `config.describe` read names, instead
+/// of the environment-resolved default the watcher uses).
+#[derive(Debug, Clone)]
 pub struct SessionConfig {
     pub heartbeat_ms: u64,
+    /// The user config file the settings reads describe; `None` falls back
+    /// to the same environment-resolved path the config watcher watches.
+    pub user_config_path: Option<std::path::PathBuf>,
 }
 
 impl Default for SessionConfig {
     fn default() -> Self {
         Self {
             heartbeat_ms: HEARTBEAT_MS,
+            user_config_path: None,
         }
     }
 }
@@ -257,7 +264,7 @@ pub(crate) fn result_envelope<T: serde::Serialize>(
 /// pre-M23 wire shape for identity-free clients.
 #[must_use]
 pub fn capabilities(
-    config: SessionConfig,
+    config: &SessionConfig,
     clock: &dyn braid_platform::Clock,
     compatibility: Option<braid_proto::v2::CompatibilityVerdict>,
 ) -> SessionCapabilities {
@@ -505,6 +512,20 @@ async fn route_method(
         "config.set" => {
             let p: ConfigSetParams = params(raw_params)?;
             let result = methods::handle_config_set(&conn.registry, &p).await?;
+            result_envelope(v, id, &result)
+        }
+        // M96 T1 (`docs/milestones/M96.md`): the settings panes' honest
+        // read — the layered v2 view with per-section source layers, the
+        // exact validation problems and the live `config.get` projection.
+        // Read scope like `config.get`; the file reads run off the actor
+        // (INV-01).
+        "config.describe" => {
+            let _: ConfigDescribeParams = params(raw_params)?;
+            let result = methods::handle_config_describe(
+                &conn.registry,
+                conn.session.user_config_path.as_ref(),
+            )
+            .await?;
             result_envelope(v, id, &result)
         }
         // M48 T3 (`docs/milestones/M48.md`): the daemon-assisted artifact
