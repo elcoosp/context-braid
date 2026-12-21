@@ -9,15 +9,20 @@
 /* Begin PBXBuildFile section */
 		CB0000000000000000000081 /* ContextBraidApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000060 /* ContextBraidApp.swift */; };
 		CB0000000000000000000082 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000061 /* RootView.swift */; };
+		CB0000000000000000000083 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000062 /* MenuBarView.swift */; };
+		CB0000000000000000000084 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000063 /* SettingsView.swift */; };
 		CB00000000000000000000E1 /* BraidClient in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F1 /* BraidClient */; };
 		CB00000000000000000000E2 /* BraidUI in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F2 /* BraidUI */; };
 		CB00000000000000000000E3 /* BraidDesign in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F3 /* BraidDesign */; };
+		CB00000000000000000000E4 /* BraidLaunch in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F4 /* BraidLaunch */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
 		CB0000000000000000000040 /* ContextBraid.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = "ContextBraid.app"; sourceTree = BUILT_PRODUCTS_DIR; };
 		CB0000000000000000000060 /* ContextBraidApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ContextBraidApp.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000061 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "RootView.swift"; sourceTree = "<group>"; };
+		CB0000000000000000000062 /* MenuBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MenuBarView.swift"; sourceTree = "<group>"; };
+		CB0000000000000000000063 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000064 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
 		CB0000000000000000000066 /* ContextBraid.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ContextBraid.entitlements"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -30,6 +35,7 @@
 				CB00000000000000000000E1 /* BraidClient in Frameworks */,
 				CB00000000000000000000E2 /* BraidUI in Frameworks */,
 				CB00000000000000000000E3 /* BraidDesign in Frameworks */,
+				CB00000000000000000000E4 /* BraidLaunch in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -50,6 +56,8 @@
 			children = (
 				CB0000000000000000000060 /* ContextBraidApp.swift */,
 				CB0000000000000000000061 /* RootView.swift */,
+				CB0000000000000000000062 /* MenuBarView.swift */,
+				CB0000000000000000000063 /* SettingsView.swift */,
 				CB0000000000000000000064 /* Info.plist */,
 				CB0000000000000000000066 /* ContextBraid.entitlements */,
 			);
@@ -84,6 +92,7 @@
 				CB00000000000000000000F1 /* BraidClient */,
 				CB00000000000000000000F2 /* BraidUI */,
 				CB00000000000000000000F3 /* BraidDesign */,
+				CB00000000000000000000F4 /* BraidLaunch */,
 			);
 			productName = "ContextBraid";
 			productReference = CB0000000000000000000040 /* ContextBraid.app */;
@@ -142,6 +151,8 @@
 			files = (
 				CB0000000000000000000081 /* ContextBraidApp.swift in Sources */,
 				CB0000000000000000000082 /* RootView.swift in Sources */,
+				CB0000000000000000000083 /* MenuBarView.swift in Sources */,
+				CB0000000000000000000084 /* SettingsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -273,6 +284,10 @@
 		CB00000000000000000000F3 /* BraidDesign */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = BraidDesign;
+		};
+		CB00000000000000000000F4 /* BraidLaunch */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BraidLaunch;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
