@@ -1,0 +1,385 @@
+// `BraidClient.swift` — the protocol v2 session client (M90 T2,
+// `docs/milestones/M90.md`: "the UDS client with async/await,
+// reconnect/backoff, subscription streams, and a testable transport
+// protocol").
+//
+// The Swift twin of `packages/client/src/socket.ts` (M6 T2): REQ-002 id
+// correlation, REQ-011 coded error rejections, REQ-020 one response per
+// request, REQ-033 connection-wide event routing. ADR 0020 §2: the app is
+// a pure client — it never owns state, it renders the daemon's.
+
+import Foundation
+
+/// The app-facing surface of a daemon session (`BraidClient` real,
+/// `BraidClientFake` scripted for previews and tests — M90 T4).
+public protocol BraidSessionClient: Sendable {
+    /// Handshakes with the daemon (REQ-012/REQ-013) and returns the
+    /// negotiated capabilities including the M23 compatibility verdict.
+    func openSession(role: ClientRole, component: String, clientVersion: String) async throws -> SessionCapabilities
+
+    /// One `dashboard.get` round trip.
+    func getDashboard() async throws -> DashboardPayload
+
+    /// Subscribes (REQ-037) and returns the live update feed: snapshots
+    /// and deltas already folded into full dashboard payloads (M8 A2's
+    /// "never a corrupted state").
+    func subscribeDashboard(includeSnapshot: Bool) async throws -> AsyncStream<DashboardUpdate>
+
+    /// Stops the dashboard subscription (REQ-030, idempotent).
+    func unsubscribeDashboard() async
+
+    /// Closes the session.
+    func close() async
+}
+
+/// One folded dashboard update: the payload after applying the event's
+/// patches (or its full snapshot) plus the wire facts the UI needs
+/// (INV-15: honest recovery state rides through).
+public struct DashboardUpdate: Sendable, Equatable {
+    /// The per-subscription monotonic sequence of the applied event.
+    public let seq: UInt64
+    /// True when the payload came from a resync (M8 A2 / REQ-032).
+    public let recovery: Bool
+    /// The folded dashboard state.
+    public let payload: DashboardPayload
+
+    public init(seq: UInt64, recovery: Bool, payload: DashboardPayload) {
+        self.seq = seq
+        self.recovery = recovery
+        self.payload = payload
+    }
+}
+
+/// The reconnect contract Raycast's `LiveDashboard` follows (M102 T1):
+/// exponential backoff with a cap, reset on a successful session.
+/// Deterministic and injectable so tests drive it without sleeping.
+public struct ReconnectPolicy: Sendable, Equatable {
+    /// First retry delay in milliseconds.
+    public let baseDelayMs: UInt64
+    /// Delay ceiling in milliseconds.
+    public let maxDelayMs: UInt64
+    /// Growth factor per consecutive failure.
+    public let multiplier: Double
+
+    public init(baseDelayMs: UInt64 = 500, maxDelayMs: UInt64 = 10_000, multiplier: Double = 2.0) {
+        self.baseDelayMs = baseDelayMs
+        self.maxDelayMs = maxDelayMs
+        self.multiplier = multiplier
+    }
+
+    /// The delay after `attempt` consecutive failures (0-based): 500, 1000,
+    /// 2000 … capped at `maxDelayMs`.
+    public func delayMs(afterAttempt attempt: UInt64) -> UInt64 {
+        var delay = Double(baseDelayMs)
+        for _ in 0..<attempt {
+            delay *= multiplier
+            if delay >= Double(maxDelayMs) {
+                return maxDelayMs
+            }
+        }
+        return UInt64(min(delay, Double(maxDelayMs)))
+    }
+}
+
+/// Injected wall-clock pause for the retry loop (tests record instead of
+/// sleeping — M24's deterministic-test rule).
+public typealias RetrySleep = @Sendable (UInt64) async throws -> Void
+
+/// The default sleep: cooperative, cancellable.
+public func defaultRetrySleep(_ ms: UInt64) async throws {
+    try await Task.sleep(nanoseconds: ms * 1_000_000)
+}
+
+/// The real protocol v2 client over a [`BraidTransport`].
+public actor BraidClient: BraidSessionClient {
+    /// The daemon socket default (M0 H-003 run dir); mirrors the daemon
+    /// override and `packages/client` `defaultSocketPath`.
+    public static func defaultSocketPath(environment: [String: String] = ProcessInfo.processInfo.environment) -> String {
+        if let runDir = environment["CONTEXT_BRAID_RUN_DIR"]?.trimmingCharacters(in: .whitespacesAndNewlines), !runDir.isEmpty {
+            return runDir + "/braid.sock"
+        }
+        let home = FileManager.default.homeDirectoryForCurrentUser.path
+        return home + "/Library/Application Support/ContextBraid/run/braid.sock"
+    }
+
+    private let transport: BraidTransport
+    private let requestTimeoutMs: UInt64
+    private let sleep: RetrySleep
+
+    private var nextRequestId = 0
+    private var pending: [String: PendingRequest] = [:]
+    private var eventContinuations: [UUID: AsyncStream<Envelope>.Continuation] = [:]
+    private var pumpTask: Task<Void, Never>?
+    private var connectedPath: String?
+    private var activeFeed: DashboardFeed?
+
+    private struct PendingRequest {
+        let continuation: CheckedContinuation<Envelope, Error>
+        let timeoutTask: Task<Void, Never>
+    }
+
+    /// - Parameters:
+    ///   - transport: the socket seam (real POSIX in the app, scripted in
+    ///     tests).
+    ///   - requestTimeoutMs: per-request timeout (REQ-020 parity with the
+    ///     TS client's 5 s default).
+    ///   - sleep: the retry pause (injected in tests).
+    public init(
+        transport: BraidTransport,
+        requestTimeoutMs: UInt64 = 5_000,
+        sleep: @escaping RetrySleep = defaultRetrySleep
+    ) {
+        self.transport = transport
+        self.requestTimeoutMs = requestTimeoutMs
+        self.sleep = sleep
+    }
+
+    // MARK: Session lifecycle
+
+    /// Connects and handshakes, retrying with the policy until the daemon
+    /// answers (ADR 0020 §2: the app reconnects with the same contract the
+    /// other clients use). Returns the negotiated capabilities.
+    @discardableResult
+    public func connect(
+        role: ClientRole = .app,
+        component: String = "app",
+        clientVersion: String,
+        socketPath: String = BraidClient.defaultSocketPath(),
+        policy: ReconnectPolicy = ReconnectPolicy(),
+        maxAttempts: UInt64 = 10
+    ) async throws -> SessionCapabilities {
+        var attempt: UInt64 = 0
+        while true {
+            do {
+                return try await openSession(
+                    role: role, component: component, clientVersion: clientVersion,
+                    socketPath: socketPath
+                )
+            } catch {
+                attempt += 1
+                if attempt >= maxAttempts {
+                    throw error
+                }
+                try await sleep(policy.delayMs(afterAttempt: attempt - 1))
+            }
+        }
+    }
+
+    /// Connects (when needed), starts the inbound pump, sends
+    /// `session.open` (REQ-012/REQ-014) and returns the capabilities.
+    @discardableResult
+    public func openSession(
+        role: ClientRole,
+        component: String = "app",
+        clientVersion: String,
+        socketPath: String = BraidClient.defaultSocketPath()
+    ) async throws -> SessionCapabilities {
+        if connectedPath != socketPath {
+            try await transport.connect(path: socketPath)
+            connectedPath = socketPath
+            startPump()
+        }
+        let envelope = try await request(
+            "session.open",
+            params: JSONValue([
+                "role": .string(role.rawValue),
+                "client_version": .string(clientVersion),
+                "accept": .array([.string("v2")]),
+                "component": .string(component),
+                "protocol_min": .string("v2"),
+                "protocol_max": .string("v2"),
+            ])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("session.open answered without a result")
+        }
+        return try decode(result, as: SessionCapabilities.self, method: "session.open")
+    }
+
+    /// Closes the session and the transport.
+    public func close() async {
+        for (_, pending) in pending {
+            pending.timeoutTask.cancel()
+            pending.continuation.resume(throwing: BraidClientError.disconnected)
+        }
+        pending.removeAll()
+        for (_, continuation) in eventContinuations {
+            continuation.finish()
+        }
+        eventContinuations.removeAll()
+        pumpTask?.cancel()
+        pumpTask = nil
+        connectedPath = nil
+        await transport.close()
+    }
+
+    // MARK: Requests
+
+    /// Sends one request and awaits the correlated response (REQ-020),
+    /// rejecting coded error envelopes (REQ-011) and timing out per
+    /// `requestTimeoutMs`.
+    public func request(
+        _ method: String,
+        params: JSONValue = JSONValue([:]),
+        timeoutMs: UInt64? = nil
+    ) async throws -> Envelope {
+        let id = "c\(nextRequestId)"
+        nextRequestId += 1
+        // Generated memberwise init: arguments follow the alphabetical
+        // field order of the schema projection.
+        let envelope = Envelope(
+            data: nil,
+            error: nil,
+            event: nil,
+            id: id,
+            kind: .request,
+            method: method,
+            params: params,
+            result: nil,
+            ts: nil,
+            v: 2
+        )
+        let line = try encodeLine(envelope)
+        return try await withCheckedThrowingContinuation { continuation in
+            let timeout = UInt64(timeoutMs ?? requestTimeoutMs)
+            let resumeId = id
+            let timeoutTask = Task { [weak self] in
+                try? await Task.sleep(nanoseconds: timeout * 1_000_000)
+                await self?.failPending(resumeId, error: .requestTimeout(method: method))
+            }
+            pending[id] = PendingRequest(continuation: continuation, timeoutTask: timeoutTask)
+            Task { [weak self] in
+                do {
+                    try await self?.transport.send(line)
+                } catch {
+                    await self?.failPending(resumeId, error: .transport("\(error)"))
+                }
+            }
+        }
+    }
+
+    /// Fails the still-pending request (timeout or send failure).
+    private func failPending(_ id: String, error: BraidClientError) {
+        guard let pendingRequest = pending.removeValue(forKey: id) else { return }
+        pendingRequest.timeoutTask.cancel()
+        pendingRequest.continuation.resume(throwing: error)
+    }
+
+    // MARK: Dashboard surface (M8/M90 T2)
+
+    public func getDashboard() async throws -> DashboardPayload {
+        let envelope = try await request("dashboard.get")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("dashboard.get answered without a result")
+        }
+        return try decode(result, as: DashboardPayload.self, method: "dashboard.get")
+    }
+
+    public func subscribeDashboard(includeSnapshot: Bool = true) async throws -> AsyncStream<DashboardUpdate> {
+        let envelope = try await request(
+            "dashboard.subscribe",
+            params: JSONValue(["include_snapshot": .bool(includeSnapshot)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("dashboard.subscribe answered without a result")
+        }
+        let subscribed = try decode(result, as: DashboardSubscribeResult.self, method: "dashboard.subscribe")
+        let feed = DashboardFeed(client: self, subscriptionId: subscribed.subscription_id)
+        if let snapshot = subscribed.snapshot {
+            feed.seedSnapshot(snapshot)
+        }
+        activeFeed = feed
+        return feed.updates()
+    }
+
+    /// Stops the active dashboard subscription (REQ-030, idempotent).
+    public func unsubscribeDashboard() async {
+        guard let feed = activeFeed else { return }
+        activeFeed = nil
+        await feed.stop()
+    }
+
+    // MARK: Event routing (REQ-033: connection-wide)
+
+    /// The connection-wide event envelopes, routed to every subscriber.
+    public func events() -> AsyncStream<Envelope> {
+        let (stream, continuation) = AsyncStream.makeStream(of: Envelope.self, bufferingPolicy: .unbounded)
+        eventContinuations[UUID()] = continuation
+        return stream
+    }
+
+    /// Starts the inbound pump once per connection: decodes lines into
+    /// envelopes, routes responses to pending requests and events to
+    /// subscribers.
+    private func startPump() {
+        pumpTask?.cancel()
+        let lines = transport.lines()
+        pumpTask = Task { [weak self] in
+            for await line in lines {
+                guard let envelope = Self.decodeEnvelope(from: line) else {
+                    continue // REQ-011 parity: ignore stray noise, never crash
+                }
+                await self?.route(envelope)
+            }
+            await self?.handleDisconnect()
+        }
+    }
+
+    /// Routes one inbound envelope: responses/errors resolve their pending
+    /// request; events fan out to subscribers.
+    private func route(_ envelope: Envelope) {
+        switch envelope.kind {
+        case .response, .error:
+            let id = envelope.id
+            guard let pendingRequest = pending.removeValue(forKey: id) else {
+                return
+            }
+            pendingRequest.timeoutTask.cancel()
+            if envelope.kind == .error, let error = envelope.error {
+                pendingRequest.continuation.resume(throwing: BraidClientError.protocolError(error))
+            } else {
+                pendingRequest.continuation.resume(returning: envelope)
+            }
+        case .event, .request:
+            for (_, continuation) in eventContinuations {
+                continuation.yield(envelope)
+            }
+        }
+    }
+
+    /// The socket closed: reject everything in flight honestly.
+    private func handleDisconnect() {
+        for (_, pendingRequest) in pending {
+            pendingRequest.timeoutTask.cancel()
+            pendingRequest.continuation.resume(throwing: BraidClientError.disconnected)
+        }
+        pending.removeAll()
+    }
+
+    // MARK: Wire helpers
+
+    private func encodeLine(_ envelope: Envelope) throws -> Data {
+        var encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        var data = try encoder.encode(envelope)
+        data.append(UInt8(ascii: "\n"))
+        return data
+    }
+
+    private static func decodeEnvelope(from line: Data) -> Envelope? {
+        try? JSONDecoder().decode(Envelope.self, from: line)
+    }
+
+    private func decode<T: Decodable>(
+        _ value: JSONValue, as type: T.Type, method: String
+    ) throws -> T {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let bytes = try encoder.encode(value)
+        do {
+            return try JSONDecoder().decode(T.self, from: bytes)
+        } catch {
+            throw BraidClientError.transport("\(method): unexpected result shape — \(error)")
+        }
+    }
+}
