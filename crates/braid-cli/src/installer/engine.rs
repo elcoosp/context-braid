@@ -30,17 +30,22 @@
 //! install.
 
 use crate::installer::layout::InstallLayout;
+use crate::installer::login_item::{AGENT_PLIST_NAME, agent_plist};
+use crate::installer::migration::{LegacyMigrationReport, migrate_legacy_agent};
 use crate::installer::registry::{self, ApprovalLedger};
 use anyhow::{Context, Result};
 use braid_platform::AppInstallationProbe;
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 /// The ordered steps of the install engine (fault-injection points and
 /// diagnostics).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum InstallStep {
+    /// M91 T2: detect + remove the v0.2.0 launch-agent plist and the
+    /// `/tmp` log artifacts (durable state is never touched, A2).
+    MigrateLegacyAgent,
     /// Atomically replace `<base>/bin/braid`.
     SwapBinary,
     /// Assemble the new bundle under `<base>/staging`.
@@ -75,6 +80,9 @@ pub struct InstallOptions {
     pub ext_ids: Vec<String>,
     /// Fault injection for the A1 acceptance test.
     pub fault_injection: FaultInjection,
+    /// M91 T2: the root the v0.2.0 installer routed the daemon logs to
+    /// (production: [`LEGACY_TMP_ROOT`]; tests inject a scratch root).
+    pub legacy_tmp_root: PathBuf,
 }
 
 /// What one install run did (printed by `braid install`).
@@ -93,6 +101,9 @@ pub struct InstallReport {
     pub registered_browsers: Vec<String>,
     /// The bundle executable the launchd agent now runs.
     pub app_exec: std::path::PathBuf,
+    /// M91 T2: what the legacy-artifact migration removed this run (the
+    /// honest report `braid install` prints).
+    pub legacy: LegacyMigrationReport,
 }
 
 /// M0 H-015: the codesign identity used for installed binaries —
@@ -121,6 +132,14 @@ pub fn run_install(
 ) -> Result<InstallReport> {
     recover_interrupted_install(layout)?;
     layout.ensure_dirs()?;
+
+    // 0. Legacy migration (M91 T2): remove the v0.2.0 hand-written launch
+    // agent plist and the `/tmp` log artifacts before anything else runs;
+    // durable state under the base is never touched (A2), and the running
+    // daemon keeps serving (the bootout is best-effort), so CLI/Raycast
+    // clients work through the transition.
+    abort_if_fault(options, InstallStep::MigrateLegacyAgent)?;
+    let legacy = migrate_legacy_agent(layout, &options.legacy_tmp_root)?;
 
     // 1. Binary swap (atomic tmp + rename, M0 H-063).
     abort_if_fault(options, InstallStep::SwapBinary)?;
@@ -177,6 +196,7 @@ pub fn run_install(
         manifests,
         registered_browsers,
         app_exec,
+        legacy,
     })
 }
 
@@ -289,6 +309,16 @@ pub fn stage_bundle(staged: &Path, target_bin: &Path) -> Result<()> {
         .context("writing the prebuilt AppIcon.icns")?;
 
     fs::write(staged.join("Contents/Info.plist"), info_plist())?;
+
+    // M91 T1 (`docs/milestones/M91.md`): the `SMAppService`-managed daemon
+    // agent rides the bundle — `Contents/Library/LaunchAgents/` is the
+    // directory `SMAppService`.agent`(plistName:)` registers, and the
+    // installer bootstraps the same file through launchctl until the app
+    // takes over (the transition bar T2 sets).
+    let launch_agents = staged.join("Contents/Library/LaunchAgents");
+    fs::create_dir_all(&launch_agents)?;
+    fs::write(launch_agents.join(AGENT_PLIST_NAME), agent_plist())
+        .context("writing the embedded SMAppService agent plist")?;
     Ok(())
 }
 
@@ -460,75 +490,51 @@ fn copy_dir_recursive(src: &Path, dst: &Path) -> Result<()> {
     Ok(())
 }
 
-/// Writes the launchd agent plist (deterministic bytes) and kicks the
-/// service; off-macOS the launchctl calls degrade to no-ops.
-fn install_launch_agent(layout: &InstallLayout, app_exec: &Path) -> Result<()> {
-    let launch_agents = layout.home.join("Library/LaunchAgents");
-    fs::create_dir_all(&launch_agents)?;
-    let plist_path = layout.launch_agent_plist();
-    let plist = launchd_plist(app_exec, &layout.logs_dir());
-    fs::write(&plist_path, plist)?;
-    let _ = fs::create_dir_all(layout.logs_dir());
-
+/// M91 T1/T2: keeps the daemon supervised through the transition. The
+/// `SMAppService`-managed agent plist now lives inside the (just-swapped)
+/// bundle ([`stage_bundle`]); until the app registers it through
+/// `SMAppService.agent`, this step bootstraps the same file through
+/// launchctl (best-effort, macOS only) so the supervision gap between the
+/// removed hand-written plist and the app's first registration closes
+/// immediately. Off-macOS the launchctl calls degrade to no-ops.
+fn install_launch_agent(_layout: &InstallLayout, app_exec: &Path) -> Result<()> {
+    #[cfg(not(target_os = "macos"))]
+    let _ = app_exec; // off-macOS the step degrades to a no-op (no launchctl)
     #[cfg(target_os = "macos")]
     {
+        let bundle = app_exec
+            .ancestors()
+            .nth(2)
+            .context("resolving the bundle root from the executable path")?;
+        let embedded = crate::installer::login_item::embedded_agent_plist_path(bundle);
+        anyhow::ensure!(
+            embedded.exists(),
+            "the staged bundle lost its agent plist ({})",
+            embedded.display()
+        );
         let uid_out = std::process::Command::new("id")
             .arg("-u")
             .output()
             .context("resolving uid via id -u")?;
         let uid = String::from_utf8_lossy(&uid_out.stdout).trim().to_string();
-        let service_target = format!("gui/{uid}/com.contextbraid.daemon");
-        let kick = std::process::Command::new("launchctl")
-            .args(["kickstart", "-k", &service_target])
+        let service_target = format!("gui/{uid}/{}", crate::installer::login_item::DAEMON_LABEL);
+        // Bootstrap first (the migration removed the legacy registration);
+        // an already-loaded service falls back to a kickstart, which
+        // restarts it under the new bundle bytes.
+        let boot = std::process::Command::new("launchctl")
+            .args([
+                "bootstrap",
+                &format!("gui/{uid}"),
+                &embedded.to_string_lossy(),
+            ])
             .output();
-        if kick.as_ref().is_ok_and(|o| !o.status.success()) || kick.is_err() {
+        if boot.as_ref().is_ok_and(|o| !o.status.success()) || boot.is_err() {
             let _ = std::process::Command::new("launchctl")
-                .args([
-                    "bootstrap",
-                    &format!("gui/{uid}"),
-                    &plist_path.to_string_lossy(),
-                ])
+                .args(["kickstart", "-k", &service_target])
                 .output();
         }
     }
     Ok(())
-}
-
-fn launchd_plist(app_exec: &Path, log_dir: &Path) -> String {
-    format!(
-        r#"<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0">
-<dict>
-    <key>Label</key>
-    <string>com.contextbraid.daemon</string>
-    <key>ProgramArguments</key>
-    <array>
-        <string>{}</string>
-        <string>daemon</string>
-    </array>
-    <key>EnvironmentVariables</key>
-    <dict>
-        <key>RUST_LOG</key>
-        <string>info</string>
-    </dict>
-    <key>LimitLoadToSessionType</key>
-    <string>Aqua</string>
-    <key>RunAtLoad</key>
-    <true/>
-    <key>KeepAlive</key>
-    <true/>
-    <key>StandardOutPath</key>
-    <string>{}/braidd.log</string>
-    <key>StandardErrorPath</key>
-    <string>{}/braidd.err.log</string>
-</dict>
-</plist>
-"#,
-        app_exec.display(),
-        log_dir.display(),
-        log_dir.display()
-    )
 }
 
 /// The icon set prebuilt at build time by `build.rs` (M20 T3) — no
