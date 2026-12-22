@@ -60,9 +60,10 @@ final class SettingsViewModelTests: XCTestCase {
         )
     }
 
-    /// Start loads the describe + the discovery preview in one pass and
-    /// the derivation carries them (the pane catalogue includes the
-    /// described sections; the repos preview rides the M66 catalogue).
+    /// Start loads the describe + the discovery preview + the slice-2
+    /// catalogue/preview reads in one pass and the derivation carries them
+    /// (the pane catalogue includes the described sections; the repos
+    /// preview rides the M66 catalogue).
     func testStartLoadsTheDescribeAndRepoPreview() async throws {
         let fake = BraidClientFake()
         fake.seed(capabilities: capabilities())
@@ -77,7 +78,14 @@ final class SettingsViewModelTests: XCTestCase {
 
         await model.start(clientVersion: "0.5.0-beta.1", socketPath: "/tmp/unused.sock")
         XCTAssertEqual(model.connection, .live)
-        XCTAssertEqual(fake.requests, ["session.open", "config.describe", "repo.list"])
+        XCTAssertEqual(
+            fake.requests,
+            [
+                "session.open", "config.describe", "repo.list",
+                "platforms.catalogue", "notifications.policies",
+            ],
+            "start reads every surface the panes render"
+        )
         XCTAssertEqual(model.state.sections.map(\.section), ["repos", "privacy"])
         XCTAssertEqual(model.state.repos.map(\.name), ["alpha", "beta"], "the preview rides")
         XCTAssertEqual(model.state.userPath, "/Users/dev/.config/ContextBraid/config.toml")
@@ -101,7 +109,13 @@ final class SettingsViewModelTests: XCTestCase {
         await model.setAutoDownloadZip(true)
         XCTAssertEqual(
             fake.requests,
-            ["session.open", "config.describe", "repo.list", "config.set", "config.describe", "repo.list"],
+            [
+                "session.open", "config.describe", "repo.list",
+                "platforms.catalogue", "notifications.policies",
+                "config.set",
+                "config.describe", "repo.list",
+                "platforms.catalogue", "notifications.policies",
+            ],
             "the write is followed by an honest read-back"
         )
         XCTAssertEqual(model.state.live?.auto_download_zip, true, "the read-back carries the flip")
@@ -120,13 +134,93 @@ final class SettingsViewModelTests: XCTestCase {
         await model.setFavoriteEditor("cursor")
         XCTAssertEqual(
             fake.requests,
-            ["session.open", "config.describe", "repo.list", "config.set", "config.describe", "repo.list"]
+            [
+                "session.open", "config.describe", "repo.list",
+                "platforms.catalogue", "notifications.policies",
+                "config.set",
+                "config.describe", "repo.list",
+                "platforms.catalogue", "notifications.policies",
+            ]
         )
         XCTAssertEqual(model.state.live?.favorite_editor, "cursor")
     }
 
+    /// T2 slice 2: the per-root depth/ignore editor writes through the new
+    /// `config.root_options.set` seam and the read-back re-derives the
+    /// Repositories pane from the daemon's describe — never the local flip
+    /// (INV-15).
+    func testRootOptionsWriteRidesTheReadBack() async throws {
+        let fake = BraidClientFake()
+        fake.seed(capabilities: capabilities())
+        fake.seed(describe: describe())
+        let model = SettingsViewModel(client: fake)
+        await model.start(clientVersion: "0.5.0-beta.1", socketPath: "/tmp/unused.sock")
+
+        await model.setRootOptions(root: "~/Documents/Repos", depth: 2, ignore: ["target"])
+        XCTAssertEqual(
+            fake.requests,
+            [
+                "session.open", "config.describe", "repo.list",
+                "platforms.catalogue", "notifications.policies",
+                "config.root_options.set",
+                "config.describe", "repo.list",
+                "platforms.catalogue", "notifications.policies",
+            ],
+            "the write seam is followed by an honest read-back"
+        )
+        let repos = model.state.sections.first { $0.section == "repos" }
+        let option = repos?.rootOptions?.first { $0.path == "~/Documents/Repos" }
+        XCTAssertEqual(option?.depth, 2, "the read-back carries the upserted option")
+        XCTAssertEqual(option?.ignore, ["target"])
+    }
+
+    /// T2 slice 2: the terminal picker writes through `config.set` (the
+    /// M57 seam) and the read-back carries the daemon's answer.
+    func testTerminalWriteRidesTheReadBack() async throws {
+        let fake = BraidClientFake()
+        fake.seed(capabilities: capabilities())
+        fake.seed(describe: describe())
+        let model = SettingsViewModel(client: fake)
+        await model.start(clientVersion: "0.5.0-beta.1", socketPath: "/tmp/unused.sock")
+
+        await model.setTerminal("iterm2")
+        XCTAssertEqual(fake.requests.last, "notifications.policies", "the write ends in a read-back")
+        let terminals = model.state.sections.first { $0.section == "terminals" }
+        XCTAssertEqual(
+            terminals?.value.objectValue?["default"], .string("iterm2"),
+            "the read-back carries the staged default"
+        )
+    }
+
+    /// T2 slice 2: the platform catalogue and the policy preview ride the
+    /// refresh; an unseeded answer degrades that surface honestly (the
+    /// panes render the empty state, INV-15).
+    func testCatalogueAndPoliciesRideTheRefresh() async throws {
+        let fake = BraidClientFake()
+        fake.seed(capabilities: capabilities())
+        fake.seed(describe: describe())
+        fake.seed(
+            catalogue: PlatformCatalogueResult(
+                agents: [AgentCatalogEntry(adapter: nil, id: "aider", label: "Aider", raycast_only: true)],
+                browsers: [BrowserCatalogEntry(id: "chrome", installed: false, label: "Chrome")],
+                terminals: []
+            )
+        )
+        fake.seed(
+            policies: NotificationPoliciesResult(paused: true, policies: [])
+        )
+        let model = SettingsViewModel(client: fake)
+        await model.start(clientVersion: "0.5.0-beta.1", socketPath: "/tmp/unused.sock")
+        XCTAssertEqual(model.state.catalogue?.agents.first?.id, "aider")
+        XCTAssertEqual(model.state.catalogue?.browsers.first?.installed, false)
+        XCTAssertEqual(model.state.policies?.paused, true, "the gate rides the preview")
+        XCTAssertEqual(model.state.policies?.policies, [], "paused answers the empty set (M91 T4)")
+    }
+
     /// A describe failure keeps the window honestly empty and surfaces the
-    /// error — no invented sections (INV-15).
+    /// error — no invented sections (INV-15). The slice-2 catalogue and
+    /// preview reads still run: a failed describe degrades that surface,
+    /// not the whole pipeline.
     func testDescribeFailureSurfacesHonestly() async throws {
         let fake = BraidClientFake()
         fake.seed(capabilities: capabilities())
@@ -138,8 +232,11 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertNotNil(model.lastError)
         XCTAssertEqual(
             fake.requests,
-            ["session.open", "config.describe"],
-            "a failed describe skips the dependent reads"
+            [
+                "session.open", "config.describe",
+                "repo.list", "platforms.catalogue", "notifications.policies",
+            ],
+            "a failed describe degrades the describe surface; the catalogue reads still run"
         )
     }
 }
