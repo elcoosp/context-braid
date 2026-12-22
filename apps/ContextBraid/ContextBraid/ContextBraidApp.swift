@@ -32,6 +32,14 @@
 // with the real settings window: the pane sidebar over the daemon's
 // `config.describe` layered answer (its own client session, started on
 // open) plus the pause gate and the login item the M91/M92 seams own.
+//
+// M99 (`docs/milestones/M99.md`) owns the full scheme: one
+// `BraidURLAction.parse` entry point routes every `braid://` action
+// through the `URLActionRouter` (focus/open/mute/jump/cycle/artifact
+// ride the daemon seams; the session route opens the M95 window), and
+// T1's confirmation gate stands in front of the state-changing routes
+// — a URL is untrusted input, so `open`/`mute`/`artifact` always ask
+// first. The T2 App Intents live in `BraidIntents.swift`.
 
 import BraidClient
 import BraidUI
@@ -55,6 +63,13 @@ struct ContextBraidApp: App {
     @StateObject private var hotKeys: HotKeyViewModel
     @State private var hotKeyService: HotKeyService?
     @State private var hotKeyBindingsSubscription: AnyCancellable?
+    // M99 T1: the URL router (created lazily, like the hotkey service —
+    // it needs the `openWindow` environment value, which is only
+    // available after the scene graph exists) and the pending
+    // state-changing action the confirmation dialog fronts.
+    @State private var urlRouter: URLActionRouter?
+    @State private var pendingURLAction: BraidURLAction?
+    @State private var showsURLConfirmation = false
     private let actionClient: BraidClient
     @Environment(\.openWindow) private var openWindow
 
@@ -131,15 +146,34 @@ struct ContextBraidApp: App {
         // keyboard map ride the live subscription.
         WindowGroup("ContextBraid", id: Self.cockpitWindowID) {
             CockpitView(model: cockpit)
-                // M95 T3: the session deep link (`braid://session/<id>`)
-                // opens the detail window on the parsed session — the
-                // session route only; M99 owns the rest of the scheme.
+                // M99 T1: the full scheme's entry point — every
+                // `braid://` action parses through `BraidURLAction.parse`
+                // (the M95 session route and the M96 settings route ride
+                // their own grammars unchanged), read-only routes execute
+                // at once and the state-changing routes land behind the
+                // T1 confirmation dialog (a URL is untrusted input).
                 .onOpenURL { url in
-                    guard case let .session(id) = SessionDeepLink.parse(url.absoluteString) else {
-                        return
+                    handleBraidURL(url)
+                }
+                // M99 T1: the confirmation gate for the state-changing
+                // URL routes (open/mute/artifact). The dialog rides the
+                // cockpit window, so the handler opens it first.
+                .confirmationDialog(
+                    pendingURLAction.map { Self.confirmationTitle(for: $0) } ?? "",
+                    isPresented: $showsURLConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button(Self.confirmAllowTitle) {
+                        if let action = pendingURLAction {
+                            performURLAction(action)
+                        }
+                        pendingURLAction = nil
                     }
-                    sessionDetail.sessionId = id
-                    openWindow(id: Self.sessionDetailWindowID)
+                    Button(Self.confirmCancelTitle, role: .cancel) {
+                        pendingURLAction = nil
+                    }
+                } message: {
+                    Text(Self.confirmationMessage(for: pendingURLAction))
                 }
         }
         .windowStyle(.hiddenTitleBar)
@@ -254,7 +288,86 @@ struct ContextBraidApp: App {
     /// Privacy pane).
     static let permissionsWindowID = "permissions"
 
-    /// The app's declared component version (M23 T1 handshake identity).
+    // MARK: - URL scheme (M99 T1, `docs/milestones/M99.md`)
+
+    /// The M99 entry point: parse strictly (unknown hosts and malformed
+    /// targets never route — INV-15), leave the settings route to the
+    /// M96 handler on the Settings scene, and put the confirmation gate
+    /// in front of every state-changing route (T1: a `braid://` URL can
+    /// arrive from any web page, so `open`/`mute`/`artifact` always ask).
+    private func handleBraidURL(_ url: URL) {
+        guard let action = BraidURLAction.parse(url.absoluteString) else {
+            return
+        }
+        if case .settings = action { return } // the M96 handler's route
+        guard action.requiresConfirmation else {
+            performURLAction(action)
+            return
+        }
+        // The dialog rides the cockpit window: bring it up first, then
+        // ask. A cancelled dialog performs nothing (INV-12).
+        openWindow(id: Self.cockpitWindowID)
+        pendingURLAction = action
+        showsURLConfirmation = true
+    }
+
+    /// Executes one confirmed (or confirmation-free) URL action through
+    /// the router.
+    private func performURLAction(_ action: BraidURLAction) {
+        let router = urlRouter ?? installURLRouter()
+        Task { @MainActor in
+            await router.run(action, socketPath: BraidClient.defaultSocketPath())
+        }
+    }
+
+    /// Creates the router once and wires the window handlers (the
+    /// `HotKeyService` idiom).
+    @discardableResult
+    private func installURLRouter() -> URLActionRouter {
+        let router = URLActionRouter()
+        router.openWindowHandler = { [openWindow] id in
+            openWindow(id: id)
+        }
+        router.sessionDetailHandler = { [sessionDetail] id in
+            sessionDetail.sessionId = id
+        }
+        urlRouter = router
+        return router
+    }
+
+    /// The T1 confirmation copy per state-changing route (the catalog's
+    /// keys — never a hard-coded language, INV-07).
+    private static func confirmationTitle(for action: BraidURLAction) -> String {
+        switch action {
+        case .openRepo: String(localized: "Open this repository in your editor?")
+        case .muteRepo: String(localized: "Mute notifications for this repository?")
+        case .artifact: String(localized: "Open the repository this artifact was captured from?")
+        default: String(localized: "Allow this action?")
+        }
+    }
+
+    private static func confirmationMessage(for action: BraidURLAction?) -> String {
+        guard let action else { return "" }
+        switch action {
+        case let .openRepo(path):
+            return String(localized: "A web page asked ContextBraid to open a repository.")
+                + "\n\(path)"
+        case let .muteRepo(name):
+            return String(localized: "A web page asked ContextBraid to mute a repository.")
+                + "\n\(name)"
+        case let .artifact(id):
+            return String(localized: "A web page asked ContextBraid to open an artifact.")
+                + "\n\(id)"
+        default:
+            return String(localized: "A web page asked ContextBraid to run an action.")
+        }
+    }
+
+    private static let confirmAllowTitle = String(localized: "Allow")
+
+    private static let confirmCancelTitle = String(localized: "Cancel")
+
+    /// The version the app hands `start` (M23 handshake identity).
     static let clientVersion = "0.5.0-beta.1"
 
     // MARK: - Global hotkeys (M98 T1, `docs/milestones/M98.md`)
