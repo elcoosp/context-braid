@@ -45,6 +45,7 @@ struct ContextBraidApp: App {
     @StateObject private var menuBar: MenuBarViewModel
     @StateObject private var sessionDetail: SessionDetailViewModel
     @StateObject private var settings: SettingsViewModel
+    @StateObject private var permissions: PermissionsViewModel
     @Environment(\.openWindow) private var openWindow
 
     init() {
@@ -94,6 +95,13 @@ struct ContextBraidApp: App {
         // open (a settings read is not worth a launch-time session; the
         // `.task` reconnects harmlessly on every open).
         _settings = StateObject(wrappedValue: SettingsViewModel(
+            client: BraidClient(transport: PosixSocketTransport())
+        ))
+        // M97: the permissions center runs its own session and starts on
+        // open (like the settings window — a probe read is not worth a
+        // launch-time session, and T3 forbids anything prompt-adjacent at
+        // launch anyway).
+        _permissions = StateObject(wrappedValue: PermissionsViewModel(
             client: BraidClient(transport: PosixSocketTransport())
         ))
     }
@@ -148,6 +156,15 @@ struct ContextBraidApp: App {
                         socketPath: BraidClient.defaultSocketPath()
                     )
                 }
+        }
+        .windowStyle(.hiddenTitleBar)
+
+        // M97: the permissions center — one place that explains, requests
+        // and verifies every system permission and what degrades without
+        // it. Its own client session, started on open; the A1 on-return
+        // re-check rides the view's activation hook.
+        WindowGroup("Permissions", id: Self.permissionsWindowID) {
+            PermissionsView(model: permissions)
         }
         .windowStyle(.hiddenTitleBar)
 
@@ -207,6 +224,10 @@ struct ContextBraidApp: App {
 
     /// The M95 session detail's window id (opened by the deep link).
     static let sessionDetailWindowID = "session-detail"
+
+    /// The M97 permissions center's window id (opened from the settings
+    /// Privacy pane).
+    static let permissionsWindowID = "permissions"
 
     /// The app's declared component version (M23 T1 handshake identity).
     static let clientVersion = "0.5.0-beta.1"
