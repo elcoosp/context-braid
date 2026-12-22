@@ -509,7 +509,8 @@ pub struct ConfigError {
 }
 
 pub use crate::config_edit::{
-    load_layered_for_paths, migrate_v1_to_v2, persist_v1_projection, set_value_preserving,
+    RESETTABLE_SECTIONS, config_changed_keys, load_layered_for_paths, migrate_v1_to_v2,
+    parse_config_document, persist_v1_projection, reset_sections_document, set_value_preserving,
     write_atomic,
 };
 
