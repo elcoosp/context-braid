@@ -49,9 +49,44 @@ public protocol BraidSessionClient: Sendable {
     /// `E3003` rejection (REQ-049), surfaced as a typed protocol error.
     func setFavoriteEditor(_ id: String) async throws -> [String]
 
+    /// One `config.set` round trip for the Editors & Terminals pane's
+    /// terminal picker (M96 T2 slice 2, the M57 seam): an unknown registry
+    /// id is the daemon's coded `E3003` rejection, surfaced as a typed
+    /// protocol error.
+    func setTerminal(_ id: String) async throws -> [String]
+
+    /// One `config.set` round trip for the Notifications pane's
+    /// focused-tab delivery toggle (M96 T2 slice 2): the M110
+    /// legacy-equivalent policy derives from the flag, so the preview
+    /// re-read makes the pane honest (INV-15).
+    func setNotifyWhenFocused(_ enabled: Bool) async throws -> [String]
+
     /// One `repo.list` round trip (M66 T3): the fresh discovery catalogue
     /// the Repositories pane previews.
     func listRepos() async throws -> [RepoEntry]
+
+    /// One `config.root_options.set` round trip (M96 T2 slice 2,
+    /// `docs/milestones/M96.md`: "Repositories: roots, depth, ignore"): the
+    /// per-root depth/ignore write seam the Repositories pane edits through.
+    /// An unknown root is the daemon's coded `E3003` rejection, a bound
+    /// violation the coded `E3004`; callers re-read the describe instead of
+    /// trusting the write (INV-15).
+    func setRootOptions(
+        root: String,
+        depth: UInt32?,
+        ignore: [String]
+    ) async throws -> [String]
+
+    /// One `platforms.catalogue` round trip (M96 T2 slice 2): the M35
+    /// platform registry over the protocol — the Agents & Sites, Browsers
+    /// and Editors & Terminals panes' catalogue (the installed probe rides
+    /// per row).
+    func platformCatalogue() async throws -> PlatformCatalogueResult
+
+    /// One `notifications.policies` round trip (M96 T2 slice 2): the M110
+    /// policy preview — the effective policy set plus the pause gate — the
+    /// Notifications pane renders.
+    func notificationPolicies() async throws -> NotificationPoliciesResult
 
     /// One `repo.mute` round trip (M0 mute semantics): arms (or clears with
     /// `durationMs == 0`) the mute window and returns the effective
@@ -537,6 +572,34 @@ public actor BraidClient: BraidSessionClient {
         return try decode(result, as: ConfigSetResult.self, method: "config.set").changed
     }
 
+    /// One `config.set` round trip for the Editors & Terminals pane's
+    /// terminal picker (M96 T2 slice 2, the M57 seam): the daemon answers
+    /// `E3003` for an unknown registry id and the picker surfaces the
+    /// rejection honestly.
+    public func setTerminal(_ id: String) async throws -> [String] {
+        let envelope = try await request(
+            "config.set",
+            params: JSONValue(["terminal": .string(id)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("config.set answered without a result")
+        }
+        return try decode(result, as: ConfigSetResult.self, method: "config.set").changed
+    }
+
+    /// One `config.set` round trip for the Notifications pane's
+    /// focused-tab delivery toggle (M96 T2 slice 2).
+    public func setNotifyWhenFocused(_ enabled: Bool) async throws -> [String] {
+        let envelope = try await request(
+            "config.set",
+            params: JSONValue(["notify_when_focused": .bool(enabled)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("config.set answered without a result")
+        }
+        return try decode(result, as: ConfigSetResult.self, method: "config.set").changed
+    }
+
     /// One `repo.list` round trip (M66 T3): the generated `RepoListResult`
     /// twin decodes the fresh discovery catalogue the Repositories pane
     /// previews.
@@ -546,6 +609,51 @@ public actor BraidClient: BraidSessionClient {
             throw BraidClientError.transport("repo.list answered without a result")
         }
         return try decode(result, as: RepoListResult.self, method: "repo.list").repos
+    }
+
+    /// One `config.root_options.set` round trip (M96 T2 slice 2): the
+    /// generated `ConfigRootOptionsSetResult` twin decodes the changed-keys
+    /// answer; `depth: nil` lifts the per-root bound (the M66 default).
+    public func setRootOptions(
+        root: String,
+        depth: UInt32?,
+        ignore: [String]
+    ) async throws -> [String] {
+        var params: [String: JSONValue] = [
+            "root": .string(root),
+            "ignore": .array(ignore.map { .string($0) }),
+        ]
+        if let depth {
+            params["depth"] = .int(Int64(depth))
+        }
+        let envelope = try await request("config.root_options.set", params: JSONValue(params))
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("config.root_options.set answered without a result")
+        }
+        return try decode(result, as: ConfigRootOptionsSetResult.self, method: "config.root_options.set").changed
+    }
+
+    /// One `platforms.catalogue` round trip (M96 T2 slice 2): the generated
+    /// `PlatformCatalogueResult` twin decodes the registry catalogues the
+    /// settings panes render.
+    public func platformCatalogue() async throws -> PlatformCatalogueResult {
+        let envelope = try await request("platforms.catalogue")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("platforms.catalogue answered without a result")
+        }
+        return try decode(result, as: PlatformCatalogueResult.self, method: "platforms.catalogue")
+    }
+
+    /// One `notifications.policies` round trip (M96 T2 slice 2): the
+    /// generated `NotificationPoliciesResult` twin decodes the M110 policy
+    /// preview the Notifications pane renders.
+    public func notificationPolicies() async throws -> NotificationPoliciesResult {
+        let envelope = try await request("notifications.policies")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("notifications.policies answered without a result")
+        }
+        return try decode(
+            result, as: NotificationPoliciesResult.self, method: "notifications.policies")
     }
 
     /// One `repo.mute` round trip (M0 mute semantics): `durationMs == 0`
