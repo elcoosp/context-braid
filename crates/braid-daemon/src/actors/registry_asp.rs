@@ -537,3 +537,38 @@ pub async fn persist_and_forward<T>(
         }
     }
 }
+
+/// Persists the M96 slice-2 root-options write to the file the
+/// connection's session pinned (the describe's read-back file); `None`
+/// falls back to the registry's own path, then the platform default — the
+/// whole-document v2 projection (the M14 machinery's path for structured
+/// keys, `repo.set_root`'s precedent). The caller answers with the changed
+/// keys once the durable write landed.
+pub async fn persist_root_options(
+    st: &DaemonState,
+    effects: &mpsc::Sender<Effect>,
+    path: Option<PathBuf>,
+    reply: oneshot::Sender<Result<Vec<String>, String>>,
+    changed: Vec<String>,
+) {
+    let (tx, rx) = oneshot::channel();
+    let _ = effects
+        .send(Effect::PersistConfig {
+            config: Box::new(st.config.clone()),
+            path: path.or_else(|| st.config_path.clone()),
+            keys: Vec::new(),
+            reply: tx,
+        })
+        .await;
+    match rx.await {
+        Ok(Ok(_keys)) => {
+            let _ = reply.send(Ok(changed));
+        }
+        Ok(Err(err)) => {
+            let _ = reply.send(Err(err));
+        }
+        Err(_) => {
+            let _ = reply.send(Err("effects executor dropped the persist".to_string()));
+        }
+    }
+}
