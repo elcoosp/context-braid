@@ -8,6 +8,7 @@ remedy.signature.invalid: "Kod imzasının yeniden geçerli olması için uygula
 remedy.manifests.missing: "Tarayıcılarınız için native messaging manifestlarını kaydetmek üzere `braid install` çalıştırın."
 remedy.tcc.accessibility: "ContextBraid'e Erişilebilirlik izni verin: Sistem Ayarları → Gizlilik ve Güvenlik → Erişilebilirlik."
 remedy.tcc.screen_capture: "ContextBraid'e Ekran Kaydı izni verin: Sistem Ayarları → Gizlilik ve Güvenlik → Ekran Kaydı (macOS çalışma zamanı sorgusu gerekir)."
+remedy.tcc.stale: "Son güncelleme bu izni sıfırlamış olabilir: pencere takibi bozulursa Sistem Ayarları'ndan yeniden verin."
 remedy.repos.root: "Depo kökünü var olan bir klasöre yöneltin (`braid config set repos.roots` veya ayarlar arayüzü)."
 remedy.tools.git: "git'i kurun (Xcode Command Line Tools: `xcode-select --install`) ve PATH üzerinde olduğundan emin olun."
 remedy.tools.gh: "GitHub CLI'yi kurun (`brew install gh`) ve `gh auth login` ile kimlik doğrulayın."
