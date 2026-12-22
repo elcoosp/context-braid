@@ -35,6 +35,7 @@
 
 import BraidClient
 import BraidUI
+import Combine
 import SwiftUI
 
 @main
@@ -46,6 +47,15 @@ struct ContextBraidApp: App {
     @StateObject private var sessionDetail: SessionDetailViewModel
     @StateObject private var settings: SettingsViewModel
     @StateObject private var permissions: PermissionsViewModel
+    // M98: the global-hotkey pipeline — its own client session started
+    // with the menu bar's (hotkeys are a launch-time surface: the
+    // bindings ride the daemon's `shortcuts.describe` answer and apply to
+    // the Carbon registration the service owns; every pane save
+    // re-applies through the state subscription below).
+    @StateObject private var hotKeys: HotKeyViewModel
+    @State private var hotKeyService: HotKeyService?
+    @State private var hotKeyBindingsSubscription: AnyCancellable?
+    private let actionClient: BraidClient
     @Environment(\.openWindow) private var openWindow
 
     init() {
@@ -104,6 +114,15 @@ struct ContextBraidApp: App {
         _permissions = StateObject(wrappedValue: PermissionsViewModel(
             client: BraidClient(transport: PosixSocketTransport())
         ))
+        // M98: the shortcuts pane's pipeline (started with the menu bar —
+        // the launch-time registration source) plus the app's own client
+        // for the two daemon-side actions the hotkeys trigger (the
+        // cycle-project / jump-alert v1 lines, the exact messages the
+        // Raycast verbs send).
+        _hotKeys = StateObject(wrappedValue: HotKeyViewModel(
+            client: BraidClient(transport: PosixSocketTransport())
+        ))
+        actionClient = BraidClient(transport: PosixSocketTransport())
     }
 
     var body: some Scene {
@@ -177,6 +196,12 @@ struct ContextBraidApp: App {
                         clientVersion: Self.clientVersion,
                         socketPath: BraidClient.defaultSocketPath()
                     )
+                    // M98: the menu bar is the launch-time surface, so
+                    // the hotkey registration rides its startup task —
+                    // the describe answer applies to the Carbon service
+                    // and the state subscription re-applies after every
+                    // Shortcuts-pane save (the read-back lands here).
+                    await installHotKeys()
                 }
         } label: {
             Image(systemName: menuBar.state.iconState.symbolName)
@@ -191,7 +216,7 @@ struct ContextBraidApp: App {
         // the pane sidebar over the daemon's `config.describe` answer plus
         // the pause gate (the menu bar model's seam) and the login item.
         Settings {
-            SettingsView(model: settings, menuBar: menuBar)
+            SettingsView(model: settings, menuBar: menuBar, shortcuts: hotKeys)
                 .task {
                     await settings.start(
                         clientVersion: Self.clientVersion,
@@ -231,4 +256,82 @@ struct ContextBraidApp: App {
 
     /// The app's declared component version (M23 T1 handshake identity).
     static let clientVersion = "0.5.0-beta.1"
+
+    // MARK: - Global hotkeys (M98 T1, `docs/milestones/M98.md`)
+
+    /// Creates the Carbon service once, starts the describe pipeline and
+    /// subscribes to the state: every describe answer (the startup read
+    /// and the read-backs the pane's saves trigger) re-applies the live
+    /// binding set — unregister-then-register, no restart.
+    private func installHotKeys() async {
+        if hotKeyService == nil {
+            let service = HotKeyService(actionClient: actionClient)
+            service.openWindowHandler = { [openWindow] id in
+                openWindow(id: id)
+            }
+            service.menuBar = menuBar
+            hotKeyService = service
+        }
+        await hotKeys.start(
+            clientVersion: Self.clientVersion,
+            socketPath: BraidClient.defaultSocketPath()
+        )
+        hotKeyBindingsSubscription = hotKeys.$state.sink { [weak hotKeyService] state in
+            hotKeyService?.apply(Self.bindings(from: state))
+        }
+        // The menu bar model the gate actions toggle through (the same
+        // honest pause/mute toggles the `MenuBarExtra` renders).
+        hotKeyService?.menuBar = menuBar
+    }
+
+    /// The live binding set from one describe answer: only actions the
+    /// catalogue carries, only bindings the grammar parses — an unparsable
+    /// entry is the daemon's problem line (the pane shows it), never a
+    /// guessed registration (INV-15).
+    private static func bindings(from state: HotKeyState) -> [HotKeyBinding] {
+        state.rows.compactMap { row in
+            guard let text = row.binding,
+                  let accelerator = Accelerator.parse(text),
+                  let action = HotKeyActionId.parse(row.id)
+            else { return nil }
+            return HotKeyBinding(action: action, accelerator: accelerator)
+        }
+    }
+
+    /// What a fired hotkey does (T1's six actions, the app-side dispatch):
+    /// the window actions open the M93/M94 windows through the handler the
+    /// install step set; the daemon actions ride the app's own client (the
+    /// exact v1 lines the Raycast verbs send); the gate actions ride the
+    /// menu bar model's honest toggles.
+    static func perform(
+        _ action: HotKeyActionId,
+        service: HotKeyService?,
+        menuBar: MenuBarViewModel?
+    ) {
+        switch action {
+        case .openCockpit:
+            service?.openWindowHandler?("cockpit")
+        case .openPalette:
+            service?.openWindowHandler?("palette")
+        case .cycleProject:
+            Task {
+                try? await service?.actionClient.cycleProject(
+                    socketPath: BraidClient.defaultSocketPath())
+            }
+        case .jumpAlert:
+            Task {
+                try? await service?.actionClient.jumpToNextAlert(
+                    socketPath: BraidClient.defaultSocketPath())
+            }
+        case .toggleMute:
+            guard let first = menuBar?.state.workspaces.first else { return }
+            Task {
+                await menuBar?.setMuted(first.repo, muted: !first.muted)
+            }
+        case .pause:
+            Task {
+                await menuBar?.togglePause()
+            }
+        }
+    }
 }
