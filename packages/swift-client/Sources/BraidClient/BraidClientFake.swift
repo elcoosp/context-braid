@@ -29,6 +29,16 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     /// fresh daemon (unpaused, the legacy-equivalent global policy absent —
     /// an unseeded preview answers the honest empty set).
     private var policies = NotificationPoliciesResult(paused: false, policies: [])
+    /// The staged export document (M96 slice 3); unseeded exports throw
+    /// honestly instead of inventing a document.
+    private var exportDocument: String?
+    /// The staged changed-keys answer the import write returns (M96
+    /// slice 3); the default mirrors a fresh import (nothing changed live).
+    private var importChanged: [String] = []
+    /// The staged changed-keys answer the reset write returns (M96
+    /// slice 3); the default mirrors an already-default reset (nothing
+    /// changed live).
+    private var resetChanged: [String] = []
     private var muteWindows: [String: UInt64] = [:]
     private var updateContinuations: [UUID: AsyncStream<DashboardUpdate>.Continuation] = [:]
     private var history: [String] = []
@@ -100,6 +110,30 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func seed(policies: NotificationPoliciesResult) {
         lock.lock()
         self.policies = policies
+        lock.unlock()
+    }
+
+    /// Stages the export document `exportConfiguration` answers (M96
+    /// slice 3).
+    public func seed(exportDocument: String) {
+        lock.lock()
+        self.exportDocument = exportDocument
+        lock.unlock()
+    }
+
+    /// Stages the changed-keys answer `importConfiguration` returns (M96
+    /// slice 3).
+    public func seed(importChanged: [String]) {
+        lock.lock()
+        self.importChanged = importChanged
+        lock.unlock()
+    }
+
+    /// Stages the changed-keys answer `resetConfiguration` returns (M96
+    /// slice 3).
+    public func seed(resetChanged: [String]) {
+        lock.lock()
+        self.resetChanged = resetChanged
         lock.unlock()
     }
 
@@ -321,6 +355,38 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         lock.lock()
         history.append("notifications.policies")
         let staged = policies
+        lock.unlock()
+        return staged
+    }
+
+    /// Answers the staged export document; unseeded exports throw honestly
+    /// (the fake never invents a document — INV-15).
+    public func exportConfiguration() async throws -> String {
+        lock.lock()
+        history.append("config.export")
+        let staged = exportDocument
+        lock.unlock()
+        guard let staged else {
+            throw BraidClientError.transport("no config.export staged in the fake")
+        }
+        return staged
+    }
+
+    /// Records the write and answers the staged changed keys (M96 slice 3);
+    /// the document's live effect is the caller's staged describe.
+    public func importConfiguration(_ document: String) async throws -> [String] {
+        lock.lock()
+        history.append("config.import")
+        let staged = importChanged
+        lock.unlock()
+        return staged
+    }
+
+    /// Records the write and answers the staged changed keys (M96 slice 3).
+    public func resetConfiguration(sections: [String]) async throws -> [String] {
+        lock.lock()
+        history.append("config.reset")
+        let staged = resetChanged
         lock.unlock()
         return staged
     }
