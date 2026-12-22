@@ -85,3 +85,11 @@ harness = false
 [[bench]]
 name = "registry_criterion"
 harness = false
+
+# M98 (`docs/milestones/M98.md`): the global-shortcut hot paths — the
+# accelerator grammar round trip (the recorder formats every captured key
+# event), the duplicate-binding scan and the comment-preserving document
+# edit the `shortcuts.set` write drives.
+[[bench]]
+name = "shortcuts_bench"
+harness = false
