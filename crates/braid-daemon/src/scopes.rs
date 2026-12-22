@@ -119,7 +119,13 @@ fn required_capability(method: &str) -> Option<Capability> {
         // read scope like `config.get`. M96 slice 3 (T4): `config.export`
         // is a read too — the effective document the describe renders,
         // served like the other settings reads.
-        | "platforms.catalogue" | "notifications.policies" | "config.export" => {
+        // M97 (`docs/milestones/M97.md`): the permissions center's
+        // `permissions.describe` is a read like the other describe
+        // surfaces — the tri-state probe answer never mutates anything
+        // (the ledger refresh is observational bookkeeping, not a user
+        // action).
+        | "platforms.catalogue" | "notifications.policies" | "config.export"
+        | "permissions.describe" => {
             Some(Capability::Read)
         }
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
@@ -340,6 +346,9 @@ mod tests {
             "config.export",
             "config.import",
             "config.reset",
+            // M97 (`docs/milestones/M97.md`): the permissions center's
+            // describe joins the matrix (Read).
+            "permissions.describe",
         ] {
             assert!(
                 required_capability(method).is_some(),
@@ -376,6 +385,9 @@ mod tests {
             "config.export",
             "config.import",
             "config.reset",
+            // M97: the permissions center is an app surface — the
+            // extension never reads the probe answer.
+            "permissions.describe",
         ] {
             assert!(
                 !role_allows(Some(ClientRole::Extension), method),
