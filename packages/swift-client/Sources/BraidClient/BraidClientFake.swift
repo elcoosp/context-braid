@@ -29,6 +29,9 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     /// fresh daemon (unpaused, the legacy-equivalent global policy absent —
     /// an unseeded preview answers the honest empty set).
     private var policies = NotificationPoliciesResult(paused: false, policies: [])
+    /// The staged probe answer (M97); unseeded describes throw honestly
+    /// instead of inventing a probe run.
+    private var permissions: PermissionsDescribeResult?
     /// The staged export document (M96 slice 3); unseeded exports throw
     /// honestly instead of inventing a document.
     private var exportDocument: String?
@@ -110,6 +113,14 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func seed(policies: NotificationPoliciesResult) {
         lock.lock()
         self.policies = policies
+        lock.unlock()
+    }
+
+    /// Stages the probe answer `describePermissions` returns (M97);
+    /// unseeded describes throw honestly instead of inventing a probe run.
+    public func seed(permissions: PermissionsDescribeResult) {
+        lock.lock()
+        self.permissions = permissions
         lock.unlock()
     }
 
@@ -356,6 +367,19 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         history.append("notifications.policies")
         let staged = policies
         lock.unlock()
+        return staged
+    }
+
+    /// Answers the staged probe answer; unseeded describes throw honestly
+    /// (the fake never invents a probe run — INV-15).
+    public func describePermissions() async throws -> PermissionsDescribeResult {
+        lock.lock()
+        history.append("permissions.describe")
+        let staged = permissions
+        lock.unlock()
+        guard let staged else {
+            throw BraidClientError.transport("no permissions.describe staged in the fake")
+        }
         return staged
     }
 
