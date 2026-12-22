@@ -510,8 +510,8 @@ pub struct ConfigError {
 
 pub use crate::config_edit::{
     RESETTABLE_SECTIONS, config_changed_keys, load_layered_for_paths, migrate_v1_to_v2,
-    parse_config_document, persist_v1_projection, reset_sections_document, set_value_preserving,
-    write_atomic,
+    parse_config_document, persist_v1_projection, reset_sections_document, set_shortcut_binding,
+    set_value_preserving, write_atomic,
 };
 
 // The layering machinery moved to [`crate::config_layers`] (M1 A3 budget
