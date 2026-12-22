@@ -30,6 +30,8 @@ M30 T3: a single entry point for the `docs/` tree so contributors do not have to
 - [`ux-principles.md`](ux-principles.md) — the five UX principles (calm,
   fast, keyboard-first, honest about state, zero surprise network) every
   front-end is judged against (M89).
+- [`shortcuts-gallery.md`](shortcuts-gallery.md) — the `braid://` URL
+  grammar and the Shortcuts/Siri App Intents gallery (M99).
 
 ## Drop Relay & transports
 
