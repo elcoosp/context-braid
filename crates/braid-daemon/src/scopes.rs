@@ -125,7 +125,10 @@ fn required_capability(method: &str) -> Option<Capability> {
         // (the ledger refresh is observational bookkeeping, not a user
         // action).
         | "platforms.catalogue" | "notifications.policies" | "config.export"
-        | "permissions.describe" => {
+        // M98 (`docs/milestones/M98.md`): the shortcuts pane's describe is
+        // a read like the other describe surfaces — the catalogue and the
+        // effective `[shortcuts]` bindings never mutate anything.
+        | "permissions.describe" | "shortcuts.describe" => {
             Some(Capability::Read)
         }
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
@@ -155,7 +158,16 @@ fn required_capability(method: &str) -> Option<Capability> {
         // write seam (`config.import`) and restore-defaults
         // (`config.reset`) are configuration writes in the same class —
         // `config.export` stays a read above.
-        "config.root_options.set" | "config.set" | "config.import" | "config.reset" => {
+        // M96 T2 slice 2: the settings window's per-root depth/ignore write
+        // seam joins `config.set` in the Configure scope (the same
+        // operator-role admission class). M96 slice 3 (T4): the document
+        // write seam (`config.import`) and restore-defaults
+        // (`config.reset`) are configuration writes in the same class —
+        // `config.export` stays a read above. M98: the shortcuts pane's
+        // per-binding write joins the class (the same document seam
+        // `config.import` persists through).
+        "config.root_options.set" | "config.set" | "config.import" | "config.reset"
+        | "shortcuts.set" => {
             Some(Capability::Configure)
         }
         "metrics.get" => Some(Capability::Debug),
@@ -349,6 +361,10 @@ mod tests {
             // M97 (`docs/milestones/M97.md`): the permissions center's
             // describe joins the matrix (Read).
             "permissions.describe",
+            // M98 (`docs/milestones/M98.md`): the shortcuts family joins
+            // the matrix — the describe read and the per-binding write.
+            "shortcuts.describe",
+            "shortcuts.set",
         ] {
             assert!(
                 required_capability(method).is_some(),
@@ -388,6 +404,10 @@ mod tests {
             // M97: the permissions center is an app surface — the
             // extension never reads the probe answer.
             "permissions.describe",
+            // M98: the shortcuts pane is an app surface too — the
+            // extension never reads the catalogue nor writes a binding.
+            "shortcuts.describe",
+            "shortcuts.set",
         ] {
             assert!(
                 !role_allows(Some(ClientRole::Extension), method),
