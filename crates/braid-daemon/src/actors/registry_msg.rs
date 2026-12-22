@@ -103,6 +103,33 @@ pub enum RegistryMsg {
         path: String,
         reply: oneshot::Sender<Result<bool, String>>,
     },
+    /// M96 T2 slice 2 (`docs/milestones/M96.md`: "Repositories: roots,
+    /// depth, ignore"): the per-root depth/ignore write seam the settings
+    /// window's Repositories pane edits through. The actor validates against
+    /// the configured roots, upserts the [`braid_model::config::RootOption`]
+    /// and persists through the executor. `path` is the file the connection's
+    /// session pinned (the describe's read-back file); `None` falls back to
+    /// the registry's own config path, then the platform default — the same
+    /// resolution order the `config.describe` read follows.
+    RootOptionsSet {
+        root: String,
+        depth: Option<u32>,
+        ignore: Vec<String>,
+        path: Option<PathBuf>,
+        reply: oneshot::Sender<Result<Vec<String>, String>>,
+    },
+    /// M96 T2 slice 2: the M35 platform-registry catalogue the Agents &
+    /// Sites, Browsers and Editors & Terminals panes render (the installed
+    /// probe answers per row, exactly like the editor catalogue).
+    PlatformCatalogue {
+        reply: oneshot::Sender<braid_proto::v2::PlatformCatalogueResult>,
+    },
+    /// M96 T2 slice 2: the M110 policy preview the Notifications pane
+    /// renders — the effective policy set plus the pause gate, flattened
+    /// for the pane.
+    NotifyPolicies {
+        reply: oneshot::Sender<braid_proto::v2::NotificationPoliciesResult>,
+    },
     /// M66 T3: read the current catalogue.
     CatalogueView {
         reply: oneshot::Sender<Vec<DiscoveredRepo>>,
