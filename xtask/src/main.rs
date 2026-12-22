@@ -35,19 +35,20 @@
 //!   `--prev`, the kill-switch list from `--revoke id=reason`.
 
 use anyhow::{Context, Result, bail};
-use braid_proto::v2::{ArtifactApplyParams, ArtifactApplyPlanEntry, ArtifactApplyResult};
 use braid_proto::v2::{
-    ArtifactDiscardParams, ArtifactDiscardResult, ArtifactGetParams, ArtifactGetResult,
-    ArtifactListParams, ArtifactListResult, AspProgress, AspReportParams, AspReportResult,
-    AspState, CiLoopBindParams, CiLoopConfirmParams, CiLoopConfirmResult, CiLoopResumeParams,
-    CiLoopStatusParams, CiLoopStatusResult, CiLoopStopParams, ClientRole, CompatibilityStatus,
-    CompatibilityVerdict, ConfigDescribeParams, ConfigDescribeResult, ConfigGetResult,
+    AgentCatalogEntry, ArtifactDiscardParams, ArtifactDiscardResult, ArtifactGetParams,
+    ArtifactGetResult, ArtifactListParams, ArtifactListResult, AspProgress, AspReportParams,
+    AspReportResult, AspState, BrowserCatalogEntry, CiLoopBindParams, CiLoopConfirmParams,
+    CiLoopConfirmResult, CiLoopResumeParams, CiLoopStatusParams, CiLoopStatusResult,
+    CiLoopStopParams, ClientRole, CompatibilityStatus, CompatibilityVerdict, ConfigDescribeParams,
+    ConfigDescribeResult, ConfigGetResult, ConfigRootOptionsSetParams, ConfigRootOptionsSetResult,
     ConfigSetParams, ConfigSetResult, DashboardPatch, DashboardPatchOp, DashboardPayload,
     DashboardSubscribeParams, DashboardSubscribeResult, DashboardUnsubscribeParams,
     DashboardUpdatedEvent, Envelope, EnvelopeKind, FocusCommand, LearningAliasRemoveParams,
     LearningAliasRemoveResult, LearningCorrectParams, LearningCorrectResult, LearningExportResult,
     LearningImportParams, LearningImportResult, LearningListResult, LearningResetResult,
-    LearningUnpinParams, LearningUnpinResult, MetricSample, MetricsGetResult, ProjectListResult,
+    LearningUnpinParams, LearningUnpinResult, MetricSample, MetricsGetResult,
+    NotificationPoliciesResult, PlatformCatalogueResult, PolicyPreviewEntry, ProjectListResult,
     ProjectMuteParams, ProjectMuteResult, ProjectRemoveParams, ProjectRemoveResult,
     ProjectSetParams, ProjectSuggestResult, ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult,
     RepoEntry, RepoListResult, RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams,
@@ -55,9 +56,10 @@ use braid_proto::v2::{
     SessionGetResult, SessionListParams, SessionListResult, SessionOpenParams, SessionPingResult,
     SessionSummary, SessionTimelineParams, SessionTimelineResult, ShellReportParams,
     ShellReportResult, TabFocusEvent, TabFocusParams, TabSyncParams, TabSyncResult,
-    TimelineTurnDto, WorktreeCreateParams, WorktreeCreateResult, WorktreeEntry, ZipFetchDecline,
-    ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
+    TerminalCatalogEntry, TimelineTurnDto, WorktreeCreateParams, WorktreeCreateResult,
+    WorktreeEntry, ZipFetchDecline, ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
 };
+use braid_proto::v2::{ArtifactApplyParams, ArtifactApplyPlanEntry, ArtifactApplyResult};
 use braid_proto::v2::{PackBuildParams, PackBuildResult};
 // M96 T1: the provenance types live in `braid-model` (the proto embeds
 // them); the schema projection lists them like any other root.
@@ -144,6 +146,17 @@ fn schema_body() -> Result<String> {
         ConfigDescribeResult,
         ConfigSectionLayer,
         ConfigSectionProvenance,
+        // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings window's
+        // per-root write seam and the two pane catalogue reads join the
+        // schema-first projection.
+        ConfigRootOptionsSetParams,
+        ConfigRootOptionsSetResult,
+        PlatformCatalogueResult,
+        AgentCatalogEntry,
+        BrowserCatalogEntry,
+        TerminalCatalogEntry,
+        NotificationPoliciesResult,
+        PolicyPreviewEntry,
         // M96 T2: the Repositories pane's discovered preview rides the
         // M66 `repo.list` catalogue.
         RepoEntry,
