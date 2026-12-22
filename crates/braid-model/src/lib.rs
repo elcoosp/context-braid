@@ -107,6 +107,10 @@ pub mod session_identity;
 /// command-completion notification the daemon's shell integrator +
 /// command tracker emit.
 pub mod shell;
+/// The M98 global-shortcut model (`docs/milestones/M98.md`): the action
+/// vocabulary, the accelerator grammar and the duplicate-binding scan the
+/// `[shortcuts]` config section and the app's hotkey service share.
+pub mod shortcuts;
 /// The M194 standup engine (`docs/milestones/M194.md` T1/T3): the
 /// store-free input/report shapes, the project-and-issue grouping, the
 /// day/week windows and the schedule/due math, all pure functions of
