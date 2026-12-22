@@ -31,6 +31,10 @@ struct SettingsView: View {
     /// The menu bar model owns the pause gate (M92 T3's seam — the same
     /// honest toggle the `MenuBarExtra` renders).
     @ObservedObject var menuBar: MenuBarViewModel
+    /// M98: the Shortcuts pane's pipeline (describe + the A2-gated
+    /// writes) — its own client session, started on open like the
+    /// settings read.
+    @ObservedObject var shortcuts: HotKeyViewModel
     /// M97: the Privacy pane's entry point opens the permissions center
     /// window.
     @Environment(\.openWindow) private var openWindow
@@ -118,6 +122,7 @@ struct SettingsView: View {
             case .browsers: browsersPane
             case .editorsTerminals: editorsTerminalsPane
             case .notifications: notificationsPane
+            case .shortcuts: ShortcutsPane(model: shortcuts)
             case .privacy: privacyPane
             case .advanced: advancedPane
             }
@@ -672,6 +677,7 @@ struct SettingsView: View {
         case .browsers: "globe"
         case .editorsTerminals: "hammer"
         case .notifications: "bell"
+        case .shortcuts: "command"
         case .privacy: "hand.raised"
         case .advanced: "wrench.and.screwdriver"
         }
