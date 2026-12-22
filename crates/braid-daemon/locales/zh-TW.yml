@@ -8,6 +8,7 @@ remedy.signature.invalid: "重新安裝應用程式以使程式碼簽署再次�
 remedy.manifests.missing: "執行 `braid install` 以為瀏覽器註冊原生訊息 manifest。"
 remedy.tcc.accessibility: "授予 ContextBraid 輔助使用權限：系統設定 → 隱私權與安全性 → 輔助使用。"
 remedy.tcc.screen_capture: "授予 ContextBraid 螢幕錄製權限：系統設定 → 隱私權與安全性 → 螢幕錄製（需要 macOS 執行階段探測）。"
+remedy.tcc.stale: "最近一次更新可能重設了此權限：若視窗追蹤失效，請在系統設定中重新授權。"
 remedy.repos.root: "將儲存庫根目錄指向已存在的資料夾（`braid config set repos.roots` 或設定介面）。"
 remedy.tools.git: "安裝 git（Xcode 命令列工具： `xcode-select --install`）並確認其在 PATH 上。"
 remedy.tools.gh: "安裝 GitHub CLI（`brew install gh`）並以 `gh auth login` 進行驗證。"
