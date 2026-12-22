@@ -1141,6 +1141,106 @@ public struct SessionTimelineResult: Codable, Sendable, Equatable {
   }
 }
 
+/// One row of the `shortcuts.describe` action catalogue (M98 T1): the stable action id, its locale key (A1's localized help text — the key resolves in every supported locale catalogue, the INV-07 discipline), the English help sentence the pa…
+public struct ShortcutsActionEntry: Codable, Sendable, Equatable {
+/// What the action does, one sentence the pane renders.
+  public var help: String
+
+/// The stable action id (the `[shortcuts.global]` map key).
+  public var id: String
+
+/// The locale key (`shortcuts.action.<id>`) — localized in every supported catalogue (A1).
+  public var label_key: String
+
+/// How to set the equivalent hotkey in Raycast (T3), or the honest note that no Raycast command covers this action.
+  public var raycast_hint: String
+
+  public init(help: String, id: String, label_key: String, raycast_hint: String) {
+    self.help = help
+    self.id = id
+    self.label_key = label_key
+    self.raycast_hint = raycast_hint
+  }
+  private enum CodingKeys: String, CodingKey {
+    case help
+    case id
+    case label_key
+    case raycast_hint
+  }
+}
+
+/// One effective binding of the `[shortcuts]` section (the layered loader's answer, sorted by action id — a stable list the pane walks).
+public struct ShortcutsBinding: Codable, Sendable, Equatable {
+/// The canonical accelerator text (`Ctrl+Alt+Shift+Cmd+<Key>`).
+  public var accelerator: String
+
+/// The bound action id.
+  public var action: String
+
+  public init(accelerator: String, action: String) {
+    self.accelerator = accelerator
+    self.action = action
+  }
+  private enum CodingKeys: String, CodingKey {
+    case accelerator
+    case action
+  }
+}
+
+/// `shortcuts.describe` result: the action catalogue, the effective bindings and the section's validation problems. The bindings are the layered view (defaults < user < runtime) — what the app's hotkey service registers, never a guess from a…
+public struct ShortcutsDescribeResult: Codable, Sendable, Equatable {
+/// The action catalogue (T1's six, declaration order).
+  public var actions: [ShortcutsActionEntry]
+
+/// The effective bindings, sorted by action id; empty when nothing is bound (no default bindings are invented).
+  public var bindings: [ShortcutsBinding]
+
+/// The section's validation problems (unknown actions, grammar violations, duplicate bindings) — the pane's live-validation surface; empty when the section is clean.
+  public var problems: [String]
+
+  public init(actions: [ShortcutsActionEntry], bindings: [ShortcutsBinding], problems: [String]) {
+    self.actions = actions
+    self.bindings = bindings
+    self.problems = problems
+  }
+  private enum CodingKeys: String, CodingKey {
+    case actions
+    case bindings
+    case problems
+  }
+}
+
+/// `shortcuts.set` params (M98 T2/T3, `docs/milestones/M98.md`: "Recorder UI, conflict detection …, per-action enable" + "Export to config"): upserts ONE action's binding. `accelerator: None` removes the binding (the per-action enable-off is…
+public struct ShortcutsSetParams: Codable, Sendable, Equatable {
+/// The accelerator text in the grammar's form (`Cmd+Alt+K` — any modifier order; the canonical form is stored); `None` removes the binding so defaults inherit through the layering.
+  public var accelerator: String?
+
+/// The action to bind (the `[shortcuts.global]` map key).
+  public var action: String
+
+  public init(accelerator: String?, action: String) {
+    self.accelerator = accelerator
+    self.action = action
+  }
+  private enum CodingKeys: String, CodingKey {
+    case accelerator
+    case action
+  }
+}
+
+/// `shortcuts.set` result: the binding as it now reads back (the canonical form, or `null` after a removal) — the pane never trusts a local flip (INV-15).
+public struct ShortcutsSetResult: Codable, Sendable, Equatable {
+/// The effective binding after the write; `None` when unbound.
+  public var binding: String?
+
+  public init(binding: String?) {
+    self.binding = binding
+  }
+  private enum CodingKeys: String, CodingKey {
+    case binding
+  }
+}
+
 /// One terminal row of `platforms.catalogue`: the M57 catalogue identity, its focus driver (the M57/M64 seam) and the installed probe.
 public struct TerminalCatalogEntry: Codable, Sendable, Equatable {
 /// The M57 focus driver id (`applescript-tty`, `remote-control`, `cli`, `title-ax`, `none`); `None` for terminal editors.
