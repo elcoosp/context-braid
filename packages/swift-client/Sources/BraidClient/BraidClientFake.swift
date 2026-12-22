@@ -20,6 +20,15 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     private var describe: ConfigDescribeResult?
     /// The staged discovery catalogue (M96 T2).
     private var repos: [RepoEntry] = []
+    /// The staged platform catalogue (M96 T2 slice 2); the default mirrors
+    /// a fresh answer so previews render without a socket.
+    private var catalogue = PlatformCatalogueResult(
+        agents: [], browsers: [], terminals: []
+    )
+    /// The staged policy preview (M96 T2 slice 2); the default mirrors a
+    /// fresh daemon (unpaused, the legacy-equivalent global policy absent —
+    /// an unseeded preview answers the honest empty set).
+    private var policies = NotificationPoliciesResult(paused: false, policies: [])
     private var muteWindows: [String: UInt64] = [:]
     private var updateContinuations: [UUID: AsyncStream<DashboardUpdate>.Continuation] = [:]
     private var history: [String] = []
@@ -75,6 +84,22 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func seed(repos: [RepoEntry]) {
         lock.lock()
         self.repos = repos
+        lock.unlock()
+    }
+
+    /// Stages the platform catalogue `platformCatalogue` answers (M96 T2
+    /// slice 2).
+    public func seed(catalogue: PlatformCatalogueResult) {
+        lock.lock()
+        self.catalogue = catalogue
+        lock.unlock()
+    }
+
+    /// Stages the policy preview `notificationPolicies` answers (M96 T2
+    /// slice 2).
+    public func seed(policies: NotificationPoliciesResult) {
+        lock.lock()
+        self.policies = policies
         lock.unlock()
     }
 
@@ -201,11 +226,101 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         return ["favorite_editor"]
     }
 
+    /// Records the write and flips the staged terminal default in the
+    /// describe's `terminals` section value (M96 T2 slice 2, the honest
+    /// read-back the view model re-derives from); the unknown id rejection
+    /// is the caller's concern.
+    public func setTerminal(_ id: String) async throws -> [String] {
+        lock.lock()
+        history.append("config.set")
+        if let index = describe?.sections.firstIndex(where: { $0.section == "terminals" }) {
+            var section = describe!.sections[index]
+            var map = section.value.objectValue ?? [:]
+            map["default"] = .string(id)
+            section.value = .object(map)
+            describe?.sections[index] = section
+        }
+        lock.unlock()
+        return ["terminal"]
+    }
+
+    /// Records the write and flips the staged focused-tab delivery flag
+    /// (M96 T2 slice 2) — the read-back `getConfiguration` answers it.
+    public func setNotifyWhenFocused(_ enabled: Bool) async throws -> [String] {
+        lock.lock()
+        history.append("config.set")
+        configuration = ConfigGetResult(
+            auto_download_zip: configuration.auto_download_zip,
+            editors: configuration.editors,
+            favorite_editor: configuration.favorite_editor,
+            min_working_ms: configuration.min_working_ms,
+            notify_when_focused: enabled,
+            paused: configuration.paused
+        )
+        lock.unlock()
+        return ["notify_when_focused"]
+    }
+
     /// Answers the staged discovery catalogue.
     public func listRepos() async throws -> [RepoEntry] {
         lock.lock()
         history.append("repo.list")
         let staged = repos
+        lock.unlock()
+        return staged
+    }
+
+    /// Records the write and upserts the staged root option into the
+    /// describe's `repos` section value (the honest read-back the view
+    /// model re-derives from); an unknown root is the caller's concern.
+    public func setRootOptions(
+        root: String,
+        depth: UInt32?,
+        ignore: [String]
+    ) async throws -> [String] {
+        lock.lock()
+        history.append("config.root_options.set")
+        if let index = describe?.sections.firstIndex(where: { $0.section == "repos" }) {
+            var section = describe!.sections[index]
+            var map = section.value.objectValue ?? [:]
+            var options: [JSONValue] = []
+            if case let .array(entries)? = map["root_options"] {
+                options = entries.filter { $0.objectValue?["path"] != .string(root) }
+            }
+            var entry: [String: JSONValue] = [
+                "path": .string(root),
+                "ignore": .array(ignore.map { .string($0) }),
+            ]
+            if let depth {
+                entry["depth"] = .int(Int64(depth))
+            }
+            options.append(.object(entry))
+            map["root_options"] = .array(options)
+            section.value = .object(map)
+            describe?.sections[index] = section
+        }
+        lock.unlock()
+        var changed = ["repos.root_options[\(root)].ignore"]
+        if depth != nil {
+            changed.insert("repos.root_options[\(root)].depth", at: 0)
+        }
+        return changed
+    }
+
+    /// Answers the staged platform catalogue.
+    public func platformCatalogue() async throws -> PlatformCatalogueResult {
+        lock.lock()
+        history.append("platforms.catalogue")
+        let staged = catalogue
+        lock.unlock()
+        return staged
+    }
+
+    /// Answers the staged policy preview.
+    public func notificationPolicies() async throws -> NotificationPoliciesResult {
+        lock.lock()
+        history.append("notifications.policies")
+        let staged = policies
         lock.unlock()
         return staged
     }
