@@ -116,8 +116,12 @@ fn required_capability(method: &str) -> Option<Capability> {
         // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings panes'
         // catalogue reads — the M35 platform registry (`platforms.catalogue`)
         // and the M110 policy preview (`notifications.policies`) join the
-        // read scope like `config.get`.
-        | "platforms.catalogue" | "notifications.policies" => Some(Capability::Read),
+        // read scope like `config.get`. M96 slice 3 (T4): `config.export`
+        // is a read too — the effective document the describe renders,
+        // served like the other settings reads.
+        | "platforms.catalogue" | "notifications.policies" | "config.export" => {
+            Some(Capability::Read)
+        }
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
         "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
         // M66 T3 (`docs/milestones/M66.md`): catalogue reads are Read; pin
@@ -141,8 +145,13 @@ fn required_capability(method: &str) -> Option<Capability> {
         | "artifact.discard" | "artifact.apply" => Some(Capability::Act),
         // M96 T2 slice 2: the settings window's per-root depth/ignore write
         // seam joins `config.set` in the Configure scope (the same
-        // operator-role admission class).
-        "config.root_options.set" | "config.set" => Some(Capability::Configure),
+        // operator-role admission class). M96 slice 3 (T4): the document
+        // write seam (`config.import`) and restore-defaults
+        // (`config.reset`) are configuration writes in the same class —
+        // `config.export` stays a read above.
+        "config.root_options.set" | "config.set" | "config.import" | "config.reset" => {
+            Some(Capability::Configure)
+        }
         "metrics.get" => Some(Capability::Debug),
         // M54 T3: only the operator roles (cli/app) report agent states —
         // `docs/asp.md` §5. M184 (`docs/milestones/M184.md`): the prompt
@@ -323,10 +332,14 @@ mod tests {
             "artifact.apply",
             "pack.build",
             // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings
-            // window's slice-2 seams join the matrix.
+            // window's slice-2 seams join the matrix. M96 slice 3: the
+            // document write seam and restore-defaults join too.
             "config.root_options.set",
             "platforms.catalogue",
             "notifications.policies",
+            "config.export",
+            "config.import",
+            "config.reset",
         ] {
             assert!(
                 required_capability(method).is_some(),
@@ -358,6 +371,11 @@ mod tests {
             "metrics.get",
             // M54 T3: the extension never fabricates agent states.
             "asp.report",
+            // M96 slice 3: the settings document seam is operator-class —
+            // the extension can neither export, import nor reset.
+            "config.export",
+            "config.import",
+            "config.reset",
         ] {
             assert!(
                 !role_allows(Some(ClientRole::Extension), method),
