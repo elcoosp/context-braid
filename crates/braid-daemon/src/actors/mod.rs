@@ -12,7 +12,9 @@ pub mod durable_handle;
 pub mod effects;
 pub mod registry;
 pub mod registry_asp;
+// M96 slice 3: the config-document helpers (the mechanical M1 A3 split).
 pub mod registry_ci_loop;
+pub mod registry_config;
 pub mod registry_handle;
 pub mod registry_learning;
 pub mod registry_msg;
