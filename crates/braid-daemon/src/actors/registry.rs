@@ -20,7 +20,7 @@ use crate::actors::supervisor::shutdown_signal;
 use crate::commands::{
     apply_focus_decision, apply_repo_pin, apply_repo_unpin, apply_root_options,
     apply_update_config, decide_cycle_target, decide_focus_target, decide_jump_alert,
-    editor_catalogue, handle_toggle_repo_mute,
+    handle_toggle_repo_mute,
 };
 use crate::state::DaemonState;
 use anyhow::Result;
@@ -393,11 +393,14 @@ async fn process_config_msg(
                 let _ = reply.send(Err(err));
             }
         },
-        // M96 T2 slice 2: the registry catalogues the settings panes render
-        // (agents, browsers, terminals) with the installed probe — a pure
-        // read over the actor-owned state, like `ConfigView`.
+        // The M96 catalogue reads and M97's probe run are pure reads over
+        // the actor state — arms moved verbatim to `registry_reads.rs`
+        // (the M1 A3 budget split convention).
         RegistryMsg::PlatformCatalogue { reply } => {
-            let _ = reply.send(crate::commands::platform_catalogue(st));
+            crate::actors::registry_reads::platform_catalogue_arm(st, reply);
+        }
+        RegistryMsg::PermissionsProbe { reply } => {
+            crate::actors::registry_reads::permissions_probe_arm(st, reply);
         }
         // M96 slice 3 (`docs/milestones/M96.md` T4): the document write
         // seam `config.import`/`config.reset` land on — the handler layer
@@ -411,30 +414,15 @@ async fn process_config_msg(
             reply,
         } => {
             crate::actors::registry_config::config_document_arm(
-                st,
-                effects,
-                *config,
-                document,
-                path,
-                reply,
+                st, effects, *config, document, path, reply,
             )
             .await;
         }
-        // M96 T2 slice 2: the M110 policy preview — the effective policy
-        // set plus the pause gate, flattened for the pane. A pure read.
         RegistryMsg::NotifyPolicies { reply } => {
-            let _ = reply.send(crate::commands::notification_policies(st));
+            crate::actors::registry_reads::notify_policies_arm(st, reply);
         }
         RegistryMsg::ConfigView { reply } => {
-            let _ = reply.send(ConfigView {
-                auto_download_zip: st.config.auto_download_zip,
-                favorite_editor: st.config.editor.favorite.clone(),
-                notify_when_focused: st.config.notifications.notify_when_focused,
-                paused: st.config.notifications.paused,
-                min_working_ms: st.config.notifications.min_working_ms,
-                protocol_v1_shim: st.config.daemon.protocol_v1_shim,
-                editors: editor_catalogue(st),
-            });
+            crate::actors::registry_reads::config_view_arm(st, reply);
         }
         RegistryMsg::CaptureSummary { reply } => {
             // M132 T4: aggregate counters over the bounded ledger.
@@ -504,6 +492,7 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::RootOptionsSet { .. }
         | RegistryMsg::ConfigDocument { .. }
         | RegistryMsg::PlatformCatalogue { .. }
+        | RegistryMsg::PermissionsProbe { .. }
         | RegistryMsg::NotifyPolicies { .. }
         | RegistryMsg::ConfigView { .. }
         | RegistryMsg::CaptureSummary { .. }
