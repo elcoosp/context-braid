@@ -24,13 +24,22 @@ use std::fmt::Write as _;
 /// The protocol.v2.json types the Swift projection starts from (the
 /// session/dashboard/config surface M90 T2's client and the M90 A1 debug
 /// view speak). Discovery order does not matter: the emitter sorts names.
-pub const ROOT_TYPES: [&str; 45] = [
+pub const ROOT_TYPES: [&str; 49] = [
     "CompatibilityStatus",
     "CompatibilityVerdict",
     "ClientRole",
     "ConfigDescribeResult",
     "ConfigExportResult",
     "ConfigGetResult",
+    // M97 (`docs/milestones/M97.md`): the permissions center's honest
+    // read joins the Swift projection — the tri-state probe answer, the
+    // per-permission row catalogue and the T2 stale-grant flag. The
+    // empty `PermissionsDescribeParams` stays out like the other knob-less
+    // params (the client sends no params, the `config.describe` idiom).
+    "PermissionsDescribeResult",
+    "PermissionEntry",
+    "PermissionKind",
+    "PermissionState",
     // M96 slice 3 (`docs/milestones/M96.md` T4): the settings document
     // seam — import and the restore-defaults reset join the Swift
     // projection beside the export they round-trip with.
