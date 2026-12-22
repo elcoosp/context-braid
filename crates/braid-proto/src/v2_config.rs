@@ -46,3 +46,145 @@ pub struct ConfigDescribeResult {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub system_path: Option<String>,
 }
+
+/// `config.root_options.set` params (M96 T2 slice 2, `docs/milestones/M96.md`:
+/// "Repositories: roots, depth, ignore"): the new write seam behind the
+/// Repositories pane's per-root editing. The params name ONE configured root
+/// and carry the full replacement option for it — `depth: None` lifts the
+/// bound, an empty `ignore` clears the globs — so the pane's edit is
+/// idempotent and read-back honest (INV-15: the pane re-reads the describe
+/// instead of trusting the local flip).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ConfigRootOptionsSetParams {
+    /// The configured root the option applies to (matched by the root's
+    /// configured path string, exactly like the M66 loader matches).
+    pub root: String,
+    /// Maximum walk depth below the root; `None` = unbounded (the M66
+    /// default). The server caps the value (`E3004` past the bound).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub depth: Option<u32>,
+    /// `.gitignore`-style ignore glob patterns for this root; empty clears.
+    #[serde(default)]
+    pub ignore: Vec<String>,
+}
+
+/// `config.root_options.set` result: the keys that actually changed (the
+/// same changed-keys idiom `config.set` answers; empty when the values were
+/// already stored, so the pane never shows a phantom edit).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ConfigRootOptionsSetResult {
+    /// The changed config keys (`repos.root_options[<root>].depth` /
+    /// `.ignore`), empty when nothing changed.
+    pub changed: Vec<String>,
+}
+
+/// One agent platform row of `platforms.catalogue` (M96 T2 slice 2): the
+/// M35 registry identity the Agents & Sites pane renders. The per-site
+/// consent/enablement states live in the browser extension's storage (the
+/// M45 completion notes: "the daemon stores no per-browser enabled-platform
+/// set"), so no consent field rides this row — the pane states that
+/// honestly instead of guessing (INV-15).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct AgentCatalogEntry {
+    /// Stable registry id.
+    pub id: String,
+    /// User-facing display name.
+    pub label: String,
+    /// The bundled adapter id, when extension coverage exists (`None` for
+    /// the Raycast-only platforms).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub adapter: Option<String>,
+    /// True when only the Raycast client tracks this platform today.
+    pub raycast_only: bool,
+}
+
+/// One browser row of `platforms.catalogue`: the registry identity plus the
+/// installed probe the editor catalogue already answers (M59 T2).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct BrowserCatalogEntry {
+    /// Stable registry id.
+    pub id: String,
+    /// User-facing display name.
+    pub label: String,
+    /// True when the installation probe finds the browser on this machine.
+    pub installed: bool,
+}
+
+/// One terminal row of `platforms.catalogue`: the M57 catalogue identity,
+/// its focus driver (the M57/M64 seam) and the installed probe.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct TerminalCatalogEntry {
+    /// Stable registry id (`terminal-app`, `iterm2`, `nvim`, …).
+    pub id: String,
+    /// User-facing display name.
+    pub label: String,
+    /// `emulator`, `editor` or `multiplexer`.
+    pub kind: String,
+    /// The M57 focus driver id (`applescript-tty`, `remote-control`, `cli`,
+    /// `title-ax`, `none`); `None` for terminal editors.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus_driver: Option<String>,
+    /// True when the installation probe finds the terminal on this machine.
+    pub installed: bool,
+}
+
+/// `platforms.catalogue` result (M96 T2 slice 2): the three registry
+/// catalogues the Agents & Sites, Browsers and Editors & Terminals panes
+/// render — the M35 single source of truth served over the protocol with
+/// the same installed probe the editor catalogue uses. A pure read: the
+/// panes refresh freely and the answer is deterministic.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct PlatformCatalogueResult {
+    /// The agent platforms (registry declaration order).
+    pub agents: Vec<AgentCatalogEntry>,
+    /// The browser identities (registry declaration order).
+    pub browsers: Vec<BrowserCatalogEntry>,
+    /// The terminal catalogue (registry declaration order).
+    pub terminals: Vec<TerminalCatalogEntry>,
+}
+
+/// One flattened policy row of `notifications.policies` (M96 T2 slice 2:
+/// "Notifications: policies (M110) preview"). The daemon maps its own
+/// `braid_model::notify_policy::NotificationPolicy` into the pane row, so
+/// the settings window previews the exact set the delivery paths evaluate
+/// without importing the M110 type graph (the preview is a read, not an
+/// editor — M98 owns the shortcuts surface, M110 the policy rules).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct PolicyPreviewEntry {
+    /// The stable policy id (recorded as the notify reason).
+    pub id: String,
+    /// The scope label (`global`, `project:<name>`, `repo:<label>`,
+    /// `platform:<id>`, `session:<id>`).
+    pub scope: String,
+    /// The bound notification kinds; empty = every kind.
+    #[serde(default)]
+    pub kinds: Vec<String>,
+    /// The delivery actions (`banner`, `sound`, `badge`, `digest`,
+    /// `silent`).
+    pub actions: Vec<String>,
+    /// True when the row holds the alert while the user can see the tab
+    /// (the pre-M110 focused-tab condition).
+    pub focused_hold: bool,
+    /// Disabled policies never win; their refusal is recorded.
+    pub enabled: bool,
+    /// True when the row coalesces into a digest window (M110 T3).
+    pub digest: bool,
+    /// True when the row carries a sliding-window rate limit (M110 T3).
+    pub rate_limited: bool,
+    /// True when the row escalates unacknowledged critical kinds (M110 T3).
+    pub escalates: bool,
+}
+
+/// `notifications.policies` result (M96 T2 slice 2): the pane preview of
+/// the effective policy set plus the pause gate. While paused the set is
+/// empty (M91 T4: pause outranks every entry), so the pane shows the honest
+/// "nothing will deliver" state (INV-15).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct NotificationPoliciesResult {
+    /// The "Pause `ContextBraid`" gate (M91 T4) at the moment of the read.
+    pub paused: bool,
+    /// The effective policy set (`NotificationsConfig::effective_policies()`
+    /// — the explicit entries when any are configured, else the
+    /// legacy-equivalent global policy), flattened for the pane.
+    pub policies: Vec<PolicyPreviewEntry>,
+}

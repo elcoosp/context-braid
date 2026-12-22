@@ -26,16 +26,16 @@ fn seeded_registry() -> SessionRegistry {
         .map(|record| record.id.clone())
         .expect("the seed observes");
     for turn in 0..SESSION_TURNS_CAP {
-        registry.summary_mut(&record_id).map(|record| {
+        if let Some(record) = registry.summary_mut(&record_id) {
             record.complete_open_turn(
                 format!("brave|default|1|1|0|{turn}|1"),
                 Some(1_000),
                 u64::try_from(turn).unwrap_or(0),
-            )
-        });
-        registry
-            .summary_mut(&record_id)
-            .map(|record| record.begin_open_turn(format!("brave|default|1|1|0|{turn}|2"), 10_000));
+            );
+        }
+        if let Some(record) = registry.summary_mut(&record_id) {
+            record.begin_open_turn(format!("brave|default|1|1|0|{turn}|2"), 10_000);
+        }
     }
     registry
 }
