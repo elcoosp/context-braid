@@ -8,10 +8,15 @@
 // `notifications.policies` — the M110 policy preview with the M91 pause
 // gate), the favorite-editor and terminal pickers writing through
 // `config.set`, and the Repositories pane's per-root depth/ignore editing
-// through the new `config.root_options.set` write seam. Every value renders
-// what the daemon answered — the window never guesses state it did not
-// receive (INV-15). Search, deep links and import/export/reset ride slice 3.
+// through the new `config.root_options.set` write seam. Slice 3 completes
+// the window: search within settings (the pure `SettingsSearchDerivation`),
+// the `braid://settings/<pane>` deep link riding the app's declared scheme,
+// and import/export/restore-defaults through the one coherent
+// `config.export`/`config.import`/`config.reset` write seam. Every value
+// renders what the daemon answered — the window never guesses state it did
+// not receive (INV-15).
 
+import AppKit
 import BraidClient
 import BraidDesign
 import BraidLaunch
@@ -29,16 +34,52 @@ struct SettingsView: View {
     @State private var loginItemState: LoginItemState?
     @State private var loginItemNote: String?
     @State private var loginItemBusy = false
+    /// M96 slice 3 (T3): the search query — hits ride the pure
+    /// `SettingsSearchDerivation` over the answers the window holds.
+    @State private var searchQuery = ""
+    /// M96 slice 3 (T4): the local file-transfer note (panel failures and
+    /// disk writes surface here; daemon errors ride `model.lastError`).
+    @State private var transferNote: String?
+    @State private var showingResetConfirmation = false
 
     var body: some View {
         NavigationSplitView {
             List(selection: $model.pane) {
-                ForEach(SettingsPane.allCases) { pane in
-                    Label(pane.title, systemImage: icon(pane))
-                        .tag(pane)
+                // M96 slice 3 (T3): while a query is active the sidebar
+                // lists the search hits (pane, title, detail); selecting
+                // one switches to the pane that owns the row. An empty
+                // query shows the pane list — the honest "everything" view.
+                if searchHits.isEmpty {
+                    ForEach(SettingsPane.allCases) { pane in
+                        Label(pane.title, systemImage: icon(pane))
+                            .tag(pane)
+                    }
+                } else {
+                    ForEach(searchHits) { hit in
+                        Button {
+                            model.pane = hit.pane
+                        } label: {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(hit.title)
+                                    .font(.body)
+                                Text("\(hit.pane.title) · \(hit.detail)")
+                                    .font(.caption2)
+                                    .foregroundStyle(BraidDesign.secondaryText)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(
+                            "Search result \(hit.title) in \(hit.pane.title): \(hit.detail)"
+                        )
+                    }
                 }
             }
             .listStyle(.sidebar)
+            .searchable(
+                text: $searchQuery,
+                placement: .sidebar,
+                prompt: "Search settings"
+            )
             .navigationTitle("ContextBraid Settings")
         } detail: {
             paneDetail
@@ -48,6 +89,12 @@ struct SettingsView: View {
         .task { await refreshLoginItemState() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("ContextBraid settings")
+    }
+
+    /// The sidebar's search hits, re-derived per keystroke from the
+    /// answers the model holds (no daemon round trip — INV-15).
+    private var searchHits: [SettingsSearchHit] {
+        model.searchHits(query: searchQuery)
     }
 
     /// The selected pane's content, over the daemon's describe.
@@ -522,6 +569,44 @@ struct SettingsView: View {
                     }
                 }
             }
+            Section("Import, export & defaults (M96 T4)") {
+                Button("Export settings…") { exportSettings() }
+                    .accessibilityLabel("Export the effective settings document to a file")
+                Button("Import settings…") { importSettings() }
+                    .accessibilityLabel("Import a settings document from a file")
+                Button("Restore defaults…") {
+                    showingResetConfirmation = true
+                }
+                .accessibilityLabel("Restore every settings section to its defaults")
+                .confirmationDialog(
+                    "Restore every settings section to its defaults?",
+                    isPresented: $showingResetConfirmation,
+                    titleVisibility: .visible
+                ) {
+                    Button("Restore defaults", role: .destructive) {
+                        Task {
+                            await model.restoreDefaults(sections: [])
+                            transferNote = nil
+                        }
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: {
+                    Text(
+                        "The transport section stays; the change lands live without a restart and the panes re-read the daemon's answer."
+                    )
+                }
+                if let note = transferNote {
+                    Text(note)
+                        .font(.caption)
+                        .foregroundStyle(BraidDesign.secondaryText)
+                }
+                if let error = model.lastError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(BraidDesign.coral)
+                        .accessibilityLabel("The change was rejected: \(error)")
+                }
+            }
             Section("Layered sections") {
                 ForEach(model.state.sections) { row in
                     VStack(alignment: .leading, spacing: 2) {
@@ -577,6 +662,55 @@ struct SettingsView: View {
         case .notifications: "bell"
         case .privacy: "hand.raised"
         case .advanced: "wrench.and.screwdriver"
+        }
+    }
+
+    // MARK: Import, export & defaults (M96 slice 3, T4) — the local file
+    // edges ride NSOpenPanel/NSSavePanel; the document seam itself is the
+    // daemon's config.export / config.import / config.reset.
+
+    /// Exports the effective document through the real `config.export`
+    /// seam, then writes it to the file the user picked (the app is
+    /// unsandboxed — no entitlement extension, INV-09).
+    private func exportSettings() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "contextbraid-settings.toml"
+        panel.canCreateDirectories = true
+        guard panel.runModal() == .ok, let url = panel.url else { return }
+        Task {
+            guard let document = await model.exportConfiguration() else {
+                transferNote = "The export failed; the daemon's error is shown above."
+                return
+            }
+            do {
+                try document.write(to: url, atomically: true, encoding: .utf8)
+                transferNote = "Exported to \(url.lastPathComponent)."
+            } catch {
+                transferNote = "The export file could not be written: \(error)"
+            }
+        }
+    }
+
+    /// Imports the document the user picked through the real `config.import`
+    /// seam; a rejected document is the daemon's coded error (the file
+    /// never moves) and the read-back keeps the panes honest (INV-15).
+    private func importSettings() {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = true
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        guard panel.runModal() == .ok, let url = panel.url else { return }
+        Task {
+            do {
+                let document = try String(contentsOf: url, encoding: .utf8)
+                let imported = await model.importConfiguration(document)
+                transferNote =
+                    imported
+                    ? "Imported \(url.lastPathComponent); the panes re-read the daemon."
+                    : nil
+            } catch {
+                transferNote = "The import file could not be read: \(error)"
+            }
         }
     }
 
