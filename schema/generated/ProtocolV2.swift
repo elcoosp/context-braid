@@ -716,6 +716,80 @@ public struct PackBuildResult: Codable, Sendable, Equatable {
   }
 }
 
+/// One permission row of the center (M97 T1): the status, why the cockpit needs it, the documented reduced-mode behaviour (A2), the doctor remedy key and the `x-apple.systempreferences:` deep link the Grant button opens. `stale` is T2's "grant…
+public struct PermissionEntry: Codable, Sendable, Equatable {
+/// The `x-apple.systempreferences:` deep link to this kind's pane.
+  public var deep_link: String
+
+/// What stops working without it — the documented reduced-mode behaviour (A2), one sentence per degraded surface.
+  public var degrades: [String]
+
+/// The doctor remedy key (`remedy.tcc.*`) — the stale case answers the re-grant remedy, the rest the kind's own grant remedy.
+  public var guidance_key: String
+
+/// Which TCC pane this row is.
+  public var kind: PermissionKind
+
+/// T2: the grant was last confirmed before the latest applied update — the re-sign may have reset it; guide re-grant.
+  public var stale: Bool
+
+/// The tri-state the probe answered this run.
+  public var state: PermissionState
+
+/// Why the cockpit needs this permission (the doctor-evidence convention: one English sentence the center renders verbatim).
+  public var why: String
+
+  public init(deep_link: String, degrades: [String], guidance_key: String, kind: PermissionKind, stale: Bool, state: PermissionState, why: String) {
+    self.deep_link = deep_link
+    self.degrades = degrades
+    self.guidance_key = guidance_key
+    self.kind = kind
+    self.stale = stale
+    self.state = state
+    self.why = why
+  }
+  private enum CodingKeys: String, CodingKey {
+    case deep_link
+    case degrades
+    case guidance_key
+    case kind
+    case stale
+    case state
+    case why
+  }
+}
+
+/// A permission the cockpit depends on (the M60 `PermissionKind` catalogue on the wire — one row per TCC pane the center renders): `accessibility` is the `AXIsProcessTrusted` preflight (AX window title reads), `screen_recording` the `CGPrefl…
+public enum PermissionKind: String, Codable, Sendable, CaseIterable {
+  case accessibility
+  case screen_recording
+}
+
+/// The honest tri-state of one permission (M60 A1, INV-15): `unknown` is distinct from granted and denied — a probe that cannot answer is never reported as either. Variants carry no per-variant doc (the `ConfigSectionLayer` convention: the S…
+public enum PermissionState: String, Codable, Sendable, CaseIterable {
+  case granted
+  case denied
+  case unknown
+}
+
+/// `permissions.describe` result: every tracked permission with the live probe answer. Every call re-probes (A1's live re-check — the app calls it on return and the 2 s window is the activation hook, so no cached state is ever served) and `c…
+public struct PermissionsDescribeResult: Codable, Sendable, Equatable {
+/// Epoch milliseconds of the probe run that produced this answer.
+  public var checked_at_ms: UInt64
+
+/// One row per tracked permission, sorted by kind — a stable catalogue the center walks.
+  public var permissions: [PermissionEntry]
+
+  public init(checked_at_ms: UInt64, permissions: [PermissionEntry]) {
+    self.checked_at_ms = checked_at_ms
+    self.permissions = permissions
+  }
+  private enum CodingKeys: String, CodingKey {
+    case checked_at_ms
+    case permissions
+  }
+}
+
 /// `platforms.catalogue` result (M96 T2 slice 2): the three registry catalogues the Agents & Sites, Browsers and Editors & Terminals panes render — the M35 single source of truth served over the protocol with the same installed probe the edi…
 public struct PlatformCatalogueResult: Codable, Sendable, Equatable {
 /// The agent platforms (registry declaration order).
