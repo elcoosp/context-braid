@@ -19,6 +19,8 @@ pub mod registry_handle;
 pub mod registry_learning;
 pub mod registry_msg;
 pub mod registry_projects;
+// M97: the config family's pure-read arms (the mechanical M1 A3 split).
+pub mod registry_reads;
 pub mod registry_sessions;
 pub mod registry_shell;
 pub mod supervisor;
