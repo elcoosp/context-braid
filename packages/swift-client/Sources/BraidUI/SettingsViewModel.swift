@@ -30,6 +30,8 @@ public final class SettingsViewModel: ObservableObject {
     private let client: any BraidSessionClient
     private var describe: ConfigDescribeResult?
     private var repos: [RepoEntry] = []
+    private var catalogue: PlatformCatalogueResult?
+    private var policies: NotificationPoliciesResult?
 
     public init(client: any BraidSessionClient) {
         self.client = client
@@ -56,17 +58,23 @@ public final class SettingsViewModel: ObservableObject {
         }
     }
 
-    /// Re-reads the layered describe and the discovery catalogue (the
-    /// window's refresh action and the post-write read-back).
+    /// Re-reads the layered describe, the discovery catalogue, the platform
+    /// catalogue and the policy preview (the window's refresh action and
+    /// the post-write read-back). A catalogue/preview read failure degrades
+    /// that surface to `nil` honestly — the panes render the honest empty
+    /// state instead of a stale copy (INV-15); the describe failure keeps
+    /// the whole window's error surface.
     public func refresh() async {
         do {
             describe = try await client.describeConfiguration()
-            repos = (try? await client.listRepos()) ?? []
-            rederive()
         } catch {
             lastError = SettingsViewModel.describe(error)
-            rederive()
+            describe = nil
         }
+        repos = (try? await client.listRepos()) ?? []
+        catalogue = try? await client.platformCatalogue()
+        policies = try? await client.notificationPolicies()
+        rederive()
     }
 
     /// T2's Privacy toggle: writes through the real `config.set` seam and
@@ -94,6 +102,44 @@ public final class SettingsViewModel: ObservableObject {
         }
     }
 
+    /// T2's per-root depth/ignore editing (M96 T2 slice 2, the new
+    /// `config.root_options.set` write seam): the write persists through
+    /// the M14 v2 projection and the read-back re-derives the Repositories
+    /// pane from the daemon's describe — never the local flip (INV-15).
+    /// `depth: nil` lifts the per-root bound (the M66 default).
+    public func setRootOptions(root: String, depth: UInt32?, ignore: [String]) async {
+        do {
+            _ = try await client.setRootOptions(root: root, depth: depth, ignore: ignore)
+            await refresh()
+        } catch {
+            lastError = SettingsViewModel.describe(error)
+        }
+    }
+
+    /// The Editors & Terminals pane's terminal picker (M96 T2 slice 2, the
+    /// M57 seam): an unknown registry id is the daemon's coded `E3003`
+    /// rejection; the read-back keeps the picker honest (INV-15).
+    public func setTerminal(_ id: String) async {
+        do {
+            _ = try await client.setTerminal(id)
+            await refresh()
+        } catch {
+            lastError = SettingsViewModel.describe(error)
+        }
+    }
+
+    /// The Notifications pane's focused-tab delivery toggle (M96 T2 slice
+    /// 2): the M110 legacy-equivalent policy derives from the flag, so the
+    /// write re-reads the describe AND the policy preview (INV-15).
+    public func setNotifyWhenFocused(_ enabled: Bool) async {
+        do {
+            _ = try await client.setNotifyWhenFocused(enabled)
+            await refresh()
+        } catch {
+            lastError = SettingsViewModel.describe(error)
+        }
+    }
+
     /// Tears the session down (idempotent); the window falls back to the
     /// honest empty state.
     public func stop() async {
@@ -101,11 +147,19 @@ public final class SettingsViewModel: ObservableObject {
         connection = .idle
         describe = nil
         repos = []
+        catalogue = nil
+        policies = nil
         rederive()
     }
 
     private func rederive() {
-        state = SettingsStateDerivation.derive(pane: pane, describe: describe, repos: repos)
+        state = SettingsStateDerivation.derive(
+            pane: pane,
+            describe: describe,
+            repos: repos,
+            catalogue: catalogue,
+            policies: policies
+        )
     }
 
     /// The error copy the window surfaces (short, technical, English —
