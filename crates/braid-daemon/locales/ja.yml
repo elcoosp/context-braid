@@ -8,6 +8,7 @@ remedy.signature.invalid: "コード署名を有効にするためアプリを�
 remedy.manifests.missing: "`braid install` を実行し、ブラウザごとのネイティブメッセージング・マニフェストを登録してください。"
 remedy.tcc.accessibility: "ContextBraid にアクセシビリティを許可してください：システム設定 → プライバシーとセキュリティ → アクセシビリティ。"
 remedy.tcc.screen_capture: "ContextBraid に画面収録を許可してください：システム設定 → プライバシーとセキュリティ → 画面収録（macOS ランタイムの照会が必要です）。"
+remedy.tcc.stale: "最新のアップデートでこの権限がリセットされた可能性があります。ウィンドウ追跡が正しく動作しない場合は、システム設定で再度許可してください。"
 remedy.repos.root: "リポジトリのルートを既存フォルダに向けてください（`braid config set repos.roots` または設定 UI）。"
 remedy.tools.git: "git をインストールし（`xcode-select --install`）、PATH に含まれていることを確認してください。"
 remedy.tools.gh: "GitHub CLI をインストールし（`brew install gh`）、`gh auth login` で認証してください。"
