@@ -216,3 +216,128 @@ public enum SettingsStateDerivation {
         )
     }
 }
+
+/// One settings-search hit (M96 slice 3, T3: "Search within settings"):
+/// the pane that owns the match plus the row label the result names —
+/// selecting one switches to the pane (the sidebar's own rows never move;
+/// the search rides above them).
+public struct SettingsSearchHit: Identifiable, Equatable, Sendable {
+    /// The pane the hit belongs to.
+    public let pane: SettingsPane
+    /// The row label (a control's title, a catalogue entry, a section).
+    public let title: String
+    /// The one-line context (the control's caption, the layer, the scope).
+    public let detail: String
+
+    public var id: String { "\(pane.rawValue)/\(title)" }
+}
+
+/// The M96 slice-3 settings-search derivation: folds the daemon's answers
+/// into the searchable rows and ranks the query against them. Pure and
+/// total — the view model calls it per keystroke with the answers it
+/// already holds (no daemon round trip, no timers). Case-insensitive
+/// substring on title + detail; hits order by pane order then row order —
+/// a stable, honest answer, and an empty query answers nothing (the
+/// sidebar list is the search result of "show me everything", INV-15).
+public enum SettingsSearchDerivation {
+    /// Builds the hits for `query` from the daemon's answers. A section
+    /// the describe did not answer stays out of the rows (nothing is
+    /// guessed), so search only ever finds what the daemon serves.
+    public static func hits(
+        query: String,
+        describe: ConfigDescribeResult?,
+        catalogue: PlatformCatalogueResult?,
+        policies: NotificationPoliciesResult?
+    ) -> [SettingsSearchHit] {
+        let needle = query.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !needle.isEmpty, let describe else { return [] }
+        var rows: [(pane: SettingsPane, title: String, detail: String)] = []
+
+        // General: the live values the General pane edits.
+        if let live = describe.live {
+            rows.append((.general, "Favorite editor", live.favorite_editor))
+            rows.append((.general, "Pause ContextBraid", live.paused ? "paused" : "running"))
+        }
+        // Repositories: the described section's rows.
+        if let repos = describe.sections.first(where: { $0.section == "repos" }) {
+            if case let .array(roots)? = repos.value.objectValue?["roots"] {
+                for root in roots {
+                    if case let .string(path)? = root {
+                        rows.append((.repositories, path, "repository root"))
+                    }
+                }
+            }
+            if case let .array(pinned)? = repos.value.objectValue?["pinned"] {
+                for pin in pinned {
+                    if case let .string(path)? = pin {
+                        rows.append((.repositories, path, "pinned repository"))
+                    }
+                }
+            }
+        }
+        // Agents & Sites: the M35 catalogue rows.
+        for agent in catalogue?.agents ?? [] {
+            rows.append((.agentsSites, agent.label, agent.adapter ?? "agent platform"))
+        }
+        // Browsers: the registry rows.
+        for browser in catalogue?.browsers ?? [] {
+            rows.append((.browsers, browser.label, browser.installed ? "installed" : "not found"))
+        }
+        // Editors & Terminals: the catalogue rows.
+        for terminal in catalogue?.terminals ?? [] {
+            rows.append((.editorsTerminals, terminal.label, terminal.kind))
+        }
+        // Notifications: the policy preview rows.
+        if let policies {
+            for policy in policies.policies {
+                rows.append((.notifications, policy.id, policy.scope))
+            }
+        }
+        // Privacy: the auto-download gate.
+        rows.append((.privacy, "Auto-download agent ZIP artifacts", "privacy"))
+        // Advanced: the described sections (the raw layered view).
+        for section in describe.sections {
+            rows.append((.advanced, section.section, "layer: \(section.layer.rawValue)"))
+        }
+
+        return rows.compactMap { row in
+            let title = row.title.lowercased()
+            let detail = row.detail.lowercased()
+            if title.contains(needle) || detail.contains(needle) {
+                return SettingsSearchHit(pane: row.pane, title: row.title, detail: row.detail)
+            }
+            return nil
+        }
+    }
+}
+
+/// The M96 slice-3 deep-link grammar (`braid://settings/<pane>`): the pane
+/// route the settings window opens on. The full scheme surface (all
+/// routes, App Intents, registration order) stays with M99 — this is the
+/// settings route only, riding the scheme the app's `Info.plist` already
+/// declares (the M95 session-route precedent).
+public enum SettingsDeepLink: Equatable, Sendable {
+    /// The parsed settings pane.
+    case settings(pane: SettingsPane)
+
+    /// Parses one URL: `braid://settings/<pane>` (a `SettingsPane` raw
+    /// value, percent-decoded). `nil` for any other host or an unknown
+    /// pane — never a guessed route (INV-15).
+    public static func parse(_ raw: String) -> SettingsDeepLink? {
+        guard let url = URL(string: raw), url.scheme?.lowercased() == "braid",
+            url.host?.lowercased() == "settings"
+        else { return nil }
+        let path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        var name = path.isEmpty ? url.lastPathComponent : path
+        if name.isEmpty {
+            return nil
+        }
+        name = name.removingPercentEncoding ?? name
+        return SettingsPane(rawValue: name).map { .settings(pane: $0) }
+    }
+
+    /// Builds the canonical link for one pane.
+    public static func make(pane: SettingsPane) -> String {
+        "braid://settings/\(pane.rawValue)"
+    }
+}
