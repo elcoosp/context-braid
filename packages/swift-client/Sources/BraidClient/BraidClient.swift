@@ -126,6 +126,23 @@ public protocol BraidSessionClient: Sendable {
     /// `getConfiguration` instead of guessing the outcome (INV-15).
     func setNotificationsPaused(_ paused: Bool, socketPath: String) async throws
 
+    // MARK: Shortcuts pane (M98, `docs/milestones/M98.md`)
+
+    /// One `shortcuts.describe` round trip (M98 T1/T3): the shortcuts
+    /// pane's honest read — the six-action catalogue with its locale keys
+    /// (A1), help sentences and the T3 Raycast instructions, plus the
+    /// effective `[shortcuts]` bindings the layered loader reports and the
+    /// section's validation problems.
+    func describeShortcuts() async throws -> ShortcutsDescribeResult
+
+    /// One `shortcuts.set` round trip (M98 T2/T3): the per-binding write
+    /// seam — upserts one action's binding (canonical form stored) or
+    /// removes it (`accelerator: nil`, the per-action off). Unknown
+    /// actions, grammar violations and duplicate bindings are the daemon's
+    /// coded `E3004` rejection before anything moves (A2); the answer
+    /// carries the read-back binding (INV-15).
+    func setShortcut(action: String, accelerator: String?) async throws -> String?
+
     // MARK: Cockpit actions (M93 T2, `docs/milestones/M93.md`)
 
     /// One `tab.focus` round trip (M0 focus semantics, ⏎ on a session row):
@@ -693,6 +710,66 @@ public actor BraidClient: BraidSessionClient {
         }
         return try decode(
             result, as: PermissionsDescribeResult.self, method: "permissions.describe")
+    }
+
+    /// One `shortcuts.describe` round trip (M98 T1/T3): the generated
+    /// `ShortcutsDescribeResult` twin decodes the catalogue + bindings +
+    /// problems answer the shortcuts pane renders.
+    public func describeShortcuts() async throws -> ShortcutsDescribeResult {
+        let envelope = try await request("shortcuts.describe")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("shortcuts.describe answered without a result")
+        }
+        return try decode(
+            result, as: ShortcutsDescribeResult.self, method: "shortcuts.describe")
+    }
+
+    /// One `shortcuts.set` round trip (M98 T2/T3): the per-binding write
+    /// seam; the answer carries the read-back binding (`nil` after a
+    /// removal — INV-15).
+    public func setShortcut(action: String, accelerator: String?) async throws -> String? {
+        var params: [String: JSONValue] = ["action": .string(action)]
+        if let accelerator {
+            params["accelerator"] = .string(accelerator)
+        }
+        let envelope = try await request("shortcuts.set", params: JSONValue(params))
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("shortcuts.set answered without a result")
+        }
+        return try decode(result, as: ShortcutsSetResult.self, method: "shortcuts.set").binding
+    }
+
+    /// One v1 `cycle_project` line over the sidecar seam (M98 T1: the
+    /// cycle-project action) — the exact message Raycast's `cycle-project`
+    /// command sends, so the app-side hotkey and the Raycast verb hit the
+    /// same daemon seam.
+    public func cycleProject(socketPath: String) async throws {
+        try await sendV1Line(
+            JSONValue([
+                "type": .string("cycle_project"),
+                "repo_name": .null,
+            ]), socketPath: socketPath)
+    }
+
+    /// One v1 `jump_next_alert` line over the sidecar seam (M98 T1: the
+    /// jump-alert action) — the exact message Raycast's `jump-alert`
+    /// command sends.
+    public func jumpToNextAlert(socketPath: String) async throws {
+        try await sendV1Line(
+            JSONValue([
+                "type": .string("jump_next_alert"),
+            ]), socketPath: socketPath)
+    }
+
+    /// Encodes one v1 type-tagged payload as a sidecar line (the
+    /// `setNotificationsPaused` idiom).
+    private func sendV1Line(_ payload: JSONValue, socketPath: String) async throws {
+        guard let data = try? JSONEncoder().encode(payload) else {
+            throw BraidClientError.transport("v1 line encoding failed")
+        }
+        let line = String(data: data, encoding: .utf8) ?? "{}"
+        let sidecar = V1Sidecar(transport: v1TransportFactory())
+        try await sidecar.sendLine(line, socketPath: socketPath)
     }
 
     /// One `config.export` round trip (M96 slice 3, T4): the generated
