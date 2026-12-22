@@ -6555,6 +6555,190 @@
       "title": "PackBuildResult",
       "type": "object"
     },
+    "PermissionEntry": {
+      "$defs": {
+        "PermissionKind": {
+          "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per TCC pane the center renders): `accessibility`\nis the `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration). Variants carry no\nper-variant doc: the Swift emitter renders the flat string enum, and a\nper-variant doc would split the projection into a `oneOf` of consts\n(the `ConfigSectionLayer` convention).",
+          "enum": [
+            "accessibility",
+            "screen_recording"
+          ],
+          "type": "string"
+        },
+        "PermissionState": {
+          "description": "The honest tri-state of one permission (M60 A1, INV-15): `unknown` is\ndistinct from granted and denied — a probe that cannot answer is never\nreported as either. Variants carry no per-variant doc (the\n`ConfigSectionLayer` convention: the Swift emitter renders the flat\nstring enum).",
+          "enum": [
+            "granted",
+            "denied",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One permission row of the center (M97 T1): the status, why the cockpit\nneeds it, the documented reduced-mode behaviour (A2), the doctor remedy\nkey and the `x-apple.systempreferences:` deep link the Grant button\nopens. `stale` is T2's \"granted but stale after update\" flag — positive\nevidence only (a grant observed before the last applied update), never\npessimism (INV-15).",
+      "properties": {
+        "deep_link": {
+          "description": "The `x-apple.systempreferences:` deep link to this kind's pane.",
+          "type": "string"
+        },
+        "degrades": {
+          "description": "What stops working without it — the documented reduced-mode\nbehaviour (A2), one sentence per degraded surface.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "guidance_key": {
+          "description": "The doctor remedy key (`remedy.tcc.*`) — the stale case answers the\nre-grant remedy, the rest the kind's own grant remedy.",
+          "type": "string"
+        },
+        "kind": {
+          "$ref": "#/$defs/PermissionKind",
+          "description": "Which TCC pane this row is."
+        },
+        "stale": {
+          "description": "T2: the grant was last confirmed before the latest applied update —\nthe re-sign may have reset it; guide re-grant.",
+          "type": "boolean"
+        },
+        "state": {
+          "$ref": "#/$defs/PermissionState",
+          "description": "The tri-state the probe answered this run."
+        },
+        "why": {
+          "description": "Why the cockpit needs this permission (the doctor-evidence\nconvention: one English sentence the center renders verbatim).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "state",
+        "why",
+        "degrades",
+        "guidance_key",
+        "deep_link",
+        "stale"
+      ],
+      "title": "PermissionEntry",
+      "type": "object"
+    },
+    "PermissionKind": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per TCC pane the center renders): `accessibility`\nis the `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration). Variants carry no\nper-variant doc: the Swift emitter renders the flat string enum, and a\nper-variant doc would split the projection into a `oneOf` of consts\n(the `ConfigSectionLayer` convention).",
+      "enum": [
+        "accessibility",
+        "screen_recording"
+      ],
+      "title": "PermissionKind",
+      "type": "string"
+    },
+    "PermissionState": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "The honest tri-state of one permission (M60 A1, INV-15): `unknown` is\ndistinct from granted and denied — a probe that cannot answer is never\nreported as either. Variants carry no per-variant doc (the\n`ConfigSectionLayer` convention: the Swift emitter renders the flat\nstring enum).",
+      "enum": [
+        "granted",
+        "denied",
+        "unknown"
+      ],
+      "title": "PermissionState",
+      "type": "string"
+    },
+    "PermissionsDescribeParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`permissions.describe` params: the whole center is one read, no knobs —\na partial permission answer would be a guess about what still works\n(INV-15).",
+      "title": "PermissionsDescribeParams",
+      "type": "object"
+    },
+    "PermissionsDescribeResult": {
+      "$defs": {
+        "PermissionEntry": {
+          "description": "One permission row of the center (M97 T1): the status, why the cockpit\nneeds it, the documented reduced-mode behaviour (A2), the doctor remedy\nkey and the `x-apple.systempreferences:` deep link the Grant button\nopens. `stale` is T2's \"granted but stale after update\" flag — positive\nevidence only (a grant observed before the last applied update), never\npessimism (INV-15).",
+          "properties": {
+            "deep_link": {
+              "description": "The `x-apple.systempreferences:` deep link to this kind's pane.",
+              "type": "string"
+            },
+            "degrades": {
+              "description": "What stops working without it — the documented reduced-mode\nbehaviour (A2), one sentence per degraded surface.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "guidance_key": {
+              "description": "The doctor remedy key (`remedy.tcc.*`) — the stale case answers the\nre-grant remedy, the rest the kind's own grant remedy.",
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/PermissionKind",
+              "description": "Which TCC pane this row is."
+            },
+            "stale": {
+              "description": "T2: the grant was last confirmed before the latest applied update —\nthe re-sign may have reset it; guide re-grant.",
+              "type": "boolean"
+            },
+            "state": {
+              "$ref": "#/$defs/PermissionState",
+              "description": "The tri-state the probe answered this run."
+            },
+            "why": {
+              "description": "Why the cockpit needs this permission (the doctor-evidence\nconvention: one English sentence the center renders verbatim).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "kind",
+            "state",
+            "why",
+            "degrades",
+            "guidance_key",
+            "deep_link",
+            "stale"
+          ],
+          "type": "object"
+        },
+        "PermissionKind": {
+          "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per TCC pane the center renders): `accessibility`\nis the `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration). Variants carry no\nper-variant doc: the Swift emitter renders the flat string enum, and a\nper-variant doc would split the projection into a `oneOf` of consts\n(the `ConfigSectionLayer` convention).",
+          "enum": [
+            "accessibility",
+            "screen_recording"
+          ],
+          "type": "string"
+        },
+        "PermissionState": {
+          "description": "The honest tri-state of one permission (M60 A1, INV-15): `unknown` is\ndistinct from granted and denied — a probe that cannot answer is never\nreported as either. Variants carry no per-variant doc (the\n`ConfigSectionLayer` convention: the Swift emitter renders the flat\nstring enum).",
+          "enum": [
+            "granted",
+            "denied",
+            "unknown"
+          ],
+          "type": "string"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`permissions.describe` result: every tracked permission with the live\nprobe answer. Every call re-probes (A1's live re-check — the app calls\nit on return and the 2 s window is the activation hook, so no cached\nstate is ever served) and `checked_at_ms` stamps the probe run.",
+      "properties": {
+        "checked_at_ms": {
+          "description": "Epoch milliseconds of the probe run that produced this answer.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "permissions": {
+          "description": "One row per tracked permission, sorted by kind — a stable catalogue\nthe center walks.",
+          "items": {
+            "$ref": "#/$defs/PermissionEntry"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "checked_at_ms",
+        "permissions"
+      ],
+      "title": "PermissionsDescribeResult",
+      "type": "object"
+    },
     "PlatformCatalogueResult": {
       "$defs": {
         "AgentCatalogEntry": {
