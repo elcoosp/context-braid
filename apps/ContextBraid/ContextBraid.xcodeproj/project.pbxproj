@@ -15,8 +15,12 @@
 		CB0000000000000000000086 /* PaletteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000067 /* PaletteView.swift */; };
 		CB0000000000000000000090 /* SessionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000091 /* SessionDetailView.swift */; };
 		CB0000000000000000000087 /* PermissionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000068 /* PermissionsView.swift */; };
-		CB0000000000000000000090 /* HotKeyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000069 /* HotKeyService.swift */; };
-		CB0000000000000000000091 /* ShortcutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000070 /* ShortcutsView.swift */; };
+		CB00000000000000000000A2 /* HotKeyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000069 /* HotKeyService.swift */; };
+		CB00000000000000000000A3 /* ShortcutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000070 /* ShortcutsView.swift */; };
+		CB00000000000000000000A0 /* URLActionRouter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000071 /* URLActionRouter.swift */; };
+		CB00000000000000000000A1 /* BraidIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000072 /* BraidIntents.swift */; };
+		CB00000000000000000000A5 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000073 /* Localizable.xcstrings */; };
+		CB00000000000000000000A6 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000074 /* AppShortcuts.xcstrings */; };
 		CB00000000000000000000E1 /* BraidClient in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F1 /* BraidClient */; };
 		CB00000000000000000000E2 /* BraidUI in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F2 /* BraidUI */; };
 		CB00000000000000000000E3 /* BraidDesign in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F3 /* BraidDesign */; };
@@ -35,6 +39,10 @@
 		CB0000000000000000000068 /* PermissionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PermissionsView.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000069 /* HotKeyService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HotKeyService.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000070 /* ShortcutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShortcutsView.swift"; sourceTree = "<group>"; };
+		CB0000000000000000000071 /* URLActionRouter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "URLActionRouter.swift"; sourceTree = "<group>"; };
+		CB0000000000000000000072 /* BraidIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "BraidIntents.swift"; sourceTree = "<group>"; };
+		CB0000000000000000000073 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "Localizable.xcstrings"; sourceTree = "<group>"; };
+		CB0000000000000000000074 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "AppShortcuts.xcstrings"; sourceTree = "<group>"; };
 		CB0000000000000000000064 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
 		CB0000000000000000000066 /* ContextBraid.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ContextBraid.entitlements"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -75,7 +83,11 @@
 				CB0000000000000000000091 /* SessionDetailView.swift */,
 				CB0000000000000000000068 /* PermissionsView.swift */,
 				CB0000000000000000000069 /* HotKeyService.swift */,
-				CB0000000000000000000070 /* ShortcutsView.swift */;
+				CB0000000000000000000070 /* ShortcutsView.swift */,
+				CB0000000000000000000071 /* URLActionRouter.swift */,
+				CB0000000000000000000072 /* BraidIntents.swift */,
+				CB0000000000000000000073 /* Localizable.xcstrings */,
+				CB0000000000000000000074 /* AppShortcuts.xcstrings */,
 				CB0000000000000000000064 /* Info.plist */,
 				CB0000000000000000000066 /* ContextBraid.entitlements */,
 			);
@@ -97,7 +109,7 @@
 			isa = PBXNativeTarget;
 			buildConfigurationList = CB0000000000000000000010 /* Build configuration list for PBXNativeTarget "ContextBraid" */;
 			buildPhases = (
-				CB0000000000000000000091 /* Sources */,
+				CB00000000000000000000A4 /* Sources */,
 				CB0000000000000000000092 /* Frameworks */,
 				CB0000000000000000000093 /* Resources */,
 			);
@@ -138,6 +150,19 @@
 			knownRegions = (
 				en,
 				Base,
+				fr,
+				"zh-CN",
+				"zh-TW",
+				"pt-BR",
+				ja,
+				de,
+				es,
+				it,
+				nl,
+				pl,
+				ru,
+				tr,
+				ko,
 			);
 			mainGroup = CB0000000000000000000009 /* ContextBraid */;
 			packageReferences = (
@@ -157,13 +182,15 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				CB00000000000000000000A5 /* Localizable.xcstrings in Resources */,
+				CB00000000000000000000A6 /* AppShortcuts.xcstrings in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		CB0000000000000000000091 /* Sources */ = {
+		CB00000000000000000000A4 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -175,8 +202,10 @@
 				CB0000000000000000000086 /* PaletteView.swift in Sources */,
 				CB0000000000000000000090 /* SessionDetailView.swift in Sources */,
 				CB0000000000000000000087 /* PermissionsView.swift in Sources */,
-				CB0000000000000000000090 /* HotKeyService.swift in Sources */,
-				CB0000000000000000000091 /* ShortcutsView.swift in Sources */;
+				CB00000000000000000000A2 /* HotKeyService.swift in Sources */,
+				CB00000000000000000000A3 /* ShortcutsView.swift in Sources */,
+				CB00000000000000000000A0 /* URLActionRouter.swift in Sources */,
+				CB00000000000000000000A1 /* BraidIntents.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
