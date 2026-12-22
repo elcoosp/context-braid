@@ -88,6 +88,25 @@ public protocol BraidSessionClient: Sendable {
     /// Notifications pane renders.
     func notificationPolicies() async throws -> NotificationPoliciesResult
 
+    /// One `config.export` round trip (M96 slice 3, `docs/milestones/M96.md`
+    /// T4: "Import/export settings; reset."): the effective v2 config
+    /// document the describe renders — the layered view, portable back
+    /// through [`importConfiguration(_:)`].
+    func exportConfiguration() async throws -> String
+
+    /// One `config.import` round trip (M96 slice 3): the settings document
+    /// write seam — the daemon parses and validates before anything moves,
+    /// so a malformed or invalid document is the coded `E3003` rejection
+    /// and neither the live config nor the file changes; callers re-read
+    /// the describe instead of trusting the write (INV-15).
+    func importConfiguration(_ document: String) async throws -> [String]
+
+    /// One `config.reset` round trip (M96 slice 3): restore-defaults for
+    /// the named v2 sections (empty = the whole settings document) — the
+    /// `[daemon]` transport section is never resettable and an unknown
+    /// section is the coded `E3004` rejection.
+    func resetConfiguration(sections: [String]) async throws -> [String]
+
     /// One `repo.mute` round trip (M0 mute semantics): arms (or clears with
     /// `durationMs == 0`) the mute window and returns the effective
     /// muted-until epoch-ms.
@@ -654,6 +673,47 @@ public actor BraidClient: BraidSessionClient {
         }
         return try decode(
             result, as: NotificationPoliciesResult.self, method: "notifications.policies")
+    }
+
+    /// One `config.export` round trip (M96 slice 3, T4): the generated
+    /// `ConfigExportResult` twin decodes the effective document the panes
+    /// render and the import accepts back.
+    public func exportConfiguration() async throws -> String {
+        let envelope = try await request("config.export")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("config.export answered without a result")
+        }
+        return try decode(result, as: ConfigExportResult.self, method: "config.export").document
+    }
+
+    /// One `config.import` round trip (M96 slice 3, T4): the generated
+    /// `ConfigImportResult` twin decodes the changed-keys answer; a
+    /// rejected document surfaces as the typed `E3003` protocol error and
+    /// the caller re-reads the describe (INV-15).
+    public func importConfiguration(_ document: String) async throws -> [String] {
+        let envelope = try await request(
+            "config.import",
+            params: JSONValue(["document": .string(document)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("config.import answered without a result")
+        }
+        return try decode(result, as: ConfigImportResult.self, method: "config.import").changed
+    }
+
+    /// One `config.reset` round trip (M96 slice 3, T4): the generated
+    /// `ConfigResetResult` twin decodes the changed-keys answer; an
+    /// unknown or non-resettable section surfaces as the typed `E3004`
+    /// protocol error.
+    public func resetConfiguration(sections: [String]) async throws -> [String] {
+        let envelope = try await request(
+            "config.reset",
+            params: JSONValue(["sections": .array(sections.map { .string($0) })])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("config.reset answered without a result")
+        }
+        return try decode(result, as: ConfigResetResult.self, method: "config.reset").changed
     }
 
     /// One `repo.mute` round trip (M0 mute semantics): `durationMs == 0`
