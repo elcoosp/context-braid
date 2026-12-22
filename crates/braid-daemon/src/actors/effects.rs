@@ -42,6 +42,20 @@ pub enum Effect {
         keys: Vec<String>,
         reply: oneshot::Sender<Result<Vec<String>, String>>,
     },
+    /// Atomically write one validated config document (M96 slice 3's
+    /// `config.import`/`config.reset` write seam): the document is already
+    /// loader-parsed and `ConfigV2::validate`-clean when the actor queues
+    /// it, so the executor writes it verbatim (`write_atomic`) and answers
+    /// the caller — the import keeps the document's own shape and comments
+    /// instead of the whole-document projection (v2-only sections like
+    /// `[mcp]` survive the round trip), and the path resolution mirrors
+    /// `PersistConfig` (the session-pinned file, else the platform
+    /// default).
+    WriteConfigDocument {
+        path: Option<PathBuf>,
+        document: String,
+        reply: oneshot::Sender<Result<(), String>>,
+    },
     /// Open a repository in the favorite editor, then answer the caller.
     OpenEditor {
         favorite: String,
@@ -226,6 +240,22 @@ pub(crate) async fn effects_executor(
                     }),
                 };
                 let _ = reply.send(result.map(|()| keys).map_err(|err| format!("{err:#}")));
+            }
+            Effect::WriteConfigDocument {
+                path,
+                document,
+                reply,
+            } => {
+                // M96 slice 3: the import/reset seam's file write — the
+                // validated document verbatim, atomically, off the actor
+                // (INV-01). The path resolution mirrors `PersistConfig`.
+                let result = match &path {
+                    Some(path) => braid_model::config_v2::write_atomic(path, &document),
+                    None => BraidConfig::config_path().and_then(|user_path| {
+                        braid_model::config_v2::write_atomic(&user_path, &document)
+                    }),
+                };
+                let _ = reply.send(result.map_err(|err| format!("{err:#}")));
             }
             Effect::OpenEditor {
                 favorite,
