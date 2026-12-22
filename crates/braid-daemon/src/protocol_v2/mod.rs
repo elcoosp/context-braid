@@ -9,11 +9,20 @@
 //! per-connection framing (newline-delimited JSON, REQ-041 frame limit).
 
 mod decode;
+// M96 slice 3: the `V2Error` plumbing moved verbatim to `error.rs` (the M1
+// A3 source-file budget) — the paths are unchanged via the re-export.
+mod error;
 #[path = "learning.rs"]
 mod learning;
 mod methods;
+// M96 slice 3 (`docs/milestones/M96.md`): the settings family's routing and
+// handlers — the split the source-file budget tracked for this slice
+// (`source_file_budget.rs`'s M96 grandfather note).
+mod settings_router;
 mod shim;
 mod subscription_routing;
+
+pub(crate) use error::V2Error;
 
 pub use decode::{DecodedRequest, decode_request};
 pub use shim::{is_known_v1_type, looks_like_v1, map_v1_to_v2, map_v2_reply_to_v1};
@@ -42,59 +51,8 @@ pub const HEARTBEAT_MS: u64 = 15_000;
 
 pub mod codes;
 
-/// Typed routing error: a coded `ProtocolError` so the mapper can build the
-/// correlated error envelope (REQ-002/REQ-007).
-#[derive(Debug)]
-pub(crate) struct V2Error {
-    pub code: u16,
-    pub message: String,
-}
-
-impl V2Error {
-    pub(crate) fn new(code: u16, message: impl Into<String>) -> Self {
-        Self {
-            code,
-            message: message.into(),
-        }
-    }
-}
-
-impl From<anyhow::Error> for V2Error {
-    fn from(err: anyhow::Error) -> Self {
-        // M29 T3: typed `CodedError`s carry their registry code directly
-        // (REQ-046: no unknown codes); existing M0 handlers encode their
-        // registry code as an `Ennnn:` message prefix; anything else maps
-        // to the generic `4000` handler failure (M0 behavior — the
-        // connection never closes on an error).
-        if let Some(coded) = err.downcast_ref::<braid_proto::error_codes::CodedError>() {
-            return V2Error::new(coded.code.code(), coded.message.clone());
-        }
-        code_from_anyhow(&err).map_or_else(
-            || V2Error::new(codes::HANDLER_FAILED, format!("{err:#}")),
-            |(code, message)| V2Error { code, message },
-        )
-    }
-}
-
-/// Extracts an `Ennnn` registry code from an anyhow error message.
-fn code_from_anyhow(err: &anyhow::Error) -> Option<(u16, String)> {
-    let msg = err.to_string();
-    let rest = msg.strip_prefix('E')?;
-    let digits = rest.get(0..4)?;
-    if !digits.chars().all(|c| c.is_ascii_digit()) {
-        return None;
-    }
-    let code = digits.parse::<u16>().ok()?;
-    let message = rest
-        .get(4..)
-        .map_or_else(String::new, |tail| tail.trim_start().to_string());
-    let message = if message.is_empty() {
-        format!("handler reported code E{code}")
-    } else {
-        message
-    };
-    Some((code, message))
-}
+// M96 slice 3: the `V2Error` plumbing moved verbatim to `error.rs` (the
+// M1 A3 source-file budget) — the paths are unchanged via the re-export.
 
 /// Per-connection session configuration (test seam: shrink the heartbeat;
 /// M96: pin the user config file the `config.describe` read names, instead
@@ -496,11 +454,22 @@ async fn route_method(
                 .map_err(V2Error::from)?;
             Ok(RouteOutcome::Reply(response_envelope(v, id, Value::Null)))
         }
-        "config.get" | "config.set" | "config.describe" => {
-            // The config group (get/set + the M96 T1 layered describe),
-            // routed in one place for the M1 A3 source-file budget (see
-            // `methods::route_config_group`); the wire arms are unchanged.
-            methods::route_config_group(
+        // M96 (`docs/milestones/M96.md`): the settings family — the config
+        // group (get/set + the T1 layered describe), the slice-2 write seam
+        // and catalogue reads (`config.root_options.set`,
+        // `platforms.catalogue`, `notifications.policies`) and the slice-3
+        // document seam (`config.export`/`import`/`reset`) — routed in one
+        // place (`settings_router`) for the M1 A3 source-file budget.
+        "config.get"
+        | "config.set"
+        | "config.describe"
+        | "config.root_options.set"
+        | "platforms.catalogue"
+        | "notifications.policies"
+        | "config.export"
+        | "config.import"
+        | "config.reset" => {
+            settings_router::route_settings(
                 v,
                 id,
                 method,
@@ -510,25 +479,7 @@ async fn route_method(
             )
             .await
         }
-        // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings window's
-        // new write seam (per-root depth/ignore, Configure scope) and the
-        // two pane catalogue reads (the M35 platform registry and the M110
-        // policy preview, Read scope). Routed in one place like the other
-        // catalogue groups.
-        "config.root_options.set" | "platforms.catalogue" | "notifications.policies" => {
-            // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings
-            // window's write seam and catalogue reads, routed in one place
-            // (see `methods`).
-            methods::route_settings(
-                v,
-                id,
-                method,
-                raw_params,
-                &conn.registry,
-                conn.session.user_config_path.as_ref(),
-            )
-            .await
-        } // M48 T3 (`docs/milestones/M48.md`): the daemon-assisted artifact
+        // M48 T3 (`docs/milestones/M48.md`): the daemon-assisted artifact
         // fetch — the extension peer re-validated here (consent + registry
         // allow-list) before the M133 DownloadManager pipeline runs.
         "artifact.zip_fetch" => {
