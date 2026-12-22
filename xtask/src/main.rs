@@ -58,9 +58,11 @@ use braid_proto::v2::{
     SessionArchiveParams, SessionArchiveResult, SessionCapabilities, SessionGetParams,
     SessionGetResult, SessionListParams, SessionListResult, SessionOpenParams, SessionPingResult,
     SessionSummary, SessionTimelineParams, SessionTimelineResult, ShellReportParams,
-    ShellReportResult, TabFocusEvent, TabFocusParams, TabSyncParams, TabSyncResult,
-    TerminalCatalogEntry, TimelineTurnDto, WorktreeCreateParams, WorktreeCreateResult,
-    WorktreeEntry, ZipFetchDecline, ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
+    ShellReportResult, ShortcutsActionEntry, ShortcutsBinding, ShortcutsDescribeParams,
+    ShortcutsDescribeResult, ShortcutsSetParams, ShortcutsSetResult, TabFocusEvent, TabFocusParams,
+    TabSyncParams, TabSyncResult, TerminalCatalogEntry, TimelineTurnDto, WorktreeCreateParams,
+    WorktreeCreateResult, WorktreeEntry, ZipFetchDecline, ZipFetchParams, ZipFetchReceipt,
+    ZipFetchResult,
 };
 use braid_proto::v2::{ArtifactApplyParams, ArtifactApplyPlanEntry, ArtifactApplyResult};
 use braid_proto::v2::{PackBuildParams, PackBuildResult};
@@ -178,6 +180,15 @@ fn schema_body() -> Result<String> {
         PermissionEntry,
         PermissionKind,
         PermissionState,
+        // M98 (`docs/milestones/M98.md`): the shortcuts family joins the
+        // schema-first projection — the action catalogue, the effective
+        // bindings and the per-binding write seam.
+        ShortcutsDescribeParams,
+        ShortcutsDescribeResult,
+        ShortcutsActionEntry,
+        ShortcutsBinding,
+        ShortcutsSetParams,
+        ShortcutsSetResult,
         // M96 T2: the Repositories pane's discovered preview rides the
         // M66 `repo.list` catalogue.
         RepoEntry,
