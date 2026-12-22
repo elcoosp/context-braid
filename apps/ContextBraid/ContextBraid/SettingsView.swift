@@ -31,6 +31,9 @@ struct SettingsView: View {
     /// The menu bar model owns the pause gate (M92 T3's seam — the same
     /// honest toggle the `MenuBarExtra` renders).
     @ObservedObject var menuBar: MenuBarViewModel
+    /// M97: the Privacy pane's entry point opens the permissions center
+    /// window.
+    @Environment(\.openWindow) private var openWindow
     @State private var loginItemState: LoginItemState?
     @State private var loginItemNote: String?
     @State private var loginItemBusy = false
@@ -551,6 +554,15 @@ struct SettingsView: View {
                         .foregroundStyle(BraidDesign.secondaryText)
                         .textSelection(.enabled)
                 }
+            }
+            // M97 (`docs/milestones/M97.md`): the permissions center is the
+            // one place that explains, requests and verifies every system
+            // permission and what degrades without it.
+            Section("System permissions") {
+                Button("Open Permissions Center…") {
+                    openWindow(id: ContextBraidApp.permissionsWindowID)
+                }
+                .accessibilityLabel("Open the permissions center window")
             }
         }
         .formStyle(.grouped)
