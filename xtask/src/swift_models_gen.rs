@@ -24,12 +24,23 @@ use std::fmt::Write as _;
 /// The protocol.v2.json types the Swift projection starts from (the
 /// session/dashboard/config surface M90 T2's client and the M90 A1 debug
 /// view speak). Discovery order does not matter: the emitter sorts names.
-pub const ROOT_TYPES: [&str; 32] = [
+pub const ROOT_TYPES: [&str; 40] = [
     "CompatibilityStatus",
     "CompatibilityVerdict",
     "ClientRole",
     "ConfigDescribeResult",
     "ConfigGetResult",
+    // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings window's
+    // per-root write seam and the two pane catalogue reads join the Swift
+    // projection.
+    "ConfigRootOptionsSetParams",
+    "ConfigRootOptionsSetResult",
+    "PlatformCatalogueResult",
+    "AgentCatalogEntry",
+    "BrowserCatalogEntry",
+    "TerminalCatalogEntry",
+    "NotificationPoliciesResult",
+    "PolicyPreviewEntry",
     "ConfigSectionLayer",
     "ConfigSectionProvenance",
     "ConfigSetResult",
