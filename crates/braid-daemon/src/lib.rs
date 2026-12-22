@@ -107,6 +107,10 @@ pub mod pack_wire;
 /// carry an apply mapping; everything else defers or skips with a
 /// visible reason.
 pub mod review_triggers;
+/// The M96 T2 slice-2 settings-catalogue reads (`docs/milestones/M96.md`):
+/// `platforms.catalogue` and `notifications.policies` — the settings
+/// panes' registry-catalogue and policy-preview surfaces.
+pub mod settings_catalogue;
 /// The M48 daemon-assisted artifact fetch (`docs/milestones/M48.md`).
 pub mod zip_fetch;
 
