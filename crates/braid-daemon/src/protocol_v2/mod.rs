@@ -25,10 +25,9 @@ use crate::dispatch::dispatch_ipc_message;
 use crate::snapshot::dashboard_offlock;
 use anyhow::Result;
 use braid_proto::v2::{
-    ClientRole, ConfigDescribeParams, ConfigGetResult, ConfigSetParams, DashboardPayload, Envelope,
-    EnvelopeKind, ReceiptsSeenParams, RepoMuteParams, RepoOpenParams, RepoOpenTarget,
-    RepoSetRootParams, SessionCapabilities, TabFocusParams, TabSyncParams, TerminalFocusParams,
-    ZipFetchParams,
+    ClientRole, DashboardPayload, Envelope, EnvelopeKind, ReceiptsSeenParams, RepoMuteParams,
+    RepoOpenParams, RepoOpenTarget, RepoSetRootParams, SessionCapabilities, TabFocusParams,
+    TabSyncParams, TerminalFocusParams, ZipFetchParams,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -497,38 +496,39 @@ async fn route_method(
                 .map_err(V2Error::from)?;
             Ok(RouteOutcome::Reply(response_envelope(v, id, Value::Null)))
         }
-        "config.get" => {
-            let view = conn.registry.config_view().await.map_err(V2Error::from)?;
-            let result = ConfigGetResult {
-                auto_download_zip: view.auto_download_zip,
-                favorite_editor: view.favorite_editor,
-                notify_when_focused: view.notify_when_focused,
-                min_working_ms: view.min_working_ms,
-                editors: view.editors,
-                paused: Some(view.paused),
-            };
-            result_envelope(v, id, &result)
-        }
-        "config.set" => {
-            let p: ConfigSetParams = params(raw_params)?;
-            let result = methods::handle_config_set(&conn.registry, &p).await?;
-            result_envelope(v, id, &result)
-        }
-        // M96 T1 (`docs/milestones/M96.md`): the settings panes' honest
-        // read — the layered v2 view with per-section source layers, the
-        // exact validation problems and the live `config.get` projection.
-        // Read scope like `config.get`; the file reads run off the actor
-        // (INV-01).
-        "config.describe" => {
-            let _: ConfigDescribeParams = params(raw_params)?;
-            let result = methods::handle_config_describe(
+        "config.get" | "config.set" | "config.describe" => {
+            // The config group (get/set + the M96 T1 layered describe),
+            // routed in one place for the M1 A3 source-file budget (see
+            // `methods::route_config_group`); the wire arms are unchanged.
+            methods::route_config_group(
+                v,
+                id,
+                method,
+                raw_params,
                 &conn.registry,
                 conn.session.user_config_path.as_ref(),
             )
-            .await?;
-            result_envelope(v, id, &result)
+            .await
         }
-        // M48 T3 (`docs/milestones/M48.md`): the daemon-assisted artifact
+        // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings window's
+        // new write seam (per-root depth/ignore, Configure scope) and the
+        // two pane catalogue reads (the M35 platform registry and the M110
+        // policy preview, Read scope). Routed in one place like the other
+        // catalogue groups.
+        "config.root_options.set" | "platforms.catalogue" | "notifications.policies" => {
+            // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings
+            // window's write seam and catalogue reads, routed in one place
+            // (see `methods`).
+            methods::route_settings(
+                v,
+                id,
+                method,
+                raw_params,
+                &conn.registry,
+                conn.session.user_config_path.as_ref(),
+            )
+            .await
+        } // M48 T3 (`docs/milestones/M48.md`): the daemon-assisted artifact
         // fetch — the extension peer re-validated here (consent + registry
         // allow-list) before the M133 DownloadManager pipeline runs.
         "artifact.zip_fetch" => {
