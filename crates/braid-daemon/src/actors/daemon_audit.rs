@@ -125,6 +125,20 @@ impl RegistryHandle {
             .await
     }
 
+    /// M97 (`docs/milestones/M97.md`): the permissions center's fresh
+    /// probe run — one tri-state answer per tracked kind. The probe reads
+    /// happen on the actor (cheap preflight syscalls, the
+    /// `PlatformCatalogue` convention); the run-dir ledger and update
+    /// state work stays with the router's blocking task (INV-01).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unreachable.
+    pub async fn permissions_probe(&self) -> Result<crate::permissions_describe::ProbeAnswer> {
+        self.call(|reply| RegistryMsg::PermissionsProbe { reply })
+            .await
+    }
+
     /// The current catalogue (persisted/last-known repos).
     ///
     /// # Errors
