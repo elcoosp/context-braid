@@ -24,6 +24,11 @@ use braid_store::WriteOp;
 // M70 (`docs/milestones/M70.md`): the corrections + learning appliers live
 // in their own module (the M1 A3 source-file budget); the public paths are
 // unchanged — this module re-exports them.
+// M96 T2 slice 2 (`docs/milestones/M96.md`): the settings-panes'
+// catalogue reads live in their own module (the M1 A3 source-file
+// budget); the public paths are unchanged — this module re-exports them.
+pub use crate::settings_catalogue::{notification_policies, platform_catalogue};
+
 pub use crate::learning_commands::{
     CORRECTIONS_CAP, alias_tokens_for, apply_alias_remove, apply_correction,
     apply_correction_remove, apply_learning_import, apply_learning_reset, learning_export,
@@ -168,6 +173,122 @@ pub fn apply_repo_unpin(st: &mut DaemonState, path: &str) -> bool {
         st.mark_dashboard_changed();
     }
     removed
+}
+
+/// The per-root depth cap (`config.root_options.set`, M96 T2 slice 2): the
+/// discovery walk is bounded so a fat-fingered depth cannot turn one root
+/// into an unbounded crawl (INV-13, the same discipline the M66 engine's
+/// own caps keep).
+pub const ROOT_OPTIONS_MAX_DEPTH: u32 = 32;
+
+/// The per-root ignore-glob cap: the option list stays bounded like every
+/// config list the loader accepts (INV-13).
+pub const ROOT_OPTIONS_MAX_GLOBS: usize = 64;
+
+/// Pure config mutation (M96 T2 slice 2, `docs/milestones/M96.md`:
+/// "Repositories: roots, depth, ignore"): upserts one root's
+/// [`braid_model::config::RootOption`] behind the settings window's new
+/// write seam and reports the keys that actually changed. The root must be
+/// one of the configured roots (`repos.roots[]` or the v1 `root_dir`,
+/// matched by the configured path string exactly like the M66 loader
+/// matches) — an unknown root is the coded `E3003` config-value rejection,
+/// a bound violation the coded `E3004` params rejection. Persisting is the
+/// effects executor's job (the whole-document v2 projection — the M14
+/// machinery's path for structured keys, the same one `repo.set_root`
+/// rides).
+///
+/// # Errors
+///
+/// Returns the coded registry string (`E3003`/`E3004`) for an unknown root
+/// or an out-of-bound value; the caller surfaces it as the §9 error
+/// envelope.
+pub fn apply_root_options(
+    st: &mut DaemonState,
+    root: &str,
+    depth: Option<u32>,
+    ignore: &[String],
+) -> Result<Vec<String>, String> {
+    let trimmed = root.trim();
+    if trimmed.is_empty() {
+        return Err("E3004: root must not be empty".to_string());
+    }
+    let configured = st
+        .config
+        .repos
+        .roots
+        .iter()
+        .chain(std::iter::once(&st.config.repos.root_dir))
+        .any(|configured| configured.trim() == trimmed);
+    if !configured {
+        return Err(format!("E3003: unknown configured root {trimmed:?}"));
+    }
+    if depth.is_some_and(|value| value > ROOT_OPTIONS_MAX_DEPTH) {
+        return Err(format!(
+            "E3004: depth must not exceed {ROOT_OPTIONS_MAX_DEPTH} (got {value})",
+            value = depth.unwrap_or_default()
+        ));
+    }
+    if ignore.len() > ROOT_OPTIONS_MAX_GLOBS {
+        return Err(format!(
+            "E3004: ignore must not exceed {ROOT_OPTIONS_MAX_GLOBS} globs (got {})",
+            ignore.len()
+        ));
+    }
+    for glob in ignore {
+        let trimmed = glob.trim();
+        if trimmed.is_empty() {
+            return Err("E3004: ignore globs must not be blank".to_string());
+        }
+        if trimmed.len() > 256 {
+            return Err(format!(
+                "E3004: ignore glob exceeds the 256-byte bound (got {} bytes)",
+                trimmed.len()
+            ));
+        }
+    }
+    let globs: Vec<String> = ignore
+        .iter()
+        .map(|glob: &String| glob.trim().to_string())
+        .collect();
+
+    let option = braid_model::config::RootOption {
+        path: trimmed.to_string(),
+        depth,
+        ignore: globs.clone(),
+    };
+    let changed = if let Some(index) = st
+        .config
+        .repos
+        .root_options
+        .iter()
+        .position(|existing| existing.path == trimmed)
+    {
+        let existing = &st.config.repos.root_options[index];
+        let depth_changed = existing.depth != option.depth;
+        let ignore_changed = existing.ignore != option.ignore;
+        st.config.repos.root_options[index] = option;
+        let mut keys = Vec::new();
+        if depth_changed {
+            keys.push(format!("repos.root_options[{trimmed}].depth"));
+        }
+        if ignore_changed {
+            keys.push(format!("repos.root_options[{trimmed}].ignore"));
+        }
+        keys
+    } else {
+        st.config.repos.root_options.push(option);
+        vec![
+            format!("repos.root_options[{trimmed}].depth"),
+            format!("repos.root_options[{trimmed}].ignore"),
+        ]
+    };
+    if !changed.is_empty() {
+        tracing::info!(root = %trimmed, keys = ?changed, "root options updated via config.root_options.set");
+        // A1 immediacy: the next discovery pass walks the new bounds
+        // without a restart (M96 A2: no setting requires restart).
+        st.mark_dashboard_changed();
+    }
+    Ok(changed)
 }
 
 /// Toggles (or re-arms) the mute window for `repo_name` (pure registry
