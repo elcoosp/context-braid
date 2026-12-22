@@ -144,12 +144,10 @@ const GRANDFATHERED: &[(&str, &str)] = &[
     ("braid-git/src/forge_bitbucket.rs", "M73"),
     ("braid-model/tests/notify_policy.rs", "M110"),
     ("braid-model/src/plugins.rs", "M30"),
-    // M96 slice-2 delivery: the v2 router grew past the budget with the
-    // settings methods (`config.root_options.set`, `platforms.catalogue`,
-    // `notifications.policies`, the config-group arm); the split into a
-    // `protocol_v2/settings_router.rs` is tracked in the M96 completion
-    // notes (the M30 micro-debt convention this list exists for).
-    ("braid-daemon/src/protocol_v2/mod.rs", "M96"),
+    // The M96 slice-2 grandfather entry for `protocol_v2/mod.rs` is gone:
+    // slice 3 landed the tracked `settings_router.rs` split (plus the
+    // `error.rs` move), bringing the router back under the budget — the
+    // ratchet this list exists for.
 ];
 
 fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
