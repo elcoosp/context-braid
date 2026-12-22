@@ -12,6 +12,38 @@
   "spec": "docs/protocol/v2.md",
   "title": "ContextBraid IPC protocol v2",
   "types": {
+    "AgentCatalogEntry": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One agent platform row of `platforms.catalogue` (M96 T2 slice 2): the\nM35 registry identity the Agents & Sites pane renders. The per-site\nconsent/enablement states live in the browser extension's storage (the\nM45 completion notes: \"the daemon stores no per-browser enabled-platform\nset\"), so no consent field rides this row — the pane states that\nhonestly instead of guessing (INV-15).",
+      "properties": {
+        "adapter": {
+          "description": "The bundled adapter id, when extension coverage exists (`None` for\nthe Raycast-only platforms).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Stable registry id.",
+          "type": "string"
+        },
+        "label": {
+          "description": "User-facing display name.",
+          "type": "string"
+        },
+        "raycast_only": {
+          "description": "True when only the Raycast client tracks this platform today.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "raycast_only"
+      ],
+      "title": "AgentCatalogEntry",
+      "type": "object"
+    },
     "ArtifactApplyParams": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`artifact.apply` params (M95 T2, `docs/milestones/M95.md`: the detail\nview's \"apply artifact\" action): the M140 pipeline over the protocol —\nthe same seams the `braid artifacts apply` verb drives, without the\napp shelling out (ADR 0020: the app is a pure protocol client).",
@@ -957,6 +989,31 @@
       "title": "AspState",
       "type": "string"
     },
+    "BrowserCatalogEntry": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One browser row of `platforms.catalogue`: the registry identity plus the\ninstalled probe the editor catalogue already answers (M59 T2).",
+      "properties": {
+        "id": {
+          "description": "Stable registry id.",
+          "type": "string"
+        },
+        "installed": {
+          "description": "True when the installation probe finds the browser on this machine.",
+          "type": "boolean"
+        },
+        "label": {
+          "description": "User-facing display name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "installed"
+      ],
+      "title": "BrowserCatalogEntry",
+      "type": "object"
+    },
     "CiLoopBindParams": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`ci_loop.bind` params (M182 T1: \"send it to the right agent\"): binds a\nbranch to the agent session that owns it. The optional tab identity is\nthe push target for the confirmed pack (the §7 `deliver_context`\ncommand); a terminal-only session binds without one.",
@@ -1440,6 +1497,56 @@
         "editors"
       ],
       "title": "ConfigGetResult",
+      "type": "object"
+    },
+    "ConfigRootOptionsSetParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.root_options.set` params (M96 T2 slice 2, `docs/milestones/M96.md`:\n\"Repositories: roots, depth, ignore\"): the new write seam behind the\nRepositories pane's per-root editing. The params name ONE configured root\nand carry the full replacement option for it — `depth: None` lifts the\nbound, an empty `ignore` clears the globs — so the pane's edit is\nidempotent and read-back honest (INV-15: the pane re-reads the describe\ninstead of trusting the local flip).",
+      "properties": {
+        "depth": {
+          "description": "Maximum walk depth below the root; `None` = unbounded (the M66\ndefault). The server caps the value (`E3004` past the bound).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "ignore": {
+          "default": [],
+          "description": "`.gitignore`-style ignore glob patterns for this root; empty clears.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "root": {
+          "description": "The configured root the option applies to (matched by the root's\nconfigured path string, exactly like the M66 loader matches).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "root"
+      ],
+      "title": "ConfigRootOptionsSetParams",
+      "type": "object"
+    },
+    "ConfigRootOptionsSetResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.root_options.set` result: the keys that actually changed (the\nsame changed-keys idiom `config.set` answers; empty when the values were\nalready stored, so the pane never shows a phantom edit).",
+      "properties": {
+        "changed": {
+          "description": "The changed config keys (`repos.root_options[<root>].depth` /\n`.ignore`), empty when nothing changed.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "changed"
+      ],
+      "title": "ConfigRootOptionsSetResult",
       "type": "object"
     },
     "ConfigSectionLayer": {
@@ -6218,6 +6325,90 @@
       "title": "MetricsGetResult",
       "type": "object"
     },
+    "NotificationPoliciesResult": {
+      "$defs": {
+        "PolicyPreviewEntry": {
+          "description": "One flattened policy row of `notifications.policies` (M96 T2 slice 2:\n\"Notifications: policies (M110) preview\"). The daemon maps its own\n`braid_model::notify_policy::NotificationPolicy` into the pane row, so\nthe settings window previews the exact set the delivery paths evaluate\nwithout importing the M110 type graph (the preview is a read, not an\neditor — M98 owns the shortcuts surface, M110 the policy rules).",
+          "properties": {
+            "actions": {
+              "description": "The delivery actions (`banner`, `sound`, `badge`, `digest`,\n`silent`).",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "digest": {
+              "description": "True when the row coalesces into a digest window (M110 T3).",
+              "type": "boolean"
+            },
+            "enabled": {
+              "description": "Disabled policies never win; their refusal is recorded.",
+              "type": "boolean"
+            },
+            "escalates": {
+              "description": "True when the row escalates unacknowledged critical kinds (M110 T3).",
+              "type": "boolean"
+            },
+            "focused_hold": {
+              "description": "True when the row holds the alert while the user can see the tab\n(the pre-M110 focused-tab condition).",
+              "type": "boolean"
+            },
+            "id": {
+              "description": "The stable policy id (recorded as the notify reason).",
+              "type": "string"
+            },
+            "kinds": {
+              "default": [],
+              "description": "The bound notification kinds; empty = every kind.",
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "rate_limited": {
+              "description": "True when the row carries a sliding-window rate limit (M110 T3).",
+              "type": "boolean"
+            },
+            "scope": {
+              "description": "The scope label (`global`, `project:<name>`, `repo:<label>`,\n`platform:<id>`, `session:<id>`).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "scope",
+            "actions",
+            "focused_hold",
+            "enabled",
+            "digest",
+            "rate_limited",
+            "escalates"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`notifications.policies` result (M96 T2 slice 2): the pane preview of\nthe effective policy set plus the pause gate. While paused the set is\nempty (M91 T4: pause outranks every entry), so the pane shows the honest\n\"nothing will deliver\" state (INV-15).",
+      "properties": {
+        "paused": {
+          "description": "The \"Pause `ContextBraid`\" gate (M91 T4) at the moment of the read.",
+          "type": "boolean"
+        },
+        "policies": {
+          "description": "The effective policy set (`NotificationsConfig::effective_policies()`\n— the explicit entries when any are configured, else the\nlegacy-equivalent global policy), flattened for the pane.",
+          "items": {
+            "$ref": "#/$defs/PolicyPreviewEntry"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "paused",
+        "policies"
+      ],
+      "title": "NotificationPoliciesResult",
+      "type": "object"
+    },
     "PackBuildParams": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`pack.build` params: the repository to pack plus the budget knob the\ndetail view exposes (the A1 default rides when omitted).",
@@ -6274,6 +6465,191 @@
         "excluded_count"
       ],
       "title": "PackBuildResult",
+      "type": "object"
+    },
+    "PlatformCatalogueResult": {
+      "$defs": {
+        "AgentCatalogEntry": {
+          "description": "One agent platform row of `platforms.catalogue` (M96 T2 slice 2): the\nM35 registry identity the Agents & Sites pane renders. The per-site\nconsent/enablement states live in the browser extension's storage (the\nM45 completion notes: \"the daemon stores no per-browser enabled-platform\nset\"), so no consent field rides this row — the pane states that\nhonestly instead of guessing (INV-15).",
+          "properties": {
+            "adapter": {
+              "description": "The bundled adapter id, when extension coverage exists (`None` for\nthe Raycast-only platforms).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "id": {
+              "description": "Stable registry id.",
+              "type": "string"
+            },
+            "label": {
+              "description": "User-facing display name.",
+              "type": "string"
+            },
+            "raycast_only": {
+              "description": "True when only the Raycast client tracks this platform today.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "raycast_only"
+          ],
+          "type": "object"
+        },
+        "BrowserCatalogEntry": {
+          "description": "One browser row of `platforms.catalogue`: the registry identity plus the\ninstalled probe the editor catalogue already answers (M59 T2).",
+          "properties": {
+            "id": {
+              "description": "Stable registry id.",
+              "type": "string"
+            },
+            "installed": {
+              "description": "True when the installation probe finds the browser on this machine.",
+              "type": "boolean"
+            },
+            "label": {
+              "description": "User-facing display name.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "installed"
+          ],
+          "type": "object"
+        },
+        "TerminalCatalogEntry": {
+          "description": "One terminal row of `platforms.catalogue`: the M57 catalogue identity,\nits focus driver (the M57/M64 seam) and the installed probe.",
+          "properties": {
+            "focus_driver": {
+              "description": "The M57 focus driver id (`applescript-tty`, `remote-control`, `cli`,\n`title-ax`, `none`); `None` for terminal editors.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "id": {
+              "description": "Stable registry id (`terminal-app`, `iterm2`, `nvim`, …).",
+              "type": "string"
+            },
+            "installed": {
+              "description": "True when the installation probe finds the terminal on this machine.",
+              "type": "boolean"
+            },
+            "kind": {
+              "description": "`emulator`, `editor` or `multiplexer`.",
+              "type": "string"
+            },
+            "label": {
+              "description": "User-facing display name.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "label",
+            "kind",
+            "installed"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`platforms.catalogue` result (M96 T2 slice 2): the three registry\ncatalogues the Agents & Sites, Browsers and Editors & Terminals panes\nrender — the M35 single source of truth served over the protocol with\nthe same installed probe the editor catalogue uses. A pure read: the\npanes refresh freely and the answer is deterministic.",
+      "properties": {
+        "agents": {
+          "description": "The agent platforms (registry declaration order).",
+          "items": {
+            "$ref": "#/$defs/AgentCatalogEntry"
+          },
+          "type": "array"
+        },
+        "browsers": {
+          "description": "The browser identities (registry declaration order).",
+          "items": {
+            "$ref": "#/$defs/BrowserCatalogEntry"
+          },
+          "type": "array"
+        },
+        "terminals": {
+          "description": "The terminal catalogue (registry declaration order).",
+          "items": {
+            "$ref": "#/$defs/TerminalCatalogEntry"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "agents",
+        "browsers",
+        "terminals"
+      ],
+      "title": "PlatformCatalogueResult",
+      "type": "object"
+    },
+    "PolicyPreviewEntry": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One flattened policy row of `notifications.policies` (M96 T2 slice 2:\n\"Notifications: policies (M110) preview\"). The daemon maps its own\n`braid_model::notify_policy::NotificationPolicy` into the pane row, so\nthe settings window previews the exact set the delivery paths evaluate\nwithout importing the M110 type graph (the preview is a read, not an\neditor — M98 owns the shortcuts surface, M110 the policy rules).",
+      "properties": {
+        "actions": {
+          "description": "The delivery actions (`banner`, `sound`, `badge`, `digest`,\n`silent`).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "digest": {
+          "description": "True when the row coalesces into a digest window (M110 T3).",
+          "type": "boolean"
+        },
+        "enabled": {
+          "description": "Disabled policies never win; their refusal is recorded.",
+          "type": "boolean"
+        },
+        "escalates": {
+          "description": "True when the row escalates unacknowledged critical kinds (M110 T3).",
+          "type": "boolean"
+        },
+        "focused_hold": {
+          "description": "True when the row holds the alert while the user can see the tab\n(the pre-M110 focused-tab condition).",
+          "type": "boolean"
+        },
+        "id": {
+          "description": "The stable policy id (recorded as the notify reason).",
+          "type": "string"
+        },
+        "kinds": {
+          "default": [],
+          "description": "The bound notification kinds; empty = every kind.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "rate_limited": {
+          "description": "True when the row carries a sliding-window rate limit (M110 T3).",
+          "type": "boolean"
+        },
+        "scope": {
+          "description": "The scope label (`global`, `project:<name>`, `repo:<label>`,\n`platform:<id>`, `session:<id>`).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "scope",
+        "actions",
+        "focused_hold",
+        "enabled",
+        "digest",
+        "rate_limited",
+        "escalates"
+      ],
+      "title": "PolicyPreviewEntry",
       "type": "object"
     },
     "ProjectListResult": {
@@ -8033,6 +8409,43 @@
         "deduplicated"
       ],
       "title": "TabSyncResult",
+      "type": "object"
+    },
+    "TerminalCatalogEntry": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One terminal row of `platforms.catalogue`: the M57 catalogue identity,\nits focus driver (the M57/M64 seam) and the installed probe.",
+      "properties": {
+        "focus_driver": {
+          "description": "The M57 focus driver id (`applescript-tty`, `remote-control`, `cli`,\n`title-ax`, `none`); `None` for terminal editors.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "Stable registry id (`terminal-app`, `iterm2`, `nvim`, …).",
+          "type": "string"
+        },
+        "installed": {
+          "description": "True when the installation probe finds the terminal on this machine.",
+          "type": "boolean"
+        },
+        "kind": {
+          "description": "`emulator`, `editor` or `multiplexer`.",
+          "type": "string"
+        },
+        "label": {
+          "description": "User-facing display name.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "installed"
+      ],
+      "title": "TerminalCatalogEntry",
       "type": "object"
     },
     "TimelineTurnDto": {
