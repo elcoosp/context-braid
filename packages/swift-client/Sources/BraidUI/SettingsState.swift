@@ -15,9 +15,10 @@ import Foundation
 /// The panes the settings window ships: slice 1 landed General,
 /// Repositories, Privacy and Advanced; slice 2 adds the Agents & Sites,
 /// Browsers, Editors & Terminals and Notifications panes over their owning
-/// seams (`platforms.catalogue`, `notifications.policies`). Shortcuts stays
-/// out until M98's owning seam — the pane list never pretends a surface
-/// exists before its seam does (INV-15).
+/// seams (`platforms.catalogue`, `notifications.policies`); M98 adds the
+/// Shortcuts pane over its owning seam (`shortcuts.describe` /
+/// `shortcuts.set`) — the pane list never pretends a surface exists
+/// before its seam does (INV-15).
 public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case general
     case repositories
@@ -25,6 +26,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case browsers
     case editorsTerminals
     case notifications
+    case shortcuts
     case privacy
     case advanced
 
@@ -40,6 +42,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .browsers: "Browsers"
         case .editorsTerminals: "Editors & Terminals"
         case .notifications: "Notifications"
+        case .shortcuts: "Shortcuts"
         case .privacy: "Privacy"
         case .advanced: "Advanced"
         }
