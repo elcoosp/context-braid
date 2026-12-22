@@ -12,14 +12,19 @@
 import BraidClient
 import Foundation
 
-/// The panes the settings window ships in the M96 first slice: General,
-/// Repositories, Privacy and Advanced. The remaining M96 panes (Agents &
-/// Sites, Browsers, Editors & Terminals, Notifications, Shortcuts) ride
-/// their owning seams in later slices — the pane list never pretends a
-/// surface exists before its seam does (INV-15).
+/// The panes the settings window ships: slice 1 landed General,
+/// Repositories, Privacy and Advanced; slice 2 adds the Agents & Sites,
+/// Browsers, Editors & Terminals and Notifications panes over their owning
+/// seams (`platforms.catalogue`, `notifications.policies`). Shortcuts stays
+/// out until M98's owning seam — the pane list never pretends a surface
+/// exists before its seam does (INV-15).
 public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case general
     case repositories
+    case agentsSites
+    case browsers
+    case editorsTerminals
+    case notifications
     case privacy
     case advanced
 
@@ -31,6 +36,10 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         switch self {
         case .general: "General"
         case .repositories: "Repositories"
+        case .agentsSites: "Agents & Sites"
+        case .browsers: "Browsers"
+        case .editorsTerminals: "Editors & Terminals"
+        case .notifications: "Notifications"
         case .privacy: "Privacy"
         case .advanced: "Advanced"
         }
@@ -78,6 +87,53 @@ public struct SettingsSectionRow: Identifiable, Equatable, Sendable {
             return nil
         }
     }
+
+    /// The per-root options the Repositories pane edits (M96 T2 slice 2:
+    /// `sections["repos"].root_options`), decoded leniently; `nil` when the
+    /// value is not the expected shape.
+    public var rootOptions: [SettingsRootOption]? {
+        guard case let .array(entries)? = value.objectValue?["root_options"] else { return nil }
+        return entries.compactMap { entry in
+            guard let map = entry.objectValue,
+                case let .string(path)? = map["path"]
+            else { return nil }
+            let depth: UInt32?
+            if case let .int(number)? = map["depth"], number >= 0 {
+                depth = UInt32(exactly: number)
+            } else {
+                depth = nil
+            }
+            let ignore: [String]
+            if case let .array(globs)? = map["ignore"] {
+                ignore = globs.compactMap { glob in
+                    if case let .string(text) = glob { return text }
+                    return nil
+                }
+            } else {
+                ignore = []
+            }
+            return SettingsRootOption(path: path, depth: depth, ignore: ignore)
+        }
+    }
+}
+
+/// One per-root discovery option the Repositories pane edits (M96 T2 slice
+/// 2): the walk depth (`nil` = unbounded, the M66 default) and the
+/// `.gitignore`-style ignore globs, matched by the root's configured path.
+public struct SettingsRootOption: Identifiable, Equatable, Sendable {
+    /// The configured root path this option applies to.
+    public let path: String
+    /// Maximum walk depth below the root; `nil` = unbounded.
+    public let depth: UInt32?
+    /// The root's ignore glob patterns.
+    public let ignore: [String]
+
+    public var id: String { path }
+
+    /// The honest depth label (`unbounded` for the M66 default).
+    public var depthLabel: String {
+        depth.map { "\($0)" } ?? "unbounded"
+    }
 }
 
 /// The state the settings window renders.
@@ -96,6 +152,12 @@ public struct SettingsState: Equatable, Sendable {
     public let repos: [RepoEntry]
     /// The user config file the panes edit (`nil` degrades read-only).
     public let userPath: String?
+    /// The M35 platform catalogue (`platforms.catalogue`, M96 T2 slice 2);
+    /// `nil` when the catalogue has not landed yet.
+    public let catalogue: PlatformCatalogueResult?
+    /// The M110 policy preview (`notifications.policies`, M96 T2 slice 2);
+    /// `nil` when the preview has not landed yet.
+    public let policies: NotificationPoliciesResult?
 
     /// The honest empty state: nothing described, nothing edited yet.
     public static let empty = SettingsState(
@@ -104,7 +166,9 @@ public struct SettingsState: Equatable, Sendable {
         problems: [],
         live: nil,
         repos: [],
-        userPath: nil
+        userPath: nil,
+        catalogue: nil,
+        policies: nil
     )
 
     /// The described row for `section` (the panes' typed decoders use it).
@@ -119,16 +183,19 @@ public struct SettingsState: Equatable, Sendable {
     }
 }
 
-/// The pure derivation: fold a describe + discovery answer into the state
-/// the window renders. Synchronous and total — the view model calls it in
-/// the same turn the answers land (no timers, no polling).
+/// The pure derivation: fold a describe + discovery + catalogue + preview
+/// answer into the state the window renders. Synchronous and total — the
+/// view model calls it in the same turn the answers land (no timers, no
+/// polling).
 public enum SettingsStateDerivation {
     /// Builds the pane state from the daemon's answers. `pane` rides the
     /// user's selection; everything else is the daemon's honest state.
     public static func derive(
         pane: SettingsPane,
         describe: ConfigDescribeResult?,
-        repos: [RepoEntry]
+        repos: [RepoEntry],
+        catalogue: PlatformCatalogueResult? = nil,
+        policies: NotificationPoliciesResult? = nil
     ) -> SettingsState {
         guard let describe else { return .empty }
         return SettingsState(
@@ -143,7 +210,9 @@ public enum SettingsStateDerivation {
             problems: describe.problems,
             live: describe.live,
             repos: repos,
-            userPath: describe.user_path
+            userPath: describe.user_path,
+            catalogue: catalogue,
+            policies: policies
         )
     }
 }
