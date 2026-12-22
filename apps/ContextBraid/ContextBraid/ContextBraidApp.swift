@@ -181,6 +181,18 @@ struct ContextBraidApp: App {
                         socketPath: BraidClient.defaultSocketPath()
                     )
                 }
+                // M96 slice 3 (T3: "deep link to panes"): the settings
+                // route (`braid://settings/<pane>`) opens the window on
+                // the parsed pane — the settings route only; M99 owns the
+                // rest of the scheme. Unknown hosts and panes are ignored
+                // (never a guessed route, INV-15).
+                .onOpenURL { url in
+                    guard case let .settings(pane) = SettingsDeepLink.parse(url.absoluteString)
+                    else {
+                        return
+                    }
+                    settings.pane = pane
+                }
         }
     }
 
