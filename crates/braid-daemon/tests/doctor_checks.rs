@@ -112,6 +112,7 @@ fn every_failure_class_has_a_check_and_a_tested_outcome() -> anyhow::Result<()> 
         "host.manifests",
         "tcc.accessibility",
         "tcc.screen_capture",
+        "tcc.stale",
         "repos.root",
         "tools.git",
         "tools.gh",
