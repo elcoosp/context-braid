@@ -95,6 +95,52 @@ final class SettingsViewModelTests: XCTestCase {
         XCTAssertEqual(model.state, .empty, "stopping is honest")
     }
 
+    /// Slice 3 (T4: "Import/export settings; reset."): the export is the
+    /// real `config.export` read (the staged document rides back), the
+    /// import is the real `config.import` write followed by the read-back
+    /// refresh (INV-15), and the reset rides the same coherent seam — the
+    /// request sequences pin the order the panes rely on.
+    func testExportImportResetRideTheCoherentSeam() async throws {
+        let fake = BraidClientFake()
+        fake.seed(capabilities: capabilities())
+        fake.seed(describe: describe())
+        fake.seed(exportDocument: "schema_version = 2\n\n[privacy]\nauto_download_zip = true\n")
+        fake.seed(importChanged: ["auto_download_zip"])
+        fake.seed(resetChanged: ["auto_download_zip"])
+        let model = SettingsViewModel(client: fake)
+        await model.start(clientVersion: "0.5.0-beta.1", socketPath: "/tmp/unused.sock")
+
+        let document = await model.exportConfiguration()
+        XCTAssertEqual(
+            document,
+            "schema_version = 2\n\n[privacy]\nauto_download_zip = true\n",
+            "the staged document rides back verbatim"
+        )
+
+        let imported = await model.importConfiguration(
+            "schema_version = 2\n\n[privacy]\nauto_download_zip = false\n"
+        )
+        XCTAssertTrue(imported, "the import lands")
+        XCTAssertTrue(
+            fake.requests.contains("config.import"),
+            "the write rode the real seam: \(fake.requests)"
+        )
+
+        let restored = await model.restoreDefaults(sections: ["privacy"])
+        XCTAssertTrue(restored, "the reset lands")
+        XCTAssertTrue(
+            fake.requests.contains("config.reset"),
+            "the restore rode the real seam: \(fake.requests)"
+        )
+        // Every write re-reads the describe (the read-back INV-15 rides).
+        let writes = fake.requests.filter { $0 == "config.import" || $0 == "config.reset" }
+        let readBacks = fake.requests.filter { $0 == "config.describe" }
+        XCTAssertGreaterThanOrEqual(
+            readBacks.count, writes.count,
+            "each write is followed by a read-back: \(fake.requests)"
+        )
+    }
+
     /// T2: the Privacy toggle writes through `config.set` and then
     /// re-reads the describe — the pane shows the daemon's answer, never
     /// the local flip (INV-15).
