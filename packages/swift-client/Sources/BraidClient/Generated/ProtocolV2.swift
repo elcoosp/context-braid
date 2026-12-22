@@ -78,6 +78,34 @@ public enum JSONValue: Codable, Sendable, Equatable {
   }
 }
 
+/// One agent platform row of `platforms.catalogue` (M96 T2 slice 2): the M35 registry identity the Agents & Sites pane renders. The per-site consent/enablement states live in the browser extension's storage (the M45 completion notes: "the daem…
+public struct AgentCatalogEntry: Codable, Sendable, Equatable {
+/// The bundled adapter id, when extension coverage exists (`None` for the Raycast-only platforms).
+  public var adapter: String?
+
+/// Stable registry id.
+  public var id: String
+
+/// User-facing display name.
+  public var label: String
+
+/// True when only the Raycast client tracks this platform today.
+  public var raycast_only: Bool
+
+  public init(adapter: String?, id: String, label: String, raycast_only: Bool) {
+    self.adapter = adapter
+    self.id = id
+    self.label = label
+    self.raycast_only = raycast_only
+  }
+  private enum CodingKeys: String, CodingKey {
+    case adapter
+    case id
+    case label
+    case raycast_only
+  }
+}
+
 /// `artifact.apply` params (M95 T2, `docs/milestones/M95.md`: the detail view's "apply artifact" action): the M140 pipeline over the protocol — the same seams the `braid artifacts apply` verb drives, without the app shelling out (ADR 0020: t…
 public struct ArtifactApplyParams: Codable, Sendable, Equatable {
 /// Confirm pipeline-critical paths (M158 T2: blocked by default).
@@ -169,6 +197,29 @@ public struct ArtifactApplyResult: Codable, Sendable, Equatable {
     case head_sha
     case plan
     case worktree_path
+  }
+}
+
+/// One browser row of `platforms.catalogue`: the registry identity plus the installed probe the editor catalogue already answers (M59 T2).
+public struct BrowserCatalogEntry: Codable, Sendable, Equatable {
+/// Stable registry id.
+  public var id: String
+
+/// True when the installation probe finds the browser on this machine.
+  public var installed: Bool
+
+/// User-facing display name.
+  public var label: String
+
+  public init(id: String, installed: Bool, label: String) {
+    self.id = id
+    self.installed = installed
+    self.label = label
+  }
+  private enum CodingKeys: String, CodingKey {
+    case id
+    case installed
+    case label
   }
 }
 
@@ -280,6 +331,42 @@ public struct ConfigGetResult: Codable, Sendable, Equatable {
     case min_working_ms
     case notify_when_focused
     case paused
+  }
+}
+
+/// `config.root_options.set` params (M96 T2 slice 2, `docs/milestones/M96.md`: "Repositories: roots, depth, ignore"): the new write seam behind the Repositories pane's per-root editing. The params name ONE configured root and carry the full re…
+public struct ConfigRootOptionsSetParams: Codable, Sendable, Equatable {
+/// Maximum walk depth below the root; `None` = unbounded (the M66 default). The server caps the value (`E3004` past the bound).
+  public var depth: UInt32?
+
+/// `.gitignore`-style ignore glob patterns for this root; empty clears.
+  public var ignore: [String]?
+
+/// The configured root the option applies to (matched by the root's configured path string, exactly like the M66 loader matches).
+  public var root: String
+
+  public init(depth: UInt32?, ignore: [String]?, root: String) {
+    self.depth = depth
+    self.ignore = ignore
+    self.root = root
+  }
+  private enum CodingKeys: String, CodingKey {
+    case depth
+    case ignore
+    case root
+  }
+}
+
+/// `config.root_options.set` result: the keys that actually changed (the same changed-keys idiom `config.set` answers; empty when the values were already stored, so the pane never shows a phantom edit).
+public struct ConfigRootOptionsSetResult: Codable, Sendable, Equatable {
+/// The changed config keys (`repos.root_options[<root>].depth` / `.ignore`), empty when nothing changed.
+  public var changed: [String]
+
+  public init(changed: [String]) {
+    self.changed = changed
+  }
+  private enum CodingKeys: String, CodingKey {
+    case changed
   }
 }
 
@@ -500,6 +587,24 @@ public enum EnvelopeKind: String, Codable, Sendable, CaseIterable {
   case error
 }
 
+/// `notifications.policies` result (M96 T2 slice 2): the pane preview of the effective policy set plus the pause gate. While paused the set is empty (M91 T4: pause outranks every entry), so the pane shows the honest "nothing will deliver" stat…
+public struct NotificationPoliciesResult: Codable, Sendable, Equatable {
+/// The "Pause `ContextBraid`" gate (M91 T4) at the moment of the read.
+  public var paused: Bool
+
+/// The effective policy set (`NotificationsConfig::effective_policies()` — the explicit entries when any are configured, else the legacy-equivalent global policy), flattened for the pane.
+  public var policies: [PolicyPreviewEntry]
+
+  public init(paused: Bool, policies: [PolicyPreviewEntry]) {
+    self.paused = paused
+    self.policies = policies
+  }
+  private enum CodingKeys: String, CodingKey {
+    case paused
+    case policies
+  }
+}
+
 /// `pack.build` params: the repository to pack plus the budget knob the detail view exposes (the A1 default rides when omitted).
 public struct PackBuildParams: Codable, Sendable, Equatable {
 /// The token budget; `None` serves the M145 A1 default (30 k).
@@ -543,6 +648,82 @@ public struct PackBuildResult: Codable, Sendable, Equatable {
     case excluded_count
     case file_count
     case sha256
+  }
+}
+
+/// `platforms.catalogue` result (M96 T2 slice 2): the three registry catalogues the Agents & Sites, Browsers and Editors & Terminals panes render — the M35 single source of truth served over the protocol with the same installed probe the edi…
+public struct PlatformCatalogueResult: Codable, Sendable, Equatable {
+/// The agent platforms (registry declaration order).
+  public var agents: [AgentCatalogEntry]
+
+/// The browser identities (registry declaration order).
+  public var browsers: [BrowserCatalogEntry]
+
+/// The terminal catalogue (registry declaration order).
+  public var terminals: [TerminalCatalogEntry]
+
+  public init(agents: [AgentCatalogEntry], browsers: [BrowserCatalogEntry], terminals: [TerminalCatalogEntry]) {
+    self.agents = agents
+    self.browsers = browsers
+    self.terminals = terminals
+  }
+  private enum CodingKeys: String, CodingKey {
+    case agents
+    case browsers
+    case terminals
+  }
+}
+
+/// One flattened policy row of `notifications.policies` (M96 T2 slice 2: "Notifications: policies (M110) preview"). The daemon maps its own `braid_model::notify_policy::NotificationPolicy` into the pane row, so the settings window previews the…
+public struct PolicyPreviewEntry: Codable, Sendable, Equatable {
+/// The delivery actions (`banner`, `sound`, `badge`, `digest`, `silent`).
+  public var actions: [String]
+
+/// True when the row coalesces into a digest window (M110 T3).
+  public var digest: Bool
+
+/// Disabled policies never win; their refusal is recorded.
+  public var enabled: Bool
+
+/// True when the row escalates unacknowledged critical kinds (M110 T3).
+  public var escalates: Bool
+
+/// True when the row holds the alert while the user can see the tab (the pre-M110 focused-tab condition).
+  public var focused_hold: Bool
+
+/// The stable policy id (recorded as the notify reason).
+  public var id: String
+
+/// The bound notification kinds; empty = every kind.
+  public var kinds: [String]?
+
+/// True when the row carries a sliding-window rate limit (M110 T3).
+  public var rate_limited: Bool
+
+/// The scope label (`global`, `project:<name>`, `repo:<label>`, `platform:<id>`, `session:<id>`).
+  public var scope: String
+
+  public init(actions: [String], digest: Bool, enabled: Bool, escalates: Bool, focused_hold: Bool, id: String, kinds: [String]?, rate_limited: Bool, scope: String) {
+    self.actions = actions
+    self.digest = digest
+    self.enabled = enabled
+    self.escalates = escalates
+    self.focused_hold = focused_hold
+    self.id = id
+    self.kinds = kinds
+    self.rate_limited = rate_limited
+    self.scope = scope
+  }
+  private enum CodingKeys: String, CodingKey {
+    case actions
+    case digest
+    case enabled
+    case escalates
+    case focused_hold
+    case id
+    case kinds
+    case rate_limited
+    case scope
   }
 }
 
@@ -818,6 +999,39 @@ public struct SessionTimelineResult: Codable, Sendable, Equatable {
     case open_turn
     case ring_cap
     case turns
+  }
+}
+
+/// One terminal row of `platforms.catalogue`: the M57 catalogue identity, its focus driver (the M57/M64 seam) and the installed probe.
+public struct TerminalCatalogEntry: Codable, Sendable, Equatable {
+/// The M57 focus driver id (`applescript-tty`, `remote-control`, `cli`, `title-ax`, `none`); `None` for terminal editors.
+  public var focus_driver: String?
+
+/// Stable registry id (`terminal-app`, `iterm2`, `nvim`, …).
+  public var id: String
+
+/// True when the installation probe finds the terminal on this machine.
+  public var installed: Bool
+
+/// `emulator`, `editor` or `multiplexer`.
+  public var kind: String
+
+/// User-facing display name.
+  public var label: String
+
+  public init(focus_driver: String?, id: String, installed: Bool, kind: String, label: String) {
+    self.focus_driver = focus_driver
+    self.id = id
+    self.installed = installed
+    self.kind = kind
+    self.label = label
+  }
+  private enum CodingKeys: String, CodingKey {
+    case focus_driver
+    case id
+    case installed
+    case kind
+    case label
   }
 }
 
