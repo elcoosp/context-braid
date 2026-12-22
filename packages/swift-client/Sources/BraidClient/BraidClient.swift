@@ -88,6 +88,14 @@ public protocol BraidSessionClient: Sendable {
     /// Notifications pane renders.
     func notificationPolicies() async throws -> NotificationPoliciesResult
 
+    /// One `permissions.describe` round trip (M97, `docs/milestones/M97.md`):
+    /// the permissions center's honest read — the tri-state probe answer
+    /// per tracked kind with the why/degrades catalogue, the System
+    /// Settings deep link and the T2 stale-grant flag. Every call
+    /// re-probes (A1's live re-check), so the on-return refresh is fresh
+    /// state, never a cache.
+    func describePermissions() async throws -> PermissionsDescribeResult
+
     /// One `config.export` round trip (M96 slice 3, `docs/milestones/M96.md`
     /// T4: "Import/export settings; reset."): the effective v2 config
     /// document the describe renders — the layered view, portable back
@@ -673,6 +681,18 @@ public actor BraidClient: BraidSessionClient {
         }
         return try decode(
             result, as: NotificationPoliciesResult.self, method: "notifications.policies")
+    }
+
+    /// One `permissions.describe` round trip (M97): the permissions
+    /// center's honest read — the generated twin decodes the fresh probe
+    /// answer, the per-permission catalogue and the stale-grant flags.
+    public func describePermissions() async throws -> PermissionsDescribeResult {
+        let envelope = try await request("permissions.describe")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("permissions.describe answered without a result")
+        }
+        return try decode(
+            result, as: PermissionsDescribeResult.self, method: "permissions.describe")
     }
 
     /// One `config.export` round trip (M96 slice 3, T4): the generated
