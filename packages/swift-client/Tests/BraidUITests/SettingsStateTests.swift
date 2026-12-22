@@ -200,4 +200,102 @@ final class SettingsStateTests: XCTestCase {
             "notifications", "privacy", "advanced",
         ])
     }
+
+    // MARK: M96 slice 3 — the settings search derivation (T3)
+
+    /// The catalogue/policies fixtures the search rows fold from.
+    private func catalogue() -> PlatformCatalogueResult {
+        PlatformCatalogueResult(
+            agents: [
+                AgentCatalogEntry(adapter: "claude", id: "claude", label: "Claude", raycast_only: false),
+            ],
+            browsers: [
+                BrowserCatalogEntry(id: "brave", installed: true, label: "Brave"),
+            ],
+            terminals: [
+                TerminalCatalogEntry(
+                    focus_driver: "applescript-tty", id: "iterm2",
+                    installed: true, kind: "emulator", label: "iTerm2"
+                ),
+            ]
+        )
+    }
+
+    private func policies() -> NotificationPoliciesResult {
+        NotificationPoliciesResult(
+            paused: false,
+            policies: [
+                PolicyPreviewEntry(
+                    actions: ["banner"], digest: false, enabled: true,
+                    escalates: false, focused_hold: true, id: "legacy-global",
+                    kinds: [], rate_limited: false, scope: "global"
+                ),
+            ]
+        )
+    }
+
+    /// T3: an empty query answers nothing (the sidebar is the
+    /// "everything" view); a query ranks against title + detail only and
+    /// never invents a row the daemon did not answer.
+    func testSearchDerivationRanksTheServedRows() {
+        let empty = SettingsSearchDerivation.hits(
+            query: "   ", describe: describe(), catalogue: catalogue(), policies: policies()
+        )
+        XCTAssertTrue(empty.isEmpty, "a blank query answers nothing")
+
+        let hits = SettingsSearchDerivation.hits(
+            query: "iterm", describe: describe(), catalogue: catalogue(), policies: policies()
+        )
+        XCTAssertEqual(hits.count, 1, "the terminal row matches: \(hits)")
+        XCTAssertEqual(hits.first?.pane, .editorsTerminals)
+        XCTAssertEqual(hits.first?.title, "iTerm2")
+
+        let sectionHit = SettingsSearchDerivation.hits(
+            query: "privacy", describe: describe(), catalogue: catalogue(), policies: policies()
+        )
+        XCTAssertTrue(
+            sectionHit.contains { $0.pane == .advanced && $0.title == "privacy" },
+            "the described sections are searchable: \(sectionHit)"
+        )
+    }
+
+    /// T3: a describe the daemon has not answered yet answers nothing —
+    /// search never guesses (INV-15).
+    func testSearchWithoutAnswersIsHonest() {
+        let hits = SettingsSearchDerivation.hits(
+            query: "repos", describe: nil, catalogue: catalogue(), policies: policies()
+        )
+        XCTAssertTrue(hits.isEmpty, "no describe — no rows")
+    }
+
+    // MARK: M96 slice 3 — the settings deep link (T3)
+
+    /// T3: `braid://settings/<pane>` parses to the pane route; every
+    /// other host, an unknown pane or a missing pane answers `nil` —
+    /// never a guessed route (INV-15).
+    func testSettingsDeepLinkParsesThePaneRoute() {
+        XCTAssertEqual(
+            SettingsDeepLink.parse("braid://settings/privacy"),
+            .settings(pane: .privacy)
+        )
+        XCTAssertEqual(
+            SettingsDeepLink.parse("braid://settings/agentsSites"),
+            .settings(pane: .agentsSites)
+        )
+        XCTAssertNil(
+            SettingsDeepLink.parse("braid://settings/not-a-pane"),
+            "an unknown pane is no route"
+        )
+        XCTAssertNil(
+            SettingsDeepLink.parse("braid://session/web%3Abrave"),
+            "the session route stays M95's"
+        )
+        XCTAssertNil(SettingsDeepLink.parse("https://settings/privacy"), "scheme is pinned")
+        XCTAssertNil(SettingsDeepLink.parse("braid://settings/"), "an empty pane is no route")
+        XCTAssertEqual(
+            SettingsDeepLink.make(pane: .editorsTerminals),
+            "braid://settings/editorsTerminals",
+            "the canonical link round-trips through parse"
+        )
+    }
 }
