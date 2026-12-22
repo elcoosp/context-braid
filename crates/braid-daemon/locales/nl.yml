@@ -8,6 +8,7 @@ remedy.signature.invalid: "Herinstalleer de app zodat de codesignatuur weer geld
 remedy.manifests.missing: "Voer `braid install` uit om de native-messaging-manifests voor je browsers te registreren."
 remedy.tcc.accessibility: "Geef ContextBraid Toegankelijkheid: Systeeminstellingen → Privacy & Beveiliging → Toegankelijkheid."
 remedy.tcc.screen_capture: "Geef ContextBraid Schermopname: Systeeminstellingen → Privacy & Beveiliging → Schermopname (vereist een macOS-runtimeprobe)."
+remedy.tcc.stale: "De laatste update heeft deze toestemming mogelijk teruggezet: verleen haar opnieuw in Systeeminstellingen als vensterdetectie niet werkt."
 remedy.repos.root: "Wijs de repository-root naar een bestaande map (`braid config set repos.roots` of de instellingen-UI)."
 remedy.tools.git: "Installeer git (Xcode Command Line Tools: `xcode-select --install`) en zorg dat het op PATH staat."
 remedy.tools.gh: "Installeer de GitHub CLI (`brew install gh`) en authenticeer met `gh auth login`."
