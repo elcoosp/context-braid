@@ -399,6 +399,27 @@ async fn process_config_msg(
         RegistryMsg::PlatformCatalogue { reply } => {
             let _ = reply.send(crate::commands::platform_catalogue(st));
         }
+        // M96 slice 3 (`docs/milestones/M96.md` T4): the document write
+        // seam `config.import`/`config.reset` land on — the handler layer
+        // already parsed and validated the document; the actor persists it
+        // verbatim through the executor and applies the projection the way
+        // the M14 reload does (live, no restart — A2).
+        RegistryMsg::ConfigDocument {
+            config,
+            document,
+            path,
+            reply,
+        } => {
+            crate::actors::registry_config::config_document_arm(
+                st,
+                effects,
+                *config,
+                document,
+                path,
+                reply,
+            )
+            .await;
+        }
         // M96 T2 slice 2: the M110 policy preview — the effective policy
         // set plus the pause gate, flattened for the pane. A pure read.
         RegistryMsg::NotifyPolicies { reply } => {
@@ -481,6 +502,7 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::RepoPin { .. }
         | RegistryMsg::RepoUnpin { .. }
         | RegistryMsg::RootOptionsSet { .. }
+        | RegistryMsg::ConfigDocument { .. }
         | RegistryMsg::PlatformCatalogue { .. }
         | RegistryMsg::NotifyPolicies { .. }
         | RegistryMsg::ConfigView { .. }
