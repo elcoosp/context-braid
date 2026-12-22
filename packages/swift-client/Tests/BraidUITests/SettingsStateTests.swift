@@ -11,7 +11,8 @@ import XCTest
 
 final class SettingsStateTests: XCTestCase {
     /// A describe answer mirroring the daemon's: the repos section at the
-    /// user layer, privacy at the default layer, one validation problem.
+    /// user layer (with a per-root option), privacy at the default layer,
+    /// one validation problem.
     private func describe(
         liveAutoDownload: Bool = false,
         userPath: String? = "/Users/dev/.config/ContextBraid/config.toml"
@@ -39,6 +40,16 @@ final class SettingsStateTests: XCTestCase {
                     value: .object([
                         "ignore": .array([.string(".git"), .string("node_modules")]),
                         "pinned": .array([.string("/repos/alpha")]),
+                        "root_options": .array([
+                            .object([
+                                "depth": .int(2),
+                                "ignore": .array([.string("target")]),
+                                "path": .string("~/Documents/Repos"),
+                            ]),
+                            .object([
+                                "path": .string("~/Documents/More"),
+                            ]),
+                        ]),
                         "roots": .array([.string("~/Documents/Repos")]),
                     ])
                 ),
@@ -82,6 +93,97 @@ final class SettingsStateTests: XCTestCase {
         XCTAssertNil(privacy?.repoRoots, "a foreign section decodes to nothing, not a guess")
     }
 
+    /// The per-root options decode leniently (M96 T2 slice 2: the
+    /// Repositories pane's depth/ignore rows); a missing depth is the
+    /// honest unbounded default, a foreign section decodes to nothing.
+    func testRootOptionsDecodeLeniently() {
+        let state = SettingsStateDerivation.derive(
+            pane: .repositories,
+            describe: describe(),
+            repos: []
+        )
+        let repos = state.sections.first { $0.section == "repos" }
+        let options = repos?.rootOptions
+        XCTAssertEqual(options?.count, 2, "both root options ride the describe")
+        XCTAssertEqual(options?.first?.path, "~/Documents/Repos")
+        XCTAssertEqual(options?.first?.depth, 2)
+        XCTAssertEqual(options?.first?.ignore, ["target"])
+        XCTAssertEqual(options?.first?.depthLabel, "2")
+        XCTAssertEqual(options?.last?.depth, nil, "no depth is the unbounded M66 default")
+        XCTAssertEqual(options?.last?.depthLabel, "unbounded")
+        XCTAssertEqual(options?.last?.ignore, [])
+        let privacy = state.sections.first { $0.section == "privacy" }
+        XCTAssertNil(privacy?.rootOptions, "a foreign section decodes to nothing, not a guess")
+    }
+
+    /// The M35 catalogue and the M110 preview ride the state verbatim
+    /// (M96 T2 slice 2); absent answers stay `nil` — the panes render the
+    /// honest empty state instead of a guess.
+    func testCatalogueAndPoliciesRideTheState() {
+        let catalogue = PlatformCatalogueResult(
+            agents: [
+                AgentCatalogEntry(
+                    adapter: "zai", id: "zai", label: "Z.ai", raycast_only: false
+                ),
+                AgentCatalogEntry(
+                    adapter: nil, id: "aider", label: "Aider", raycast_only: true
+                ),
+            ],
+            browsers: [
+                BrowserCatalogEntry(id: "chrome", installed: false, label: "Chrome")
+            ],
+            terminals: [
+                TerminalCatalogEntry(
+                    focusDriver: "applescript-tty",
+                    id: "terminal-app",
+                    installed: true,
+                    kind: "emulator",
+                    label: "Terminal"
+                )
+            ]
+        )
+        let policies = NotificationPoliciesResult(
+            paused: false,
+            policies: [
+                PolicyPreviewEntry(
+                    actions: ["banner", "sound"],
+                    digest: false,
+                    enabled: true,
+                    escalates: false,
+                    focused_hold: true,
+                    id: "legacy-global",
+                    kinds: [],
+                    rate_limited: false,
+                    scope: "global"
+                )
+            ]
+        )
+        let state = SettingsStateDerivation.derive(
+            pane: .notifications,
+            describe: describe(),
+            repos: [],
+            catalogue: catalogue,
+            policies: policies
+        )
+        XCTAssertEqual(state.catalogue?.agents.count, 2)
+        XCTAssertNil(state.catalogue?.agents.first?.adapter, "the adapter id rides when present")
+        XCTAssertNotNil(state.catalogue?.agents.last?.raycast_only)
+        XCTAssertEqual(state.catalogue?.browsers.first?.installed, false)
+        XCTAssertEqual(state.catalogue?.terminals.first?.focusDriver, "applescript-tty")
+        XCTAssertEqual(state.policies?.policies.count, 1)
+        XCTAssertEqual(state.policies?.policies.first?.id, "legacy-global")
+        XCTAssertEqual(state.policies?.policies.first?.scope, "global")
+        XCTAssertEqual(state.policies?.policies.first?.actions, ["banner", "sound"])
+        XCTAssertEqual(state.policies?.policies.first?.focusedHold, true)
+        let absent = SettingsStateDerivation.derive(
+            pane: .browsers,
+            describe: describe(),
+            repos: []
+        )
+        XCTAssertNil(absent.catalogue, "no answer — no catalogue (INV-15)")
+        XCTAssertNil(absent.policies, "no answer — no preview (INV-15)")
+    }
+
     /// Without a describe the window shows the honest empty state.
     func testMissingDescribeIsTheEmptyState() {
         let state = SettingsStateDerivation.derive(pane: .advanced, describe: nil, repos: [])
@@ -90,11 +192,12 @@ final class SettingsStateTests: XCTestCase {
         XCTAssertNil(state.live)
     }
 
-    /// The pane catalogue ships exactly the seams the first slice owns —
-    /// a new pane is a deliberate M96 slice, not an accident.
+    /// The pane catalogue ships exactly the seams the first two slices
+    /// own — a new pane is a deliberate M96 slice, not an accident.
     func testPaneCatalogueIsTheSliceMap() {
         XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), [
-            "general", "repositories", "privacy", "advanced",
+            "general", "repositories", "agentsSites", "browsers", "editorsTerminals",
+            "notifications", "privacy", "advanced",
         ])
     }
 }
