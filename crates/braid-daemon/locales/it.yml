@@ -8,6 +8,7 @@ remedy.signature.invalid: "Reinstalla l'app perché la firma del codice sia di n
 remedy.manifests.missing: "Esegui `braid install` per registrare i manifest di native messaging per i tuoi browser."
 remedy.tcc.accessibility: "Concedi l'Accessibilità a ContextBraid: Impostazioni di Sistema → Privacy e sicurezza → Accessibilità."
 remedy.tcc.screen_capture: "Concedi la Registrazione schermo a ContextBraid: Impostazioni di Sistema → Privacy e sicurezza → Registrazione schermo (richiede una sonda runtime macOS)."
+remedy.tcc.stale: "L'ultimo aggiornamento potrebbe aver reimpostato questo permesso: concedilo di nuovo in Impostazioni di Sistema se il tracciamento delle finestre non funziona."
 remedy.repos.root: "Imposta la radice dei repository su una cartella esistente (`braid config set repos.roots` o l'interfaccia delle impostazioni)."
 remedy.tools.git: "Installa git (Xcode Command Line Tools: `xcode-select --install`) e assicurati che sia su PATH."
 remedy.tools.gh: "Installa la CLI di GitHub (`brew install gh`) e autentica con `gh auth login`."
