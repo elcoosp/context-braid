@@ -1427,6 +1427,27 @@
       "title": "ConfigDescribeResult",
       "type": "object"
     },
+    "ConfigExportParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.export` params (M96 slice 3, `docs/milestones/M96.md` T4:\n\"Import/export settings; reset.\"): the whole export is one read, no\nknobs — the document answers for the same layered view the describe\nrenders.",
+      "title": "ConfigExportParams",
+      "type": "object"
+    },
+    "ConfigExportResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.export` result: the effective v2 config document (TOML text) —\nthe layered view the settings panes render, portable back through\n`config.import` on this or another machine. Carries every section the\neffective configuration holds, defaults included, so the round trip is\nexact.",
+      "properties": {
+        "document": {
+          "description": "The effective v2 document (`schema_version = 2` stamped).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "title": "ConfigExportResult",
+      "type": "object"
+    },
     "ConfigGetResult": {
       "$defs": {
         "EditorCatalogEntry": {
@@ -1497,6 +1518,73 @@
         "editors"
       ],
       "title": "ConfigGetResult",
+      "type": "object"
+    },
+    "ConfigImportParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.import` params (M96 slice 3): a full config document — v2 as\n`config.export` answers it, or a v1 document through the loader's own\nmigration. The daemon validates before anything moves: a malformed or\ninvalid document is the coded `E3003` with the exact problem and\nneither the live config nor the user file changes.",
+      "properties": {
+        "document": {
+          "description": "The TOML document to import.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "document"
+      ],
+      "title": "ConfigImportParams",
+      "type": "object"
+    },
+    "ConfigImportResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.import` result: the live config keys that actually changed\n(the same idiom `config.set` answers; empty when the document matched\nthe running state). The file write always lands when the document\ndiffers from it — an import that only carries sections the daemon\nprojects defaults for still persists honestly.",
+      "properties": {
+        "changed": {
+          "description": "The changed config keys, empty when nothing changed live.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "changed"
+      ],
+      "title": "ConfigImportResult",
+      "type": "object"
+    },
+    "ConfigResetParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.reset` params (M96 slice 3, the restore-defaults T1 deferred\ninto this slice's coherent write seam): the named v2 sections to\nrestore to their defaults. Empty = the whole settings document. The\n`[daemon]` transport section is never resettable (the daemon cannot\nstart without it); an unknown or non-resettable section is the coded\n`E3004` params rejection listing the valid set.",
+      "properties": {
+        "sections": {
+          "default": [],
+          "description": "The v2 section names to reset (`privacy`, `repos`, …); empty =\nevery resettable section.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "title": "ConfigResetParams",
+      "type": "object"
+    },
+    "ConfigResetResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`config.reset` result: the live config keys that actually changed (the\nimport seam's idiom — a section already at its defaults answers an\nempty list, so the pane never shows a phantom restore).",
+      "properties": {
+        "changed": {
+          "description": "The changed config keys, empty when nothing changed live.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "changed"
+      ],
+      "title": "ConfigResetResult",
       "type": "object"
     },
     "ConfigRootOptionsSetParams": {
