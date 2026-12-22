@@ -112,7 +112,12 @@ fn required_capability(method: &str) -> Option<Capability> {
         // M132 (`docs/milestones/M132.md`): the artifact catalogue reads —
         // the M131 store's honest list/get surface (the discard below is
         // the user action).
-        | "artifact.list" | "artifact.get" => Some(Capability::Read),
+        | "artifact.list" | "artifact.get"
+        // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings panes'
+        // catalogue reads — the M35 platform registry (`platforms.catalogue`)
+        // and the M110 policy preview (`notifications.policies`) join the
+        // read scope like `config.get`.
+        | "platforms.catalogue" | "notifications.policies" => Some(Capability::Read),
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
         "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
         // M66 T3 (`docs/milestones/M66.md`): catalogue reads are Read; pin
@@ -134,7 +139,10 @@ fn required_capability(method: &str) -> Option<Capability> {
         // user action (INV-12: reversible-by-default lives on the
         // retention window; the state move itself is the Act).
         | "artifact.discard" | "artifact.apply" => Some(Capability::Act),
-        "config.set" => Some(Capability::Configure),
+        // M96 T2 slice 2: the settings window's per-root depth/ignore write
+        // seam joins `config.set` in the Configure scope (the same
+        // operator-role admission class).
+        "config.root_options.set" | "config.set" => Some(Capability::Configure),
         "metrics.get" => Some(Capability::Debug),
         // M54 T3: only the operator roles (cli/app) report agent states —
         // `docs/asp.md` §5. M184 (`docs/milestones/M184.md`): the prompt
@@ -314,6 +322,11 @@ mod tests {
             "session.timeline",
             "artifact.apply",
             "pack.build",
+            // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings
+            // window's slice-2 seams join the matrix.
+            "config.root_options.set",
+            "platforms.catalogue",
+            "notifications.policies",
         ] {
             assert!(
                 required_capability(method).is_some(),
