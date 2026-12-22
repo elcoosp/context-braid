@@ -147,6 +147,16 @@ pub mod metrics;
 /// windows, digest buffer and escalation state every delivery path
 /// routes its notifications through.
 pub mod notify_policy;
+/// The M97 permissions center's describe seam (`docs/milestones/M97.md`):
+/// the fresh probe run → the `permissions.describe` answer — the
+/// per-permission catalogue (status, why, what stops working, deep link)
+/// and the stale-grant flag against the M22 update state.
+pub mod permissions_describe;
+/// The M97 grant ledger (`docs/milestones/M97.md` T2): the persisted
+/// "last observed granted" record beside the update state, so a grant
+/// confirmed before an update is distinguishable from one confirmed
+/// after it (positive evidence only, atomic write).
+pub mod permissions_ledger;
 /// The M202 actions extension point (`docs/milestones/M202.md` T2):
 /// plugin-declared actions ride the M179 action library behind the
 /// same `Action` seam as the built-ins, gated by the plugin host.
