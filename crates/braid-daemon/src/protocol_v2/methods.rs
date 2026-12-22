@@ -152,6 +152,128 @@ pub(crate) async fn handle_config_describe(
     Ok(describe)
 }
 
+/// `config.root_options.set` (M96 T2 slice 2, `docs/milestones/M96.md`:
+/// "Repositories: roots, depth, ignore"): the new write seam behind the
+/// Repositories pane's per-root editing. The actor validates against the
+/// configured roots (`E3003` unknown root, `E3004` bound violation),
+/// upserts the M66 `RootOption`, persists through the executor and reports
+/// the changed keys — the pane re-reads the describe instead of trusting
+/// the local flip (INV-15).
+pub(crate) async fn handle_root_options_set(
+    registry: &RegistryHandle,
+    user_path: Option<&PathBuf>,
+    p: &braid_proto::v2::ConfigRootOptionsSetParams,
+) -> Result<braid_proto::v2::ConfigRootOptionsSetResult, V2Error> {
+    let changed = registry
+        .set_root_options(
+            p.root.clone(),
+            p.depth,
+            p.ignore.clone(),
+            user_path.cloned(),
+        )
+        .await
+        .map_err(V2Error::from)?;
+    Ok(braid_proto::v2::ConfigRootOptionsSetResult { changed })
+}
+
+/// `platforms.catalogue` (M96 T2 slice 2): the M35 single platform registry
+/// served over the protocol — agent platforms, browsers and the terminal
+/// catalogue with the M57 focus drivers, each row probed for installation
+/// exactly like the editor catalogue (M59 T2). A pure read over the
+/// actor-owned state; the per-site consent states stay extension-side
+/// (M45's deviation note), so none are served here (INV-15).
+pub(crate) async fn handle_platform_catalogue(
+    registry: &RegistryHandle,
+) -> Result<braid_proto::v2::PlatformCatalogueResult, V2Error> {
+    registry.platform_catalogue().await.map_err(V2Error::from)
+}
+
+/// `notifications.policies` (M96 T2 slice 2: "Notifications: policies (M110)
+/// preview"): the effective policy set the delivery paths evaluate,
+/// flattened for the pane, plus the M91 pause gate — while paused the set
+/// is empty, the honest "nothing will deliver" state (INV-15).
+pub(crate) async fn handle_notification_policies(
+    registry: &RegistryHandle,
+) -> Result<braid_proto::v2::NotificationPoliciesResult, V2Error> {
+    registry
+        .notification_policies()
+        .await
+        .map_err(V2Error::from)
+}
+
+/// Routes the M96 slice-2 settings methods (`docs/milestones/M96.md`):
+/// `config.root_options.set` is the settings window's per-root write seam,
+/// `platforms.catalogue` and `notifications.policies` are the two pane
+/// catalogue reads. Routed in one place like the other catalogue groups.
+pub(crate) async fn route_settings(
+    v: u16,
+    id: &str,
+    method: &str,
+    raw_params: &serde_json::Value,
+    registry: &RegistryHandle,
+    user_path: Option<&PathBuf>,
+) -> Result<RouteOutcome, V2Error> {
+    if method == "config.root_options.set" {
+        let p: braid_proto::v2::ConfigRootOptionsSetParams = params(raw_params)?;
+        return result_envelope(
+            v,
+            id,
+            &handle_root_options_set(registry, user_path, &p).await?,
+        );
+    }
+    // Both catalogue reads take the empty params object.
+    let _: braid_proto::v2::ConfigDescribeParams = params(raw_params)?;
+    if method == "platforms.catalogue" {
+        let result = handle_platform_catalogue(registry).await?;
+        result_envelope(v, id, &result)
+    } else {
+        let result = handle_notification_policies(registry).await?;
+        result_envelope(v, id, &result)
+    }
+}
+
+/// Routes the config group (`config.get`, `config.set`, `config.describe`) —
+/// moved out of `mod.rs` for the M1 A3 source-file budget; the wire arms and
+/// comments are unchanged.
+pub(crate) async fn route_config_group(
+    v: u16,
+    id: &str,
+    method: &str,
+    raw_params: &serde_json::Value,
+    registry: &RegistryHandle,
+    user_path: Option<&PathBuf>,
+) -> Result<RouteOutcome, V2Error> {
+    match method {
+        "config.get" => {
+            let view = registry.config_view().await.map_err(V2Error::from)?;
+            let result = braid_proto::v2::ConfigGetResult {
+                auto_download_zip: view.auto_download_zip,
+                favorite_editor: view.favorite_editor,
+                notify_when_focused: view.notify_when_focused,
+                min_working_ms: view.min_working_ms,
+                editors: view.editors,
+                paused: Some(view.paused),
+            };
+            result_envelope(v, id, &result)
+        }
+        "config.set" => {
+            let p: ConfigSetParams = params(raw_params)?;
+            let result = handle_config_set(registry, &p).await?;
+            result_envelope(v, id, &result)
+        }
+        // M96 T1 (`docs/milestones/M96.md`): the settings panes' honest
+        // read — the layered v2 view with per-section source layers, the
+        // exact validation problems and the live `config.get` projection.
+        // Read scope like `config.get`; the file reads run off the actor
+        // (INV-01).
+        _ => {
+            let _: braid_proto::v2::ConfigDescribeParams = params(raw_params)?;
+            let result = handle_config_describe(registry, user_path).await?;
+            result_envelope(v, id, &result)
+        }
+    }
+}
+
 /// `repo.add` (M66 T3): validates the candidate off the actor (blocking gix
 /// work, INV-01), pins it into the config (persisted via the executor) and
 /// reports the canonical entry — A1 "a new user can add a root from the
