@@ -409,6 +409,9 @@ fn record_apply_mapping(
             braid_git::provenance::commit_patch_id(std::path::Path::new(&record.worktree), head_sha)
         && !patch_id.is_empty()
     {
+        // Best-effort provenance record: a store write failure here must
+        // not fail the ingest answer (the provenance is re-recordable via
+        // the artifact's re-capture path; the store keeps its own audit).
         let _ = service.record_provenance(&braid_store::ProvenanceRequest {
             artifact_id: &record.artifact_id,
             commit_sha: head_sha,
