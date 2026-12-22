@@ -15,9 +15,10 @@ mod error;
 #[path = "learning.rs"]
 mod learning;
 mod methods;
-// M96 slice 3 (`docs/milestones/M96.md`): the settings family's routing and
-// handlers — the split the source-file budget tracked for this slice
-// (`source_file_budget.rs`'s M96 grandfather note).
+// M97 (`docs/milestones/M97.md`): the permissions family's routing and
+// handler — the center's one read, an own-file family router like the M96
+// `settings_router.rs` split so the M1 A3 source budget holds.
+mod permissions_router;
 mod settings_router;
 mod shim;
 mod subscription_routing;
@@ -564,6 +565,11 @@ async fn route_method(
             let p: braid_proto::v2::ShellReportParams = params(raw_params)?;
             let result = conn.registry.shell_report(p).await?;
             result_envelope(v, id, &result)
+        }
+        // M97 (`docs/milestones/M97.md`): the permissions center's read —
+        // routed in one place like the other catalogue groups.
+        "permissions.describe" => {
+            permissions_router::route_permissions(v, id, method, raw_params, &conn.registry).await
         }
         // Anything else is rejected instead of silently acked (REQ-010).
         other => Err(V2Error::new(
