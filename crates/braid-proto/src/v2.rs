@@ -499,6 +499,14 @@ pub use v2_catalogue::*;
 mod v2_config;
 pub use v2_config::*;
 
+// M97 (`docs/milestones/M97.md`): the `permissions.describe` method — the
+// permissions center's honest read over the M60 permission seam. Own file
+// for the M1 A3 source budget, re-exported here like the other catalogue
+// groups so the wire stays one namespace.
+#[path = "v2_permissions.rs"]
+mod v2_permissions;
+pub use v2_permissions::*;
+
 // M23 (`docs/milestones/M23.md`): the compatibility engine lives in
 // `crate::v2_compat` (own file for the M1 A3 source budget) and is
 // re-exported here so clients reach everything handshake-related through
