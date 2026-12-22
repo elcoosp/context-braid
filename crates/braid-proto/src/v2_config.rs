@@ -78,6 +78,69 @@ pub struct ConfigRootOptionsSetResult {
     pub changed: Vec<String>,
 }
 
+/// `config.export` params (M96 slice 3, `docs/milestones/M96.md` T4:
+/// "Import/export settings; reset."): the whole export is one read, no
+/// knobs — the document answers for the same layered view the describe
+/// renders.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ConfigExportParams {}
+
+/// `config.export` result: the effective v2 config document (TOML text) —
+/// the layered view the settings panes render, portable back through
+/// `config.import` on this or another machine. Carries every section the
+/// effective configuration holds, defaults included, so the round trip is
+/// exact.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ConfigExportResult {
+    /// The effective v2 document (`schema_version = 2` stamped).
+    pub document: String,
+}
+
+/// `config.import` params (M96 slice 3): a full config document — v2 as
+/// `config.export` answers it, or a v1 document through the loader's own
+/// migration. The daemon validates before anything moves: a malformed or
+/// invalid document is the coded `E3003` with the exact problem and
+/// neither the live config nor the user file changes.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct ConfigImportParams {
+    /// The TOML document to import.
+    pub document: String,
+}
+
+/// `config.import` result: the live config keys that actually changed
+/// (the same idiom `config.set` answers; empty when the document matched
+/// the running state). The file write always lands when the document
+/// differs from it — an import that only carries sections the daemon
+/// projects defaults for still persists honestly.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ConfigImportResult {
+    /// The changed config keys, empty when nothing changed live.
+    pub changed: Vec<String>,
+}
+
+/// `config.reset` params (M96 slice 3, the restore-defaults T1 deferred
+/// into this slice's coherent write seam): the named v2 sections to
+/// restore to their defaults. Empty = the whole settings document. The
+/// `[daemon]` transport section is never resettable (the daemon cannot
+/// start without it); an unknown or non-resettable section is the coded
+/// `E3004` params rejection listing the valid set.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ConfigResetParams {
+    /// The v2 section names to reset (`privacy`, `repos`, …); empty =
+    /// every resettable section.
+    #[serde(default)]
+    pub sections: Vec<String>,
+}
+
+/// `config.reset` result: the live config keys that actually changed (the
+/// import seam's idiom — a section already at its defaults answers an
+/// empty list, so the pane never shows a phantom restore).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, JsonSchema)]
+pub struct ConfigResetResult {
+    /// The changed config keys, empty when nothing changed live.
+    pub changed: Vec<String>,
+}
+
 /// One agent platform row of `platforms.catalogue` (M96 T2 slice 2): the
 /// M35 registry identity the Agents & Sites pane renders. The per-site
 /// consent/enablement states live in the browser extension's storage (the
