@@ -74,7 +74,7 @@ async fn main() -> anyhow::Result<()> {
     let _ = std::fs::remove_dir_all(&dir);
     std::fs::create_dir_all(&dir)?;
     let sock = demo_daemon(&dir).await?;
-    demo_client(&sock).await?;
+    demo_client(&sock, &dir.to_string_lossy()).await?;
     println!("demo complete; socket closed");
     let _ = std::fs::remove_dir_all(&dir);
     Ok(())
@@ -88,21 +88,24 @@ async fn demo_daemon(dir: &std::path::Path) -> anyhow::Result<std::path::PathBuf
     let (push_tx, _) = broadcast::channel(16);
     let daemon = Daemon::start(cfg, push_tx, FakePlatform::new().handles()).await?;
     let listener = UnixListener::bind(&sock)?;
-    // The M7 session config seam keeps the demo heartbeat visible at 2 s.
+    // The M7 session config seam keeps the demo heartbeat visible at 2 s;
+    // the M96 session pins the demo user config so the slice-2 write seam
+    // persists into the throwaway dir, never the operator's real file.
     tokio::spawn(serve_with_session_config(
         listener,
         daemon.registry.clone(),
         SessionConfig {
             heartbeat_ms: 2_000,
-            user_config_path: None,
+            user_config_path: Some(dir.join("config.toml")),
         },
     ));
     println!("daemon (fake platform) listening on {}", sock.display());
     Ok(sock)
 }
 
-/// The scripted v2 client walk-through.
-async fn demo_client(sock: &std::path::Path) -> anyhow::Result<()> {
+/// The scripted v2 client walk-through. `root_dir` is the configured
+/// discovery root the slice-2 write seam targets.
+async fn demo_client(sock: &std::path::Path, root_dir: &str) -> anyhow::Result<()> {
     let stream = UnixStream::connect(sock).await?;
     let (reader, writer) = stream.into_split();
     let mut lines = BufReader::new(reader);
@@ -179,6 +182,44 @@ async fn demo_client(sock: &std::path::Path) -> anyhow::Result<()> {
         &mut lines,
         &mut next_id,
         "config.get",
+        json!({}),
+    )
+    .await?;
+
+    // 5b. The M96 slice-2 settings surfaces: the layered describe, the
+    // per-root depth/ignore write seam (M96 T2: "Repositories: roots,
+    // depth, ignore"), the M35 platform catalogue and the M110 policy
+    // preview. The demo session pins the throwaway user config, so the
+    // write lands in the demo dir, never the operator's real file.
+    request(
+        &mut writer,
+        &mut lines,
+        &mut next_id,
+        "config.describe",
+        json!({}),
+    )
+    .await?;
+    request(
+        &mut writer,
+        &mut lines,
+        &mut next_id,
+        "config.root_options.set",
+        json!({"depth": 2, "ignore": ["target"], "root": root_dir}),
+    )
+    .await?;
+    request(
+        &mut writer,
+        &mut lines,
+        &mut next_id,
+        "platforms.catalogue",
+        json!({}),
+    )
+    .await?;
+    request(
+        &mut writer,
+        &mut lines,
+        &mut next_id,
+        "notifications.policies",
         json!({}),
     )
     .await?;
