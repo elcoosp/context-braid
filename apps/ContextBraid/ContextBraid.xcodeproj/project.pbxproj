@@ -15,6 +15,8 @@
 		CB0000000000000000000086 /* PaletteView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000067 /* PaletteView.swift */; };
 		CB0000000000000000000090 /* SessionDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000091 /* SessionDetailView.swift */; };
 		CB0000000000000000000087 /* PermissionsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000068 /* PermissionsView.swift */; };
+		CB0000000000000000000090 /* HotKeyService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000069 /* HotKeyService.swift */; };
+		CB0000000000000000000091 /* ShortcutsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000070 /* ShortcutsView.swift */; };
 		CB00000000000000000000E1 /* BraidClient in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F1 /* BraidClient */; };
 		CB00000000000000000000E2 /* BraidUI in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F2 /* BraidUI */; };
 		CB00000000000000000000E3 /* BraidDesign in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F3 /* BraidDesign */; };
@@ -31,6 +33,8 @@
 		CB0000000000000000000067 /* PaletteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaletteView.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000091 /* SessionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SessionDetailView.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000068 /* PermissionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PermissionsView.swift"; sourceTree = "<group>"; };
+		CB0000000000000000000069 /* HotKeyService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HotKeyService.swift"; sourceTree = "<group>"; };
+		CB0000000000000000000070 /* ShortcutsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ShortcutsView.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000064 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
 		CB0000000000000000000066 /* ContextBraid.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ContextBraid.entitlements"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -70,6 +74,8 @@
 				CB0000000000000000000067 /* PaletteView.swift */,
 				CB0000000000000000000091 /* SessionDetailView.swift */,
 				CB0000000000000000000068 /* PermissionsView.swift */,
+				CB0000000000000000000069 /* HotKeyService.swift */,
+				CB0000000000000000000070 /* ShortcutsView.swift */;
 				CB0000000000000000000064 /* Info.plist */,
 				CB0000000000000000000066 /* ContextBraid.entitlements */,
 			);
@@ -169,6 +175,8 @@
 				CB0000000000000000000086 /* PaletteView.swift in Sources */,
 				CB0000000000000000000090 /* SessionDetailView.swift in Sources */,
 				CB0000000000000000000087 /* PermissionsView.swift in Sources */,
+				CB0000000000000000000090 /* HotKeyService.swift in Sources */,
+				CB0000000000000000000091 /* ShortcutsView.swift in Sources */;
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
