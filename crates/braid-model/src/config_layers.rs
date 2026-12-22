@@ -160,6 +160,13 @@ impl ConfigV2 {
         self.editors
             .favorite
             .clone_into(&mut config.editor.favorite);
+        // M96 slice 3 repair: the terminals section carries into the v1
+        // projection the daemon runs — the reload/import/reset apply rides
+        // this path, and a dropped `terminals.default` would silently
+        // revert the M57 picker's choice on every file reload.
+        self.terminals
+            .default
+            .clone_into(&mut config.terminals.default);
         config.auto_download_zip = self.privacy.auto_download_zip;
         self.notifications.clone_into(&mut config.notifications);
         config
@@ -186,7 +193,12 @@ impl ConfigV2 {
                 // M59 T3: user-defined editors ride the v2 section.
                 custom: v1.editor.custom.clone(),
             },
-            terminals: TerminalsV2::default(),
+            // M96 slice 3 repair: the terminal choice rides the migration
+            // too — the M57 picker writes `config.set`'s `terminals.default`
+            // and a v1 file reload must not revert it to the default.
+            terminals: TerminalsV2 {
+                default: v1.terminals.default.clone(),
+            },
             notifications: v1.notifications.clone(),
             privacy: PrivacyV2 {
                 auto_download_zip: v1.auto_download_zip,
