@@ -316,3 +316,10 @@ harness = false
 name = "safari_container_criterion"
 harness = false
 
+# M97 (`docs/milestones/M97.md`): the permissions center's describe
+# assembly — probe + staleness finalize + ledger re-confirmation — the
+# per-request read cost the center's open and on-return refresh ride.
+[[bench]]
+name = "permissions_bench"
+harness = false
+
