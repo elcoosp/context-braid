@@ -8296,6 +8296,181 @@
       "title": "ShellReportResult",
       "type": "object"
     },
+    "ShortcutsActionEntry": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One row of the `shortcuts.describe` action catalogue (M98 T1): the\nstable action id, its locale key (A1's localized help text — the key\nresolves in every supported locale catalogue, the INV-07 discipline),\nthe English help sentence the pane renders verbatim and the T3\nRaycast instruction for actions with a Raycast equivalent (an honest\n\"no equivalent\" sentence for the app-only ones).",
+      "properties": {
+        "help": {
+          "description": "What the action does, one sentence the pane renders.",
+          "type": "string"
+        },
+        "id": {
+          "description": "The stable action id (the `[shortcuts.global]` map key).",
+          "type": "string"
+        },
+        "label_key": {
+          "description": "The locale key (`shortcuts.action.<id>`) — localized in every\nsupported catalogue (A1).",
+          "type": "string"
+        },
+        "raycast_hint": {
+          "description": "How to set the equivalent hotkey in Raycast (T3), or the honest\nnote that no Raycast command covers this action.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "label_key",
+        "help",
+        "raycast_hint"
+      ],
+      "title": "ShortcutsActionEntry",
+      "type": "object"
+    },
+    "ShortcutsBinding": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One effective binding of the `[shortcuts]` section (the layered\nloader's answer, sorted by action id — a stable list the pane walks).",
+      "properties": {
+        "accelerator": {
+          "description": "The canonical accelerator text (`Ctrl+Alt+Shift+Cmd+<Key>`).",
+          "type": "string"
+        },
+        "action": {
+          "description": "The bound action id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action",
+        "accelerator"
+      ],
+      "title": "ShortcutsBinding",
+      "type": "object"
+    },
+    "ShortcutsDescribeParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`shortcuts.describe` params: the whole pane read is one call, no knobs\n— a partial catalogue answer would be a guess about what the app can\nbind (INV-15).",
+      "title": "ShortcutsDescribeParams",
+      "type": "object"
+    },
+    "ShortcutsDescribeResult": {
+      "$defs": {
+        "ShortcutsActionEntry": {
+          "description": "One row of the `shortcuts.describe` action catalogue (M98 T1): the\nstable action id, its locale key (A1's localized help text — the key\nresolves in every supported locale catalogue, the INV-07 discipline),\nthe English help sentence the pane renders verbatim and the T3\nRaycast instruction for actions with a Raycast equivalent (an honest\n\"no equivalent\" sentence for the app-only ones).",
+          "properties": {
+            "help": {
+              "description": "What the action does, one sentence the pane renders.",
+              "type": "string"
+            },
+            "id": {
+              "description": "The stable action id (the `[shortcuts.global]` map key).",
+              "type": "string"
+            },
+            "label_key": {
+              "description": "The locale key (`shortcuts.action.<id>`) — localized in every\nsupported catalogue (A1).",
+              "type": "string"
+            },
+            "raycast_hint": {
+              "description": "How to set the equivalent hotkey in Raycast (T3), or the honest\nnote that no Raycast command covers this action.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "label_key",
+            "help",
+            "raycast_hint"
+          ],
+          "type": "object"
+        },
+        "ShortcutsBinding": {
+          "description": "One effective binding of the `[shortcuts]` section (the layered\nloader's answer, sorted by action id — a stable list the pane walks).",
+          "properties": {
+            "accelerator": {
+              "description": "The canonical accelerator text (`Ctrl+Alt+Shift+Cmd+<Key>`).",
+              "type": "string"
+            },
+            "action": {
+              "description": "The bound action id.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "action",
+            "accelerator"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`shortcuts.describe` result: the action catalogue, the effective\nbindings and the section's validation problems. The bindings are the\nlayered view (defaults < user < runtime) — what the app's hotkey\nservice registers, never a guess from a stale file (INV-15).",
+      "properties": {
+        "actions": {
+          "description": "The action catalogue (T1's six, declaration order).",
+          "items": {
+            "$ref": "#/$defs/ShortcutsActionEntry"
+          },
+          "type": "array"
+        },
+        "bindings": {
+          "description": "The effective bindings, sorted by action id; empty when nothing is\nbound (no default bindings are invented).",
+          "items": {
+            "$ref": "#/$defs/ShortcutsBinding"
+          },
+          "type": "array"
+        },
+        "problems": {
+          "description": "The section's validation problems (unknown actions, grammar\nviolations, duplicate bindings) — the pane's live-validation\nsurface; empty when the section is clean.",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "actions",
+        "bindings",
+        "problems"
+      ],
+      "title": "ShortcutsDescribeResult",
+      "type": "object"
+    },
+    "ShortcutsSetParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`shortcuts.set` params (M98 T2/T3, `docs/milestones/M98.md`:\n\"Recorder UI, conflict detection …, per-action enable\" + \"Export to\nconfig\"): upserts ONE action's binding. `accelerator: None` removes\nthe binding (the per-action enable-off is the unbound state — an\nunregistered hotkey never fires). The write re-validates through the\nsame loader the daemon boots with and rejects unknown actions,\ngrammar violations and duplicate bindings with the coded `E3004`\nbefore anything moves (A2).",
+      "properties": {
+        "accelerator": {
+          "description": "The accelerator text in the grammar's form (`Cmd+Alt+K` — any\nmodifier order; the canonical form is stored); `None` removes the\nbinding so defaults inherit through the layering.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "action": {
+          "description": "The action to bind (the `[shortcuts.global]` map key).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "action"
+      ],
+      "title": "ShortcutsSetParams",
+      "type": "object"
+    },
+    "ShortcutsSetResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`shortcuts.set` result: the binding as it now reads back (the\ncanonical form, or `null` after a removal) — the pane never trusts a\nlocal flip (INV-15).",
+      "properties": {
+        "binding": {
+          "description": "The effective binding after the write; `None` when unbound.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "title": "ShortcutsSetResult",
+      "type": "object"
+    },
     "TabFocusEvent": {
       "$defs": {
         "FocusCommand": {
