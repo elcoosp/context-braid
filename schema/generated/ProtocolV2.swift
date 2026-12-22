@@ -301,6 +301,19 @@ public struct ConfigDescribeResult: Codable, Sendable, Equatable {
   }
 }
 
+/// `config.export` result: the effective v2 config document (TOML text) — the layered view the settings panes render, portable back through `config.import` on this or another machine. Carries every section the effective configuration holds, …
+public struct ConfigExportResult: Codable, Sendable, Equatable {
+/// The effective v2 document (`schema_version = 2` stamped).
+  public var document: String
+
+  public init(document: String) {
+    self.document = document
+  }
+  private enum CodingKeys: String, CodingKey {
+    case document
+  }
+}
+
 /// `config.get` result (M5 catalogue §5). M59 T2 extends it with the editor catalogue (`docs/milestones/M59.md`: the settings UIs list the registry editors plus the user-defined ones, each with the installed flag the installation probe answer…
 public struct ConfigGetResult: Codable, Sendable, Equatable {
   public var auto_download_zip: Bool
@@ -331,6 +344,58 @@ public struct ConfigGetResult: Codable, Sendable, Equatable {
     case min_working_ms
     case notify_when_focused
     case paused
+  }
+}
+
+/// `config.import` params (M96 slice 3): a full config document — v2 as `config.export` answers it, or a v1 document through the loader's own migration. The daemon validates before anything moves: a malformed or invalid document is the coded…
+public struct ConfigImportParams: Codable, Sendable, Equatable {
+/// The TOML document to import.
+  public var document: String
+
+  public init(document: String) {
+    self.document = document
+  }
+  private enum CodingKeys: String, CodingKey {
+    case document
+  }
+}
+
+/// `config.import` result: the live config keys that actually changed (the same idiom `config.set` answers; empty when the document matched the running state). The file write always lands when the document differs from it — an import that on…
+public struct ConfigImportResult: Codable, Sendable, Equatable {
+/// The changed config keys, empty when nothing changed live.
+  public var changed: [String]
+
+  public init(changed: [String]) {
+    self.changed = changed
+  }
+  private enum CodingKeys: String, CodingKey {
+    case changed
+  }
+}
+
+/// `config.reset` params (M96 slice 3, the restore-defaults T1 deferred into this slice's coherent write seam): the named v2 sections to restore to their defaults. Empty = the whole settings document. The `[daemon]` transport section is never …
+public struct ConfigResetParams: Codable, Sendable, Equatable {
+/// The v2 section names to reset (`privacy`, `repos`, …); empty = every resettable section.
+  public var sections: [String]?
+
+  public init(sections: [String]?) {
+    self.sections = sections
+  }
+  private enum CodingKeys: String, CodingKey {
+    case sections
+  }
+}
+
+/// `config.reset` result: the live config keys that actually changed (the import seam's idiom — a section already at its defaults answers an empty list, so the pane never shows a phantom restore).
+public struct ConfigResetResult: Codable, Sendable, Equatable {
+/// The changed config keys, empty when nothing changed live.
+  public var changed: [String]
+
+  public init(changed: [String]) {
+    self.changed = changed
+  }
+  private enum CodingKeys: String, CodingKey {
+    case changed
   }
 }
 
