@@ -9,6 +9,7 @@ use crate::actors::registry::RegistryMsg;
 use crate::state::{PeerAudit, RepoDiscovery};
 use anyhow::Result;
 use braid_git::discovery::DiscoveredRepo;
+use std::path::PathBuf;
 
 impl RegistryHandle {
     /// Swaps the repository discovery seam (H-026/M66 test seam).
@@ -72,6 +73,56 @@ impl RegistryHandle {
         self.call(|reply| RegistryMsg::RepoUnpin { path, reply })
             .await?
             .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M96 T2 slice 2 (`docs/milestones/M96.md`: "Repositories: roots,
+    /// depth, ignore"): upserts one root's depth/ignore option through the
+    /// settings window's write seam and reports the changed keys.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unreachable, the root is
+    /// not configured (`E3003`) or a bound is violated (`E3004`).
+    pub async fn set_root_options(
+        &self,
+        root: String,
+        depth: Option<u32>,
+        ignore: Vec<String>,
+        path: Option<PathBuf>,
+    ) -> Result<Vec<String>> {
+        self.call(|reply| RegistryMsg::RootOptionsSet {
+            root,
+            depth,
+            ignore,
+            path,
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M96 T2 slice 2: the M35 platform-registry catalogue the settings
+    /// panes render (agents, browsers, terminals with the installed probe).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unreachable.
+    pub async fn platform_catalogue(&self) -> Result<braid_proto::v2::PlatformCatalogueResult> {
+        self.call(|reply| RegistryMsg::PlatformCatalogue { reply })
+            .await
+    }
+
+    /// M96 T2 slice 2: the M110 policy preview (the effective policy set
+    /// plus the pause gate), flattened for the Notifications pane.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unreachable.
+    pub async fn notification_policies(
+        &self,
+    ) -> Result<braid_proto::v2::NotificationPoliciesResult> {
+        self.call(|reply| RegistryMsg::NotifyPolicies { reply })
+            .await
     }
 
     /// The current catalogue (persisted/last-known repos).
