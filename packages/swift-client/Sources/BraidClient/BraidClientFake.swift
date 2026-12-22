@@ -32,6 +32,12 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     /// The staged probe answer (M97); unseeded describes throw honestly
     /// instead of inventing a probe run.
     private var permissions: PermissionsDescribeResult?
+    /// The staged describe answer (M98); unseeded describes throw honestly
+    /// instead of inventing a catalogue.
+    private var shortcuts: ShortcutsDescribeResult?
+    /// The staged read-back answers `setShortcut` returns, keyed by the
+    /// action id; an unseeded action answers `nil` (the removed state).
+    private var shortcutBindings: [String: String?] = [:]
     /// The staged export document (M96 slice 3); unseeded exports throw
     /// honestly instead of inventing a document.
     private var exportDocument: String?
@@ -121,6 +127,21 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func seed(permissions: PermissionsDescribeResult) {
         lock.lock()
         self.permissions = permissions
+        lock.unlock()
+    }
+
+    /// Stages the describe answer `describeShortcuts` returns (M98);
+    /// unseeded describes throw honestly instead of inventing a catalogue.
+    public func seed(shortcuts: ShortcutsDescribeResult) {
+        lock.lock()
+        self.shortcuts = shortcuts
+        lock.unlock()
+    }
+
+    /// Stages the read-back answer `setShortcut(action:)` returns (M98).
+    public func seed(shortcutBinding: String?, for action: String) {
+        lock.lock()
+        self.shortcutBindings[action] = shortcutBinding
         lock.unlock()
     }
 
@@ -381,6 +402,45 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
             throw BraidClientError.transport("no permissions.describe staged in the fake")
         }
         return staged
+    }
+
+    /// Answers the staged describe answer; unseeded describes throw
+    /// honestly (the fake never invents a catalogue — INV-15).
+    public func describeShortcuts() async throws -> ShortcutsDescribeResult {
+        lock.lock()
+        history.append("shortcuts.describe")
+        let staged = shortcuts
+        lock.unlock()
+        guard let staged else {
+            throw BraidClientError.transport("no shortcuts.describe staged in the fake")
+        }
+        return staged
+    }
+
+    /// Records the write and answers the staged read-back for the action
+    /// (the pane re-reads the describe instead of trusting this — INV-15).
+    public func setShortcut(action: String, accelerator: String?) async throws -> String? {
+        lock.lock()
+        history.append("shortcuts.set:\(action)")
+        let staged = shortcutBindings[action] ?? nil
+        lock.unlock()
+        return staged
+    }
+
+    /// Records the v1 sidecar line the action sent (the cycle-project /
+    /// jump-alert dispatches; the fake answers ok, tests pin the call).
+    public func cycleProject(socketPath: String) async throws {
+        lock.lock()
+        history.append("cycle_project")
+        lock.unlock()
+    }
+
+    /// Records the v1 sidecar line the action sent (the jump-alert
+    /// dispatch; the fake answers ok, tests pin the call).
+    public func jumpToNextAlert(socketPath: String) async throws {
+        lock.lock()
+        history.append("jump_next_alert")
+        lock.unlock()
     }
 
     /// Answers the staged export document; unseeded exports throw honestly
