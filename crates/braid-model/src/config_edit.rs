@@ -8,6 +8,7 @@ use crate::config::BraidConfig;
 use crate::config_v2::{
     CONFIG_SCHEMA_VERSION, ConfigError, ConfigV2, LoadOutcome, LoadReport, RuntimeOverrides,
 };
+use crate::shortcuts::{Accelerator, HotKeyAction};
 use anyhow::{Context, Result};
 use std::fs;
 use std::path::Path;
@@ -139,6 +140,132 @@ fn parse_scalar(value: &str) -> Result<toml_edit::Item> {
         .get("__v")
         .cloned()
         .ok_or_else(|| anyhow::anyhow!("invalid TOML value {value:?}"))
+}
+
+/// Upserts or removes one `[shortcuts.global]` binding (M98 T3, `docs/
+/// milestones/M98.md`: "Export to config") — the pure edit the daemon's
+/// `shortcuts.set` rides. Comment-preserving like the per-key edits
+/// above; a removal takes the key (and its now-empty parents) out so the
+/// default inherits through the layering, an upsert lands the canonical
+/// `Ctrl+Alt+Shift+Cmd+<Key>` form the accelerator grammar formats.
+///
+/// Rejections are coded before anything is written (A2: "Conflicts are
+/// flagged before saving"): an unknown action id or a malformed
+/// accelerator is the `E3004` params rejection listing the valid
+/// vocabulary, a binding that collides with another action's accelerator
+/// is the `E3004` conflict naming the colliding action, and a document
+/// that cannot parse is the `E3003` the import path answers.
+///
+/// An empty document gains the `schema_version = 2` stamp before the
+/// section edit (the `config.reset` convention — the written file must
+/// never parse as a broken v1 attempt); removing from an empty document
+/// is the honest no-op (`""` — nothing to write).
+///
+/// # Errors
+///
+/// The coded `E3004`/`E3003` messages described above.
+pub fn set_shortcut_binding(
+    raw: &str,
+    action_id: &str,
+    accelerator: Option<&str>,
+) -> Result<String> {
+    let Some(action) = HotKeyAction::parse(action_id) else {
+        return Err(anyhow::anyhow!(
+            "E3004: unknown shortcut action {action_id:?} (valid: {})",
+            HotKeyAction::ALL
+                .iter()
+                .map(|candidate| candidate.as_str())
+                .collect::<Vec<_>>()
+                .join(", ")
+        ));
+    };
+    let Some(text) = accelerator else {
+        // Removal: an empty document has nothing to remove — the honest
+        // no-op (no file write, the binding was already at its default).
+        if raw.trim().is_empty() {
+            return Ok(String::new());
+        }
+        let mut doc = raw
+            .parse::<toml_edit::DocumentMut>()
+            .map_err(|err| anyhow::anyhow!("E3003: parsing config document: {err}"))?;
+        let global = doc
+            .get_mut("shortcuts")
+            .and_then(toml_edit::Item::as_table_like_mut)
+            .and_then(|shortcuts| shortcuts.get_mut("global"))
+            .and_then(toml_edit::Item::as_table_like_mut);
+        if let Some(global) = global {
+            global.remove(action.as_str());
+        }
+        // Prune the tables the removal emptied, so the section does not
+        // linger as an empty header (defaults inherit either way — this
+        // keeps the file honest about carrying nothing).
+        let shortcuts = doc
+            .get_mut("shortcuts")
+            .and_then(toml_edit::Item::as_table_like_mut);
+        if let Some(shortcuts) = shortcuts
+            && shortcuts
+                .get("global")
+                .and_then(toml_edit::Item::as_table_like)
+                .is_some_and(toml_edit::TableLike::is_empty)
+        {
+            shortcuts.remove("global");
+        }
+        if doc
+            .get("shortcuts")
+            .and_then(toml_edit::Item::as_table_like)
+            .is_some_and(toml_edit::TableLike::is_empty)
+        {
+            doc.as_table_mut().remove("shortcuts");
+        }
+        return Ok(doc.to_string());
+    };
+    let canonical = Accelerator::parse(text).map_err(|reason| {
+        anyhow::anyhow!(
+            "E3004: invalid accelerator {text:?} for {action_id}: {reason} (valid: \
+             Ctrl+Alt+Shift+Cmd+<key>, keys A-Z, 0-9, F1-F19, Space, Tab, Return, Escape, \
+             Delete, Home, End, PageUp, PageDown, Left, Right, Up, Down)"
+        )
+    })?;
+    // An empty document gains the v2 stamp first, so the written file
+    // never parses as a broken v1 attempt.
+    let base = if raw.trim().is_empty() {
+        format!("schema_version = {CONFIG_SCHEMA_VERSION}\n")
+    } else {
+        raw.to_string()
+    };
+    let edited = set_value_preserving(
+        &base,
+        &format!("shortcuts.global.{}", action.as_str()),
+        // The TOML basic string of the canonical form (the `toml_string`
+        // idiom above: Rust `Debug` escaping is TOML-compatible for the
+        // ASCII the grammar produces).
+        &format!("{:?}", canonical.to_string()),
+    )?;
+    // A2's daemon half: the conflict scan runs on the edited document —
+    // the second action bound to an accelerator another action already
+    // holds is rejected before the file moves.
+    let outcome = LoadOutcome::from_raw("shortcuts-edit", &edited, true);
+    if let Some(error) = &outcome.error {
+        return Err(anyhow::anyhow!(
+            "E3003: the edited document is not a valid config: {} (line {:?})",
+            error.message,
+            error.line
+        ));
+    }
+    let config = outcome
+        .config
+        .ok_or_else(|| anyhow::anyhow!("E3003: the edited document carried no configuration"))?;
+    if let Some(other) = crate::shortcuts::find_duplicate_bindings(&config.shortcuts.global) {
+        // The duplicate pair involves the action just written (the base
+        // document was validate()-clean before the edit — any pre-existing
+        // duplicate is the layered validation's report, not this write's).
+        return Err(anyhow::anyhow!(
+            "E3004: accelerator {canonical} is already bound to {} (valid: pick a \
+             combination no other action holds)",
+            other.0.as_str()
+        ));
+    }
+    Ok(edited)
 }
 
 /// Atomic write (T2): temp file in the same directory, `fsync`, rename.
