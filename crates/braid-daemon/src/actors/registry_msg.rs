@@ -149,6 +149,13 @@ pub enum RegistryMsg {
     NotifyPolicies {
         reply: oneshot::Sender<braid_proto::v2::NotificationPoliciesResult>,
     },
+    /// M97 (`docs/milestones/M97.md`): the permissions center's fresh
+    /// probe run — one tri-state answer per tracked kind (A1's live
+    /// re-check; the run-dir ledger/update-state work happens in the
+    /// router's blocking task, INV-01).
+    PermissionsProbe {
+        reply: oneshot::Sender<crate::permissions_describe::ProbeAnswer>,
+    },
     /// M66 T3: read the current catalogue.
     CatalogueView {
         reply: oneshot::Sender<Vec<DiscoveredRepo>>,
