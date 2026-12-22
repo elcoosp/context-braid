@@ -7,8 +7,37 @@
 use crate::actors::daemon::RegistryHandle;
 use crate::actors::registry::RegistryMsg;
 use anyhow::Result;
+use std::path::PathBuf;
 
 impl RegistryHandle {
+    /// M96 slice 3 (`docs/milestones/M96.md` T4: "Import/export settings;
+    /// reset."): lands one loader-parsed, validate-clean config document —
+    /// `config.import` and `config.reset` both ride this write seam. The
+    /// actor persists the document verbatim to the session-pinned user
+    /// file (the describe's read-back file; `None` falls back to the
+    /// registry's own path, then the platform default) and applies the
+    /// projection live, the way the M14 reload does — no restart (A2).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the actor is unavailable or the durable
+    /// write failed.
+    pub async fn import_config_document(
+        &self,
+        config: braid_model::config_v2::ConfigV2,
+        document: String,
+        path: Option<PathBuf>,
+    ) -> Result<Vec<String>> {
+        self.call(|reply| RegistryMsg::ConfigDocument {
+            config: Box::new(config),
+            document,
+            path,
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
+
     /// M71 T2 (`docs/milestones/M71.md`): upserts one validated project
     /// group (create or edit) and persists the mirror through the effects
     /// executor (T4).
