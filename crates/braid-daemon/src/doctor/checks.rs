@@ -29,6 +29,10 @@ pub fn run_all(context: &DoctorContext) -> Vec<CheckResult> {
         host_manifests(context),
         tcc_accessibility(context),
         tcc_screen_capture(context),
+        // M97 T2 — the stale-grant check (the grant ledger against the
+        // M22 update state, the center's doctor link; own file for the
+        // source budget).
+        super::permissions_stale_check::permissions_stale(context),
         repos_root(context),
         tool(context, "tools.git", "git"),
         tool(context, "tools.gh", "gh"),
