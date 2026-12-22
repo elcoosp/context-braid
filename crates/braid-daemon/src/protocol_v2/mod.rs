@@ -19,8 +19,13 @@ mod methods;
 // handler — the center's one read, an own-file family router like the M96
 // `settings_router.rs` split so the M1 A3 source budget holds.
 mod permissions_router;
+// M98 (`docs/milestones/M98.md`): the shortcuts family's routing and
+// handlers — the pane's describe read and its per-binding set write, an
+// own-file family router like the M96 `settings_router.rs` split so the
+// M1 A3 source budget holds.
 mod settings_router;
 mod shim;
+mod shortcuts_router;
 mod subscription_routing;
 
 pub(crate) use error::V2Error;
@@ -570,6 +575,21 @@ async fn route_method(
         // routed in one place like the other catalogue groups.
         "permissions.describe" => {
             permissions_router::route_permissions(v, id, method, raw_params, &conn.registry).await
+        }
+        // M98 (`docs/milestones/M98.md`): the shortcuts family — the
+        // pane's honest read and the per-binding write seam, routed in
+        // one place like the other catalogue groups (the session-pinned
+        // user file rides along, the `route_settings` convention).
+        "shortcuts.describe" | "shortcuts.set" => {
+            shortcuts_router::route_shortcuts(
+                v,
+                id,
+                method,
+                raw_params,
+                &conn.registry,
+                conn.session.user_config_path.as_ref(),
+            )
+            .await
         }
         // Anything else is rejected instead of silently acked (REQ-010).
         other => Err(V2Error::new(
