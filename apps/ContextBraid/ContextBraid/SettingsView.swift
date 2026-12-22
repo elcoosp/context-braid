@@ -1,18 +1,16 @@
-// `SettingsView.swift` — the settings window (M96 T1 slice 1,
-// `docs/milestones/M96.md`).
+// `SettingsView.swift` — the settings window (M96, `docs/milestones/M96.md`).
 //
-// The M92 placeholder owned two seams the daemon already served — the
-// "Pause ContextBraid" gate (M91 T4, read back through the same honest
-// toggle the menu bar uses) and the "Launch at login" registration (M91
-// T1, `BraidLaunch.LoginItemService` over `SMAppService`). M96 owns the
-// full window: the pane sidebar, the General/Repositories/Privacy/Advanced
-// panes driven by the daemon's `config.describe` layered answer (per-
-// section source layer, exact validation problems, live values) plus the
-// M66 `repo.list` discovery preview. Every value renders what the daemon
-// answered — the window never guesses state it did not receive (INV-15).
-// The remaining M96 panes (Agents & Sites, Browsers, Editors & Terminals,
-// Notifications, Shortcuts) and the search/deep-link/import-export tasks
-// ride their owning seams in later slices.
+// Slice 1 landed the pane sidebar and the General/Repositories/Privacy/
+// Advanced panes over the daemon's `config.describe` layered answer plus
+// the M66 `repo.list` discovery preview. Slice 2 adds the Agents & Sites,
+// Browsers, Editors & Terminals and Notifications panes over their owning
+// seams (`platforms.catalogue` — the M35 registry with the installed probe;
+// `notifications.policies` — the M110 policy preview with the M91 pause
+// gate), the favorite-editor and terminal pickers writing through
+// `config.set`, and the Repositories pane's per-root depth/ignore editing
+// through the new `config.root_options.set` write seam. Every value renders
+// what the daemon answered — the window never guesses state it did not
+// receive (INV-15). Search, deep links and import/export/reset ride slice 3.
 
 import BraidClient
 import BraidDesign
@@ -66,6 +64,10 @@ struct SettingsView: View {
             switch model.pane {
             case .general: generalPane
             case .repositories: repositoriesPane
+            case .agentsSites: agentsSitesPane
+            case .browsers: browsersPane
+            case .editorsTerminals: editorsTerminalsPane
+            case .notifications: notificationsPane
             case .privacy: privacyPane
             case .advanced: advancedPane
             }
@@ -183,6 +185,24 @@ struct SettingsView: View {
                         .textSelection(.enabled)
                 }
             }
+            Section("Per-root discovery options") {
+                if let roots = model.state.sectionRow("repos")?.repoRoots, !roots.isEmpty {
+                    ForEach(roots, id: \.self) { root in
+                        RootOptionEditor(
+                            root: root,
+                            option: model.state.sectionRow("repos")?.rootOptions?
+                                .first { $0.path == root },
+                            error: model.lastError
+                        ) { depth, ignore in
+                            Task { await model.setRootOptions(root: root, depth: depth, ignore: ignore) }
+                        }
+                    }
+                } else {
+                    Text("No roots answered; the daemon discovers its default root.")
+                        .font(.caption)
+                        .foregroundStyle(BraidDesign.secondaryText)
+                }
+            }
             Section("Discovered repositories (live preview)") {
                 if model.state.repos.isEmpty {
                     Text("The discovery catalogue answered empty for the current roots.")
@@ -213,6 +233,249 @@ struct SettingsView: View {
             }
         }
         .formStyle(.grouped)
+    }
+
+    // MARK: Agents & Sites — the M35 registry catalogue, the honest consent note
+
+    private var agentsSitesPane: some View {
+        Form {
+            if let agents = model.state.catalogue?.agents, !agents.isEmpty {
+                Section("Agent platforms (registry)") {
+                    ForEach(agents, id: \.id) { agent in
+                        HStack {
+                            Text(agent.label)
+                            Spacer()
+                            if agent.raycast_only {
+                                Text("raycast-only")
+                                    .font(.caption2)
+                                    .foregroundStyle(BraidDesign.secondaryText)
+                            } else if let adapter = agent.adapter {
+                                Text("adapter: \(adapter)")
+                                    .font(.caption2)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(BraidDesign.surface)
+                                    .clipShape(Capsule())
+                                    .foregroundStyle(BraidDesign.secondaryText)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(
+                            "Agent platform \(agent.label)\(agent.raycast_only ? ", tracked by the Raycast client only" : "")"
+                        )
+                    }
+                }
+            } else {
+                Section("Agent platforms (registry)") {
+                    Text("The catalogue rides `platforms.catalogue`; none answered yet.")
+                        .font(.caption)
+                        .foregroundStyle(BraidDesign.secondaryText)
+                }
+            }
+            Section("Per-site consent") {
+                Text("Consent and enablement live in the browser extension (per-site, per browser): a disabled platform's tabs never reach the daemon, so the daemon serves no consent state here and this pane does not guess it (INV-15).")
+                    .font(.caption)
+                    .foregroundStyle(BraidDesign.secondaryText)
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    // MARK: Browsers — the registry identities plus the installed probe
+
+    private var browsersPane: some View {
+        Form {
+            if let browsers = model.state.catalogue?.browsers, !browsers.isEmpty {
+                Section("Browsers (registry)") {
+                    ForEach(browsers, id: \.id) { browser in
+                        HStack {
+                            Text(browser.label)
+                            Spacer()
+                            Text(browser.installed ? "installed" : "not found")
+                                .font(.caption2)
+                                .foregroundStyle(
+                                    browser.installed ? BraidDesign.cyan : BraidDesign.secondaryText
+                                )
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(
+                            "Browser \(browser.label), \(browser.installed ? "installed" : "not found")"
+                        )
+                    }
+                }
+            } else {
+                Section("Browsers (registry)") {
+                    Text("The catalogue rides `platforms.catalogue`; none answered yet.")
+                        .font(.caption)
+                        .foregroundStyle(BraidDesign.secondaryText)
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    // MARK: Editors & Terminals — the favorite editor, the terminal picker, the catalogues
+
+    private var editorsTerminalsPane: some View {
+        Form {
+            Section("Favorite editor") {
+                if let editors = model.state.live?.editors, !editors.isEmpty {
+                    Picker("Editor", selection: Binding(
+                        get: { model.state.live?.favorite_editor ?? "" },
+                        set: { id in
+                            Task { await model.setFavoriteEditor(id) }
+                        }
+                    )) {
+                        ForEach(editors, id: \.id) { entry in
+                            Text(entry.label + (entry.installed ? "" : " (not installed)"))
+                                .tag(entry.id)
+                        }
+                    }
+                    if let error = model.lastError {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(BraidDesign.coral)
+                            .accessibilityLabel("The editor change was rejected: \(error)")
+                    }
+                } else {
+                    Text("The editor catalogue rides `config.describe`'s live values; none answered yet.")
+                        .font(.caption)
+                        .foregroundStyle(BraidDesign.secondaryText)
+                }
+            }
+            Section("Default terminal") {
+                if let terminals = model.state.catalogue?.terminals, !terminals.isEmpty {
+                    Picker("Terminal", selection: Binding(
+                        get: { model.state.sectionRow("terminals")?.value.objectValue?["default"]?.stringValue ?? "" },
+                        set: { id in
+                            Task { await model.setTerminal(id) }
+                        }
+                    )) {
+                        ForEach(terminals, id: \.id) { terminal in
+                            Text(
+                                terminal.label
+                                    + (terminal.installed ? "" : " (not installed)")
+                            )
+                            .tag(terminal.id)
+                        }
+                    }
+                    ForEach(terminals, id: \.id) { terminal in
+                        HStack {
+                            Text(terminal.label)
+                            Spacer()
+                            Text(kindLabel(terminal))
+                                .font(.caption2)
+                                .foregroundStyle(BraidDesign.secondaryText)
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel(
+                            "Terminal \(terminal.label), \(kindLabel(terminal))"
+                        )
+                    }
+                } else {
+                    Text("The terminal catalogue rides `platforms.catalogue`; none answered yet.")
+                        .font(.caption)
+                        .foregroundStyle(BraidDesign.secondaryText)
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    /// The terminal row's kind/focus-driver label (the M57 catalogue).
+    private func kindLabel(_ terminal: TerminalCatalogEntry) -> String {
+        let driver = terminal.focusDriver ?? "none"
+        return "\(terminal.kind) · focus: \(driver)"
+    }
+
+    // MARK: Notifications — the M110 policy preview and the two gates
+
+    private var notificationsPane: some View {
+        Form {
+            Section("Delivery gates") {
+                Toggle(isOn: Binding(
+                    get: { menuBar.state.paused },
+                    set: { _ in
+                        Task { await menuBar.togglePause() }
+                    }
+                )) {
+                    Text("Pause ContextBraid")
+                    Text("Suppresses every notification until you resume.")
+                }
+                .disabled(menuBar.connection != .live)
+                Toggle(isOn: Binding(
+                    get: { model.state.live?.notify_when_focused ?? false },
+                    set: { enabled in
+                        Task { await model.setNotifyWhenFocused(enabled) }
+                    }
+                )) {
+                    Text("Notify for the focused tab")
+                    Text("Off by default: the visible tab never delivers (the pre-M110 rule).")
+                }
+                .disabled(model.state.live == nil)
+            }
+            Section("Effective policies (M110 preview)") {
+                if let preview = model.state.policies {
+                    if preview.paused {
+                        Text("Paused — the daemon evaluates no policies until you resume (INV-15).")
+                            .font(.caption)
+                            .foregroundStyle(BraidDesign.secondaryText)
+                    } else if preview.policies.isEmpty {
+                        Text("The daemon answered an empty policy set.")
+                            .font(.caption)
+                            .foregroundStyle(BraidDesign.secondaryText)
+                    } else {
+                        ForEach(preview.policies, id: \.id) { policy in
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack {
+                                    Text(policy.id)
+                                        .font(.system(.body, design: .monospaced))
+                                    Spacer()
+                                    Text(policy.enabled ? "enabled" : "disabled")
+                                        .font(.caption2)
+                                        .foregroundStyle(
+                                            policy.enabled ? BraidDesign.cyan : BraidDesign.coral
+                                        )
+                                }
+                                Text(policy.scope)
+                                    .font(.caption2)
+                                    .foregroundStyle(BraidDesign.secondaryText)
+                                Text(Self.policyRow(policy))
+                                    .font(.caption2)
+                                    .foregroundStyle(BraidDesign.secondaryText)
+                            }
+                            .accessibilityElement(children: .combine)
+                            .accessibilityLabel(
+                                "Policy \(policy.id), scope \(policy.scope), \(policy.enabled ? "enabled" : "disabled")"
+                            )
+                        }
+                    }
+                } else {
+                    Text("The preview rides `notifications.policies`; it has not answered yet.")
+                        .font(.caption)
+                        .foregroundStyle(BraidDesign.secondaryText)
+                }
+            }
+        }
+        .formStyle(.grouped)
+    }
+
+    /// The policy row's one-line summary (actions + condition flags).
+    private static func policyRow(_ policy: PolicyPreviewEntry) -> String {
+        var parts: [String] = []
+        parts.append(
+            policy.actions.isEmpty ? "no actions" : policy.actions.joined(separator: ", ")
+        )
+        parts.append(
+            policy.kinds.isEmpty
+                ? "every kind"
+                : "kinds: \(policy.kinds.joined(separator: ", "))"
+        )
+        if policy.focusedHold { parts.append("holds on visible tab") }
+        if policy.digest { parts.append("digest") }
+        if policy.rateLimited { parts.append("rate-limited") }
+        if policy.escalates { parts.append("escalates") }
+        return parts.joined(separator: " · ")
     }
 
     // MARK: Privacy — the auto-download gate and the data promise
@@ -308,6 +571,10 @@ struct SettingsView: View {
         switch pane {
         case .general: "gearshape"
         case .repositories: "externaldrive"
+        case .agentsSites: "sparkles"
+        case .browsers: "globe"
+        case .editorsTerminals: "hammer"
+        case .notifications: "bell"
         case .privacy: "hand.raised"
         case .advanced: "wrench.and.screwdriver"
         }
@@ -370,5 +637,91 @@ struct SettingsEmptyState: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .padding(BraidDesign.spacing * 2)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// One root's depth/ignore editor (M96 T2 slice 2, the per-root write
+/// seam): staged text fields commit through `config.root_options.set` on
+/// Save, and the pane re-reads the daemon's describe instead of trusting
+/// the staged values (INV-15). The empty depth field lifts the bound (the
+/// M66 default); a rejected write surfaces the daemon's coded error.
+struct RootOptionEditor: View {
+    let root: String
+    let option: SettingsRootOption?
+    let error: String?
+    let onSave: (UInt32?, [String]) -> Void
+
+    @State private var depthText: String = ""
+    @State private var ignoreText: String = ""
+    @State private var staged = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(root)
+                .font(.system(.caption, design: .monospaced))
+                .textSelection(.enabled)
+            HStack {
+                TextField(
+                    "Depth (empty = unbounded)",
+                    text: depthBinding
+                )
+                .frame(maxWidth: 220)
+                TextField("Ignore globs (comma-separated)", text: $ignoreText)
+                Button("Save") { commit() }
+                    .disabled(!staged || !commitIsValid)
+                    .accessibilityLabel("Save discovery options for \(root)")
+            }
+            Text(currentLabel)
+                .font(.caption2)
+                .foregroundStyle(BraidDesign.secondaryText)
+            if let error {
+                Text(error)
+                    .font(.caption)
+                    .foregroundStyle(BraidDesign.coral)
+                    .accessibilityLabel("The change was rejected: \(error)")
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Discovery options for \(root)")
+    }
+
+    /// The depth field: editing stages the row; the placeholder carries the
+    /// daemon's current answer (never a fabricated value, INV-15).
+    private var depthBinding: Binding<String> {
+        Binding(
+            get: { depthText },
+            set: { depthText = $0; staged = true }
+        )
+    }
+
+    private var currentLabel: String {
+        let depth = option?.depthLabel ?? "unbounded"
+        let globs = option.map { option in
+            option.ignore.isEmpty ? "none" : option.ignore.joined(separator: ", ")
+        } ?? "none"
+        return "current: depth \(depth) · ignore \(globs)"
+    }
+
+    /// The staged depth must parse to a real bound; the empty field is the
+    /// honest bound lift, anything non-numeric blocks the commit instead of
+    /// silently changing the meaning (INV-15).
+    private var commitIsValid: Bool {
+        let trimmed = depthText.trimmingCharacters(in: .whitespaces)
+        if trimmed.isEmpty { return true }
+        return UInt32(trimmed) != nil
+    }
+
+    /// Commits the staged values through the write seam: ignore globs split
+    /// on commas and drop surrounding whitespace; the staged depth is the
+    /// bound (`nil` lifts it).
+    private func commit() {
+        guard commitIsValid else { return }
+        let depth = UInt32(depthText.trimmingCharacters(in: .whitespaces))
+        let ignore = ignoreText
+            .split(separator: ",")
+            .map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty }
+        onSave(depth, ignore)
+        staged = false
     }
 }
