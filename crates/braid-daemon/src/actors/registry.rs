@@ -18,9 +18,9 @@ pub use crate::actors::registry_msg::RegistryMsg;
 pub use crate::actors::registry_msg::{CaptureReportSummary, DeliverReportSummary};
 use crate::actors::supervisor::shutdown_signal;
 use crate::commands::{
-    apply_focus_decision, apply_repo_pin, apply_repo_unpin, apply_update_config,
-    decide_cycle_target, decide_focus_target, decide_jump_alert, editor_catalogue,
-    handle_toggle_repo_mute,
+    apply_focus_decision, apply_repo_pin, apply_repo_unpin, apply_root_options,
+    apply_update_config, decide_cycle_target, decide_focus_target, decide_jump_alert,
+    editor_catalogue, handle_toggle_repo_mute,
 };
 use crate::state::DaemonState;
 use anyhow::Result;
@@ -367,6 +367,43 @@ async fn process_config_msg(
                 let _ = reply.send(Ok(false));
             }
         }
+        // M96 T2 slice 2 (`docs/milestones/M96.md`: "Repositories: roots,
+        // depth, ignore"): the per-root write seam. The pure applier
+        // validates against the configured roots and reports the changed
+        // keys; an empty change list skips the persist effect (the same
+        // honesty `repo.remove` answers with), a real one persists through
+        // the executor and answers the caller.
+        RegistryMsg::RootOptionsSet {
+            root,
+            depth,
+            ignore,
+            path,
+            reply,
+        } => match apply_root_options(st, &root, depth, &ignore) {
+            Ok(changed) if changed.is_empty() => {
+                let _ = reply.send(Ok(changed));
+            }
+            Ok(changed) => {
+                crate::actors::registry_asp::persist_root_options(
+                    st, effects, path, reply, changed,
+                )
+                .await;
+            }
+            Err(err) => {
+                let _ = reply.send(Err(err));
+            }
+        },
+        // M96 T2 slice 2: the registry catalogues the settings panes render
+        // (agents, browsers, terminals) with the installed probe — a pure
+        // read over the actor-owned state, like `ConfigView`.
+        RegistryMsg::PlatformCatalogue { reply } => {
+            let _ = reply.send(crate::commands::platform_catalogue(st));
+        }
+        // M96 T2 slice 2: the M110 policy preview — the effective policy
+        // set plus the pause gate, flattened for the pane. A pure read.
+        RegistryMsg::NotifyPolicies { reply } => {
+            let _ = reply.send(crate::commands::notification_policies(st));
+        }
         RegistryMsg::ConfigView { reply } => {
             let _ = reply.send(ConfigView {
                 auto_download_zip: st.config.auto_download_zip,
@@ -443,6 +480,9 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::SetReposRoot { .. }
         | RegistryMsg::RepoPin { .. }
         | RegistryMsg::RepoUnpin { .. }
+        | RegistryMsg::RootOptionsSet { .. }
+        | RegistryMsg::PlatformCatalogue { .. }
+        | RegistryMsg::NotifyPolicies { .. }
         | RegistryMsg::ConfigView { .. }
         | RegistryMsg::CaptureSummary { .. }
         | RegistryMsg::CaptureEventRing { .. }
