@@ -17,6 +17,8 @@ pub mod bundle;
 pub mod checks;
 pub mod drop_transports_check;
 pub mod fix;
+// M97 T2: the stale-grant check (the mechanical source-budget split).
+pub mod permissions_stale_check;
 
 use anyhow::Result;
 use braid_model::BraidConfig;
@@ -248,6 +250,8 @@ pub fn remedy_for(check_id: &str) -> Option<&'static str> {
         "host.manifests" => Some("remedy.manifests.missing"),
         "tcc.accessibility" => Some("remedy.tcc.accessibility"),
         "tcc.screen_capture" => Some("remedy.tcc.screen_capture"),
+        // M97 T2: the stale-grant check guides re-grant after an update.
+        "tcc.stale" => Some("remedy.tcc.stale"),
         "forge.credentials" => Some("remedy.forge.credentials"),
         "repos.root" => Some("remedy.repos.root"),
         "tools.git" => Some("remedy.tools.git"),
