@@ -263,11 +263,13 @@ impl ConfigV2 {
                 ));
             }
         }
-        for (action, accelerator) in &self.shortcuts.global {
-            if accelerator.trim().is_empty() {
-                problems.push(format!("shortcuts.global.{action}: blank accelerator"));
-            }
-        }
+        // M98 (`docs/milestones/M98.md`): the `[shortcuts]` section rides
+        // the shortcut model's own validation — unknown action ids,
+        // accelerator-grammar violations and duplicate bindings, each
+        // problem naming the offending key (the describe's live-validation
+        // surface; the blank-accelerator case the old loop caught is the
+        // grammar's empty-segment rejection now).
+        problems.extend(crate::shortcuts::validate_section(&self.shortcuts));
         for problem in self.logs.validate() {
             problems.push(problem);
         }
