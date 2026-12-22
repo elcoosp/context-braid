@@ -50,10 +50,11 @@ use braid_proto::v2::{
     LearningCorrectParams, LearningCorrectResult, LearningExportResult, LearningImportParams,
     LearningImportResult, LearningListResult, LearningResetResult, LearningUnpinParams,
     LearningUnpinResult, MetricSample, MetricsGetResult, NotificationPoliciesResult,
-    PlatformCatalogueResult, PolicyPreviewEntry, ProjectListResult, ProjectMuteParams,
-    ProjectMuteResult, ProjectRemoveParams, ProjectRemoveResult, ProjectSetParams,
-    ProjectSuggestResult, ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult, RepoEntry,
-    RepoListResult, RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams,
+    PermissionEntry, PermissionKind, PermissionState, PermissionsDescribeParams,
+    PermissionsDescribeResult, PlatformCatalogueResult, PolicyPreviewEntry, ProjectListResult,
+    ProjectMuteParams, ProjectMuteResult, ProjectRemoveParams, ProjectRemoveResult,
+    ProjectSetParams, ProjectSuggestResult, ProtocolError, ReceiptsSeenParams, ReceiptsSeenResult,
+    RepoEntry, RepoListResult, RepoMuteParams, RepoMuteResult, RepoOpenParams, RepoSetRootParams,
     SessionArchiveParams, SessionArchiveResult, SessionCapabilities, SessionGetParams,
     SessionGetResult, SessionListParams, SessionListResult, SessionOpenParams, SessionPingResult,
     SessionSummary, SessionTimelineParams, SessionTimelineResult, ShellReportParams,
@@ -168,6 +169,15 @@ fn schema_body() -> Result<String> {
         ConfigImportResult,
         ConfigResetParams,
         ConfigResetResult,
+        // M97 (`docs/milestones/M97.md`): the permissions center's honest
+        // read joins the schema-first projection — the tri-state probe
+        // answer with the T1 per-permission catalogue and the T2
+        // stale-grant flag.
+        PermissionsDescribeParams,
+        PermissionsDescribeResult,
+        PermissionEntry,
+        PermissionKind,
+        PermissionState,
         // M96 T2: the Repositories pane's discovered preview rides the
         // M66 `repo.list` catalogue.
         RepoEntry,
