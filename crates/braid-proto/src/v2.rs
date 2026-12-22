@@ -507,6 +507,15 @@ pub use v2_config::*;
 mod v2_permissions;
 pub use v2_permissions::*;
 
+// M98 (`docs/milestones/M98.md`): the `shortcuts.*` family — the
+// shortcuts pane's honest read (`shortcuts.describe`) and its per-binding
+// write seam (`shortcuts.set`). Own file for the M1 A3 source budget,
+// re-exported here like the other catalogue groups so the wire stays one
+// namespace.
+#[path = "v2_shortcuts.rs"]
+mod v2_shortcuts;
+pub use v2_shortcuts::*;
+
 // M23 (`docs/milestones/M23.md`): the compatibility engine lives in
 // `crate::v2_compat` (own file for the M1 A3 source budget) and is
 // re-exported here so clients reach everything handshake-related through
