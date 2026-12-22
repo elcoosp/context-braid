@@ -217,6 +217,11 @@ pub mod session_caches;
 /// tracker that raises one notification per long command completed in
 /// an unfocused terminal.
 pub mod shell;
+/// The M98 shortcuts pane's describe seam (`docs/milestones/M98.md`): the
+/// action catalogue (ids, A1 locale keys, help sentences, T3 Raycast
+/// instructions), the effective `[shortcuts]` bindings and the section's
+/// validation problems — the read the app's hotkey service feeds on.
+pub mod shortcuts_describe;
 pub mod snapshot;
 pub mod soak;
 /// The M194 daemon join (`docs/milestones/M194.md`): the read-only fold
