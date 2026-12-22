@@ -4,7 +4,8 @@
 //! `cargo test -p braid-model --bench config_bench`.
 
 use braid_model::config_v2::{
-    ConfigV2, RuntimeOverrides, load_layered_for_paths, migrate_v1_to_v2, set_value_preserving,
+    ConfigV2, RuntimeOverrides, load_layered_for_paths, migrate_v1_to_v2, parse_config_document,
+    reset_sections_document, set_value_preserving,
 };
 use std::time::Instant;
 
@@ -75,4 +76,22 @@ fn main() {
     }
     let per_serialize = started.elapsed().as_secs_f64() * 1_000_000.0 / f64::from(iterations);
     println!("M14 whole-document serialize: {per_serialize:.1} µs/document");
+
+    // M96 slice 3 (`docs/milestones/M96.md` T4): the settings document
+    // seam's per-request cost — the import parse+validate and the reset
+    // section edit, the same budget discipline the reload path pins above.
+    let started = Instant::now();
+    for _ in 0..iterations {
+        let _ = parse_config_document(&v2).unwrap_or_else(|_err| std::process::exit(1));
+    }
+    let per_import = started.elapsed().as_secs_f64() * 1_000_000.0 / f64::from(iterations);
+    println!("M96 import parse+validate: {per_import:.1} µs/document");
+
+    let started = Instant::now();
+    for _ in 0..iterations {
+        let _ =
+            reset_sections_document(&v2, &["privacy"]).unwrap_or_else(|_err| std::process::exit(1));
+    }
+    let per_reset = started.elapsed().as_secs_f64() * 1_000_000.0 / f64::from(iterations);
+    println!("M96 section reset edit: {per_reset:.1} µs/document");
 }
