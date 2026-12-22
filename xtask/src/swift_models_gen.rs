@@ -24,7 +24,7 @@ use std::fmt::Write as _;
 /// The protocol.v2.json types the Swift projection starts from (the
 /// session/dashboard/config surface M90 T2's client and the M90 A1 debug
 /// view speak). Discovery order does not matter: the emitter sorts names.
-pub const ROOT_TYPES: [&str; 49] = [
+pub const ROOT_TYPES: [&str; 54] = [
     "CompatibilityStatus",
     "CompatibilityVerdict",
     "ClientRole",
@@ -89,6 +89,17 @@ pub const ROOT_TYPES: [&str; 49] = [
     "RepoListResult",
     "WorktreeCreateParams",
     "WorktreeCreateResult",
+    // M98 (`docs/milestones/M98.md`): the shortcuts family joins the Swift
+    // projection — the action catalogue (locale keys, help sentences, the
+    // T3 Raycast instructions), the effective bindings and the per-binding
+    // write seam. The empty `ShortcutsDescribeParams` stays out like the
+    // other knob-less params (the client sends no params, the
+    // `config.describe` idiom).
+    "ShortcutsDescribeResult",
+    "ShortcutsActionEntry",
+    "ShortcutsBinding",
+    "ShortcutsSetParams",
+    "ShortcutsSetResult",
 ];
 
 /// The `$ref`s outside `schema/protocol.v2.json` the closure is allowed to
