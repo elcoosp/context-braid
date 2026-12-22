@@ -246,3 +246,155 @@ pub fn persist_v1_projection(
 fn toml_string(value: &str) -> String {
     format!("{value:?}")
 }
+
+/// The v2 sections `config.reset` restores to their defaults (M96 slice 3,
+/// `docs/milestones/M96.md` T4: "Import/export settings; reset." — the
+/// restore-defaults deferred from slice 1 into "one coherent write seam
+/// with restore-defaults"). The `[daemon]` transport section is
+/// deliberately absent: it carries over unchanged because the daemon
+/// cannot start without it (M14's carry-over rule), so restore-defaults
+/// never touches it.
+pub const RESETTABLE_SECTIONS: &[&str] = &[
+    "repos",
+    "editors",
+    "terminals",
+    "notifications",
+    "privacy",
+    "adapters",
+    "drop",
+    "shortcuts",
+    "forge",
+    "remote",
+    "logs",
+    "issue_links",
+    "matching",
+    "mcp",
+    "review",
+    "cli_capture",
+];
+
+/// Parses one config document for `config.import` (M96 slice 3): the same
+/// loader semantics as the daemon's boot read — a v2 document (the
+/// explicit `schema_version = 2` stamp) parses as-is, a v1 document rides
+/// the loader's migration, and everything else is the coded `E3003`
+/// rejection with the loader's exact finding. Returns the effective
+/// [`ConfigV2`] plus the document to persist: a v2 document verbatim (the
+/// file keeps its shape and comments), a v1 document in its migrated v2
+/// form (the daemon's canonical format — never a v1 regression).
+///
+/// # Errors
+///
+/// The coded `E3003` message carrying the loader's exact parse finding
+/// (A1) or the joined `ConfigV2::validate()` problems — the settings
+/// pane's inline error (M96 A2).
+pub fn parse_config_document(raw: &str) -> Result<(ConfigV2, String)> {
+    let outcome = LoadOutcome::from_raw("import", raw, true);
+    if let Some(error) = &outcome.error {
+        return Err(anyhow::anyhow!(
+            "E3003: the document is not a valid config: {} (line {:?})",
+            error.message,
+            error.line
+        ));
+    }
+    let config = outcome
+        .config
+        .ok_or_else(|| anyhow::anyhow!("E3003: the document carried no configuration"))?;
+    let problems = config.validate();
+    if !problems.is_empty() {
+        return Err(anyhow::anyhow!("E3003: {}", problems.join("; ")));
+    }
+    let document = if outcome.migrated {
+        config.to_toml().map_err(|err| {
+            anyhow::anyhow!("E3003: serializing the migrated document failed: {err:#}")
+        })?
+    } else {
+        raw.to_string()
+    };
+    Ok((config, document))
+}
+
+/// Builds the document `config.reset` persists (M96 slice 3): removes the
+/// named v2 sections from the raw document so their defaults inherit
+/// through the layering (the M14 rule — an absent section is its
+/// default), comment-preserving for everything left. An empty `sections`
+/// list means the whole settings document (every [`RESETTABLE_SECTIONS`]
+/// entry); an absent file (`""`) resets to the empty document — defaults
+/// already inherit, there is nothing to remove.
+///
+/// # Errors
+///
+/// The coded `E3004` params rejection naming the offending section and
+/// the valid set; the coded `E3003` when the raw document is not a
+/// parseable config (a malformed file is never silently reset).
+pub fn reset_sections_document(raw: &str, sections: &[&str]) -> Result<String> {
+    let requested: &[&str] = if sections.is_empty() {
+        RESETTABLE_SECTIONS
+    } else {
+        sections
+    };
+    for section in requested {
+        if !RESETTABLE_SECTIONS.contains(section) {
+            return Err(anyhow::anyhow!(
+                "E3004: unknown or non-resettable config section {:?} (resettable: {})",
+                section,
+                RESETTABLE_SECTIONS.join(", ")
+            ));
+        }
+    }
+    if raw.trim().is_empty() {
+        return Ok(String::new());
+    }
+    let mut doc = raw
+        .parse::<toml_edit::DocumentMut>()
+        .map_err(|err| anyhow::anyhow!("E3003: parsing config document: {err}"))?;
+    for section in requested {
+        doc.as_table_mut().remove(section);
+    }
+    Ok(doc.to_string())
+}
+
+/// The live changed-keys diff the `config.import` / `config.reset`
+/// answers carry (M96 slice 3): the same "keys that actually changed"
+/// idiom `config.set` and `config.root_options.set` answer, computed
+/// across the whole `BraidConfig` the daemon runs — so a no-op import
+/// answers an empty list and no pane ever shows a phantom edit. Sorted,
+/// so the pane's answer is stable.
+#[must_use]
+pub fn config_changed_keys(before: &BraidConfig, after: &BraidConfig) -> Vec<String> {
+    let mut changed = Vec::new();
+    if before.repos.root_dir != after.repos.root_dir {
+        changed.push("repos.root_dir".to_string());
+    }
+    if before.repos.roots != after.repos.roots {
+        changed.push("repos.roots".to_string());
+    }
+    if before.repos.pinned != after.repos.pinned {
+        changed.push("repos.pinned".to_string());
+    }
+    if before.repos.root_options != after.repos.root_options {
+        changed.push("repos.root_options".to_string());
+    }
+    if before.repos.ignore != after.repos.ignore {
+        changed.push("repos.ignore".to_string());
+    }
+    if before.daemon != after.daemon {
+        changed.push("daemon".to_string());
+    }
+    if before.editor.favorite != after.editor.favorite {
+        changed.push("favorite_editor".to_string());
+    }
+    if before.editor.custom != after.editor.custom {
+        changed.push("editors.custom".to_string());
+    }
+    if before.terminals.default != after.terminals.default {
+        changed.push("terminals.default".to_string());
+    }
+    if before.auto_download_zip != after.auto_download_zip {
+        changed.push("auto_download_zip".to_string());
+    }
+    if before.notifications != after.notifications {
+        changed.push("notifications".to_string());
+    }
+    changed.sort();
+    changed
+}
