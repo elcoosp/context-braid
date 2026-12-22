@@ -140,6 +140,62 @@ public final class SettingsViewModel: ObservableObject {
         }
     }
 
+    /// Slice 3 (T3: "Search within settings"): the search hits for one
+    /// query, folded from the answers the window already holds — no daemon
+    /// round trip per keystroke (the pure [`SettingsSearchDerivation`]).
+    public func searchHits(query: String) -> [SettingsSearchHit] {
+        SettingsSearchDerivation.hits(
+            query: query,
+            describe: describe,
+            catalogue: catalogue,
+            policies: policies
+        )
+    }
+
+    /// Slice 3 (T4: "Import/export settings; reset."): the effective
+    /// document through the real `config.export` seam — a pure read the
+    /// caller saves; a failed export surfaces through `lastError` and
+    /// answers `nil` honestly.
+    public func exportConfiguration() async -> String? {
+        do {
+            return try await client.exportConfiguration()
+        } catch {
+            lastError = SettingsViewModel.describe(error)
+            return nil
+        }
+    }
+
+    /// Slice 3 (T4): imports a document through the real `config.import`
+    /// seam and re-reads the describe — the panes show the daemon's answer,
+    /// never the local flip (INV-15). A rejected document (the daemon's
+    /// coded `E3003`) surfaces through `lastError` and answers `false`.
+    public func importConfiguration(_ document: String) async -> Bool {
+        do {
+            _ = try await client.importConfiguration(document)
+            await refresh()
+            return true
+        } catch {
+            lastError = SettingsViewModel.describe(error)
+            return false
+        }
+    }
+
+    /// Slice 3 (T4, the T1 restore-defaults): restores defaults for the
+    /// named sections (empty = the whole settings document) through the
+    /// real `config.reset` seam and re-reads the describe (INV-15). An
+    /// unknown section (the daemon's coded `E3004`) surfaces through
+    /// `lastError` and answers `false`.
+    public func restoreDefaults(sections: [String]) async -> Bool {
+        do {
+            _ = try await client.resetConfiguration(sections: sections)
+            await refresh()
+            return true
+        } catch {
+            lastError = SettingsViewModel.describe(error)
+            return false
+        }
+    }
+
     /// Tears the session down (idempotent); the window falls back to the
     /// honest empty state.
     public func stop() async {
