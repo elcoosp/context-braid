@@ -118,6 +118,25 @@ pub enum RegistryMsg {
         path: Option<PathBuf>,
         reply: oneshot::Sender<Result<Vec<String>, String>>,
     },
+    /// M96 slice 3 (`docs/milestones/M96.md` T4: "Import/export settings;
+    /// reset."): the settings window's document write seam — `config.import`
+    /// and `config.reset` both land here after the handler layer parsed and
+    /// validated the document through the loader. The actor writes the
+    /// document verbatim through the executor (the file keeps its shape and
+    /// comments; v2-only sections survive the round trip), applies the
+    /// projection the way the M14 reload does (self-write-safe, live, no
+    /// restart — A2) and answers the changed keys. `path` is the file the
+    /// connection's session pinned (the describe's read-back file); `None`
+    /// falls back to the registry's own config path, then the platform
+    /// default — the same resolution order `RootOptionsSet` follows.
+    ConfigDocument {
+        /// Boxed like `PersistConfig`: the v2 config's section set pushes
+        /// the payload past the `large_enum_variants` threshold.
+        config: Box<braid_model::config_v2::ConfigV2>,
+        document: String,
+        path: Option<PathBuf>,
+        reply: oneshot::Sender<Result<Vec<String>, String>>,
+    },
     /// M96 T2 slice 2: the M35 platform-registry catalogue the Agents &
     /// Sites, Browsers and Editors & Terminals panes render (the installed
     /// probe answers per row, exactly like the editor catalogue).
