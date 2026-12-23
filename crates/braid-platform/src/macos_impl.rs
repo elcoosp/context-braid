@@ -28,20 +28,22 @@ impl Clock for MacClock {
     }
 }
 
-/// No-op sound player: the notification banner already carries its own
+/// No-op sound player: the notification banner carries the daemon-stamped
 /// `UNNotificationSound` (M0 H-046 — the old separate `afplay` spawn made
-/// every alert play twice). Kept as a handle so the daemon wiring is
-/// unchanged.
+/// every alert play twice; M114 — the stamped per-kind choice rides the
+/// banner, still the one sound path). Kept as a handle so the daemon wiring
+/// is unchanged.
 pub struct MacSoundPlayer;
 
 impl SoundPlayer for MacSoundPlayer {
-    fn play_alert_sound(&self, _kind: AlertKind) {
+    fn play_alert_sound(&self, _kind: AlertKind, _sound: &crate::sound::NotificationSound) {
         // Intentionally silent (H-046): one sound path — the banner's own.
     }
 }
 
 /// UNUserNotificationCenter-backed notifier: helper socket first, then the
-/// `ContextBraid.app` fallback; the sound rides along via [`MacSoundPlayer`].
+/// `ContextBraid.app` fallback; the daemon-stamped sound rides the banner's
+/// own `UNNotificationSound` ([`MacSoundPlayer`] stays the no-op handle).
 pub struct MacNotifier {
     sound: MacSoundPlayer,
 }
