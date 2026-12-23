@@ -28,6 +28,7 @@ pub mod platform_registry;
 pub mod project_files;
 pub mod scenario;
 pub mod secrets;
+pub mod sound;
 pub mod terminal;
 pub mod terminal_session;
 pub mod traits;
@@ -104,9 +105,10 @@ pub use notify::render_notification_copy_in;
 pub use notify::{
     AlertKind, AttachmentKind, InterruptionLevel, NotificationAction, NotificationActionView,
     NotificationAttachment, NotificationPayload, RenderedCopy, SnoozePreset, action_identifier,
-    detect_platform_entry, guarded_https_url, humanize_duration, interruption_for,
-    notification_actions, render_action_label, render_notification_copy, snooze_until_ms,
-    snooze_until_system, stamp_notification_actions, stamp_rendered_copy, thread_identifier,
+    alert_kind_label, detect_platform_entry, guarded_https_url, humanize_duration,
+    interruption_for, notification_actions, render_action_label, render_notification_copy,
+    snooze_until_ms, snooze_until_system, stamp_notification_actions, stamp_rendered_copy,
+    thread_identifier,
 };
 pub use occlusion::{
     ScreenWindowRect, SuppressionDecision, Visibility, decide_suppression,
@@ -121,6 +123,10 @@ pub use project_files::{
     sublime_session_workspaces,
 };
 pub use secrets::{MemorySecretStore, SecretStore};
+pub use sound::{
+    NotificationSound, custom_sound_search_dirs, effective_sound, resolve_custom_sound,
+    resolve_sound_choice,
+};
 pub use traits::{
     AppActivator, AppInstallationProbe, AxProbe, Clock, EditorWindowDetails, FsEvent, FsEventKind,
     FsWatcher, Notifier, PermissionProbe, PlatformHandles, ProcessSample, ProcessTable,
