@@ -122,6 +122,13 @@ pub struct NotificationPayload {
     /// one-shot renders lazily in that case, exactly as before).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rendered: Option<RenderedCopy>,
+    /// M113 T1 (`docs/milestones/M113.md`): the per-kind action set the
+    /// daemon resolved and stamped — each view carries the semantic action
+    /// (with its resolved durations/ids) plus the rendered localized label
+    /// (A2). Empty for payloads that predate the field: the front-ends
+    /// fall back to the legacy two-button category exactly as before.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub actions: Vec<NotificationActionView>,
 }
 
 /// M35 T3 (`docs/milestones/M35.md`): the detector is a registry lookup —
@@ -458,6 +465,347 @@ pub fn stamp_rendered_copy(mut payload: NotificationPayload) -> NotificationPayl
         subtitle,
         body,
     });
+    payload
+}
+
+/// The snooze presets the plan pins (M113 T2: "Snooze (10 min/1 h/
+/// tomorrow)") — the model enum both the payload actions and the
+/// `repo.snooze` params share. Re-exported here so notification consumers
+/// resolve it alongside the other notify types.
+pub use braid_model::snooze::SnoozePreset;
+
+/// M113 T1: one notification action — the plan's vocabulary (Focus, Mute,
+/// Snooze, Open diff, Apply artifact, Open PR) as a wire enum. The
+/// risky/duration-bearing variants carry their resolved arguments so the
+/// handler on click serves exactly what the stamped label promised (A2):
+/// a mute button never arms a different window than its label shows.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(tag = "action", rename_all = "snake_case")]
+pub enum NotificationAction {
+    /// Raise the alert's tab (the pre-M113 default click).
+    Focus,
+    /// Mute the alert's repository for the carried duration (custom mute
+    /// durations, T2 — the label humanizes exactly this value).
+    Mute {
+        /// The resolved mute window in milliseconds (always > 0).
+        duration_ms: u64,
+    },
+    /// Snooze the alert's repository until the preset's bound.
+    Snooze {
+        /// The snooze preset (T2's 10 min/1 h/tomorrow vocabulary).
+        preset: SnoozePreset,
+    },
+    /// Open the alert's branch diff (the review surface for the
+    /// coding-agent kinds).
+    OpenDiff,
+    /// Open the pull request the alert deep-links to.
+    OpenPr {
+        /// The https PR/review URL carried by the alert payload.
+        url: String,
+    },
+    /// Open the workflow run/check page the CI alerts deep-link to
+    /// (M75/M81 vocabulary — "Open run").
+    OpenRun {
+        /// The https run/check URL carried by the alert payload.
+        url: String,
+    },
+    /// Apply the carried artifact into an isolated worktree — the risky
+    /// action (T1): the app routes it through the confirmed
+    /// `artifact.apply` flow (dry-run preview, then explicit confirm),
+    /// never straight to a write.
+    ApplyArtifact {
+        /// The artifact identity the M132 capture ledger published.
+        artifact_id: String,
+    },
+}
+
+/// M113 T1: the stamped view of one action — the semantic action plus the
+/// daemon-rendered localized label (A2: the label humanizes the exact
+/// duration/id the action carries, rendered once like the M112 copy).
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct NotificationActionView {
+    /// The semantic action (flattened: `{"action": "mute", …}` on the wire).
+    #[serde(flatten)]
+    pub action: NotificationAction,
+    /// The rendered localized button label.
+    pub label: String,
+}
+
+impl NotificationAction {
+    /// The macOS `UNNotificationAction` identifier this action renders as.
+    /// Stable wire contracts: the app categories, the one-shot delegate
+    /// and the TS clients key on these strings.
+    #[must_use]
+    pub fn identifier(&self) -> &'static str {
+        match self {
+            Self::Focus => "cb-focus",
+            Self::Mute { .. } => "cb-mute",
+            Self::Snooze {
+                preset: SnoozePreset::TenMinutes,
+            } => "cb-snooze-10m",
+            Self::Snooze {
+                preset: SnoozePreset::OneHour,
+            } => "cb-snooze-1h",
+            Self::Snooze {
+                preset: SnoozePreset::Tomorrow,
+            } => "cb-snooze-tomorrow",
+            Self::OpenDiff => "cb-open-diff",
+            Self::OpenPr { .. } => "cb-open-pr",
+            Self::OpenRun { .. } => "cb-open-run",
+            Self::ApplyArtifact { .. } => "cb-apply-artifact",
+        }
+    }
+
+    /// The https deep link the action opens, when it is a URL-opening
+    /// action. `None` for the non-URL actions.
+    #[must_use]
+    pub fn carried_url(&self) -> Option<&str> {
+        match self {
+            Self::OpenPr { url } | Self::OpenRun { url } => Some(url),
+            _ => None,
+        }
+    }
+}
+
+/// The macOS `UNNotificationAction` identifier for one action — the free
+/// function the platform layer and tests resolve (the [`NotificationAction::
+/// identifier`] method's public seam, the `interruption_for` style).
+#[must_use]
+pub fn action_identifier(action: &NotificationAction) -> &'static str {
+    action.identifier()
+}
+
+/// INV-11 (untrusted content is data): the URL-opening actions only ever
+/// open https deep links — the same constraint the `open_url` action spec
+/// pins — so a hostile page title/url cannot aim local schemes, files or
+/// script URLs at the user's browser.
+#[must_use]
+pub fn guarded_https_url(url: &str) -> Option<String> {
+    let trimmed = url.trim();
+    let (scheme, rest) = trimmed.split_once("://")?;
+    if !scheme.eq_ignore_ascii_case("https") || rest.is_empty() {
+        return None;
+    }
+    let host = rest.split(['/', '?', '#']).next()?;
+    if host.is_empty() {
+        return None;
+    }
+    Some(trimmed.to_string())
+}
+
+/// M113 T1: the per-kind action set — the plan's "action sets per
+/// notification kind". At most three custom buttons per banner; the
+/// zip-bearing kinds offer `ApplyArtifact` only when the M132 capture
+/// ledger actually published an id for the alerting session (INV-15: a
+/// button that cannot resolve is never offered). `mute_duration_ms` is
+/// the configured default window (`notifications.mute_duration_ms`), and
+/// `artifact_id` the resolved ledger id (`None`/empty when none matched).
+#[must_use]
+pub fn notification_actions(
+    kind: AlertKind,
+    mute_duration_ms: u64,
+    artifact_id: Option<&str>,
+) -> Vec<NotificationAction> {
+    let focus = || NotificationAction::Focus;
+    let snooze = |preset| NotificationAction::Snooze { preset };
+    let mute = || NotificationAction::Mute {
+        duration_ms: u64::max(mute_duration_ms, 1),
+    };
+    let artifact = artifact_id.filter(|id| !id.trim().is_empty()).map(|id| {
+        NotificationAction::ApplyArtifact {
+            artifact_id: id.to_string(),
+        }
+    });
+    match kind {
+        AlertKind::NeedsAttention => vec![
+            focus(),
+            snooze(SnoozePreset::TenMinutes),
+            snooze(SnoozePreset::OneHour),
+        ],
+        // The deliverable kinds are the noisy informational surface: the
+        // configured mute window rides them (A2 — the label humanizes the
+        // exact configured duration, never a hard-coded "30m").
+        AlertKind::ZipReady | AlertKind::DropInboxZip => {
+            let mut actions = Vec::with_capacity(3);
+            if let Some(apply) = artifact {
+                actions.push(apply);
+            }
+            actions.push(mute());
+            actions.push(focus());
+            actions
+        }
+        AlertKind::TurnComplete => vec![focus(), snooze(SnoozePreset::TenMinutes), mute()],
+        AlertKind::TaskReview => vec![
+            NotificationAction::OpenDiff,
+            NotificationAction::OpenPr { url: String::new() },
+            focus(),
+        ],
+        AlertKind::TaskFailed => vec![focus(), NotificationAction::OpenDiff],
+        AlertKind::CiFailed => vec![focus(), NotificationAction::OpenRun { url: String::new() }],
+        AlertKind::CiSucceeded => vec![NotificationAction::OpenRun { url: String::new() }, focus()],
+        AlertKind::PrUpdate => vec![NotificationAction::OpenPr { url: String::new() }, focus()],
+    }
+}
+
+/// The daemon-facing resolution: the preset against the process's system
+/// timezone — the same rule [`snooze_until_ms`] pins, with the local zone
+/// the daemon runs under (macOS: the user's zone; the Linux CI: UTC).
+#[must_use]
+pub fn snooze_until_system(preset: SnoozePreset, now_ms: u64) -> u64 {
+    snooze_until_ms(preset, now_ms, &jiff::tz::TimeZone::system())
+}
+
+/// M113 T2: resolves a snooze preset to the absolute `until_ms` bound.
+/// The fixed presets are plain arithmetic; `Tomorrow` is the next calendar
+/// day's 09:00 in `tz` (the wake-morning rule — always the NEXT day, so a
+/// 03:00 stamp still lands past the coming morning). A missing tzdb
+/// degrades to UTC (deterministic and honest: the bound is documented).
+#[must_use]
+pub fn snooze_until_ms(preset: SnoozePreset, now_ms: u64, tz: &jiff::tz::TimeZone) -> u64 {
+    const MINUTE_MS: u64 = 60_000;
+    const HOUR_MS: u64 = 3_600_000;
+    match preset {
+        SnoozePreset::TenMinutes => now_ms.saturating_add(10 * MINUTE_MS),
+        SnoozePreset::OneHour => now_ms.saturating_add(HOUR_MS),
+        SnoozePreset::Tomorrow => tomorrow_nine_am_ms(now_ms, tz),
+    }
+}
+
+/// The `Tomorrow` arithmetic: the next calendar day's 09:00 in `tz`, as
+/// epoch milliseconds. Falls back to `now + 24 h` when the timestamp
+/// cannot be resolved (never panics — a snooze button cannot crash the
+/// daemon; the fallback keeps the bounded-window contract).
+fn tomorrow_nine_am_ms(now_ms: u64, tz: &jiff::tz::TimeZone) -> u64 {
+    const HOUR_MS: u64 = 3_600_000;
+    let fallback = || now_ms.saturating_add(24 * HOUR_MS);
+    let Ok(timestamp) =
+        jiff::Timestamp::from_millisecond(i64::try_from(now_ms).unwrap_or(i64::MAX))
+    else {
+        return fallback();
+    };
+    let zoned = timestamp.to_zoned_datetime(tz.clone());
+    let Ok(next_day) = zoned.date().tomorrow() else {
+        return fallback();
+    };
+    // The builder keeps wall-clock semantics: the 09:00 of the next local
+    // day, whatever the offset shift between the two days.
+    let Ok(at_nine) = zoned
+        .with()
+        .date(next_day)
+        .time(jiff::civil::time(9, 0, 0, 0))
+        .build()
+    else {
+        return fallback();
+    };
+    u64::try_from(at_nine.timestamp().as_millisecond()).unwrap_or_else(|_| fallback())
+}
+
+/// M113 T2/A2: humanizes a duration for an action label — minutes under
+/// the hour, hours from it — with the locale's plural rule (INV-07: the
+/// form follows the catalog, never a hard-coded English string).
+#[must_use]
+pub fn humanize_duration(locale: &str, duration_ms: u64) -> String {
+    const MINUTE_MS: u64 = 60_000;
+    const HOUR_MS: u64 = 3_600_000;
+    if duration_ms >= HOUR_MS {
+        let hours = u64::max(duration_ms / HOUR_MS, 1);
+        let key = crate::locale::plural_key("notif.duration.hour", locale, hours);
+        return rust_i18n::t!(key, locale = locale, count = hours).to_string();
+    }
+    let minutes = u64::max(duration_ms / MINUTE_MS, 1);
+    let key = crate::locale::plural_key("notif.duration.min", locale, minutes);
+    rust_i18n::t!(key, locale = locale, count = minutes).to_string()
+}
+
+/// M113 T2: renders the localized button label for one action (A2 — the
+/// label reflects the actual configured durations because the action
+/// itself carries the resolved value; the mute label humanizes exactly
+/// that window, the snooze labels its pinned preset).
+#[must_use]
+pub fn render_action_label(action: &NotificationAction, locale: &str) -> String {
+    match action {
+        NotificationAction::Focus => {
+            rust_i18n::t!("notif.action.focus_tab", locale = locale).to_string()
+        }
+        NotificationAction::Mute { duration_ms } => rust_i18n::t!(
+            "notif.action.mute_for",
+            locale = locale,
+            duration = humanize_duration(locale, *duration_ms)
+        )
+        .to_string(),
+        NotificationAction::Snooze {
+            preset: SnoozePreset::TenMinutes,
+        } => rust_i18n::t!(
+            "notif.action.snooze_for",
+            locale = locale,
+            duration = humanize_duration(locale, 600_000)
+        )
+        .to_string(),
+        NotificationAction::Snooze {
+            preset: SnoozePreset::OneHour,
+        } => rust_i18n::t!(
+            "notif.action.snooze_for",
+            locale = locale,
+            duration = humanize_duration(locale, 3_600_000)
+        )
+        .to_string(),
+        NotificationAction::Snooze {
+            preset: SnoozePreset::Tomorrow,
+        } => rust_i18n::t!("notif.action.snooze_tomorrow", locale = locale).to_string(),
+        NotificationAction::OpenDiff => {
+            rust_i18n::t!("notif.action.open_diff", locale = locale).to_string()
+        }
+        NotificationAction::OpenPr { .. } => {
+            rust_i18n::t!("notif.action.open_pr", locale = locale).to_string()
+        }
+        NotificationAction::OpenRun { .. } => {
+            rust_i18n::t!("notif.action.open_run", locale = locale).to_string()
+        }
+        NotificationAction::ApplyArtifact { .. } => {
+            rust_i18n::t!("notif.action.apply_artifact", locale = locale).to_string()
+        }
+    }
+}
+
+/// M113 T1/A2: resolves the per-kind action set and stamps it — with the
+/// rendered labels — onto the payload (`actions`), the same
+/// "render once daemon-side" seam the M112 copy uses. The deep-link
+/// actions take the alert's https URL (https-guarded, INV-11); the
+/// zip-bearing kinds take the resolved M132 ledger id.
+#[must_use]
+pub fn stamp_notification_actions(
+    mut payload: NotificationPayload,
+    mute_duration_ms: u64,
+    artifact_id: Option<&str>,
+) -> NotificationPayload {
+    let locale = {
+        crate::locale::init_system_locale();
+        rust_i18n::locale().to_string()
+    };
+    let deep_link = guarded_https_url(&payload.url);
+    payload.actions = notification_actions(payload.kind, mute_duration_ms, artifact_id)
+        .into_iter()
+        .map(|mut action| {
+            // The URL-opening actions ride the alert's own deep link.
+            if action.carried_url().is_some_and(str::is_empty)
+                && let Some(url) = &deep_link
+            {
+                action = match action {
+                    NotificationAction::OpenPr { .. } => {
+                        NotificationAction::OpenPr { url: url.clone() }
+                    }
+                    NotificationAction::OpenRun { .. } => {
+                        NotificationAction::OpenRun { url: url.clone() }
+                    }
+                    other => other,
+                };
+            }
+            NotificationActionView {
+                label: render_action_label(&action, &locale),
+                action,
+            }
+        })
+        .collect();
     payload
 }
 
