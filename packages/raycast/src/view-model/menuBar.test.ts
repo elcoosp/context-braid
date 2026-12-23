@@ -29,7 +29,9 @@ describe("view-model/menuBar", () => {
     expect(getTabPlatform({ url: "https://chat.z.ai/c/1" })).toBe("Z.ai");
     expect(getTabPlatform({ url: "https://example.com" })).toBeNull();
     // A URL that merely contains a host as a substring is not a platform.
-    expect(getTabPlatform({ url: "https://example.com/?ref=chat.z.ai" })).toBeNull();
+    expect(
+      getTabPlatform({ url: "https://example.com/?ref=chat.z.ai" }),
+    ).toBeNull();
   });
 
   it("formats tab titles with a platform prefix and truncated summary", () => {
@@ -37,7 +39,9 @@ describe("view-model/menuBar", () => {
       "Z.ai — Fix the login redirect",
     );
     expect(
-      formatTabTitle(makeTab({ url: "https://example.com", title: "Search - ChatGPT" })),
+      formatTabTitle(
+        makeTab({ url: "https://example.com", title: "Search - ChatGPT" }),
+      ),
     ).toBe("Chrome • Search");
   });
 
@@ -50,7 +54,9 @@ describe("view-model/menuBar", () => {
       source: Icon.Bolt,
       tintColor: Color.Orange,
     });
-    expect(getTabStatusIcon(makeTab({ status: "idle", is_focused: true }))).toEqual({
+    expect(
+      getTabStatusIcon(makeTab({ status: "idle", is_focused: true })),
+    ).toEqual({
       source: Icon.Eye,
       tintColor: Color.Blue,
     });
@@ -78,29 +84,41 @@ describe("view-model/menuBar", () => {
   it("classifies active vs idle projects", () => {
     expect(isProjectActive(makeProject({ dirty_files: 1 }))).toBe(true);
     expect(isProjectActive(makeProject({ tabs: [makeTab()] }))).toBe(true); // z.ai tab is a platform
-    expect(isProjectActive(makeProject({ tabs: [makeTab({ url: "https://example.com" })] }))).toBe(
-      false,
-    );
+    expect(
+      isProjectActive(
+        makeProject({ tabs: [makeTab({ url: "https://example.com" })] }),
+      ),
+    ).toBe(false);
     expect(isProjectActive(makeProject())).toBe(false); // no tabs at all
   });
 
   it("derives the numeric menu title and glyph from the dashboard", () => {
     const alerting = menuBarChrome([makeProject({ has_alert: true })], false);
     expect(alerting.title).toBe("1");
-    expect(alerting.icon).toEqual({ source: Icon.ExclamationMark, tintColor: Color.Red });
+    expect(alerting.icon).toEqual({
+      source: Icon.ExclamationMark,
+      tintColor: Color.Red,
+    });
 
     const offline = menuBarChrome([], true);
     expect(offline.title).toBeUndefined();
-    expect(offline.icon).toEqual({ source: Icon.Warning, tintColor: Color.Orange });
+    expect(offline.icon).toEqual({
+      source: Icon.Warning,
+      tintColor: Color.Orange,
+    });
 
     const calm = menuBarChrome([], false);
     expect(calm.icon).toEqual({ source: "command-icon.png" });
   });
 
   it("formats submenu and section titles", () => {
-    expect(formatSubmenuTitle(makeProject({ dirty_files: 3 }))).toBe("context-braid (3)");
+    expect(formatSubmenuTitle(makeProject({ dirty_files: 3 }))).toBe(
+      "context-braid (3)",
+    );
     expect(formatSubmenuTitle(makeProject())).toBe("context-braid");
-    expect(projectSectionTitle(makeProject({ dirty_files: 2 }))).toBe("main • 2 modified");
+    expect(projectSectionTitle(makeProject({ dirty_files: 2 }))).toBe(
+      "main • 2 modified",
+    );
     expect(projectSectionTitle(makeProject())).toBe("main • Clean");
   });
 });
