@@ -18,7 +18,6 @@ export interface SwitcherMatch {
 
 const SCORE_EXACT_NAME = 120;
 const SCORE_NAME_PREFIX = 80;
-const SCORE_NAME_SUBSEQUENCE = 40;
 const SCORE_BRANCH = 55;
 const SCORE_TITLE = 45;
 
@@ -32,17 +31,26 @@ function isSubsequence(needle: string, haystack: string): boolean {
   return index === needle.length;
 }
 
-function rankField(query: string, value: string, baseScore: number, exactScore: number): number {
+function rankField(
+  query: string,
+  value: string,
+  baseScore: number,
+  exactScore: number,
+): number {
   if (query.length === 0) return 0;
   if (value === query) return exactScore;
   if (value.startsWith(query)) return baseScore;
   if (value.includes(query)) return Math.max(10, Math.floor(baseScore * 0.75));
-  if (isSubsequence(query, value)) return Math.max(5, Math.floor(baseScore * 0.4));
+  if (isSubsequence(query, value))
+    return Math.max(5, Math.floor(baseScore * 0.4));
   return 0;
 }
 
 function tokens(value: string): string[] {
-  return value.toLowerCase().split(/[\s_\-/.:]+/).filter((token) => token.length > 0);
+  return value
+    .toLowerCase()
+    .split(/[\s_\-/.:]+/)
+    .filter((token) => token.length > 0);
 }
 
 /** Ranks the workspaces for one query; `limit` (default 10) results. */
@@ -58,7 +66,8 @@ export function rankWorkspaces(
     return [...projects]
       .sort(
         (a, b) =>
-          b.last_commit_ts - a.last_commit_ts || a.repo_name.localeCompare(b.repo_name),
+          b.last_commit_ts - a.last_commit_ts ||
+          a.repo_name.localeCompare(b.repo_name),
       )
       .slice(0, limit)
       .map((project) => ({ project, score: 0, matchedOn: [] }));
@@ -73,10 +82,20 @@ export function rankWorkspaces(
       (project.tabs ?? []).flatMap((tab) => tokens(tab.title)),
     );
     const matchedOn: string[] = [];
-    let score = rankField(normalized, name, SCORE_NAME_PREFIX, SCORE_EXACT_NAME);
+    let score = rankField(
+      normalized,
+      name,
+      SCORE_NAME_PREFIX,
+      SCORE_EXACT_NAME,
+    );
     if (score > 0) matchedOn.push("name");
     if (score < SCORE_EXACT_NAME) {
-      const branchScore = rankField(normalized, branch, SCORE_BRANCH, SCORE_BRANCH);
+      const branchScore = rankField(
+        normalized,
+        branch,
+        SCORE_BRANCH,
+        SCORE_BRANCH,
+      );
       if (branchScore > 0) {
         score = Math.max(score, branchScore);
         matchedOn.push("branch");
