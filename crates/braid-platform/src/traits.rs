@@ -44,6 +44,16 @@ pub trait SoundPlayer: Send + Sync {
 pub trait Notifier: Send + Sync {
     /// Delivers (or records, on the fake) one agent alert.
     fn notify(&self, payload: &NotificationPayload);
+
+    /// M115 T1 (`docs/milestones/M115.md`): withdraws delivered
+    /// notifications by their stable identifier — the transport-side half
+    /// of `removeDeliveredNotifications` (A1: focus, resume, mute and
+    /// session end clear banners). Every transport decides its own honest
+    /// behaviour: the app channel publishes the withdrawal push, the fake
+    /// records it (the T3 sequences), and the one-shot helper transport
+    /// logs it — a post-and-exit process cannot remove banners, so the
+    /// subscribed app owns the removal there (INV-15: no silent pretend).
+    fn withdraw(&self, withdrawal: &crate::notify::NotificationWithdrawal);
 }
 
 /// Accessibility (AX) probing of running applications.
