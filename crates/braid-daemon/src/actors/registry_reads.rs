@@ -65,5 +65,17 @@ pub(crate) fn config_view_arm(st: &DaemonState, reply: oneshot::Sender<ConfigVie
         min_working_ms: st.config.notifications.min_working_ms,
         protocol_v1_shim: st.config.daemon.protocol_v1_shim,
         editors: editor_catalogue(st),
+        // M114 T1/A2: the sound pipeline's live values (the pane binds to
+        // what the daemon runs — INV-15), echoed in the config-string form.
+        sound_default: st.config.notifications.sound.default.choice_string(),
+        sound_per_kind: st
+            .config
+            .notifications
+            .sound
+            .per_kind
+            .iter()
+            .map(|(kind, choice)| (kind.clone(), choice.choice_string()))
+            .collect(),
+        sound_rate_limit_ms: st.config.notifications.sound.rate_limit_ms,
     });
 }
