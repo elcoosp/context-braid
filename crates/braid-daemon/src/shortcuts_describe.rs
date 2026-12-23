@@ -133,6 +133,9 @@ mod tests {
                 !raycast_hint.is_empty(),
                 "T3: every action carries its Raycast instruction"
             );
+            // Positional destructure: `action` is covered by the
+            // `CATALOGUE.len()` == `HotKeyAction::ALL.len()` assertion
+            // above; the discard is deliberate (M29 T2 rationale).
             let _ = *action;
         }
         let rows = action_catalogue();
