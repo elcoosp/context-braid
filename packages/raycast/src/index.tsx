@@ -19,7 +19,9 @@ import { runDaemonAction } from "./lib/daemonActions";
 import { confirmThenCopyDropPrompt } from "./lib/dropFlow";
 import { toCodedFailure } from "./lib/actionErrors";
 import { useLiveDashboard } from "./lib/liveReact";
+import { useRepoSessions } from "./lib/repoSessionsReact";
 import { filterProjects, type StatusFilter } from "./view-model/rows";
+import { repoTimelineForSnapshot } from "./view-model/turnTimeline";
 import { classifyCockpitState } from "./view-model/emptyStates";
 import { RepoSection } from "./components/RepoSection";
 import { EmptyState } from "./components/EmptyState";
@@ -29,7 +31,10 @@ import type { SessionActions } from "./components/ActionsPanel";
  * The cockpit command (M101 T1 composition + M102 T1/T2/T3): the live
  * dashboard subscription replaces the 1.5 s poll (A1: no periodic daemon
  * work), mute rides the optimistic overlay with coded error toasts (A2)
- * and the empty states are distinct and actionable (T3).
+ * and the empty states are distinct and actionable (T3). The M72 session
+ * summaries ride the same live connection (`useRepoSessions`, M104 T1),
+ * so each repo's turn timeline reaches the detail pane over the fetch the
+ * dashboard's own events trigger — no separate socket, no poll.
  */
 
 type BraidPreferences = {
@@ -39,9 +44,24 @@ type BraidPreferences = {
   muteDurationMinutes?: string;
 };
 
-const FILTER_OPTIONS: Array<{ value: StatusFilter; id: string; message: string; icon: Icon }> = [
-  { value: "all", id: "dKqrLj", message: "All contexts", icon: Icon.AppWindowGrid2x2 },
-  { value: "attention", id: "J9_E9D", message: "Alerts & Ready ZIPs", icon: Icon.Bell },
+const FILTER_OPTIONS: Array<{
+  value: StatusFilter;
+  id: string;
+  message: string;
+  icon: Icon;
+}> = [
+  {
+    value: "all",
+    id: "dKqrLj",
+    message: "All contexts",
+    icon: Icon.AppWindowGrid2x2,
+  },
+  {
+    value: "attention",
+    id: "J9_E9D",
+    message: "Alerts & Ready ZIPs",
+    icon: Icon.Bell,
+  },
   { value: "working", id: "0uESxc", message: "Generating", icon: Icon.Clock },
   { value: "editor", id: "qFAOGF", message: "Open editors", icon: Icon.Code },
 ];
@@ -66,6 +86,12 @@ export default function Command() {
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [showDetail, setShowDetail] = useState<boolean>(true);
   const { snapshot, controller } = useLiveDashboard({ clientVersion: "0.2.0" });
+  // M104 T1: the M72 `session.list` summaries ride the live connection;
+  // `sync` fetches once per repo-set change (debounced, min-interval
+  // throttled) and `unavailable` degrades honestly (INV-15).
+  const sessions = useRepoSessions((method, params) =>
+    controller.requestAction(method, params),
+  );
 
   const installEngine = async () => {
     // M106 T1: detect first, guide second, download never automatically —
@@ -75,13 +101,19 @@ export default function Command() {
     const guidance = installGuidance(detection);
     const toast = await showToast({
       style: Toast.Style.Animated,
-      title: i18n._({ id: "13MsVT", message: "Starting ContextBraid engine..." }),
+      title: i18n._({
+        id: "13MsVT",
+        message: "Starting ContextBraid engine...",
+      }),
       message: guidance.headline,
     });
     try {
       await ensureBraidInstalledAndRunning();
       toast.style = Toast.Style.Success;
-      toast.title = i18n._({ id: "nRAiAG", message: "ContextBraid engine active" });
+      toast.title = i18n._({
+        id: "nRAiAG",
+        message: "ContextBraid engine active",
+      });
       await controller.retryNow();
     } catch (err) {
       toast.style = Toast.Style.Failure;
@@ -98,7 +130,11 @@ export default function Command() {
     if (isMuted) {
       controller.optimisticUnmute(proj.repo_name, now);
     } else {
-      controller.optimisticMute(proj.repo_name, now + muteMinutes * 60_000, now);
+      controller.optimisticMute(
+        proj.repo_name,
+        now + muteMinutes * 60_000,
+        now,
+      );
     }
     controller
       .requestAction("repo.mute", {
@@ -109,7 +145,11 @@ export default function Command() {
         showToast({
           style: Toast.Style.Success,
           title: isMuted
-            ? i18n._({ id: "mEyGmz", message: "Alerts unmuted for {0}", values: { 0: proj.repo_name } })
+            ? i18n._({
+                id: "mEyGmz",
+                message: "Alerts unmuted for {0}",
+                values: { 0: proj.repo_name },
+              })
             : i18n._({
                 id: "rRzI8x",
                 message: "Muted {0} for {muteMinutes}m",
@@ -124,7 +164,11 @@ export default function Command() {
   };
 
   const actions = useMemo<SessionActions>(() => {
-    const focusTab = (proj: ProjectWorkspace, tab: TabContext, roleName: string) => {
+    const focusTab = (
+      proj: ProjectWorkspace,
+      tab: TabContext,
+      roleName: string,
+    ) => {
       controller
         .requestAction("tab.focus", {
           browser: tab.browser,
@@ -145,39 +189,65 @@ export default function Command() {
       // The v1 shim keeps serving cycle/jump until the daemon gains v2
       // catalogue methods for them.
       cycleProject: (proj) =>
-        queryDaemon({ type: "cycle_project", repo_name: proj.repo_name }).then(() => undefined),
-      jumpNextAlert: () => queryDaemon({ type: "jump_next_alert" }).then(() => undefined),
+        queryDaemon({ type: "cycle_project", repo_name: proj.repo_name }).then(
+          () => undefined,
+        ),
+      jumpNextAlert: () =>
+        queryDaemon({ type: "jump_next_alert" }).then(() => undefined),
       openInEditor: (proj) =>
         controller
-          .requestAction("repo.open", { repo_path: proj.repo_path, target: "editor" })
+          .requestAction("repo.open", {
+            repo_path: proj.repo_path,
+            target: "editor",
+          })
           .then(() => undefined),
       openTerminal: (proj) =>
         controller
-          .requestAction("repo.open", { repo_path: proj.repo_path, target: "terminal" })
+          .requestAction("repo.open", {
+            repo_path: proj.repo_path,
+            target: "terminal",
+          })
           .then(() => undefined),
       toggleMute: toggleRepoMute,
       copyDropPrompt: (proj) => confirmThenCopyDropPrompt(proj.repo_name),
       toggleDetail: () => setShowDetail((prev) => !prev),
-      pairFormTarget: <PairBrowserForm onDone={() => void controller.retryNow()} />,
+      pairFormTarget: (
+        <PairBrowserForm onDone={() => void controller.retryNow()} />
+      ),
       muteMinutes,
       showDetail,
     };
   }, [muteMinutes, showDetail, controller]);
 
   useEffect(() => {
+    sessions.sync(snapshot.projects);
+  }, [snapshot.projects, sessions]);
+
+  useEffect(() => {
     const params = {
       auto_download_zip:
-        typeof prefs.autoDownloadZip === "boolean" ? prefs.autoDownloadZip : false,
+        typeof prefs.autoDownloadZip === "boolean"
+          ? prefs.autoDownloadZip
+          : false,
       favorite_editor: prefs.favoriteEditor || "zed",
       notify_when_focused:
-        typeof prefs.notifyWhenFocused === "boolean" ? prefs.notifyWhenFocused : false,
+        typeof prefs.notifyWhenFocused === "boolean"
+          ? prefs.notifyWhenFocused
+          : false,
     };
     const key = JSON.stringify(params);
     if (key !== syncedPrefsKey.current) {
       syncedPrefsKey.current = key;
-      void controller.requestAction("config.set", params).catch(() => undefined);
+      void controller
+        .requestAction("config.set", params)
+        .catch(() => undefined);
     }
-  }, [prefs.autoDownloadZip, prefs.favoriteEditor, prefs.notifyWhenFocused, controller]);
+  }, [
+    prefs.autoDownloadZip,
+    prefs.favoriteEditor,
+    prefs.notifyWhenFocused,
+    controller,
+  ]);
 
   const filteredProjects = filterProjects(snapshot.projects, filter);
   const classified = classifyCockpitState({
@@ -197,7 +267,9 @@ export default function Command() {
     onPair: () => undefined,
     onCopyReposAdd: () => void Clipboard.copy("braid repos add /path/to/repo"),
     onCopyDoctor: () => void Clipboard.copy("braid doctor"),
-    pairFormTarget: <PairBrowserForm onDone={() => void controller.retryNow()} />,
+    pairFormTarget: (
+      <PairBrowserForm onDone={() => void controller.retryNow()} />
+    ),
   };
 
   return (
@@ -232,23 +304,42 @@ export default function Command() {
             onAction={installEngine}
           />
           <Action
-            title={i18n._({ id: "4UQiFn", message: "Open Extension Preferences" })}
+            title={i18n._({
+              id: "4UQiFn",
+              message: "Open Extension Preferences",
+            })}
             icon={Icon.Gear}
             shortcut={{ modifiers: ["cmd", "shift"], key: "," }}
             onAction={openExtensionPreferences}
           />
           <Action.Push
-            title={i18n._({ id: "faid0A", message: "Connect Browser Extension ID" })}
+            title={i18n._({
+              id: "faid0A",
+              message: "Connect Browser Extension ID",
+            })}
             icon={Icon.Plug}
-            target={<PairBrowserForm onDone={() => void controller.retryNow()} />}
+            target={
+              <PairBrowserForm onDone={() => void controller.retryNow()} />
+            }
           />
         </ActionPanel>
       }
     >
-      {emptyState.kind !== "live" && <EmptyState state={emptyState} handlers={emptyHandlers} />}
+      {emptyState.kind !== "live" && (
+        <EmptyState state={emptyState} handlers={emptyHandlers} />
+      )}
       {emptyState.kind === "live" &&
         filteredProjects.map((proj) => (
-          <RepoSection key={proj.repo_name} proj={proj} actions={actions} showDetail={showDetail} />
+          <RepoSection
+            key={proj.repo_name}
+            proj={proj}
+            actions={actions}
+            showDetail={showDetail}
+            timelineMarkdown={repoTimelineForSnapshot(
+              sessions.snapshot,
+              proj.repo_name,
+            )}
+          />
         ))}
     </List>
   );
