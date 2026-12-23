@@ -1,13 +1,7 @@
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
-import {
-  Alert,
-  Clipboard,
-  confirmAlert,
-  showToast,
-  Toast,
-} from "@raycast/api";
+import { Alert, Clipboard, confirmAlert, showToast, Toast } from "@raycast/api";
 import { i18n } from "../i18n";
 import {
   CLIPBOARD_AUTO_CLEAR_SECONDS,
@@ -50,7 +44,9 @@ export function parseDropConfig(raw: string | null): DropConfig {
     };
     const repo = sanitizeDropRepo(parsed.repo) || fallback.repo;
     const releaseId =
-      parsed.release_id != null ? String(parsed.release_id) : fallback.releaseId;
+      parsed.release_id != null
+        ? String(parsed.release_id)
+        : fallback.releaseId;
     const token = parsed.token?.trim() || fallback.token;
     return {
       repo,
@@ -109,7 +105,9 @@ export async function checkTokenScope(
 }
 
 /** The full ⌘U flow for one repository: confirm, concealed copy, auto-clear. */
-export async function confirmThenCopyDropPrompt(repoName: string): Promise<void> {
+export async function confirmThenCopyDropPrompt(
+  repoName: string,
+): Promise<void> {
   let raw: string | null = null;
   try {
     raw = fs.readFileSync(dropConfigPath(), "utf8");
