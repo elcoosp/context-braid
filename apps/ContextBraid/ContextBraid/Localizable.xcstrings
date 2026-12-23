@@ -1,3086 +1,3262 @@
 {
-  "sourceLanguage": "en",
-  "strings": {
-    "A web page asked ContextBraid to mute a repository.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Webseite hat ContextBraid gebeten, ein Repository stummschalten."
+  "sourceLanguage" : "en",
+  "strings" : {
+    "A web page asked ContextBraid to mute a repository." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Webseite hat ContextBraid gebeten, ein Repository stummschalten."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A web page asked ContextBraid to mute a repository."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A web page asked ContextBraid to mute a repository."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una página web pidió a ContextBraid silenciar un repositorio."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una página web pidió a ContextBraid silenciar un repositorio."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une page web a demandé à ContextBraid de rendre un dépôt muet."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une page web a demandé à ContextBraid de rendre un dépôt muet."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una pagina web ha chiesto a ContextBraid di silenziare un repository."
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una pagina web ha chiesto a ContextBraid di silenziare un repository."
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ウェブページが ContextBraid にリポジトリをミュートするよう要求しました。"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウェブページが ContextBraid にリポジトリをミュートするよう要求しました。"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "웹 페이지가 ContextBraid에 저장소 음소거를 요청했습니다."
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹 페이지가 ContextBraid에 저장소 음소거를 요청했습니다."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Een webpagina vroeg ContextBraid een repository te dempen."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een webpagina vroeg ContextBraid een repository te dempen."
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strona internetowa poprosiła ContextBraid o wyciszenie repozytorium."
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strona internetowa poprosiła ContextBraid o wyciszenie repozytorium."
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uma página da web pediu ao ContextBraid para silenciar um repositório."
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma página da web pediu ao ContextBraid para silenciar um repositório."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Веб-страница попросила ContextBraid отключить звук репозитория."
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Веб-страница попросила ContextBraid отключить звук репозитория."
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir web sayfası ContextBraid'den bir depoyu sessize almasını istedi."
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir web sayfası ContextBraid'den bir depoyu sessize almasını istedi."
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一个网页请求 ContextBraid 静音仓库。"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一个网页请求 ContextBraid 静音仓库。"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一個網頁請求 ContextBraid 靜音儲存庫。"
-          }
-        }
-      }
-    },
-    "A web page asked ContextBraid to open a repository.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Webseite hat ContextBraid gebeten, ein Repository zu öffnen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A web page asked ContextBraid to open a repository."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una página web pidió a ContextBraid abrir un repositorio."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une page web a demandé à ContextBraid d'ouvrir un dépôt."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una pagina web ha chiesto a ContextBraid di aprire un repository."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ウェブページが ContextBraid にリポジトリを開くよう要求しました。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "웹 페이지가 ContextBraid에 저장소 열기를 요청했습니다."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Een webpagina vroeg ContextBraid een repository te openen."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strona internetowa poprosiła ContextBraid o otwarcie repozytorium."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uma página da web pediu ao ContextBraid para abrir um repositório."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Веб-страница попросила ContextBraid открыть репозиторий."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir web sayfası ContextBraid'den bir depo açmasını istedi."
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一个网页请求 ContextBraid 打开仓库。"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一個網頁請求 ContextBraid 開啟儲存庫。"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一個網頁請求 ContextBraid 靜音儲存庫。"
           }
         }
       }
     },
-    "A web page asked ContextBraid to open an artifact.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Webseite hat ContextBraid gebeten, ein Artefakt zu öffnen."
+    "A web page asked ContextBraid to open a repository." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Webseite hat ContextBraid gebeten, ein Repository zu öffnen."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A web page asked ContextBraid to open an artifact."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A web page asked ContextBraid to open a repository."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una página web pidió a ContextBraid abrir un artefacto."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una página web pidió a ContextBraid abrir un repositorio."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une page web a demandé à ContextBraid d'ouvrir un artefact."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une page web a demandé à ContextBraid d'ouvrir un dépôt."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una pagina web ha chiesto a ContextBraid di aprire un artefatto."
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una pagina web ha chiesto a ContextBraid di aprire un repository."
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ウェブページが ContextBraid にアーティファクトを開くよう要求しました。"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウェブページが ContextBraid にリポジトリを開くよう要求しました。"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "웹 페이지가 ContextBraid에 아티팩트 열기를 요청했습니다."
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹 페이지가 ContextBraid에 저장소 열기를 요청했습니다."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Een webpagina vroeg ContextBraid een artefact te openen."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een webpagina vroeg ContextBraid een repository te openen."
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strona internetowa poprosiła ContextBraid o otwarcie artefaktu."
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strona internetowa poprosiła ContextBraid o otwarcie repozytorium."
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uma página da web pediu ao ContextBraid para abrir um artefato."
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma página da web pediu ao ContextBraid para abrir um repositório."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Веб-страница попросила ContextBraid открыть артефакт."
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Веб-страница попросила ContextBraid открыть репозиторий."
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir web sayfası ContextBraid'den bir artefakt açmasını istedi."
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir web sayfası ContextBraid'den bir depo açmasını istedi."
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一个网页请求 ContextBraid 打开工件。"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一个网页请求 ContextBraid 打开仓库。"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一個網頁請求 ContextBraid 開啟成品。"
-          }
-        }
-      }
-    },
-    "A web page asked ContextBraid to run an action.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Eine Webseite hat ContextBraid gebeten, eine Aktion auszuführen."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "A web page asked ContextBraid to run an action."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una página web pidió a ContextBraid ejecutar una acción."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Une page web a demandé à ContextBraid d'exécuter une action."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Una pagina web ha chiesto a ContextBraid di eseguire un'azione."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ウェブページが ContextBraid に操作の実行を要求しました。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "웹 페이지가 ContextBraid에 작업 실행을 요청했습니다."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Een webpagina vroeg ContextBraid een actie uit te voeren."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Strona internetowa poprosiła ContextBraid o wykonanie czynności."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Uma página da web pediu ao ContextBraid para executar uma ação."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Веб-страница попросила ContextBraid выполнить действие."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir web sayfası ContextBraid'den bir işlem yapmasını istedi."
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一个网页请求 ContextBraid 执行操作。"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "一個網頁請求 ContextBraid 執行操作。"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一個網頁請求 ContextBraid 開啟儲存庫。"
           }
         }
       }
     },
-    "Agent Session": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agentensitzung"
+    "A web page asked ContextBraid to open an artifact." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Webseite hat ContextBraid gebeten, ein Artefakt zu öffnen."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agent Session"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A web page asked ContextBraid to open an artifact."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sesión de agente"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una página web pidió a ContextBraid abrir un artefacto."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Session d'agent"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une page web a demandé à ContextBraid d'ouvrir un artefact."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessione agente"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una pagina web ha chiesto a ContextBraid di aprire un artefatto."
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "エージェントセッション"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウェブページが ContextBraid にアーティファクトを開くよう要求しました。"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "에이전트 세션"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹 페이지가 ContextBraid에 아티팩트 열기를 요청했습니다."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agentsessie"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een webpagina vroeg ContextBraid een artefact te openen."
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sesja agenta"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strona internetowa poprosiła ContextBraid o otwarcie artefaktu."
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessão de agente"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma página da web pediu ao ContextBraid para abrir um artefato."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Сессия агента"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Веб-страница попросила ContextBraid открыть артефакт."
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajan oturumu"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir web sayfası ContextBraid'den bir artefakt açmasını istedi."
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "智能体会话"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一个网页请求 ContextBraid 打开工件。"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "智慧代理工作階段"
-          }
-        }
-      }
-    },
-    "Allow": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Erlauben"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allow"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitir"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autoriser"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Consenti"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "許可"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "허용"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toestaan"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zezwól"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitir"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разрешить"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İzin ver"
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "允许"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "允許"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一個網頁請求 ContextBraid 開啟成品。"
           }
         }
       }
     },
-    "Allow this action?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Diese Aktion erlauben?"
+    "A web page asked ContextBraid to run an action." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Webseite hat ContextBraid gebeten, eine Aktion auszuführen."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Allow this action?"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A web page asked ContextBraid to run an action."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Permitir esta acción?"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una página web pidió a ContextBraid ejecutar una acción."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autoriser cette action ?"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une page web a demandé à ContextBraid d'exécuter une action."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Consentire questa azione?"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una pagina web ha chiesto a ContextBraid di eseguire un'azione."
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "この操作を許可しますか？"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ウェブページが ContextBraid に操作の実行を要求しました。"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 작업을 허용할까요?"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "웹 페이지가 ContextBraid에 작업 실행을 요청했습니다."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deze actie toestaan?"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Een webpagina vroeg ContextBraid een actie uit te voeren."
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zezwolić na tę czynność?"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Strona internetowa poprosiła ContextBraid o wykonanie czynności."
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permitir esta ação?"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma página da web pediu ao ContextBraid para executar uma ação."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Разрешить это действие?"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Веб-страница попросила ContextBraid выполнить действие."
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu işleme izin verilsin mi?"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir web sayfası ContextBraid'den bir işlem yapmasını istedi."
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "允许此操作吗？"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一个网页请求 ContextBraid 执行操作。"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "允許此操作嗎？"
-          }
-        }
-      }
-    },
-    "Artifact": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefakt"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artifact"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefacto"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefact"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefatto"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アーティファクト"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "아티팩트"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefact"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefakt"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefato"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Артефакт"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefakt"
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "工件"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "成品"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "一個網頁請求 ContextBraid 執行操作。"
           }
         }
       }
     },
-    "Artifact repository opened": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefakt-Repository geöffnet"
+    "Agent Session" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agentensitzung"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artifact repository opened"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agent Session"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repositorio del artefacto abierto"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesión de agente"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dépôt de l'artefact ouvert"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Session d'agent"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository dell'artefatto aperto"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessione agente"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アーティファクトのリポジトリを開きました"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントセッション"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "아티팩트 저장소가 열렸습니다"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트 세션"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefactrepository geopend"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agentsessie"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repozytorium artefaktu otwarte"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesja agenta"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repositório do artefato aberto"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessão de agente"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Репозиторий артефакта открыт"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Сессия агента"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefakt deposu açıldı"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajan oturumu"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已打开工件所在仓库"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智能体会话"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "已開啟成品所在儲存庫"
-          }
-        }
-      }
-    },
-    "Cancel": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abbrechen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancel"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancelar"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Annuler"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Annulla"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "キャンセル"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "취소"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Annuleer"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Anuluj"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Cancelar"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отмена"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İptal"
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取消"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "智慧代理工作階段"
           }
         }
       }
     },
-    "ContextBraid": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+    "Allow" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erlauben"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consenti"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "許可"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "허용"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toestaan"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zezwól"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzin ver"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid"
-          }
-        }
-      }
-    },
-    "Focus Repo": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository fokussieren"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Focus Repo"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enfocar repositorio"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Concentrer le dépôt"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Metti a fuoco il repository"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リポジトリをフォーカス"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "저장소 포커스"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository focussen"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fokusuj repozytorium"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Focar repositório"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Фокус на репозитории"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Depoya odaklan"
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "聚焦仓库"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "聚焦儲存庫"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許"
           }
         }
       }
     },
-    "Focuses a repository's agent tab or editor window.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fokussiert den Agenten-Tab oder das Editorfenster eines Repositorys."
+    "Allow this action?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese Aktion erlauben?"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Focuses a repository's agent tab or editor window."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow this action?"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Enfoca la pestaña del agente o la ventana del editor de un repositorio."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Permitir esta acción?"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Concentre l'onglet d'agent ou la fenêtre d'éditeur d'un dépôt."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser cette action ?"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mette a fuoco la scheda dell'agente o la finestra dell'editor di un repository."
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consentire questa azione?"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リポジトリのエージェントタブまたはエディターウィンドウをフォーカスします。"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "この操作を許可しますか？"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "저장소의 에이전트 탭이나 편집기 창을 포커스합니다."
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 작업을 허용할까요?"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Focust de agent-tab of het editorvenster van een repository."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze actie toestaan?"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fokusuje kartę agenta lub okno edytora repozytorium."
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zezwolić na tę czynność?"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Foca a aba do agente ou a janela do editor de um repositório."
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Permitir esta ação?"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переводит фокус на вкладку агента или окно редактора репозитория."
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Разрешить это действие?"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir deponun ajan sekmisine veya editör penceresine odaklanır."
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu işleme izin verilsin mi?"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "聚焦仓库的智能体标签页或编辑器窗口。"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允许此操作吗？"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "聚焦儲存庫的智慧代理分頁或編輯器視窗。"
-          }
-        }
-      }
-    },
-    "Get Agent Status": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agentenstatus abrufen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Get Agent Status"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obtener estado de los agentes"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "État des agents"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ottieni stato degli agenti"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "エージェントの状態を取得"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "에이전트 상태 가져오기"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Agentstatus ophalen"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pobierz stan agentów"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Obter status dos agentes"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Получить статус агентов"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajan durumunu al"
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "获取智能体状态"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "取得智慧代理狀態"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "允許此操作嗎？"
           }
         }
       }
     },
-    "Jump to Next Alert": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Zur nächsten Warnung springen"
+    "Artifact" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefakt"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jump to Next Alert"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifact"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ir a la siguiente alerta"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefacto"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aller à l'alerte suivante"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefact"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vai all'avviso successivo"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefatto"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次のアラートへジャンプ"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アーティファクト"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다음 알림으로 이동"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아티팩트"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Naar volgende melding springen"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefact"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przejdź do następnego alertu"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefakt"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ir para o próximo alerta"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefato"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Перейти к следующему оповещению"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Артефакт"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonraki uyarıya atla"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefakt"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "跳到下一个提醒"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "工件"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "跳到下一個提醒"
-          }
-        }
-      }
-    },
-    "Jumps to the next agent alert.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Springt zur nächsten Agenten-Warnung."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Jumps to the next agent alert."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salta a la siguiente alerta de agente."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Va à la prochaine alerte d'agent."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salta all'avviso dell'agente successivo."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "次のエージェントのアラートへジャンプします。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "다음 에이전트 알림으로 이동합니다."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Springt naar de volgende agentmelding."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przechodzi do następnego alertu agenta."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vai para o próximo alerta de agente."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переходит к следующему оповещению агента."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sonraki ajan uyarısına atlar."
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "跳到下一个智能体提醒。"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "跳到下一個智慧代理提醒。"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "成品"
           }
         }
       }
     },
-    "Live agent sessions": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktive Agentensitzungen"
+    "Artifact repository opened" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefakt-Repository geöffnet"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Live agent sessions"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artifact repository opened"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sesiones de agentes en vivo"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositorio del artefacto abierto"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessions d'agent en direct"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dépôt de l'artefact ouvert"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessioni agente attive"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository dell'artefatto aperto"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "稼働中のエージェントセッション"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アーティファクトのリポジトリを開きました"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "활성 에이전트 세션"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아티팩트 저장소가 열렸습니다"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Actieve agentsessies"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefactrepository geopend"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aktywne sesje agentów"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repozytorium artefaktu otwarte"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sessões de agentes ativas"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositório do artefato aberto"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Активные сессии агентов"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Репозиторий артефакта открыт"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Canlı ajan oturumları"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefakt deposu açıldı"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "活跃智能体会话"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已打开工件所在仓库"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "活躍的智慧代理工作階段"
-          }
-        }
-      }
-    },
-    "Mute Repo": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository stummschalten"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mute Repo"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Silenciar repositorio"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rendre le dépôt muet"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Silenzia il repository"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リポジトリをミュート"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "저장소 음소거"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository dempen"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wycisz repozytorium"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Silenciar repositório"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отключить звук репозитория"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Depoyu sessize al"
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "静音仓库"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "靜音儲存庫"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "已開啟成品所在儲存庫"
           }
         }
       }
     },
-    "Mute notifications for this repository?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Benachrichtigungen für dieses Repository stummschalten?"
+    "Cancel" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abbrechen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mute notifications for this repository?"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancel"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Silenciar las notificaciones de este repositorio?"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rendre les notifications de ce dépôt muettes ?"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuler"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Silenciare le notifiche di questo repository?"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annulla"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このリポジトリの通知をミュートしますか？"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "キャンセル"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 저장소의 알림을 음소거할까요?"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "취소"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meldingen voor deze repository dempen?"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Annuleer"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wyciszyć powiadomienia dla tego repozytorium?"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anuluj"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Silenciar as notificações deste repositório?"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cancelar"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отключить уведомления для этого репозитория?"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отмена"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu deponun bildirimleri sessize alınsın mı?"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İptal"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要静音此仓库的通知吗？"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要靜音此儲存庫的通知嗎？"
-          }
-        }
-      }
-    },
-    "Mutes notifications for a repository for 8 hours.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schaltet die Benachrichtigungen eines Repositorys für 8 Stunden stumm."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mutes notifications for a repository for 8 hours."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Silencia las notificaciones de un repositorio durante 8 horas."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rend les notifications d'un dépôt muettes pendant 8 heures."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Silenzia le notifiche di un repository per 8 ore."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リポジトリの通知を 8 時間ミュートします。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "저장소의 알림을 8시간 동안 음소거합니다."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dempt de meldingen van een repository voor 8 uur."
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wycisza powiadomienia repozytorium na 8 godzin."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Silencia as notificações de um repositório por 8 horas."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отключает уведомления репозитория на 8 часов."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir deponun bildirimlerini 8 saatliğine sessize alır."
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "将仓库的通知静音 8 小时。"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "將儲存庫的通知靜音 8 小時。"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取消"
           }
         }
       }
     },
-    "Name an artifact id to open": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gib eine Artefakt-ID zum Öffnen an"
+    "ContextBraid" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name an artifact id to open"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Indica un id de artefacto para abrir"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nommez un identifiant d'artefact à ouvrir"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Specifica un id artefatto da aprire"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開くアーティファクト ID を指定してください"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "열 아티팩트 ID를 지정하세요"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Noem een artefact-id om te openen"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Podaj identyfikator artefaktu do otwarcia"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Informe um id de artefato para abrir"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Укажите идентификатор артефакта для открытия"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Açılacak artefakt kimliğini belirtin"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "请指定要打开的工件 ID"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "請指定要開啟的成品 ID"
-          }
-        }
-      }
-    },
-    "Needs attention": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Braucht Aufmerksamkeit"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Needs attention"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Necesita atención"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Demande votre attention"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Richiede attenzione"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要注意"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "주의 필요"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vereist aandacht"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wymaga uwagi"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Precisa de atenção"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Требует внимания"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dikkat gerektiriyor"
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要关注"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "需要注意"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid"
           }
         }
       }
     },
-    "Notifications are live": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Benachrichtigungen sind aktiv"
+    "Focus Repo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository fokussieren"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notifications are live"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus Repo"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las notificaciones están activas"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enfocar repositorio"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les notifications sont actives"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentrer le dépôt"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le notifiche sono attive"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Metti a fuoco il repository"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通知は稼働中です"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリをフォーカス"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "알림이 활성 상태입니다"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소 포커스"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meldingen zijn actief"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository focussen"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Powiadomienia są aktywne"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokusuj repozytorium"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As notificações estão ativas"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focar repositório"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Уведомления активны"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Фокус на репозитории"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bildirimler etkin"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depoya odaklan"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通知已恢复"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聚焦仓库"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通知已恢復"
-          }
-        }
-      }
-    },
-    "Notifications are paused": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Benachrichtigungen sind pausiert"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notifications are paused"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Las notificaciones están en pausa"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Les notifications sont en pause"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Le notifiche sono in pausa"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通知は一時停止中です"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "알림이 일시정지되었습니다"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meldingen zijn gepauzeerd"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Powiadomienia są wstrzymane"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "As notificações estão pausadas"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Уведомления на паузе"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bildirimler duraklatıldı"
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通知已暂停"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通知已暫停"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聚焦儲存庫"
           }
         }
       }
     },
-    "Notifications muted for 8 hours": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Benachrichtigungen für 8 Stunden stummgeschaltet"
+    "Focuses a repository's agent tab or editor window." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokussiert den Agenten-Tab oder das Editorfenster eines Repositorys."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notifications muted for 8 hours"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focuses a repository's agent tab or editor window."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notificaciones silenciadas durante 8 horas"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enfoca la pestaña del agente o la ventana del editor de un repositorio."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notifications muettes pendant 8 heures"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Concentre l'onglet d'agent ou la fenêtre d'éditeur d'un dépôt."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notifiche silenziate per 8 ore"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mette a fuoco la scheda dell'agente o la finestra dell'editor di un repository."
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通知を 8 時間ミュートしました"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリのエージェントタブまたはエディターウィンドウをフォーカスします。"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "8시간 동안 알림 음소거됨"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소의 에이전트 탭이나 편집기 창을 포커스합니다."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Meldingen gedempt voor 8 uur"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focust de agent-tab of het editorvenster van een repository."
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Powiadomienia wyciszone na 8 godzin"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fokusuje kartę agenta lub okno edytora repozytorium."
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notificações silenciadas por 8 horas"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Foca a aba do agente ou a janela do editor de um repositório."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Уведомления отключены на 8 часов"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переводит фокус на вкладку агента или окно редактора репозитория."
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bildirimler 8 saatliğine sessize alındı"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir deponun ajan sekmisine veya editör penceresine odaklanır."
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通知已静音 8 小时"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聚焦仓库的智能体标签页或编辑器窗口。"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "通知已靜音 8 小時"
-          }
-        }
-      }
-    },
-    "Open Artifact": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefakt öffnen"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open Artifact"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir artefacto"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir l'artefact"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apri artefatto"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アーティファクトを開く"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "아티팩트 열기"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefact openen"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otwórz artefakt"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir artefato"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открыть артефакт"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Artefaktı aç"
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开工件"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開啟成品"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "聚焦儲存庫的智慧代理分頁或編輯器視窗。"
           }
         }
       }
     },
-    "Open the repository this artifact was captured from?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Das Repository öffnen, aus dem dieses Artefakt erfasst wurde?"
+    "Get Agent Status" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agentenstatus abrufen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open the repository this artifact was captured from?"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Get Agent Status"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Abrir el repositorio del que se capturó este artefacto?"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obtener estado de los agentes"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir le dépôt d'où provient cet artefact ?"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "État des agents"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aprire il repository da cui questo artefatto è stato acquisito?"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ottieni stato degli agenti"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このアーティファクトの取得元リポジトリを開きますか？"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントの状態を取得"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 아티팩트가 캡처된 저장소를 열까요?"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트 상태 가져오기"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "De repository openen waar dit artefact is vastgelegd?"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agentstatus ophalen"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otworzyć repozytorium, z którego pochodzi ten artefakt?"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pobierz stan agentów"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir o repositório de onde este artefato foi capturado?"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Obter status dos agentes"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открыть репозиторий, из которого захвачен этот артефакт?"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Получить статус агентов"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu artefaktın alındığı depo açılsın mı?"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajan durumunu al"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要打开捕获此工件的仓库吗？"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "获取智能体状态"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要開啟擷取此成品的儲存庫嗎？"
-          }
-        }
-      }
-    },
-    "Open this repository in your editor?": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dieses Repository in deinem Editor öffnen?"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open this repository in your editor?"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "¿Abrir este repositorio en tu editor?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvrir ce dépôt dans votre éditeur ?"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Aprire questo repository nel tuo editor?"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "このリポジトリをエディターで開きますか？"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "이 저장소를 편집기에서 열까요?"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Deze repository in je editor openen?"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otworzyć to repozytorium w edytorze?"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abrir este repositório no seu editor?"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открыть этот репозиторий в редакторе?"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bu depo editörünüzde açılsın mı?"
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要在编辑器中打开此仓库吗？"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "要在編輯器中開啟此儲存庫嗎？"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "取得智慧代理狀態"
           }
         }
       }
     },
-    "Opens the repository an artifact was captured from.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Öffnet das Repository, aus dem ein Artefakt erfasst wurde."
+    "Jump to Next Alert" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zur nächsten Warnung springen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens the repository an artifact was captured from."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jump to Next Alert"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abre el repositorio del que se capturó un artefacto."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ir a la siguiente alerta"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ouvre le dépôt d'où provient un artefact."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aller à l'alerte suivante"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Apre il repository da cui un artefatto è stato acquisito."
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai all'avviso successivo"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "アーティファクトの取得元リポジトリを開きます。"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のアラートへジャンプ"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "아티팩트가 캡처된 저장소를 엽니다."
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 알림으로 이동"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opent de repository waar een artefact is vastgelegd."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Naar volgende melding springen"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Otwiera repozytorium, z którego pochodzi artefakt."
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przejdź do następnego alertu"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Abre o repositório de onde um artefato foi capturado."
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ir para o próximo alerta"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Открывает репозиторий, из которого захвачен артефакт."
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Перейти к следующему оповещению"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bir artefaktın alındığı depoyu açar."
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki uyarıya atla"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "打开捕获工件的仓库。"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳到下一个提醒"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "開啟擷取成品的儲存庫。"
-          }
-        }
-      }
-    },
-    "Pause ContextBraid": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid pausieren"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause ContextBraid"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pausar ContextBraid"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause ContextBraid"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pausa ContextBraid"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid を一時停止"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid 일시정지"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid pauzeren"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Wstrzymaj ContextBraid"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pausar ContextBraid"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Пауза ContextBraid"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid'i Duraklat"
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暂停 ContextBraid"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "暫停 ContextBraid"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳到下一個提醒"
           }
         }
       }
     },
-    "Reads the live agent status summary.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Liest die Live-Zusammenfassung des Agentenstatus."
+    "Jumps to the next agent alert." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Springt zur nächsten Agenten-Warnung."
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Reads the live agent status summary."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jumps to the next agent alert."
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lee el resumen del estado en vivo de los agentes."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salta a la siguiente alerta de agente."
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lit le résumé de l'état des agents en direct."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Va à la prochaine alerte d'agent."
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Legge il riepilogo in tempo reale dello stato degli agenti."
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Salta all'avviso dell'agente successivo."
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "エージェントのライブ状態サマリーを読み取ります。"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "次のエージェントのアラートへジャンプします。"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "에이전트의 실시간 상태 요약을 읽어옵니다."
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "다음 에이전트 알림으로 이동합니다."
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Levert de live samenvatting van de agentstatus."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Springt naar de volgende agentmelding."
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Odczytuje bieżące podsumowanie stanu agentów."
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przechodzi do następnego alertu agenta."
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lê o resumo do status em tempo real dos agentes."
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vai para o próximo alerta de agente."
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Читает живую сводку состояния агентов."
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переходит к следующему оповещению агента."
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajanların canlı durum özetini okur."
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sonraki ajan uyarısına atlar."
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "读取智能体的实时状态摘要。"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳到下一个智能体提醒。"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "讀取智慧代理的即時狀態摘要。"
-          }
-        }
-      }
-    },
-    "Repo": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository"
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repo"
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repositorio"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dépôt"
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リポジトリ"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "저장소"
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository"
-          }
-        },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repozytorium"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repositório"
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Репозиторий"
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Depo"
-          }
-        },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仓库"
-          }
-        },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "儲存庫"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跳到下一個智慧代理提醒。"
           }
         }
       }
     },
-    "Repository": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository"
+    "Live agent sessions" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktive Agentensitzungen"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live agent sessions"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repositorio"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sesiones de agentes en vivo"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dépôt"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessions d'agent en direct"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessioni agente attive"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "リポジトリ"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "稼働中のエージェントセッション"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "저장소"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "활성 에이전트 세션"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actieve agentsessies"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repozytorium"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aktywne sesje agentów"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repositório"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sessões de agentes ativas"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Репозиторий"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Активные сессии агентов"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Depo"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Canlı ajan oturumları"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "仓库"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "活跃智能体会话"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "儲存庫"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "活躍的智慧代理工作階段"
           }
         }
       }
     },
-    "Toggles the ContextBraid notification pause gate.": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schaltet den Benachrichtigungs-Pausenschalter von ContextBraid um."
+    "Mute Repo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository stummschalten"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Toggles the ContextBraid notification pause gate."
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mute Repo"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alterna el interruptor de pausa de notificaciones de ContextBraid."
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar repositorio"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bascule le réglage de pause des notifications de ContextBraid."
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendre le dépôt muet"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alterna l'interruttore di pausa delle notifiche di ContextBraid."
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenzia il repository"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid の通知一時停止を切り替えます。"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリをミュート"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid의 알림 일시정지 스위치를 전환합니다."
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소 음소거"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schakelt de meldingspauzeknop van ContextBraid om."
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository dempen"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Przełącza wyłącznik pauzy powiadomień ContextBraid."
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wycisz repozytorium"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Alterna o interruptor de pausa de notificações do ContextBraid."
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar repositório"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Переключает выключатель паузы уведомлений ContextBraid."
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отключить звук репозитория"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "ContextBraid'in bildirim duraklatma anahtarını değiştirir."
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depoyu sessize al"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "切换 ContextBraid 通知暂停开关。"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "静音仓库"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "切換 ContextBraid 通知暫停開關。"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "靜音儲存庫"
           }
         }
       }
     },
-    "Tracked repositories": {
-      "localizations": {
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Beobachtete Repositorys"
+    "Mute notifications for this repository?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benachrichtigungen für dieses Repository stummschalten?"
           }
         },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tracked repositories"
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mute notifications for this repository?"
           }
         },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repositorios rastreados"
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Silenciar las notificaciones de este repositorio?"
           }
         },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dépôts suivis"
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendre les notifications de ce dépôt muettes ?"
           }
         },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repository monitorati"
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciare le notifiche di questo repository?"
           }
         },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "追跡中のリポジトリ"
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリの通知をミュートしますか？"
           }
         },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "추적 중인 저장소"
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 저장소의 알림을 음소거할까요?"
           }
         },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Gevolgde repositories"
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meldingen voor deze repository dempen?"
           }
         },
-        "pl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Śledzone repozytoria"
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wyciszyć powiadomienia dla tego repozytorium?"
           }
         },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Repositórios monitorados"
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenciar as notificações deste repositório?"
           }
         },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Отслеживаемые репозитории"
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отключить уведомления для этого репозитория?"
           }
         },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İzlenen depolar"
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu deponun bildirimleri sessize alınsın mı?"
           }
         },
-        "zh-CN": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "跟踪的仓库"
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要静音此仓库的通知吗？"
           }
         },
-        "zh-TW": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "追蹤的儲存庫"
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要靜音此儲存庫的通知嗎？"
+          }
+        }
+      }
+    },
+    "Mutes notifications for a repository for 8 hours." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet die Benachrichtigungen eines Repositorys für 8 Stunden stumm."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mutes notifications for a repository for 8 hours."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silencia las notificaciones de un repositorio durante 8 horas."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rend les notifications d'un dépôt muettes pendant 8 heures."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silenzia le notifiche di un repository per 8 ore."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリの通知を 8 時間ミュートします。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소의 알림을 8시간 동안 음소거합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dempt de meldingen van een repository voor 8 uur."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wycisza powiadomienia repozytorium na 8 godzin."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Silencia as notificações de um repositório por 8 horas."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отключает уведомления репозитория на 8 часов."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir deponun bildirimlerini 8 saatliğine sessize alır."
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "将仓库的通知静音 8 小时。"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "將儲存庫的通知靜音 8 小時。"
+          }
+        }
+      }
+    },
+    "Name an artifact id to open" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gib eine Artefakt-ID zum Öffnen an"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Name an artifact id to open"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indica un id de artefacto para abrir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Nommez un identifiant d'artefact à ouvrir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Specifica un id artefatto da aprire"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開くアーティファクト ID を指定してください"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "열 아티팩트 ID를 지정하세요"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noem een artefact-id om te openen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Podaj identyfikator artefaktu do otwarcia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Informe um id de artefato para abrir"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Укажите идентификатор артефакта для открытия"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Açılacak artefakt kimliğini belirtin"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "请指定要打开的工件 ID"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "請指定要開啟的成品 ID"
+          }
+        }
+      }
+    },
+    "Needs attention" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Braucht Aufmerksamkeit"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Needs attention"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Necesita atención"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demande votre attention"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiede attenzione"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要注意"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "주의 필요"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vereist aandacht"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wymaga uwagi"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Precisa de atenção"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Требует внимания"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dikkat gerektiriyor"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要关注"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "需要注意"
+          }
+        }
+      }
+    },
+    "Notifications are live" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benachrichtigungen sind aktiv"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are live"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notificaciones están activas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notifications sont actives"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le notifiche sono attive"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知は稼働中です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림이 활성 상태입니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meldingen zijn actief"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powiadomienia są aktywne"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As notificações estão ativas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомления активны"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimler etkin"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知已恢复"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知已恢復"
+          }
+        }
+      }
+    },
+    "Notifications are paused" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benachrichtigungen sind pausiert"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications are paused"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las notificaciones están en pausa"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les notifications sont en pause"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le notifiche sono in pausa"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知は一時停止中です"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "알림이 일시정지되었습니다"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meldingen zijn gepauzeerd"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powiadomienia są wstrzymane"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As notificações estão pausadas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомления на паузе"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimler duraklatıldı"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知已暂停"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知已暫停"
+          }
+        }
+      }
+    },
+    "Notifications muted for 8 hours" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Benachrichtigungen für 8 Stunden stummgeschaltet"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications muted for 8 hours"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificaciones silenciadas durante 8 horas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifications muettes pendant 8 heures"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notifiche silenziate per 8 ore"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知を 8 時間ミュートしました"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "8시간 동안 알림 음소거됨"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Meldingen gedempt voor 8 uur"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Powiadomienia wyciszone na 8 godzin"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notificações silenciadas por 8 horas"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Уведомления отключены на 8 часов"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bildirimler 8 saatliğine sessize alındı"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知已静音 8 小时"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "通知已靜音 8 小時"
+          }
+        }
+      }
+    },
+    "Open Artifact" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefakt öffnen"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open Artifact"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir artefacto"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir l'artefact"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri artefatto"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アーティファクトを開く"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아티팩트 열기"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefact openen"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz artefakt"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir artefato"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть артефакт"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Artefaktı aç"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开工件"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟成品"
+          }
+        }
+      }
+    },
+    "Open the repository this artifact was captured from?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Das Repository öffnen, aus dem dieses Artefakt erfasst wurde?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open the repository this artifact was captured from?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Abrir el repositorio del que se capturó este artefacto?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir le dépôt d'où provient cet artefact ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprire il repository da cui questo artefatto è stato acquisito?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このアーティファクトの取得元リポジトリを開きますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 아티팩트가 캡처된 저장소를 열까요?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "De repository openen waar dit artefact is vastgelegd?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otworzyć repozytorium, z którego pochodzi ten artefakt?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir o repositório de onde este artefato foi capturado?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть репозиторий, из которого захвачен этот артефакт?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu artefaktın alındığı depo açılsın mı?"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要打开捕获此工件的仓库吗？"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要開啟擷取此成品的儲存庫嗎？"
+          }
+        }
+      }
+    },
+    "Open this repository in your editor?" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Repository in deinem Editor öffnen?"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open this repository in your editor?"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "¿Abrir este repositorio en tu editor?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir ce dépôt dans votre éditeur ?"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aprire questo repository nel tuo editor?"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "このリポジトリをエディターで開きますか？"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "이 저장소를 편집기에서 열까요?"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deze repository in je editor openen?"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otworzyć to repozytorium w edytorze?"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir este repositório no seu editor?"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открыть этот репозиторий в редакторе?"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bu depo editörünüzde açılsın mı?"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要在编辑器中打开此仓库吗？"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "要在編輯器中開啟此儲存庫嗎？"
+          }
+        }
+      }
+    },
+    "Opens the repository an artifact was captured from." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnet das Repository, aus dem ein Artefakt erfasst wurde."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opens the repository an artifact was captured from."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre el repositorio del que se capturó un artefacto."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvre le dépôt d'où provient un artefact."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apre il repository da cui un artefatto è stato acquisito."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "アーティファクトの取得元リポジトリを開きます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "아티팩트가 캡처된 저장소를 엽니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Opent de repository waar een artefact is vastgelegd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwiera repozytorium, z którego pochodzi artefakt."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abre o repositório de onde um artefato foi capturado."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Открывает репозиторий, из которого захвачен артефакт."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bir artefaktın alındığı depoyu açar."
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "打开捕获工件的仓库。"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "開啟擷取成品的儲存庫。"
+          }
+        }
+      }
+    },
+    "Pause ContextBraid" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid pausieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause ContextBraid"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausar ContextBraid"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause ContextBraid"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausa ContextBraid"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid を一時停止"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid 일시정지"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid pauzeren"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wstrzymaj ContextBraid"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pausar ContextBraid"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Пауза ContextBraid"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid'i Duraklat"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暂停 ContextBraid"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "暫停 ContextBraid"
+          }
+        }
+      }
+    },
+    "Reads the live agent status summary." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liest die Live-Zusammenfassung des Agentenstatus."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reads the live agent status summary."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lee el resumen del estado en vivo de los agentes."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lit le résumé de l'état des agents en direct."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Legge il riepilogo in tempo reale dello stato degli agenti."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "エージェントのライブ状態サマリーを読み取ります。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "에이전트의 실시간 상태 요약을 읽어옵니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Levert de live samenvatting van de agentstatus."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Odczytuje bieżące podsumowanie stanu agentów."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lê o resumo do status em tempo real dos agentes."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Читает живую сводку состояния агентов."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajanların canlı durum özetini okur."
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "读取智能体的实时状态摘要。"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "讀取智慧代理的即時狀態摘要。"
+          }
+        }
+      }
+    },
+    "Repo" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repo"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositorio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dépôt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repozytorium"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositório"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Репозиторий"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depo"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仓库"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存庫"
+          }
+        }
+      }
+    },
+    "Repository" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositorio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dépôt"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repozytorium"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositório"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Репозиторий"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depo"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "仓库"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "儲存庫"
+          }
+        }
+      }
+    },
+    "Toggles the ContextBraid notification pause gate." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schaltet den Benachrichtigungs-Pausenschalter von ContextBraid um."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggles the ContextBraid notification pause gate."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterna el interruptor de pausa de notificaciones de ContextBraid."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Bascule le réglage de pause des notifications de ContextBraid."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterna l'interruttore di pausa delle notifiche di ContextBraid."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid の通知一時停止を切り替えます。"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid의 알림 일시정지 스위치를 전환합니다."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Schakelt de meldingspauzeknop van ContextBraid om."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przełącza wyłącznik pauzy powiadomień ContextBraid."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alterna o interruptor de pausa de notificações do ContextBraid."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Переключает выключатель паузы уведомлений ContextBraid."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ContextBraid'in bildirim duraklatma anahtarını değiştirir."
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切换 ContextBraid 通知暂停开关。"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "切換 ContextBraid 通知暫停開關。"
+          }
+        }
+      }
+    },
+    "Tracked repositories" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Beobachtete Repositorys"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tracked repositories"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositorios rastreados"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dépôts suivis"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repository monitorati"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追跡中のリポジトリ"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "추적 중인 저장소"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gevolgde repositories"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Śledzone repozytoria"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositórios monitorados"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Отслеживаемые репозитории"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "İzlenen depolar"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "跟踪的仓库"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "追蹤的儲存庫"
+          }
+        }
+      }
+    },
+    "Index repositories and artifacts in Spotlight" : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indexer les dépôts et artefacts dans Spotlight"
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在聚焦（Spotlight）中索引仓库与工件"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "在 Spotlight 中索引儲存庫與成品"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indexar repositórios e artefatos no Spotlight"
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "リポジトリと成果物をSpotlightに索引登録する"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositorien und Artefakte in Spotlight indexieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indexar repositorios y artefactos en Spotlight"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicizza repository e artefatti in Spotlight"
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repositories en artefacten in Spotlight indexeren"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indeksuj repozytoria i artefakty w Spotlight"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Индексировать репозитории и артефакты в Spotlight"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Depoları ve artefaktları Spotlight'ta dizine ekle"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "저장소와 아티팩트를 Spotlight에 색인"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Index repositories and artifacts in Spotlight"
+          }
+        }
+      }
+    },
+    "Off by default. When enabled, repository, session and artifact names (titles and metadata only — never conversation content) appear in system Spotlight; disabling removes every donated item." : {
+      "localizations" : {
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désactivé par défaut. Une fois activé, les noms des dépôts, sessions et artefacts (titres et métadonnées uniquement — jamais le contenu des conversations) apparaissent dans Spotlight ; la désactivation supprime tous les éléments donnés."
+          }
+        },
+        "zh-CN" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "默认关闭。启用后，仓库、会话与工件名称（仅标题与元数据——绝不包含会话内容）会出现在系统聚焦中；关闭时会删除所有已捐入的条目。"
+          }
+        },
+        "zh-TW" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "預設關閉。啟用後，儲存庫、工作階段與成品名稱（僅標題與詮釋資料——絕不包含對話內容）會出現在系統 Spotlight；停用時會刪除所有已捐入的項目。"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desativado por padrão. Quando ativado, nomes de repositórios, sessões e artefatos (apenas títulos e metadados — nunca o conteúdo das conversas) aparecem no Spotlight do sistema; desativar remove todos os itens doados."
+          }
+        },
+        "ja" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "デフォルトはオフです。有効にすると、リポジトリ・セッション・成果物の名前（タイトルとメタデータのみ、会話の内容は含まれない）がシステムのSpotlightに表示され、無効化すると登録済みの項目をすべて削除します。"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standardmäßig aus. Wenn aktiviert, erscheinen Namen von Repositorien, Sitzungen und Artefakten (nur Titel und Metadaten — nie Gesprächsinhalte) im systemweiten Spotlight; beim Deaktivieren werden alle beigesteuerten Einträge entfernt."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desactivado por defecto. Al activarlo, los nombres de repositorios, sesiones y artefactos (solo títulos y metadatos — nunca el contenido de las conversaciones) aparecen en Spotlight; al desactivarlo se eliminan todos los elementos donados."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disattivato per impostazione predefinita. Quando attivo, i nomi di repository, sessioni e artefatti (solo titoli e metadati — mai il contenuto delle conversazioni) compaiono in Spotlight; disattivandolo, ogni elemento donato viene rimosso."
+          }
+        },
+        "nl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Standaard uit. Bij inschakelen verschijnen repository-, sessie- en artefactnamen (alleen titels en metadata — nooit gespreksinhoud) in systeem-Spotlight; bij uitschakelen worden alle gedoneerde items verwijderd."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Domyślnie wyłączone. Po włączeniu nazwy repozytoriów, sesji i artefaktów (tylko tytuły i metadane — nigdy treść rozmów) pojawiają się w Spotlight; wyłączenie usuwa wszystkie przekazane elementy."
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "По умолчанию выключено. После включения имена репозиториев, сессий и артефактов (только заголовки и метаданные — никогда содержимое разговоров) появляются в системном Spotlight; выключение удаляет все добавленные записи."
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Varsayılan olarak kapalıdır. Etkinleştirildiğinde depo, oturum ve artefakt adları (yalnızca başlık ve üstveri — asla konuşma içeriği) sistem Spotlight'ında görünür; kapatıldığında bağışlanan tüm öğeler kaldırılır."
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "기본적으로 꺼져 있습니다. 켜면 저장소·세션·아티팩트 이름(제목과 메타데이터만, 대화 내용은 제외)이 시스템 Spotlight에 나타나고, 끄면 기부된 모든 항목이 삭제됩니다."
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Off by default. When enabled, repository, session and artifact names (titles and metadata only — never conversation content) appear in system Spotlight; disabling removes every donated item."
           }
         }
       }
     }
   },
-  "version": "1.0"
+  "version" : "1.0"
 }
