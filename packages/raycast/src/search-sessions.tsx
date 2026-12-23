@@ -1,7 +1,14 @@
 import "./i18n";
 import { i18n } from "./i18n";
 import { useEffect, useMemo, useState } from "react";
-import { Action, ActionPanel, Icon, List, showToast, Toast } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  Icon,
+  List,
+  showToast,
+  Toast,
+} from "@raycast/api";
 import type { ProjectWorkspace } from "@context-braid/client";
 import { toCodedFailure } from "./lib/actionErrors";
 import { searchSessions, type SessionSummary } from "./lib/sessionsSearch";
@@ -35,11 +42,15 @@ export default function Command() {
     let cancelled = false;
     void (async () => {
       try {
-        const [sessionList, dashboard] = await Promise.all([gateway.listSessions(), gateway.getDashboard()]);
+        const [sessionList, dashboard] = await Promise.all([
+          gateway.listSessions(),
+          gateway.getDashboard(),
+        ]);
         if (cancelled) return;
         setSessions(sessionList);
         const paths = new Map<string, string>();
-        for (const project of (dashboard.projects ?? []) as ProjectWorkspace[]) {
+        for (const project of (dashboard.projects ??
+          []) as ProjectWorkspace[]) {
           paths.set(project.repo_name, project.repo_path);
         }
         setRepoPaths(paths);
@@ -61,16 +72,27 @@ export default function Command() {
       isLoading={!loaded}
       searchText={query}
       onSearchTextChange={setQuery}
-      searchBarPlaceholder={i18n._({ id: "sessionsSearchPlaceholder", message: "Search sessions by title, agent or repo" })}
+      searchBarPlaceholder={i18n._({
+        id: "sessionsSearchPlaceholder",
+        message: "Search sessions by title, agent or repo",
+      })}
     >
       {matches.length === 0 ? (
         <List.EmptyView
-          title={i18n._({ id: "sessionsNoMatch", message: "No matching sessions" })}
-          description={i18n._({ id: "sessionsNoMatchHint", message: "Sessions appear once agents report through the daemon" })}
+          title={i18n._({
+            id: "sessionsNoMatch",
+            message: "No matching sessions",
+          })}
+          description={i18n._({
+            id: "sessionsNoMatchHint",
+            message: "Sessions appear once agents report through the daemon",
+          })}
         />
       ) : (
         matches.map((match) => {
-          const repoPath = match.summary.repo ? repoPaths.get(match.summary.repo) : undefined;
+          const repoPath = match.summary.repo
+            ? repoPaths.get(match.summary.repo)
+            : undefined;
           return (
             <List.Item
               key={match.summary.id}
@@ -78,15 +100,32 @@ export default function Command() {
               subtitle={match.summary.agent_id}
               accessoryTitle={sessionKindLabel(match.summary.kind)}
               accessories={[
-                { tag: { value: match.summary.status, color: match.summary.status === "live" ? "green" : match.summary.status === "blind" ? "red" : "gray" } },
+                {
+                  tag: {
+                    value: match.summary.status,
+                    color:
+                      match.summary.status === "live"
+                        ? "green"
+                        : match.summary.status === "blind"
+                          ? "red"
+                          : "gray",
+                  },
+                },
               ]}
               icon={Icon.SpeechBubble}
-              detail={<List.Item.Detail markdown={sessionMetaLine(match.summary, Date.now())} />}
+              detail={
+                <List.Item.Detail
+                  markdown={sessionMetaLine(match.summary, Date.now())}
+                />
+              }
               actions={
                 <ActionPanel>
                   {repoPath ? (
                     <Action
-                      title={i18n._({ id: "sessionsOpenRepo", message: "Open Bound Repo in Editor" })}
+                      title={i18n._({
+                        id: "sessionsOpenRepo",
+                        message: "Open Bound Repo in Editor",
+                      })}
                       icon={Icon.Code}
                       onAction={async () => {
                         try {
@@ -98,7 +137,10 @@ export default function Command() {
                     />
                   ) : null}
                   <Action.CopyToClipboard
-                    title={i18n._({ id: "sessionsCopyId", message: "Copy Session Id" })}
+                    title={i18n._({
+                      id: "sessionsCopyId",
+                      message: "Copy Session Id",
+                    })}
                     content={match.summary.id}
                   />
                 </ActionPanel>
