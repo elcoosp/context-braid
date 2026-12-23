@@ -17,3 +17,4 @@ notif.body.fallback_idle: "代理已完成回覆產生"
 notif.action.focus_tab: "聚焦分頁"
 notif.action.open_downloads: "開啟「下載」"
 notif.action.mute_repo: "靜音儲存庫（30 分鐘）"
+notif.body.max_chars: 55
