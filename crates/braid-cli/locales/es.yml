@@ -43,7 +43,7 @@ cli.version.about: "Imprimir la versión"
 cli.daemon.about: "Ejecutar el daemon"
 cli.host.about: "Ejecutar el bucle del host de mensajería nativa"
 cli.notify.about: "Publicar una notificación local"
-cli.notify-agent.about: "Ejecutar la app agente de notificaciones (macOS)"
+cli.notify-agent.about: "Publicar una alerta de agente y salir (macOS; el respaldo sin interfaz cuando la app no está en ejecución)"
 cli.agent.about: "Informar del estado del agente al demonio (Agent Status Protocol)"
 cli.agent.report.about: "Informar del estado de una sesión de agente (asp.report)"
 
