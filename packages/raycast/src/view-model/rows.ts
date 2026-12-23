@@ -28,6 +28,32 @@ import { extractCleanIntent, extractWorkingAction } from "./titles";
 
 export type StatusFilter = "all" | "attention" | "working" | "editor";
 
+/**
+ * The cockpit search-dropdown options (extracted from `index.tsx` to keep
+ * the M101 A1 line budget). The i18n ids are the catalog's explicit ids.
+ */
+export const FILTER_OPTIONS: Array<{
+  value: StatusFilter;
+  id: string;
+  message: string;
+  icon: Icon;
+}> = [
+  {
+    value: "all",
+    id: "dKqrLj",
+    message: "All contexts",
+    icon: Icon.AppWindowGrid2x2,
+  },
+  {
+    value: "attention",
+    id: "J9_E9D",
+    message: "Alerts & Ready ZIPs",
+    icon: Icon.Bell,
+  },
+  { value: "working", id: "0uESxc", message: "Generating", icon: Icon.Clock },
+  { value: "editor", id: "qFAOGF", message: "Open editors", icon: Icon.Code },
+];
+
 /** The row-subtitle squeeze the M104 design refresh widens. */
 const SUBTITLE_MAX_CHARS = 60;
 
