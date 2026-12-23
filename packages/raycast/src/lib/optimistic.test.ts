@@ -23,7 +23,9 @@ describe("M102 T2 — OptimisticOverlay", () => {
     expect((view[0].muted_until_ms ?? 0) > NOW_MS).toBe(true);
     expect(view).not.toBe(projects);
     // A different project passes through untouched.
-    expect(overlay.applyTo([makeProject({ repo_name: "other" })])[0].muted_until_ms).toBeUndefined();
+    expect(
+      overlay.applyTo([makeProject({ repo_name: "other" })])[0].muted_until_ms,
+    ).toBeUndefined();
   });
 
   it("keeps the input reference when no overlay is pending (INV-04)", () => {
@@ -35,10 +37,13 @@ describe("M102 T2 — OptimisticOverlay", () => {
   it("reconciles when the real dashboard event carries the new state", () => {
     const overlay = new OptimisticOverlay();
     overlay.applyMute("repo-0", NOW_MS + 30 * 60_000, NOW_MS);
-    const reconciled = overlay.reconcile(
-      [makeProject({ repo_name: "repo-0", muted_until_ms: NOW_MS + 30 * 60_000, tabs: [makeTab()] })],
-      NOW_MS,
-    );
+    const reconciled = overlay.reconcile([
+      makeProject({
+        repo_name: "repo-0",
+        muted_until_ms: NOW_MS + 30 * 60_000,
+        tabs: [makeTab()],
+      }),
+    ]);
     expect(reconciled).toBe(true);
     const projects = [makeProject({ repo_name: "repo-0" })];
     expect(overlay.applyTo(projects)).toBe(projects);
@@ -47,10 +52,9 @@ describe("M102 T2 — OptimisticOverlay", () => {
   it("keeps the overlay when the real state has not caught up yet", () => {
     const overlay = new OptimisticOverlay();
     overlay.applyMute("repo-0", NOW_MS + 30 * 60_000, NOW_MS);
-    const reconciled = overlay.reconcile(
-      [makeProject({ repo_name: "repo-0", muted_until_ms: 0 })],
-      NOW_MS,
-    );
+    const reconciled = overlay.reconcile([
+      makeProject({ repo_name: "repo-0", muted_until_ms: 0 }),
+    ]);
     expect(reconciled).toBe(false);
     const view = overlay.applyTo([makeProject({ repo_name: "repo-0" })]);
     expect((view[0].muted_until_ms ?? 0) > NOW_MS).toBe(true);
@@ -67,14 +71,15 @@ describe("M102 T2 — OptimisticOverlay", () => {
 
   it("applies unmute optimistically and reconciles on the real value", () => {
     const overlay = new OptimisticOverlay();
-    const muted = [makeProject({ repo_name: "repo-0", muted_until_ms: NOW_MS + 60_000 })];
+    const muted = [
+      makeProject({ repo_name: "repo-0", muted_until_ms: NOW_MS + 60_000 }),
+    ];
     overlay.applyUnmute("repo-0", NOW_MS);
     const view = overlay.applyTo(muted);
     expect(view[0].muted_until_ms ?? 0).toBeLessThanOrEqual(NOW_MS);
-    const reconciled = overlay.reconcile(
-      [makeProject({ repo_name: "repo-0", muted_until_ms: 0 })],
-      NOW_MS,
-    );
+    const reconciled = overlay.reconcile([
+      makeProject({ repo_name: "repo-0", muted_until_ms: 0 }),
+    ]);
     expect(reconciled).toBe(true);
     expect(overlay.applyTo(muted)).toBe(muted);
   });
