@@ -295,33 +295,38 @@ impl RegistryHandle {
             .map_err(|err| anyhow::anyhow!(err))
     }
 
-    /// Validates and applies ``update_config``; persists through the executor
-    /// and reports the changed keys.
+    /// Validates and applies one config update (M10 T2 + the M114 sound
+    /// keys riding the M13 sink struct); persists through the executor and
+    /// reports the changed keys.
     ///
     /// # Errors
     ///
-    /// Returns an error when the registry actor is unavailable or the handler
-    /// rejected the request.
+    /// Returns an error when the registry actor is unavailable or the
+    /// handler rejected the request.
     pub async fn update_config(
         &self,
-        auto_download_zip: Option<bool>,
-        favorite_editor: Option<String>,
-        notify_when_focused: Option<bool>,
-        terminal: Option<String>,
-        paused: Option<bool>,
-        spotlight_indexing: Option<bool>,
+        update: crate::commands::ConfigUpdate,
     ) -> Result<Vec<String>> {
-        self.call(|reply| RegistryMsg::UpdateConfig {
-            auto_download_zip,
-            favorite_editor,
-            notify_when_focused,
-            terminal,
-            paused,
-            spotlight_indexing,
-            reply,
-        })
-        .await?
-        .map_err(|err| anyhow::anyhow!(err))
+        self.call(|reply| RegistryMsg::UpdateConfig { update, reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M114 T2 (`docs/milestones/M114.md`: "In-app preview in settings"):
+    /// delivers the sound preview banner for the requested kind through
+    /// the production notifier and answers the resolved sound.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unavailable or the
+    /// preview could not be built.
+    pub async fn sound_preview(
+        &self,
+        kind: braid_platform::AlertKind,
+    ) -> Result<braid_proto::v2::SoundPreviewResult> {
+        self.call(|reply| RegistryMsg::SoundPreview { kind, reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
     }
 
     /// M91 T4 ("Quit completely"): asks the daemon to drain through the
