@@ -812,7 +812,13 @@ export const packBuildResultSchema = z.object({
   sha256: z.string(),
 });
 
-export const permissionKindSchema = z.enum(["accessibility", "screen_recording"]);
+// M111 T3 (`docs/milestones/M111.md`): the notification-authorization row
+// joins the permissions center catalogue.
+export const permissionKindSchema = z.enum([
+  "accessibility",
+  "screen_recording",
+  "notifications",
+]);
 
 export const permissionStateSchema = z.enum(["granted", "denied", "unknown"]);
 
