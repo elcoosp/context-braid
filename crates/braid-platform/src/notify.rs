@@ -347,6 +347,68 @@ pub fn render_notification_copy(payload: &NotificationPayload) -> (String, Strin
     )
 }
 
+/// The M111 T2 one-shot helper launch plan: the program and argv a platform
+/// executor spawns to post one agent alert when no app connection is
+/// subscribed (`docs/milestones/M111.md` T1/T2). The plan is a pure value so
+/// the portable tests pin its shape — the pre-M111 transport it replaces was
+/// a long-lived accessory process listening on a run-dir socket behind a
+/// flock lock, waking ~2×/s to poll for connections; the one-shot launches,
+/// posts and exits, so no process wakes periodically for notifications
+/// (A1) and the socket, lock and poll loop are gone (T2).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentLaunchPlan {
+    /// The program to spawn (`open` on macOS).
+    pub program: String,
+    /// The argv after the program (`-g -a <bundle> --args notify-agent <json>`).
+    pub args: Vec<String>,
+}
+
+/// The bundle locations the fallback one-shot searches, in order: the M20
+/// installer's Application Support drop first, then the `/Applications`
+/// copy a user may have dragged there. The notification identity (bundle
+/// id, icon — T4) rides the bundle, so delivery degrades honestly when
+/// neither exists (the M111 doctor check surfaces the state).
+#[must_use]
+pub fn app_bundle_candidates() -> Vec<std::path::PathBuf> {
+    let mut candidates = Vec::new();
+    if let Some(home) = dirs::home_dir() {
+        candidates.push(home.join("Library/Application Support/ContextBraid/ContextBraid.app"));
+    }
+    candidates.push(std::path::PathBuf::from("/Applications/ContextBraid.app"));
+    candidates
+}
+
+/// Builds the one-shot launch plan for an installed bundle: `open -g` (no
+/// activation — the `LSUIElement` accessory app), `--args notify-agent <json>` so
+/// the app's argv route posts the alert and exits. The payload rides argv
+/// verbatim — the same JSON line the push pump's `notify.deliver` event
+/// carries, one parse shape for both transports.
+#[must_use]
+pub fn one_shot_launch_plan(bundle: &std::path::Path, payload_json: &str) -> AgentLaunchPlan {
+    AgentLaunchPlan {
+        program: "/usr/bin/open".to_string(),
+        args: vec![
+            "-g".to_string(),
+            "-a".to_string(),
+            bundle.to_string_lossy().into_owned(),
+            "--args".to_string(),
+            "notify-agent".to_string(),
+            payload_json.to_string(),
+        ],
+    }
+}
+
+/// Resolves the delivery plan for one alert: the first installed bundle's
+/// one-shot launch, or `None` when no bundle is installed (the caller
+/// logs; the M111 doctor check tells the user how to restore delivery).
+#[must_use]
+pub fn agent_alert_plan(payload_json: &str) -> Option<AgentLaunchPlan> {
+    app_bundle_candidates()
+        .into_iter()
+        .find(|bundle| bundle.exists())
+        .map(|bundle| one_shot_launch_plan(&bundle, payload_json))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -459,5 +521,78 @@ mod tests {
                 "look-alike hosts never classify: {lookalike}"
             );
         }
+    }
+
+    /// M111 T2 (`docs/milestones/M111.md`): "Remove the helper app, `/tmp`
+    /// socket/lock, busy loop and the osascript path" — the fallback is a
+    /// headless **one-shot**: launch with `notify-agent <json>`, post, exit.
+    /// The plan carries no socket path, no lock file and no polling loop,
+    /// so no process wakes periodically for notifications (A1: idle
+    /// wakeups attributable to notifications = 0).
+    #[test]
+    fn m111_t2_fallback_plan_is_a_one_shot_launch_without_a_socket() {
+        let bundle = std::path::PathBuf::from("/Applications/ContextBraid.app");
+        let payload = NotificationPayload {
+            repo_name: "context-braid".to_string(),
+            browser: "chromium".to_string(),
+            window_id: 1,
+            tab_id: 7,
+            url: "https://chat.example/c/abc".to_string(),
+            kind: AlertKind::NeedsAttention,
+            raw_title: "review ready".to_string(),
+        };
+        let json = serde_json::to_string(&payload).expect("payload serializes");
+        let plan = one_shot_launch_plan(&bundle, &json);
+        assert_eq!(plan.program, "/usr/bin/open");
+        assert_eq!(
+            plan.args,
+            vec![
+                "-g".to_string(),
+                "-a".to_string(),
+                "/Applications/ContextBraid.app".to_string(),
+                "--args".to_string(),
+                "notify-agent".to_string(),
+                json.clone(),
+            ],
+            "one-shot argv: launch -g, app bundle, notify-agent route, payload argv"
+        );
+        assert!(
+            !json.contains("braid-notify-app.sock"),
+            "no helper socket anywhere in the delivery shape"
+        );
+        // The argv payload is the same JSON the notify.deliver push carries:
+        // one parse shape for both transports.
+        let round: NotificationPayload = serde_json::from_str(&json).expect("argv payload parses");
+        assert_eq!(round, payload);
+    }
+
+    /// M111 T2: the bundle search order — the M20 installer's Application
+    /// Support drop first, `/Applications` second — and `agent_alert_plan`
+    /// answers the first installed bundle. With no bundle installed the
+    /// delivery degrades honestly (`None`), never through the osascript
+    /// path the milestone removes.
+    #[test]
+    fn m111_t2_bundle_candidates_search_installer_path_then_applications() {
+        let candidates = app_bundle_candidates();
+        let names: Vec<String> = candidates
+            .iter()
+            .map(|path| path.to_string_lossy().into_owned())
+            .collect();
+        assert_eq!(names.len(), 2, "exactly the two documented locations");
+        assert!(
+            names[0].ends_with("Library/Application Support/ContextBraid/ContextBraid.app"),
+            "the M20 installer path comes first: {}",
+            names[0]
+        );
+        assert_eq!(
+            names[1], "/Applications/ContextBraid.app",
+            "the dragged copy is the second candidate"
+        );
+        // No bundle exists in the test sandbox: the plan resolves to None
+        // (the doctor check surfaces the degraded state to the user).
+        assert!(
+            agent_alert_plan("{}").is_none(),
+            "no bundle installed → honest None, no osascript fallback"
+        );
     }
 }
