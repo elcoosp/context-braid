@@ -97,3 +97,117 @@ pub fn init_system_locale() {
     });
     rust_i18n::set_locale(chosen);
 }
+
+/// The CLDR-style cardinal plural form a locale renders `count` with
+/// (M112 T1: "localized templates with plurals" — `docs/milestones/M112.md`).
+/// Catalog keys carry the form as a suffix (`key_one`, `key_few`, `key_many`,
+/// `key_other`); locales whose grammar only distinguishes one/other render
+/// `Other` for everything but the singular.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PluralForm {
+    /// The singular form (`key_one`).
+    One,
+    /// The paucal form — Russian/Polish 2–4 (`key_few`).
+    Few,
+    /// The greater-paucal form — Russian/Polish 5+ (`key_many`).
+    Many,
+    /// The general/plural form (`key_other`).
+    Other,
+}
+
+/// The plural rule for one shipped catalog locale: the languages whose
+/// grammars distinguish more than one/non-one (ru, pl) get the CLDR
+/// one/few/many split; `fr` counts zero as singular (CLDR `fr`); the
+/// CJK locales never inflect (`Other`); the remaining Romance/Germanic
+/// locales use the plain one/other split.
+#[must_use]
+pub fn plural_form(locale: &str, count: u64) -> PluralForm {
+    match locale {
+        "ru" => {
+            let n = count % 100;
+            if count % 10 == 1 && n != 11 {
+                PluralForm::One
+            } else if (2..=4).contains(&(count % 10)) && !(12..=14).contains(&n) {
+                PluralForm::Few
+            } else {
+                PluralForm::Many
+            }
+        }
+        "pl" => {
+            let n = count % 100;
+            if count == 1 {
+                PluralForm::One
+            } else if (2..=4).contains(&(count % 10)) && !(12..=14).contains(&n) {
+                PluralForm::Few
+            } else {
+                PluralForm::Many
+            }
+        }
+        "fr" if count <= 1 => PluralForm::One,
+        "de" | "en" | "es" | "it" | "nl" | "pt-BR" | "tr" if count == 1 => PluralForm::One,
+        _ => PluralForm::Other,
+    }
+}
+
+/// The catalog suffix a [`PluralForm`] renders as.
+#[must_use]
+pub fn form_suffix(form: PluralForm) -> &'static str {
+    match form {
+        PluralForm::One => "one",
+        PluralForm::Few => "few",
+        PluralForm::Many => "many",
+        PluralForm::Other => "other",
+    }
+}
+
+/// Resolves the pluralized catalog key for `base` under `locale`: the form
+/// suffix the locale renders `count` with, falling back through
+/// `few`/`many`/`one` → `other` → the bare key so a locale missing a form
+/// still renders (a raw key never leaks into user-visible copy, INV-07).
+/// The caller passes the returned key to [`rust_i18n::t!`] (dynamic keys
+/// are supported) with the same `locale`.
+#[must_use]
+pub fn plural_key(base: &str, locale: &str, count: u64) -> String {
+    let form = plural_form(locale, count);
+    let candidate = format!("{base}_{}", form_suffix(form));
+    if key_available(&candidate, locale) {
+        return candidate;
+    }
+    if form != PluralForm::Other {
+        let fallback = format!("{base}_other");
+        if key_available(&fallback, locale) {
+            return fallback;
+        }
+    }
+    base.to_string()
+}
+
+/// Whether a catalog key exists for `locale`: `rust_i18n::t!` echoes the
+/// key back when the catalog misses it, so availability is `t!(key) != key`.
+/// Locale-scoped lookups pass `locale = ...` explicitly — the caller may
+/// render under a locale other than the process default (the digest copy
+/// does).
+fn key_available(key: &str, locale: &str) -> bool {
+    rust_i18n::t!(key, locale = locale) != key
+}
+
+/// The notification-body truncation budget the current locale declares
+/// (M112 T2: "truncation rules per locale" — the catalogs carry the rule as
+/// `notif.body.max_chars`, so translators control the display budget; the
+/// CJK catalogs spend less than the Latin budget because CJK glyphs are
+/// about twice as wide). Missing/unparsable keys fall back to the
+/// historical 110-character rule.
+#[must_use]
+pub fn body_truncation_limit() -> usize {
+    let locale = rust_i18n::locale();
+    body_truncation_limit_for(&locale)
+}
+
+/// The truncation budget under an explicit catalog locale (the
+/// locale-parameterized copy render reads it without touching the process
+/// default).
+#[must_use]
+pub fn body_truncation_limit_for(locale: &str) -> usize {
+    let rendered = rust_i18n::t!("notif.body.max_chars", locale = locale).to_string();
+    rendered.parse::<usize>().unwrap_or(110)
+}
