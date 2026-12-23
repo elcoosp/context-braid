@@ -61,6 +61,11 @@ struct ContextBraidApp: App {
     // the Carbon registration the service owns; every pane save
     // re-applies through the state subscription below).
     @StateObject private var hotKeys: HotKeyViewModel
+    // M100 T1: the Spotlight donation pipeline — its own client session
+    // started at launch (donations track the daemon live; the diff engine
+    // donates titles/metadata only and wipes exactly once when the
+    // daemon-owned gate is off, A2).
+    @StateObject private var spotlight: SpotlightViewModel
     @State private var hotKeyService: HotKeyService?
     @State private var hotKeyBindingsSubscription: AnyCancellable?
     // M99 T1: the URL router (created lazily, like the hotkey service —
@@ -136,6 +141,14 @@ struct ContextBraidApp: App {
         // Raycast verbs send).
         _hotKeys = StateObject(wrappedValue: HotKeyViewModel(
             client: BraidClient(transport: PosixSocketTransport())
+        ))
+        // M100 T1: the donation engine runs over the real CoreSpotlight
+        // index (`CoreSpotlightIndexer` — the real seam the M91
+        // `SMAppServiceRegistrar` idiom wraps), driven by its own session
+        // so a closed cockpit window never stalls the diff.
+        _spotlight = StateObject(wrappedValue: SpotlightViewModel(
+            client: BraidClient(transport: PosixSocketTransport()),
+            engine: SpotlightIndexer(index: CoreSpotlightIndexer())
         ))
         actionClient = BraidClient(transport: PosixSocketTransport())
     }
@@ -236,6 +249,13 @@ struct ContextBraidApp: App {
                     // and the state subscription re-applies after every
                     // Shortcuts-pane save (the read-back lands here).
                     await installHotKeys()
+                    // M100 T1: the donation pipeline is a launch-time
+                    // surface too — the menu bar's startup task is the
+                    // one place a launch session is already expected.
+                    await spotlight.start(
+                        clientVersion: Self.clientVersion,
+                        socketPath: BraidClient.defaultSocketPath()
+                    )
                 }
         } label: {
             Image(systemName: menuBar.state.iconState.symbolName)
@@ -250,7 +270,7 @@ struct ContextBraidApp: App {
         // the pane sidebar over the daemon's `config.describe` answer plus
         // the pause gate (the menu bar model's seam) and the login item.
         Settings {
-            SettingsView(model: settings, menuBar: menuBar, shortcuts: hotKeys)
+            SettingsView(model: settings, menuBar: menuBar, shortcuts: hotKeys, spotlight: spotlight)
                 .task {
                     await settings.start(
                         clientVersion: Self.clientVersion,
