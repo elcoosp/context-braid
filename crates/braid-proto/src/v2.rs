@@ -310,6 +310,25 @@ pub struct RepoMuteResult {
     pub muted_until_ms: u64,
 }
 
+/// `repo.snooze` params (M113 T2, `docs/milestones/M113.md`): arms a
+/// bounded silence window from one of the plan's presets — the same
+/// vocabulary the notification action buttons stamp, so the button and
+/// the handler speak one language. Unlike `repo.mute`'s toggle, snooze
+/// arm-or-extends (INV-14: clicking a snooze button can never un-silence).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SnoozeParams {
+    pub repo_name: String,
+    /// The snooze preset; `tomorrow` resolves to the next calendar day's
+    /// 09:00 in the daemon's local timezone.
+    pub preset: braid_model::snooze::SnoozePreset,
+}
+
+/// `repo.snooze` result: the effective bound the window now carries.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SnoozeResult {
+    pub snoozed_until_ms: u64,
+}
+
 /// `repo.set_root` params (M0 H-054).
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct RepoSetRootParams {
