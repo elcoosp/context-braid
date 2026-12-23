@@ -44,6 +44,11 @@ public protocol BraidSessionClient: Sendable {
     /// toggle (M96 T2): the answer lists the keys that actually changed.
     func setAutoDownloadZip(_ enabled: Bool) async throws -> [String]
 
+    /// M100 T3 (`docs/milestones/M100.md`): the Spotlight donation gate's
+    /// write seam — the settings pane answers the toggle here and the
+    /// indexer reads the honest value back through `getConfiguration`.
+    func setSpotlightIndexing(_ enabled: Bool) async throws -> [String]
+
     /// One `config.set` round trip for the General pane's favorite-editor
     /// picker (M96 T1): an unknown registry id is the daemon's coded
     /// `E3003` rejection (REQ-049), surfaced as a typed protocol error.
@@ -595,6 +600,21 @@ public actor BraidClient: BraidSessionClient {
         let envelope = try await request(
             "config.set",
             params: JSONValue(["auto_download_zip": .bool(enabled)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("config.set answered without a result")
+        }
+        return try decode(result, as: ConfigSetResult.self, method: "config.set").changed
+    }
+
+    /// One `config.set` round trip for the Privacy pane's Spotlight
+    /// toggle (M100 T3): the generated `ConfigSetResult` twin decodes the
+    /// changed-keys answer; callers refresh the describe instead of
+    /// trusting the write (INV-15).
+    public func setSpotlightIndexing(_ enabled: Bool) async throws -> [String] {
+        let envelope = try await request(
+            "config.set",
+            params: JSONValue(["spotlight_indexing": .bool(enabled)])
         )
         guard let result = envelope.result else {
             throw BraidClientError.transport("config.set answered without a result")
