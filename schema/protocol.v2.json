@@ -1304,6 +1304,13 @@
                 "boolean",
                 "null"
               ]
+            },
+            "spotlight_indexing": {
+              "description": "M100 T1/T3 (`docs/milestones/M100.md`): the Spotlight donation\ngate the app's `SpotlightIndexer` honors — off donates nothing\nand deletes everything previously donated (A2). Additive read\nlike `paused`: an older daemon omits the field and a v0.2 client\nignores it.",
+              "type": [
+                "boolean",
+                "null"
+              ]
             }
           },
           "required": [
@@ -1508,6 +1515,13 @@
             "boolean",
             "null"
           ]
+        },
+        "spotlight_indexing": {
+          "description": "M100 T1/T3 (`docs/milestones/M100.md`): the Spotlight donation\ngate the app's `SpotlightIndexer` honors — off donates nothing\nand deletes everything previously donated (A2). Additive read\nlike `paused`: an older daemon omits the field and a v0.2 client\nignores it.",
+          "type": [
+            "boolean",
+            "null"
+          ]
         }
       },
       "required": [
@@ -1702,6 +1716,13 @@
           ]
         },
         "notify_when_focused": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "spotlight_indexing": {
+          "description": "M100 T3 (`docs/milestones/M100.md`): the Spotlight donation gate —\nthe app's indexer answers the settings toggle here and reads the\nhonest value back through `config.get` (daemon-owned, M108).",
           "type": [
             "boolean",
             "null"
