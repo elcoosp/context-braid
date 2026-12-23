@@ -45,6 +45,9 @@ struct DecidedAlert<'a> {
     kind: NotificationKind,
     dedup_id: &'a str,
     now: u64,
+    session_id: Option<&'a str>,
+    focused_visible: bool,
+    occluded: bool,
 }
 
 /// Resolves the repo label for one alert: the matcher over the burst's
@@ -72,22 +75,75 @@ fn resolve_repo_label(
         .unwrap_or_else(|| "Workspace".into())
 }
 
-/// Builds the platform payload for one alert.
-fn payload_for(
-    tab: &TabContextPayload,
-    alert: braid_platform::AlertKind,
-    notify_url: &str,
+/// M112 T2 (`docs/milestones/M112.md`): resolves the repo's optional
+/// sparkline attachment from the M11 snapshot store — the path the last
+/// dashboard assembly already rendered through the M109 graphics service
+/// (content-addressed, so zero new I/O here; INV-01: the delivery tail
+/// never renders). `None` when the gate is off, no snapshot is wired, or
+/// the repo has no chart yet — the notification posts without an image
+/// (honest degrade, INV-15).
+fn notification_attachment(
+    st: &DaemonState,
     repo_label: &str,
-) -> NotificationPayload {
-    NotificationPayload {
-        repo_name: repo_label.to_string(),
-        browser: tab.browser.clone(),
-        window_id: tab.window_id,
-        tab_id: tab.tab_id,
-        url: notify_url.to_string(),
-        kind: alert,
-        raw_title: tab.title.clone(),
+) -> Option<braid_platform::NotificationAttachment> {
+    if !st.config.notifications.attachment.enabled {
+        return None;
     }
+    let store = st.snapshot_charts.as_ref()?;
+    let snapshot = store.load();
+    snapshot
+        .projects
+        .iter()
+        .find(|project| project.repo_name == repo_label && !project.sparkline_png_path.is_empty())
+        .map(|project| braid_platform::NotificationAttachment {
+            path: project.sparkline_png_path.clone(),
+            kind: braid_platform::AttachmentKind::Sparkline,
+        })
+}
+
+/// Builds the platform payload for one alert. M112 T1 (`docs/milestones/
+/// M112.md`): the payload carries the stable session id (thread identity,
+/// A2), the config-gated adapter-provided turn summary (metadata only),
+/// the relevance score, the interruption level by kind (T3) and the
+/// optional chart attachment (T2); then the localized copy is stamped once
+/// (`rendered`) so the app channel and the one-shot argv transport serve
+/// byte-identical copy.
+fn payload_for(st: &mut DaemonState, a: &DecidedAlert<'_>) -> NotificationPayload {
+    let age_ms = a.now.saturating_sub(a.tab.updated_at_ms);
+    let relevance = braid_model::relevance::relevance_score(
+        a.kind,
+        a.focused_visible,
+        a.occluded,
+        age_ms,
+        braid_model::session_identity::SESSION_STALE_AFTER_MS,
+    );
+    // PRIVACY.md: titles by default — the adapter-provided summary (page-
+    // derived, reporter-capped at 256 chars) rides only when the user opted
+    // in through `[notifications.content] turn_summary`.
+    let summary = if st.config.notifications.content.turn_summary
+        && !a.tab.context_snippet.trim().is_empty()
+    {
+        Some(a.tab.context_snippet.chars().take(256).collect::<String>())
+    } else {
+        None
+    };
+    let attachment = notification_attachment(st, a.repo_label);
+    let payload = NotificationPayload {
+        repo_name: a.repo_label.to_string(),
+        browser: a.tab.browser.clone(),
+        window_id: a.tab.window_id,
+        tab_id: a.tab.tab_id,
+        url: a.notify_url.to_string(),
+        kind: a.alert,
+        raw_title: a.tab.title.clone(),
+        session_id: a.session_id.map(str::to_string),
+        summary,
+        relevance: Some(relevance),
+        interruption: braid_platform::interruption_for(a.alert),
+        attachment,
+        rendered: None,
+    };
+    braid_platform::stamp_rendered_copy(payload)
 }
 
 /// The composed focus/occlusion context for one tab: the platform
@@ -124,31 +180,19 @@ fn deliver_decided(
         Decision::Suppress { .. } => {}
         Decision::Digest { policy_id, .. } => {
             let due = crate::notify_policy::digest_due_ms(policies, &policy_id, a.now);
-            crate::notify_policy::offer_digest(
-                st,
-                a.kind,
-                payload_for(a.tab, a.alert, a.notify_url, a.repo_label),
-                due,
-            );
+            let payload = payload_for(st, a);
+            crate::notify_policy::offer_digest(st, a.kind, payload, due);
         }
         Decision::Notify {
             actions, policy_id, ..
         } => {
             if actions.contains(&PolicyAction::Digest) {
                 let due = crate::notify_policy::digest_due_ms(policies, &policy_id, a.now);
-                crate::notify_policy::offer_digest(
-                    st,
-                    a.kind,
-                    payload_for(a.tab, a.alert, a.notify_url, a.repo_label),
-                    due,
-                );
+                let payload = payload_for(st, a);
+                crate::notify_policy::offer_digest(st, a.kind, payload, due);
             } else {
-                crate::notify_policy::apply_actions(
-                    st,
-                    a.alert,
-                    &payload_for(a.tab, a.alert, a.notify_url, a.repo_label),
-                    &actions,
-                );
+                let payload = payload_for(st, a);
+                crate::notify_policy::apply_actions(st, a.alert, &payload, &actions);
                 st.notify_recent.record(a.repo_label, a.kind, a.now);
             }
         }
@@ -216,6 +260,9 @@ pub(crate) fn deliver_status_alert(
                 kind,
                 dedup_id: &dedup_id,
                 now,
+                session_id: session_id.as_deref(),
+                focused_visible,
+                occluded,
             },
             out,
             &policies,
@@ -311,10 +358,20 @@ fn escalate_critical_alert(
         at_ms: now,
     });
     let payload = payload_for(
-        tab,
-        braid_platform::AlertKind::NeedsAttention,
-        &tab.url,
-        repo_label,
+        st,
+        &DecidedAlert {
+            tab,
+            alert: braid_platform::AlertKind::NeedsAttention,
+            notify_url: &tab.url,
+            alert_code,
+            repo_label,
+            kind,
+            dedup_id,
+            now,
+            session_id: Some(session_id).filter(|id| !id.is_empty()),
+            focused_visible,
+            occluded,
+        },
     );
     crate::notify_policy::apply_actions(
         st,
@@ -387,6 +444,9 @@ pub(crate) fn deliver_task_alert(
             kind: crate::notify_policy::kind_of(alert),
             dedup_id: &dedup_id,
             now,
+            session_id: session_id.as_deref(),
+            focused_visible,
+            occluded,
         },
         out,
         &policies,
