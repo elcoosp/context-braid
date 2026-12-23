@@ -575,29 +575,41 @@ pub fn offer_digest(
 }
 
 /// Renders the localized digest copy for one bucket (INV-07: no
-/// hard-coded language in user-visible strings).
+/// hard-coded language in user-visible strings). M112 T1: the count is
+/// pluralized per locale through the catalog's `_one`/`_few`/`_many`/
+/// `_other` key forms ([`braid_platform::locale::plural_key`]) and the
+/// finalized copy is stamped onto the payload (`rendered`) so the app
+/// channel and the one-shot argv transport serve byte-identical copy; the
+/// digest rides the `Passive` interruption level (T3: a summary never
+/// breaks through Focus).
 #[must_use]
 fn digest_payload(bucket: &DigestBucket) -> NotificationPayload {
     let locale = std::env::var("CONTEXT_BRAID_LOCALE")
         .ok()
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(|| "en".to_string());
-    let title = rust_i18n::t!(
-        "notify.digest.title",
+    let key =
+        braid_platform::locale::plural_key("notify.digest.title", &locale, u64::from(bucket.count));
+    let body = rust_i18n::t!(
+        key.as_str(),
         locale = locale.as_str(),
         count = bucket.count,
         repo = bucket.repo.as_str()
     )
     .to_string();
-    NotificationPayload {
+    let payload = NotificationPayload {
         repo_name: bucket.repo.clone(),
         browser: String::new(),
         window_id: 0,
         tab_id: 0,
         url: bucket.last.url.clone(),
         kind: bucket.last.kind,
-        raw_title: title,
-    }
+        raw_title: body,
+        interruption: braid_platform::InterruptionLevel::Passive,
+        rendered: None,
+        ..NotificationPayload::default()
+    };
+    braid_platform::stamp_rendered_copy(payload)
 }
 
 /// Flushes the due digest buckets (banner + sound; called once per sync
