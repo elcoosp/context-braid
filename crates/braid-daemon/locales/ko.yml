@@ -21,7 +21,7 @@ remedy.drop.transport: "drop.json을 수정한 후(transport 키, 폴더 경로 
 remedy.drop.sessions: "`braid drop sessions`로 대기 중인 업로드 세션을 확인하고 `braid drop revoke`로 유효한 상태로 남아 있으면 안 되는 세션을 취소하세요 (M136)."
 remedy.drop.rotation: "Drop Inbox 자격 증명을 교체하고 다시 마이그레이션하여 출처 기록을 최신으로 유지하세요 (M136 T3)."
 notify.rate_limit.reset: "{platform} 사용량 한도가 초기화되었습니다 — 세션을 계속할 수 있습니다."
-notify.digest.title: "%{repo}의 에이전트 업데이트 %{count}건 — 자리를 비운 동안 모았습니다."
+notify.digest.title_other: "%{repo}의 에이전트 업데이트 %{count}건 — 자리를 비운 동안 모았습니다."
 notify.insights.digest_title: "에이전트 인사이트 — 이번 주 %{turns}턴"
 notify.insights.digest_body: "주의 필요 비율 %{attention_pct}/100 — %{suggestion}"
 notify.insights.suggestion_parallelize: "%{platform}에서 가장 오래 기다립니다 — worktree로 병렬화해 보세요"
