@@ -37,3 +37,6 @@ shortcuts.action.cycle_project: "Przełącza na okna następnego aktywnego proje
 shortcuts.action.jump_alert: "Przechodzi do następnego alertu agenta — fokusuje okno wskazane przez kolejkę uwagi."
 shortcuts.action.toggle_mute: "Przełącza wyciszenie powiadomień aktywnego obszaru roboczego (szybki przełącznik w pasku menu)."
 shortcuts.action.pause: "Przełącza „Wstrzymaj ContextBraid” — podczas wstrzymania nic nie jest dostarczane."
+
+notif.sound.preview_title: "Podgląd dźwięku"
+notif.sound.preview_body: "Tak będą brzmieć alerty %{kind}"
