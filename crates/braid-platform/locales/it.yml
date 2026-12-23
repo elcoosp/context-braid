@@ -17,3 +17,4 @@ notif.body.fallback_idle: "L'agente ha terminato di generare la risposta"
 notif.action.focus_tab: "Metti a fuoco la scheda"
 notif.action.open_downloads: "Apri Download"
 notif.action.mute_repo: "Silenzia repo (30m)"
+notif.body.max_chars: 110
