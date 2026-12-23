@@ -58,6 +58,14 @@ pub enum RegistryMsg {
         duration_ms: u64,
         reply: oneshot::Sender<Result<u64, String>>,
     },
+    /// M113 T2 (`docs/milestones/M113.md`): arms (never clears) the repo's
+    /// snooze window from one of the plan's presets — the notification
+    /// snooze buttons' handler. Replies with the effective bound.
+    Snooze {
+        repo_name: String,
+        preset: braid_model::snooze::SnoozePreset,
+        reply: oneshot::Sender<Result<u64, String>>,
+    },
     /// M77 T3 (`docs/milestones/M77.md`): the user has seen the
     /// repository's merged receipts — the "since last visit" marker.
     ReceiptsSeen {
