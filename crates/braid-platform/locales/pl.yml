@@ -31,3 +31,6 @@ notif.duration.hour_one: "%{count} godzinę"
 notif.duration.hour_few: "%{count} godziny"
 notif.duration.hour_many: "%{count} godzin"
 notif.body.max_chars: 100
+
+notif.sound.preview_title: "Podgląd dźwięku"
+notif.sound.preview_body: "Tak będą brzmieć alerty %{kind}"
