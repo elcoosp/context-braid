@@ -18,18 +18,20 @@ use serde::{Deserialize, Serialize};
 pub struct PermissionsDescribeParams {}
 
 /// A permission the cockpit depends on (the M60 `PermissionKind` catalogue
-/// on the wire — one row per TCC pane the center renders): `accessibility`
-/// is the `AXIsProcessTrusted` preflight (AX window title reads),
+/// on the wire — one row per pane the center renders): `accessibility` is
+/// the `AXIsProcessTrusted` preflight (AX window title reads),
 /// `screen_recording` the `CGPreflightScreenCaptureAccess` preflight
-/// (`kCGWindowName` reads during window enumeration). Variants carry no
-/// per-variant doc: the Swift emitter renders the flat string enum, and a
-/// per-variant doc would split the projection into a `oneOf` of consts
-/// (the `ConfigSectionLayer` convention).
+/// (`kCGWindowName` reads during window enumeration) and `notifications`
+/// the M111 T3 `UNUserNotificationCenter` authorization state every alert
+/// path needs. Variants carry no per-variant doc: the Swift emitter renders
+/// the flat string enum, and a per-variant doc would split the projection
+/// into a `oneOf` of consts (the `ConfigSectionLayer` convention).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum PermissionKind {
     Accessibility,
     ScreenRecording,
+    Notifications,
 }
 
 /// The honest tri-state of one permission (M60 A1, INV-15): `unknown` is
