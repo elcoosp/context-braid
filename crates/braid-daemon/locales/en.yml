@@ -35,3 +35,6 @@ shortcuts.action.cycle_project: "Cycle the active project's windows to the next 
 shortcuts.action.jump_alert: "Jump to the next agent alert — focus the window the attention queue points at."
 shortcuts.action.toggle_mute: "Toggle the active workspace's notification mute (the menu bar's quick toggle)."
 shortcuts.action.pause: "Toggle the “Pause ContextBraid” gate — while paused nothing delivers."
+
+notif.sound.preview_title: "Sound preview"
+notif.sound.preview_body: "This is how %{kind} alerts will sound"
