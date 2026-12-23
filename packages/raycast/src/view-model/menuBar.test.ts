@@ -8,6 +8,8 @@ import {
   getTabStatusIcon,
   isProjectActive,
   menuBarChrome,
+  menuBarVisibility,
+  nativeMenuBarNote,
   projectSectionTitle,
   truncateTitle,
 } from "./menuBar";
@@ -120,5 +122,32 @@ describe("view-model/menuBar", () => {
       "main • 2 modified",
     );
     expect(projectSectionTitle(makeProject())).toBe("main • Clean");
+  });
+});
+
+/**
+ * M107 T2 (`docs/milestones/M107.md`), quoted: "Option to hide the Raycast
+ * menu bar when the native one is active." The decision is a pure
+ * view-model: the user asserts the native ContextBraid.app menu bar is
+ * active through the `hideWhenNativeMenuBarActive` preference and the
+ * command renders nothing, so the two surfaces never disagree (A2).
+ */
+describe("menuBarVisibility (M107 T2)", () => {
+  it("is visible by default", () => {
+    expect(menuBarVisibility({})).toBe("visible");
+    expect(menuBarVisibility({ hideWhenNativeMenuBarActive: false })).toBe(
+      "visible",
+    );
+  });
+
+  it("hides when the option is on (native menu bar active)", () => {
+    expect(menuBarVisibility({ hideWhenNativeMenuBarActive: true })).toBe(
+      "hidden",
+    );
+  });
+
+  it("renders the native-menu-bar recommendation note", () => {
+    expect(nativeMenuBarNote().title.length).toBeGreaterThan(0);
+    expect(nativeMenuBarNote().tooltip.length).toBeGreaterThan(0);
   });
 });
