@@ -76,6 +76,9 @@ struct ContextBraidApp: App {
     @State private var pendingURLAction: BraidURLAction?
     @State private var showsURLConfirmation = false
     private let actionClient: BraidClient
+    // M111 T1: the delivery service holds its own client session (strong
+    // reference kept for the app's lifetime — the pump task stops with it).
+    private var notificationDelivery: NotificationDeliveryService?
     @Environment(\.openWindow) private var openWindow
 
     init() {
@@ -151,6 +154,28 @@ struct ContextBraidApp: App {
             engine: SpotlightIndexer(index: CoreSpotlightIndexer())
         ))
         actionClient = BraidClient(transport: PosixSocketTransport())
+        // M111 T1 (`docs/milestones/M111.md`): the argv one-shot route runs
+        // before any UI lifecycle — launched with `notify-agent <json>` the
+        // app posts that alert and exits (the headless fallback the daemon
+        // uses when no app connection is subscribed), never becoming a UI
+        // process.
+        NotificationDeliveryService.runOneShotIfLaunchedAsAgent()
+        // The click router rides the app's action client (the same client
+        // the hotkey actions use — one session per launch surface).
+        NotificationActionRouter.client = actionClient
+        // The M111 delivery service runs its own client session started at
+        // launch: while the app runs, the daemon routes every alert through
+        // `notify.deliver` and the helper fallback stays quiet.
+        let notifications = NotificationDeliveryService(
+            client: BraidClient(transport: PosixSocketTransport())
+        )
+        notificationDelivery = notifications
+        Task { @MainActor in
+            notifications.start(
+                clientVersion: Self.clientVersion,
+                socketPath: BraidClient.defaultSocketPath()
+            )
+        }
     }
 
     var body: some Scene {
