@@ -14,110 +14,132 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:100
+#: src/menu-bar.tsx:94
 msgid "Action"
 msgstr "Aktion"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:102
+#: src/menu-bar.tsx:96
 msgid "Open in Editor"
 msgstr "Im Editor öffnen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:109
+#: src/menu-bar.tsx:108
 msgid "Open in Terminal"
 msgstr "Im Terminal öffnen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:116
+#: src/menu-bar.tsx:120
 msgid "Open in Finder"
 msgstr "Im Finder öffnen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:122
+#: src/menu-bar.tsx:126
 msgid "Open Repository on GitHub"
 msgstr "Repository auf GitHub öffnen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:129
+#: src/menu-bar.tsx:133
 msgid "Mute Repo Alerts (30m)"
 msgstr "Repo-Benachrichtigungen stummschalten (30 Min.)"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:153
+#: src/menu-bar.tsx:162
 msgid "ContextBraid Engine Offline"
 msgstr "ContextBraid-Engine offline"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:155
-#: src/menu-bar.tsx:200
+#: src/menu-bar.tsx:164
+#: src/menu-bar.tsx:213
 msgid "Open Project Cockpit"
 msgstr "Projekt-Cockpit öffnen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:170
+#: src/menu-bar.tsx:179
 msgid "Jump to Next Agent Alert"
 msgstr "Zur nächsten Agenten-Benachrichtigung springen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:180
+#: src/menu-bar.tsx:191
 msgid "Active"
 msgstr "Aktiv"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:185
+#: src/menu-bar.tsx:196
 msgid "Repositories"
 msgstr "Repositories"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:189
+#: src/menu-bar.tsx:202
 msgid "Preferences"
 msgstr "Einstellungen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:193
+#: src/menu-bar.tsx:206
 msgid "Notifications: Always On"
 msgstr "Benachrichtigungen: Immer aktiv"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:194
+#: src/menu-bar.tsx:207
 msgid "Notifications: Focus-Aware"
 msgstr "Benachrichtigungen: Fokusabhängig"
 
 #. js-lingui-explicit-id
-#: src/view-model/menuBar.ts:152
+#: src/view-model/menuBar.ts:157
 msgid "Clean"
 msgstr "Sauber"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:577
-#~ msgid "J9_E9D"
-#~ msgstr "Warnungen & fertige ZIPs"
+#: src/view-model/menuBar.ts:167
+msgid "Native menu bar recommended"
+msgstr "Native Menüleiste empfohlen"
+
+#. js-lingui-explicit-id
+#: src/view-model/menuBar.ts:168
+msgid "The native ContextBraid.app menu bar is the primary surface — keep this Raycast item as a fallback or hide it in preferences."
+msgstr "Die native ContextBraid.app-Menüleiste ist die primäre Oberfläche — behalte diesen Raycast-Eintrag als Fallback oder blende ihn in den Einstellungen aus."
+
+#. js-lingui-explicit-id
+#. placeholder {0}: count
+#: src/view-model/turnTimeline.ts:174
+msgid "m104Artifacts"
+msgstr "{0, plural, one {# Artefakt} other {# Artefakte}}"
 
 #. placeholder {0}: proj.dirty_files
-#: src/view-model/detail.ts:11
-#: src/view-model/rows.ts:47
+#: src/view-model/detail.ts:14
+#: src/view-model/repoHeader.ts:45
 msgid "{0, plural, one {# modified} other {# modified}}"
 msgstr "{0, plural, one {# geändert} other {# geändert}}"
 
+#. js-lingui-explicit-id
+#. placeholder {0}: count
+#: src/view-model/turnTimeline.ts:163
+msgid "m104Turns"
+msgstr "{0, plural, one {# Turn} other {# Turns}}"
+
 #. placeholder {0}: proj.tabs.length
-#: src/view-model/rows.ts:58
+#: src/view-model/repoHeader.ts:56
 msgid "{0, plural, one {# window} other {# windows}}"
 msgstr "{0, plural, one {# Fenster} other {# Fenster}}"
 
-#: src/view-model/ages.ts:66
+#: src/view-model/ages.ts:72
 msgid "{days}d ago"
 msgstr "vor {days} T."
 
-#: src/view-model/ages.ts:29
-#: src/view-model/ages.ts:58
+#: src/view-model/ages.ts:32
+#: src/view-model/ages.ts:64
 msgid "{hrs}h ago"
 msgstr "vor {hrs} Std."
 
-#: src/view-model/ages.ts:21
-#: src/view-model/ages.ts:49
+#: src/view-model/ages.ts:24
+#: src/view-model/ages.ts:55
 msgid "{mins}m ago"
 msgstr "vor {mins} Min."
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:79
+msgid "sessionAgeMinutes"
+msgstr "vor {minutes} Min."
 
 #: src/PairBrowserForm.tsx:89
 msgid ""
@@ -131,7 +153,17 @@ msgid "32-character Extension ID"
 msgstr "32-stellige Erweiterungs-ID"
 
 #. js-lingui-explicit-id
-#: src/lib/daemonActions.ts:20
+#: src/agent-inbox.tsx:117
+msgid "inboxActionAck"
+msgstr "Bestätigen"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:126
+msgid "inboxAckedToast"
+msgstr "Bestätigt — derselbe Zustand bleibt still"
+
+#. js-lingui-explicit-id
+#: src/lib/daemonActions.ts:23
 msgid "actionFailed"
 msgstr "Aktion fehlgeschlagen"
 
@@ -140,126 +172,175 @@ msgid "Active"
 msgstr "Aktiv"
 
 #. js-lingui-explicit-id
-#: src/components/DetailPane.tsx:89
-#: src/view-model/rows.ts:163
+#: src/components/DetailPane.tsx:81
+#: src/view-model/rows.ts:156
 msgid "m37DegradedTooltip"
 msgstr "Adapter degradiert"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:55
+#: src/components/AdapterHealthSection.tsx:23
 msgid "m37ReportSection"
 msgstr "Adapter-Zustand"
 
-#: src/index.tsx:478
-#~ msgid "Alerts & Ready ZIPs"
-#~ msgstr "Warnungen & fertige ZIPs"
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:93
+msgid "inboxEmptyHint"
+msgstr "Agent-Warnungen erscheinen hier — bestätigen oder schlummern Sie sie"
 
 #. placeholder {0}: proj.repo_name
-#: src/index.tsx:105
+#: src/lib/daemonActions.ts:55
 msgid "Alerts unmuted for {0}"
 msgstr "Benachrichtigungen für {0} wieder aktiviert"
 
-#: src/index.tsx:569
-#~ msgid "All contexts"
-#~ msgstr "Alle Kontexte"
-
 #. js-lingui-explicit-id
-#: src/components/DetailPane.tsx:85
+#: src/components/DetailPane.tsx:77
 #: src/view-model/status.ts:28
 msgid "m37BlindBadge"
 msgstr "Seite nicht lesbar"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:84
+#: src/components/EmptyState.tsx:97
 msgid "m102Recovering"
 msgstr "Wird nachgeführt…"
 
-#: src/view-model/rows.ts:54
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:164
+msgid "doctorSummaryChecks"
+msgstr "Prüfungen"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:85
+msgid "wizardStepPairBrowsersSubtitle"
+msgstr "Prüft die Native-Messaging-Manifeste Ihrer installierten Browser"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:96
+msgid "wizardStepPermissionsSubtitle"
+msgstr "Prüft das private Laufzeitverzeichnis und die macOS-Berechtigungen"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:37
+msgid "wizardStepRepoRootsTitle"
+msgstr "Repository-Stammverzeichnisse wählen"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts:110
+msgid "m104CiFailing"
+msgstr "CI fehlgeschlagen"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts:108
+msgid "m104CiPassing"
+msgstr "CI grün"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts:111
+msgid "m104CiPending"
+msgstr "CI läuft"
+
+#: src/view-model/repoHeader.ts:52
 msgid "clean"
 msgstr "sauber"
 
-#: src/view-model/detail.ts:18
+#: src/view-model/detail.ts:21
 msgid "Clean"
 msgstr "Sauber"
 
 #. js-lingui-explicit-id
+#: src/agent-inbox.tsx:158
+msgid "inboxActionUnack"
+msgstr "Bestätigung löschen"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:61
+msgid "sessionKindCli"
+msgstr "CLI-Agent"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: CLIPBOARD_AUTO_CLEAR_SECONDS
-#: src/lib/dropFlow.ts:171
+#: src/lib/dropFlow.ts:169
 msgid "dropZipPromptConcealed"
 msgstr "Verdeckte Kopie — wird in {0}s gelöscht"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:168
+#: src/components/EmptyState.tsx:193
 msgid "wmVzS_"
 msgstr "Extension-ID konfigurieren"
 
-#: src/index.tsx:556
-#~ msgid "Configure Extension ID"
-#~ msgstr "Erweiterungs-ID konfigurieren"
-
-#: src/components/ActionsPanel.tsx:289
-#: src/components/EmptyState.tsx:154
-#: src/index.tsx:234
+#: src/components/ActionsPanel.tsx:266
+#: src/components/EmptyState.tsx:173
+#: src/index.tsx:250
 msgid "Connect Browser Extension ID"
 msgstr "Browser-Erweiterungs-ID verbinden"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:93
+#: src/components/EmptyState.tsx:107
 msgid "m102Connecting"
 msgstr "Verbindung zur lokalen Engine…"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:45
+#: src/components/EmptyState.tsx:54
 msgid "m102ConnLost"
 msgstr "Verbindung verloren"
 
-#: src/index.tsx:77
+#: src/index.tsx:85
 msgid "ContextBraid engine active"
 msgstr "ContextBraid-Engine aktiv"
 
-#: src/components/EmptyState.tsx:32
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:71
+msgid "wizardTestToastTitle"
+msgstr "ContextBraid beobachtet Ihre Agents"
+
+#: src/components/EmptyState.tsx:41
 msgid "ContextBraid local engine is not running"
 msgstr "Lokale ContextBraid-Engine läuft nicht"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: repoName
-#: src/lib/dropFlow.ts:166
+#: src/lib/dropFlow.ts:164
 msgid "dropZipPromptCopied"
 msgstr "ZIP-Drop-Prompt kopiert ({0})"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:161
+#: src/components/EmptyState.tsx:183
 msgid "m102CopyDoctor"
 msgstr "Befehl `braid doctor` kopieren"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:143
+#: src/components/EmptyState.tsx:162
 msgid "m102CopyReposAdd"
 msgstr "Befehl `braid repos add` kopieren"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:267
+#: src/components/ActionsPanel.tsx:244
 msgid "dropZipPromptCmd"
 msgstr "Agenten-ZIP-Drop-Prompt kopieren"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:61
+#: src/components/AdapterHealthSection.tsx:29
 msgid "m37ReportAction"
 msgstr "Bericht über defekten Adapter kopieren"
 
 #. js-lingui-explicit-id
+#: src/pin-tab.tsx:181
+msgid "pinTabCopyLink"
+msgstr "Konversationslink kopieren"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: proj.last_commit_sha
-#: src/components/ActionsPanel.tsx:166
+#: src/components/ActionsPanel.tsx:143
 msgid "_EYfiL"
 msgstr "HEAD-Commit-SHA kopieren ({0})"
 
-#: src/index.tsx:918
-#~ msgid "Copy HEAD Commit SHA ({0})"
-#~ msgstr "HEAD-Commit-SHA kopieren ({0})"
-
-#: src/components/ActionsPanel.tsx:280
+#: src/components/ActionsPanel.tsx:257
 msgid "Copy Repository Path"
 msgstr "Repository-Pfad kopieren"
+
+#. js-lingui-explicit-id
+#: src/search-sessions.tsx:140
+msgid "sessionsCopyId"
+msgstr "Sitzungs-ID kopieren"
 
 #. js-lingui-explicit-id
 #: src/show-logs.ts:26
@@ -267,22 +348,87 @@ msgid "pX9nQs"
 msgstr "Protokolle konnten nicht geöffnet werden"
 
 #. js-lingui-explicit-id
-#: src/lib/dropFlow.ts:128
+#: src/lib/dropFlow.ts:126
 msgid "dropZipNotConfiguredBody"
 msgstr "Erst Application Support/ContextBraid/drop.json anlegen (repo, release_id, token)."
 
-#: src/components/DetailPane.tsx:31
+#: src/components/DetailPane.tsx:47
 msgid "Current Step"
 msgstr "Aktueller Schritt"
 
-#: src/components/ActionsPanel.tsx:103
+#: src/components/ActionsPanel.tsx:80
 msgid "Cycle Project Windows"
 msgstr "Projektfenster durchschalten"
 
 #. js-lingui-explicit-id
-#: src/lib/dropFlow.ts:124
+#: src/setup-wizard.tsx:166
+msgid "wizardFixFailedToast"
+msgstr "Doctor --fix fehlgeschlagen"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:104
+msgid "doctorReportStatus"
+msgstr "Doctor-Prüfung hat einen unbekannten Status"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:113
+msgid "doctorReportId"
+msgstr "Doctor-Prüfung ohne Kennung"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:159
+msgid "wizardFixRerunToast"
+msgstr "Doctor-Korrekturdurchlauf fertig — fehlgeschlagene Schritte erneut ausgeführt"
+
+#. js-lingui-explicit-id
+#: src/lib/setupSteps.ts:190
+msgid "wizardDoctorGreen"
+msgstr "Doctor ist grün"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:95
+msgid "doctorReportEntry"
+msgstr "Doctor-Ausgabe enthält einen fehlerhaften Prüfeintrag"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:61
+msgid "doctorReportEmpty"
+msgstr "Doctor-Ausgabe ist leer"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:85
+msgid "doctorReportNotArray"
+msgstr "Doctor-Ausgabe ist kein Prüffeld"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:77
+msgid "doctorReportNotJson"
+msgstr "Doctor-Ausgabe ist kein JSON"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:66
+msgid "doctorReportTooLarge"
+msgstr "Doctor-Ausgabe ist zu groß"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:118
+msgid "wizardStatusPass"
+msgstr "Erledigt"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:122
 msgid "dropZipNotConfigured"
 msgstr "Drop Inbox ist nicht konfiguriert"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:63
+msgid "sessionKindEditor"
+msgstr "Editor-Agent"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:47
+msgid "wizardStepEnablePlatformsTitle"
+msgstr "Plattformen aktivieren"
 
 #: src/PairBrowserForm.tsx:48
 msgid "Error"
@@ -292,49 +438,83 @@ msgstr "Fehler"
 msgid "Extension registered! Click Reload (↻) in your browser."
 msgstr "Erweiterung registriert! Klicke im Browser auf Neu laden (↻)."
 
-#: src/index.tsx:206
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:161
+msgid "doctorSummaryFailed"
+msgstr "Fehler"
+
+#. js-lingui-explicit-id
+#: src/pin-tab.tsx:147
+msgid "pinTabSearchPlaceholder"
+msgstr "Agent-Tabs filtern"
+
+#: src/index.tsx:219
 msgid "Filter by status"
 msgstr "Nach Status filtern"
 
-#: src/index.tsx:585
-#~ msgid "Generating"
-#~ msgstr "Wird generiert"
-
-#: src/components/DetailPane.tsx:43
-msgid "Git"
-msgstr "Git"
+#. js-lingui-explicit-id
+#: src/pin-tab.tsx:65
+msgid "pinTabCandidatesPlaceholder"
+msgstr "Kandidaten-Repos filtern"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:131
+#: src/setup-wizard.tsx:189
+msgid "wizardSearchPlaceholder"
+msgstr "Einrichtungsschritte filtern"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:82
+msgid "inboxSearchPlaceholder"
+msgstr "Warteschlange filtern"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:62
+msgid "wizardStepFinalHealthTitle"
+msgstr "Abschließender Gesundheitscheck"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:242
+msgid "wizardActionFix"
+msgstr "Probleme beheben (doctor --fix)"
+
+#. js-lingui-explicit-id
+#: src/switch-workspace.tsx:93
+msgid "switcherFocusAgent"
+msgstr "Agent-Tab fokussieren"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:108
 msgid "UsyU-l"
 msgstr "Git & GitHub"
 
-#: src/index.tsx:883
-#~ msgid "Git & GitHub"
-#~ msgstr "Git & GitHub"
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:52
+msgid "wizardStepPermissionsTitle"
+msgstr "Berechtigungen erteilen"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:253
+#: src/components/ActionsPanel.tsx:230
 msgid "IJOMB_"
 msgstr "Detailbereich ausblenden"
-
-#: src/index.tsx:1012
-#~ msgid "Hide Detail Pane"
-#~ msgstr "Detailbereich ausblenden"
 
 #: src/PairBrowserForm.tsx:85
 msgid "How to find it"
 msgstr "So findest du sie"
 
-#: src/index.tsx:223
+#: src/index.tsx:236
 msgid "Install / Start Engine"
 msgstr "Engine installieren / starten"
 
-#: src/components/EmptyState.tsx:129
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:32
+msgid "wizardStepEngineTitle"
+msgstr "Installation & Aktualisierung der Engine"
+
+#: src/components/EmptyState.tsx:148
 msgid "Install and Start Now"
 msgstr "Jetzt installieren und starten"
 
-#: src/index.tsx:81
+#: src/index.tsx:92
 msgid "Installation error"
 msgstr "Installationsfehler"
 
@@ -342,7 +522,7 @@ msgstr "Installationsfehler"
 msgid "Invalid ID (32 lowercase letters expected)"
 msgstr "Ungültige ID (32 Kleinbuchstaben erwartet)"
 
-#: src/components/ActionsPanel.tsx:116
+#: src/components/ActionsPanel.tsx:93
 msgid "Jump to Next Agent Alert"
 msgstr "Zur nächsten Agenten-Meldung springen"
 
@@ -350,84 +530,153 @@ msgstr "Zur nächsten Agenten-Meldung springen"
 msgid "Jumped to next agent alert"
 msgstr "Zur nächsten Agenten-Meldung gesprungen"
 
-#: src/view-model/ages.ts:15
-#: src/view-model/ages.ts:43
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:78
+msgid "sessionAgeNow"
+msgstr "gerade eben"
+
+#: src/view-model/ages.ts:18
+#: src/view-model/ages.ts:49
 msgid "just now"
 msgstr "gerade eben"
 
 #. js-lingui-explicit-id
-#: src/view-model/rows.ts:137
+#: src/view-model/rows.ts:130
 msgid "4AKv0-"
 msgstr "Letzte Aktivität"
 
-#: src/index.tsx:642
-#~ msgid "Last activity"
-#~ msgstr "Letzte Aktivität"
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:79
+msgid "wizardStepRepoRootsSubtitle"
+msgstr "Listet die unter Ihren Stammverzeichnissen gefundenen Repositories auf"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:221
+#: src/view-model/commands.ts:45
+msgid "pinCandidateMatchedOn"
+msgstr "Übereinstimmung über {fields} · Wertung {score}"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:198
 msgid "6fzWH-"
 msgstr "Repo-Alarme stummschalten ({muteMinutes}m)"
 
-#: src/index.tsx:974
-#~ msgid "Mute Repo Alerts ({muteMinutes}m)"
-#~ msgstr "Repo-Benachrichtigungen stummschalten ({muteMinutes}m)"
-
 #. placeholder {0}: proj.repo_name
-#: src/index.tsx:106
+#: src/lib/daemonActions.ts:60
+#: src/menu-bar.tsx:141
 msgid "Muted {0} for {muteMinutes}m"
 msgstr "{0} für {muteMinutes}m stummgeschaltet"
 
-#: src/view-model/rows.ts:71
+#: src/view-model/repoHeader.ts:69
 msgid "Muted {mutedRemainingMin}m"
 msgstr "Stumm {mutedRemainingMin} Min."
 
-#: src/components/ActionsPanel.tsx:85
+#: src/components/ActionsPanel.tsx:62
 msgid "Navigation"
 msgstr "Navigation"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:120
+msgid "wizardStatusFail"
+msgstr "Braucht Aufmerksamkeit"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:15
+msgid "inboxReasonNeedsAttention"
+msgstr "Braucht Hilfe"
 
 #: src/view-model/status.ts:38
 msgid "Needs Help"
 msgstr "Hilfe benötigt"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:65
+#: src/view-model/turnTimeline.ts:88
+msgid "m104NoSessions"
+msgstr "Noch keine Agent-Sitzungen gemeldet"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:74
 msgid "m102NoSessions"
 msgstr "Noch keine KI-Agent-Sitzungen"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:55
+#: src/view-model/commands.ts:40
+msgid "pinCandidateNoMatch"
+msgstr "Keine automatischen Signale — pinnen, um den Matcher zu lehren"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:219
+msgid "wizardNoEvidence"
+msgstr "Noch keine Evidenz — Schritt ausführen"
+
+#. js-lingui-explicit-id
+#: src/search-sessions.tsx:82
+msgid "sessionsNoMatch"
+msgstr "Keine passenden Sitzungen"
+
+#. js-lingui-explicit-id
+#: src/switch-workspace.tsx:70
+msgid "switcherNoMatch"
+msgstr "Kein passender Workspace"
+
+#. js-lingui-explicit-id
+#: src/lib/setupSteps.ts:89
+msgid "wizardNoRepos"
+msgstr "noch keine Repositories gefunden"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:64
 msgid "m102NoRepos"
 msgstr "Noch keine Repositorys"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:102
+#: src/view-model/wizard.ts:124
+msgid "wizardStatusPending"
+msgstr "Noch nicht ausgeführt"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:92
+msgid "inboxEmpty"
+msgstr "Nichts erfordert Sie"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:120
 msgid "m102LiveUnexpected"
 msgstr "Nichts anzuzeigen"
 
-#: src/index.tsx:593
-#~ msgid "Open editors"
-#~ msgstr "Geöffnete Editoren"
+#. js-lingui-explicit-id
+#: src/search-sessions.tsx:125
+msgid "sessionsOpenRepo"
+msgstr "Zugeordnetes Repo im Editor öffnen"
 
-#: src/index.tsx:228
+#: src/index.tsx:241
 msgid "Open Extension Preferences"
 msgstr "Erweiterungseinstellungen öffnen"
 
 #. placeholder {0}: row.editorLabel
-#: src/components/ActionsPanel.tsx:189
+#: src/components/ActionsPanel.tsx:166
 msgid "Open in {0}"
 msgstr "In {0} öffnen"
 
-#: src/components/ActionsPanel.tsx:234
+#. js-lingui-explicit-id
+#: src/switch-workspace.tsx:112
+msgid "switcherOpenEditor"
+msgstr "Im Editor öffnen"
+
+#. js-lingui-explicit-id
+#: src/switch-workspace.tsx:129
+msgid "switcherOpenTerminal"
+msgstr "Im Terminal öffnen"
+
+#: src/components/ActionsPanel.tsx:211
 msgid "Open in Terminal"
 msgstr "Im Terminal öffnen"
 
 #. placeholder {0}: row.latestPr.number
-#: src/components/ActionsPanel.tsx:138
+#: src/components/ActionsPanel.tsx:115
 msgid "Open Latest PR (#{0})"
 msgstr "Neuesten PR öffnen (#{0})"
 
-#: src/components/ActionsPanel.tsx:152
+#: src/components/ActionsPanel.tsx:129
 msgid "Open Repository on GitHub"
 msgstr "Repository auf GitHub öffnen"
 
@@ -437,40 +686,66 @@ msgid "oW3vRk"
 msgstr "ContextBraid-Protokolle geöffnet"
 
 #. placeholder {0}: row.editorLabel
-#: src/components/ActionsPanel.tsx:203
+#: src/components/ActionsPanel.tsx:180
 msgid "Opened in {0}"
 msgstr "In {0} geöffnet"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:94
+#: src/components/EmptyState.tsx:111
 msgid "m102ConnectingBody"
 msgstr "Privater Socket wird geöffnet und der Protokoll-Handshake ausgehandelt."
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:74
+#: src/view-model/wizard.ts:42
+msgid "wizardStepPairBrowsersTitle"
+msgstr "Browser koppeln"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:159
+msgid "doctorSummaryPassed"
+msgstr "bestanden"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:87
 msgid "m102Permissions"
 msgstr "Zugriff verweigert"
 
-#: src/components/EmptyState.tsx:36
+#. js-lingui-explicit-id
+#: src/pin-tab.tsx:170
+msgid "pinTabPinTo"
+msgstr "An Repo pinnen…"
+
+#. js-lingui-explicit-id
+#: src/pin-tab.tsx:71
+msgid "pinTabCandidatesTitle"
+msgstr "An Repository pinnen"
+
+#. js-lingui-explicit-id
+#: src/pin-tab.tsx:85
+msgid "pinTabPinAction"
+msgstr "An dieses Repo pinnen"
+
+#. js-lingui-explicit-id
+#: src/pin-tab.tsx:39
+msgid "pinTabPinnedToast"
+msgstr "Gepinnt — der Matcher lernt (M70)"
+
+#: src/components/EmptyState.tsx:45
 msgid "Press Enter to automatically install and start the local background service."
 msgstr "Drücke die Eingabetaste, um den lokalen Hintergrunddienst automatisch zu installieren und zu starten."
 
-#: src/view-model/rows.ts:149
+#: src/view-model/rows.ts:142
 msgid "Private window"
 msgstr "Privates Fenster"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:153
+msgid "wizardActionRerunStep"
+msgstr "Schritt erneut ausführen"
 
 #: src/view-model/status.ts:62
 msgid "Ready"
 msgstr "Bereit"
-
-#. js-lingui-explicit-id
-#: src/view-model/detail.ts:54
-msgid "so-RxJ"
-msgstr "Kürzlich gemergte PRs"
-
-#: src/index.tsx:714
-#~ msgid "Recently Merged PRs"
-#~ msgstr "Kürzlich zusammengeführte PRs"
 
 #: src/PairBrowserForm.tsx:58
 msgid "Register Local Browser Extension ID"
@@ -481,600 +756,271 @@ msgstr "Lokale Browser-Erweiterungs-ID registrieren"
 msgid "Q_agIs"
 msgstr "Extension wird registriert…"
 
-#: src/PairBrowserForm.tsx:32
-#~ msgid "Registering extension..."
-#~ msgstr "Erweiterung wird registriert..."
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:19
+msgid "inboxReasonProjectAlert"
+msgstr "Repo-Warnung"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:75
+#: src/components/AdapterHealthSection.tsx:43
 msgid "m37CopiedToast"
 msgstr "Bericht kopiert — vor dem Senden prüfen"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:66
+#: src/components/EmptyState.tsx:78
 msgid "m102NoSessionsBody"
 msgstr "Die Repositorys sind verbunden, aber es sind noch keine KI-Agent-Tabs verknüpft."
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:136
+#: src/lib/setupSteps.ts:99
+msgid "wizardReposFound"
+msgstr "Repositories gefunden"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:146
+msgid "inboxSnoozedToast"
+msgstr "Repository für 30 Minuten schlummert"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:250
+msgid "wizardActionReset"
+msgstr "Assistent zurücksetzen"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:155
 msgid "m102RetryNow"
 msgstr "Jetzt wiederholen"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:91
+msgid "wizardStepEnablePlatformsSubtitle"
+msgstr "Prüft die mit dem Daemon synchronisierten Erkennungseinstellungen"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:152
+msgid "wizardActionRunStep"
+msgstr "Schritt ausführen"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:107
+msgid "wizardStepFinalHealthSubtitle"
+msgstr "Führt den vollständigen Doctor aus und verlangt null Fehler"
 
 #: src/PairBrowserForm.tsx:65
 msgid "Save and Reconnect"
 msgstr "Speichern und neu verbinden"
 
-#: src/index.tsx:200
+#: src/index.tsx:213
 msgid "Search a repo, branch, AI agent, or editor..."
 msgstr "Repository, Branch, KI-Agent oder Editor suchen..."
 
-#: src/components/DetailPane.tsx:67
+#. js-lingui-explicit-id
+#: src/search-sessions.tsx:75
+msgid "sessionsSearchPlaceholder"
+msgstr "Sitzungen nach Titel, Agent oder Repo durchsuchen"
+
+#. js-lingui-explicit-id
+#: src/switch-workspace.tsx:63
+msgid "switcherSearchPlaceholder"
+msgstr "Workspaces nach Repo, Branch oder Agent-Aufgabe durchsuchen"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:57
+msgid "wizardStepTestNotificationTitle"
+msgstr "Testbenachrichtigung senden"
+
+#: src/components/DetailPane.tsx:59
 msgid "Session"
 msgstr "Sitzung"
 
-#: src/components/ActionsPanel.tsx:257
+#. js-lingui-explicit-id
+#: src/view-model/turnTimeline.ts:79
+msgid "m104SessionsUnavailable"
+msgstr "Sitzungsverlauf nicht verfügbar"
+
+#. js-lingui-explicit-id
+#: src/search-sessions.tsx:86
+msgid "sessionsNoMatchHint"
+msgstr "Sitzungen erscheinen, sobald Agents über den Daemon melden"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:142
+msgid "wizardOverallBlocked"
+msgstr "Einrichtung blockiert — fehlgeschlagene Schritte beheben"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:132
+msgid "wizardOverallGreen"
+msgstr "Einrichtung abgeschlossen — Doctor ist grün"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:137
+msgid "wizardOverallAttention"
+msgstr "Einrichtung unvollständig — Schritte übersprungen oder offen"
+
+#: src/components/ActionsPanel.tsx:234
 msgid "Show Detail Pane"
 msgstr "Detailbereich anzeigen"
 
-#: src/index.tsx:72
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:101
+msgid "wizardStepTestNotificationSubtitle"
+msgstr "Zeigt eine Testwarnung, damit Sie ContextBraids Benachrichtigungen erkennen"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:234
+msgid "wizardActionSkipStep"
+msgstr "Schritt überspringen"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:162
+msgid "doctorSummarySkipped"
+msgstr "übersprungen"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:122
+msgid "wizardStatusSkip"
+msgstr "Übersprungen"
+
+#. js-lingui-explicit-id
+#: src/lib/setupWizard.ts:252
+msgid "wizardSkipped"
+msgstr "vom Benutzer übersprungen"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:135
+msgid "inboxActionSnooze"
+msgstr "Repo 30 Min. schlummern (stumm)"
+
+#: src/index.tsx:76
 msgid "Starting ContextBraid engine..."
 msgstr "ContextBraid-Engine wird gestartet..."
 
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:139
+msgid "wizardStepCrashedToast"
+msgstr "Schritt abgestürzt"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:118
+msgid "wizardStepFailedToast"
+msgstr "Schritt braucht Aufmerksamkeit"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:122
+msgid "wizardStepSkippedToast"
+msgstr "Schritt übersprungen"
+
 #. placeholder {0}: proj.repo_name
 #. placeholder {1}: row.role.name
-#: src/components/ActionsPanel.tsx:91
+#: src/components/ActionsPanel.tsx:68
 msgid "Switch to {0} ({1})"
 msgstr "Zu {0} ({1}) wechseln"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:103
+#: src/lib/setupSteps.ts:172
+msgid "wizardTestNotified"
+msgstr "Testbenachrichtigung angezeigt"
+
+#. js-lingui-explicit-id
+#: src/switch-workspace.tsx:74
+msgid "switcherNoMatchHint"
+msgstr "Das Cockpit zeigt jedes verbundene Repo mit seinen Agent-Tabs"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:121
 msgid "m102LiveUnexpectedBody"
 msgstr "Das Dashboard ist aktiv, aber keine Sitzung passt zu diesem Filter."
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:56
+#: src/components/EmptyState.tsx:65
 msgid "m102NoReposBody"
 msgstr "Die Engine hat keine Repositorys entdeckt. Fügen Sie eines mit `braid repos add /pfad/zum/repo` hinzu."
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:75
+#: src/components/EmptyState.tsx:88
 msgid "m102PermissionsBody"
 msgstr "Die Engine hat die Rolle oder die Anmeldeinformationen dieses Clients abgelehnt. Führen Sie `braid doctor` zur Diagnose aus."
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:46
+#: src/components/EmptyState.tsx:55
 msgid "m102ConnLostBody"
 msgstr "Die lokale Engine antwortet nicht — jetzt wiederholen oder auf die automatische Wiederverbindung warten."
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:85
+#: src/components/EmptyState.tsx:98
 msgid "m102RecoveringBody"
 msgstr "Das Abonnement hat sich nach verpassten Updates resynchronisiert — die Ansicht wird neu aufgebaut."
 
 #. js-lingui-explicit-id
-#: src/lib/dropFlow.ts:142
+#: src/setup-wizard.tsx:75
+msgid "wizardTestToastMessage"
+msgstr "So sieht eine Agent-Warnung aus"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:140
 msgid "dropZipTokenRefused"
 msgstr "Token abgelehnt"
 
-#: src/components/ActionsPanel.tsx:217
+#. js-lingui-explicit-id
+#: src/view-model/turnTimeline.ts:78
+#: src/view-model/turnTimeline.ts:87
+#: src/view-model/turnTimeline.ts:105
+msgid "m104TurnTimeline"
+msgstr "Turn-Verlauf"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:86
+msgid "sessionTurns"
+msgstr "Züge"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:85
+msgid "sessionRepoUnknown"
+msgstr "nicht zugeordnet"
+
+#: src/components/ActionsPanel.tsx:194
 msgid "Unmute Repo Alerts"
 msgstr "Repo-Benachrichtigungen aktivieren"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:73
+msgid "wizardStepEngineSubtitle"
+msgstr "Prüft, ob der Daemon lebt und die Update-Selbstprüfung besteht"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:88
+msgid "inboxSectionTitle"
+msgstr "Warten auf Sie"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:160
+msgid "doctorSummaryWarned"
+msgstr "Warnungen"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:59
+msgid "sessionKindWeb"
+msgstr "Web-Agent"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:180
+msgid "wizardResetToast"
+msgstr "Assistent zurückgesetzt"
 
 #: src/view-model/status.ts:54
 msgid "Working"
 msgstr "Arbeitet"
 
-#: src/components/ActionsPanel.tsx:183
+#: src/components/ActionsPanel.tsx:160
 msgid "Workspace"
 msgstr "Arbeitsbereich"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:17
+msgid "inboxReasonZipReady"
+msgstr "ZIP bereit"
 
 #: src/view-model/status.ts:46
 msgid "ZIP Ready"
 msgstr "ZIP bereit"
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportEmpty"
-msgstr "Doctor-Ausgabe ist leer"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportTooLarge"
-msgstr "Doctor-Ausgabe ist zu groß"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportNotJson"
-msgstr "Doctor-Ausgabe ist kein JSON"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportNotArray"
-msgstr "Doctor-Ausgabe ist kein Prüffeld"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportEntry"
-msgstr "Doctor-Ausgabe enthält einen fehlerhaften Prüfeintrag"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportStatus"
-msgstr "Doctor-Prüfung hat einen unbekannten Status"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportId"
-msgstr "Doctor-Prüfung ohne Kennung"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardSkipped"
-msgstr "vom Benutzer übersprungen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardNoRepos"
-msgstr "noch keine Repositories gefunden"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardReposFound"
-msgstr "Repositories gefunden"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardTestNotified"
-msgstr "Testbenachrichtigung angezeigt"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardDoctorGreen"
-msgstr "Doctor ist grün"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepEngineTitle"
-msgstr "Installation & Aktualisierung der Engine"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepEngineSubtitle"
-msgstr "Prüft, ob der Daemon lebt und die Update-Selbstprüfung besteht"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepRepoRootsTitle"
-msgstr "Repository-Stammverzeichnisse wählen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepRepoRootsSubtitle"
-msgstr "Listet die unter Ihren Stammverzeichnissen gefundenen Repositories auf"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepPairBrowsersTitle"
-msgstr "Browser koppeln"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepPairBrowsersSubtitle"
-msgstr "Prüft die Native-Messaging-Manifeste Ihrer installierten Browser"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepEnablePlatformsTitle"
-msgstr "Plattformen aktivieren"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepEnablePlatformsSubtitle"
-msgstr "Prüft die mit dem Daemon synchronisierten Erkennungseinstellungen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepPermissionsTitle"
-msgstr "Berechtigungen erteilen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepPermissionsSubtitle"
-msgstr "Prüft das private Laufzeitverzeichnis und die macOS-Berechtigungen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepTestNotificationTitle"
-msgstr "Testbenachrichtigung senden"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepTestNotificationSubtitle"
-msgstr "Zeigt eine Testwarnung, damit Sie ContextBraids Benachrichtigungen erkennen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepFinalHealthTitle"
-msgstr "Abschließender Gesundheitscheck"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepFinalHealthSubtitle"
-msgstr "Führt den vollständigen Doctor aus und verlangt null Fehler"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStatusPass"
-msgstr "Erledigt"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStatusFail"
-msgstr "Braucht Aufmerksamkeit"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStatusSkip"
-msgstr "Übersprungen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStatusPending"
-msgstr "Noch nicht ausgeführt"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardOverallGreen"
-msgstr "Einrichtung abgeschlossen — Doctor ist grün"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardOverallAttention"
-msgstr "Einrichtung unvollständig — Schritte übersprungen oder offen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardOverallBlocked"
-msgstr "Einrichtung blockiert — fehlgeschlagene Schritte beheben"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardActionRunStep"
-msgstr "Schritt ausführen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardActionRerunStep"
-msgstr "Schritt erneut ausführen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorSummaryPassed"
-msgstr "bestanden"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorSummaryWarned"
-msgstr "Warnungen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorSummaryFailed"
-msgstr "Fehler"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorSummarySkipped"
-msgstr "übersprungen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorSummaryChecks"
-msgstr "Prüfungen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardTestToastTitle"
-msgstr "ContextBraid beobachtet Ihre Agents"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardTestToastMessage"
-msgstr "So sieht eine Agent-Warnung aus"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepFailedToast"
-msgstr "Schritt braucht Aufmerksamkeit"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepSkippedToast"
-msgstr "Schritt übersprungen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepCrashedToast"
-msgstr "Schritt abgestürzt"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardFixRerunToast"
-msgstr "Doctor-Korrekturdurchlauf fertig — fehlgeschlagene Schritte erneut ausgeführt"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardFixFailedToast"
-msgstr "Doctor --fix fehlgeschlagen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardResetToast"
-msgstr "Assistent zurückgesetzt"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardSearchPlaceholder"
-msgstr "Einrichtungsschritte filtern"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardNoEvidence"
-msgstr "Noch keine Evidenz — Schritt ausführen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardActionSkipStep"
-msgstr "Schritt überspringen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardActionFix"
-msgstr "Probleme beheben (doctor --fix)"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardActionReset"
-msgstr "Assistent zurücksetzen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxReasonNeedsAttention"
-msgstr "Braucht Hilfe"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxReasonZipReady"
-msgstr "ZIP bereit"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxReasonProjectAlert"
-msgstr "Repo-Warnung"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinCandidateNoMatch"
-msgstr "Keine automatischen Signale — pinnen, um den Matcher zu lehren"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinCandidateMatchedOn"
-msgstr "Übereinstimmung über {fields} · Wertung {score}"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionKindWeb"
-msgstr "Web-Agent"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionKindCli"
-msgstr "CLI-Agent"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionKindEditor"
-msgstr "Editor-Agent"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionAgeNow"
-msgstr "gerade eben"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionAgeMinutes"
-msgstr "vor {minutes} Min."
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionRepoUnknown"
-msgstr "nicht zugeordnet"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionTurns"
-msgstr "Züge"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxSearchPlaceholder"
-msgstr "Warteschlange filtern"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxSectionTitle"
-msgstr "Warten auf Sie"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxEmpty"
-msgstr "Nichts erfordert Sie"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxEmptyHint"
-msgstr "Agent-Warnungen erscheinen hier — bestätigen oder schlummern Sie sie"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxActionAck"
-msgstr "Bestätigen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxAckedToast"
-msgstr "Bestätigt — derselbe Zustand bleibt still"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxActionSnooze"
-msgstr "Repo 30 Min. schlummern (stumm)"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxSnoozedToast"
-msgstr "Repository für 30 Minuten schlummert"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxActionUnack"
-msgstr "Bestätigung löschen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "switcherSearchPlaceholder"
-msgstr "Workspaces nach Repo, Branch oder Agent-Aufgabe durchsuchen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "switcherNoMatch"
-msgstr "Kein passender Workspace"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "switcherNoMatchHint"
-msgstr "Das Cockpit zeigt jedes verbundene Repo mit seinen Agent-Tabs"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "switcherFocusAgent"
-msgstr "Agent-Tab fokussieren"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "switcherOpenEditor"
-msgstr "Im Editor öffnen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "switcherOpenTerminal"
-msgstr "Im Terminal öffnen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabPinnedToast"
-msgstr "Gepinnt — der Matcher lernt (M70)"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabSearchPlaceholder"
-msgstr "Agent-Tabs filtern"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabCandidatesPlaceholder"
-msgstr "Kandidaten-Repos filtern"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabCandidatesTitle"
-msgstr "An Repository pinnen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabPinTo"
-msgstr "An Repo pinnen…"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabPinAction"
-msgstr "An dieses Repo pinnen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabCopyLink"
-msgstr "Konversationslink kopieren"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionsSearchPlaceholder"
-msgstr "Sitzungen nach Titel, Agent oder Repo durchsuchen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionsNoMatch"
-msgstr "Keine passenden Sitzungen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionsNoMatchHint"
-msgstr "Sitzungen erscheinen, sobald Agents über den Daemon melden"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionsOpenRepo"
-msgstr "Zugeordnetes Repo im Editor öffnen"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionsCopyId"
-msgstr "Sitzungs-ID kopieren"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104CiPassing"
-msgstr "CI grün"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104CiFailing"
-msgstr "CI fehlgeschlagen"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104CiPending"
-msgstr "CI läuft"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104TurnTimeline"
-msgstr "Turn-Verlauf"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104Turns"
-msgstr "{0, plural, one {# Turn} other {# Turns}}"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104Artifacts"
-msgstr "{0, plural, one {# Artefakt} other {# Artefakte}}"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104NoSessions"
-msgstr "Noch keine Agent-Sitzungen gemeldet"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104SessionsUnavailable"
-msgstr "Sitzungsverlauf nicht verfügbar"
