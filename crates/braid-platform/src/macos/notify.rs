@@ -388,6 +388,27 @@ fn register_alert_categories(center: &objc2_user_notifications::UNUserNotificati
     center.setNotificationCategories(&NSSet::from_slice(&[&*category]));
 }
 
+/// M114 T1: builds the `UNNotificationSound` for the stamped named custom
+/// sound. `None` when the file is not installed under `~/Library/Sounds` —
+/// the caller posts the banner silently (INV-15). The stat guard also keeps
+/// the binding's non-null return honest: `soundNamed` only runs for a file
+/// verified to exist, so the documented nil-for-missing-file behavior can
+/// never surface as a failed `Retained` unwrap.
+fn named_notification_sound(name: &str) -> Option<objc2::rc::Retained<UNNotificationSound>> {
+    use objc2_foundation::NSString;
+    use objc2_user_notifications::UNNotificationSound;
+
+    let home = std::env::var("HOME").ok()?;
+    let candidate = std::path::Path::new(&home)
+        .join("Library")
+        .join("Sounds")
+        .join(name);
+    if !candidate.is_file() {
+        return None;
+    }
+    Some(UNNotificationSound::soundNamed(&NSString::from_str(name)))
+}
+
 fn build_notification_content(
     payload: &NotificationPayload,
     title: &str,
@@ -399,7 +420,25 @@ fn build_notification_content(
 
     let content = UNMutableNotificationContent::new();
     content.setTitle(&NSString::from_str(title));
-    content.setSound(Some(&UNNotificationSound::defaultSound()));
+    // M114 T1/A2 (`docs/milestones/M114.md`): the daemon-stamped sound —
+    // the per-kind config choice (`system`/`silent`/named custom file).
+    // The effective sound honors the interruption level (A1: a passive
+    // banner is system-suppressed and never sounds).
+    match crate::sound::effective_sound(&payload.sound, payload.interruption) {
+        crate::sound::NotificationSound::System => {
+            content.setSound(Some(&UNNotificationSound::defaultSound()));
+        }
+        crate::sound::NotificationSound::Silent => {
+            // No sound resource: the banner lands without sound.
+        }
+        crate::sound::NotificationSound::Named(name) => match named_notification_sound(&name) {
+            Some(sound) => content.setSound(Some(&sound)),
+            None => tracing::warn!(
+                "custom notification sound '{name}' not installed in ~/Library/Sounds; \
+                 banner posts without sound (INV-15)"
+            ),
+        },
+    }
     content.setSubtitle(&NSString::from_str(subtitle));
     content.setBody(&NSString::from_str(body));
     content.setCategoryIdentifier(&NSString::from_str("cb-agent-alert"));
