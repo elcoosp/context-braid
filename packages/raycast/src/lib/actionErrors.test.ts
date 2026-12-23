@@ -14,7 +14,8 @@ describe("M102 A2 — coded action failures", () => {
       code: 4000,
       message: "handler failed",
       title: "Handler failed",
-      remedy: "Retry the request; if it persists, run `braid doctor` and attach the report.",
+      remedy:
+        "Retry the request; if it persists, run `braid doctor` and attach the report.",
     });
     const failure = toCodedFailure(err);
     expect(failure.code).toBe(4000);
@@ -24,7 +25,10 @@ describe("M102 A2 — coded action failures", () => {
   });
 
   it("falls back to the generated catalogue when the envelope omits copy", () => {
-    const err = new ProtocolErrorRejection({ code: 3002, message: "unknown method" });
+    const err = new ProtocolErrorRejection({
+      code: 3002,
+      message: "unknown method",
+    });
     const failure = toCodedFailure(err);
     expect(failure.codeId).toBe("E3002");
     expect(failure.title).toBe("Unknown method or empty required field");
