@@ -66,9 +66,54 @@ fn handle_notification_click(
     window_id: i64,
     tab_id: i64,
     repo_name: &str,
+    actions: &[braid_platform::NotificationActionView],
 ) {
+    // M113 T1: the stamped action set is the routing table — the semantic
+    // action (with its resolved durations/ids) rides the payload, so the
+    // helper serves exactly what the label promised (A2). The legacy ids
+    // keep the pre-M113 behavior for payloads that predate the stamp.
+    for view in actions {
+        if braid_platform::action_identifier(&view.action) != action_id {
+            continue;
+        }
+        match &view.action {
+            braid_platform::NotificationAction::Focus => break,
+            braid_platform::NotificationAction::Mute { duration_ms } => {
+                if !repo_name.is_empty() {
+                    send_snooze_or_mute(&braid_proto::IpcMessage::ToggleRepoMute {
+                        repo_name: repo_name.to_string(),
+                        duration_ms: *duration_ms,
+                    });
+                }
+                return;
+            }
+            braid_platform::NotificationAction::Snooze { preset } => {
+                if !repo_name.is_empty() {
+                    send_snooze_v2(repo_name, *preset);
+                }
+                return;
+            }
+            braid_platform::NotificationAction::OpenDiff => {
+                send_repo_open_v2(repo_name);
+                return;
+            }
+            braid_platform::NotificationAction::OpenPr { url }
+            | braid_platform::NotificationAction::OpenRun { url } => {
+                open_guarded_url(url);
+                return;
+            }
+            braid_platform::NotificationAction::ApplyArtifact { artifact_id } => {
+                // The risky action stays a user-visible confirmation: the
+                // app deep-links into its confirmed apply flow, the helper
+                // degrades to opening the alert URL (INV-12: never a
+                // straight write from a click).
+                open_guarded_url(&actions_url(actions));
+                return;
+            }
+        }
+    }
     if action_id == "cb-mute" && !repo_name.is_empty() {
-        send_ipc_to_daemon(&braid_proto::IpcMessage::ToggleRepoMute {
+        send_snooze_or_mute(&braid_proto::IpcMessage::ToggleRepoMute {
             repo_name: repo_name.to_string(),
             duration_ms: 30 * 60 * 1000,
         });
@@ -76,8 +121,9 @@ fn handle_notification_click(
     }
     if tab_id > 0 && !browser.is_empty() {
         super::workspace::activate_browser_app(browser);
-        send_ipc_to_daemon(&braid_proto::IpcMessage::FocusTarget {
+        send_snooze_or_mute(&braid_proto::IpcMessage::FocusTarget {
             browser: browser.to_string(),
+            profile_id: braid_proto::DEFAULT_PROFILE_ID.to_string(),
             window_id,
             tab_id,
         });
@@ -85,6 +131,80 @@ fn handle_notification_click(
         let mut cmd = std::process::Command::new("/usr/bin/open");
         cmd.arg(home.join("Downloads"));
         super::spawn_and_reap(cmd);
+    }
+}
+
+/// The https-guarded URL open for the deep-link actions (INV-11: the
+/// alert's page-derived URL is data — https only, else no-op).
+fn open_guarded_url(url: &str) {
+    let Some(url) = braid_platform::guarded_https_url(url) else {
+        return;
+    };
+    let mut cmd = std::process::Command::new("/usr/bin/open");
+    cmd.arg(url);
+    super::spawn_and_reap(cmd);
+}
+
+/// The first stamped deep link (the apply fallback's target).
+fn actions_url(actions: &[braid_platform::NotificationActionView]) -> String {
+    actions
+        .iter()
+        .filter_map(|view| view.action.carried_url())
+        .next()
+        .cloned()
+        .unwrap_or_default()
+}
+
+/// Sends one v1 IPC line to the daemon socket (the helper's legacy route).
+fn send_snooze_or_mute(msg: &braid_proto::IpcMessage) {
+    send_ipc_to_daemon(msg);
+}
+
+/// M113 T2: the snooze button routes through the `repo.snooze` v2 method —
+/// arm-or-extend semantics, the same seam the app's router calls.
+fn send_snooze_v2(repo_name: &str, preset: braid_platform::SnoozePreset) {
+    let envelope = serde_json::json!({
+        "v": 2,
+        "id": format!("snooze-{repo_name}"),
+        "kind": "request",
+        "method": "repo.snooze",
+        "params": {"repo_name": repo_name, "preset": preset}
+    });
+    send_raw_line(&envelope.to_string());
+}
+
+/// M113 T1: the diff button opens the repo in the editor through
+/// `repo.open` (the cockpit's diff surface lives in the editor flow).
+fn send_repo_open_v2(repo_name: &str) {
+    let envelope = serde_json::json!({
+        "v": 2,
+        "id": format!("open-diff-{repo_name}"),
+        "kind": "request",
+        "method": "repo.open",
+        "params": {"repo_path": repo_name, "target": "editor"}
+    });
+    send_raw_line(&envelope.to_string());
+}
+
+fn send_raw_line(line: &str) {
+    use std::io::Write;
+    use std::os::unix::net::UnixStream;
+    static SOCK_PATH: OnceLock<String> = OnceLock::new();
+    let sock_path = SOCK_PATH.get_or_init(|| {
+        braid_model::BraidConfig::load_or_default().map_or_else(
+            |_| {
+                braid_model::default_run_dir()
+                    .join("braid.sock")
+                    .to_string_lossy()
+                    .into_owned()
+            },
+            |c| c.daemon.socket_path,
+        )
+    });
+    if let Ok(mut stream) = UnixStream::connect(sock_path.as_str()) {
+        let _ = stream.write_all(line.as_bytes());
+        let _ = stream.write_all(b"\n");
+        let _ = stream.flush();
     }
 }
 
@@ -211,9 +331,18 @@ objc2::define_class!(
             let window_id: i64 = str::parse(&get_str("window_id")).unwrap_or(0);
             let tab_id: i64 = str::parse(&get_str("tab_id")).unwrap_or(0);
             let repo_name = get_str("repo_name");
+            // M113 T1: the stamped action set rides the userInfo — the
+            // routing table for the click, with resolved durations/ids.
+            let actions: Vec<braid_platform::NotificationActionView> = get_str("actions_json")
+                .lines()
+                .flat_map(|json| serde_json::from_str::<Vec<_>>(json))
+                .next()
+                .unwrap_or_default();
             let default_act = unsafe { UNNotificationDefaultActionIdentifier.to_string() };
             if action_id == default_act || action_id == "cb-focus" || action_id == "cb-mute" {
-                handle_notification_click(&action_id, &browser, window_id, tab_id, &repo_name);
+                handle_notification_click(
+                    &action_id, &browser, window_id, tab_id, &repo_name, &actions,
+                );
             }
             completion_handler.call(());
         }
