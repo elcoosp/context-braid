@@ -22,6 +22,7 @@ fn payload() -> NotificationPayload {
         url: "https://chat.example/c/abc123".to_string(),
         kind: AlertKind::NeedsAttention,
         raw_title: "agent — needs your attention".to_string(),
+        ..NotificationPayload::default()
     }
 }
 
