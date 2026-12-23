@@ -48,6 +48,11 @@ const A3_SCAN_PATHS: &[&str] = &[
 struct Platform {
     id: String,
     title_token: Option<String>,
+    /// M112 T1/A1 (`docs/milestones/M112.md`): the document-title suffixes
+    /// the platform appends (`titleSuffixes`) — the notification body
+    /// cleanup and the TS title views consume the generated list, so the
+    /// vendor suffix lists live in the registry data, never in code (A1).
+    title_suffixes: Vec<String>,
     display_name: String,
     adapter: Option<String>,
     raycast_only: bool,
@@ -250,6 +255,7 @@ impl Registry {
                 id: required_str(&item, file, "id")?,
                 display_name: required_str(&item, file, "displayName")?,
                 title_token: optional_str(&item, file, "titleToken")?,
+                title_suffixes: str_list(item.get("titleSuffixes"), file, "titleSuffixes")?,
                 adapter: optional_str(&item, file, "adapter")?,
                 raycast_only: flag(&item, file, "raycastOnly")?,
                 raycast_icon: required_str(&item, file, "raycastIcon")?,
@@ -589,6 +595,11 @@ fn rust_module(registry: &Registry) -> String {
          \x20   pub host_permissions: &'static [&'static str],\n\
          \x20   /// Token identifying the platform inside document titles.\n\
          \x20   pub title_token: Option<&'static str>,\n\
+         \x20   /// M112 T1/A1: the document-title suffixes the platform appends\n\
+         \x20   /// (`registry/platforms.yaml` `titleSuffixes`) — the notification\n\
+         \x20   /// body cleanup and the TS title views strip this data-driven list;\n\
+         \x20   /// vendor suffix lists never live in code (A1).\n\
+         \x20   pub title_suffixes: &'static [&'static str],\n\
          \x20   /// AI Mode classification rules when the platform is Google AI.\n\
          \x20   pub ai_mode: Option<AiModeEntry>,\n\
          }}\n\n"
@@ -726,6 +737,7 @@ fn rust_module(registry: &Registry) -> String {
              \x20       match_patterns: {},\n\
              \x20       host_permissions: {},\n\
              \x20       title_token: {},\n\
+             \x20       title_suffixes: {},\n\
              \x20       ai_mode: {},\n\
              \x20   }},\n",
             platform.id,
@@ -738,6 +750,7 @@ fn rust_module(registry: &Registry) -> String {
             rust_list(&platform.match_patterns),
             rust_list(&platform.host_permissions),
             rust_option(platform.title_token.as_ref()),
+            rust_inline_list(&platform.title_suffixes),
             ai_mode,
         );
     }
@@ -942,6 +955,10 @@ fn extension_ts_module(registry: &Registry) -> String {
          \x20 matchPatterns: string[];\n\
          \x20 hostPermissions: string[];\n\
          \x20 hostPermissionsOptional: boolean;\n\
+         \x20 titleToken?: string;\n\
+         \x20 /** M112 T1/A1: the document-title suffixes the platform appends;\n\
+         \x20  * title views strip this generated list — never a literal list. */\n\
+         \x20 titleSuffixes: string[];\n\
          \x20 iconKey: string;\n\
          \x20 aiMode?: { additionalHosts: string[]; optionalPermissions: string[]; paths: string[]; searchPath: string; deepLinkParam: string };\n\
          }\n\n\
@@ -1051,6 +1068,10 @@ fn raycast_ts_module(registry: &Registry) -> String {
          \x20 matchPatterns: string[];\n\
          \x20 hostPermissions: string[];\n\
          \x20 hostPermissionsOptional: boolean;\n\
+         \x20 titleToken?: string;\n\
+         \x20 /** M112 T1/A1: the document-title suffixes the platform appends;\n\
+         \x20  * title views strip this generated list — never a literal list. */\n\
+         \x20 titleSuffixes: string[];\n\
          \x20 iconKey: string;\n\
          \x20 aiMode?: { additionalHosts: string[]; optionalPermissions: string[]; paths: string[]; searchPath: string; deepLinkParam: string };\n\
          }\n\n\
@@ -1143,6 +1164,16 @@ fn push_platforms_ts(out: &mut String, registry: &Registry) {
             .map(|pattern| format!("{pattern:?}"))
             .collect::<Vec<_>>()
             .join(", ");
+        let title_token = match platform.title_token.as_ref() {
+            Some(value) => format!("titleToken: {value:?},"),
+            None => String::new(),
+        };
+        let title_suffixes = platform
+            .title_suffixes
+            .iter()
+            .map(|suffix| format!("{suffix:?}"))
+            .collect::<Vec<_>>()
+            .join(", ");
         // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
         let _ = write!(
             out,
@@ -1157,6 +1188,8 @@ fn push_platforms_ts(out: &mut String, registry: &Registry) {
              \x20   matchPatterns: [{}],\n\
              \x20   hostPermissions: [{}],\n\
              \x20   hostPermissionsOptional: {},\n\
+             \x20   {title_token}\n\
+             \x20   titleSuffixes: [{title_suffixes}],\n\
              \x20   {ai_mode}\n\
              \x20 }},\n",
             platform.id,
