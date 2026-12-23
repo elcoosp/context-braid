@@ -9,6 +9,7 @@ remedy.manifests.missing: "Execute `braid install` para registrar os manifests d
 remedy.tcc.accessibility: "Conceda Acessibilidade ao ContextBraid: Ajustes do Sistema → Privacidade e Segurança → Acessibilidade."
 remedy.tcc.screen_capture: "Conceda Gravação de Tela ao ContextBraid: Ajustes do Sistema → Privacidade e Segurança → Gravação de Tela (requer uma sonda de runtime do macOS)."
 remedy.tcc.stale: "A última atualização pode ter redefinido esta permissão: conceda-a novamente nos Ajustes do Sistema se o rastreamento de janelas falhar."
+remedy.notifications.auth: "Permita que o ContextBraid mostre notificações: Ajustes do Sistema → Notificações → ContextBraid."
 remedy.repos.root: "Aponte a raiz dos repositórios para uma pasta existente (`braid config set repos.roots` ou a UI de configurações)."
 remedy.tools.git: "Instale o git (Xcode Command Line Tools: `xcode-select --install`) e garanta que está no PATH."
 remedy.tools.gh: "Instale a CLI do GitHub (`brew install gh`) e autentique com `gh auth login`."
