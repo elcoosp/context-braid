@@ -29,3 +29,6 @@ notif.duration.min_other: "%{count} 分鐘"
 notif.duration.hour_one: "%{count} 小時"
 notif.duration.hour_other: "%{count} 小時"
 notif.body.max_chars: 55
+
+notif.sound.preview_title: "聲音預覽"
+notif.sound.preview_body: "%{kind}提醒將這樣發聲"
