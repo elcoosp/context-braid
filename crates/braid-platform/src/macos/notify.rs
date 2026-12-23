@@ -274,10 +274,40 @@ fn build_notification_content(
     content.setSubtitle(&NSString::from_str(subtitle));
     content.setBody(&NSString::from_str(body));
     content.setCategoryIdentifier(&NSString::from_str("cb-agent-alert"));
-    content.setThreadIdentifier(&NSString::from_str(&format!(
-        "cb-repo-{}",
-        payload.repo_name
+    // M112 T1/A2: per-session thread identity (the app's threadIdentifier
+    // rides the same helper — one grouping rule, both transports).
+    content.setThreadIdentifier(&NSString::from_str(&crate::notify::thread_identifier(
+        payload,
     )));
+    // M112 T3: the interruption level by kind (time-sensitive may break
+    // through Focus; passive lands in the history silently).
+    content.setInterruptionLevel(match payload.interruption {
+        crate::notify::InterruptionLevel::Passive => {
+            objc2_user_notifications::UNNotificationInterruptionLevel::Passive
+        }
+        crate::notify::InterruptionLevel::Active => {
+            objc2_user_notifications::UNNotificationInterruptionLevel::Active
+        }
+        crate::notify::InterruptionLevel::TimeSensitive => {
+            objc2_user_notifications::UNNotificationInterruptionLevel::TimeSensitive
+        }
+    });
+    // M112 T2: the optional chart attachment — a failed attachment degrades
+    // to a text-only notification (logged, never blocks the alert).
+    if let Some(attachment) = &payload.attachment {
+        match build_notification_attachment(attachment) {
+            Some(image) => {
+                let images = objc2_foundation::NSArray::from_slice(&[&*image]);
+                content.setAttachments(&images);
+            }
+            None => {
+                tracing::warn!(
+                    "notification attachment could not be created from {}",
+                    attachment.path
+                );
+            }
+        }
+    }
     let k_browser = NSString::from_str("browser");
     let k_win = NSString::from_str("window_id");
     let k_tab = NSString::from_str("tab_id");
@@ -296,6 +326,28 @@ fn build_notification_content(
     content
 }
 
+/// M112 T2: builds the `UNNotificationAttachment` for a rendered chart
+/// path. `None` when the path cannot become a file URL or macOS refuses
+/// the image — the caller posts without the attachment.
+fn build_notification_attachment(
+    attachment: &crate::notify::NotificationAttachment,
+) -> Option<objc2::rc::Retained<objc2_user_notifications::UNNotificationAttachment>> {
+    use objc2_user_notifications::UNNotificationAttachment;
+    let url =
+        objc2_foundation::NSURL::from_path(std::path::Path::new(&attachment.path), false, None)?;
+    let identifier = NSString::from_str("cb-notification-image");
+    // SAFETY: the class method only reads its arguments; `options` stays
+    // `None` (no typed dictionary payload to mis-declare).
+    unsafe {
+        UNNotificationAttachment::attachmentWithIdentifier_URL_options_error(
+            &identifier,
+            &url,
+            None,
+        )
+        .ok()
+    }
+}
+
 /// Posts one alert. The M111 T2 osascript fallback is gone: without
 /// authorization the post is skipped and the state logged — the M111
 /// doctor check (`notifications.authorization`) and the M97 permissions
@@ -311,7 +363,13 @@ fn post_notification(
     let Ok(payload) = serde_json::from_str::<NotificationPayload>(raw_json) else {
         return;
     };
-    let (title, subtitle, body) = render_notification_copy(&payload);
+    // M112 T1: the stamped copy wins — the daemon decided locale, suffix
+    // cleanup and truncation in exactly one place; an unstamped payload
+    // (a pre-M112 daemon) renders lazily here exactly as before.
+    let (title, subtitle, body) = payload.rendered.as_ref().map_or_else(
+        || render_notification_copy(&payload),
+        |copy| (copy.title.clone(), copy.subtitle.clone(), copy.body.clone()),
+    );
     if !authorized {
         tracing::warn!(
             "notification authorization denied or not determined; alert for '{}' \
