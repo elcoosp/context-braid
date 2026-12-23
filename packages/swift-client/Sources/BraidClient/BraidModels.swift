@@ -537,3 +537,48 @@ public struct RepoEntry: Codable, Sendable, Equatable {
 public struct RepoListResult: Codable, Sendable, Equatable {
     public var repos: [RepoEntry]
 }
+
+/// The alert categories the daemon can raise (`braid_platform::AlertKind`
+/// snake_case on the wire). The notification delivery payload's `kind`.
+/// Hand-mirrored: the alert taxonomy never joined the M6 schema closure
+/// (the `EditorCatalogEntry` precedent).
+public enum NotificationAlertKind: String, Codable, Sendable, CaseIterable {
+    case needsAttention = "needs_attention"
+    case zipReady = "zip_ready"
+    case turnComplete = "turn_complete"
+    case dropInboxZip = "drop_inbox_zip"
+    case taskReview = "task_review"
+    case taskFailed = "task_failed"
+    case ciFailed = "ci_failed"
+    case ciSucceeded = "ci_succeeded"
+    case prUpdate = "pr_update"
+}
+
+/// One agent alert on the M111 app channel: the payload the
+/// `notify.deliver` event carries (`braid_platform::NotificationPayload` —
+/// the same JSON shape the one-shot helper's argv rides). Hand-mirrored
+/// for the same reason as `EditorCatalogEntry`. A click routes through
+/// `browser`/`window_id`/`tab_id` (`cb-focus`) or mutes the repo
+/// (`cb-mute`) — the pre-M111 helper delegate's contract, preserved.
+public struct NotificationDelivery: Codable, Sendable, Equatable {
+    public var repo_name: String
+    public var browser: String
+    public var window_id: Int64
+    public var tab_id: Int64
+    public var url: String
+    public var kind: NotificationAlertKind
+    public var raw_title: String
+
+    public init(
+        repo_name: String, browser: String, window_id: Int64, tab_id: Int64,
+        url: String, kind: NotificationAlertKind, raw_title: String
+    ) {
+        self.repo_name = repo_name
+        self.browser = browser
+        self.window_id = window_id
+        self.tab_id = tab_id
+        self.url = url
+        self.kind = kind
+        self.raw_title = raw_title
+    }
+}
