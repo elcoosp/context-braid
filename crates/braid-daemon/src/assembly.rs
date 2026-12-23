@@ -344,6 +344,7 @@ pub fn assemble_dashboard(
                 last_commit_ts: git_meta.commit_ts,
                 commit_sparkline: git_meta.sparkline,
                 sparkline_png_path: git_meta.sparkline_png_path,
+                sparkline_png_path_dark: git_meta.sparkline_png_path_dark,
                 repo_url: git_meta.repo_url,
                 recent_prs: crate::receipts::mark_new_receipts(git_meta.recent_prs, last_visit),
                 main_ci_status: git_meta.main_ci_status,
