@@ -30,8 +30,11 @@ pub(crate) async fn apply_reloaded_config(
         // the v2 envelope agree.
         let event = serde_json::json!({
             "type": "config.changed",
-            "keys": ["auto_download_zip"],
+            "keys": ["auto_download_zip", "spotlight_indexing"],
             "auto_download_zip": st.config.auto_download_zip,
+            // M100 T3 (`docs/milestones/M100.md`): the app's Spotlight
+            // indexer re-syncs on a reload/import flip through this push.
+            "spotlight_indexing": st.config.spotlight_indexing,
         });
         if let Ok(json) = serde_json::to_string(&event) {
             let _ = effects.send(Effect::PushJson(json)).await;
