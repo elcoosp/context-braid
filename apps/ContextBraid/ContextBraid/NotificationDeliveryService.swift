@@ -51,6 +51,25 @@ final class NotificationDeliveryService: NSObject {
                 await NotificationDeliveryService.post(delivery: delivery)
             }
         }
+        // M115 T1: the withdrawal pump — the lifecycle manager's
+        // `notify.withdraw` events remove the delivered banners (A1: focus,
+        // resume, mute, session end, expiry).
+        pumpTask = Task { [client] in
+            guard
+                (try? await client.connect(
+                    component: "notifications",
+                    clientVersion: clientVersion,
+                    socketPath: socketPath
+                )) != nil,
+                let stream = try? await client.subscribeWithdrawals()
+            else { return }
+            let center = UNUserNotificationCenter.current()
+            for await withdrawal in stream {
+                let ids = withdrawal.identifiers
+                guard !ids.isEmpty else { continue }
+                center.removeDeliveredNotifications(withIdentifiers: ids)
+            }
+        }
     }
 
     /// Stops the pump (idempotent; the daemon-side subscription dies with
@@ -142,6 +161,12 @@ final class NotificationDeliveryService: NSObject {
         // interruption is system-suppressed (A1), so it never sounds.
         content.sound = Self.notificationSound(for: delivery)
         content.categoryIdentifier = "cb-agent-alert"
+        // M115 T2 (`docs/milestones/M115.md`): the stamped summary argument
+        // — the grouped stack renders the per-notification kind label under
+        // the session thread.
+        if let summary = delivery.summary_argument, !summary.isEmpty {
+            content.summaryArgument = summary
+        }
         // M112 A2: thread per session when the reporter published one —
         // notifications for the same conversation stack in one banner.
         if let sessionId = delivery.session_id, !sessionId.isEmpty {
@@ -176,8 +201,12 @@ final class NotificationDeliveryService: NSObject {
             userInfo["session_id"] = sessionId
         }
         content.userInfo = userInfo
-        let identifier =
-            "cb-\(delivery.repo_name.replacingOccurrences(of: " ", with: "-"))-\(delivery.browser)-\(delivery.window_id)-\(delivery.tab_id)"
+        // M115 T1: the daemon-stamped `(session, turn, kind)` identifier
+        // wins — a re-notify under the same identifier updates the banner
+        // in place (A2). Payloads predating the field keep the per-tab id.
+        let identifier = delivery.identifier?.isEmpty == false
+            ? delivery.identifier!
+            : "cb-\(delivery.repo_name.replacingOccurrences(of: " ", with: "-"))-\(delivery.browser)-\(delivery.window_id)-\(delivery.tab_id)"
         return UNNotificationRequest(
             identifier: identifier, content: content, trigger: nil
         )
