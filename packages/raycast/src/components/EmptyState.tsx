@@ -1,4 +1,11 @@
-import { Action, ActionPanel, Color, Icon, List, type Image } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  Color,
+  Icon,
+  List,
+  type Image,
+} from "@raycast/api";
 import { i18n } from "../i18n";
 import type { ClassifiedCockpitState } from "../view-model/emptyStates";
 
@@ -25,7 +32,9 @@ interface StateCopy {
 }
 
 /** Resolves the localized copy + icon for one empty state. */
-export function emptyStateCopy(kind: ClassifiedCockpitState["kind"]): StateCopy {
+export function emptyStateCopy(
+  kind: ClassifiedCockpitState["kind"],
+): StateCopy {
   switch (kind) {
     case "daemon_missing":
       return {
@@ -62,10 +71,14 @@ export function emptyStateCopy(kind: ClassifiedCockpitState["kind"]): StateCopy 
       };
     case "no_sessions":
       return {
-        title: i18n._({ id: "m102NoSessions", message: "No AI agent sessions yet" }),
+        title: i18n._({
+          id: "m102NoSessions",
+          message: "No AI agent sessions yet",
+        }),
         body: i18n._({
           id: "m102NoSessionsBody",
-          message: "Repositories are connected, but no AI agent tabs are linked yet.",
+          message:
+            "Repositories are connected, but no AI agent tabs are linked yet.",
         }),
         icon: { source: Icon.Plug, tintColor: Color.SecondaryText },
       };
@@ -84,16 +97,21 @@ export function emptyStateCopy(kind: ClassifiedCockpitState["kind"]): StateCopy 
         title: i18n._({ id: "m102Recovering", message: "Catching up…" }),
         body: i18n._({
           id: "m102RecoveringBody",
-          message: "The subscription resynced after missed updates — the view is rebuilding.",
+          message:
+            "The subscription resynced after missed updates — the view is rebuilding.",
         }),
         icon: { source: Icon.Clock, tintColor: Color.Yellow },
       };
     case "connecting":
       return {
-        title: i18n._({ id: "m102Connecting", message: "Connecting to the local engine…" }),
+        title: i18n._({
+          id: "m102Connecting",
+          message: "Connecting to the local engine…",
+        }),
         body: i18n._({
           id: "m102ConnectingBody",
-          message: "Opening the private socket and negotiating the protocol handshake.",
+          message:
+            "Opening the private socket and negotiating the protocol handshake.",
         }),
         icon: { source: Icon.Clock, tintColor: Color.SecondaryText },
       };
@@ -102,7 +120,8 @@ export function emptyStateCopy(kind: ClassifiedCockpitState["kind"]): StateCopy 
         title: i18n._({ id: "m102LiveUnexpected", message: "Nothing to show" }),
         body: i18n._({
           id: "m102LiveUnexpectedBody",
-          message: "The dashboard is live but has no matching sessions for this filter.",
+          message:
+            "The dashboard is live but has no matching sessions for this filter.",
         }),
         icon: { source: Icon.AppWindowGrid2x2, tintColor: Color.SecondaryText },
       };
@@ -151,14 +170,20 @@ export function EmptyState({
           )}
           {state.primaryAction === "pair_extension" && (
             <Action.Push
-              title={i18n._({ id: "faid0A", message: "Connect Browser Extension ID" })}
+              title={i18n._({
+                id: "faid0A",
+                message: "Connect Browser Extension ID",
+              })}
               icon={Icon.Plug}
               target={handlers.pairFormTarget}
             />
           )}
           {state.primaryAction === "run_doctor" && (
             <Action
-              title={i18n._({ id: "m102CopyDoctor", message: "Copy `braid doctor` Command" })}
+              title={i18n._({
+                id: "m102CopyDoctor",
+                message: "Copy `braid doctor` Command",
+              })}
               icon={Icon.WrenchScrewdriver}
               shortcut={{ modifiers: ["cmd"], key: "c" }}
               onAction={handlers.onCopyDoctor}
