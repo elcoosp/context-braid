@@ -19,7 +19,14 @@ describe("view-model/status", () => {
   it("keeps the M37 blind badge honest (INV-15)", () => {
     expect(
       statusMeta(
-        makeTab({ status: "idle", adapter_health: { adapter_id: "zai", state: "blind", failed_checks: [] } }),
+        makeTab({
+          status: "idle",
+          adapter_health: {
+            adapter_id: "zai",
+            state: "blind",
+            failed_checks: [],
+          },
+        }),
       ),
     ).toEqual({ label: "Can't Read Page", color: Color.Orange });
   });
