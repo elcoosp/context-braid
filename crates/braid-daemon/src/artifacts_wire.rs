@@ -244,7 +244,8 @@ fn apply_in_process(
 
     let document = service
         .get(&p.id)?
-        .ok_or_else(|| anyhow!("no artifact {}", p.id))?;
+        .ok_or_else(|| CodedError::new(ErrorCode::TargetNotFound, format!("no artifact {}", p.id)))
+        .map_err(anyhow::Error::from)?;
     if document.state == ArtifactState::Discarded {
         anyhow::bail!(
             "artifact {} is discarded — un-discard it before applying",
