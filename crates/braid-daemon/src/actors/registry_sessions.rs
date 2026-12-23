@@ -101,15 +101,19 @@ pub(crate) async fn process_session_msg(
         RegistryMsg::SessionArchive { id, reply } => {
             let now = st.platform.clock.now_millis();
             let archived = st.session_registry.archive(&id, now);
-            if archived
-                && let Some(op) = st.session_registry.summary_mut(&id).and_then(|record| {
+            if archived {
+                // M115 T1 (`docs/milestones/M115.md`): the session-end
+                // trigger — the archived session's live banners withdraw
+                // (`session_end` reason).
+                crate::notification_lifecycle::withdraw_for_session(st, &id);
+                if let Some(op) = st.session_registry.summary_mut(&id).and_then(|record| {
                     let cloned = record.clone();
                     crate::agent_sessions::session_upsert_op(&cloned).ok()
-                })
-            {
-                // The archived record persists through the mirror (T4):
-                // the model document round-trips with the terminal state.
-                send_store_batch(st, effects, vec![op]).await;
+                }) {
+                    // The archived record persists through the mirror (T4):
+                    // the model document round-trips with the terminal state.
+                    send_store_batch(st, effects, vec![op]).await;
+                }
             }
             let _ = reply.send(Ok(archived));
         }
