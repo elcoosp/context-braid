@@ -1,4 +1,7 @@
-import type { ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+import type {
+  ProjectWorkspace,
+  TabContextPayload,
+} from "@context-braid/client";
 
 /**
  * The M70 correction action (`braid_model::corrections::CorrectionAction`,
@@ -33,7 +36,12 @@ export interface MatchCorrection {
 /** `learning.list` result (M70 T2/T3). */
 export interface LearningListResult {
   corrections: MatchCorrection[];
-  aliases: Array<{ alias: string; repo: string; weight: number; updated_ms: number }>;
+  aliases: Array<{
+    alias: string;
+    repo: string;
+    weight: number;
+    updated_ms: number;
+  }>;
 }
 
 /**
@@ -64,7 +72,11 @@ export interface UnpinCorrectionParams {
 }
 
 /** Builds the pin correction for one tab (the URL fallback identity). */
-export function buildPinCorrection(platform: string, conversationId: string, repo: string): PinCorrectionParams {
+export function buildPinCorrection(
+  platform: string,
+  conversationId: string,
+  repo: string,
+): PinCorrectionParams {
   return {
     platform,
     conversation_id: conversationId,
@@ -73,7 +85,10 @@ export function buildPinCorrection(platform: string, conversationId: string, rep
 }
 
 /** Builds the unpin correction for one conversation key. */
-export function buildUnpinCorrection(platform: string, conversationId: string): UnpinCorrectionParams {
+export function buildUnpinCorrection(
+  platform: string,
+  conversationId: string,
+): UnpinCorrectionParams {
   return { platform, conversation_id: conversationId };
 }
 
@@ -95,9 +110,18 @@ function lower(value: string): string {
  * repo-name equality in the URL/title/snippet, with the snippet (the
  * user's own task text) weighted highest.
  */
-function scoreCandidate(repo: ProjectWorkspace, tab: TabContextPayload): PinCandidate {
+function scoreCandidate(
+  repo: ProjectWorkspace,
+  tab: TabContextPayload,
+): PinCandidate {
   const name = lower(repo.repo_name);
-  if (name.length === 0) return { repoName: repo.repo_name, repoPath: repo.repo_path, score: 0, matchedOn: [] };
+  if (name.length === 0)
+    return {
+      repoName: repo.repo_name,
+      repoPath: repo.repo_path,
+      score: 0,
+      matchedOn: [],
+    };
   const url = lower(tab.url);
   const title = lower(tab.title);
   const snippet = lower(tab.context_snippet);
@@ -115,11 +139,19 @@ function scoreCandidate(repo: ProjectWorkspace, tab: TabContextPayload): PinCand
     score += 80;
     matchedOn.push("snippet");
   }
-  return { repoName: repo.repo_name, repoPath: repo.repo_path, score, matchedOn };
+  return {
+    repoName: repo.repo_name,
+    repoPath: repo.repo_path,
+    score,
+    matchedOn,
+  };
 }
 
 /** The candidate repositories for pinning one tab, best-first. */
-export function pinCandidates(tab: TabContextPayload, repos: ProjectWorkspace[]): PinCandidate[] {
+export function pinCandidates(
+  tab: TabContextPayload,
+  repos: ProjectWorkspace[],
+): PinCandidate[] {
   return repos
     .map((repo) => scoreCandidate(repo, tab))
     .sort((a, b) => b.score - a.score || a.repoName.localeCompare(b.repoName));
