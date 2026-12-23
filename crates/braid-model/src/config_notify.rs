@@ -50,6 +50,13 @@ pub struct NotificationsConfig {
     /// (INV-09, least privilege).
     #[serde(default)]
     pub attachment: NotificationAttachmentConfig,
+    /// M114 T1/A2 (`docs/milestones/M114.md`): the sound pipeline — per-kind
+    /// sound selection with `silent` and named custom files, plus the
+    /// rapid-repeat rate limit. Defaults keep pre-M114 behaviour (every
+    /// banner plays the system sound), so old configs are behaviour-identical
+    /// (the A2 migration rule).
+    #[serde(default)]
+    pub sound: NotificationSoundConfig,
 }
 
 /// M112 T1: what a notification may show beyond the conversation title.
@@ -70,6 +77,225 @@ pub struct NotificationAttachmentConfig {
     /// PNG served by the M11 snapshot) when the dashboard has rendered one.
     #[serde(default)]
     pub enabled: bool,
+}
+
+/// M114 T1 (`docs/milestones/M114.md`): one user-chosen alert sound — the
+/// system default, silence, or a named custom sound file. The config form
+/// is a plain string: `"system"`, `"silent"`, or a file name like
+/// `"Submarine.aiff"` (any other string is the file name).
+#[derive(Debug, Clone, PartialEq, Eq, Hash, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum SoundChoice {
+    /// The platform default alert sound (pre-M114 behaviour).
+    #[serde(rename = "system")]
+    System,
+    /// No sound for this kind/policy.
+    #[serde(rename = "silent")]
+    Silent,
+    /// A named sound file (app bundle or `~/Library/Sounds`).
+    Named(String),
+}
+
+impl Default for SoundChoice {
+    fn default() -> Self {
+        Self::System
+    }
+}
+
+impl Serialize for SoundChoice {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        match self {
+            Self::System => serializer.serialize_str("system"),
+            Self::Silent => serializer.serialize_str("silent"),
+            Self::Named(name) => serializer.serialize_str(name),
+        }
+    }
+}
+
+impl<'de> Deserialize<'de> for SoundChoice {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let raw = String::deserialize(deserializer)?;
+        Ok(match raw.as_str() {
+            "system" => Self::System,
+            "silent" => Self::Silent,
+            _ => Self::Named(raw),
+        })
+    }
+}
+
+/// The sound file extensions macOS `UNNotificationSound` accepts (Apple's
+/// supported alert formats). One list, shared by the model validator and
+/// the platform resolver — a braid-platform test pins it to the resolver.
+pub const SOUND_FILE_EXTENSIONS: [&str; 4] = ["aiff", "aif", "wav", "caf"];
+
+/// The per-kind keys `notifications.sound.per_kind` understands: the
+/// `snake_case` names of the platform `AlertKind` vocabulary (a
+/// braid-platform drift-guard test pins the list to the enum).
+pub const ALERT_KIND_NAMES: [&str; 9] = [
+    "needs_attention",
+    "zip_ready",
+    "turn_complete",
+    "drop_inbox_zip",
+    "task_review",
+    "task_failed",
+    "ci_failed",
+    "ci_succeeded",
+    "pr_update",
+];
+
+/// Validates a named custom sound's *shape*: a non-empty plain file name
+/// with a supported extension — never a path with separators or traversal
+/// (the existence check happens at resolution time, where the file system
+/// is reachable).
+///
+/// # Errors
+///
+/// A message naming the offending aspect when the name cannot be a
+/// `UNNotificationSound` resource.
+pub fn valid_custom_sound_name(name: &str) -> Result<(), String> {
+    if name.trim().is_empty() {
+        return Err("sound file name must not be blank".to_string());
+    }
+    if name.len() > 128 || name.contains('/') || name.contains('\\') || name.contains("..") {
+        return Err(format!(
+            "sound file name {name:?} must be a plain file name (no path separators)"
+        ));
+    }
+    let extension = name.rsplit('.').next().unwrap_or("").to_ascii_lowercase();
+    if !SOUND_FILE_EXTENSIONS.contains(&extension.as_str()) {
+        return Err(format!(
+            "sound file {name:?} must have one of the supported extensions: {}",
+            SOUND_FILE_EXTENSIONS.join(", ")
+        ));
+    }
+    Ok(())
+}
+
+pub(crate) fn default_sound_rate_limit_ms() -> u64 {
+    1_000
+}
+
+/// M114 T1 (`docs/milestones/M114.md`): the sound a notification plays —
+/// the payload vocabulary the daemon stamps and every front-end renders
+/// (the app channel, the one-shot helper, the protocol `sound.preview`
+/// result). The serde form mirrors the payload JSON: `"system"`,
+/// `"silent"` or `{"named": "Submarine.aiff"}`.
+///
+/// Lives model-side (like [`crate::snooze::SnoozePreset`]) because the
+/// wire types carry it and the dependency direction is model ← proto ←
+/// platform.
+#[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum NotificationSound {
+    /// The platform default alert sound (the pre-M114 behaviour, and the
+    /// serde default so pre-M114 payloads keep playing).
+    #[default]
+    System,
+    /// No sound at all — the user's per-kind choice, a rate-limited rapid
+    /// repeat, or a missing custom file (honest degrade, INV-15).
+    Silent,
+    /// A named sound file (app bundle or `~/Library/Sounds`).
+    Named(String),
+}
+
+impl SoundChoice {
+    /// The config-string form (`system` / `silent` / the file name) for the
+    /// wire views that echo the configured choice back as a plain string.
+    #[must_use]
+    pub fn choice_string(&self) -> String {
+        match self {
+            Self::System => "system".to_string(),
+            Self::Silent => "silent".to_string(),
+            Self::Named(name) => name.clone(),
+        }
+    }
+}
+
+impl NotificationSound {
+    /// The config-string form (`system` / `silent` / the file name) for
+    /// wire results that echo the choice back as a plain string.
+    #[must_use]
+    pub fn choice_string(&self) -> String {
+        match self {
+            Self::System => "system".to_string(),
+            Self::Silent => "silent".to_string(),
+            Self::Named(name) => name.clone(),
+        }
+    }
+}
+
+/// M114 T2/A2: the `[notifications.sound]` section — the default choice for
+/// kinds without an override, the per-kind overrides, and the rapid-repeat
+/// window (T2: "rate-limit rapid repeats"; a second sound for the same
+/// repo+kind inside the window stays silent).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NotificationSoundConfig {
+    /// The choice for every kind without a `per_kind` entry (the pre-M114
+    /// behaviour is `system`).
+    #[serde(default)]
+    pub default: SoundChoice,
+    /// Per-kind overrides keyed by the `AlertKind` snake name; unknown keys
+    /// are validation problems (A2), never silently ignored.
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub per_kind: std::collections::BTreeMap<String, SoundChoice>,
+    /// The minimum gap between two audible sounds for the same repo+kind
+    /// (T2). `0` disables nothing — zero is rejected by the validation.
+    #[serde(default = "default_sound_rate_limit_ms")]
+    pub rate_limit_ms: u64,
+}
+
+impl Default for NotificationSoundConfig {
+    fn default() -> Self {
+        Self {
+            default: SoundChoice::System,
+            per_kind: std::collections::BTreeMap::new(),
+            rate_limit_ms: default_sound_rate_limit_ms(),
+        }
+    }
+}
+
+impl NotificationSoundConfig {
+    /// The configured choice for one alert kind: its per-kind override when
+    /// present, else the section default.
+    #[must_use]
+    pub fn choice_for(&self, kind: &str) -> &SoundChoice {
+        self.per_kind.get(kind).unwrap_or(&self.default)
+    }
+
+    /// Actionable validation problems for the section (the M14 shape,
+    /// surfaced through `ConfigV2::validate` → `config.describe.problems`):
+    /// unknown per-kind keys, malformed custom file names, a zero rate
+    /// window.
+    #[must_use]
+    pub fn validate(&self) -> Vec<String> {
+        let mut problems = Vec::new();
+        if self.rate_limit_ms == 0 {
+            problems.push(
+                "notifications.sound.rate_limit_ms: must be greater than zero (0 cannot be \
+                 disabled; silence the kinds you want quiet)"
+                    .to_string(),
+            );
+        }
+        for (kind, choice) in &self.per_kind {
+            if !ALERT_KIND_NAMES.contains(&kind.as_str()) {
+                problems.push(format!(
+                    "notifications.sound.per_kind.{kind}: unknown alert kind (known: {})",
+                    ALERT_KIND_NAMES.join(", ")
+                ));
+            }
+            if let SoundChoice::Named(name) = choice
+                && let Err(reason) = valid_custom_sound_name(name)
+            {
+                problems.push(format!("notifications.sound.per_kind.{kind}: {reason}"));
+            }
+        }
+        if let SoundChoice::Named(name) = &self.default
+            && let Err(reason) = valid_custom_sound_name(name)
+        {
+            problems.push(format!("notifications.sound.default: {reason}"));
+        }
+        problems
+    }
 }
 
 impl NotificationsConfig {
@@ -138,6 +364,9 @@ pub fn legacy_global_policy(notify_when_focused: bool) -> NotificationPolicy {
         rate_limit: None,
         escalation: None,
         enabled: true,
+        // M114 A2: the legacy policy has no per-policy sound override — the
+        // `[notifications.sound]` section decides (behaviour-preserving).
+        sound: None,
     }
 }
 
@@ -276,6 +505,7 @@ impl Default for NotificationsConfig {
             policies: Vec::new(),
             content: NotificationContentConfig::default(),
             attachment: NotificationAttachmentConfig::default(),
+            sound: NotificationSoundConfig::default(),
         }
     }
 }
@@ -320,5 +550,98 @@ mod tests {
         assert!(!legacy.paused, "a pre-M91 config must be unpaused");
         let explicit: NotificationsConfig = toml::from_str("paused = true\n").expect("parses");
         assert!(explicit.paused, "the key round-trips");
+    }
+
+    /// M114 A2 (`docs/milestones/M114.md`: "Sounds configurable per kind and
+    /// per policy"): the defaults keep pre-M114 behaviour — every kind plays
+    /// the system sound through the banner, no per-kind overrides, and the
+    /// rapid-repeat rate limit has a sane window.
+    #[test]
+    fn sound_defaults_keep_pre_m114_behavior() {
+        let cfg = NotificationsConfig::default();
+        assert!(matches!(cfg.sound.default, SoundChoice::System));
+        assert!(cfg.sound.per_kind.is_empty(), "no per-kind overrides");
+        assert_eq!(cfg.sound.rate_limit_ms, default_sound_rate_limit_ms());
+        let legacy: NotificationsConfig =
+            toml::from_str("notify_when_focused = false\n").expect("pre-M114 config parses");
+        assert!(
+            matches!(legacy.sound.default, SoundChoice::System),
+            "a pre-M114 config must default to the system sound (A2 migration)"
+        );
+    }
+
+    /// M114 T1 ("allow `silent` and … optional custom sound files"): the
+    /// choice parses from its string config form — `system`, `silent`, and
+    /// any other string is a named sound file.
+    #[test]
+    fn sound_choice_parses_the_string_forms() {
+        let system: SoundChoice = serde_json::from_str("\"system\"").expect("system parses");
+        let silent: SoundChoice = serde_json::from_str("\"silent\"").expect("silent parses");
+        let named: SoundChoice =
+            serde_json::from_str("\"Submarine.aiff\"").expect("a file name parses");
+        assert!(matches!(system, SoundChoice::System));
+        assert!(matches!(silent, SoundChoice::Silent));
+        assert!(
+            matches!(named, SoundChoice::Named(ref name) if name == "Submarine.aiff"),
+            "the file name becomes a named choice"
+        );
+    }
+
+    /// M114 A2: `[notifications.sound]` validates — unknown per-kind keys,
+    /// malformed sound file names and a zero rate window are actionable
+    /// problems (the `config.describe` shape), never silently ignored.
+    #[test]
+    fn sound_config_validates_keys_values_and_window() {
+        let mut cfg = NotificationsConfig::default();
+        cfg.sound.rate_limit_ms = 0;
+        let problems = cfg.sound.validate();
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("notifications.sound.rate_limit_ms")),
+            "a zero rate window is a problem: {problems:?}"
+        );
+
+        let mut cfg = NotificationsConfig::default();
+        cfg.sound
+            .per_kind
+            .insert("not_a_kind".to_string(), SoundChoice::System);
+        cfg.sound.per_kind.insert(
+            "ci_failed".to_string(),
+            SoundChoice::Named("evil.mp3".into()),
+        );
+        let problems = cfg.sound.validate();
+        assert!(
+            problems.iter().any(|p| p.contains("per_kind.not_a_kind")),
+            "an unknown per-kind key is a problem: {problems:?}"
+        );
+        assert!(
+            problems.iter().any(|p| p.contains("per_kind.ci_failed")),
+            "a sound file with an unsupported extension is a problem: {problems:?}"
+        );
+    }
+
+    /// M114 A2 ("per policy"): a policy may carry its own sound choice —
+    /// the winning policy's choice outranks `[notifications.sound]` (the
+    /// resolution order the daemon resolves). `None` keeps the per-kind
+    /// default.
+    #[test]
+    fn policy_sound_override_round_trips() {
+        let policy = NotificationPolicy {
+            id: "ci-loud".to_string(),
+            scope: crate::notify_policy::PolicyScope::Global,
+            kinds: None,
+            conditions: crate::notify_policy::PolicyConditions::default(),
+            actions: vec![crate::notify_policy::PolicyAction::Banner],
+            digest: None,
+            rate_limit: None,
+            escalation: None,
+            enabled: true,
+            sound: Some(SoundChoice::Named("Submarine.aiff".to_string())),
+        };
+        let encoded = toml::to_string(&policy).expect("policy serializes");
+        assert!(encoded.contains("sound"), "the override rides the TOML");
+        let decoded: NotificationPolicy = toml::from_str(&encoded).expect("policy parses back");
+        assert_eq!(decoded.sound, policy.sound);
     }
 }
