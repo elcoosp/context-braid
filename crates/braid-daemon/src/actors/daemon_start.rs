@@ -106,6 +106,18 @@ impl Daemon {
         config_path: Option<PathBuf>,
         store: Option<Arc<dyn BraidStore>>,
     ) -> Result<Self> {
+        // M111 T1 (`docs/milestones/M111.md`): the delivery tail routes
+        // through the authenticated app channel first; the platform notifier
+        // (the macOS helper / headless one-shot launch) stays the fallback
+        // for the no-app-subscribed case. The counter is shared with the
+        // push pump, whose subscribe/close updates keep it honest (REQ-036).
+        let notify_app_clients = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let mut platform = platform;
+        platform.notifier = Arc::new(crate::app_notify::AppDeliveryNotifier::new(
+            Arc::clone(&platform.notifier),
+            push_tx.clone(),
+            Arc::clone(&notify_app_clients),
+        ));
         let mut state =
             DaemonState::with_config_path(config, push_tx.clone(), platform.clone(), config_path);
         if let Some(store) = &store {
@@ -136,6 +148,7 @@ impl Daemon {
             push_tx,
             dashboard_changes,
             snapshot: Arc::clone(&snapshot_store),
+            notify_app_clients,
         };
 
         let reg_state = Arc::clone(&state);
