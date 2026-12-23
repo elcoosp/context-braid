@@ -105,8 +105,20 @@ fn notification_denied_suppresses_delivery_but_keeps_sound() {
 
     // The sound capability is scriptable on its own (the macOS notifier
     // composes `MacSoundPlayer` internally; the daemon never calls it).
-    handles.sound.play_alert_sound(AlertKind::ZipReady);
-    assert_eq!(fake.sound.played(), vec![AlertKind::ZipReady]);
+    // M114: the daemon-stamped choice rides the call, and a `Silent` stamp
+    // is recorded exactly like the other choices (the gate, not the
+    // player, decides what is audible).
+    handles.sound.play_alert_sound(
+        AlertKind::ZipReady,
+        &braid_platform::NotificationSound::Named("Submarine.aiff".to_string()),
+    );
+    assert_eq!(
+        fake.sound.played(),
+        vec![(
+            AlertKind::ZipReady,
+            braid_platform::NotificationSound::Named("Submarine.aiff".to_string())
+        )]
+    );
 
     // Simulate the user denying notification authorization: nothing reaches
     // the notification centre any more.
