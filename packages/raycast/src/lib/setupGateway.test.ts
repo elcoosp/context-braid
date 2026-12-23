@@ -27,7 +27,9 @@ describe("lib/setupGateway", () => {
   it("reads the repository catalogue and the config", async () => {
     const gateway = createDaemonGateway({ socketPath });
     const repos = await gateway.listRepos();
-    expect(repos).toEqual([{ name: "braid", path: "/dev/braid", pinned: true }]);
+    expect(repos).toEqual([
+      { name: "braid", path: "/dev/braid", pinned: true },
+    ]);
     const config = await gateway.getConfig();
     expect(config.favorite_editor).toBe("cursor");
     expect(config.auto_download_zip).toBe(false);
@@ -37,10 +39,16 @@ describe("lib/setupGateway", () => {
     daemon.setSnapshot([
       {
         repo_name: "braid",
-        tabs: [{ browser: "firefox" }, { browser: "chrome" }, { browser: "firefox" }],
+        tabs: [
+          { browser: "firefox" },
+          { browser: "chrome" },
+          { browser: "firefox" },
+        ],
       },
     ]);
-    const { browsers } = await createDaemonGateway({ socketPath }).getDashboard();
+    const { browsers } = await createDaemonGateway({
+      socketPath,
+    }).getDashboard();
     expect(browsers).toEqual(["chrome", "firefox"]);
   });
 
@@ -51,7 +59,11 @@ describe("lib/setupGateway", () => {
     expect((await gateway.getConfig()).notify_when_focused).toBe(true);
 
     const added = await gateway.addRepo("/dev/guiwright");
-    expect(added).toEqual({ name: "guiwright", path: "/dev/guiwright", pinned: true });
+    expect(added).toEqual({
+      name: "guiwright",
+      path: "/dev/guiwright",
+      pinned: true,
+    });
     expect(await gateway.listRepos()).toHaveLength(2);
 
     await gateway.setRepoRoot("/dev");
