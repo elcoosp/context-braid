@@ -227,6 +227,10 @@ pub mod shell;
 pub mod shortcuts_describe;
 pub mod snapshot;
 pub mod soak;
+/// The M114 sound pipeline (`docs/milestones/M114.md`): the per-kind sound
+/// resolution and the rapid-repeat gate behind the stamped payload — the
+/// config chooses, the daemon decides, every front-end renders.
+pub mod sound;
 /// The M194 daemon join (`docs/milestones/M194.md`): the read-only fold
 /// of the durable provenance/ledger/session rows into the standup
 /// engine's input — local store reads only (A2), titles-only session
