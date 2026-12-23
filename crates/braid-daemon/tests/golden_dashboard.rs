@@ -131,12 +131,17 @@ fn dashboard_composition_matches_the_golden() -> anyhow::Result<()> {
         .and_then(serde_json::Value::as_array_mut)
     {
         for project in projects {
-            let rendered = project
-                .get("sparkline_png_path")
-                .and_then(serde_json::Value::as_str)
-                .is_some_and(|p| !p.is_empty());
-            if let Some(slot) = project.get_mut("sparkline_png_path") {
-                *slot = serde_json::Value::from(if rendered { "<chart>" } else { "" });
+            // M104 T2: the dark variant normalizes exactly like the light
+            // one — the golden pins the presence of the appearance-aware
+            // charts, not the per-user cache paths.
+            for field in ["sparkline_png_path", "sparkline_png_path_dark"] {
+                let rendered = project
+                    .get(field)
+                    .and_then(serde_json::Value::as_str)
+                    .is_some_and(|p| !p.is_empty());
+                if let Some(slot) = project.get_mut(field) {
+                    *slot = serde_json::Value::from(if rendered { "<chart>" } else { "" });
+                }
             }
         }
     }
