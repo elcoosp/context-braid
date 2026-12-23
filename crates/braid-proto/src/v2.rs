@@ -435,6 +435,11 @@ pub struct WorktreeOpenParams {
 pub struct ConfigSetParams {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub auto_download_zip: Option<bool>,
+    /// M100 T3 (`docs/milestones/M100.md`): the Spotlight donation gate —
+    /// the app's indexer answers the settings toggle here and reads the
+    /// honest value back through `config.get` (daemon-owned, M108).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spotlight_indexing: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub favorite_editor: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -458,6 +463,13 @@ pub struct ConfigSetResult {
 #[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
 pub struct ConfigGetResult {
     pub auto_download_zip: bool,
+    /// M100 T1/T3 (`docs/milestones/M100.md`): the Spotlight donation
+    /// gate the app's `SpotlightIndexer` honors — off donates nothing
+    /// and deletes everything previously donated (A2). Additive read
+    /// like `paused`: an older daemon omits the field and a v0.2 client
+    /// ignores it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spotlight_indexing: Option<bool>,
     pub favorite_editor: String,
     pub notify_when_focused: bool,
     pub min_working_ms: u64,
