@@ -282,6 +282,7 @@ impl RegistryHandle {
         notify_when_focused: Option<bool>,
         terminal: Option<String>,
         paused: Option<bool>,
+        spotlight_indexing: Option<bool>,
     ) -> Result<Vec<String>> {
         self.call(|reply| RegistryMsg::UpdateConfig {
             auto_download_zip,
@@ -289,6 +290,7 @@ impl RegistryHandle {
             notify_when_focused,
             terminal,
             paused,
+            spotlight_indexing,
             reply,
         })
         .await?
