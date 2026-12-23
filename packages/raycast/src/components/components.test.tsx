@@ -4,13 +4,15 @@ import { createElement } from "react";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Color } from "@raycast/api";
-import { __renderCounts, __resetRaycastMock } from "@context-braid/testkit/raycast-api";
+import {
+  __renderCounts,
+  __resetRaycastMock,
+} from "@context-braid/testkit/raycast-api";
 import { RepoSection } from "./RepoSection";
 import { SessionItem } from "./SessionItem";
 import type { SessionActions } from "./ActionsPanel";
 import { sessionRowViewModel } from "../view-model/rows";
-import { buildTurnTimelineMarkdown } from "../view-model/turnTimeline";
-import { NOW_MS, makePr, makeProject, makeTab } from "../view-model/fixtures";
+import { NOW_MS, makeProject, makeTab } from "../view-model/fixtures";
 import type { ProjectWorkspace } from "@context-braid/client";
 
 /**
@@ -98,26 +100,45 @@ describe("M101 T4 — cockpit component rendering", () => {
         makeTab({
           status: "completed",
           tab_id: 23,
-          adapter_health: { adapter_id: "zai", state: "degraded", failed_checks: ["selector"] },
+          adapter_health: {
+            adapter_id: "zai",
+            state: "degraded",
+            failed_checks: ["selector"],
+          },
         }),
       ],
     });
     const { container } = render(
-      <RepoSection proj={proj} actions={makeActions()} showDetail={false} nowMs={NOW_MS} />,
+      <RepoSection
+        proj={proj}
+        actions={makeActions()}
+        showDetail={false}
+        nowMs={NOW_MS}
+      />,
     );
 
-    const items = container.querySelectorAll('[data-testid="raycast-list-item"]');
-    expect(items.length).toBe(3);
-    expect(container.querySelector('[data-testid="raycast-list-section"]')?.getAttribute("data-title")).toBe(
-      "context-braid",
+    const items = container.querySelectorAll(
+      '[data-testid="raycast-list-item"]',
     );
+    expect(items.length).toBe(3);
+    expect(
+      container
+        .querySelector('[data-testid="raycast-list-section"]')
+        ?.getAttribute("data-title"),
+    ).toBe("context-braid");
     expect(container).toMatchSnapshot();
   });
 
   it("renders the session detail pane metadata (snapshot)", () => {
     const proj = makeProject({ dirty_files: 0 });
-    const tab = makeTab({ status: "working", context_snippet: "Refactor auth — writing tests" });
-    const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
+    const tab = makeTab({
+      status: "working",
+      context_snippet: "Refactor auth — writing tests",
+    });
+    const row = sessionRowViewModel(proj, tab, {
+      showDetail: true,
+      nowMs: NOW_MS,
+    });
     const { container } = render(
       <SessionItem proj={proj} tab={tab} row={row} actions={makeActions()} />,
     );
@@ -125,7 +146,8 @@ describe("M101 T4 — cockpit component rendering", () => {
     // M104: the git tag list moved to the section header — the session
     // metadata (browser, status, adapter health, age) is what remains.
     expect(
-      container.querySelectorAll('[data-testid="raycast-list-metadata-tag"]').length,
+      container.querySelectorAll('[data-testid="raycast-list-metadata-tag"]')
+        .length,
     ).toBeGreaterThanOrEqual(3);
   });
 });
@@ -144,7 +166,12 @@ describe("M101 A2 — render cost per update (React render-count harness)", () =
     const { rerender } = render(
       <>
         {dashboard.map((proj) => (
-          <RepoSection key={proj.repo_name} proj={proj} actions={actions} showDetail={true} />
+          <RepoSection
+            key={proj.repo_name}
+            proj={proj}
+            actions={actions}
+            showDetail={true}
+          />
         ))}
       </>,
     );
@@ -168,7 +195,12 @@ describe("M101 A2 — render cost per update (React render-count harness)", () =
       rerender(
         <>
           {updated.map((proj) => (
-            <RepoSection key={proj.repo_name} proj={proj} actions={actions} showDetail={true} />
+            <RepoSection
+              key={proj.repo_name}
+              proj={proj}
+              actions={actions}
+              showDetail={true}
+            />
           ))}
         </>,
       ),
@@ -232,7 +264,9 @@ describe("M101 A2 — render cost per update (React render-count harness)", () =
         : proj,
     );
 
-    const baselineRenders = countListItems(() => rerender(<Monolith projects={updated} />));
+    const baselineRenders = countListItems(() =>
+      rerender(<Monolith projects={updated} />),
+    );
     // The pre-M101 monolith re-renders every row on any update: 15 renders.
     expect(baselineRenders).toBe(15);
   });
