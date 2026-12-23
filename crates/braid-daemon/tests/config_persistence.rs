@@ -50,6 +50,7 @@ async fn notify_when_focused_update_is_persisted_and_reloaded() -> anyhow::Resul
             favorite_editor: None,
             notify_when_focused: Some(true),
             paused: None,
+            spotlight_indexing: None,
         },
         &daemon.registry,
     )
