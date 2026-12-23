@@ -1,4 +1,8 @@
-import type { MergedPr, ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+import type {
+  MergedPr,
+  ProjectWorkspace,
+  TabContextPayload,
+} from "@context-braid/client";
 
 /**
  * Deterministic dashboard fixtures shared by the view-model and component
@@ -8,7 +12,9 @@ import type { MergedPr, ProjectWorkspace, TabContextPayload } from "@context-bra
  */
 export const NOW_MS = 1_700_000_040_000;
 
-export function makeTab(overrides: Partial<TabContextPayload> = {}): TabContextPayload {
+export function makeTab(
+  overrides: Partial<TabContextPayload> = {},
+): TabContextPayload {
   return {
     browser: "chrome",
     window_id: 11,
@@ -27,7 +33,9 @@ export function makeTab(overrides: Partial<TabContextPayload> = {}): TabContextP
   };
 }
 
-export function makeProject(overrides: Partial<ProjectWorkspace> = {}): ProjectWorkspace {
+export function makeProject(
+  overrides: Partial<ProjectWorkspace> = {},
+): ProjectWorkspace {
   return {
     repo_name: "context-braid",
     repo_path: "/Users/alice/Dev/context-braid",
@@ -39,6 +47,7 @@ export function makeProject(overrides: Partial<ProjectWorkspace> = {}): ProjectW
     last_commit_ts: Math.floor((NOW_MS - 7_200_000) / 1000),
     commit_sparkline: [2, 5, 3],
     sparkline_png_path: "/tmp/spark.png",
+    sparkline_png_path_dark: "",
     repo_url: "https://github.com/elcoosp/context-braid",
     recent_prs: [],
     main_ci_status: "success",
