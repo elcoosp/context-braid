@@ -1,7 +1,15 @@
 import "./i18n";
 import { i18n } from "./i18n";
 import { useEffect, useMemo, useState } from "react";
-import { Action, ActionPanel, Icon, List, LocalStorage, showToast, Toast } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  Icon,
+  List,
+  LocalStorage,
+  showToast,
+  Toast,
+} from "@raycast/api";
 import { createDoctorRunner } from "./lib/doctorReport";
 import { createDaemonGateway } from "./lib/setupGateway";
 import {
@@ -16,7 +24,12 @@ import {
   type WizardState,
   type WizardStepId,
 } from "./lib/setupWizard";
-import { doctorSummaryLine, overallLabel, stepRunActionTitle, wizardStepViews } from "./view-model/wizard";
+import {
+  doctorSummaryLine,
+  overallLabel,
+  stepRunActionTitle,
+  wizardStepViews,
+} from "./view-model/wizard";
 import { summarizeDoctor } from "./lib/doctorReport";
 
 /**
@@ -37,7 +50,9 @@ async function showStepFailure(title: string, err: unknown): Promise<void> {
 }
 
 export default function Command() {
-  const [state, setState] = useState<WizardState>(() => emptyWizardState(Date.now()));
+  const [state, setState] = useState<WizardState>(() =>
+    emptyWizardState(Date.now()),
+  );
   const [loaded, setLoaded] = useState(false);
   const [runningStep, setRunningStep] = useState<WizardStepId | null>(null);
   const [doctorLine, setDoctorLine] = useState<string | null>(null);
@@ -53,8 +68,14 @@ export default function Command() {
       notify: async () => {
         await showToast({
           style: Toast.Style.Success,
-          title: i18n._({ id: "wizardTestToastTitle", message: "ContextBraid is watching your agents" }),
-          message: i18n._({ id: "wizardTestToastMessage", message: "This is what an agent alert looks like" }),
+          title: i18n._({
+            id: "wizardTestToastTitle",
+            message: "ContextBraid is watching your agents",
+          }),
+          message: i18n._({
+            id: "wizardTestToastMessage",
+            message: "This is what an agent alert looks like",
+          }),
         });
       },
       nowMs: Date.now,
@@ -88,8 +109,20 @@ export default function Command() {
       const outcome = next.outcomes[id];
       if (outcome && outcome.status !== "pass") {
         await showToast({
-          style: outcome.status === "fail" ? Toast.Style.Failure : Toast.Style.Success,
-          title: outcome.status === "fail" ? i18n._({ id: "wizardStepFailedToast", message: "Step needs attention" }) : i18n._({ id: "wizardStepSkippedToast", message: "Step skipped" }),
+          style:
+            outcome.status === "fail"
+              ? Toast.Style.Failure
+              : Toast.Style.Success,
+          title:
+            outcome.status === "fail"
+              ? i18n._({
+                  id: "wizardStepFailedToast",
+                  message: "Step needs attention",
+                })
+              : i18n._({
+                  id: "wizardStepSkippedToast",
+                  message: "Step skipped",
+                }),
           message: outcome.detail,
         });
       }
@@ -102,7 +135,10 @@ export default function Command() {
         }
       }
     } catch (err) {
-      await showStepFailure(i18n._({ id: "wizardStepCrashedToast", message: "Step crashed" }), err);
+      await showStepFailure(
+        i18n._({ id: "wizardStepCrashedToast", message: "Step crashed" }),
+        err,
+      );
     } finally {
       setRunningStep(null);
     }
@@ -120,10 +156,16 @@ export default function Command() {
       persist(next);
       await showToast({
         style: Toast.Style.Success,
-        title: i18n._({ id: "wizardFixRerunToast", message: "Doctor fix pass done — failed steps re-run" }),
+        title: i18n._({
+          id: "wizardFixRerunToast",
+          message: "Doctor fix pass done — failed steps re-run",
+        }),
       });
     } catch (err) {
-      await showStepFailure(i18n._({ id: "wizardFixFailedToast", message: "Doctor --fix failed" }), err);
+      await showStepFailure(
+        i18n._({ id: "wizardFixFailedToast", message: "Doctor --fix failed" }),
+        err,
+      );
     } finally {
       setRunningStep(null);
     }
@@ -133,13 +175,22 @@ export default function Command() {
     const fresh = emptyWizardState(Date.now());
     persist(fresh);
     setDoctorLine(null);
-    await showToast({ style: Toast.Style.Success, title: i18n._({ id: "wizardResetToast", message: "Wizard reset" }) });
+    await showToast({
+      style: Toast.Style.Success,
+      title: i18n._({ id: "wizardResetToast", message: "Wizard reset" }),
+    });
   };
 
   const views = wizardStepViews(state);
 
   return (
-    <List isLoading={!loaded || runningStep !== null} searchBarPlaceholder={i18n._({ id: "wizardSearchPlaceholder", message: "Filter setup steps" })}>
+    <List
+      isLoading={!loaded || runningStep !== null}
+      searchBarPlaceholder={i18n._({
+        id: "wizardSearchPlaceholder",
+        message: "Filter setup steps",
+      })}
+    >
       <List.Section title={overallLabel(state)}>
         {views.map((view) => (
           <List.Item
@@ -165,7 +216,10 @@ export default function Command() {
                   ]
                     .filter((part): part is string => part !== null)
                     .join("\n\n") ||
-                  i18n._({ id: "wizardNoEvidence", message: "No evidence yet — run the step" })
+                  i18n._({
+                    id: "wizardNoEvidence",
+                    message: "No evidence yet — run the step",
+                  })
                 }
               />
             }
@@ -177,13 +231,26 @@ export default function Command() {
                   onAction={() => void runOne(view.id)}
                 />
                 <Action
-                  title={i18n._({ id: "wizardActionSkipStep", message: "Skip Step" })}
+                  title={i18n._({
+                    id: "wizardActionSkipStep",
+                    message: "Skip Step",
+                  })}
                   icon={Icon.Minus}
                   onAction={() => persist(skipStep(view.id, state, Date.now()))}
                 />
-                <Action title={i18n._({ id: "wizardActionFix", message: "Fix Problems (doctor --fix)" })} icon={Icon.Hammer} onAction={() => void fixProblems()} />
                 <Action
-                  title={i18n._({ id: "wizardActionReset", message: "Reset Wizard" })}
+                  title={i18n._({
+                    id: "wizardActionFix",
+                    message: "Fix Problems (doctor --fix)",
+                  })}
+                  icon={Icon.Hammer}
+                  onAction={() => void fixProblems()}
+                />
+                <Action
+                  title={i18n._({
+                    id: "wizardActionReset",
+                    message: "Reset Wizard",
+                  })}
                   icon={Icon.Trash}
                   onAction={() => void resetWizard()}
                 />
