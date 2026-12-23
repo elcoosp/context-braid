@@ -17,3 +17,4 @@ notif.body.fallback_idle: "에이전트가 응답 생성을 완료했습니다"
 notif.action.focus_tab: "탭으로 이동"
 notif.action.open_downloads: "다운로드 열기"
 notif.action.mute_repo: "저장소 음소거 (30분)"
+notif.body.max_chars: 55
