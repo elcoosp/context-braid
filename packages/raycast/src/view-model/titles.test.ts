@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { extractCleanIntent, extractWorkingAction, sanitizeMarkdownText } from "./titles";
+import {
+  extractCleanIntent,
+  extractWorkingAction,
+  sanitizeMarkdownText,
+} from "./titles";
 import { makeTab } from "./fixtures";
 
 /**
@@ -27,9 +31,9 @@ describe("view-model/titles", () => {
     expect(extractCleanIntent("Fix parser bug | Z.ai", "repo", false)).toBe(
       "Fix parser bug",
     );
-    expect(extractCleanIntent("Fix parser bug - Qwen chat", "repo", false)).toBe(
-      "Fix parser bug",
-    );
+    expect(
+      extractCleanIntent("Fix parser bug - Qwen chat", "repo", false),
+    ).toBe("Fix parser bug");
     expect(
       extractCleanIntent("Fix parser bug - Google Gemini", "repo", false),
     ).toBe("Fix parser bug");
@@ -66,12 +70,24 @@ describe("view-model/titles", () => {
   it("extracts the working action before the em dash while working", () => {
     expect(
       extractWorkingAction(
-        makeTab({ status: "working", context_snippet: "Refactor auth — writing tests" }),
+        makeTab({
+          status: "working",
+          context_snippet: "Refactor auth — writing tests",
+        }),
       ),
     ).toBe("Refactor auth");
     expect(
-      extractWorkingAction(makeTab({ status: "idle", context_snippet: "Refactor auth — writing tests" })),
+      extractWorkingAction(
+        makeTab({
+          status: "idle",
+          context_snippet: "Refactor auth — writing tests",
+        }),
+      ),
     ).toBe("");
-    expect(extractWorkingAction(makeTab({ status: "working", context_snippet: "no separator" }))).toBe("");
+    expect(
+      extractWorkingAction(
+        makeTab({ status: "working", context_snippet: "no separator" }),
+      ),
+    ).toBe("");
   });
 });
