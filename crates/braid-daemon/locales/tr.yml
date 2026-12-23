@@ -35,3 +35,6 @@ shortcuts.action.cycle_project: "Sonraki etkin projenin pencerelerine geçer."
 shortcuts.action.jump_alert: "Sonraki ajan uyarısına atlar — dikkat kuyruğunun işaret ettiği pencereye odaklanır."
 shortcuts.action.toggle_mute: "Etkin çalışma alanının bildirim sessizliğini değiştirir (menü çubuğundaki hızlı anahtar)."
 shortcuts.action.pause: "“ContextBraid'i Duraklat” anahtarını değiştirir — duraklatılırken hiçbir şey teslim edilmez."
+
+notif.sound.preview_title: "Ses önizlemesi"
+notif.sound.preview_body: "%{kind} uyarıları böyle ses çıkarır"
