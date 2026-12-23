@@ -11,7 +11,6 @@ use std::sync::Mutex;
 /// right app to come forward.
 #[derive(Default)]
 pub struct FakeAppActivator {
-    opened_urls: Mutex<Vec<String>>,
     activated_browsers: Mutex<Vec<String>>,
     focused_editor_windows: Mutex<Vec<(String, String)>>,
     opened_editors: Mutex<Vec<(String, PathBuf)>>,
@@ -27,15 +26,6 @@ pub struct FakeAppActivator {
 }
 
 impl FakeAppActivator {
-    /// URLs seen by [`AppActivator::open_url_background`].
-    #[must_use]
-    pub fn opened_urls(&self) -> Vec<String> {
-        match self.opened_urls.lock() {
-            Ok(guard) => guard.clone(),
-            Err(_) => Vec::new(),
-        }
-    }
-
     /// Browsers activated so far.
     #[must_use]
     pub fn activated_browsers(&self) -> Vec<String> {
@@ -177,12 +167,6 @@ impl AppActivator for FakeAppActivator {
         match err {
             Some(message) => Err(anyhow!(message)),
             None => Ok(()),
-        }
-    }
-
-    fn open_url_background(&self, url: &str) {
-        if let Ok(mut guard) = self.opened_urls.lock() {
-            guard.push(url.to_string());
         }
     }
 }
