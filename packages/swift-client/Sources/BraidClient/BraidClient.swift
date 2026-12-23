@@ -895,6 +895,15 @@ public actor BraidClient: BraidSessionClient {
         guard case let .int(until)? = envelope.result?.objectValue?["muted_until_ms"] else {
             throw BraidClientError.transport("repo.mute answered without muted_until_ms")
         }
+
+    /// M113 T2: arms (never clears) the repo's snooze window from one of
+    /// the plan's presets (`ten_minutes`, `one_hour`, `tomorrow`) and
+    /// reports the effective bound — the notification snooze buttons' call.
+    public func snoozeRepo(name: String, preset: String) async throws -> UInt64 {
+        let params: [String: String] = ["repo_name": name, "preset": preset]
+        let reply = try await request("repo.snooze", params: params)
+        return try Self.decodeUInt64(reply, field: "snoozed_until_ms")
+    }
         guard until >= 0 else {
             throw BraidClientError.transport("repo.mute answered a negative muted_until_ms")
         }
