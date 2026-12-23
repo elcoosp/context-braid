@@ -35,3 +35,6 @@ shortcuts.action.cycle_project: "Alterna para as janelas do próximo projeto ati
 shortcuts.action.jump_alert: "Vai para o próximo alerta de agente — foca a janela apontada pela fila de atenção."
 shortcuts.action.toggle_mute: "Alterna o silêncio de notificações do espaço de trabalho ativo (o atalho da barra de menus)."
 shortcuts.action.pause: "Alterna o interruptor “Pausar ContextBraid” — pausado, nada é entregue."
+
+notif.sound.preview_title: "Prévia do som"
+notif.sound.preview_body: "É assim que os alertas de %{kind} vão soar"
