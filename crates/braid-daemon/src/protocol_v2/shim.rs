@@ -108,6 +108,7 @@ pub fn map_v1_to_v2(msg: &IpcMessage) -> Option<(String, Value)> {
             auto_download_zip,
             favorite_editor,
             notify_when_focused,
+            spotlight_indexing,
             ..
         } => Some((
             "config.set".to_string(),
@@ -115,6 +116,7 @@ pub fn map_v1_to_v2(msg: &IpcMessage) -> Option<(String, Value)> {
                 "auto_download_zip": auto_download_zip,
                 "favorite_editor": favorite_editor,
                 "notify_when_focused": notify_when_focused,
+                "spotlight_indexing": spotlight_indexing,
             }),
         )),
         IpcMessage::SetReposRoot { root_dir } => {
