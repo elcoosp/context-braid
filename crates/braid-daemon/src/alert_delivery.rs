@@ -169,6 +169,15 @@ fn payload_for(st: &mut DaemonState, a: &DecidedAlert<'_>) -> NotificationPayloa
         // M114 A1: the effective sound honors the interruption level — a
         // `Passive` kind is system-suppressed and stamps silent.
         sound: braid_platform::effective_sound(&gated_sound, interruption),
+        // M115 T1 (`docs/milestones/M115.md`): the dedup id IS the stable
+        // `(session, turn, kind)` identity — stamped so every transport
+        // renders the same notification-center identifier and a re-notify
+        // of the same turn updates the banner in place (A2) instead of
+        // stacking one. The escalation rounds intentionally ride their
+        // fresh `:esc<n>` ids (the M110 design), so the ledger tracks the
+        // exact identifier each banner was delivered under.
+        identifier: a.dedup_id.to_string(),
+        summary_argument: None,
     };
     // M113 T1/A2: the per-kind action set with its rendered labels —
     // resolved once here, exactly like the M112 copy, so the app channel
@@ -257,6 +266,11 @@ fn deliver_decided(
             } else {
                 let payload = payload_for(st, &a);
                 crate::notify_policy::apply_actions(st, a.alert, &payload, &actions);
+                // M115 T1: the banner enters the lifecycle ledger — the
+                // withdrawal triggers (focus, resume, mute, session end)
+                // and the transient expiry (T2) key on the stamped
+                // identifier.
+                crate::notification_lifecycle::record_delivery(st, &payload, a.now);
                 // M114 T2: only an audible play opens the rate window —
                 // recorded after the banner actually delivered.
                 crate::sound::record_played(&mut st.sound_recent, &payload, a.repo_label, a.now);
@@ -452,6 +466,10 @@ fn escalate_critical_alert(
         &payload,
         &actions,
     );
+    // M115 T1: the escalation banner enters the lifecycle ledger under its
+    // own `:esc<n>` identifier, so a focus/mute/session-end withdrawal
+    // clears exactly the banners that were delivered.
+    crate::notification_lifecycle::record_delivery(st, &payload, now);
     // M114 T2: an audible escalation play opens the rate window like any
     // other delivered sound.
     crate::sound::record_played(&mut st.sound_recent, &payload, repo_label, now);
