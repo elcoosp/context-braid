@@ -43,7 +43,7 @@ cli.version.about: "バージョンを表示"
 cli.daemon.about: "デーモンを実行"
 cli.host.about: "ネイティブメッセージングホストループを実行"
 cli.notify.about: "ローカル通知を投稿"
-cli.notify-agent.about: "通知エージェントアプリを実行（macOS）"
+cli.notify-agent.about: "エージェントのアラートを 1 件投稿して終了します（macOS、アプリが起動していない場合のヘッドレス フォールバック）"
 cli.agent.about: "デーモンにエージェントの状態を報告（Agent Status Protocol）"
 cli.agent.report.about: "エージェントセッションの状態を報告（asp.report）"
 
