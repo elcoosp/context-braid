@@ -277,6 +277,12 @@ impl ConfigV2 {
         for problem in self.logs.validate() {
             problems.push(problem);
         }
+        // M114 (`docs/milestones/M114.md`): the sound section's bounds ride
+        // the same actionable list — unknown per-kind keys and malformed
+        // custom file names surface in `config.describe.problems`.
+        for problem in self.notifications.sound.validate() {
+            problems.push(problem);
+        }
         // M153: the capture section's bounds ride the same actionable list.
         if let Err(problem) = self.cli_capture.validate() {
             problems.push(problem);
