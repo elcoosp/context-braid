@@ -41,8 +41,8 @@ use crate::snapshot::dashboard_offlock;
 use anyhow::Result;
 use braid_proto::v2::{
     ClientRole, DashboardPayload, Envelope, EnvelopeKind, ReceiptsSeenParams, RepoMuteParams,
-    RepoOpenParams, RepoOpenTarget, RepoSetRootParams, SessionCapabilities, TabFocusParams,
-    TabSyncParams, TerminalFocusParams, ZipFetchParams,
+    RepoOpenParams, RepoOpenTarget, RepoSetRootParams, SessionCapabilities, SnoozeParams,
+    TabFocusParams, TabSyncParams, TerminalFocusParams, ZipFetchParams,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -452,6 +452,14 @@ async fn route_method(
         "repo.mute" => {
             let p: RepoMuteParams = params(raw_params)?;
             let result = methods::handle_repo_mute(&conn.registry, &p).await?;
+            result_envelope(v, id, &result)
+        }
+        // M113 T2 (`docs/milestones/M113.md`): the snooze arm behind the
+        // notification snooze buttons — preset-validated on the wire
+        // (an unknown preset is the E3004 params rejection).
+        "repo.snooze" => {
+            let p: SnoozeParams = params(raw_params)?;
+            let result = methods::handle_repo_snooze(&conn.registry, &p).await?;
             result_envelope(v, id, &result)
         }
         // M77 T3 (`docs/milestones/M77.md`): the since-last-visit marker.
