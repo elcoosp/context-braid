@@ -11,10 +11,10 @@ use braid_git::discovery;
 use braid_proto::v2::{
     ReceiptsSeenParams, ReceiptsSeenResult, RepoAddParams, RepoAddResult, RepoEntry,
     RepoListResult, RepoMuteParams, RepoMuteResult, RepoOpenTarget, RepoRemoveParams,
-    RepoRemoveResult, TabSyncParams, TabSyncResult, WorktreeCreateParams, WorktreeCreateResult,
-    WorktreeEntry, WorktreeListParams, WorktreeListResult, WorktreeOpenParams, WorktreePruneParams,
-    WorktreePruneResult, WorktreeRemoveParams, WorktreeRemoveResult, ZipFetchParams,
-    ZipFetchResult,
+    RepoRemoveResult, SnoozeParams, SnoozeResult, TabSyncParams, TabSyncResult,
+    WorktreeCreateParams, WorktreeCreateResult, WorktreeEntry, WorktreeListParams,
+    WorktreeListResult, WorktreeOpenParams, WorktreePruneParams, WorktreePruneResult,
+    WorktreeRemoveParams, WorktreeRemoveResult, ZipFetchParams, ZipFetchResult,
 };
 use std::path::PathBuf;
 
@@ -45,6 +45,22 @@ pub(crate) async fn handle_repo_mute(
         .await
         .map_err(V2Error::from)?;
     Ok(RepoMuteResult { muted_until_ms })
+}
+
+/// `repo.snooze` (M113 T2): arms — never clears — the snooze window from
+/// the plan's presets and reports the effective `snoozed_until_ms`. The
+/// preset type is validated on the wire, so an unknown preset is the
+/// `E3004` params rejection before any state moves (INV-14: a snooze
+/// click can never un-silence a repo).
+pub(crate) async fn handle_repo_snooze(
+    registry: &RegistryHandle,
+    p: &SnoozeParams,
+) -> Result<SnoozeResult, V2Error> {
+    let snoozed_until_ms = registry
+        .snooze_repo(p.repo_name.clone(), p.preset)
+        .await
+        .map_err(V2Error::from)?;
+    Ok(SnoozeResult { snoozed_until_ms })
 }
 
 /// `receipts.seen` (M77 T3): records the visit; receipts merged after the
