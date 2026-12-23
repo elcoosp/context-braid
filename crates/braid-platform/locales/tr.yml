@@ -17,3 +17,4 @@ notif.body.fallback_idle: "Ajan yanıtını oluşturmayı tamamladı"
 notif.action.focus_tab: "Sekmeye odaklan"
 notif.action.open_downloads: "İndirilenler'i aç"
 notif.action.mute_repo: "Depoyu sessize al (30dk)"
+notif.body.max_chars: 110
