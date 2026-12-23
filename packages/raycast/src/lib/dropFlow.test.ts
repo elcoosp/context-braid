@@ -18,7 +18,11 @@ describe("lib/dropFlow parseDropConfig", () => {
 
   it("parses a fully configured drop.json", () => {
     const cfg = parseDropConfig(
-      JSON.stringify({ repo: "elcoosp/context-braid", release_id: 7, token: "gh_t" }),
+      JSON.stringify({
+        repo: "elcoosp/context-braid",
+        release_id: 7,
+        token: "gh_t",
+      }),
     );
     expect(cfg).toEqual({
       repo: "elcoosp/context-braid",
@@ -30,6 +34,8 @@ describe("lib/dropFlow parseDropConfig", () => {
 
   it("treats unparsable or partial config as unconfigured", () => {
     expect(parseDropConfig("{not json").configured).toBe(false);
-    expect(parseDropConfig(JSON.stringify({ repo: "only-repo" })).configured).toBe(false);
+    expect(
+      parseDropConfig(JSON.stringify({ repo: "only-repo" })).configured,
+    ).toBe(false);
   });
 });
