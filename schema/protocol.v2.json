@@ -6624,7 +6624,7 @@
     "PermissionEntry": {
       "$defs": {
         "PermissionKind": {
-          "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per pane the center renders): `accessibility` is\nthe `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration) and `notifications`\nthe M111 T3 UNUserNotificationCenter authorization state every alert\npath needs. Variants carry no per-variant doc: the Swift emitter renders\nthe flat string enum, and a per-variant doc would split the projection\ninto a `oneOf` of consts (the `ConfigSectionLayer` convention).",
+          "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per pane the center renders): `accessibility` is\nthe `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration) and `notifications`\nthe M111 T3 `UNUserNotificationCenter` authorization state every alert\npath needs. Variants carry no per-variant doc: the Swift emitter renders\nthe flat string enum, and a per-variant doc would split the projection\ninto a `oneOf` of consts (the `ConfigSectionLayer` convention).",
           "enum": [
             "accessibility",
             "screen_recording",
@@ -6691,7 +6691,7 @@
     },
     "PermissionKind": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per pane the center renders): `accessibility` is\nthe `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration) and `notifications`\nthe M111 T3 UNUserNotificationCenter authorization state every alert\npath needs. Variants carry no per-variant doc: the Swift emitter renders\nthe flat string enum, and a per-variant doc would split the projection\ninto a `oneOf` of consts (the `ConfigSectionLayer` convention).",
+      "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per pane the center renders): `accessibility` is\nthe `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration) and `notifications`\nthe M111 T3 `UNUserNotificationCenter` authorization state every alert\npath needs. Variants carry no per-variant doc: the Swift emitter renders\nthe flat string enum, and a per-variant doc would split the projection\ninto a `oneOf` of consts (the `ConfigSectionLayer` convention).",
       "enum": [
         "accessibility",
         "screen_recording",
@@ -6766,7 +6766,7 @@
           "type": "object"
         },
         "PermissionKind": {
-          "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per pane the center renders): `accessibility` is\nthe `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration) and `notifications`\nthe M111 T3 UNUserNotificationCenter authorization state every alert\npath needs. Variants carry no per-variant doc: the Swift emitter renders\nthe flat string enum, and a per-variant doc would split the projection\ninto a `oneOf` of consts (the `ConfigSectionLayer` convention).",
+          "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per pane the center renders): `accessibility` is\nthe `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration) and `notifications`\nthe M111 T3 `UNUserNotificationCenter` authorization state every alert\npath needs. Variants carry no per-variant doc: the Swift emitter renders\nthe flat string enum, and a per-variant doc would split the projection\ninto a `oneOf` of consts (the `ConfigSectionLayer` convention).",
           "enum": [
             "accessibility",
             "screen_recording",
@@ -8538,6 +8538,63 @@
         }
       },
       "title": "ShortcutsSetResult",
+      "type": "object"
+    },
+    "SnoozeParams": {
+      "$defs": {
+        "SnoozePreset": {
+          "description": "The snooze presets the plan pins (M113 T2: \"Snooze (10 min/1 h/\ntomorrow)\"). Lives in `braid-model` because both the notification\npayload (`braid-platform`, where the actions are stamped) and the\nprotocol params (`braid-proto`, where `repo.snooze` is validated)\nconsume it — the notification button and the handler speak the same\nvocabulary.",
+          "oneOf": [
+            {
+              "const": "ten_minutes",
+              "description": "Silenced until ten minutes from now.",
+              "type": "string"
+            },
+            {
+              "const": "one_hour",
+              "description": "Silenced until one hour from now.",
+              "type": "string"
+            },
+            {
+              "const": "tomorrow",
+              "description": "Silenced until the next calendar day's 09:00 local — the\nwake-morning rule (always the NEXT day, so a 03:00 stamp still\nlands past the coming morning).",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`repo.snooze` params (M113 T2, `docs/milestones/M113.md`): arms a\nbounded silence window from one of the plan's presets — the same\nvocabulary the notification action buttons stamp, so the button and\nthe handler speak one language. Unlike `repo.mute`'s toggle, snooze\narm-or-extends (INV-14: clicking a snooze button can never un-silence).",
+      "properties": {
+        "preset": {
+          "$ref": "#/$defs/SnoozePreset",
+          "description": "The snooze preset; `tomorrow` resolves to the next calendar day's\n09:00 in the daemon's local timezone."
+        },
+        "repo_name": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "repo_name",
+        "preset"
+      ],
+      "title": "SnoozeParams",
+      "type": "object"
+    },
+    "SnoozeResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`repo.snooze` result: the effective bound the window now carries.",
+      "properties": {
+        "snoozed_until_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "snoozed_until_ms"
+      ],
+      "title": "SnoozeResult",
       "type": "object"
     },
     "TabFocusEvent": {
