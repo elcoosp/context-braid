@@ -61,6 +61,7 @@ fn synthetic_projects(count: usize, drift: usize) -> Vec<ProjectWorkspace> {
             last_commit_ts: 1_760_000_000,
             commit_sparkline: vec![1, 2, 3, 4, 5, 6, 7, 8],
             sparkline_png_path: String::new(),
+            sparkline_png_path_dark: String::new(),
             repo_url: String::new(),
             recent_prs: Vec::new(),
             main_ci_status: String::new(),
