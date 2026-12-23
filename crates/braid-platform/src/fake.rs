@@ -366,16 +366,17 @@ impl Notifier for FakeNotifier {
     }
 }
 
-/// Records played alert sounds.
+/// Records played alert sounds — the kind and the daemon-stamped choice
+/// (M114: the deterministic assertions read both).
 #[derive(Default)]
 pub struct FakeSoundPlayer {
-    played: Mutex<Vec<AlertKind>>,
+    played: Mutex<Vec<(AlertKind, crate::sound::NotificationSound)>>,
 }
 
 impl FakeSoundPlayer {
-    /// Alert kinds played so far.
+    /// `(kind, sound)` pairs played so far.
     #[must_use]
-    pub fn played(&self) -> Vec<AlertKind> {
+    pub fn played(&self) -> Vec<(AlertKind, crate::sound::NotificationSound)> {
         match self.played.lock() {
             Ok(guard) => guard.clone(),
             Err(_) => Vec::new(),
@@ -384,9 +385,9 @@ impl FakeSoundPlayer {
 }
 
 impl SoundPlayer for FakeSoundPlayer {
-    fn play_alert_sound(&self, kind: AlertKind) {
+    fn play_alert_sound(&self, kind: AlertKind, sound: &crate::sound::NotificationSound) {
         if let Ok(mut guard) = self.played.lock() {
-            guard.push(kind);
+            guard.push((kind, sound.clone()));
         }
     }
 }
