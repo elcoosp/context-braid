@@ -1,5 +1,8 @@
 import { showToast, Toast } from "@raycast/api";
+import type { ProjectWorkspace } from "@context-braid/client";
 import { i18n } from "../i18n";
+import type { LiveDashboard } from "./live";
+import { showActionFailure } from "./actionErrors";
 
 /**
  * H-055: every daemon action runs through this helper so failures surface as
@@ -21,4 +24,48 @@ export async function runDaemonAction(
       message: String(err),
     });
   }
+}
+
+/**
+ * The optimistic mute toggle (M102 T2, extracted from the cockpit to keep
+ * the M101 A1 line budget): the row updates immediately, the daemon's own
+ * event reconciles, failures roll back with a coded toast (A2).
+ */
+export function toggleRepoMute(
+  controller: LiveDashboard,
+  proj: ProjectWorkspace,
+  muteMinutes: number,
+): void {
+  const now = Date.now();
+  const isMuted = (proj.muted_until_ms ?? 0) > now;
+  if (isMuted) {
+    controller.optimisticUnmute(proj.repo_name, now);
+  } else {
+    controller.optimisticMute(proj.repo_name, now + muteMinutes * 60_000, now);
+  }
+  controller
+    .requestAction("repo.mute", {
+      repo_name: proj.repo_name,
+      duration_ms: muteMinutes * 60_000,
+    })
+    .then(() =>
+      showToast({
+        style: Toast.Style.Success,
+        title: isMuted
+          ? i18n._({
+              id: "mEyGmz",
+              message: "Alerts unmuted for {0}",
+              values: { 0: proj.repo_name },
+            })
+          : i18n._({
+              id: "rRzI8x",
+              message: "Muted {0} for {muteMinutes}m",
+              values: { 0: proj.repo_name, muteMinutes },
+            }),
+      }),
+    )
+    .catch((err: unknown) => {
+      controller.rollbackOptimistic(proj.repo_name);
+      void showActionFailure(err);
+    });
 }
