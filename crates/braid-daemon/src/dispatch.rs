@@ -350,6 +350,7 @@ async fn dispatch_config_msg(msg: IpcMessage, registry: &RegistryHandle) -> Resu
             favorite_editor,
             notify_when_focused,
             paused,
+            spotlight_indexing,
         } => {
             registry
                 .update_config(
@@ -358,6 +359,7 @@ async fn dispatch_config_msg(msg: IpcMessage, registry: &RegistryHandle) -> Resu
                     notify_when_focused,
                     None,
                     paused,
+                    spotlight_indexing,
                 )
                 .await?;
         }
