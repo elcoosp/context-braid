@@ -34,3 +34,6 @@ shortcuts.action.cycle_project: "アクティブなプロジェクトの次の�
 shortcuts.action.jump_alert: "次のエージェント警告へ移動します — 注意キューが指すウィンドウをフォーカスします。"
 shortcuts.action.toggle_mute: "アクティブなワークスペースの通知ミュートを切り替えます（メニューバーのクイックトグル）。"
 shortcuts.action.pause: "“ContextBraid を一時停止”の切り替え — 一時停止中は何も配信されません。"
+
+notif.sound.preview_title: "サウンドのプレビュー"
+notif.sound.preview_body: "%{kind}のアラートが鳴る音です"
