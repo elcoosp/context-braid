@@ -399,6 +399,25 @@ registry:
     remedy_ko: 보고 빈도를 줄이세요(상태 변경마다 한 번). 예산은 자동으로 복구됩니다.
     title_zh-CN: 智能体上报被限流
     remedy_zh-CN: 请降低上报频率（每次状态变化一次心跳）；配额会自动恢复。
+  - code: E4006
+    variant: TargetNotFound
+    range: state
+    title: Target not found
+    explanation: The action's target (tab, artifact, repository entry) no longer exists — the notification was stale or the state moved on.
+    remedy: Dismiss the notification; re-check the session or artifact in the cockpit (the state may have moved on).
+    doc: docs/protocol/v2.md#9-error-code-registry
+    title_fr: Cible introuvable
+    remedy_fr: Ignorer la notification ; revérifiez la session ou l'artifact dans le cockpit (l'état a pu évoluer).
+    title_de: Ziel nicht gefunden
+    remedy_de: Benachrichtigung verwerfen; Sitzung oder Artifact im Cockpit erneut prüfen (der Zustand hat sich vielleicht geändert).
+    title_es: Destino no encontrado
+    remedy_es: Descarte la notificación; vuelva a comprobar la sesión o el artefacto en el panel (el estado pudo cambiar).
+    title_ja: 対象が見つかりません
+    remedy_ja: 通知を閉じ、セッションや成果物をコックピットで再確認してください（状態は変化している可能性があります）。
+    title_ko: 대상을 찾을 수 없음
+    remedy_ko: 알림을 닫고 코크핏에서 세션이나 아티팩트를 다시 확인하세요(상태가 변경되었을 수 있습니다).
+    title_zh-CN: 目标不存在
+    remedy_zh-CN: 请忽略该通知，并在驾驶舱中重新检查会话或成果物（状态可能已变化）。
   - code: E5000
     variant: EditorLaunchFailed
     range: platform
