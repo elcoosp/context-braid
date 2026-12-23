@@ -71,6 +71,8 @@ pub enum ErrorCode {
     SafeMode,
     /// E4005 — Agent report rate limited (state): The reporter exceeded the ASP burst budget, so this report was refused to protect the daemon.
     AspRateLimited,
+    /// E4006 — Target not found (state): The action's target (tab, artifact, repository entry) no longer exists — the notification was stale or the state moved on.
+    TargetNotFound,
     /// E5000 — Editor launch failed (platform): The editor could not be opened for the requested repository.
     EditorLaunchFailed,
     /// E5001 — Terminal launch failed (platform): The terminal could not be opened for the requested repository.
@@ -83,7 +85,7 @@ pub enum ErrorCode {
 
 impl ErrorCode {
     /// Every registry code, in ascending order (M5 §9 + appends).
-    pub const ALL: [ErrorCode; 24] = [
+    pub const ALL: [ErrorCode; 25] = [
 
         Self::FrameLimitExceeded,
         Self::MalformedJson,
@@ -105,6 +107,7 @@ impl ErrorCode {
         Self::SubscriptionUnknown,
         Self::SafeMode,
         Self::AspRateLimited,
+        Self::TargetNotFound,
         Self::EditorLaunchFailed,
         Self::TerminalLaunchFailed,
         Self::NotificationPathUnavailable,
@@ -135,6 +138,7 @@ impl ErrorCode {
             Self::SubscriptionUnknown => 4003,
             Self::SafeMode => 4004,
             Self::AspRateLimited => 4005,
+            Self::TargetNotFound => 4006,
             Self::EditorLaunchFailed => 5000,
             Self::TerminalLaunchFailed => 5001,
             Self::NotificationPathUnavailable => 5002,
@@ -149,7 +153,7 @@ impl ErrorCode {
             Self::FrameLimitExceeded | Self::MalformedJson | Self::NativeMessagingFrameLimitExceeded | Self::UnknownEnvelopeKind | Self::DaemonSocketUnavailable => ErrorRange::Transport,
             Self::PeerCredentialMismatch | Self::HandshakeMissing | Self::RoleForbidden | Self::VersionUnsupported => ErrorRange::Auth,
             Self::InvalidRepoPath | Self::UnknownMethod | Self::InvalidConfigValue | Self::ParamsInvalid | Self::FieldMismatch => ErrorRange::Validation,
-            Self::HandlerFailed | Self::DashboardBuildFailed | Self::StateConflict | Self::SubscriptionUnknown | Self::SafeMode | Self::AspRateLimited => ErrorRange::State,
+            Self::HandlerFailed | Self::DashboardBuildFailed | Self::StateConflict | Self::SubscriptionUnknown | Self::SafeMode | Self::AspRateLimited | Self::TargetNotFound => ErrorRange::State,
             Self::EditorLaunchFailed | Self::TerminalLaunchFailed | Self::NotificationPathUnavailable | Self::GitForgeProbeFailed => ErrorRange::Platform,
         }
     }
@@ -178,6 +182,7 @@ impl ErrorCode {
             Self::SubscriptionUnknown => "Subscription unknown",
             Self::SafeMode => "Crash-loop safe mode",
             Self::AspRateLimited => "Agent report rate limited",
+            Self::TargetNotFound => "Target not found",
             Self::EditorLaunchFailed => "Editor launch failed",
             Self::TerminalLaunchFailed => "Terminal launch failed",
             Self::NotificationPathUnavailable => "Notification path unavailable",
@@ -209,6 +214,7 @@ impl ErrorCode {
             Self::SubscriptionUnknown => "The subscription id does not belong to this connection or was already closed.",
             Self::SafeMode => "The daemon restarted too often and now serves only diagnostics and status reads.",
             Self::AspRateLimited => "The reporter exceeded the ASP burst budget, so this report was refused to protect the daemon.",
+            Self::TargetNotFound => "The action's target (tab, artifact, repository entry) no longer exists — the notification was stale or the state moved on.",
             Self::EditorLaunchFailed => "The editor could not be opened for the requested repository.",
             Self::TerminalLaunchFailed => "The terminal could not be opened for the requested repository.",
             Self::NotificationPathUnavailable => "Notifications could not be delivered (authorization denied or center unavailable).",
@@ -240,6 +246,7 @@ impl ErrorCode {
             Self::SubscriptionUnknown => "Re-subscribe with `dashboard.subscribe` and use the returned subscription id.",
             Self::SafeMode => "Run `braid doctor`, apply its fixes, then restart the daemon to leave safe mode.",
             Self::AspRateLimited => "Slow down the reporter (heartbeat per state change, not per tick); the budget refills automatically.",
+            Self::TargetNotFound => "Dismiss the notification; re-check the session or artifact in the cockpit (the state may have moved on).",
             Self::EditorLaunchFailed => "Verify the favorite editor id in `braid config get` and that the editor is installed.",
             Self::TerminalLaunchFailed => "Verify a default terminal emulator is installed and launchable.",
             Self::NotificationPathUnavailable => "Grant notification permission in system settings, then retry the action.",
@@ -251,7 +258,7 @@ impl ErrorCode {
     #[must_use]
     pub const fn doc(self) -> &'static str {
         match self {
-            Self::FrameLimitExceeded | Self::MalformedJson | Self::NativeMessagingFrameLimitExceeded | Self::UnknownEnvelopeKind | Self::DaemonSocketUnavailable | Self::PeerCredentialMismatch | Self::HandshakeMissing | Self::RoleForbidden | Self::VersionUnsupported | Self::InvalidRepoPath | Self::UnknownMethod | Self::InvalidConfigValue | Self::ParamsInvalid | Self::FieldMismatch | Self::HandlerFailed | Self::DashboardBuildFailed | Self::StateConflict | Self::SubscriptionUnknown | Self::SafeMode | Self::AspRateLimited | Self::EditorLaunchFailed | Self::TerminalLaunchFailed | Self::NotificationPathUnavailable | Self::GitForgeProbeFailed => "docs/protocol/v2.md#9-error-code-registry",
+            Self::FrameLimitExceeded | Self::MalformedJson | Self::NativeMessagingFrameLimitExceeded | Self::UnknownEnvelopeKind | Self::DaemonSocketUnavailable | Self::PeerCredentialMismatch | Self::HandshakeMissing | Self::RoleForbidden | Self::VersionUnsupported | Self::InvalidRepoPath | Self::UnknownMethod | Self::InvalidConfigValue | Self::ParamsInvalid | Self::FieldMismatch | Self::HandlerFailed | Self::DashboardBuildFailed | Self::StateConflict | Self::SubscriptionUnknown | Self::SafeMode | Self::AspRateLimited | Self::TargetNotFound | Self::EditorLaunchFailed | Self::TerminalLaunchFailed | Self::NotificationPathUnavailable | Self::GitForgeProbeFailed => "docs/protocol/v2.md#9-error-code-registry",
         }
     }
 
@@ -280,6 +287,7 @@ impl ErrorCode {
             4003 => Some(Self::SubscriptionUnknown),
             4004 => Some(Self::SafeMode),
             4005 => Some(Self::AspRateLimited),
+            4006 => Some(Self::TargetNotFound),
             5000 => Some(Self::EditorLaunchFailed),
             5001 => Some(Self::TerminalLaunchFailed),
             5002 => Some(Self::NotificationPathUnavailable),
@@ -312,6 +320,7 @@ impl ErrorCode {
             Self::SubscriptionUnknown => rust_i18n::t!("errors.E4003.title").to_string(),
             Self::SafeMode => rust_i18n::t!("errors.E4004.title").to_string(),
             Self::AspRateLimited => rust_i18n::t!("errors.E4005.title").to_string(),
+            Self::TargetNotFound => rust_i18n::t!("errors.E4006.title").to_string(),
             Self::EditorLaunchFailed => rust_i18n::t!("errors.E5000.title").to_string(),
             Self::TerminalLaunchFailed => rust_i18n::t!("errors.E5001.title").to_string(),
             Self::NotificationPathUnavailable => rust_i18n::t!("errors.E5002.title").to_string(),
@@ -343,6 +352,7 @@ impl ErrorCode {
             Self::SubscriptionUnknown => crate::_rust_i18n_translate(locale, "errors.E4003.title").to_string(),
             Self::SafeMode => crate::_rust_i18n_translate(locale, "errors.E4004.title").to_string(),
             Self::AspRateLimited => crate::_rust_i18n_translate(locale, "errors.E4005.title").to_string(),
+            Self::TargetNotFound => crate::_rust_i18n_translate(locale, "errors.E4006.title").to_string(),
             Self::EditorLaunchFailed => crate::_rust_i18n_translate(locale, "errors.E5000.title").to_string(),
             Self::TerminalLaunchFailed => crate::_rust_i18n_translate(locale, "errors.E5001.title").to_string(),
             Self::NotificationPathUnavailable => crate::_rust_i18n_translate(locale, "errors.E5002.title").to_string(),
@@ -374,6 +384,7 @@ impl ErrorCode {
             Self::SubscriptionUnknown => rust_i18n::t!("errors.E4003.remedy").to_string(),
             Self::SafeMode => rust_i18n::t!("errors.E4004.remedy").to_string(),
             Self::AspRateLimited => rust_i18n::t!("errors.E4005.remedy").to_string(),
+            Self::TargetNotFound => rust_i18n::t!("errors.E4006.remedy").to_string(),
             Self::EditorLaunchFailed => rust_i18n::t!("errors.E5000.remedy").to_string(),
             Self::TerminalLaunchFailed => rust_i18n::t!("errors.E5001.remedy").to_string(),
             Self::NotificationPathUnavailable => rust_i18n::t!("errors.E5002.remedy").to_string(),
@@ -405,6 +416,7 @@ impl ErrorCode {
             Self::SubscriptionUnknown => crate::_rust_i18n_translate(locale, "errors.E4003.remedy").to_string(),
             Self::SafeMode => crate::_rust_i18n_translate(locale, "errors.E4004.remedy").to_string(),
             Self::AspRateLimited => crate::_rust_i18n_translate(locale, "errors.E4005.remedy").to_string(),
+            Self::TargetNotFound => crate::_rust_i18n_translate(locale, "errors.E4006.remedy").to_string(),
             Self::EditorLaunchFailed => crate::_rust_i18n_translate(locale, "errors.E5000.remedy").to_string(),
             Self::TerminalLaunchFailed => crate::_rust_i18n_translate(locale, "errors.E5001.remedy").to_string(),
             Self::NotificationPathUnavailable => crate::_rust_i18n_translate(locale, "errors.E5002.remedy").to_string(),
