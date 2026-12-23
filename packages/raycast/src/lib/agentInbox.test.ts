@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+import type {
+  ProjectWorkspace,
+  TabContextPayload,
+} from "@context-braid/client";
 import {
   ackKey,
   acknowledge,
@@ -44,7 +47,10 @@ function tab(overrides: Partial<TabContextPayload> = {}): TabContextPayload {
   };
 }
 
-function project(tabs: TabContextPayload[], overrides: Partial<ProjectWorkspace> = {}): ProjectWorkspace {
+function project(
+  tabs: TabContextPayload[],
+  overrides: Partial<ProjectWorkspace> = {},
+): ProjectWorkspace {
   return {
     repo_name: "braid",
     repo_path: "/Dev/braid",
@@ -67,11 +73,16 @@ function project(tabs: TabContextPayload[], overrides: Partial<ProjectWorkspace>
 
 describe("lib/agentInbox", () => {
   it("derives attention items from needs_attention and completed tabs (INV-15)", () => {
-    const items = inboxItems([
-      project([tab(), tab({ tab_id: 22, status: "working" })]),
-      project([tab({ browser: "brave", tab_id: 31, status: "completed" })], { repo_name: "guiwright" }),
-      project([tab({ tab_id: 41, status: "idle" })]),
-    ], NOW);
+    const items = inboxItems(
+      [
+        project([tab(), tab({ tab_id: 22, status: "working" })]),
+        project([tab({ browser: "brave", tab_id: 31, status: "completed" })], {
+          repo_name: "guiwright",
+        }),
+        project([tab({ tab_id: 41, status: "idle" })]),
+      ],
+      NOW,
+    );
     expect(items.map((i) => i.tabId).sort()).toEqual([21, 31]);
     expect(items.find((i) => i.tabId === 31)?.reason).toBe("zip_ready");
   });
@@ -93,11 +104,20 @@ describe("lib/agentInbox", () => {
     if (!before) throw new Error("fixture produced no item");
     await acknowledge(store, before, NOW);
 
-    const changed = inboxItems([project([tab({ updated_at_ms: NOW + 60_000 })])], NOW)[0];
+    const changed = inboxItems(
+      [project([tab({ updated_at_ms: NOW + 60_000 })])],
+      NOW,
+    )[0];
     if (!changed) throw new Error("fixture produced no changed item");
     expect(changed.key).not.toBe(before.key);
     expect(await isAcknowledged(store, changed)).toBe(false);
-    expect(await pendingInbox([project([tab({ updated_at_ms: NOW + 60_000 })])], store, NOW)).toHaveLength(1);
+    expect(
+      await pendingInbox(
+        [project([tab({ updated_at_ms: NOW + 60_000 })])],
+        store,
+        NOW,
+      ),
+    ).toHaveLength(1);
   });
 
   it("keeps the ack key stable for the same identity", () => {
