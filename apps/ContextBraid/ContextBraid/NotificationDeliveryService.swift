@@ -60,6 +60,37 @@ final class NotificationDeliveryService: NSObject {
         pumpTask = nil
     }
 
+    /// M114 T1/A2: maps the daemon-stamped sound onto the platform sound
+    /// resource. A `Passive` interruption is system-suppressed (A1: "none
+    /// when the system suppresses the notification"); `system` keeps the
+    /// default; a named file requires the file to exist in `~/Library/Sounds`
+    /// or the app bundle — a missing file posts silently (INV-15), never
+    /// falling back to the default sound.
+    private static func notificationSound(for delivery: NotificationDelivery) -> UNNotificationSound? {
+        switch delivery.interruption {
+        case .passive:
+            return nil
+        default:
+            break
+        }
+        switch delivery.sound {
+        case .system:
+            return .default
+        case .silent:
+            return nil
+        case .named(let name):
+            let soundsDir = FileManager.default
+                .urls(for: .libraryDirectory, in: .userDomainMask).first?
+                .appendingPathComponent("Sounds")
+            let inLibrary = soundsDir.map {
+                FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path)
+            } ?? false
+            let inBundle = Bundle.main.url(forResource: name as NSString, withExtension: nil) != nil
+            guard inLibrary || inBundle else { return nil }
+            return UNNotificationSound(named: UNNotificationSoundName(name as NSString))
+        }
+    }
+
     /// The delegate sits in a nonisolated holder so the UNUserNotificationCenter
     /// callbacks (arbitrary queue) can hop onto the main actor.
     private let delegateHolder = NotificationDelegateHolder()
@@ -106,7 +137,10 @@ final class NotificationDeliveryService: NSObject {
             content.title = delivery.repo_name.isEmpty ? "ContextBraid" : delivery.repo_name
             content.body = delivery.raw_title
         }
-        content.sound = .default
+        // M114 T1/A2 (`docs/milestones/M114.md`): the daemon-resolved sound
+        // — the one sound decision stamped on the payload. A `Passive`
+        // interruption is system-suppressed (A1), so it never sounds.
+        content.sound = Self.notificationSound(for: delivery)
         content.categoryIdentifier = "cb-agent-alert"
         // M112 A2: thread per session when the reporter published one —
         // notifications for the same conversation stack in one banner.
