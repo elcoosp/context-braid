@@ -3,6 +3,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { __resetRaycastMock } from "@context-braid/testkit/raycast-api";
+import { DetailPane } from "./DetailPane";
 import { RepoSection } from "./RepoSection";
 import { SessionItem } from "./SessionItem";
 import { makeActions } from "./components.test-helpers";
@@ -47,9 +48,16 @@ describe("M104 T1/T3 — repo header accessories and session-centric detail", ()
       tabs: [makeTab(), makeTab({ tab_id: 22 })],
     });
     const { container } = render(
-      <RepoSection proj={proj} actions={makeActions()} showDetail={false} nowMs={NOW_MS} />,
+      <RepoSection
+        proj={proj}
+        actions={makeActions()}
+        showDetail={false}
+        nowMs={NOW_MS}
+      />,
     );
-    const section = container.querySelector('[data-testid="raycast-list-section"]');
+    const section = container.querySelector(
+      '[data-testid="raycast-list-section"]',
+    );
     // T1: "Section per repo (header accessories: branch, dirty, … CI, PR)"
     // — labelled text, never colour alone (T3).
     expect(section?.getAttribute("data-subtitle")).toBe(
@@ -58,9 +66,18 @@ describe("M104 T1/T3 — repo header accessories and session-centric detail", ()
   });
 
   it("shows the turn timeline in the detail and stops repeating Git metadata per row", () => {
-    const proj = makeProject({ main_ci_status: "success", recent_prs: [makePr()] });
-    const tab = makeTab({ status: "working", context_snippet: "Refactor auth — writing tests" });
-    const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
+    const proj = makeProject({
+      main_ci_status: "success",
+      recent_prs: [makePr()],
+    });
+    const tab = makeTab({
+      status: "working",
+      context_snippet: "Refactor auth — writing tests",
+    });
+    const row = sessionRowViewModel(proj, tab, {
+      showDetail: true,
+      nowMs: NOW_MS,
+    });
     const timeline = buildTurnTimelineMarkdown(
       [
         {
@@ -89,8 +106,9 @@ describe("M104 T1/T3 — repo header accessories and session-centric detail", ()
       />,
     );
     const md =
-      container.querySelector('[data-testid="raycast-list-detail"]')?.getAttribute("data-markdown") ??
-      "";
+      container
+        .querySelector('[data-testid="raycast-list-detail"]')
+        ?.getAttribute("data-markdown") ?? "";
     // T1: "detail shows turn timeline, artifact list and context actions".
     expect(md).toContain("Turn Timeline");
     expect(md).toContain("4 turns");
@@ -108,15 +126,71 @@ describe("M104 T1/T3 — repo header accessories and session-centric detail", ()
   it("omits the timeline section until the first summaries fetch lands", () => {
     const proj = makeProject();
     const tab = makeTab({ status: "idle" });
-    const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
+    const row = sessionRowViewModel(proj, tab, {
+      showDetail: true,
+      nowMs: NOW_MS,
+    });
     const { container } = render(
       <SessionItem proj={proj} tab={tab} row={row} actions={makeActions()} />,
     );
     const md =
-      container.querySelector('[data-testid="raycast-list-detail"]')?.getAttribute("data-markdown") ??
-      "";
+      container
+        .querySelector('[data-testid="raycast-list-detail"]')
+        ?.getAttribute("data-markdown") ?? "";
     expect(md).not.toContain("Turn Timeline");
     expect(md).not.toContain("Session history unavailable");
   });
 });
 
+/**
+ * M104 T2 (`docs/milestones/M104.md`): "Retina/dark-mode charts from the
+ * graphics service (M109, integrated when it lands)". The component edge
+ * reads Raycast's `environment.appearance` and renders the variant the
+ * M109 `GraphicsService` produced for that appearance — the dark variant
+ * rides the wire additively (`sparkline_png_path_dark`), and an empty
+ * value (an older daemon) falls back to the light chart honestly.
+ */
+describe("M104 T2 — appearance-aware chart in the detail pane", () => {
+  it("renders the dark chart when Raycast runs in dark appearance", () => {
+    __resetRaycastMock({ environment: { appearance: "dark" } });
+    const proj = makeProject({
+      sparkline_png_path: "/tmp/cache/light.png",
+      sparkline_png_path_dark: "/tmp/cache/dark.png",
+    });
+    const tab = makeTab({ status: "idle" });
+    const row = sessionRowViewModel(proj, tab, {
+      showDetail: true,
+      nowMs: NOW_MS,
+    });
+    const { container } = render(
+      <DetailPane proj={proj} tab={tab} row={row} timelineMarkdown={null} />,
+    );
+    const md =
+      container
+        .querySelector('[data-testid="raycast-list-detail"]')
+        ?.getAttribute("data-markdown") ?? "";
+    expect(md).toContain("![](file:///tmp/cache/dark.png)");
+    expect(md).not.toContain("/tmp/cache/light.png");
+  });
+
+  it("renders the light chart when Raycast runs in light appearance", () => {
+    __resetRaycastMock({ environment: { appearance: "light" } });
+    const proj = makeProject({
+      sparkline_png_path: "/tmp/cache/light.png",
+      sparkline_png_path_dark: "/tmp/cache/dark.png",
+    });
+    const tab = makeTab({ status: "idle" });
+    const row = sessionRowViewModel(proj, tab, {
+      showDetail: true,
+      nowMs: NOW_MS,
+    });
+    const { container } = render(
+      <DetailPane proj={proj} tab={tab} row={row} timelineMarkdown={null} />,
+    );
+    const md =
+      container
+        .querySelector('[data-testid="raycast-list-detail"]')
+        ?.getAttribute("data-markdown") ?? "";
+    expect(md).toContain("![](file:///tmp/cache/light.png)");
+  });
+});
