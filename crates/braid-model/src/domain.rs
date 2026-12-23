@@ -181,6 +181,12 @@ pub struct ProjectWorkspace {
     pub commit_sparkline: Vec<u32>,
     #[serde(default)]
     pub sparkline_png_path: String,
+    /// M104 T2 (`docs/milestones/M104.md`): the dark-appearance chart the
+    /// M109 graphics service renders for this workspace — additive like
+    /// `sparkline_png_path`; empty when the daemon predates the field or
+    /// the render failed (clients fall back to the light chart).
+    #[serde(default)]
+    pub sparkline_png_path_dark: String,
     #[serde(default)]
     pub repo_url: String,
     #[serde(default)]
