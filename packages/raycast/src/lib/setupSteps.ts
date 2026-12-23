@@ -11,10 +11,19 @@ import type { StepOutcome, WizardDeps, WizardStepId } from "./setupWizard";
 import { i18n } from "../i18n";
 
 /** Steps whose doctor checks gate the "Install & update engine" step. */
-const ENGINE_CHECKS = ["daemon.alive", "update.selfcheck", "binary.signature", "launch.agent"] as const;
+const ENGINE_CHECKS = [
+  "daemon.alive",
+  "update.selfcheck",
+  "binary.signature",
+  "launch.agent",
+] as const;
 
 /** Steps whose doctor checks gate the "Grant permissions" step. */
-const PERMISSION_CHECKS = ["run.permissions", "tcc.accessibility", "tcc.screen_capture"] as const;
+const PERMISSION_CHECKS = [
+  "run.permissions",
+  "tcc.accessibility",
+  "tcc.screen_capture",
+] as const;
 
 function outcome(
   status: StepOutcome["status"],
@@ -26,7 +35,10 @@ function outcome(
 }
 
 /** Worst verdict across the named checks; warn/skip stay visible but pass. */
-function worstOf(report: DoctorReport, ids: readonly string[]): { verdict: "pass" | "fail"; detail: string } {
+function worstOf(
+  report: DoctorReport,
+  ids: readonly string[],
+): { verdict: "pass" | "fail"; detail: string } {
   let worst: "pass" | "warn" | "fail" | "skip" = "pass";
   const parts: string[] = [];
   for (const id of ids) {
@@ -37,10 +49,16 @@ function worstOf(report: DoctorReport, ids: readonly string[]): { verdict: "pass
     else if (check.status === "warn" && worst === "pass") worst = "warn";
     else if (check.status === "skip" && worst === "pass") worst = "skip";
   }
-  return { verdict: worst === "fail" ? "fail" : "pass", detail: parts.length > 0 ? parts.join("; ") : "no evidence" };
+  return {
+    verdict: worst === "fail" ? "fail" : "pass",
+    detail: parts.length > 0 ? parts.join("; ") : "no evidence",
+  };
 }
 
-async function runEngineStep(deps: WizardDeps, atMs: number): Promise<StepOutcome> {
+async function runEngineStep(
+  deps: WizardDeps,
+  atMs: number,
+): Promise<StepOutcome> {
   try {
     const report = await deps.doctor();
     const verdict = worstOf(report, ENGINE_CHECKS);
@@ -58,31 +76,59 @@ async function runEngineStep(deps: WizardDeps, atMs: number): Promise<StepOutcom
   }
 }
 
-async function runRepoRootsStep(deps: WizardDeps, atMs: number): Promise<StepOutcome> {
+async function runRepoRootsStep(
+  deps: WizardDeps,
+  atMs: number,
+): Promise<StepOutcome> {
   try {
     const repos = await deps.gateway.listRepos();
     const repoNames = repos.map((repo) => repo.name);
     if (repos.length === 0) {
-      return outcome("fail", i18n._({ id: "wizardNoRepos", message: "no repositories discovered yet" }), { repoNames }, atMs);
+      return outcome(
+        "fail",
+        i18n._({
+          id: "wizardNoRepos",
+          message: "no repositories discovered yet",
+        }),
+        { repoNames },
+        atMs,
+      );
     }
-    return outcome("pass", i18n._({ id: "wizardReposFound", message: "repositories discovered" }), { repoNames }, atMs);
+    return outcome(
+      "pass",
+      i18n._({ id: "wizardReposFound", message: "repositories discovered" }),
+      { repoNames },
+      atMs,
+    );
   } catch (err) {
     return outcome("fail", String(err), {}, atMs);
   }
 }
 
-async function runPairBrowsersStep(deps: WizardDeps, atMs: number): Promise<StepOutcome> {
+async function runPairBrowsersStep(
+  deps: WizardDeps,
+  atMs: number,
+): Promise<StepOutcome> {
   try {
-    const [report, dashboard] = await Promise.all([deps.doctor(), deps.gateway.getDashboard()]);
+    const [report, dashboard] = await Promise.all([
+      deps.doctor(),
+      deps.gateway.getDashboard(),
+    ]);
     const manifests = worstOf(report, ["host.manifests"]);
-    const data = { browsers: dashboard.browsers, manifests: report.check("host.manifests")?.status ?? "skip" };
+    const data = {
+      browsers: dashboard.browsers,
+      manifests: report.check("host.manifests")?.status ?? "skip",
+    };
     return outcome(manifests.verdict, manifests.detail, data, atMs);
   } catch (err) {
     return outcome("fail", String(err), {}, atMs);
   }
 }
 
-async function runEnablePlatformsStep(deps: WizardDeps, atMs: number): Promise<StepOutcome> {
+async function runEnablePlatformsStep(
+  deps: WizardDeps,
+  atMs: number,
+): Promise<StepOutcome> {
   try {
     const config = await deps.gateway.getConfig();
     // Review step: passes once the current prefs are recorded; the command
@@ -102,7 +148,10 @@ async function runEnablePlatformsStep(deps: WizardDeps, atMs: number): Promise<S
   }
 }
 
-async function runPermissionsStep(deps: WizardDeps, atMs: number): Promise<StepOutcome> {
+async function runPermissionsStep(
+  deps: WizardDeps,
+  atMs: number,
+): Promise<StepOutcome> {
   try {
     const report = await deps.doctor();
     const verdict = worstOf(report, PERMISSION_CHECKS);
@@ -112,25 +161,45 @@ async function runPermissionsStep(deps: WizardDeps, atMs: number): Promise<StepO
   }
 }
 
-async function runTestNotificationStep(deps: WizardDeps, atMs: number): Promise<StepOutcome> {
+async function runTestNotificationStep(
+  deps: WizardDeps,
+  atMs: number,
+): Promise<StepOutcome> {
   try {
     await deps.notify();
-    return outcome("pass", i18n._({ id: "wizardTestNotified", message: "test notification shown" }), {}, atMs);
+    return outcome(
+      "pass",
+      i18n._({ id: "wizardTestNotified", message: "test notification shown" }),
+      {},
+      atMs,
+    );
   } catch (err) {
     return outcome("fail", String(err), {}, atMs);
   }
 }
 
-async function runFinalHealthStep(deps: WizardDeps, atMs: number): Promise<StepOutcome> {
+async function runFinalHealthStep(
+  deps: WizardDeps,
+  atMs: number,
+): Promise<StepOutcome> {
   try {
     const report = await deps.doctor();
     if (report.green) {
-      return outcome("pass", i18n._({ id: "wizardDoctorGreen", message: "doctor is green" }), { failed: 0, warned: report.warnedIds.length }, atMs);
+      return outcome(
+        "pass",
+        i18n._({ id: "wizardDoctorGreen", message: "doctor is green" }),
+        { failed: 0, warned: report.warnedIds.length },
+        atMs,
+      );
     }
     return outcome(
       "fail",
       report.failedIds.join(", "),
-      { failed: report.failedIds.length, warned: report.warnedIds.length, failedIds: report.failedIds },
+      {
+        failed: report.failedIds.length,
+        warned: report.warnedIds.length,
+        failedIds: report.failedIds,
+      },
       atMs,
     );
   } catch (err) {
@@ -139,7 +208,10 @@ async function runFinalHealthStep(deps: WizardDeps, atMs: number): Promise<StepO
 }
 
 /** One runner per plan step, keyed by step id (M103 T1 order). */
-export const STEP_RUNNERS: Record<WizardStepId, (deps: WizardDeps, atMs: number) => Promise<StepOutcome>> = {
+export const STEP_RUNNERS: Record<
+  WizardStepId,
+  (deps: WizardDeps, atMs: number) => Promise<StepOutcome>
+> = {
   engine: runEngineStep,
   repoRoots: runRepoRootsStep,
   pairBrowsers: runPairBrowsersStep,
