@@ -47,6 +47,10 @@ pub mod anomaly;
 /// daemon publishes its protocol-v2 socket into the app's shared container
 /// so the sandboxed Safari extension can resolve it (INV-10).
 pub mod app_group;
+/// The M111 app-first notification routing (`docs/milestones/M111.md`): the
+/// delivery tail rides the authenticated client channel while an app is
+/// subscribed; the platform helper stays the no-app fallback (T1).
+pub mod app_notify;
 /// The M132 `artifact.*` wire methods (`docs/milestones/M132.md`): the
 /// protocol surface for the M131 artifact store — the catalogue reads and
 /// the user-action discard, served off the private run dir (INV-01).
