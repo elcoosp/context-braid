@@ -9,7 +9,11 @@ import { buildAdapterReportPayload } from "./adapterReport";
 describe("lib/adapterReport", () => {
   it("builds a reviewable report payload for a degraded adapter", () => {
     const payload = buildAdapterReportPayload(
-      { adapter_id: "zai", state: "degraded", failed_checks: ["thinking_selector"] },
+      {
+        adapter_id: "zai",
+        state: "degraded",
+        failed_checks: ["thinking_selector"],
+      },
       { url: "https://chat.z.ai/c/1" },
     );
     expect(payload).toContain("Z.ai");
