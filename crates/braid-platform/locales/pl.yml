@@ -17,3 +17,4 @@ notif.body.fallback_idle: "Agent zakończył generowanie odpowiedzi"
 notif.action.focus_tab: "Ustaw fokus na karcie"
 notif.action.open_downloads: "Otwórz Pobrane"
 notif.action.mute_repo: "Wycisz repo (30 min)"
+notif.body.max_chars: 100
