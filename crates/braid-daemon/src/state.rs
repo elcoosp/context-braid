@@ -110,6 +110,11 @@ pub struct DaemonState {
     pub notify_digest: crate::notify_policy::DigestBuffer,
     /// M110 T3: the unacknowledged critical-alert escalation state.
     pub notify_escalations: crate::notify_policy::Escalations,
+    /// M114 T2 (`docs/milestones/M114.md`): the rapid-repeat sound gate's
+    /// per-`(kind, repo)` last-played windows — in-memory only (a restart
+    /// may sound the next alert; the dedup gate owns cross-restart
+    /// suppression), pruned with the same INV-13 sweep.
+    pub sound_recent: crate::sound::SoundRecent,
     /// Repo → last receipts visit (epoch-ms); persisted through the store
     /// (M77 T3: the "since last visit" receipts highlight).
     pub receipts_last_visit: HashMap<String, u64>,
@@ -239,6 +244,7 @@ impl DaemonState {
             notify_recent: crate::notify_policy::NotifyRecent::new(),
             notify_digest: crate::notify_policy::DigestBuffer::new(),
             notify_escalations: crate::notify_policy::Escalations::new(),
+            sound_recent: crate::sound::SoundRecent::default(),
             receipts_last_visit: HashMap::new(),
             snapshot_charts: None,
             store: None,
@@ -392,6 +398,9 @@ impl DaemonState {
         // dedup retention (INV-13 bounded).
         self.notify_recent.prune(now, DEDUP_RETENTION_MS);
         self.notify_escalations.prune(now, DEDUP_RETENTION_MS);
+        // M114 T2: the rapid-repeat sound windows age out on the same
+        // lifetime (INV-13 bounded).
+        self.sound_recent.prune(now, DEDUP_RETENTION_MS);
         self.muted_until_ms.retain(|_, until| *until > now);
         for (agent, session_id) in self.asp.sweep(now) {
             let key = crate::session::TabKey::new(
