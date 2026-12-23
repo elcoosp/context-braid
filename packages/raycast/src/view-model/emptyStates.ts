@@ -52,9 +52,15 @@ function isPermissionError(error: Pick<LiveError, "code"> | null): boolean {
 }
 
 /** Classifies the live dashboard snapshot into the cockpit's empty states. */
-export function classifyCockpitState(input: CockpitStateInput): ClassifiedCockpitState {
+export function classifyCockpitState(
+  input: CockpitStateInput,
+): ClassifiedCockpitState {
   if (isPermissionError(input.error)) {
-    return { kind: "permissions_missing", primaryAction: "run_doctor", error: input.error };
+    return {
+      kind: "permissions_missing",
+      primaryAction: "run_doctor",
+      error: input.error,
+    };
   }
   if (input.status === "connecting") {
     return { kind: "connecting", primaryAction: "none", error: null };
@@ -65,7 +71,11 @@ export function classifyCockpitState(input: CockpitStateInput): ClassifiedCockpi
   if (input.status === "down") {
     return input.wasLive
       ? { kind: "daemon_stopped", primaryAction: "retry", error: input.error }
-      : { kind: "daemon_missing", primaryAction: "install", error: input.error };
+      : {
+          kind: "daemon_missing",
+          primaryAction: "install",
+          error: input.error,
+        };
   }
   // status === "live"
   if (input.projects.length === 0) {
@@ -73,7 +83,11 @@ export function classifyCockpitState(input: CockpitStateInput): ClassifiedCockpi
   }
   const totalTabs = input.projects.reduce((sum, p) => sum + p.tabs.length, 0);
   if (totalTabs === 0) {
-    return { kind: "no_sessions", primaryAction: "pair_extension", error: null };
+    return {
+      kind: "no_sessions",
+      primaryAction: "pair_extension",
+      error: null,
+    };
   }
   return { kind: "live", primaryAction: "none", error: null };
 }
