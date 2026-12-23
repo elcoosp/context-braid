@@ -330,3 +330,8 @@ harness = false
 name = "permissions_bench"
 harness = false
 
+
+# M115: the lifecycle ledger's record/match/expire hot paths (INV-16).
+[[bench]]
+name = "notification_lifecycle_criterion"
+harness = false
