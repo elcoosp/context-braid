@@ -6624,10 +6624,11 @@
     "PermissionEntry": {
       "$defs": {
         "PermissionKind": {
-          "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per TCC pane the center renders): `accessibility`\nis the `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration). Variants carry no\nper-variant doc: the Swift emitter renders the flat string enum, and a\nper-variant doc would split the projection into a `oneOf` of consts\n(the `ConfigSectionLayer` convention).",
+          "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per pane the center renders): `accessibility` is\nthe `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration) and `notifications`\nthe M111 T3 UNUserNotificationCenter authorization state every alert\npath needs. Variants carry no per-variant doc: the Swift emitter renders\nthe flat string enum, and a per-variant doc would split the projection\ninto a `oneOf` of consts (the `ConfigSectionLayer` convention).",
           "enum": [
             "accessibility",
-            "screen_recording"
+            "screen_recording",
+            "notifications"
           ],
           "type": "string"
         },
@@ -6690,10 +6691,11 @@
     },
     "PermissionKind": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
-      "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per TCC pane the center renders): `accessibility`\nis the `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration). Variants carry no\nper-variant doc: the Swift emitter renders the flat string enum, and a\nper-variant doc would split the projection into a `oneOf` of consts\n(the `ConfigSectionLayer` convention).",
+      "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per pane the center renders): `accessibility` is\nthe `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration) and `notifications`\nthe M111 T3 UNUserNotificationCenter authorization state every alert\npath needs. Variants carry no per-variant doc: the Swift emitter renders\nthe flat string enum, and a per-variant doc would split the projection\ninto a `oneOf` of consts (the `ConfigSectionLayer` convention).",
       "enum": [
         "accessibility",
-        "screen_recording"
+        "screen_recording",
+        "notifications"
       ],
       "title": "PermissionKind",
       "type": "string"
@@ -6764,10 +6766,11 @@
           "type": "object"
         },
         "PermissionKind": {
-          "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per TCC pane the center renders): `accessibility`\nis the `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration). Variants carry no\nper-variant doc: the Swift emitter renders the flat string enum, and a\nper-variant doc would split the projection into a `oneOf` of consts\n(the `ConfigSectionLayer` convention).",
+          "description": "A permission the cockpit depends on (the M60 `PermissionKind` catalogue\non the wire — one row per pane the center renders): `accessibility` is\nthe `AXIsProcessTrusted` preflight (AX window title reads),\n`screen_recording` the `CGPreflightScreenCaptureAccess` preflight\n(`kCGWindowName` reads during window enumeration) and `notifications`\nthe M111 T3 UNUserNotificationCenter authorization state every alert\npath needs. Variants carry no per-variant doc: the Swift emitter renders\nthe flat string enum, and a per-variant doc would split the projection\ninto a `oneOf` of consts (the `ConfigSectionLayer` convention).",
           "enum": [
             "accessibility",
-            "screen_recording"
+            "screen_recording",
+            "notifications"
           ],
           "type": "string"
         },
