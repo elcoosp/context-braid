@@ -143,11 +143,15 @@ pub fn payload_targets_profile(
 /// Whether a pushed payload is an M111 notification delivery — the app
 /// channel's push never rides the v1 host subscription (the helper-era
 /// transport never delivered alerts to browser hosts, and the delivery
-/// targets the subscribed v2 connection, REQ-036).
+/// targets the subscribed v2 connection, REQ-036). M115 T1: the lifecycle
+/// withdrawal push (`notify_withdraw`) is excluded the same way — same
+/// channel, same gate.
 #[must_use]
 pub fn payload_is_notify_delivery(payload: &str) -> bool {
-    serde_json::from_str::<Value>(payload)
-        .is_ok_and(|v| v.get("type").and_then(Value::as_str) == Some("notify_deliver"))
+    serde_json::from_str::<Value>(payload).is_ok_and(|v| {
+        let kind = v.get("type").and_then(Value::as_str);
+        kind == Some("notify_deliver") || kind == Some("notify_withdraw")
+    })
 }
 
 #[cfg(test)]
@@ -168,6 +172,19 @@ mod tests {
             serde_json::json!({"type": "sync_config", "auto_download_zip": true}).to_string();
         assert!(!super::payload_is_notify_delivery(&config));
         assert!(!super::payload_is_notify_delivery("not json"));
+    }
+
+    /// M115 T1: the withdrawal push is excluded from the v1 host
+    /// subscription exactly like the delivery push (same channel).
+    #[test]
+    fn notify_withdrawal_payloads_are_recognized() {
+        let push = serde_json::json!({
+            "type": "notify_withdraw",
+            "identifiers": ["session|s|1|needs_attention"],
+            "reason": "focus",
+        })
+        .to_string();
+        assert!(super::payload_is_notify_delivery(&push));
     }
 
     /// H-019: commands carry their target browser; only matching subscribers
