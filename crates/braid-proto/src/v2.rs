@@ -483,6 +483,20 @@ pub struct ConfigSetParams {
     /// unknown registry id is rejected with `E3003` like the editor id.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub terminal: Option<String>,
+    /// M114 T1/A2 (`docs/milestones/M114.md`): the sound pipeline — the
+    /// default choice for kinds without an override (`system` / `silent` /
+    /// a sound file name; an unknown form is the coded `E3003`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound_default: Option<String>,
+    /// M114 A2: the per-kind overrides, keyed by the `AlertKind` snake
+    /// name — the settings pane sends the edited full map (an unknown key
+    /// or malformed file name is the coded `E3003`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound_per_kind: Option<std::collections::BTreeMap<String, String>>,
+    /// M114 T2: the rapid-repeat window in ms (a second sound for the same
+    /// repo+kind inside the window stays silent).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound_rate_limit_ms: Option<u64>,
 }
 
 /// `config.set` result: the keys that actually changed.
@@ -516,6 +530,38 @@ pub struct ConfigGetResult {
     /// daemon omits the field and a v0.2 client ignores it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub paused: Option<bool>,
+    /// M114 T1/A2 (`docs/milestones/M114.md`): the sound pipeline's live
+    /// values — the default choice string, the per-kind overrides and the
+    /// rapid-repeat window. Additive reads like `paused`: an older daemon
+    /// omits them and a v0.2 client ignores them.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound_default: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound_per_kind: Option<std::collections::BTreeMap<String, String>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound_rate_limit_ms: Option<u64>,
+}
+
+/// `sound.preview` params (M114 T2, `docs/milestones/M114.md`: "In-app
+/// preview in settings"): the alert kind the settings picker wants to hear.
+/// The kind is the `AlertKind` snake name; an unknown name is the `E3004`
+/// params rejection.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SoundPreviewParams {
+    pub kind: String,
+}
+
+/// `sound.preview` result: the resolved sound the daemon stamped onto the
+/// preview banner it just delivered — the settings UI shows exactly what
+/// the user will hear (A2: the per-kind/policy choice is the daemon's, not
+/// a local guess).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct SoundPreviewResult {
+    /// The echoed alert kind.
+    pub kind: String,
+    /// The resolved sound (the payload-JSON form the app renders:
+    /// `"system"`, `"silent"` or `{"named": "<file>"}`).
+    pub sound: braid_model::config_notify::NotificationSound,
 }
 
 /// One editor of the settings catalogue (M59 T2): a registry entry or a
