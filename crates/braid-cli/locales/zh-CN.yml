@@ -43,7 +43,7 @@ cli.version.about: "输出版本号"
 cli.daemon.about: "运行守护进程"
 cli.host.about: "运行原生消息宿主循环"
 cli.notify.about: "发送本地通知"
-cli.notify-agent.about: "运行通知代理应用（macOS）"
+cli.notify-agent.about: "发布一条代理提醒后退出（macOS；应用未运行时的无界面回退）"
 cli.agent.about: "向守护进程上报智能体状态（Agent Status Protocol）"
 cli.agent.report.about: "上报一条智能体会话状态（asp.report）"
 
