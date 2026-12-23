@@ -145,6 +145,12 @@ pub mod match_embedding;
 /// [`mcp_bridge::McpClient`] seam.
 pub mod mcp_bridge;
 pub mod metrics;
+/// The M115 notification lifecycle (`docs/milestones/M115.md`): the
+/// live-notification ledger and the withdrawal triggers — focus, resume,
+/// mute and session end clear delivered banners through the notifier
+/// (A1), transient kinds expire (T2), and every withdrawal names its
+/// stable reason on the wire and in the metric catalogue.
+pub mod notification_lifecycle;
 /// The M110 notification policy gate (`docs/milestones/M110.md` T2/T3):
 /// the daemon half of the engine — the bounded decision log, rate
 /// windows, digest buffer and escalation state every delivery path
