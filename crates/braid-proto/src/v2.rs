@@ -218,6 +218,26 @@ pub struct NotifySubscribeResult {
     /// The server event the connection now receives (a stable string the
     /// client's routing table names explicitly).
     pub event: String,
+    /// M115 T1 (`docs/milestones/M115.md`): the withdrawal event the same
+    /// connection receives when the lifecycle manager removes delivered
+    /// banners (focus, resume, mute, session end, expiry). Omitted by
+    /// daemons predating M115 — an older client never opens the withdrawal
+    /// stream (honest additive read).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub withdraw_event: String,
+}
+
+/// The `notify.withdraw` event payload (M115 T1): the delivered
+/// notification identifiers the app must `removeDeliveredNotifications`
+/// with, and the trigger that asked for it. The identifiers are the
+/// daemon-stamped `(session, turn, kind)` values the delivery carried.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct NotifyWithdrawalEvent {
+    /// The stable identifiers to remove.
+    pub identifiers: Vec<String>,
+    /// The trigger token (`focus` / `resume` / `mute` / `session_end` /
+    /// `expired`) — stable, comparable, user-content-free.
+    pub reason: String,
 }
 
 /// Patch operation of a `dashboard.updated` delta (M8 T1: custom keyed
