@@ -20,10 +20,30 @@ import {
  */
 
 const RAW_REPORT = JSON.stringify([
-  { id: "daemon.alive", status: "pass", evidence: "socket accepting connections", remedy_id: null },
-  { id: "update.selfcheck", status: "warn", evidence: "update feed unreachable, retrying", remedy_id: "remedy.update.rollback" },
-  { id: "run.permissions", status: "pass", evidence: "0700 run dir", remedy_id: null },
-  { id: "tcc.accessibility", status: "fail", evidence: "not granted", remedy_id: "remedy.tcc.accessibility" },
+  {
+    id: "daemon.alive",
+    status: "pass",
+    evidence: "socket accepting connections",
+    remedy_id: null,
+  },
+  {
+    id: "update.selfcheck",
+    status: "warn",
+    evidence: "update feed unreachable, retrying",
+    remedy_id: "remedy.update.rollback",
+  },
+  {
+    id: "run.permissions",
+    status: "pass",
+    evidence: "0700 run dir",
+    remedy_id: null,
+  },
+  {
+    id: "tcc.accessibility",
+    status: "fail",
+    evidence: "not granted",
+    remedy_id: "remedy.tcc.accessibility",
+  },
 ]) satisfies string;
 
 function check(id: string, partial: Partial<DoctorCheck> = {}): DoctorCheck {
@@ -58,8 +78,18 @@ describe("lib/doctorReport", () => {
     const green = parseDoctorReport(
       JSON.stringify([
         { id: "daemon.alive", status: "pass", evidence: "ok", remedy_id: null },
-        { id: "update.selfcheck", status: "warn", evidence: "slow feed", remedy_id: "remedy.update.rollback" },
-        { id: "clock.skew", status: "skip", evidence: "no NTP on this host", remedy_id: null },
+        {
+          id: "update.selfcheck",
+          status: "warn",
+          evidence: "slow feed",
+          remedy_id: "remedy.update.rollback",
+        },
+        {
+          id: "clock.skew",
+          status: "skip",
+          evidence: "no NTP on this host",
+          remedy_id: null,
+        },
       ]),
     );
     expect(green.green).toBe(true);
@@ -69,15 +99,34 @@ describe("lib/doctorReport", () => {
   it("rejects malformed and oversized input instead of guessing (INV-15)", () => {
     expect(() => parseDoctorReport("")).toThrow(/empty/i);
     expect(() => parseDoctorReport("braid doctor: not json")).toThrow();
-    expect(() => parseDoctorReport(JSON.stringify({ id: "x" }))).toThrow(/array/i);
+    expect(() => parseDoctorReport(JSON.stringify({ id: "x" }))).toThrow(
+      /array/i,
+    );
     expect(() =>
-      parseDoctorReport(JSON.stringify([{ id: "daemon.alive", status: "unknown", evidence: "", remedy_id: null }])),
+      parseDoctorReport(
+        JSON.stringify([
+          {
+            id: "daemon.alive",
+            status: "unknown",
+            evidence: "",
+            remedy_id: null,
+          },
+        ]),
+      ),
     ).toThrow(/status/i);
-    expect(() => parseDoctorReport(`"${"x".repeat(600_000)}"`)).toThrow(/large/i);
+    expect(() => parseDoctorReport(`"${"x".repeat(600_000)}"`)).toThrow(
+      /large/i,
+    );
   });
 
   it("summarizes counts for the wizard header", () => {
     const summary = summarizeDoctor(parseDoctorReport(RAW_REPORT));
-    expect(summary).toEqual({ total: 4, passed: 2, warned: 1, failed: 1, skipped: 0 });
+    expect(summary).toEqual({
+      total: 4,
+      passed: 2,
+      warned: 1,
+      failed: 1,
+      skipped: 0,
+    });
   });
 });
