@@ -148,6 +148,13 @@ harness = false
 name = "notify_policy_criterion"
 harness = false
 
+# M111 slice 1 (`docs/milestones/M111.md`): the delivery-routing hot path —
+# the app-channel broadcast vs the helper fallback and the push payload's
+# serialize/parse pair the pump re-parses per subscribed connection.
+[[bench]]
+name = "notify_delivery_criterion"
+harness = false
+
 # M179 (`docs/milestones/M179.md`): the action library hot paths — the
 # resolve+gate+execute path for safe and restricted actions and the
 # specs gallery the UI renders.
