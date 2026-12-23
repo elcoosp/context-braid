@@ -24,7 +24,10 @@ export interface BraidInstall {
 }
 
 export const APP_BUNDLE_PATH = "/Applications/ContextBraid.app";
-export const HOMEBREW_CLI_PATHS = ["/opt/homebrew/bin/braid", "/usr/local/bin/braid"];
+export const HOMEBREW_CLI_PATHS = [
+  "/opt/homebrew/bin/braid",
+  "/usr/local/bin/braid",
+];
 
 /** The cask install command the guidance surfaces (T1). */
 export const CASK_INSTALL_COMMAND = "brew install --cask context-braid";
@@ -64,19 +67,22 @@ export function installGuidance(detection: BraidInstall | null): {
     return {
       headline: "ContextBraid CLI detected",
       command: `${detection.path} install`,
-      explanation: "Registering the browser extension with the existing CLI install.",
+      explanation:
+        "Registering the browser extension with the existing CLI install.",
     };
   }
   if (detection?.kind === "app") {
     return {
       headline: "ContextBraid.app detected",
       command: "open /Applications/ContextBraid.app",
-      explanation: "The native app owns the daemon; the extension registers with it.",
+      explanation:
+        "The native app owns the daemon; the extension registers with it.",
     };
   }
   return {
     headline: "Install ContextBraid.app",
     command: CASK_INSTALL_COMMAND,
-    explanation: "Install the signed app bundle (Homebrew cask or DMG), then re-run setup.",
+    explanation:
+      "Install the signed app bundle (Homebrew cask or DMG), then re-run setup.",
   };
 }
