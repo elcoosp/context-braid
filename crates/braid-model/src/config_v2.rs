@@ -103,6 +103,11 @@ pub struct PrivacyV2 {
     /// explicitly enabled in onboarding.
     #[serde(default)]
     pub auto_download_zip: bool,
+    /// M100 T1/T3 (`docs/milestones/M100.md`): the Spotlight donation
+    /// gate — titles/metadata only, opt-in (defaults **off**, T4),
+    /// deletion on removal.
+    #[serde(default)]
+    pub spotlight_indexing: bool,
 }
 
 /// `[adapters]` in v2 — forward-declared for M33/M204 (INV-08: any registry
