@@ -19,6 +19,7 @@ pub use crate::focus_commands::{
 };
 use crate::state::DaemonState;
 use anyhow::Result;
+use braid_platform::NotificationPayload;
 use braid_store::WriteOp;
 
 // M70 (`docs/milestones/M70.md`): the corrections + learning appliers live
@@ -34,6 +35,30 @@ pub use crate::learning_commands::{
     apply_correction_remove, apply_learning_import, apply_learning_reset, learning_export,
 };
 
+/// The M13 sink convention for the config write seam: one struct bundles
+/// the mutable keys (the IPC `update_config` shim fields plus the M114
+/// sound keys) so `apply_update_config` and the actor message stay under
+/// the pedantic arity limit.
+#[derive(Debug, Clone, Default)]
+pub struct crate::commands::ConfigUpdate {
+    pub auto_download_zip: Option<bool>,
+    pub favorite_editor: Option<String>,
+    pub notify_when_focused: Option<bool>,
+    pub terminal: Option<String>,
+    pub paused: Option<bool>,
+    pub spotlight_indexing: Option<bool>,
+    /// M114 T1/A2 (`docs/milestones/M114.md`): the sound default choice —
+    /// `system` / `silent` / a sound file name (validated like the editor
+    /// id, `E3003` on an unknown form).
+    pub sound_default: Option<String>,
+    /// M114 A2: the per-kind overrides, keyed by the `AlertKind` snake
+    /// name — the settings pane sends the edited full map; unknown keys or
+    /// malformed file names are the coded `E3003`.
+    pub sound_per_kind: Option<std::collections::BTreeMap<String, String>>,
+    /// M114 T2: the rapid-repeat window in ms.
+    pub sound_rate_limit_ms: Option<u64>,
+}
+
 /// Pure config mutation (M10 T2): validates and applies an IPC
 /// `update_config` payload and reports the keys that actually changed.
 /// Persisting is the effects executor's job (M0 H-025/H-016 semantics kept:
@@ -43,21 +68,25 @@ pub use crate::learning_commands::{
 /// # Errors
 ///
 /// Returns a coded error (`E3003`) when `favorite_editor` or `terminal` is
-/// empty or unknown.
-pub fn apply_update_config(
-    st: &mut DaemonState,
-    auto_download_zip: Option<bool>,
-    favorite_editor: Option<String>,
-    notify_when_focused: Option<bool>,
-    terminal: Option<String>,
-    paused: Option<bool>,
-    spotlight_indexing: Option<bool>,
-) -> Result<Vec<String>> {
+/// empty or unknown, or — M114 — when a sound choice form, per-kind key or
+/// custom file name is invalid.
+pub fn apply_update_config(st: &mut DaemonState, update: &ConfigUpdate) -> Result<Vec<String>> {
+    let crate::commands::ConfigUpdate {
+        auto_download_zip,
+        favorite_editor,
+        notify_when_focused,
+        terminal,
+        paused,
+        spotlight_indexing,
+        sound_default,
+        sound_per_kind,
+        sound_rate_limit_ms,
+    } = update;
     let mut changed = Vec::new();
     if let Some(nf) = notify_when_focused
-        && st.config.notifications.notify_when_focused != nf
+        && st.config.notifications.notify_when_focused != *nf
     {
-        st.config.notifications.notify_when_focused = nf;
+        st.config.notifications.notify_when_focused = *nf;
         changed.push("notify_when_focused".to_string());
     }
     // M91 T4 (`docs/milestones/M91.md`): the "Pause `ContextBraid`" flag is a
@@ -65,15 +94,15 @@ pub fn apply_update_config(
     // `NotificationsConfig::effective_policies`, so pause survives launchd
     // respawns exactly like the rest of the config.
     if let Some(paused) = paused
-        && st.config.notifications.paused != paused
+        && st.config.notifications.paused != *paused
     {
-        st.config.notifications.paused = paused;
+        st.config.notifications.paused = *paused;
         changed.push("paused".to_string());
     }
     if let Some(auto_dl) = auto_download_zip
-        && st.config.auto_download_zip != auto_dl
+        && st.config.auto_download_zip != *auto_dl
     {
-        st.config.auto_download_zip = auto_dl;
+        st.config.auto_download_zip = *auto_dl;
         changed.push("auto_download_zip".to_string());
     }
     // M100 T3 (`docs/milestones/M100.md`): the Spotlight donation gate is
@@ -81,9 +110,9 @@ pub fn apply_update_config(
     // `config.get`/`config.changed`, so the flip survives respawns like
     // the rest of the privacy switches.
     if let Some(spotlight) = spotlight_indexing
-        && st.config.spotlight_indexing != spotlight
+        && st.config.spotlight_indexing != *spotlight
     {
-        st.config.spotlight_indexing = spotlight;
+        st.config.spotlight_indexing = *spotlight;
         changed.push("spotlight_indexing".to_string());
     }
     if let Some(editor) = favorite_editor {
@@ -126,7 +155,104 @@ pub fn apply_update_config(
             changed.push("terminals.default".to_string());
         }
     }
+    // M114 T1/A2: the sound keys validate like the editor id — an unknown
+    // choice form, an unknown per-kind key or a malformed file name is the
+    // coded `E3003` with the actionable reason, never a silent acceptance.
+    if let Some(default) = sound_default {
+        let choice = parse_sound_choice(default)?;
+        if st.config.notifications.sound.default != choice {
+            st.config.notifications.sound.default = choice;
+            changed.push("notifications.sound.default".to_string());
+        }
+    }
+    if let Some(per_kind) = sound_per_kind {
+        let mut mapped = std::collections::BTreeMap::new();
+        for (kind, raw) in per_kind {
+            if !braid_model::config_notify::ALERT_KIND_NAMES.contains(&kind.as_str()) {
+                return Err(anyhow::Error::new(
+                    braid_proto::error_codes::CodedError::new(
+                        braid_proto::error_codes::ErrorCode::InvalidConfigValue,
+                        format!(
+                            "notifications.sound.per_kind.{kind}: unknown alert kind (known: {})",
+                            braid_model::config_notify::ALERT_KIND_NAMES.join(", ")
+                        ),
+                    ),
+                ));
+            }
+            mapped.insert(kind.clone(), parse_sound_choice(raw)?);
+        }
+        if st.config.notifications.sound.per_kind != mapped {
+            st.config.notifications.sound.per_kind = mapped;
+            changed.push("notifications.sound.per_kind".to_string());
+        }
+    }
+    if let Some(window) = sound_rate_limit_ms {
+        if *window == 0 {
+            return Err(anyhow::Error::new(
+                braid_proto::error_codes::CodedError::new(
+                    braid_proto::error_codes::ErrorCode::InvalidConfigValue,
+                    "notifications.sound.rate_limit_ms: must be greater than zero",
+                ),
+            ));
+        }
+        if st.config.notifications.sound.rate_limit_ms != *window {
+            st.config.notifications.sound.rate_limit_ms = *window;
+            changed.push("notifications.sound.rate_limit_ms".to_string());
+        }
+    }
     Ok(changed)
+}
+
+/// Parses a sound choice from its string form (M114 T1) with the model's
+/// shape validation — the coded `E3003` path the config write seam uses.
+fn parse_sound_choice(raw: &str) -> Result<braid_model::config_notify::SoundChoice> {
+    let choice: braid_model::config_notify::SoundChoice =
+        serde_json::from_str(&serde_json::to_string(raw)?).map_err(|err| {
+            anyhow::Error::new(braid_proto::error_codes::CodedError::new(
+                braid_proto::error_codes::ErrorCode::InvalidConfigValue,
+                format!("notifications.sound: invalid choice form: {err}"),
+            ))
+        })?;
+    if let braid_model::config_notify::SoundChoice::Named(name) = &choice
+        && let Err(reason) = braid_model::config_notify::valid_custom_sound_name(name)
+    {
+        return Err(anyhow::Error::new(
+            braid_proto::error_codes::CodedError::new(
+                braid_proto::error_codes::ErrorCode::InvalidConfigValue,
+                reason,
+            ),
+        ));
+    }
+    Ok(choice)
+}
+
+/// M114 T2 (`docs/milestones/M114.md`: "In-app preview in settings"): the
+/// `sound.preview` applier — builds the localized preview payload for the
+/// requested kind, resolves the configured sound (the per-kind choice with
+/// the interruption level honored, A1; a preview never opens the T2 rate
+/// window — the user initiated it) and returns the stamped payload the
+/// caller delivers through the production notifier. The banner IS the
+/// preview: it exercises the same stamp the real alerts ride, so the user
+/// hears exactly what the alert will sound like.
+///
+/// # Errors
+///
+/// Returns an error only for a kind whose per-kind choice cannot resolve
+/// (never today: the config write seam validated the choice forms).
+pub fn apply_sound_preview(
+    st: &mut DaemonState,
+    kind: braid_platform::AlertKind,
+) -> Result<(NotificationPayload, braid_platform::NotificationSound)> {
+    let mut payload = crate::sound::preview_payload(st, kind);
+    let resolved = crate::sound::resolve_alert_sound(
+        &st.config.notifications.sound,
+        None,
+        kind,
+        &crate::sound::sound_dirs(&st.home),
+    );
+    let effective = braid_platform::effective_sound(&resolved, payload.interruption);
+    payload.sound = effective.clone();
+    Ok((payload, effective))
 }
 
 /// Pure repos-root mutation (M10 T2): validates and applies an IPC
@@ -544,19 +670,30 @@ mod pause_tests {
         let (tx, _) = broadcast::channel(16);
         let mut st = DaemonState::new(braid_model::BraidConfig::default(), tx, fake.handles());
 
-        let changed = apply_update_config(&mut st, None, None, None, None, Some(true), None)
-            .expect("pause applies");
+        let changed = apply_update_config(
+            &mut st,
+            &crate::commands::ConfigUpdate {
+                paused: Some(true),
+                ..crate::commands::ConfigUpdate::default()
+            },
+        )
+        .expect("pause applies");
         assert_eq!(changed, vec!["paused".to_string()]);
         assert!(st.config.notifications.paused, "state must be paused");
 
-        let resumed = apply_update_config(&mut st, None, None, None, None, Some(false), None)
-            .expect("resume applies");
+        let resumed = apply_update_config(
+            &mut st,
+            &crate::commands::ConfigUpdate {
+                paused: Some(false),
+                ..crate::commands::ConfigUpdate::default()
+            },
+        )
+        .expect("resume applies");
         assert_eq!(resumed, vec!["paused".to_string()]);
         assert!(!st.config.notifications.paused, "state must be resumed");
 
         // A repeated pause with no change reports no keys (no persist).
-        let idle = apply_update_config(&mut st, None, None, None, None, Some(false), None)
-            .expect("idempotent");
+        let idle = apply_update_config(&mut st, &crate::commands::ConfigUpdate::default()).expect("idempotent");
         assert!(idle.is_empty(), "unchanged pause must not persist");
     }
 
@@ -583,8 +720,14 @@ mod pause_tests {
             "the unpaused gate must deliver (legacy policy)"
         );
 
-        let changed =
-            apply_update_config(&mut st, None, None, None, None, Some(true), None).expect("pause");
+        let changed = apply_update_config(
+            &mut st,
+            &crate::commands::ConfigUpdate {
+                paused: Some(true),
+                ..crate::commands::ConfigUpdate::default()
+            },
+        )
+        .expect("pause");
         assert_eq!(changed, vec!["paused".to_string()]);
         let gate = NotifyGate::from_state(&st);
         for kind in [
