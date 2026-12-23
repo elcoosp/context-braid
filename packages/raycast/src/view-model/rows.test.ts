@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Color, Icon } from "@context-braid/testkit/raycast-api";
+import { Color } from "@context-braid/testkit/raycast-api";
 import { filterProjects, sessionRowViewModel } from "./rows";
 import { NOW_MS, makeProject, makeTab } from "./fixtures";
 
@@ -25,9 +25,15 @@ describe("view-model/rows", () => {
       makeProject({ repo_name: "edit", tabs: [editorTab] }),
     ];
 
-    expect(filterProjects(projects, "attention").map((p) => p.repo_name)).toEqual(["att"]);
-    expect(filterProjects(projects, "working").map((p) => p.repo_name)).toEqual(["work"]);
-    expect(filterProjects(projects, "editor").map((p) => p.repo_name)).toEqual(["edit"]);
+    expect(
+      filterProjects(projects, "attention").map((p) => p.repo_name),
+    ).toEqual(["att"]);
+    expect(filterProjects(projects, "working").map((p) => p.repo_name)).toEqual(
+      ["work"],
+    );
+    expect(filterProjects(projects, "editor").map((p) => p.repo_name)).toEqual([
+      "edit",
+    ]);
     expect(filterProjects(projects, "all")).toHaveLength(3);
   });
 
@@ -38,7 +44,10 @@ describe("view-model/rows", () => {
       context_snippet: "Refactor authentication — writing tests",
       title: "Fix the login redirect",
     });
-    const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
+    const row = sessionRowViewModel(proj, tab, {
+      showDetail: true,
+      nowMs: NOW_MS,
+    });
 
     expect(row.key).toBe("chrome-11-21");
     expect(row.role.name).toBe("Z.ai");
@@ -58,7 +67,10 @@ describe("view-model/rows", () => {
     const proj = makeProject();
     const intent = "Refactor the authentication subsystem for review";
     const tab = makeTab({ status: "working", title: intent });
-    const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
+    const row = sessionRowViewModel(proj, tab, {
+      showDetail: true,
+      nowMs: NOW_MS,
+    });
     expect(row.subtitle).toBe(intent);
     expect(row.subtitle.length).toBeLessThanOrEqual(60);
   });
@@ -69,7 +81,10 @@ describe("view-model/rows", () => {
     // behaviour), over the new 60-char row squeeze the milestone removes.
     const intent = "R".repeat(90);
     const tab = makeTab({ status: "working", title: intent });
-    const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
+    const row = sessionRowViewModel(proj, tab, {
+      showDetail: true,
+      nowMs: NOW_MS,
+    });
     expect(row.subtitle).toBe(`${"R".repeat(59)}…`);
     expect(row.subtitle.length).toBe(60);
   });
@@ -78,10 +93,17 @@ describe("view-model/rows", () => {
     const proj = makeProject();
     const tab = makeTab({
       incognito: true,
-      adapter_health: { adapter_id: "zai", state: "degraded", failed_checks: ["selector"] },
+      adapter_health: {
+        adapter_id: "zai",
+        state: "degraded",
+        failed_checks: ["selector"],
+      },
     });
 
-    const withDetail = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
+    const withDetail = sessionRowViewModel(proj, tab, {
+      showDetail: true,
+      nowMs: NOW_MS,
+    });
     const loose = (accs: typeof withDetail.accessories) =>
       accs as Array<{
         text?: string;
@@ -91,11 +113,22 @@ describe("view-model/rows", () => {
       }>;
 
     expect(loose(withDetail.accessories).find((a) => a.text)).toBeUndefined();
-    expect(loose(withDetail.accessories).some((a) => a.tooltip === "Private window")).toBe(true);
-    expect(loose(withDetail.accessories).some((a) => a.tooltip === "Adapter degraded")).toBe(true);
-    expect(loose(withDetail.accessories).some((a) => a.tag?.value === "Working")).toBe(true);
+    expect(
+      loose(withDetail.accessories).some((a) => a.tooltip === "Private window"),
+    ).toBe(true);
+    expect(
+      loose(withDetail.accessories).some(
+        (a) => a.tooltip === "Adapter degraded",
+      ),
+    ).toBe(true);
+    expect(
+      loose(withDetail.accessories).some((a) => a.tag?.value === "Working"),
+    ).toBe(true);
 
-    const withoutDetail = sessionRowViewModel(proj, tab, { showDetail: false, nowMs: NOW_MS });
+    const withoutDetail = sessionRowViewModel(proj, tab, {
+      showDetail: false,
+      nowMs: NOW_MS,
+    });
     const looseWithout = loose(withoutDetail.accessories);
     expect(looseWithout.find((a) => a.text)?.text).toBe("just now");
     // T3 (M104): the status tag is never colour-only — the label rides the
@@ -113,9 +146,15 @@ describe("view-model/rows", () => {
   it("gives the editor role a meaningful tooltip on the status tag (T3)", () => {
     const proj = makeProject();
     const tab = makeTab({ browser: "editor", status: "idle" });
-    const row = sessionRowViewModel(proj, tab, { showDetail: true, nowMs: NOW_MS });
+    const row = sessionRowViewModel(proj, tab, {
+      showDetail: true,
+      nowMs: NOW_MS,
+    });
     expect(row.meta.label).toBe("Active");
-    const statusAcc = row.accessories.at(-1) as { tag?: { value: string }; tooltip?: string };
+    const statusAcc = row.accessories.at(-1) as {
+      tag?: { value: string };
+      tooltip?: string;
+    };
     expect(statusAcc.tag?.value).toBe("Active");
     expect(statusAcc.tooltip).toBe("Active");
   });
