@@ -282,6 +282,16 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         return ["auto_download_zip"]
     }
 
+    /// Records the write and flips the staged Spotlight gate (M100 T3) —
+    /// the same honest read-back contract as `setAutoDownloadZip`.
+    public func setSpotlightIndexing(_ enabled: Bool) async throws -> [String] {
+        lock.lock()
+        history.append("config.set")
+        describe?.live.spotlight_indexing = enabled
+        lock.unlock()
+        return ["spotlight_indexing"]
+    }
+
     /// Records the write and flips the staged favorite editor; the unknown
     /// id rejection is the caller's concern (the fake stages valid ids).
     public func setFavoriteEditor(_ id: String) async throws -> [String] {
