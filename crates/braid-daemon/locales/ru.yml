@@ -37,3 +37,6 @@ shortcuts.action.cycle_project: "Переключает на окна следу
 shortcuts.action.jump_alert: "Переходит к следующему оповещению агента — фокусирует окно, на которое указывает очередь внимания."
 shortcuts.action.toggle_mute: "Переключает беззвучный режим уведомлений активного рабочего пространства (быстрый переключатель в строке меню)."
 shortcuts.action.pause: "Переключает “Пауза ContextBraid” — на паузе ничего не доставляется."
+
+notif.sound.preview_title: "Прослушивание звука"
+notif.sound.preview_body: "Так будет звучать оповещение %{kind}"
