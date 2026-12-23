@@ -117,6 +117,7 @@ fn raise_command_notification(st: &mut DaemonState, notification: &CommandNotifi
                 notification.duration_ms / 1000,
                 notification.exit_status
             ),
+            ..braid_platform::NotificationPayload::default()
         });
     true
 }
