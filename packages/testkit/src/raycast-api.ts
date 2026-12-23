@@ -26,12 +26,45 @@ export interface RecordedCalls {
   launchedCommands: { name: string; payload?: unknown }[];
 }
 
+/**
+ * The `environment` surface the suites drive (M104 T2 added `appearance`):
+ * the identity fields mirror `@raycast/api`'s `Environment` interface and
+ * `variables` is the mock-only bag the old function-shaped mock served.
+ */
+export interface MockEnvironment {
+  raycastVersion: string;
+  extensionName: string;
+  entryPointName: string;
+  entryPointMode: "no-view" | "view" | "menu-bar";
+  assetsPath: string;
+  supportPath: string;
+  isDevelopment: boolean;
+  appearance: "light" | "dark";
+  textSize: "medium" | "large";
+  theme: "light" | "dark";
+  variables: Record<string, string | undefined>;
+}
+
 interface MockState extends RecordedCalls {
   preferences: Record<string, unknown>;
-  environment: Record<string, string | undefined>;
+  environment: MockEnvironment;
   openShouldFail: boolean;
   launchShouldFail: boolean;
 }
+
+const defaultEnvironment: MockEnvironment = {
+  raycastVersion: "1.100.0",
+  extensionName: "context-braid-raycast",
+  entryPointName: "index",
+  entryPointMode: "view",
+  assetsPath: "/tmp/mock-assets",
+  supportPath: "/tmp/mock-support",
+  isDevelopment: true,
+  appearance: "light",
+  textSize: "medium",
+  theme: "light",
+  variables: {},
+};
 
 const state: MockState = {
   toasts: [],
@@ -39,7 +72,7 @@ const state: MockState = {
   opened: [],
   launchedCommands: [],
   preferences: {},
-  environment: {},
+  environment: { ...defaultEnvironment, variables: {} },
   openShouldFail: false,
   launchShouldFail: false,
 };
@@ -191,9 +224,12 @@ export async function launchCommand(
   return undefined;
 }
 
-export function environment(): Record<string, string | undefined> {
-  return { ...state.environment };
-}
+/**
+ * The mocked `@raycast/api` `environment` object. Mutated in place by
+ * `__resetRaycastMock`, so every importer sees the reset values (ESM live
+ * bindings on the object reference).
+ */
+export const environment: MockEnvironment = state.environment;
 
 export function getPreferenceValues<T = Record<string, unknown>>(): T {
   return state.preferences as T;
@@ -241,7 +277,9 @@ export function __recorded(): RecordedCalls {
 export function __resetRaycastMock(
   options: {
     preferences?: Record<string, unknown>;
-    environment?: Record<string, string | undefined>;
+    environment?: Partial<Omit<MockEnvironment, "variables">> & {
+      variables?: Record<string, string | undefined>;
+    };
     openShouldFail?: boolean;
     launchShouldFail?: boolean;
     confirmAnswer?: boolean;
@@ -252,7 +290,13 @@ export function __resetRaycastMock(
   state.opened = [];
   state.launchedCommands = [];
   state.preferences = options.preferences ?? {};
-  state.environment = options.environment ?? {};
+  Object.assign(state.environment, defaultEnvironment);
+  state.environment.variables = options.environment?.variables ?? {};
+  const { variables: _variables, ...environmentOverrides } = options.environment ?? {};
+  const overrides = Object.fromEntries(
+    Object.entries(environmentOverrides).filter(([, value]) => value !== undefined),
+  );
+  Object.assign(state.environment, overrides);
   state.openShouldFail = options.openShouldFail ?? false;
   state.launchShouldFail = options.launchShouldFail ?? false;
   effectState.confirmAlerts = [];
