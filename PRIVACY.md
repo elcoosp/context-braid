@@ -96,6 +96,8 @@ daemon over its local stdio JSON-RPC protocol:
 
 ## Spotlight indexing (M100)
 
+- **Notifications (M112):** the notification **title/body default to repository names and conversation titles** (metadata). The adapter-provided turn summary (a page-derived snippet capped at 256 characters, M0 H-013) appears in a notification only when you set `[notifications.content] turn_summary = true` in the config; charts attached to notifications (`[notifications.attachments]`) are your own locally-rendered repository images — nothing in a notification leaves the machine (INV-08).
+
 The native app can donate **titles and metadata only** (repository names,
 branches, session titles, artifact file names and kinds) to the macOS
 Spotlight index so repositories and artifacts are findable system-wide.
