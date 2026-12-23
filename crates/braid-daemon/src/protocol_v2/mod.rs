@@ -248,6 +248,10 @@ pub fn capabilities(
             // M111 T1: the app channel's delivery push (subscribed via
             // `notify.subscribe`).
             "notify.deliver".to_string(),
+            // M115 T1 (`docs/milestones/M115.md`): the lifecycle manager's
+            // withdrawal push (same subscription, same authenticated
+            // channel).
+            "notify.withdraw".to_string(),
             "session.heartbeat".to_string(),
         ],
         features: {
@@ -388,6 +392,10 @@ async fn route_method(
                 &braid_proto::v2::NotifySubscribeResult {
                     subscribed: true,
                     event: "notify.deliver".to_string(),
+                    // M115 T1 (`docs/milestones/M115.md`): the withdrawal
+                    // event name rides the same subscription — the client
+                    // opens its removal stream when it sees the field.
+                    withdraw_event: "notify.withdraw".to_string(),
                 },
             )
         }
