@@ -1,4 +1,3 @@
-
 /**
  * Search Sessions engine (M105 T1, `docs/milestones/M105.md`): one
  * searchable surface over the M72 uniform `session.list` summaries.
@@ -43,7 +42,10 @@ export interface SessionsSearchOptions {
   kind?: SessionSummary["kind"];
 }
 
-function scoreSession(query: string, session: SessionSummary): { score: number; matchedOn: string[] } {
+function scoreSession(
+  query: string,
+  session: SessionSummary,
+): { score: number; matchedOn: string[] } {
   if (query.length === 0) return { score: 0, matchedOn: [] };
   const matchedOn: string[] = [];
   let score = 0;
@@ -60,7 +62,10 @@ function scoreSession(query: string, session: SessionSummary): { score: number; 
     score += 40;
     matchedOn.push("repo");
   }
-  if (session.id.toLowerCase().includes(query) || session.conversation_id.toLowerCase().includes(query)) {
+  if (
+    session.id.toLowerCase().includes(query) ||
+    session.conversation_id.toLowerCase().includes(query)
+  ) {
     score += 20;
     matchedOn.push("id");
   }
@@ -75,7 +80,9 @@ export function searchSessions(
 ): SessionMatch[] {
   const limit = options.limit ?? 20;
   const normalized = query.trim().toLowerCase();
-  const filtered = options.kind ? sessions.filter((session) => session.kind === options.kind) : sessions;
+  const filtered = options.kind
+    ? sessions.filter((session) => session.kind === options.kind)
+    : sessions;
 
   const matches: SessionMatch[] = filtered.map((session) => {
     const { score, matchedOn } = scoreSession(normalized, session);
@@ -84,7 +91,10 @@ export function searchSessions(
 
   // A non-empty query drops non-matches; an empty query keeps everything
   // (recency browse).
-  const relevant = normalized.length > 0 ? matches.filter((match) => match.score > 0) : matches;
+  const relevant =
+    normalized.length > 0
+      ? matches.filter((match) => match.score > 0)
+      : matches;
   return relevant
     .sort(
       (a, b) =>
