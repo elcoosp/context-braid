@@ -640,6 +640,9 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
     /// M113 T1: the per-kind action set the daemon stamped (semantic action
     /// + rendered label). Empty for payloads that predate the field.
     public var actions: [NotificationActionView]?
+    /// M114 T1/A2 (`docs/milestones/M114.md`): the daemon-resolved sound
+    /// (`.system` when absent — the pre-M114 default sound).
+    public var sound: NotificationSound
 
     public init(
         repo_name: String, browser: String, window_id: Int64, tab_id: Int64,
@@ -649,7 +652,8 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
         interruption: NotificationInterruptionLevel = .active,
         attachment: NotificationAttachmentInfo? = nil,
         rendered: NotificationRenderedCopy? = nil,
-        actions: [NotificationActionView]? = nil
+        actions: [NotificationActionView]? = nil,
+        sound: NotificationSound = .system
     ) {
         self.repo_name = repo_name
         self.browser = browser
@@ -664,12 +668,14 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
         self.interruption = interruption
         self.attachment = attachment
         self.rendered = rendered
+        self.actions = actions
+        self.sound = sound
     }
 
     private enum CodingKeys: String, CodingKey {
         case repo_name, browser, window_id, tab_id, url, kind, raw_title
         case session_id, summary, relevance, interruption, attachment, rendered
-        case actions
+        case actions, sound
     }
 
     public init(from decoder: Decoder) throws {
@@ -695,9 +701,13 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
         rendered = try container.decodeIfPresent(
             NotificationRenderedCopy.self, forKey: .rendered
         )
+        // M113 T1: the stamped action set (empty for pre-M113 payloads).
+        actions = try container.decodeIfPresent([NotificationActionView].self, forKey: .actions)
+        // M114 T1: the daemon-resolved sound; unknown future forms degrade
+        // to the system default, never a failed decode (INV-15).
+        sound = (try? container.decode(NotificationSound.self, forKey: .sound)) ?? .system
     }
 }
-        actions = try container.decodeIfPresent([NotificationActionView].self, forKey: .actions)
 
 /// M113 T1: one stamped notification action — the semantic action with the
 /// daemon-rendered localized label. Wire: flattened tagged enum
@@ -709,6 +719,42 @@ public struct NotificationActionView: Codable, Sendable, Equatable {
     public init(action: NotificationAction, label: String) {
         self.action = action
         self.label = label
+    }
+}
+
+/// M114 T1 (`docs/milestones/M114.md`): the daemon-resolved notification
+/// sound — the wire form of `braid_model::config_notify::NotificationSound`
+/// (`"system"`, `"silent"` or `{"named": "Submarine.aiff"}`). Unknown
+/// future forms degrade to `.system` at the decode site (INV-15).
+public enum NotificationSound: Codable, Sendable, Equatable {
+    case system
+    case silent
+    case named(String)
+
+    public init(from decoder: Decoder) throws {
+        if let string = try? decoder.singleValueContainer().decode(String.self) {
+            switch string {
+            case "system": self = .system
+            case "silent": self = .silent
+            default: self = .named(string)
+            }
+        } else {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            self = .named(try container.decode(String.self, forKey: .named))
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        switch self {
+        case .system: try container.encode("system")
+        case .silent: try container.encode("silent")
+        case .named(let name): try container.encode(["named": name])
+        }
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case named
     }
 }
 
