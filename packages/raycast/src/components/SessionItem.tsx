@@ -1,6 +1,9 @@
 import { memo } from "react";
 import { List } from "@raycast/api";
-import type { ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+import type {
+  ProjectWorkspace,
+  TabContextPayload,
+} from "@context-braid/client";
 import { DetailPane } from "./DetailPane";
 import { ActionsPanel } from "./ActionsPanel";
 import type { SessionActions } from "./ActionsPanel";
@@ -46,7 +49,9 @@ const SessionItemImpl = function SessionItem({
           timelineMarkdown={timelineMarkdown}
         />
       }
-      actions={<ActionsPanel proj={proj} tab={tab} row={row} actions={actions} />}
+      actions={
+        <ActionsPanel proj={proj} tab={tab} row={row} actions={actions} />
+      }
     />
   );
 };
