@@ -191,6 +191,8 @@ async fn metrics_catalogue_is_closed_and_label_keys_are_allowlisted() -> anyhow:
         "git.status_ms",
         "ax.call_ms",
         "notify.decision_ms",
+        "notify.app_delivery",
+        "notify.helper_fallback",
         "daemon.rss_bytes",
         "daemon.open_fds",
         "events.dropped",
