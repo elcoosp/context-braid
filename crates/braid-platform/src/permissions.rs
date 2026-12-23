@@ -17,7 +17,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 /// A permission the cockpit depends on (M60 T1). Each kind maps to one TCC
-/// pane and one doctor check.
+/// pane (notifications: the System Settings → Notifications pane via the
+/// `UNUserNotificationCenter` state, M111 T3) and one doctor check.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum PermissionKind {
     /// Accessibility (`AXIsProcessTrusted`) — AX window title reads.
@@ -25,6 +26,10 @@ pub enum PermissionKind {
     /// Screen Recording (`CGPreflightScreenCaptureAccess`) — `kCGWindowName`
     /// reads during CoreGraphics window enumeration.
     ScreenRecording,
+    /// Notifications (M111 T3): the `UNUserNotificationCenter` authorization
+    /// state every alert path needs; the tri-state maps
+    /// `notDetermined` → unknown honestly.
+    Notifications,
 }
 
 impl PermissionKind {
@@ -34,6 +39,7 @@ impl PermissionKind {
         match self {
             Self::Accessibility => "tcc.accessibility",
             Self::ScreenRecording => "tcc.screen_capture",
+            Self::Notifications => "notifications.authorization",
         }
     }
 }
@@ -143,6 +149,7 @@ impl PermissionManager {
         for kind in [
             PermissionKind::Accessibility,
             PermissionKind::ScreenRecording,
+            PermissionKind::Notifications,
         ] {
             states.insert(kind, self.probe.state(kind));
         }
@@ -183,6 +190,12 @@ impl PermissionManager {
             PermissionKind::ScreenRecording => Remediation {
                 guidance_key: "remedy.tcc.screen_capture",
                 deep_link: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture",
+            },
+            // M111 T3: the notification authorization lives in its own
+            // System Settings pane (not TCC), surfaced by the same center.
+            PermissionKind::Notifications => Remediation {
+                guidance_key: "remedy.notifications.auth",
+                deep_link: "x-apple.systempreferences:com.apple.preference.notifications",
             },
         }
     }
