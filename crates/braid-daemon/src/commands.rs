@@ -335,6 +335,34 @@ pub fn handle_toggle_repo_mute(
     st.mute_ops(repo_name, now)
 }
 
+/// Arms (never clears) the snooze window for `repo_name` from one of the
+/// M113 presets (`docs/milestones/M113.md` T2) and returns the durable
+/// mirror ops — the notification snooze buttons' handler. The semantics
+/// are arm-or-extend (INV-14: re-clicking a snooze button inside the
+/// window must never un-silence the repo, and a longer preset extends the
+/// bound), unlike `handle_toggle_repo_mute`'s toggle: `tomorrow` resolves
+/// through the platform's local-timezone rule (the next day's 09:00), so
+/// the bound is computed from the same injected clock the tests pin.
+pub fn handle_snooze_repo(
+    st: &mut DaemonState,
+    repo_name: &str,
+    preset: braid_model::snooze::SnoozePreset,
+) -> Vec<WriteOp> {
+    let now = st.platform.clock.now_millis();
+    let until = braid_platform::snooze_until_system(preset, now);
+    // Arm-or-extend: an existing live window only ever grows.
+    let effective = st
+        .muted_until_ms
+        .get(repo_name)
+        .copied()
+        .filter(|&current| current > now)
+        .map_or(until, |current| current.max(until));
+    st.muted_until_ms.insert(repo_name.to_string(), effective);
+    // Snooze state feeds `has_alert` the same way mute does (M8).
+    st.mark_dashboard_changed();
+    st.mute_ops(repo_name, now)
+}
+
 /// M71 A1 (`docs/milestones/M71.md`): "Muting a project mutes all its
 /// repos" — arms (or clears, `duration_ms == 0`) the mute window for
 /// every member repo of the project in one call. The per-repo ops reuse
