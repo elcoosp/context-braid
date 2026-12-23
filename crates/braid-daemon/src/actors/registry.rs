@@ -41,6 +41,9 @@ pub struct TabSyncOutcome {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ConfigView {
     pub auto_download_zip: bool,
+    /// M100 T3 (`docs/milestones/M100.md`): the Spotlight donation gate
+    /// the app's indexer binds to.
+    pub spotlight_indexing: bool,
     pub favorite_editor: String,
     pub notify_when_focused: bool,
     /// M91 T4: the "Pause `ContextBraid`" flag, so the menu bar (M92) can
@@ -297,6 +300,7 @@ async fn process_config_msg(
             notify_when_focused,
             terminal,
             paused,
+            spotlight_indexing,
             reply,
         } => match apply_update_config(
             st,
@@ -305,6 +309,7 @@ async fn process_config_msg(
             notify_when_focused,
             terminal,
             paused,
+            spotlight_indexing,
         ) {
             Ok(changed) => {
                 // H-016: the auto-download flip broadcasts the legacy
