@@ -87,6 +87,7 @@ pub mod rate_limit;
 /// transparency chain, kill switch) and the update planner that keeps
 /// adapter packs auto-updatable while plugins stay approval-gated.
 pub mod registry;
+pub mod relevance;
 /// M209 (`docs/milestones/M209.md`): remote host trust registry.
 pub mod remote_host;
 /// The M178 rules-engine model (`docs/milestones/M178.md` T1): the
