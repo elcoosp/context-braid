@@ -14,6 +14,10 @@ export interface PlatformInfo {
   matchPatterns: string[];
   hostPermissions: string[];
   hostPermissionsOptional: boolean;
+  titleToken?: string;
+  /** M112 T1/A1: the document-title suffixes the platform appends;
+   * title views strip this generated list — never a literal list. */
+  titleSuffixes: string[];
   iconKey: string;
   aiMode?: { additionalHosts: string[]; optionalPermissions: string[]; paths: string[]; searchPath: string; deepLinkParam: string };
 }
@@ -60,6 +64,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://*.z.ai/*"],
     hostPermissions: ["https://*.z.ai/*"],
     hostPermissionsOptional: true,
+    titleToken: "z.ai",
+    titleSuffixes: [" - Z.ai", " | Z.ai"],
     
   },
   {
@@ -73,6 +79,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://*.qwen.ai/*"],
     hostPermissions: ["https://*.qwen.ai/*"],
     hostPermissionsOptional: true,
+    titleToken: "qwen",
+    titleSuffixes: [" - Qwen", " | Qwen"],
     
   },
   {
@@ -86,6 +94,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://gemini.google.com/*"],
     hostPermissions: ["https://gemini.google.com/*"],
     hostPermissionsOptional: true,
+    titleToken: "gemini",
+    titleSuffixes: [" - Gemini", " - Google Gemini"],
     
   },
   {
@@ -99,6 +109,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://www.google.com/search*"],
     hostPermissions: ["https://www.google.com/search*", "https://www.google.com/async/*"],
     hostPermissionsOptional: true,
+    titleToken: "google",
+    titleSuffixes: [" - Google Search", " - Recherche Google"],
     aiMode: { additionalHosts: ["google.com", "google.ca", "google.co.uk", "google.com.au", "google.de", "google.es", "google.it", "google.pt", "google.ie", "google.nl", "google.be", "google.ch", "google.at", "google.pl", "google.se", "google.dk", "google.no", "google.fi", "google.co.in", "google.co.jp", "google.com.br", "google.com.mx", "google.ru"], optionalPermissions: ["https://*.google.com/search*", "https://*.google.com/ai*", "https://*.google.com/async/*", "https://*.google.ca/search*", "https://*.google.ca/ai*", "https://*.google.ca/async/*", "https://*.google.co.uk/search*", "https://*.google.co.uk/ai*", "https://*.google.co.uk/async/*", "https://*.google.com.au/search*", "https://*.google.com.au/ai*", "https://*.google.com.au/async/*", "https://*.google.de/search*", "https://*.google.de/ai*", "https://*.google.de/async/*", "https://*.google.es/search*", "https://*.google.es/ai*", "https://*.google.es/async/*", "https://*.google.it/search*", "https://*.google.it/ai*", "https://*.google.it/async/*", "https://*.google.pt/search*", "https://*.google.pt/ai*", "https://*.google.pt/async/*", "https://*.google.ie/search*", "https://*.google.ie/ai*", "https://*.google.ie/async/*", "https://*.google.nl/search*", "https://*.google.nl/ai*", "https://*.google.nl/async/*", "https://*.google.be/search*", "https://*.google.be/ai*", "https://*.google.be/async/*", "https://*.google.ch/search*", "https://*.google.ch/ai*", "https://*.google.ch/async/*", "https://*.google.at/search*", "https://*.google.at/ai*", "https://*.google.at/async/*", "https://*.google.pl/search*", "https://*.google.pl/ai*", "https://*.google.pl/async/*", "https://*.google.se/search*", "https://*.google.se/ai*", "https://*.google.se/async/*", "https://*.google.dk/search*", "https://*.google.dk/ai*", "https://*.google.dk/async/*", "https://*.google.no/search*", "https://*.google.no/ai*", "https://*.google.no/async/*", "https://*.google.fi/search*", "https://*.google.fi/ai*", "https://*.google.fi/async/*", "https://*.google.co.in/search*", "https://*.google.co.in/ai*", "https://*.google.co.in/async/*", "https://*.google.co.jp/search*", "https://*.google.co.jp/ai*", "https://*.google.co.jp/async/*", "https://*.google.com.br/search*", "https://*.google.com.br/ai*", "https://*.google.com.br/async/*", "https://*.google.com.mx/search*", "https://*.google.com.mx/ai*", "https://*.google.com.mx/async/*", "https://*.google.ru/search*", "https://*.google.ru/ai*", "https://*.google.ru/async/*"], paths: ["/ai"], searchPath: "/search", deepLinkParam: "udm=50" },
   },
   {
@@ -112,6 +124,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://www.google.fr/search*"],
     hostPermissions: ["https://www.google.fr/search*", "https://www.google.fr/async/*"],
     hostPermissionsOptional: true,
+    
+    titleSuffixes: [" - Recherche Google", " - Google Search"],
     aiMode: { additionalHosts: ["google.fr"], optionalPermissions: ["https://*.google.fr/search*", "https://*.google.fr/ai*", "https://*.google.fr/async/*"], paths: ["/ai"], searchPath: "/search", deepLinkParam: "udm=50" },
   },
   {
@@ -125,6 +139,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://chat.deepseek.com/*"],
     hostPermissions: ["https://chat.deepseek.com/*"],
     hostPermissionsOptional: true,
+    titleToken: "deepseek",
+    titleSuffixes: [" - DeepSeek"],
     
   },
   {
@@ -138,6 +154,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://chatgpt.com/codex/*"],
     hostPermissions: ["https://chatgpt.com/codex/*"],
     hostPermissionsOptional: true,
+    titleToken: "codex",
+    titleSuffixes: [],
     
   },
   {
@@ -151,6 +169,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://jules.google.com/*"],
     hostPermissions: ["https://jules.google.com/*"],
     hostPermissionsOptional: true,
+    titleToken: "jules",
+    titleSuffixes: [],
     
   },
   {
@@ -164,6 +184,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://app.devin.ai/*"],
     hostPermissions: ["https://app.devin.ai/*"],
     hostPermissionsOptional: true,
+    titleToken: "devin",
+    titleSuffixes: [],
     
   },
   {
@@ -177,6 +199,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://github.com/copilot/*"],
     hostPermissions: ["https://github.com/copilot/*"],
     hostPermissionsOptional: true,
+    titleToken: "copilot",
+    titleSuffixes: [],
     
   },
   {
@@ -190,6 +214,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://claude.ai/*"],
     hostPermissions: ["https://claude.ai/*"],
     hostPermissionsOptional: true,
+    titleToken: "claude",
+    titleSuffixes: [" - Claude"],
     
   },
   {
@@ -203,6 +229,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://chatgpt.com/*"],
     hostPermissions: ["https://chatgpt.com/*", "https://openai.com/*"],
     hostPermissionsOptional: true,
+    titleToken: "chatgpt",
+    titleSuffixes: [" - ChatGPT"],
     
   },
   {
@@ -216,6 +244,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://www.perplexity.ai/*"],
     hostPermissions: ["https://www.perplexity.ai/*"],
     hostPermissionsOptional: true,
+    titleToken: "perplexity",
+    titleSuffixes: [" - Perplexity"],
     
   },
   {
@@ -229,6 +259,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://chat.mistral.ai/*"],
     hostPermissions: ["https://chat.mistral.ai/*"],
     hostPermissionsOptional: true,
+    titleToken: "mistral",
+    titleSuffixes: [" - Le Chat", " - Mistral"],
     
   },
   {
@@ -242,6 +274,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://grok.com/*"],
     hostPermissions: ["https://grok.com/*"],
     hostPermissionsOptional: true,
+    titleToken: "grok",
+    titleSuffixes: [],
     
   },
   {
@@ -255,6 +289,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: ["https://copilot.microsoft.com/*"],
     hostPermissions: ["https://copilot.microsoft.com/*"],
     hostPermissionsOptional: true,
+    titleToken: "copilot",
+    titleSuffixes: [],
     
   },
   {
@@ -268,6 +304,8 @@ export const PLATFORMS: PlatformInfo[] = [
     matchPatterns: [],
     hostPermissions: [],
     hostPermissionsOptional: false,
+    
+    titleSuffixes: [],
     
   },
 ];
