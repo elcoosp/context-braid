@@ -35,3 +35,6 @@ shortcuts.action.cycle_project: "Passa alle finestre del progetto attivo success
 shortcuts.action.jump_alert: "Passa al prossimo avviso dell'agente — mette a fuoco la finestra indicata dalla coda di attenzione."
 shortcuts.action.toggle_mute: "Alterna il muto delle notifiche dello spazio di lavoro attivo (l'interruttore rapido della barra dei menu)."
 shortcuts.action.pause: "Alterna l'interruttore “Pausa ContextBraid” — in pausa nulla viene consegnato."
+
+notif.sound.preview_title: "Anteprima del suono"
+notif.sound.preview_body: "Ecco come suoneranno gli avvisi di %{kind}"
