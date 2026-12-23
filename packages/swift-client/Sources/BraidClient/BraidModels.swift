@@ -643,6 +643,13 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
     /// M114 T1/A2 (`docs/milestones/M114.md`): the daemon-resolved sound
     /// (`.system` when absent — the pre-M114 default sound).
     public var sound: NotificationSound
+    /// M115 T1 (`docs/milestones/M115.md`): the stable
+    /// `(session, turn, kind)` identifier — the update-in-place identity
+    /// the notification request carries and the withdrawal stream names.
+    public var identifier: String?
+    /// M115 T2: the localized kind label the grouped stack renders as the
+    /// summary argument (absent for pre-M115 daemons).
+    public var summary_argument: String?
 
     public init(
         repo_name: String, browser: String, window_id: Int64, tab_id: Int64,
@@ -653,7 +660,9 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
         attachment: NotificationAttachmentInfo? = nil,
         rendered: NotificationRenderedCopy? = nil,
         actions: [NotificationActionView]? = nil,
-        sound: NotificationSound = .system
+        sound: NotificationSound = .system,
+        identifier: String? = nil,
+        summary_argument: String? = nil
     ) {
         self.repo_name = repo_name
         self.browser = browser
@@ -670,12 +679,14 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
         self.rendered = rendered
         self.actions = actions
         self.sound = sound
+        self.identifier = identifier
+        self.summary_argument = summary_argument
     }
 
     private enum CodingKeys: String, CodingKey {
         case repo_name, browser, window_id, tab_id, url, kind, raw_title
         case session_id, summary, relevance, interruption, attachment, rendered
-        case actions, sound
+        case actions, sound, identifier, summary_argument
     }
 
     public init(from decoder: Decoder) throws {
@@ -829,5 +840,22 @@ public enum NotificationAction: Codable, Sendable, Equatable {
         case .openRun: return "cb-open-run"
         case .applyArtifact: return "cb-apply-artifact"
         }
+    }
+}
+
+
+/// M115 T1 (`docs/milestones/M115.md`): the `notify.withdraw` event payload
+/// — the delivered notification identifiers the app must
+/// `removeDeliveredNotifications` with, and the trigger that asked for it
+/// (`focus` / `resume` / `mute` / `session_end` / `expired`). The reason is
+/// a stable token, decoded as a plain string so an unknown future trigger
+/// still surfaces honestly.
+public struct NotificationWithdrawal: Codable, Sendable, Equatable {
+    public var identifiers: [String]
+    public var reason: String
+
+    public init(identifiers: [String], reason: String) {
+        self.identifiers = identifiers
+        self.reason = reason
     }
 }
