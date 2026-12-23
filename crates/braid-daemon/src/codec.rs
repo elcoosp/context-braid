@@ -140,9 +140,35 @@ pub fn payload_targets_profile(
     }
 }
 
+/// Whether a pushed payload is an M111 notification delivery — the app
+/// channel's push never rides the v1 host subscription (the helper-era
+/// transport never delivered alerts to browser hosts, and the delivery
+/// targets the subscribed v2 connection, REQ-036).
+#[must_use]
+pub fn payload_is_notify_delivery(payload: &str) -> bool {
+    serde_json::from_str::<Value>(payload)
+        .is_ok_and(|v| v.get("type").and_then(Value::as_str) == Some("notify_deliver"))
+}
+
 #[cfg(test)]
 mod tests {
     use super::payload_targets_profile;
+
+    /// M111 T1: the app channel's delivery push is recognized so the v1
+    /// host loop can exclude it (browser hosts never see notifications).
+    #[test]
+    fn notify_delivery_payloads_are_recognized() {
+        let push = serde_json::json!({
+            "type": "notify_deliver",
+            "payload": {"repo_name": "Workspace", "kind": "needs_attention"}
+        })
+        .to_string();
+        assert!(super::payload_is_notify_delivery(&push));
+        let config =
+            serde_json::json!({"type": "sync_config", "auto_download_zip": true}).to_string();
+        assert!(!super::payload_is_notify_delivery(&config));
+        assert!(!super::payload_is_notify_delivery("not json"));
+    }
 
     /// H-019: commands carry their target browser; only matching subscribers
     /// receive them, while payloads without a browser field broadcast.
