@@ -1,6 +1,6 @@
 ---
 source: crates/braid-daemon/tests/golden_dashboard.rs
-assertion_line: 136
+assertion_line: 148
 expression: golden
 ---
 {
@@ -124,6 +124,7 @@ expression: golden
       "repo_path": "<temp-repo-root>/alpha-session",
       "repo_url": "",
       "sparkline_png_path": "<chart>",
+      "sparkline_png_path_dark": "<chart>",
       "tabs": [
         {
           "adapter_health": null,
@@ -251,6 +252,7 @@ expression: golden
       "repo_path": "<temp-repo-root>/bravo",
       "repo_url": "",
       "sparkline_png_path": "<chart>",
+      "sparkline_png_path_dark": "<chart>",
       "tabs": [
         {
           "adapter_health": null,
