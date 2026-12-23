@@ -439,6 +439,7 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
                         url: String::new(),
                         kind: braid_platform::AlertKind::NeedsAttention,
                         raw_title: crate::localized_text("notify.safe_mode"),
+                        ..braid_platform::NotificationPayload::default()
                     });
                 break;
             }
