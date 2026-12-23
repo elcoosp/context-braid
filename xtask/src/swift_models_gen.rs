@@ -24,7 +24,7 @@ use std::fmt::Write as _;
 /// The protocol.v2.json types the Swift projection starts from (the
 /// session/dashboard/config surface M90 T2's client and the M90 A1 debug
 /// view speak). Discovery order does not matter: the emitter sorts names.
-pub const ROOT_TYPES: [&str; 54] = [
+pub const ROOT_TYPES: [&str; 55] = [
     "CompatibilityStatus",
     "CompatibilityVerdict",
     "ClientRole",
@@ -100,6 +100,12 @@ pub const ROOT_TYPES: [&str; 54] = [
     "ShortcutsBinding",
     "ShortcutsSetParams",
     "ShortcutsSetResult",
+    // M111 T1 (`docs/milestones/M111.md`): the app channel's subscribe
+    // answer joins the Swift projection — the app's delivery service
+    // decodes it and routes the `notify.deliver` events. The empty
+    // `NotifySubscribeParams` stays out like the other knob-less params
+    // (the client sends no params).
+    "NotifySubscribeResult",
 ];
 
 /// The `$ref`s outside `schema/protocol.v2.json` the closure is allowed to
