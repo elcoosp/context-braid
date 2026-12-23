@@ -44,5 +44,44 @@
 	     the daemon socket the client speaks; no usage descriptions are
 	     requested at the M90 scaffold (INV-09 least privilege — each later
 	     milestone argues its row in ADR 0020's entitlement table). -->
+	<key>UTImportedTypeDeclarations</key>
+	<array>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.contextbraid.patch</string>
+			<key>UTTypeDescription</key>
+			<string>ContextBraid patch artifact</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.data</string>
+				<string>public.plain-text</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>patch</string>
+					<string>diff</string>
+				</array>
+			</dict>
+		</dict>
+		<dict>
+			<key>UTTypeIdentifier</key>
+			<string>com.contextbraid.context-pack</string>
+			<key>UTTypeDescription</key>
+			<string>ContextBraid context pack</string>
+			<key>UTTypeConformsTo</key>
+			<array>
+				<string>public.zip-archive</string>
+			</array>
+			<key>UTTypeTagSpecification</key>
+			<dict>
+				<key>public.filename-extension</key>
+				<array>
+					<string>braidpack</string>
+				</array>
+			</dict>
+		</dict>
+	</array>
 </dict>
 </plist>
