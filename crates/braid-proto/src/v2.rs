@@ -204,6 +204,22 @@ pub struct DashboardUnsubscribeParams {
     pub subscription_id: String,
 }
 
+/// `notify.subscribe` params (M111 T1): deliberately empty — the delivery
+/// subscription binds to the connection (REQ-036) and the event kind is
+/// fixed; re-subscribing is idempotent.
+#[derive(Debug, Clone, Serialize, Deserialize, Default, JsonSchema)]
+pub struct NotifySubscribeParams {}
+
+/// `notify.subscribe` result (M111 T1): the subscribed state and the event
+/// kind this connection receives from the delivery tail.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct NotifySubscribeResult {
+    pub subscribed: bool,
+    /// The server event the connection now receives (a stable string the
+    /// client's routing table names explicitly).
+    pub event: String,
+}
+
 /// Patch operation of a `dashboard.updated` delta (M8 T1: custom keyed
 /// patches per project, carried on the containing project payload). `upsert`
 /// carries the full workspace on the patch; `remove` names a project that
