@@ -470,6 +470,7 @@ fn run_notify(args: &[String]) {
             url: String::new(),
             kind: braid_platform::AlertKind::DropInboxZip,
             raw_title: message.to_string(),
+            ..braid_platform::NotificationPayload::default()
         });
 }
 
