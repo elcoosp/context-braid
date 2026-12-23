@@ -6538,6 +6538,31 @@
       "title": "NotificationPoliciesResult",
       "type": "object"
     },
+    "NotifySubscribeParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`notify.subscribe` params (M111 T1): deliberately empty — the delivery\nsubscription binds to the connection (REQ-036) and the event kind is\nfixed; re-subscribing is idempotent.",
+      "title": "NotifySubscribeParams",
+      "type": "object"
+    },
+    "NotifySubscribeResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`notify.subscribe` result (M111 T1): the subscribed state and the event\nkind this connection receives from the delivery tail.",
+      "properties": {
+        "event": {
+          "description": "The server event the connection now receives (a stable string the\nclient's routing table names explicitly).",
+          "type": "string"
+        },
+        "subscribed": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "subscribed",
+        "event"
+      ],
+      "title": "NotifySubscribeResult",
+      "type": "object"
+    },
     "PackBuildParams": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`pack.build` params: the repository to pack plus the budget knob the\ndetail view exposes (the A1 default rides when omitted).",
