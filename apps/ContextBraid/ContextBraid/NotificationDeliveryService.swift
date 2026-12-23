@@ -86,21 +86,62 @@ final class NotificationDeliveryService: NSObject {
         )
     }
 
-    /// Builds the UN request: localized copy, the repo thread identifier
-    /// (grouping) and the user-info routing payload the delegate reads.
+    /// Builds the UN request: the daemon's rendered copy when the payload
+    /// carries it (M112 T1 — locale, cleanup and truncation are decided
+    /// daemon-side, "many front-ends, one brain"), the per-session thread
+    /// identifier (M112 A2: notifications for the same session stack in
+    /// one thread), the interruption level by kind (M112 T3) and the
+    /// optional chart attachment (M112 T2). The user-info routing payload
+    /// the delegate reads is unchanged, plus the session id.
     static func request(for delivery: NotificationDelivery) -> UNNotificationRequest {
         let content = UNMutableNotificationContent()
-        content.title = delivery.repo_name.isEmpty ? "ContextBraid" : delivery.repo_name
-        content.body = delivery.raw_title
+        if let rendered = delivery.rendered {
+            content.title = rendered.title.isEmpty
+                ? (delivery.repo_name.isEmpty ? "ContextBraid" : delivery.repo_name)
+                : rendered.title
+            content.subtitle = rendered.subtitle
+            content.body = rendered.body.isEmpty ? delivery.raw_title : rendered.body
+        } else {
+            // Pre-M112 daemon: the legacy repo-name/raw-title projection.
+            content.title = delivery.repo_name.isEmpty ? "ContextBraid" : delivery.repo_name
+            content.body = delivery.raw_title
+        }
         content.sound = .default
         content.categoryIdentifier = "cb-agent-alert"
-        content.threadIdentifier = "cb-repo-\(delivery.repo_name)"
-        content.userInfo = [
+        // M112 A2: thread per session when the reporter published one —
+        // notifications for the same conversation stack in one banner.
+        if let sessionId = delivery.session_id, !sessionId.isEmpty {
+            content.threadIdentifier = "cb-session-\(sessionId)"
+        } else {
+            content.threadIdentifier = "cb-repo-\(delivery.repo_name)"
+        }
+        // M112 T3: time-sensitive may break through Focus, passive lands
+        // in the history silently — the level the delivery tail computed.
+        switch delivery.interruption {
+        case .passive: content.interruptionLevel = .passive
+        case .timeSensitive: content.interruptionLevel = .timeSensitive
+        case .active: content.interruptionLevel = .active
+        }
+        // M112 T2: the optional repo chart. A failed attachment degrades
+        // to a text-only notification (never blocks the alert, INV-15).
+        if let attachment = delivery.attachment {
+            if let image = try? UNNotificationAttachment(
+                identifier: "cb-notification-image",
+                url: URL(fileURLWithPath: attachment.path)
+            ) {
+                content.attachments = [image]
+            }
+        }
+        var userInfo: [String: Any] = [
             "browser": delivery.browser,
             "window_id": NSNumber(value: delivery.window_id),
             "tab_id": NSNumber(value: delivery.tab_id),
             "repo_name": delivery.repo_name,
         ]
+        if let sessionId = delivery.session_id {
+            userInfo["session_id"] = sessionId
+        }
+        content.userInfo = userInfo
         let identifier =
             "cb-\(delivery.repo_name.replacingOccurrences(of: " ", with: "-"))-\(delivery.browser)-\(delivery.window_id)-\(delivery.tab_id)"
         return UNNotificationRequest(
