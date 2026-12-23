@@ -29,6 +29,10 @@ pub fn run_all(context: &DoctorContext) -> Vec<CheckResult> {
         host_manifests(context),
         tcc_accessibility(context),
         tcc_screen_capture(context),
+        // M111 T3 (`docs/milestones/M111.md`): the notification-authorization
+        // state rides the same probe seam — every alert path (the M110
+        // policy tail, the app-channel fallback) needs the grant.
+        notifications_authorization(context),
         // M97 T2 — the stale-grant check (the grant ledger against the
         // M22 update state, the center's doctor link; own file for the
         // source budget).
@@ -347,6 +351,38 @@ fn tcc_screen_capture(context: &DoctorContext) -> CheckResult {
         PermissionKind::ScreenRecording,
         &*context.handles.permissions,
     )
+}
+
+/// M111 T3 — the notification-authorization state (`UNUserNotificationCenter`
+/// on macOS, the scriptable fake elsewhere): the fallback one-shot posts
+/// only with the grant, so a denied answer is a real failure class with the
+/// System Settings remedy, and `notDetermined` skips honestly (INV-15).
+fn notifications_authorization(context: &DoctorContext) -> CheckResult {
+    let id = PermissionKind::Notifications.check_id();
+    match context
+        .handles
+        .permissions
+        .state(PermissionKind::Notifications)
+    {
+        PermissionState::Granted => result(
+            id,
+            CheckStatus::Pass,
+            "notification authorization granted — agent alerts can be posted",
+        ),
+        PermissionState::Denied => result(
+            id,
+            CheckStatus::Fail,
+            format!(
+                "notifications denied — grant them in System Settings ({})",
+                PermissionManager::remediation(PermissionKind::Notifications).deep_link
+            ),
+        ),
+        PermissionState::Unknown => result(
+            id,
+            CheckStatus::Skipped,
+            "notification authorization not determined yet (never prompted) or not answerable on this platform",
+        ),
+    }
 }
 
 /// M22 A2/T3 — the update self-check state: `rolled_back` fails the
