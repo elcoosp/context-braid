@@ -39,6 +39,37 @@ pub struct NotificationsConfig {
     /// written before M110 keep working unchanged (A2 migration).
     #[serde(default)]
     pub policies: Vec<NotificationPolicy>,
+    /// M112 T1 (`docs/milestones/M112.md`): the notification-content gates.
+    /// Defaults keep pre-M112 behaviour (titles only, no images), so old
+    /// configs are behaviour-identical (the A2 migration rule every
+    /// additive config field follows).
+    #[serde(default)]
+    pub content: NotificationContentConfig,
+    /// M112 T2: the optional chart-attachment gate. Off by default — a
+    /// notification never carries an image the user did not ask for
+    /// (INV-09, least privilege).
+    #[serde(default)]
+    pub attachment: NotificationAttachmentConfig,
+}
+
+/// M112 T1: what a notification may show beyond the conversation title.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NotificationContentConfig {
+    /// The adapter-provided turn summary (page-derived, reporter-capped at
+    /// 256 chars) becomes the notification body. Off by default: titles
+    /// only — page text never reaches the lock screen unasked (PRIVACY.md,
+    /// INV-09).
+    #[serde(default)]
+    pub turn_summary: bool,
+}
+
+/// M112 T2: the optional notification imagery.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NotificationAttachmentConfig {
+    /// Attach the repo's commit-velocity chart (the M109 content-addressed
+    /// PNG served by the M11 snapshot) when the dashboard has rendered one.
+    #[serde(default)]
+    pub enabled: bool,
 }
 
 impl NotificationsConfig {
@@ -243,6 +274,8 @@ impl Default for NotificationsConfig {
             min_working_ms_per_platform: std::collections::BTreeMap::new(),
             mute_duration_ms: default_mute_duration_ms(),
             policies: Vec::new(),
+            content: NotificationContentConfig::default(),
+            attachment: NotificationAttachmentConfig::default(),
         }
     }
 }
