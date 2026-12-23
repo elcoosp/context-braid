@@ -37,6 +37,7 @@ pub(crate) async fn route_settings(
             let view = registry.config_view().await.map_err(V2Error::from)?;
             let result = ConfigGetResult {
                 auto_download_zip: view.auto_download_zip,
+                spotlight_indexing: Some(view.spotlight_indexing),
                 favorite_editor: view.favorite_editor,
                 notify_when_focused: view.notify_when_focused,
                 min_working_ms: view.min_working_ms,
@@ -120,6 +121,7 @@ pub(crate) async fn handle_config_set(
             p.notify_when_focused,
             p.terminal.clone(),
             None,
+            p.spotlight_indexing,
         )
         .await
         .map_err(V2Error::from)?;
@@ -142,6 +144,7 @@ pub(crate) async fn handle_config_describe(
     let view = registry.config_view().await.map_err(V2Error::from)?;
     let live = ConfigGetResult {
         auto_download_zip: view.auto_download_zip,
+        spotlight_indexing: Some(view.spotlight_indexing),
         favorite_editor: view.favorite_editor,
         notify_when_focused: view.notify_when_focused,
         min_working_ms: view.min_working_ms,
