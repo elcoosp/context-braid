@@ -10,9 +10,9 @@ import {
   openExtensionPreferences,
   showHUD,
 } from "@raycast/api";
-import { useCachedPromise } from "@raycast/utils";
 import { i18n, initI18n } from "./i18n";
 import { ProjectWorkspace, queryDaemon, TabContext } from "./socketClient";
+import { useLiveDashboard } from "./lib/liveReact";
 import {
   formatSubmenuTitle,
   formatTabTitle,
@@ -20,51 +20,44 @@ import {
   getTabStatusIcon,
   isProjectActive,
   menuBarChrome,
+  menuBarVisibility,
+  nativeMenuBarNote,
   projectSectionTitle,
 } from "./view-model/menuBar";
 
 /**
- * The menu-bar command (M101 T1 — composition only). The pure view-models
- * (title truncation INV-05, registry-driven labels M35 T3, status icons)
- * live in `view-model/menuBar` and are unit-tested there.
+ * The menu-bar command (M101 T1 — composition only; M107 T1 — a lightweight
+ * view over the M102 live subscription). The pure view-models (title
+ * truncation INV-05, registry-driven labels M35 T3, status icons, the M107
+ * visibility/note decisions) live in `view-model/menuBar` and are
+ * unit-tested there.
  */
 
 initI18n();
 
 interface MenuBarPrefs {
   notifyWhenFocused?: boolean;
-}
-
-async function fetchDashboardState(): Promise<{
-  projects: ProjectWorkspace[];
-  isOffline: boolean;
-}> {
-  try {
-    const res = await queryDaemon<{ projects?: ProjectWorkspace[] }>({
-      type: "get_dashboard",
-    });
-    if (Array.isArray(res?.projects)) {
-      return { projects: res.projects, isOffline: false };
-    }
-    return { projects: [], isOffline: true };
-  } catch {
-    return { projects: [], isOffline: true };
-  }
+  /** M107 T2: hide this item while the native menu bar is active. */
+  hideWhenNativeMenuBarActive?: boolean;
 }
 
 export default function WorkspaceMenuBar() {
   const prefs = getPreferenceValues<MenuBarPrefs>();
-  const { data, isLoading, revalidate } = useCachedPromise(
-    fetchDashboardState,
-    [],
-    {
-      keepPreviousData: true,
-    },
-  );
+  // M107 T1: the M102 live subscription (snapshot + delta pushes) is the
+  // same stream the native menu bar renders, so the surfaces agree within
+  // one refresh interval (A2). Raycast's own command interval (the
+  // package.json `interval`) relaunches the command in the background; the
+  // daemon-driven `open -g raycast://…` refresh no longer exists (T3).
+  const { snapshot, controller } = useLiveDashboard({ clientVersion: "0.2.0" });
 
-  const projects = data?.projects ?? [];
-  const isOffline = data?.isOffline ?? false;
+  if (menuBarVisibility(prefs) === "hidden") {
+    // T2: the user keeps the native menu bar — the Raycast item renders
+    // nothing while the interval relaunch keeps watching for the opt-out.
+    return null;
+  }
 
+  const projects = snapshot.projects;
+  const isOffline = snapshot.status === "down";
   const activeProjects = projects.filter(isProjectActive);
   const idleProjects = projects.filter((p) => !isProjectActive(p));
   const {
@@ -86,15 +79,15 @@ export default function WorkspaceMenuBar() {
             title={formatTabTitle(tab)}
             tooltip={tab.title || tab.url}
             icon={getTabStatusIcon(tab)}
-            onAction={async () => {
-              await queryDaemon({
-                type: "focus_target",
-                browser: tab.browser,
-                window_id: tab.window_id,
-                tab_id: tab.tab_id,
-              });
-              void revalidate();
-            }}
+            onAction={() =>
+              controller
+                .requestAction("tab.focus", {
+                  browser: tab.browser,
+                  window_id: tab.window_id,
+                  tab_id: tab.tab_id,
+                })
+                .catch(() => undefined)
+            }
           />
         ))}
       </MenuBarExtra.Section>
@@ -103,14 +96,24 @@ export default function WorkspaceMenuBar() {
           title={i18n._("Open in Editor")}
           icon={Icon.Code}
           onAction={() =>
-            queryDaemon({ type: "open_editor", repo_path: proj.repo_path })
+            controller
+              .requestAction("repo.open", {
+                repo_path: proj.repo_path,
+                target: "editor",
+              })
+              .catch(() => undefined)
           }
         />
         <MenuBarExtra.Item
           title={i18n._("Open in Terminal")}
           icon={Icon.Terminal}
           onAction={() =>
-            queryDaemon({ type: "open_terminal", repo_path: proj.repo_path })
+            controller
+              .requestAction("repo.open", {
+                repo_path: proj.repo_path,
+                target: "terminal",
+              })
+              .catch(() => undefined)
           }
         />
         <MenuBarExtra.Item
@@ -130,25 +133,30 @@ export default function WorkspaceMenuBar() {
             title={i18n._("Mute Repo Alerts (30m)")}
             icon={Icon.BellDisabled}
             onAction={async () => {
-              await queryDaemon({
-                type: "toggle_repo_mute",
+              await controller.requestAction("repo.mute", {
                 repo_name: proj.repo_name,
                 duration_ms: 30 * 60 * 1000,
               });
-              void revalidate();
-              await showHUD(`Muted ${proj.repo_name} for 30m`);
+              await showHUD(
+                i18n._({
+                  id: "rRzI8x",
+                  message: "Muted {0} for {muteMinutes}m",
+                  values: { 0: proj.repo_name, muteMinutes: 30 },
+                }),
+              );
             }}
           />
         )}
       </MenuBarExtra.Section>
     </MenuBarExtra.Submenu>
   );
+  const note = nativeMenuBarNote();
   return (
     <MenuBarExtra
       icon={menuIcon}
       title={menuTitle}
       tooltip="ContextBraid"
-      isLoading={isLoading && !data}
+      isLoading={snapshot.status === "connecting"}
     >
       {isOffline ? (
         <MenuBarExtra.Section title={i18n._("ContextBraid Engine Offline")}>
@@ -171,8 +179,10 @@ export default function WorkspaceMenuBar() {
                 title={i18n._("Jump to Next Agent Alert")}
                 icon={{ source: Icon.ExclamationMark, tintColor: Color.Red }}
                 onAction={async () => {
+                  // The v1 shim keeps serving jump until the daemon gains a
+                  // v2 catalogue method for it (the cockpit rides the same
+                  // shim — see `index.tsx`).
                   await queryDaemon({ type: "jump_next_alert" });
-                  void revalidate();
                 }}
               />
             </MenuBarExtra.Section>
@@ -187,30 +197,31 @@ export default function WorkspaceMenuBar() {
               {idleProjects.map(renderProjectSubmenu)}
             </MenuBarExtra.Section>
           )}
-          <MenuBarExtra.Section title={i18n._("Preferences")}>
-            <MenuBarExtra.Item
-              title={
-                prefs.notifyWhenFocused
-                  ? i18n._("Notifications: Always On")
-                  : i18n._("Notifications: Focus-Aware")
-              }
-              icon={prefs.notifyWhenFocused ? Icon.Bell : Icon.BellDisabled}
-              onAction={() => openExtensionPreferences()}
-            />
-            <MenuBarExtra.Item
-              title={i18n._("Open Project Cockpit")}
-              icon={Icon.AppWindowSidebarLeft}
-              shortcut={Keyboard.Shortcut.Common.Open}
-              onAction={() =>
-                launchCommand({
-                  name: "index",
-                  type: LaunchType.UserInitiated,
-                })
-              }
-            />
-          </MenuBarExtra.Section>
         </>
       )}
+      <MenuBarExtra.Section title={i18n._("Preferences")}>
+        <MenuBarExtra.Item
+          title={
+            prefs.notifyWhenFocused
+              ? i18n._("Notifications: Always On")
+              : i18n._("Notifications: Focus-Aware")
+          }
+          icon={prefs.notifyWhenFocused ? Icon.Bell : Icon.BellDisabled}
+          onAction={() => openExtensionPreferences()}
+        />
+        <MenuBarExtra.Item
+          title={i18n._("Open Project Cockpit")}
+          icon={Icon.AppWindowSidebarLeft}
+          shortcut={Keyboard.Shortcut.Common.Open}
+          onAction={() =>
+            launchCommand({
+              name: "index",
+              type: LaunchType.UserInitiated,
+            })
+          }
+        />
+        <MenuBarExtra.Item title={note.title} tooltip={note.tooltip} />
+      </MenuBarExtra.Section>
     </MenuBarExtra>
   );
 }
