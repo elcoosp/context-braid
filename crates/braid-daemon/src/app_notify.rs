@@ -9,7 +9,7 @@
 //! be broadcast (no receiver, serialization failure) still reaches the
 //! helper: an alert is never silently dropped (INV-14).
 
-use braid_platform::{NotificationPayload, Notifier};
+use braid_platform::{NotificationPayload, NotificationWithdrawal, Notifier};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
@@ -19,6 +19,12 @@ use tokio::sync::broadcast;
 /// event (the `type`-tagged payload convention the legacy subscriptions
 /// share).
 pub const NOTIFY_DELIVER_PAYLOAD_TYPE: &str = "notify_deliver";
+
+/// M115 T1 (`docs/milestones/M115.md`): the broadcast discriminator the §7
+/// push pump maps to the `notify.withdraw` event — the lifecycle manager's
+/// removal push, riding the same authenticated app channel as the
+/// deliveries.
+pub const NOTIFY_WITHDRAW_PAYLOAD_TYPE: &str = "notify_withdraw";
 
 /// The broadcast payload the routing notifier publishes. `payload` carries
 /// the serialized [`NotificationPayload`] verbatim so the wire shape equals
@@ -30,6 +36,20 @@ pub struct NotifyDeliveryPush {
     pub kind: &'static str,
     /// The notification payload the app renders.
     pub payload: NotificationPayload,
+}
+
+/// M115 T1: the withdrawal push the routing notifier publishes — flat like
+/// the v2 event payload (`braid_proto::v2::NotifyWithdrawalEvent`), so the
+/// §7 pump forwards the identifiers + reason verbatim.
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct NotifyWithdrawalPush {
+    /// The `type` discriminator (see [`NOTIFY_WITHDRAW_PAYLOAD_TYPE`]).
+    #[serde(rename = "type")]
+    pub kind: &'static str,
+    /// The stable identifiers to remove.
+    pub identifiers: Vec<String>,
+    /// The trigger token (`WithdrawalReason::as_str()`).
+    pub reason: &'static str,
 }
 
 /// Wraps the platform [`Notifier`] with the M111 T1 routing decision: the
@@ -86,6 +106,34 @@ impl Notifier for AppDeliveryNotifier {
         }
         self.inner.notify(payload);
         crate::metrics::increment(crate::metrics::NOTIFY_HELPER_FALLBACK, &[], 1);
+    }
+
+    fn withdraw(&self, withdrawal: &NotificationWithdrawal) {
+        // M115 T1: the withdrawal is a control event, not a user-visible
+        // delivery — the subscribed app channel gets the `notify.withdraw`
+        // push, and the wrapped transport always hears it too (the fake
+        // records the T3 sequence; the macOS one-shot logs the honest
+        // no-op). A push that cannot be broadcast still reaches the inner
+        // transport: nothing pretends to have removed banners (INV-15).
+        if self.app_clients.load(Ordering::Acquire) > 0 {
+            let push = NotifyWithdrawalPush {
+                kind: NOTIFY_WITHDRAW_PAYLOAD_TYPE,
+                identifiers: withdrawal.identifiers.clone(),
+                reason: withdrawal.reason.as_str(),
+            };
+            match serde_json::to_string(&push) {
+                Ok(line) => {
+                    // Bounded broadcast (REQ-034): a send failure means no
+                    // live receiver — the inner transport still hears the
+                    // withdrawal below.
+                    let _ = self.push_tx.send(line);
+                }
+                Err(err) => {
+                    tracing::warn!("notify.withdraw serialization failed: {err}");
+                }
+            }
+        }
+        self.inner.withdraw(withdrawal);
     }
 }
 
@@ -149,5 +197,60 @@ mod tests {
             "the helper fallback fires with no app subscribed"
         );
         assert_eq!(clients.load(Ordering::Acquire), 0);
+    }
+
+    /// M115 T1: the withdrawal rides the subscribed app channel as the
+    /// `notify_withdraw` push — and the wrapped transport hears it too (the
+    /// fake records the T3 sequence; the macOS transport logs honestly).
+    #[test]
+    fn withdrawal_pushes_to_the_app_and_reaches_the_inner_transport() {
+        use braid_platform::{NotificationWithdrawal, WithdrawalReason};
+
+        let (push_tx, mut push_rx) = broadcast::channel::<String>(8);
+        let helper = Arc::new(FakeNotifier::default());
+        let clients = Arc::new(AtomicUsize::new(1));
+        let notifier = AppDeliveryNotifier::new(
+            Arc::clone(&helper) as Arc<dyn Notifier>,
+            push_tx,
+            Arc::clone(&clients),
+        );
+        let withdrawal = NotificationWithdrawal {
+            identifiers: vec!["session|s|1|needs_attention".to_string()],
+            reason: WithdrawalReason::Focus,
+        };
+        notifier.withdraw(&withdrawal);
+        let line = push_rx.try_recv().expect("the withdrawal was broadcast");
+        let value: serde_json::Value = serde_json::from_str(&line).unwrap();
+        assert_eq!(value["type"], "notify_withdraw");
+        assert_eq!(value["identifiers"][0], "session|s|1|needs_attention");
+        assert_eq!(value["reason"], "focus");
+        assert_eq!(
+            helper.withdrawn(),
+            vec![withdrawal],
+            "the inner transport recorded the withdrawal (T3)"
+        );
+    }
+
+    /// M115 T1: with no app subscribed there is no push (nobody to receive
+    /// it) and the inner transport still hears the withdrawal — the macOS
+    /// transport logs, the fake records: no pretend removal (INV-15).
+    #[test]
+    fn withdrawal_without_subscribers_still_reaches_the_inner_transport() {
+        use braid_platform::{NotificationWithdrawal, WithdrawalReason};
+
+        let (push_tx, mut push_rx) = broadcast::channel::<String>(8);
+        let helper = Arc::new(FakeNotifier::default());
+        let clients = Arc::new(AtomicUsize::new(0));
+        let notifier = AppDeliveryNotifier::new(
+            Arc::clone(&helper) as Arc<dyn Notifier>,
+            push_tx,
+            Arc::clone(&clients),
+        );
+        notifier.withdraw(&NotificationWithdrawal {
+            identifiers: vec!["session|s|1|zip_ready".to_string()],
+            reason: WithdrawalReason::Expired,
+        });
+        assert!(push_rx.try_recv().is_err(), "no push without a subscriber");
+        assert_eq!(helper.withdrawn().len(), 1, "the inner transport heard it");
     }
 }
