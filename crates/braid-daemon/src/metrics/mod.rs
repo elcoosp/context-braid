@@ -39,6 +39,12 @@ pub const GIT_STATUS_MS: &str = "git.status_ms";
 pub const AX_CALL_MS: &str = "ax.call_ms";
 /// Notification decision pipeline time (M17 T1).
 pub const NOTIFY_DECISION_MS: &str = "notify.decision_ms";
+/// Notification deliveries routed through the subscribed app channel (M111
+/// T1 — the authenticated client transport).
+pub const NOTIFY_APP_DELIVERY: &str = "notify.app_delivery";
+/// Notification deliveries that fell back to the platform helper because no
+/// app client was subscribed (M111 T1's fallback clause).
+pub const NOTIFY_HELPER_FALLBACK: &str = "notify.helper_fallback";
 /// Resident process memory gauge, read live at snapshot time (M17 T1).
 pub const RSS_BYTES: &str = "daemon.rss_bytes";
 /// Open file descriptor gauge, read live at snapshot time (M17 T1).
