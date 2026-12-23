@@ -29,7 +29,11 @@ export class OptimisticOverlay {
 
   /** Applies an optimistic unmute for one repository. */
   applyUnmute(repoName: string, nowMs: number): void {
-    this.entries.set(repoName, { repoName, mutedUntilMs: 0, createdAtMs: nowMs });
+    this.entries.set(repoName, {
+      repoName,
+      mutedUntilMs: 0,
+      createdAtMs: nowMs,
+    });
   }
 
   /**
@@ -37,7 +41,7 @@ export class OptimisticOverlay {
    * dropped when the daemon's value has caught up with the expectation.
    * Returns true when the overlay changed (and the snapshot must rebuild).
    */
-  reconcile(projects: ProjectWorkspace[], nowMs: number): boolean {
+  reconcile(projects: ProjectWorkspace[]): boolean {
     let changed = false;
     for (const entry of this.entries.values()) {
       const real = projects.find((p) => p.repo_name === entry.repoName);
