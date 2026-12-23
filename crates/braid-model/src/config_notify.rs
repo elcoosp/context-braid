@@ -57,6 +57,13 @@ pub struct NotificationsConfig {
     /// (the A2 migration rule).
     #[serde(default)]
     pub sound: NotificationSoundConfig,
+    /// M115 T2 (`docs/milestones/M115.md`): the lifecycle windows — how
+    /// long a transient kind's delivered banner lives before the daemon
+    /// withdraws it. Defaults keep pre-M115 behaviour (banners age out by
+    /// the system only), so old configs are behaviour-identical (the A2
+    /// migration rule).
+    #[serde(default)]
+    pub lifecycle: NotificationLifecycleConfig,
 }
 
 /// M112 T1: what a notification may show beyond the conversation title.
@@ -68,6 +75,33 @@ pub struct NotificationContentConfig {
     /// INV-09).
     #[serde(default)]
     pub turn_summary: bool,
+}
+
+/// M115 T2 (`docs/milestones/M115.md`): the notification lifecycle windows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct NotificationLifecycleConfig {
+    /// How long a transient (non-critical) kind's delivered banner lives
+    /// before the daemon withdraws it with the `expired` reason (T2:
+    /// "Expiry for transient kinds"). `0` disables expiry — banners age
+    /// out by the system only, the pre-M115 behaviour.
+    #[serde(default = "default_expire_transient_ms")]
+    pub expire_transient_ms: u64,
+}
+
+impl Default for NotificationLifecycleConfig {
+    fn default() -> Self {
+        Self {
+            expire_transient_ms: default_expire_transient_ms(),
+        }
+    }
+}
+
+/// The M115 default transient expiry: ten minutes — long enough for a
+/// completion banner to be seen, short enough that the Notification Center
+/// does not accumulate stale `zip_ready`/`turn_complete` history.
+#[must_use]
+pub fn default_expire_transient_ms() -> u64 {
+    600_000
 }
 
 /// M112 T2: the optional notification imagery.
@@ -83,23 +117,18 @@ pub struct NotificationAttachmentConfig {
 /// system default, silence, or a named custom sound file. The config form
 /// is a plain string: `"system"`, `"silent"`, or a file name like
 /// `"Submarine.aiff"` (any other string is the file name).
-#[derive(Debug, Clone, PartialEq, Eq, Hash, schemars::JsonSchema)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Hash, schemars::JsonSchema)]
 #[serde(rename_all = "snake_case")]
 pub enum SoundChoice {
     /// The platform default alert sound (pre-M114 behaviour).
     #[serde(rename = "system")]
+    #[default]
     System,
     /// No sound for this kind/policy.
     #[serde(rename = "silent")]
     Silent,
     /// A named sound file (app bundle or `~/Library/Sounds`).
     Named(String),
-}
-
-impl Default for SoundChoice {
-    fn default() -> Self {
-        Self::System
-    }
 }
 
 impl Serialize for SoundChoice {
@@ -506,6 +535,7 @@ impl Default for NotificationsConfig {
             content: NotificationContentConfig::default(),
             attachment: NotificationAttachmentConfig::default(),
             sound: NotificationSoundConfig::default(),
+            lifecycle: NotificationLifecycleConfig::default(),
         }
     }
 }
