@@ -1,4 +1,5 @@
 import type { TabContextPayload } from "@context-braid/client";
+import { PLATFORMS } from "../registry.gen";
 
 /**
  * Title-intent view-models (M101 T1/T2 — extracted from the cockpit, M101
@@ -6,6 +7,43 @@ import type { TabContextPayload } from "@context-braid/client";
  * vendor-suffix heuristics keep working on raw document titles until the
  * adapters carry structured titles (M38+).
  */
+
+
+/**
+ * M112 T1/A1 (`docs/milestones/M112.md`): the vendor suffix cleanup is
+ * registry-driven — the declared `titleSuffixes` of every platform
+ * (`registry/platforms.yaml`, generated into `registry.gen.ts`) build the
+ * one suffix pattern; no vendor list lives in code. Each declared suffix
+ * (` - Z.ai`) contributes its vendor token, matched after the same
+ * separator class the legacy heuristics accepted (space, dash, en/em
+ * dash, pipe) with everything after it cut.
+ */
+function escapeRegExp(token: string): string {
+  return token.replace(/[.*+?^${}()|[\]\\]/g, String.fromCharCode(92) + "$&");
+}
+
+const VENDOR_TOKENS: string[] = [
+  ...new Set(
+    PLATFORMS.flatMap((platform) => platform.titleSuffixes).map((suffix) =>
+      suffix.replace(/^[\s|–-]+/, "").trim(),
+    ),
+  ),
+].filter(Boolean);
+
+const VENDOR_SUFFIX_RE: RegExp = VENDOR_TOKENS.length
+  ? new RegExp(
+      `\\s*[-–|]\\s*(?:${VENDOR_TOKENS.map(escapeRegExp).join("|")}).*$`,
+      "i",
+    )
+  : /$^/;
+
+/**
+ * The declared title-suffix pattern every raw-title view-model strips
+ * (shared with the menu bar). Exported for the M112 A1 test.
+ */
+export function vendorSuffixPattern(): RegExp {
+  return VENDOR_SUFFIX_RE;
+}
 
 /** Flattens newlines/markdown emphasis into one clean line, capped at `maxLen` (default 64). */
 export function sanitizeMarkdownText(raw: string, maxLen = 64): string {
@@ -38,13 +76,7 @@ export function extractCleanIntent(
       /^(Zed|Cursor|Visual Studio Code|Code|Windsurf|Neovim)\s*[—–-]\s*/i,
       "",
     )
-    .replace(/\s*\|\s*Z\.ai.*$/i, "")
-    .replace(/\s*-\s*Qwen.*$/i, "")
-    .replace(/\s*-\s*Google Gemini.*$/i, "")
-    .replace(
-      /\s*-\s*(Recherche Google|Google Search|Claude|ChatGPT|Perplexity|Le Chat|Mistral).*$/i,
-      "",
-    )
+    .replace(VENDOR_SUFFIX_RE, "")
     .trim();
 
   if (isGoogleAi) {
