@@ -112,6 +112,10 @@ pub mod shell;
 /// vocabulary, the accelerator grammar and the duplicate-binding scan the
 /// `[shortcuts]` config section and the app's hotkey service share.
 pub mod shortcuts;
+/// The M113 snooze vocabulary (`docs/milestones/M113.md` T2): the preset
+/// enum the notification actions (`braid-platform`) and the `repo.snooze`
+/// protocol params (`braid-proto`) share — one enum, one wire shape.
+pub mod snooze;
 /// The M194 standup engine (`docs/milestones/M194.md` T1/T3): the
 /// store-free input/report shapes, the project-and-issue grouping, the
 /// day/week windows and the schedule/due math, all pure functions of
