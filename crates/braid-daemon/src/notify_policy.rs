@@ -519,9 +519,12 @@ fn evaluate_request(st: &mut DaemonState, req: NotifyRequest<'_>, now_ms: u64) -
     braid_model::notify_policy::evaluate(&policies, &ctx)
 }
 
-/// Delivers the winning action set: the banner through the notifier, the
-/// sound through the platform player, the badge as a debug note (the
-/// native badge delivery lands with M117), `Digest`/`Silent` as no-ops.
+/// Delivers the winning action set: the banner through the notifier (its
+/// sound is the daemon-stamped choice, M114), the sound through the
+/// platform player with the same stamped choice (the fake/test transport;
+/// the macOS player stays silent because the banner is the one sound path,
+/// M0 H-046), the badge as a debug note (the native badge delivery lands
+/// with M117), `Digest`/`Silent` as no-ops.
 pub fn apply_actions(
     st: &DaemonState,
     alert: AlertKind,
@@ -531,7 +534,7 @@ pub fn apply_actions(
     for action in actions {
         match action {
             PolicyAction::Banner => st.platform.notifier.notify(payload),
-            PolicyAction::Sound => st.platform.sound.play_alert_sound(alert),
+            PolicyAction::Sound => st.platform.sound.play_alert_sound(alert, &payload.sound),
             PolicyAction::Badge => {
                 tracing::debug!(
                     repo = %payload.repo_name,
@@ -612,8 +615,11 @@ fn digest_payload(bucket: &DigestBucket) -> NotificationPayload {
     braid_platform::stamp_rendered_copy(payload)
 }
 
-/// Flushes the due digest buckets (banner + sound; called once per sync
-/// burst), recording each delivery in the decision log.
+/// Flushes the due digest buckets (banner; called once per sync burst),
+/// recording each delivery in the decision log. M114 A1: the digest rides
+/// the `Passive` interruption level, so its stamped sound is silent — the
+/// standalone player receives the stamped choice and a silent stamp never
+/// plays (T3: a summary never breaks through Focus).
 pub fn flush_digests(st: &mut DaemonState, now_ms: u64) {
     let due = st.notify_digest.flush(now_ms);
     for bucket in due {
@@ -631,6 +637,8 @@ pub fn flush_digests(st: &mut DaemonState, now_ms: u64) {
             reason: "digest_flush".to_string(),
         });
         st.platform.notifier.notify(&payload);
-        st.platform.sound.play_alert_sound(bucket.last.kind);
+        st.platform
+            .sound
+            .play_alert_sound(bucket.last.kind, &payload.sound);
     }
 }
