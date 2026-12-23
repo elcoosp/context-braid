@@ -447,6 +447,15 @@ fn build_notification_content(
     content.setThreadIdentifier(&NSString::from_str(&crate::notify::thread_identifier(
         payload,
     )));
+    // M115 T2 (`docs/milestones/M115.md`): the stamped summary argument —
+    // the localized kind label the Notification Center's grouped stack
+    // renders under the session thread (one grouping rule, both
+    // transports, like the thread identity above).
+    if let Some(summary) = &payload.summary_argument
+        && !summary.trim().is_empty()
+    {
+        content.setSummaryArgument(&NSString::from_str(summary));
+    }
     // M112 T3: the interruption level by kind (time-sensitive may break
     // through Focus; passive lands in the history silently).
     content.setInterruptionLevel(match payload.interruption {
@@ -550,13 +559,21 @@ fn post_notification(
     // M0 H-047: stable id per (repo, browser, window, tab) — the old
     // wall-clock-millis id made every alert brand-new, so banners piled
     // up instead of replacing their predecessor.
-    let req_id = format!(
-        "cb-{}-{}-{}-{}",
-        payload.repo_name.replace(' ', "-"),
-        payload.browser,
-        payload.window_id,
-        payload.tab_id
-    );
+    // M115 T1 (`docs/milestones/M115.md`): the daemon-stamped
+    // `(session, turn, kind)` identifier wins when present — the
+    // update-in-place identity (A2: a re-notify under the same id replaces
+    // the banner); payloads predating the field keep the per-tab shape.
+    let req_id = if payload.identifier.trim().is_empty() {
+        format!(
+            "cb-{}-{}-{}-{}",
+            payload.repo_name.replace(' ', "-"),
+            payload.browser,
+            payload.window_id,
+            payload.tab_id
+        )
+    } else {
+        payload.identifier.clone()
+    };
     let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
         &NSString::from_str(&req_id),
         &content,
