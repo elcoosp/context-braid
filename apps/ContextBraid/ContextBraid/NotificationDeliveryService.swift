@@ -223,9 +223,12 @@ final class NotificationDelegateHolder: NSObject, UNUserNotificationCenterDelega
         let repoName = string("repo_name")
         let actionId = response.actionIdentifier
         Task { @MainActor in
+            let actionsJSON = (userInfo["actions_json"] as? String).flatMap {
+                $0.data(using: .utf8).flatMap { try? JSONDecoder().decode([NotificationActionView].self, from: $0) }
+            } ?? []
             await NotificationActionRouter.route(
                 actionId: actionId, browser: browser, windowId: windowId,
-                tabId: tabId, repoName: repoName
+                tabId: tabId, repoName: repoName, actions: actionsJSON
             )
             completionHandler()
         }
@@ -242,10 +245,20 @@ enum NotificationActionRouter {
     /// service's own session stays busy with the delivery stream).
     static var client: BraidClient?
 
+    /// M113 T3: the last action failure surfaces as an honest toast (the
+    /// cockpit banner) instead of being swallowed.
+    static var lastActionError: String?
+
     static func route(
         actionId: String, browser: String, windowId: Int64, tabId: Int64,
-        repoName: String
+        repoName: String, actions: [NotificationActionView] = []
     ) async {
+        // M113 T1: the stamped action set is the routing table; the legacy
+        // ids keep the pre-M113 behavior for payloads without actions.
+        for view in actions where view.action.identifier == actionId {
+            await route(view.action, repoName: repoName)
+            return
+        }
         if actionId == "cb-mute" && !repoName.isEmpty {
             _ = try? await client?.muteRepo(name: repoName, durationMs: 30 * 60 * 1000)
             return
@@ -255,5 +268,53 @@ enum NotificationActionRouter {
                 browser: browser, profileId: nil, windowId: windowId, tabId: tabId
             )
         }
+    }
+
+    /// Routes one semantic action through the protocol seam it maps to
+    /// (M113 T1): focus → `tab.focus`, mute → `repo.mute` (the carried
+    /// duration), snooze → `repo.snooze`, diff → `repo.open`, PR/run → the
+    /// https-guarded deep link, apply → the confirmed `artifact.apply` flow.
+    private static func route(_ action: NotificationAction, repoName: String) async {
+        do {
+            switch action {
+            case .focus:
+                break // the default-button path already raises the tab
+            case .mute(let duration_ms):
+                _ = try await client?.muteRepo(name: repoName, durationMs: duration_ms)
+            case .snooze(let preset):
+                _ = try await client?.snoozeRepo(name: repoName, preset: preset)
+            case .openDiff:
+                _ = try await client?.openRepo(path: repoName)
+            case .openPr(let url), .openRun(let url):
+                openGuardedURL(url)
+            case .applyArtifact(let artifact_id):
+                // The risky action rides the confirmed apply flow (INV-12):
+                // the session detail's preview → dry-run → explicit confirm.
+                await presentConfirmedApply(artifactId: artifact_id)
+            }
+            lastActionError = nil
+        } catch {
+            // M113 T3: stale notifications fail gracefully — the coded
+            // E4006 (or any daemon rejection) becomes an honest toast.
+            lastActionError = error.localizedDescription
+        }
+    }
+
+    private static func openGuardedURL(_ url: String) {
+        guard url.lowercased().hasPrefix("https://"), let href = URL(string: url) else {
+            lastActionError = NSLocalizedString(
+                "The notification's link is unavailable", comment: "notification action")
+            return
+        }
+        NSWorkspace.shared.open(href)
+    }
+
+    private static func presentConfirmedApply(artifactId: String) async {
+        // The confirmation surface is the app's artifact preview flow; the
+        // action only deep-links into it (never applies directly).
+        await NotificationCenter.default.post(
+            name: Notification.Name("cb.present.apply"), object: nil,
+            userInfo: ["artifact_id": artifactId]
+        )
     }
 }
