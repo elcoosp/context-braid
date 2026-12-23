@@ -43,7 +43,7 @@ cli.version.about: "버전 표시"
 cli.daemon.about: "데몬 실행"
 cli.host.about: "네이티브 메시징 호스트 루프 실행"
 cli.notify.about: "로컬 알림 게시"
-cli.notify-agent.about: "알림 에이전트 앱 실행(macOS)"
+cli.notify-agent.about: "에이전트 알림 하나를 게시하고 종료합니다(macOS, 앱이 실행 중이 아닐 때의 헤드리스 폴백)"
 cli.agent.about: "데몬에 에이전트 상태 보고(Agent Status Protocol)"
 cli.agent.report.about: "에이전트 세션 상태 보고(asp.report)"
 
