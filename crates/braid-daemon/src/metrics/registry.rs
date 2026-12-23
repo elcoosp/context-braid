@@ -84,6 +84,16 @@ pub const CATALOGUE: &[MetricDef] = &[
         labels: &[],
     },
     MetricDef {
+        name: super::NOTIFY_APP_DELIVERY,
+        kind: MetricKind::Counter,
+        labels: &[],
+    },
+    MetricDef {
+        name: super::NOTIFY_HELPER_FALLBACK,
+        kind: MetricKind::Counter,
+        labels: &[],
+    },
+    MetricDef {
         name: super::RSS_BYTES,
         kind: MetricKind::Gauge,
         labels: &[],
