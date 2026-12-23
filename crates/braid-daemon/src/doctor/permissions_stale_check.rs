@@ -52,6 +52,10 @@ pub(super) fn permissions_stale(context: &DoctorContext) -> CheckResult {
         let wire = match kind {
             PermissionKind::Accessibility => braid_proto::v2::PermissionKind::Accessibility,
             PermissionKind::ScreenRecording => braid_proto::v2::PermissionKind::ScreenRecording,
+            // M111 T3: the ledger key exists for every catalogue kind; the
+            // audit itself stays TCC-scoped (the check id is `tcc.stale` —
+            // re-sign resets, not notification re-prompts).
+            PermissionKind::Notifications => braid_proto::v2::PermissionKind::Notifications,
         };
         crate::permissions_describe::kind_id(wire)
     };
