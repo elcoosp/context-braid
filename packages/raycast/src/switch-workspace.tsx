@@ -1,7 +1,14 @@
 import "./i18n";
 import { i18n } from "./i18n";
 import { useEffect, useMemo, useState } from "react";
-import { Action, ActionPanel, Icon, List, showToast, Toast } from "@raycast/api";
+import {
+  Action,
+  ActionPanel,
+  Icon,
+  List,
+  showToast,
+  Toast,
+} from "@raycast/api";
 import { toCodedFailure } from "./lib/actionErrors";
 import { rankWorkspaces } from "./lib/workspaceSwitcher";
 import { createWorkflowGateway } from "./lib/workflowGateway";
@@ -53,12 +60,21 @@ export default function Command() {
       isLoading={!loaded}
       searchText={query}
       onSearchTextChange={setQuery}
-      searchBarPlaceholder={i18n._({ id: "switcherSearchPlaceholder", message: "Search workspaces by repo, branch or agent task" })}
+      searchBarPlaceholder={i18n._({
+        id: "switcherSearchPlaceholder",
+        message: "Search workspaces by repo, branch or agent task",
+      })}
     >
       {matches.length === 0 ? (
         <List.EmptyView
-          title={i18n._({ id: "switcherNoMatch", message: "No matching workspace" })}
-          description={i18n._({ id: "switcherNoMatchHint", message: "The cockpit shows every braided repo and its agent tabs" })}
+          title={i18n._({
+            id: "switcherNoMatch",
+            message: "No matching workspace",
+          })}
+          description={i18n._({
+            id: "switcherNoMatchHint",
+            message: "The cockpit shows every braided repo and its agent tabs",
+          })}
         />
       ) : (
         matches.map((match) => {
@@ -74,11 +90,18 @@ export default function Command() {
                 <ActionPanel>
                   {firstTab ? (
                     <Action
-                      title={i18n._({ id: "switcherFocusAgent", message: "Focus Agent Tab" })}
+                      title={i18n._({
+                        id: "switcherFocusAgent",
+                        message: "Focus Agent Tab",
+                      })}
                       icon={Icon.ArrowRight}
                       onAction={async () => {
                         try {
-                          await gateway.focusTab(firstTab.browser, firstTab.window_id, firstTab.tab_id);
+                          await gateway.focusTab(
+                            firstTab.browser,
+                            firstTab.window_id,
+                            firstTab.tab_id,
+                          );
                         } catch (err) {
                           await showActionFailure(err);
                         }
@@ -86,22 +109,34 @@ export default function Command() {
                     />
                   ) : null}
                   <Action
-                    title={i18n._({ id: "switcherOpenEditor", message: "Open in Editor" })}
+                    title={i18n._({
+                      id: "switcherOpenEditor",
+                      message: "Open in Editor",
+                    })}
                     icon={Icon.Code}
                     onAction={async () => {
                       try {
-                        await gateway.openRepo(match.project.repo_path, "editor");
+                        await gateway.openRepo(
+                          match.project.repo_path,
+                          "editor",
+                        );
                       } catch (err) {
                         await showActionFailure(err);
                       }
                     }}
                   />
                   <Action
-                    title={i18n._({ id: "switcherOpenTerminal", message: "Open in Terminal" })}
+                    title={i18n._({
+                      id: "switcherOpenTerminal",
+                      message: "Open in Terminal",
+                    })}
                     icon={Icon.Terminal}
                     onAction={async () => {
                       try {
-                        await gateway.openRepo(match.project.repo_path, "terminal");
+                        await gateway.openRepo(
+                          match.project.repo_path,
+                          "terminal",
+                        );
                       } catch (err) {
                         await showActionFailure(err);
                       }
