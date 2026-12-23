@@ -524,6 +524,10 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         return until
     }
 
+    public func snoozeRepo(name: String, preset: String) async throws -> UInt64 {
+        return clock.now_ms + (preset == "one_hour" ? 3_600_000 : (preset == "tomorrow" ? 86_400_000 : 600_000))
+    }
+
     /// Flips the scripted pause flag (the read-back `getConfiguration`
     /// returns) and records the toggle line, so tests pin the call without
     /// a socket.
