@@ -123,7 +123,6 @@ async fn process_session_msg(
             let total = u32::try_from(tabs.len()).unwrap_or(u32::MAX);
             let accepted = total - u32::try_from(deduplicated).unwrap_or(u32::MAX);
             let ops = crate::sync::process_sync_tabs(st, tabs, &profile);
-            crate::menubar::maybe_refresh_raycast_menubar(st);
             send_store_batch(st, effects, ops).await;
             let _ = reply.send(Ok(TabSyncOutcome {
                 accepted,
