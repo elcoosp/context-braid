@@ -319,6 +319,14 @@ pub struct BraidConfig {
     pub terminals: TerminalsConfig,
     #[serde(default)]
     pub auto_download_zip: bool,
+    /// M100 T1/T3 (`docs/milestones/M100.md`): the Spotlight donation gate —
+    /// "`CoreSpotlight` donations with privacy controls (titles/metadata only,
+    /// opt-in), deletion on removal" and "Respect \"do not index\" setting".
+    /// Opt-in (the M14 T4 privacy default): nothing is donated to the
+    /// system Spotlight index until the user enables it, and the app's
+    /// indexer deletes every donated item on the disable path.
+    #[serde(default)]
+    pub spotlight_indexing: bool,
     #[serde(default)]
     pub notifications: NotificationsConfig,
 }
@@ -341,6 +349,7 @@ impl Default for BraidConfig {
             editor: EditorConfig::default(),
             terminals: TerminalsConfig::default(),
             auto_download_zip: false,
+            spotlight_indexing: false,
             notifications: NotificationsConfig::default(),
         }
     }
