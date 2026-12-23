@@ -38,7 +38,6 @@ fn temp_dir(tag: &str) -> anyhow::Result<PathBuf> {
 struct Rig {
     fake: FakePlatform,
     sock: PathBuf,
-    registry: braid_daemon::RegistryHandle,
 }
 
 /// Boots a daemon over a real Unix socket with the production delivery tail
@@ -65,11 +64,7 @@ async fn rig_with(tag: &str, shape: impl FnOnce(&mut BraidConfig)) -> anyhow::Re
     tokio::spawn(async move {
         let _ = braid_daemon::server::serve(listener, daemon.registry).await;
     });
-    Ok(Rig {
-        fake,
-        sock,
-        registry,
-    })
+    Ok(Rig { fake, sock })
 }
 
 async fn connect(sock: &PathBuf) -> anyhow::Result<BufReader<UnixStream>> {
