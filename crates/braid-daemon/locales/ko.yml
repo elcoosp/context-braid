@@ -34,3 +34,6 @@ shortcuts.action.cycle_project: "다음 활성 프로젝트의 창으로 전환�
 shortcuts.action.jump_alert: "다음 에이전트 알림으로 이동합니다 — 주의 대기열이 가리키는 창에 포커스를 맞춥니다."
 shortcuts.action.toggle_mute: "활성 작업 공간의 알림 음소거를 전환합니다(메뉴 막대의 빠른 전환)."
 shortcuts.action.pause: "“ContextBraid 일시정지” 스위치를 전환합니다 — 일시정지 중에는 아무것도 전달되지 않습니다."
+
+notif.sound.preview_title: "소리 미리 듣기"
+notif.sound.preview_body: "%{kind} 알림이 울리는 소리입니다"
