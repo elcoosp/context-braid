@@ -6628,6 +6628,10 @@
         },
         "subscribed": {
           "type": "boolean"
+        },
+        "withdraw_event": {
+          "description": "M115 T1 (`docs/milestones/M115.md`): the withdrawal event the same\nconnection receives when the lifecycle manager removes delivered\nbanners (focus, resume, mute, session end, expiry). Omitted by\ndaemons predating M115 — an older client never opens the withdrawal\nstream (honest additive read).",
+          "type": "string"
         }
       },
       "required": [
