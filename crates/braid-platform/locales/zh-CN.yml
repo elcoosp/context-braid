@@ -17,3 +17,4 @@ notif.body.fallback_idle: "智能体已完成回复生成"
 notif.action.focus_tab: "聚焦标签页"
 notif.action.open_downloads: "打开下载文件夹"
 notif.action.mute_repo: "静音仓库 (30分钟)"
+notif.body.max_chars: 55
