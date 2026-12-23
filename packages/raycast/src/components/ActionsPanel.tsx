@@ -1,5 +1,16 @@
-import { ActionPanel, Clipboard, Icon, showToast, Toast, Action, Keyboard } from "@raycast/api";
-import type { ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+import {
+  ActionPanel,
+  Clipboard,
+  Icon,
+  showToast,
+  Toast,
+  Action,
+  Keyboard,
+} from "@raycast/api";
+import type {
+  ProjectWorkspace,
+  TabContextPayload,
+} from "@context-braid/client";
 import { i18n } from "../i18n";
 import { buildAdapterReportPayload } from "../lib/adapterReport";
 import type { SessionRowViewModel } from "../view-model/rows";
@@ -12,7 +23,11 @@ import type { SessionRowViewModel } from "../view-model/rows";
  */
 export interface SessionActions {
   /** `tab.focus` through the cockpit's action pipeline. */
-  focusTab(proj: ProjectWorkspace, tab: TabContextPayload, roleName: string): void;
+  focusTab(
+    proj: ProjectWorkspace,
+    tab: TabContextPayload,
+    roleName: string,
+  ): void;
   /** Wraps a daemon round-trip with success/failure feedback. */
   runDaemonAction(label: string, run: () => Promise<void>): void;
   /** `cycle_project` legacy shim call. */
