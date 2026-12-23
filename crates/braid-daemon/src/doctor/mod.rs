@@ -252,6 +252,8 @@ pub fn remedy_for(check_id: &str) -> Option<&'static str> {
         "tcc.screen_capture" => Some("remedy.tcc.screen_capture"),
         // M97 T2: the stale-grant check guides re-grant after an update.
         "tcc.stale" => Some("remedy.tcc.stale"),
+        // M111 T3: the notification-authorization grant guidance.
+        "notifications.authorization" => Some("remedy.notifications.auth"),
         "forge.credentials" => Some("remedy.forge.credentials"),
         "repos.root" => Some("remedy.repos.root"),
         "tools.git" => Some("remedy.tools.git"),
