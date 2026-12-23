@@ -40,7 +40,7 @@ pub use crate::learning_commands::{
 /// sound keys) so `apply_update_config` and the actor message stay under
 /// the pedantic arity limit.
 #[derive(Debug, Clone, Default)]
-pub struct crate::commands::ConfigUpdate {
+pub struct ConfigUpdate {
     pub auto_download_zip: Option<bool>,
     pub favorite_editor: Option<String>,
     pub notify_when_focused: Option<bool>,
@@ -243,7 +243,7 @@ pub fn apply_sound_preview(
     st: &mut DaemonState,
     kind: braid_platform::AlertKind,
 ) -> Result<(NotificationPayload, braid_platform::NotificationSound)> {
-    let mut payload = crate::sound::preview_payload(st, kind);
+    let mut payload = crate::sound::preview_payload(kind);
     let resolved = crate::sound::resolve_alert_sound(
         &st.config.notifications.sound,
         None,
@@ -693,7 +693,8 @@ mod pause_tests {
         assert!(!st.config.notifications.paused, "state must be resumed");
 
         // A repeated pause with no change reports no keys (no persist).
-        let idle = apply_update_config(&mut st, &crate::commands::ConfigUpdate::default()).expect("idempotent");
+        let idle = apply_update_config(&mut st, &crate::commands::ConfigUpdate::default())
+            .expect("idempotent");
         assert!(idle.is_empty(), "unchanged pause must not persist");
     }
 
