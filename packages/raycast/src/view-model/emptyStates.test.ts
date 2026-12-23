@@ -16,7 +16,11 @@ describe("M102 T3 — cockpit empty-state classifier", () => {
   const base = { wasLive: false, error: null as { code: number } | null };
 
   it("classifies a never-connected socket as daemon missing", () => {
-    const state = classifyCockpitState({ status: "down", projects: [], ...base });
+    const state = classifyCockpitState({
+      status: "down",
+      projects: [],
+      ...base,
+    });
     expect(state.kind).toBe("daemon_missing");
     expect(state.primaryAction).toBe("install");
   });
@@ -33,7 +37,11 @@ describe("M102 T3 — cockpit empty-state classifier", () => {
   });
 
   it("classifies an empty catalogue as no repos configured", () => {
-    const state = classifyCockpitState({ status: "live", projects: [], ...base });
+    const state = classifyCockpitState({
+      status: "live",
+      projects: [],
+      ...base,
+    });
     expect(state.kind).toBe("no_repos");
     expect(state.primaryAction).toBe("copy_repos_add");
   });
