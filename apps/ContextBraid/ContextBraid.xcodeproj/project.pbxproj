@@ -25,6 +25,10 @@
 		CB00000000000000000000E2 /* BraidUI in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F2 /* BraidUI */; };
 		CB00000000000000000000E3 /* BraidDesign in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F3 /* BraidDesign */; };
 		CB00000000000000000000E4 /* BraidLaunch in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F4 /* BraidLaunch */; };
+		CB00000000000000000000C0 /* ArtifactQLPreviewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000B0 /* ArtifactQLPreviewController.swift */; };
+		CB00000000000000000000C1 /* ArtifactQLPreviewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000B0 /* ArtifactQLPreviewController.swift */; };
+		CB00000000000000000000C2 /* ArtifactQL in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000C8 /* BraidUI */; };
+		CB00000000000000000000C3 /* ArtifactQL.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000B4 /* ArtifactQL.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -45,7 +49,37 @@
 		CB0000000000000000000074 /* AppShortcuts.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = "AppShortcuts.xcstrings"; sourceTree = "<group>"; };
 		CB0000000000000000000064 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
 		CB0000000000000000000066 /* ContextBraid.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ContextBraid.entitlements"; sourceTree = "<group>"; };
+		CB00000000000000000000B0 /* ArtifactQLPreviewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactQLPreviewController.swift; sourceTree = "<group>"; };
+		CB00000000000000000000B2 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		CB00000000000000000000B3 /* ArtifactQL.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ArtifactQL.entitlements; sourceTree = "<group>"; };
+		CB00000000000000000000B4 /* ArtifactQL.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ArtifactQL.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		CB00000000000000000000B5 /* ArtifactQL */ = {isa = PBXGroup; children = (CB00000000000000000000B0 /* ArtifactQLPreviewController.swift */, CB00000000000000000000B2 /* Info.plist */, CB00000000000000000000B3 /* ArtifactQL.entitlements */); path = ArtifactQL; sourceTree = "<group>"; };
 /* End PBXFileReference section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		CB00000000000000000000BC /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				CB00000000000000000000C3 /* ArtifactQL.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFrameworksBuildPhase section (ArtifactQL) */
+		CB00000000000000000000B7 /* Frameworks (ArtifactQL) */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB00000000000000000000C2 /* ArtifactQL in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section (ArtifactQL) */
 
 /* Begin PBXFrameworksBuildPhase section */
 		CB0000000000000000000092 /* Frameworks */ = {
@@ -66,6 +100,7 @@
 			isa = PBXGroup;
 			children = (
 				CB0000000000000000000051 /* ContextBraid */,
+				CB00000000000000000000B5 /* ArtifactQL */,
 				CB00000000000000000000D1 /* swift-client */,
 				CB0000000000000000000008 /* Products */,
 			);
@@ -98,6 +133,7 @@
 			isa = PBXGroup;
 			children = (
 				CB0000000000000000000040 /* ContextBraid.app */,
+				CB00000000000000000000B4 /* ArtifactQL.appex */,
 			);
 			name = "Products";
 			sourceTree = "<group>";
@@ -112,10 +148,12 @@
 				CB00000000000000000000A4 /* Sources */,
 				CB0000000000000000000092 /* Frameworks */,
 				CB0000000000000000000093 /* Resources */,
+				CB00000000000000000000BC /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				CB00000000000000000000BE /* PBXTargetDependency */,
 			);
 			name = "ContextBraid";
 			packageProductDependencies = (
@@ -127,6 +165,24 @@
 			productName = "ContextBraid";
 			productReference = CB0000000000000000000040 /* ContextBraid.app */;
 			productType = "com.apple.product-type.application";
+		};		CB00000000000000000000B8 /* ArtifactQL */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CB00000000000000000000BB /* Build configuration list for PBXNativeTarget "ArtifactQL" */;
+			buildPhases = (
+				CB00000000000000000000B6 /* Sources (ArtifactQL) */,
+				CB00000000000000000000B7 /* Frameworks (ArtifactQL) */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ArtifactQL;
+			packageProductDependencies = (
+				CB00000000000000000000C8 /* BraidUI */,
+			);
+			productName = ArtifactQL;
+			productReference = CB00000000000000000000B4 /* ArtifactQL.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -139,6 +195,9 @@
 				LastUpgradeCheck = 1600;
 				TargetAttributes = {
 					CB0000000000000000000005 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					CB00000000000000000000B8 = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -173,9 +232,39 @@
 			projectRoot = "";
 			targets = (
 				CB0000000000000000000005 /* ContextBraid */,
+				CB00000000000000000000B8 /* ArtifactQL */,
 			);
 		};
 /* End PBXProject section */
+
+/* Begin PBXSourcesBuildPhase section (ArtifactQL) */
+		CB00000000000000000000B6 /* Sources (ArtifactQL) */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB00000000000000000000C1 /* ArtifactQLPreviewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section (ArtifactQL) */
+
+/* Begin PBXContainerItemProxy section */
+		CB00000000000000000000BD /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CB0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CB00000000000000000000B8;
+			remoteInfo = ArtifactQL;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXTargetDependency section */
+		CB00000000000000000000BE /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CB00000000000000000000B8 /* ArtifactQL */;
+			targetProxy = CB00000000000000000000BD /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXResourcesBuildPhase section */
 		CB0000000000000000000093 /* Resources */ = {
@@ -294,6 +383,47 @@
 				SWIFT_EMIT_LOC_STRINGS = YES;
 			};
 			name = Release;
+		};		CB00000000000000000000B9 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ArtifactQL/ArtifactQL.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ArtifactQL/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 0.5.0-beta.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.contextbraid.app.artifact-ql;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		CB00000000000000000000BA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = ArtifactQL/ArtifactQL.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = ArtifactQL/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 0.5.0-beta.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.contextbraid.app.artifact-ql;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
@@ -312,6 +442,14 @@
 			buildConfigurations = (
 				CB0000000000000000000011 /* Debug */,
 				CB0000000000000000000012 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};		CB00000000000000000000BB /* Build configuration list for PBXNativeTarget "ArtifactQL" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB00000000000000000000B9 /* Debug */,
+				CB00000000000000000000BA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
