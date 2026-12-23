@@ -2263,6 +2263,11 @@
               "default": "",
               "type": "string"
             },
+            "sparkline_png_path_dark": {
+              "default": "",
+              "description": "M104 T2 (`docs/milestones/M104.md`): the dark-appearance chart the\nM109 graphics service renders for this workspace — additive like\n`sparkline_png_path`; empty when the daemon predates the field or\nthe render failed (clients fall back to the light chart).",
+              "type": "string"
+            },
             "sub_projects": {
               "description": "M86 T2 (`docs/milestones/M86.md`): the sub-projects (packages,\ncrates, Go modules) detected inside this repository — the\ndashboard grouping/filter data and the context-pack scoping seam;\nempty for single-package repositories — additive like\n`issue_links`.",
               "items": {
@@ -3116,6 +3121,11 @@
             },
             "sparkline_png_path": {
               "default": "",
+              "type": "string"
+            },
+            "sparkline_png_path_dark": {
+              "default": "",
+              "description": "M104 T2 (`docs/milestones/M104.md`): the dark-appearance chart the\nM109 graphics service renders for this workspace — additive like\n`sparkline_png_path`; empty when the daemon predates the field or\nthe render failed (clients fall back to the light chart).",
               "type": "string"
             },
             "sub_projects": {
@@ -4128,6 +4138,11 @@
             },
             "sparkline_png_path": {
               "default": "",
+              "type": "string"
+            },
+            "sparkline_png_path_dark": {
+              "default": "",
+              "description": "M104 T2 (`docs/milestones/M104.md`): the dark-appearance chart the\nM109 graphics service renders for this workspace — additive like\n`sparkline_png_path`; empty when the daemon predates the field or\nthe render failed (clients fall back to the light chart).",
               "type": "string"
             },
             "sub_projects": {
@@ -5174,6 +5189,11 @@
             },
             "sparkline_png_path": {
               "default": "",
+              "type": "string"
+            },
+            "sparkline_png_path_dark": {
+              "default": "",
+              "description": "M104 T2 (`docs/milestones/M104.md`): the dark-appearance chart the\nM109 graphics service renders for this workspace — additive like\n`sparkline_png_path`; empty when the daemon predates the field or\nthe render failed (clients fall back to the light chart).",
               "type": "string"
             },
             "sub_projects": {
