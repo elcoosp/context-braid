@@ -44,6 +44,7 @@ fn bench_project(i: usize) -> ProjectWorkspace {
         last_commit_ts: 1_700_000_000,
         commit_sparkline: vec![1, 2, 3, 4, 5, 6, 7],
         sparkline_png_path: String::new(),
+        sparkline_png_path_dark: String::new(),
         repo_url: "https://example.com".into(),
         recent_prs: Vec::new(),
         main_ci_status: "passing".into(),
