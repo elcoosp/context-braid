@@ -17,3 +17,4 @@ notif.body.fallback_idle: "Agent finished generating its response"
 notif.action.focus_tab: "Focus Tab"
 notif.action.open_downloads: "Open Downloads"
 notif.action.mute_repo: "Mute Repo (30m)"
+notif.body.max_chars: 110
