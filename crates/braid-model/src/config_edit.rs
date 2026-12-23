@@ -98,6 +98,9 @@ pub fn migrate_v1_to_v2(raw: &str) -> Result<(String, Vec<String>)> {
     doc.remove("auto_download_zip");
     doc["privacy"] = toml_edit::table();
     doc["privacy"]["auto_download_zip"] = toml_edit::value(auto);
+    // M100 (`docs/milestones/M100.md`): the Spotlight gate migrates with
+    // the same T4 home — a v1 file's top-level flag never reverts on load.
+    doc["privacy"]["spotlight_indexing"] = toml_edit::value(v1.spotlight_indexing);
     let body = doc.to_string();
     let body = body.trim_start_matches('\n');
     Ok((format!("{preamble}{body}"), warnings))
@@ -342,6 +345,17 @@ pub fn persist_v1_projection(
                     "false"
                 },
             )?,
+            // M100 T3: the Spotlight gate persists with the same
+            // comment-preserving edit as its `[privacy]` neighbour.
+            "spotlight_indexing" => set_value_preserving(
+                &raw,
+                "privacy.spotlight_indexing",
+                if config.spotlight_indexing {
+                    "true"
+                } else {
+                    "false"
+                },
+            )?,
             "favorite_editor" => set_value_preserving(
                 &raw,
                 "editors.favorite",
@@ -518,6 +532,11 @@ pub fn config_changed_keys(before: &BraidConfig, after: &BraidConfig) -> Vec<Str
     }
     if before.auto_download_zip != after.auto_download_zip {
         changed.push("auto_download_zip".to_string());
+    }
+    // M100 T3: the Spotlight gate is a named changed key, so the write
+    // seams answer it and the app's indexer re-syncs on the flip.
+    if before.spotlight_indexing != after.spotlight_indexing {
+        changed.push("spotlight_indexing".to_string());
     }
     if before.notifications != after.notifications {
         changed.push("notifications".to_string());
