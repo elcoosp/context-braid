@@ -18,6 +18,10 @@ serde_json.workspace = true
 # M63: the JetBrains recentProjects.xml parser reads untrusted IDE state
 # (INV-11) — a total, non-panicking XML reader.
 roxmltree.workspace = true
+# M113 (`docs/milestones/M113.md`): the `Tomorrow` snooze preset resolves
+# the next day's 09:00 in the daemon's local timezone (jiff 1.0.2 is
+# already in the lock via transitive deps — no new vendor churn).
+jiff = "1.0"
 
 [target.'cfg(unix)'.dependencies]
 libc.workspace = true
@@ -89,3 +93,9 @@ harness = false
 [[bench]]
 name = "geometry_bench"
 harness = false
+
+# M113: the per-delivery action-set resolution + label render cost (INV-16).
+[[bench]]
+name = "notification_actions_criterion"
+harness = false
+
