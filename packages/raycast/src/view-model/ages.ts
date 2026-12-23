@@ -8,7 +8,10 @@ import { i18n } from "../i18n";
  */
 
 /** `just now` / `1m ago` / `1h ago` for a millisecond timestamp; `""` when missing or in the future. */
-export function formatRelativeAge(updatedAtMs: number, nowMs: number = Date.now()): string {
+export function formatRelativeAge(
+  updatedAtMs: number,
+  nowMs: number = Date.now(),
+): string {
   if (!updatedAtMs || updatedAtMs <= 0) return "";
   const diffSec = Math.max(0, Math.floor((nowMs - updatedAtMs) / 1000));
   if (diffSec < 60)
@@ -36,7 +39,10 @@ export function formatRelativeAge(updatedAtMs: number, nowMs: number = Date.now(
 }
 
 /** `just now` / `2m ago` / `2h ago` / `2d ago` for a unix-second timestamp; `""` when missing. */
-export function formatCommitAge(unixSec: number, nowSec: number = Date.now() / 1000): string {
+export function formatCommitAge(
+  unixSec: number,
+  nowSec: number = Date.now() / 1000,
+): string {
   if (!unixSec || unixSec <= 0) return "";
   const diffSec = Math.max(0, Math.floor(nowSec - unixSec));
   if (diffSec < 60)
