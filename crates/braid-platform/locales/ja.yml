@@ -17,3 +17,4 @@ notif.body.fallback_idle: "エージェントの応答生成が完了しまし�
 notif.action.focus_tab: "タブを表示"
 notif.action.open_downloads: "ダウンロードを開く"
 notif.action.mute_repo: "リポジトリをミュート (30分)"
+notif.body.max_chars: 55
