@@ -1,8 +1,18 @@
 import "./i18n";
 import { i18n } from "./i18n";
 import { useEffect, useMemo, useState } from "react";
-import { Action, ActionPanel, Icon, List, showToast, Toast } from "@raycast/api";
-import type { ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+import {
+  Action,
+  ActionPanel,
+  Icon,
+  List,
+  showToast,
+  Toast,
+} from "@raycast/api";
+import type {
+  ProjectWorkspace,
+  TabContextPayload,
+} from "@context-braid/client";
 import { toCodedFailure } from "./lib/actionErrors";
 import { buildPinCorrection, pinCandidates } from "./lib/pinTab";
 import { createWorkflowGateway } from "./lib/workflowGateway";
@@ -26,7 +36,10 @@ async function showActionFailure(err: unknown): Promise<void> {
 async function showPinned(repoName: string): Promise<void> {
   await showToast({
     style: Toast.Style.Success,
-    title: i18n._({ id: "pinTabPinnedToast", message: "Pinned — the matcher learns (M70)" }),
+    title: i18n._({
+      id: "pinTabPinnedToast",
+      message: "Pinned — the matcher learns (M70)",
+    }),
     message: repoName,
   });
 }
@@ -40,12 +53,26 @@ function conversationIdFor(tab: TabContextPayload): string {
 type WorkflowGateway = ReturnType<typeof createWorkflowGateway>;
 
 /** The candidate list the tab action pushes to (T1: the explanation UI). */
-function PinCandidates(props: { tab: TabContextPayload; projects: ProjectWorkspace[]; gateway: WorkflowGateway }) {
+function PinCandidates(props: {
+  tab: TabContextPayload;
+  projects: ProjectWorkspace[];
+  gateway: WorkflowGateway;
+}) {
   const { tab, projects, gateway } = props;
   const candidates = pinCandidates(tab, projects);
   return (
-    <List searchBarPlaceholder={i18n._({ id: "pinTabCandidatesPlaceholder", message: "Filter candidate repos" })}>
-      <List.Section title={i18n._({ id: "pinTabCandidatesTitle", message: "Pin to repository" })}>
+    <List
+      searchBarPlaceholder={i18n._({
+        id: "pinTabCandidatesPlaceholder",
+        message: "Filter candidate repos",
+      })}
+    >
+      <List.Section
+        title={i18n._({
+          id: "pinTabCandidatesTitle",
+          message: "Pin to repository",
+        })}
+      >
         {candidates.slice(0, 10).map((candidate) => (
           <List.Item
             key={candidate.repoName}
@@ -55,11 +82,20 @@ function PinCandidates(props: { tab: TabContextPayload; projects: ProjectWorkspa
             actions={
               <ActionPanel>
                 <Action
-                  title={i18n._({ id: "pinTabPinAction", message: "Pin To This Repo" })}
+                  title={i18n._({
+                    id: "pinTabPinAction",
+                    message: "Pin To This Repo",
+                  })}
                   icon={Icon.Link}
                   onAction={async () => {
                     try {
-                      await gateway.pinConversation(buildPinCorrection(tab.browser, conversationIdFor(tab), candidate.repoName));
+                      await gateway.pinConversation(
+                        buildPinCorrection(
+                          tab.browser,
+                          conversationIdFor(tab),
+                          candidate.repoName,
+                        ),
+                      );
                       await showPinned(candidate.repoName);
                     } catch (err) {
                       await showActionFailure(err);
@@ -99,12 +135,20 @@ export default function Command() {
 
   // Recent tabs across projects, newest first — the pin targets.
   const tabs: Array<{ tab: TabContextPayload; repoName: string }> = projects
-    .flatMap((project) => (project.tabs ?? []).map((tab) => ({ tab, repoName: project.repo_name })))
+    .flatMap((project) =>
+      (project.tabs ?? []).map((tab) => ({ tab, repoName: project.repo_name })),
+    )
     .sort((a, b) => b.tab.updated_at_ms - a.tab.updated_at_ms)
     .slice(0, 30);
 
   return (
-    <List isLoading={!loaded} searchBarPlaceholder={i18n._({ id: "pinTabSearchPlaceholder", message: "Filter agent tabs" })}>
+    <List
+      isLoading={!loaded}
+      searchBarPlaceholder={i18n._({
+        id: "pinTabSearchPlaceholder",
+        message: "Filter agent tabs",
+      })}
+    >
       {tabs.map(({ tab, repoName }) => {
         const candidates = pinCandidates(tab, projects);
         const best = candidates[0];
@@ -114,17 +158,30 @@ export default function Command() {
             title={tab.title.length > 0 ? tab.title : tab.url}
             subtitle={browserLabel(tab.browser)}
             accessoryTitle={repoName}
-            accessories={best && best.matchedOn.length > 0 ? [{ tag: { value: `↔ ${best.repoName}`, color: "blue" } }] : []}
+            accessories={
+              best && best.matchedOn.length > 0
+                ? [{ tag: { value: `↔ ${best.repoName}`, color: "blue" } }]
+                : []
+            }
             icon={Icon.Link}
             actions={
               <ActionPanel>
                 <Action.Push
                   title={i18n._({ id: "pinTabPinTo", message: "Pin To Repo…" })}
                   icon={Icon.Link}
-                  target={<PinCandidates tab={tab} projects={projects} gateway={gateway} />}
+                  target={
+                    <PinCandidates
+                      tab={tab}
+                      projects={projects}
+                      gateway={gateway}
+                    />
+                  }
                 />
                 <Action
-                  title={i18n._({ id: "pinTabCopyLink", message: "Copy Conversation Link" })}
+                  title={i18n._({
+                    id: "pinTabCopyLink",
+                    message: "Copy Conversation Link",
+                  })}
                   icon={Icon.Clipboard}
                   onAction={async () => {
                     const { Clipboard } = await import("@raycast/api");
