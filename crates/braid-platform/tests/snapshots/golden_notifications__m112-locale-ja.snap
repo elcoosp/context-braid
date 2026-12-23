@@ -1,0 +1,10 @@
+---
+source: crates/braid-platform/tests/golden_notifications.rs
+expression: "&out"
+---
+{
+  "locale": "ja",
+  "title": "context-braid",
+  "subtitle": "Z.ai · Chromium • 対応が必要です",
+  "body": "Refactor the CLI roster"
+}
