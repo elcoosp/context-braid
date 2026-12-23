@@ -24,6 +24,12 @@ const MAX_LINES: usize = 600;
 /// reason the split is deferred to that milestone instead of a drive-by
 /// refactor (each entry is one future work item, not a permanent pass).
 const GRANDFATHERED: &[(&str, &str)] = &[
+    // Pre-M107 drift, found by this gate while handing off M107: the v2
+    // dispatch router grew past the budget one family at a time (the
+    // shortcuts/permissions/settings dispatch commits). Splitting the
+    // router into per-family modules is architecture work, owned by M217
+    // (architecture review and technical-debt reset), not a drive-by.
+    ("braid-daemon/src/protocol_v2/mod.rs", "M217"),
     // M133 delivery: the streaming download manager (sanitize/quarantine/
     // throttle in one pipeline; the M133 completion notes track the split
     // into `download/pipeline.rs` + `download/quarantine.rs`).
