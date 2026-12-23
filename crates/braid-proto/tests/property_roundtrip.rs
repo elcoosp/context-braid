@@ -175,6 +175,9 @@ fn random_params(rng: &mut Rng, method: &str, i: u64) -> serde_json::Value {
                 ["zed", "cursor", "vscode"][usize::try_from(rng.below(3)).unwrap_or(0)].into(),
             ),
             notify_when_focused: Some(rng.below(2) == 0),
+            // M100's additive privacy flag joins the round-trip corpus: the
+            // proptest must keep exercising the field the wire carries.
+            spotlight_indexing: Some(rng.below(2) == 0),
         })
         .unwrap_or_default(),
         _ => serde_json::json!({ "k": rng.number() }),
