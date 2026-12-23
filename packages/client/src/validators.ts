@@ -171,6 +171,7 @@ export const projectWorkspaceSchema = z.object({
   last_commit_ts: z.number(),
   commit_sparkline: z.array(z.number().int().min(0)),
   sparkline_png_path: z.string(),
+  sparkline_png_path_dark: z.string(),
   repo_url: z.string(),
   recent_prs: z.array(mergedPrSchema),
   main_ci_status: z.string(),
@@ -682,7 +683,292 @@ export const zipFetchResultSchema = z.object({
   receipt: zipFetchReceiptSchema.nullable().optional(),
 });
 
+// ---------------------------------------------------------------------------
+// M6 A1 drift repair (regenerated alongside the M104 delivery): the Dec-23
+// schema regeneration (18237898) projected the M198 config-describe,
+// M97 permissions, M105 shortcuts, M95 session-timeline, M68 worktree,
+// M53 terminal-catalog, M35 catalog and M131 artifact-apply types without
+// registering their zod mirrors — these close that gap.
+// ---------------------------------------------------------------------------
+
+export const agentCatalogEntrySchema = z.object({
+  adapter: z.string().nullable().optional(),
+  id: z.string(),
+  label: z.string(),
+  raycast_only: z.boolean(),
+});
+
+export const artifactApplyParamsSchema = z.object({
+  confirm_pipeline_critical: z.boolean().optional(),
+  confirm_sensitive: z.boolean().optional(),
+  dry_run: z.boolean().optional(),
+  id: z.string(),
+  mode: z.string().optional(),
+  repo_path: z.string(),
+});
+
+export const artifactApplyPlanEntrySchema = z.object({
+  path: z.string(),
+});
+
+export const artifactApplyResultSchema = z.object({
+  applied: z.boolean(),
+  base_sha: z.string().nullable().optional(),
+  branch: z.string().nullable().optional(),
+  diff_stat: z.string().nullable().optional(),
+  head_sha: z.string().nullable().optional(),
+  plan: z.array(artifactApplyPlanEntrySchema).optional(),
+  worktree_path: z.string().nullable().optional(),
+});
+
+export const browserCatalogEntrySchema = z.object({
+  id: z.string(),
+  installed: z.boolean(),
+  label: z.string(),
+});
+
+export const configDescribeParamsSchema = z.object({
+});
+
+export const configSectionLayerSchema = z.enum(["default", "system", "user", "runtime"]);
+
+export const configSectionProvenanceSchema = z.object({
+  layer: configSectionLayerSchema,
+  section: z.string(),
+  // Required on the wire but unconstrained (`serde_json::Value`): `z.unknown()`
+  // alone parses `undefined`, which the M6 optionality probe reads as
+  // optional — the refine keeps the required semantics.
+  value: z.unknown().refine((v) => v !== undefined, "required"),
+});
+
+export const configDescribeResultSchema = z.object({
+  live: configGetResultSchema,
+  problems: z.array(z.string()),
+  schema_version: z.number().int().min(0),
+  sections: z.array(configSectionProvenanceSchema),
+  system_path: z.string().nullable().optional(),
+  user_path: z.string().nullable().optional(),
+});
+
+export const configExportParamsSchema = z.object({
+});
+
+export const configExportResultSchema = z.object({
+  document: z.string(),
+});
+
+export const configImportParamsSchema = z.object({
+  document: z.string(),
+});
+
+export const configImportResultSchema = z.object({
+  changed: z.array(z.string()),
+});
+
+export const configResetParamsSchema = z.object({
+  sections: z.array(z.string()).optional(),
+});
+
+export const configResetResultSchema = z.object({
+  changed: z.array(z.string()),
+});
+
+export const configRootOptionsSetParamsSchema = z.object({
+  depth: z.number().int().min(0).nullable().optional(),
+  ignore: z.array(z.string()).optional(),
+  root: z.string(),
+});
+
+export const configRootOptionsSetResultSchema = z.object({
+  changed: z.array(z.string()),
+});
+
+export const policyPreviewEntrySchema = z.object({
+  actions: z.array(z.string()),
+  digest: z.boolean(),
+  enabled: z.boolean(),
+  escalates: z.boolean(),
+  focused_hold: z.boolean(),
+  id: z.string(),
+  kinds: z.array(z.string()).optional(),
+  rate_limited: z.boolean(),
+  scope: z.string(),
+});
+
+export const notificationPoliciesResultSchema = z.object({
+  paused: z.boolean(),
+  policies: z.array(policyPreviewEntrySchema),
+});
+
+export const packBuildParamsSchema = z.object({
+  max_tokens: z.number().int().min(0).nullable().optional(),
+  repo_path: z.string(),
+});
+
+export const packBuildResultSchema = z.object({
+  content: z.string(),
+  excluded_count: z.number().int().min(0),
+  file_count: z.number().int().min(0),
+  sha256: z.string(),
+});
+
+export const permissionKindSchema = z.enum(["accessibility", "screen_recording"]);
+
+export const permissionStateSchema = z.enum(["granted", "denied", "unknown"]);
+
+export const permissionEntrySchema = z.object({
+  deep_link: z.string(),
+  degrades: z.array(z.string()),
+  guidance_key: z.string(),
+  kind: permissionKindSchema,
+  stale: z.boolean(),
+  state: permissionStateSchema,
+  why: z.string(),
+});
+
+export const permissionsDescribeParamsSchema = z.object({
+});
+
+export const permissionsDescribeResultSchema = z.object({
+  checked_at_ms: z.number().int().min(0),
+  permissions: z.array(permissionEntrySchema),
+});
+
+export const terminalCatalogEntrySchema = z.object({
+  focus_driver: z.string().nullable().optional(),
+  id: z.string(),
+  installed: z.boolean(),
+  kind: z.string(),
+  label: z.string(),
+});
+
+export const platformCatalogueResultSchema = z.object({
+  agents: z.array(agentCatalogEntrySchema),
+  browsers: z.array(browserCatalogEntrySchema),
+  terminals: z.array(terminalCatalogEntrySchema),
+});
+
+export const repoEntrySchema = z.object({
+  name: z.string(),
+  path: z.string(),
+  pinned: z.boolean(),
+});
+
+export const repoListResultSchema = z.object({
+  repos: z.array(repoEntrySchema),
+});
+
+export const sessionTimelineParamsSchema = z.object({
+  id: z.string(),
+  limit: z.number().int().min(0).nullable().optional(),
+});
+
+export const timelineTurnDtoSchema = z.object({
+  at_ms: z.number().int().min(0),
+  duration_ms: z.number().int().min(0).nullable().optional(),
+  status: z.string(),
+  turn_id: z.string(),
+});
+
+export const sessionTimelineResultSchema = z.object({
+  open_turn: timelineTurnDtoSchema.nullable().optional(),
+  ring_cap: z.number().int().min(0),
+  turns: z.array(timelineTurnDtoSchema).optional(),
+});
+
+export const shortcutsActionEntrySchema = z.object({
+  help: z.string(),
+  id: z.string(),
+  label_key: z.string(),
+  raycast_hint: z.string(),
+});
+
+export const shortcutsBindingSchema = z.object({
+  accelerator: z.string(),
+  action: z.string(),
+});
+
+export const shortcutsDescribeParamsSchema = z.object({
+});
+
+export const shortcutsDescribeResultSchema = z.object({
+  actions: z.array(shortcutsActionEntrySchema),
+  bindings: z.array(shortcutsBindingSchema),
+  problems: z.array(z.string()),
+});
+
+export const shortcutsSetParamsSchema = z.object({
+  accelerator: z.string().nullable().optional(),
+  action: z.string(),
+});
+
+export const shortcutsSetResultSchema = z.object({
+  binding: z.string().nullable().optional(),
+});
+
+export const worktreeCreateParamsSchema = z.object({
+  branch: z.string(),
+  parent_dir: z.string().nullable().optional(),
+  repo_path: z.string(),
+});
+
+export const worktreeEntrySchema = z.object({
+  branch: z.string(),
+  detached: z.boolean(),
+  head_sha: z.string(),
+  is_main: z.boolean(),
+  name: z.string(),
+  path: z.string(),
+  prunable: z.boolean(),
+});
+
+export const worktreeCreateResultSchema = z.object({
+  worktree: worktreeEntrySchema,
+});
+
 export const VALIDATORS = {
+AgentCatalogEntry: agentCatalogEntrySchema,
+  ArtifactApplyParams: artifactApplyParamsSchema,
+  ArtifactApplyPlanEntry: artifactApplyPlanEntrySchema,
+  ArtifactApplyResult: artifactApplyResultSchema,
+  BrowserCatalogEntry: browserCatalogEntrySchema,
+  ConfigDescribeParams: configDescribeParamsSchema,
+  ConfigDescribeResult: configDescribeResultSchema,
+  ConfigExportParams: configExportParamsSchema,
+  ConfigExportResult: configExportResultSchema,
+  ConfigImportParams: configImportParamsSchema,
+  ConfigImportResult: configImportResultSchema,
+  ConfigResetParams: configResetParamsSchema,
+  ConfigResetResult: configResetResultSchema,
+  ConfigRootOptionsSetParams: configRootOptionsSetParamsSchema,
+  ConfigRootOptionsSetResult: configRootOptionsSetResultSchema,
+  ConfigSectionLayer: configSectionLayerSchema,
+  ConfigSectionProvenance: configSectionProvenanceSchema,
+  NotificationPoliciesResult: notificationPoliciesResultSchema,
+  PackBuildParams: packBuildParamsSchema,
+  PackBuildResult: packBuildResultSchema,
+  PermissionEntry: permissionEntrySchema,
+  PermissionKind: permissionKindSchema,
+  PermissionState: permissionStateSchema,
+  PermissionsDescribeParams: permissionsDescribeParamsSchema,
+  PermissionsDescribeResult: permissionsDescribeResultSchema,
+  PlatformCatalogueResult: platformCatalogueResultSchema,
+  PolicyPreviewEntry: policyPreviewEntrySchema,
+  RepoEntry: repoEntrySchema,
+  RepoListResult: repoListResultSchema,
+  SessionTimelineParams: sessionTimelineParamsSchema,
+  SessionTimelineResult: sessionTimelineResultSchema,
+  ShortcutsActionEntry: shortcutsActionEntrySchema,
+  ShortcutsBinding: shortcutsBindingSchema,
+  ShortcutsDescribeParams: shortcutsDescribeParamsSchema,
+  ShortcutsDescribeResult: shortcutsDescribeResultSchema,
+  ShortcutsSetParams: shortcutsSetParamsSchema,
+  ShortcutsSetResult: shortcutsSetResultSchema,
+  TerminalCatalogEntry: terminalCatalogEntrySchema,
+  TimelineTurnDto: timelineTurnDtoSchema,
+  WorktreeCreateParams: worktreeCreateParamsSchema,
+  WorktreeCreateResult: worktreeCreateResultSchema,
+  WorktreeEntry: worktreeEntrySchema,
   Envelope: envelopeSchema,
   EnvelopeKind: envelopeKindSchema,
   ProtocolError: protocolErrorSchema,
