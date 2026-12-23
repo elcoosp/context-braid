@@ -35,3 +35,6 @@ shortcuts.action.cycle_project: "Passe aux fenêtres du projet actif suivant."
 shortcuts.action.jump_alert: "Va à la prochaine alerte d'agent — focus sur la fenêtre pointée par la file d'attention."
 shortcuts.action.toggle_mute: "Bascule le mode muet de l'espace de travail actif (le réglage rapide du menu bar)."
 shortcuts.action.pause: "Bascule le réglage « Pause ContextBraid » — en pause, rien n'est livré."
+
+notif.sound.preview_title: "Aperçu du son"
+notif.sound.preview_body: "Voici comment les alertes %{kind} sonneront"
