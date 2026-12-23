@@ -392,6 +392,7 @@ impl NotifyFixture {
             digest: None,
             rate_limit: None,
             escalation: None,
+            sound: None,
             enabled: true,
         };
         Self::snapshot(vec![policy])
