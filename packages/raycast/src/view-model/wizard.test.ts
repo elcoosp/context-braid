@@ -1,7 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { emptyWizardState, overallStatus, skipStep, type WizardState } from "../lib/setupWizard";
+import {
+  emptyWizardState,
+  overallStatus,
+  skipStep,
+  type WizardState,
+} from "../lib/setupWizard";
 import { reportFrom } from "../lib/setupWizard.test-helpers";
-import { doctorSummaryLine, overallLabel, stepRunActionTitle, wizardStepViews } from "./wizard";
+import {
+  doctorSummaryLine,
+  overallLabel,
+  stepRunActionTitle,
+  wizardStepViews,
+} from "./wizard";
 import { parseDoctorReport, summarizeDoctor } from "../lib/doctorReport";
 
 /**
@@ -20,16 +30,31 @@ describe("view-model/wizard", () => {
   });
 
   it("marks a recorded fail as Needs attention and carries the evidence", async () => {
-    const failing = reportFrom([{ id: "daemon.alive", status: "fail", evidence: "socket missing", remedyId: "remedy.daemon.start" }]);
+    const failing = reportFrom([
+      {
+        id: "daemon.alive",
+        status: "fail",
+        evidence: "socket missing",
+        remedyId: "remedy.daemon.start",
+      },
+    ]);
     const deps = {
       doctor: async () => failing,
       doctorFix: async () => failing,
       gateway: {
         listRepos: async () => [],
-        addRepo: async (path: string) => ({ repo_name: "x", path, pinned: true }),
+        addRepo: async (path: string) => ({
+          repo_name: "x",
+          path,
+          pinned: true,
+        }),
         setRepoRoot: async () => undefined,
         getDashboard: async () => ({ browsers: [] }),
-        getConfig: async () => ({ auto_download_zip: false, favorite_editor: "zed", notify_when_focused: false }),
+        getConfig: async () => ({
+          auto_download_zip: false,
+          favorite_editor: "zed",
+          notify_when_focused: false,
+        }),
         setConfig: async () => [] as string[],
       },
       notify: async () => undefined,
@@ -53,7 +78,9 @@ describe("view-model/wizard", () => {
     let state: WizardState = emptyWizardState(1);
     state = skipStep("engine", state, 1);
     expect(overallStatus(state)).toBe("attention");
-    expect(overallLabel(state)).toBe("Setup incomplete — steps skipped or pending");
+    expect(overallLabel(state)).toBe(
+      "Setup incomplete — steps skipped or pending",
+    );
   });
 
   it("formats the doctor summary counters", () => {
