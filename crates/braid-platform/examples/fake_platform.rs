@@ -27,6 +27,7 @@ fn main() {
         url: "https://z.ai".into(),
         kind: AlertKind::TurnComplete,
         raw_title: "Agent finished".into(),
+        ..NotificationPayload::default()
     });
     let unobstructed = handles.windows.is_window_unobstructed_on_screen(
         "brave",
@@ -84,6 +85,7 @@ fn main() {
         url: "https://z.ai".into(),
         kind: AlertKind::NeedsAttention,
         raw_title: "Waiting for you".into(),
+        ..NotificationPayload::default()
     });
     println!(
         "turn 3: ax_granted={} delivered={}",
