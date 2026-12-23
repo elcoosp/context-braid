@@ -440,6 +440,7 @@ dependencies = [
  "criterion",
  "dirs",
  "insta",
+ "jiff",
  "libc",
  "objc2",
  "objc2-app-kit",
