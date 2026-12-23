@@ -33,6 +33,7 @@ static POLICIES: LazyLock<Vec<NotificationPolicy>> = LazyLock::new(|| {
                 window_ms: 60_000,
             }),
             escalation: None,
+            sound: None,
             enabled: true,
         },
         NotificationPolicy {
@@ -52,6 +53,7 @@ static POLICIES: LazyLock<Vec<NotificationPolicy>> = LazyLock::new(|| {
                 add_actions: vec![PolicyAction::Sound],
                 max_rounds: 3,
             }),
+            sound: None,
             enabled: true,
         },
         NotificationPolicy {
@@ -72,6 +74,7 @@ static POLICIES: LazyLock<Vec<NotificationPolicy>> = LazyLock::new(|| {
             digest: Some(braid_model::notify_policy::DigestWindow { every_ms: 300_000 }),
             rate_limit: None,
             escalation: None,
+            sound: None,
             enabled: true,
         },
         NotificationPolicy {
@@ -83,6 +86,7 @@ static POLICIES: LazyLock<Vec<NotificationPolicy>> = LazyLock::new(|| {
             digest: None,
             rate_limit: None,
             escalation: None,
+            sound: None,
             enabled: true,
         },
     ];
@@ -96,6 +100,7 @@ static POLICIES: LazyLock<Vec<NotificationPolicy>> = LazyLock::new(|| {
             digest: None,
             rate_limit: None,
             escalation: None,
+            sound: None,
             enabled: true,
         });
     }
