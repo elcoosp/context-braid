@@ -50,6 +50,9 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     private var resetChanged: [String] = []
     private var muteWindows: [String: UInt64] = [:]
     private var updateContinuations: [UUID: AsyncStream<DashboardUpdate>.Continuation] = [:]
+    /// The M111 app-channel subscribers (the fake's stand-in for the
+    /// daemon's `notify.subscribe` connection binding, REQ-036).
+    private var notificationContinuations: [UUID: AsyncStream<NotificationDelivery>.Continuation] = [:]
     private var history: [String] = []
 
     /// Starts unconnected: previews call [`seed`] to stage what the UI
@@ -244,6 +247,30 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         lock.unlock()
         for continuation in continuations {
             continuation.finish()
+        }
+    }
+
+    /// M111 T1: records the subscribe and hands back the delivery stream
+    /// the fake's `deliverNotification` helper feeds.
+    public func subscribeNotifications() async throws -> AsyncStream<NotificationDelivery> {
+        lock.lock()
+        history.append("notify.subscribe")
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: NotificationDelivery.self, bufferingPolicy: .unbounded
+        )
+        notificationContinuations[UUID()] = continuation
+        lock.unlock()
+        return stream
+    }
+
+    /// Pushes one delivery into every active app-channel stream (the fake's
+    /// stand-in for the daemon's routing notifier broadcast).
+    public func deliverNotification(_ delivery: NotificationDelivery) {
+        lock.lock()
+        let continuations = Array(notificationContinuations.values)
+        lock.unlock()
+        for continuation in continuations {
+            continuation.yield(delivery)
         }
     }
 
