@@ -196,6 +196,7 @@ pub fn observe_and_notify(
             url: String::new(),
             kind: braid_platform::AlertKind::NeedsAttention,
             raw_title: crate::localized_text("notify.rate_limit.reset"),
+            ..NotificationPayload::default()
         });
     }
     ops
