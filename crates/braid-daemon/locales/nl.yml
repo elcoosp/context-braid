@@ -35,3 +35,6 @@ shortcuts.action.cycle_project: "Schakelt naar de vensters van het volgende acti
 shortcuts.action.jump_alert: "Springt naar de volgende agentwaarschuwing — focus op het venster waar de aandachtswachtrij naar wijst."
 shortcuts.action.toggle_mute: "Schakelt het meldingsdempen van de actieve werkruimte om (de snelknop in de menubalk)."
 shortcuts.action.pause: "Schakelt “ContextBraid pauzeren” om — gepauzeerd wordt niets afgeleverd."
+
+notif.sound.preview_title: "Geluidsvoorbeeld"
+notif.sound.preview_body: "Zo klingen %{kind}-meldingen"
