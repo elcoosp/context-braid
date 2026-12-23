@@ -34,3 +34,6 @@ shortcuts.action.cycle_project: "切换到当前项目的下一个窗口。"
 shortcuts.action.jump_alert: "跳到下一条智能体提醒——聚焦注意力队列指向的窗口。"
 shortcuts.action.toggle_mute: "切换当前工作区的通知静音（菜单栏快捷开关）。"
 shortcuts.action.pause: "切换“暂停 ContextBraid”开关——暂停期间不投递任何通知。"
+
+notif.sound.preview_title: "声音预览"
+notif.sound.preview_body: "%{kind}提醒将这样发声"
