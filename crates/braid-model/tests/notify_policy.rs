@@ -60,6 +60,7 @@ fn policy(id: &str, scope: PolicyScope) -> NotificationPolicy {
         digest: None,
         rate_limit: None,
         escalation: None,
+        sound: None,
         enabled: true,
     }
 }
