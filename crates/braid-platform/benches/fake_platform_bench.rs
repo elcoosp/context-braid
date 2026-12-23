@@ -18,6 +18,7 @@ fn main() {
         url: "https://z.ai".into(),
         kind: AlertKind::TurnComplete,
         raw_title: "Benchmark payload".into(),
+        ..NotificationPayload::default()
     };
 
     let rounds = 20_000;
