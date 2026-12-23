@@ -71,8 +71,10 @@ fn v1_document_migrates_spotlight_indexing_into_the_v2_section() {
 /// The flag round-trips v1 → v2 → v1 unchanged (the reload/import path).
 #[test]
 fn spotlight_indexing_round_trips_the_projection() {
-    let mut v1 = BraidConfig::default();
-    v1.spotlight_indexing = true;
+    let v1 = BraidConfig {
+        spotlight_indexing: true,
+        ..BraidConfig::default()
+    };
     let v2 = ConfigV2::from_v1(&v1);
     assert!(v2.privacy.spotlight_indexing);
     assert!(v2.to_v1().spotlight_indexing);
