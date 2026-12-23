@@ -156,17 +156,36 @@ pub fn map_v2_reply_to_v1(method: &str, reply: &Envelope) -> Option<IpcMessage> 
 
 /// Converts one legacy broadcast payload into a v2 event envelope for this
 /// connection (§7): `browser_command` becomes `tab.focus`; `sync_config`
-/// becomes `config.changed`. Returns `None` when the payload targets another
-/// browser or carries no v2 counterpart (REQ-035, H-019). `browser_guard` is
-/// the connection's declared browser, updated by `tab.sync`.
+/// becomes `config.changed`; the M111 `notify_deliver` push becomes
+/// `notify.deliver` — but only for connections that subscribed via
+/// `notify.subscribe` (the authenticated app channel; REQ-036). Returns
+/// `None` when the payload targets another browser, carries no v2
+/// counterpart, or names a channel this connection never subscribed to
+/// (REQ-035, H-019). `identity_guard` is the connection's declared browser,
+/// updated by `tab.sync`; `notify_delivery` is its app-channel flag.
 pub(crate) async fn push_payload_to_event(
     payload: &str,
     identity_guard: &Arc<Mutex<Option<super::PushIdentity>>>,
+    notify_delivery: &std::sync::atomic::AtomicBool,
     conn: &V2Conn,
 ) -> Option<Envelope> {
     let value: Value = serde_json::from_str(payload).ok()?;
     let kind = value.get("type").and_then(Value::as_str)?;
     match kind {
+        // M111 T1 (`docs/milestones/M111.md`): the routing notifier's push
+        // reaches only `notify.subscribe`d connections; everyone else sees
+        // nothing at all (the helper fallback covers the un-subscribed
+        // delivery path on the notifier side).
+        "notify_deliver" => {
+            if !notify_delivery.load(std::sync::atomic::Ordering::Acquire) {
+                return None;
+            }
+            Some(event_envelope(
+                conn,
+                "notify.deliver",
+                value.get("payload").cloned().unwrap_or(Value::Null),
+            ))
+        }
         "browser_command" => {
             // §7 + M46 A1: deliver only to the subscriber whose declared
             // (browser, profile) identity matches; `all` keeps the legacy
