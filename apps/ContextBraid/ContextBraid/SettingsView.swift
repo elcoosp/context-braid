@@ -35,6 +35,10 @@ struct SettingsView: View {
     /// writes) — its own client session, started on open like the
     /// settings read.
     @ObservedObject var shortcuts: HotKeyViewModel
+    /// M100 T3: the Spotlight donation engine's pipeline — the Privacy
+    /// pane's toggle hands the write to its `refresh()` so the index
+    /// resyncs against the daemon's answer (off wipes exactly once, A2).
+    @ObservedObject var spotlight: SpotlightViewModel
     /// M97: the Privacy pane's entry point opens the permissions center
     /// window.
     @Environment(\.openWindow) private var openWindow
@@ -537,6 +541,29 @@ struct SettingsView: View {
 
     private var privacyPane: some View {
         Form {
+            Section("Spotlight") {
+                Toggle(isOn: Binding(
+                    get: { model.state.live?.spotlight_indexing ?? false },
+                    set: { enabled in
+                        Task {
+                            await model.setSpotlightIndexing(enabled)
+                            // The engine resyncs against the daemon's
+                            // answer (INV-15): off wipes every donated
+                            // item exactly once (M100 A2).
+                            await spotlight.refresh()
+                        }
+                    }
+                )) {
+                    Text("Index repositories and artifacts in Spotlight")
+                    Text("Off by default. When enabled, repository, session and artifact names (titles and metadata only — never conversation content) appear in system Spotlight; disabling removes every donated item.")
+                }
+                .disabled(model.state.live == nil)
+                if let error = spotlight.lastError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(BraidDesign.secondaryText)
+                }
+            }
             Section("Artifacts") {
                 Toggle(isOn: Binding(
                     get: { model.state.live?.auto_download_zip ?? false },
