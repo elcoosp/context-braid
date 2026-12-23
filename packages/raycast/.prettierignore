@@ -4,3 +4,8 @@ src/locales/**/messages.ts
 # bytes are owned by the generator, so Prettier must not reformat them —
 # otherwise `registry --check` and `ray lint` can never both be green.
 src/registry.gen.ts
+
+# Vitest-owned inline snapshot files (M24): the bytes are written by the
+# test runner, so Prettier has nothing to enforce there — same rationale
+# as the generated catalogs above.
+src/**/__snapshots__/*.snap
