@@ -11,10 +11,11 @@ use braid_git::discovery;
 use braid_proto::v2::{
     ReceiptsSeenParams, ReceiptsSeenResult, RepoAddParams, RepoAddResult, RepoEntry,
     RepoListResult, RepoMuteParams, RepoMuteResult, RepoOpenTarget, RepoRemoveParams,
-    RepoRemoveResult, SnoozeParams, SnoozeResult, TabSyncParams, TabSyncResult,
-    WorktreeCreateParams, WorktreeCreateResult, WorktreeEntry, WorktreeListParams,
-    WorktreeListResult, WorktreeOpenParams, WorktreePruneParams, WorktreePruneResult,
-    WorktreeRemoveParams, WorktreeRemoveResult, ZipFetchParams, ZipFetchResult,
+    RepoRemoveResult, SnoozeParams, SnoozeResult, SoundPreviewParams, SoundPreviewResult,
+    TabSyncParams, TabSyncResult, WorktreeCreateParams, WorktreeCreateResult, WorktreeEntry,
+    WorktreeListParams, WorktreeListResult, WorktreeOpenParams, WorktreePruneParams,
+    WorktreePruneResult, WorktreeRemoveParams, WorktreeRemoveResult, ZipFetchParams,
+    ZipFetchResult,
 };
 use std::path::PathBuf;
 
@@ -74,6 +75,39 @@ pub(crate) async fn handle_receipts_seen(
         .await
         .map_err(V2Error::from)?;
     Ok(result)
+}
+
+/// `sound.preview` (M114 T2, `docs/milestones/M114.md`: "In-app preview in
+/// settings"): the settings window's preview button — the daemon resolves
+/// the configured sound for the requested kind and delivers the preview
+/// banner through the production notifier, so the user hears exactly what
+/// the alert will sound like. The kind is the `AlertKind` snake name; an
+/// unknown name is the coded `E3004` params rejection (the wire validates
+/// before any state moves, like the M113 snooze presets).
+pub(crate) async fn handle_sound_preview(
+    registry: &RegistryHandle,
+    p: &SoundPreviewParams,
+) -> Result<SoundPreviewResult, V2Error> {
+    use braid_proto::error_codes::{CodedError, ErrorCode};
+
+    let kind: braid_platform::AlertKind =
+        serde_json::from_str(&serde_json::to_string(p.kind.trim()).map_err(|err| {
+            V2Error::from(anyhow::Error::new(CodedError::new(
+                ErrorCode::ParamsInvalid,
+                format!("sound.preview.kind: {err}"),
+            )))
+        })?)
+        .map_err(|_| {
+            V2Error::from(anyhow::Error::new(CodedError::new(
+                ErrorCode::ParamsInvalid,
+                format!(
+                    "sound.preview.kind: unknown alert kind {:?} (known: {})",
+                    p.kind.trim(),
+                    braid_model::config_notify::ALERT_KIND_NAMES.join(", ")
+                ),
+            )))
+        })?;
+    registry.sound_preview(kind).await.map_err(V2Error::from)
 }
 
 /// `repo.add` (M66 T3): validates the candidate off the actor (blocking gix
