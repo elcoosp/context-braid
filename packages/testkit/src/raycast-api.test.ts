@@ -16,7 +16,7 @@ describe('raycast-api mock (M24 T2)', () => {
   beforeEach(() => {
     __resetRaycastMock({
       preferences: { favoriteEditor: 'zed' },
-      environment: { LC_ALL: 'en' },
+      environment: { variables: { LC_ALL: 'en' } },
     });
   });
 
@@ -35,10 +35,20 @@ describe('raycast-api mock (M24 T2)', () => {
 
   it('resets state and injects preferences/environment per test', () => {
     expect(getPreferenceValues()).toEqual({ favoriteEditor: 'zed' });
-    expect(environment()).toEqual({ LC_ALL: 'en' });
+    expect(environment.variables).toEqual({ LC_ALL: 'en' });
     __resetRaycastMock({ preferences: { favoriteEditor: 'vscode' } });
     expect(getPreferenceValues()).toEqual({ favoriteEditor: 'vscode' });
     expect(__recorded().toasts).toEqual([]);
+  });
+
+  it('exposes the real Environment surface with a mutable appearance (M104 T2)', () => {
+    expect(environment.appearance).toBe('light');
+    __resetRaycastMock({ environment: { appearance: 'dark' } });
+    expect(environment.appearance).toBe('dark');
+    expect(environment.raycastVersion).toBe('1.100.0');
+    __resetRaycastMock();
+    expect(environment.appearance).toBe('light');
+    expect(environment.variables).toEqual({});
   });
 
   it('can be made to fail, modelling a denied opener', async () => {
