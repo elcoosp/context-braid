@@ -34,7 +34,12 @@ export interface DoctorReport {
   check(id: string): DoctorCheck | undefined;
 }
 
-const DOCTOR_STATUSES: readonly DoctorCheckStatus[] = ["pass", "warn", "fail", "skip"];
+const DOCTOR_STATUSES: readonly DoctorCheckStatus[] = [
+  "pass",
+  "warn",
+  "fail",
+  "skip",
+];
 
 /** Hard input bound: a doctor report is a few KB; anything larger is hostile (INV-10). */
 export const DOCTOR_JSON_MAX_BYTES = 512 * 1024;
@@ -43,7 +48,10 @@ export const DOCTOR_JSON_MAX_BYTES = 512 * 1024;
 export class DoctorReportError extends Error {}
 
 function isCheckStatus(value: unknown): value is DoctorCheckStatus {
-  return typeof value === "string" && (DOCTOR_STATUSES as readonly string[]).includes(value);
+  return (
+    typeof value === "string" &&
+    (DOCTOR_STATUSES as readonly string[]).includes(value)
+  );
 }
 
 /** Parses `braid doctor --json` stdout into a {@linkcode DoctorReport}. */
@@ -55,7 +63,10 @@ export function parseDoctorReport(raw: string): DoctorReport {
   }
   if (raw.length > DOCTOR_JSON_MAX_BYTES) {
     throw new DoctorReportError(
-      i18n._({ id: "doctorReportTooLarge", message: "doctor output is too large" }),
+      i18n._({
+        id: "doctorReportTooLarge",
+        message: "doctor output is too large",
+      }),
     );
   }
   let parsed: unknown;
@@ -63,38 +74,56 @@ export function parseDoctorReport(raw: string): DoctorReport {
     parsed = JSON.parse(raw);
   } catch {
     throw new DoctorReportError(
-      i18n._({ id: "doctorReportNotJson", message: "doctor output is not JSON" }),
+      i18n._({
+        id: "doctorReportNotJson",
+        message: "doctor output is not JSON",
+      }),
     );
   }
   if (!Array.isArray(parsed)) {
     throw new DoctorReportError(
-      i18n._({ id: "doctorReportNotArray", message: "doctor output is not a check array" }),
+      i18n._({
+        id: "doctorReportNotArray",
+        message: "doctor output is not a check array",
+      }),
     );
   }
   const checks: DoctorCheck[] = [];
   for (const entry of parsed) {
     if (typeof entry !== "object" || entry === null) {
       throw new DoctorReportError(
-        i18n._({ id: "doctorReportEntry", message: "doctor output has a malformed check entry" }),
+        i18n._({
+          id: "doctorReportEntry",
+          message: "doctor output has a malformed check entry",
+        }),
       );
     }
     const record = entry as Record<string, unknown>;
     if (!isCheckStatus(record.status)) {
       throw new DoctorReportError(
-        i18n._({ id: "doctorReportStatus", message: "doctor check has an unknown status" }),
+        i18n._({
+          id: "doctorReportStatus",
+          message: "doctor check has an unknown status",
+        }),
       );
     }
     const id = typeof record.id === "string" ? record.id : "";
     if (id.length === 0) {
       throw new DoctorReportError(
-        i18n._({ id: "doctorReportId", message: "doctor check is missing its id" }),
+        i18n._({
+          id: "doctorReportId",
+          message: "doctor check is missing its id",
+        }),
       );
     }
     checks.push({
       id,
       status: record.status,
       evidence: typeof record.evidence === "string" ? record.evidence : "",
-      remedyId: typeof record.remedy_id === "string" && record.remedy_id.length > 0 ? record.remedy_id : null,
+      remedyId:
+        typeof record.remedy_id === "string" && record.remedy_id.length > 0
+          ? record.remedy_id
+          : null,
     });
   }
   const failedIds = checks.filter((c) => c.status === "fail").map((c) => c.id);
@@ -153,12 +182,20 @@ export interface DoctorRunnerOptions {
 
 export type DoctorRunner = () => Promise<DoctorReport>;
 
-function execDoctor(command: string, args: string[], timeoutMs: number): Promise<string> {
+function execDoctor(
+  command: string,
+  args: string[],
+  timeoutMs: number,
+): Promise<string> {
   return new Promise((resolve, reject) => {
     execFile(
       command,
       args,
-      { timeout: timeoutMs, maxBuffer: DOCTOR_JSON_MAX_BYTES, windowsHide: true },
+      {
+        timeout: timeoutMs,
+        maxBuffer: DOCTOR_JSON_MAX_BYTES,
+        windowsHide: true,
+      },
       (err, stdout) => {
         if (err) {
           reject(err);
@@ -174,10 +211,13 @@ function execDoctor(command: string, args: string[], timeoutMs: number): Promise
  * The production runner: `braid doctor --json [--fix]`. Inject a stub in
  * tests (M24: fakes, not subprocesses) and in the `examples/` demo.
  */
-export function createDoctorRunner(options: DoctorRunnerOptions = {}): DoctorRunner {
+export function createDoctorRunner(
+  options: DoctorRunnerOptions = {},
+): DoctorRunner {
   const command = options.command ?? "braid";
   const timeoutMs = options.timeoutMs ?? 15_000;
   const args = ["doctor", "--json"];
   if (options.fix) args.push("--fix");
-  return async () => parseDoctorReport(await execDoctor(command, args, timeoutMs));
+  return async () =>
+    parseDoctorReport(await execDoctor(command, args, timeoutMs));
 }
