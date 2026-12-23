@@ -210,10 +210,6 @@ pub trait AppActivator: Send + Sync {
     /// Returns an error when the program cannot be spawned or exits
     /// non-zero.
     fn focus_terminal_session(&self, argv: &[String]) -> anyhow::Result<()>;
-
-    /// Opens a URL (e.g. the `raycast://` menu-bar refresh) without stealing
-    /// focus, detached from the caller.
-    fn open_url_background(&self, url: &str);
 }
 
 /// Installed-application lookup (M47 T1 / M59 T1, `docs/milestones/M47.md`):
