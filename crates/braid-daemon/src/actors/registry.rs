@@ -82,6 +82,11 @@ async fn process_session_msg(
             reply,
         } => {
             st.last_focused_tab = Some((browser.clone(), window_id, tab_id));
+            // M115 T1/A1 (`docs/milestones/M115.md`): the focus trigger —
+            // the tab's delivered banners withdraw in the same handler
+            // pass (no polling), so the `notify.withdraw` push reaches the
+            // app within the 500 ms budget.
+            crate::notification_lifecycle::withdraw_for_tab(st, &browser, window_id, tab_id);
             let epoch = st.browser_epoch_in(&browser, &profile_id);
             if let Some(repo) = st
                 .bindings
@@ -306,6 +311,10 @@ async fn process_config_msg(
                 .copied()
                 .filter(|&until| until > now)
                 .unwrap_or(0);
+            // M115 T1 (`docs/milestones/M115.md`): the mute trigger — every
+            // live banner for the repo (its alerts and its digest summary)
+            // withdraws with the `mute` reason.
+            crate::notification_lifecycle::withdraw_for_repo(st, &repo_name);
             send_store_batch(st, effects, ops).await;
             let _ = reply.send(Ok(muted));
         }
