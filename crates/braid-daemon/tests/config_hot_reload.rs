@@ -105,6 +105,7 @@ async fn ipc_update_persists_v2_and_stays_consistent() -> anyhow::Result<()> {
             favorite_editor: Some("cursor".into()),
             notify_when_focused: None,
             paused: None,
+            spotlight_indexing: None,
         },
         &daemon.registry,
     )
