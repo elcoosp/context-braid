@@ -197,15 +197,18 @@ fn track_blind_streak(
 /// not the raw claim. One bypass: a turn the second guard already confirmed
 /// (≥ the per-platform working window) that now reports a lower status is a
 /// genuine turn end (the `anti_glitch.rs` contract, INV-14 alert path),
-/// never flap to be damped. Returns the effective (validated) status and
-/// the working-streak start before this burst.
+/// never flap to be damped. Returns the effective (validated) status, the
+/// working-streak start before this burst and whether this burst cleared a
+/// live attention state by resuming work (the M115 resume trigger: the
+/// machine moved `NeedsAttention` → `Working`, so the previous turn's delivered
+/// banners are stale).
 fn revalidate_claim(
     session: &mut crate::session::TabSession,
     t: &TabContextPayload,
     now: u64,
     window_ms: u64,
-) -> (AgentStatus, Option<u64>) {
-    session
+) -> (AgentStatus, Option<u64>, bool) {
+    let outcome = session
         .machine
         .observe(&braid_model::status_machine::StatusObservation {
             at_ms: now,
@@ -238,7 +241,12 @@ fn revalidate_claim(
     } else {
         session.working_since_ms = None;
     }
-    (effective, streak_start_before)
+    let resumed_from_attention = matches!(
+        outcome.previous,
+        braid_model::status_machine::StatusV2::NeedsAttention(_)
+    ) && outcome.current
+        == braid_model::status_machine::StatusV2::Working;
+    (effective, streak_start_before, resumed_from_attention)
 }
 
 /// M13 A3 + T2 per-tab half of [`process_sync_tabs`]: session bookkeeping,
@@ -300,7 +308,7 @@ fn sync_one_tab(
     let Some(session) = st.sessions.edit(&key) else {
         return ops;
     };
-    let (effective, streak_start_before) = revalidate_claim(
+    let (effective, streak_start_before, resumed_from_attention) = revalidate_claim(
         session,
         &t,
         now,
@@ -363,6 +371,19 @@ fn sync_one_tab(
     let was_confirmed_working = session.confirmed_working;
     let current_epoch = session.turn_epoch;
     let decision = decide_alerts(effective, was_confirmed_working, current_epoch);
+    if resumed_from_attention {
+        // M115 T1 (`docs/milestones/M115.md`): the resume trigger — the
+        // machine cleared a live attention state because the agent went
+        // back to working, so the previous turn's delivered banners for
+        // this tab are stale and withdraw (`resume` reason) before this
+        // burst may deliver its own.
+        crate::notification_lifecycle::withdraw_resumed_turn(
+            st,
+            &key.browser,
+            key.window_id,
+            key.tab_id,
+        );
+    }
     if let Some(decision) = &decision {
         if decision.turn_completed {
             let session = st.sessions.edit(&key);
