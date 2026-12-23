@@ -14,110 +14,132 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:100
+#: src/menu-bar.tsx:94
 msgid "Action"
 msgstr "操作"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:102
+#: src/menu-bar.tsx:96
 msgid "Open in Editor"
 msgstr "在编辑器中打开"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:109
+#: src/menu-bar.tsx:108
 msgid "Open in Terminal"
 msgstr "在终端中打开"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:116
+#: src/menu-bar.tsx:120
 msgid "Open in Finder"
 msgstr "在访达中打开"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:122
+#: src/menu-bar.tsx:126
 msgid "Open Repository on GitHub"
 msgstr "在 GitHub 上打开仓库"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:129
+#: src/menu-bar.tsx:133
 msgid "Mute Repo Alerts (30m)"
 msgstr "静音仓库提醒（30 分钟）"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:153
+#: src/menu-bar.tsx:162
 msgid "ContextBraid Engine Offline"
 msgstr "ContextBraid 引擎离线"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:155
-#: src/menu-bar.tsx:200
+#: src/menu-bar.tsx:164
+#: src/menu-bar.tsx:213
 msgid "Open Project Cockpit"
 msgstr "打开项目驾驶舱"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:170
+#: src/menu-bar.tsx:179
 msgid "Jump to Next Agent Alert"
 msgstr "跳转到下一个智能体提醒"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:180
+#: src/menu-bar.tsx:191
 msgid "Active"
 msgstr "活跃"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:185
+#: src/menu-bar.tsx:196
 msgid "Repositories"
 msgstr "仓库"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:189
+#: src/menu-bar.tsx:202
 msgid "Preferences"
 msgstr "偏好设置"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:193
+#: src/menu-bar.tsx:206
 msgid "Notifications: Always On"
 msgstr "通知：始终开启"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:194
+#: src/menu-bar.tsx:207
 msgid "Notifications: Focus-Aware"
 msgstr "通知：专注感知"
 
 #. js-lingui-explicit-id
-#: src/view-model/menuBar.ts:152
+#: src/view-model/menuBar.ts:157
 msgid "Clean"
 msgstr "干净"
 
 #. js-lingui-explicit-id
-#: src/index.tsx:577
-#~ msgid "J9_E9D"
-#~ msgstr "提醒与就绪 ZIP"
+#: src/view-model/menuBar.ts:167
+msgid "Native menu bar recommended"
+msgstr "推荐使用原生菜单栏"
+
+#. js-lingui-explicit-id
+#: src/view-model/menuBar.ts:168
+msgid "The native ContextBraid.app menu bar is the primary surface — keep this Raycast item as a fallback or hide it in preferences."
+msgstr "ContextBraid.app 的原生菜单栏是主界面——请将此 Raycast 项保留为备用，或在偏好设置中隐藏。"
+
+#. js-lingui-explicit-id
+#. placeholder {0}: count
+#: src/view-model/turnTimeline.ts:174
+msgid "m104Artifacts"
+msgstr "{0, plural, other {# 个产物}}"
 
 #. placeholder {0}: proj.dirty_files
-#: src/view-model/detail.ts:11
-#: src/view-model/rows.ts:47
+#: src/view-model/detail.ts:14
+#: src/view-model/repoHeader.ts:45
 msgid "{0, plural, one {# modified} other {# modified}}"
 msgstr "{0, plural, one {# 个已修改} other {# 个已修改}}"
 
+#. js-lingui-explicit-id
+#. placeholder {0}: count
+#: src/view-model/turnTimeline.ts:163
+msgid "m104Turns"
+msgstr "{0, plural, other {# 个回合}}"
+
 #. placeholder {0}: proj.tabs.length
-#: src/view-model/rows.ts:58
+#: src/view-model/repoHeader.ts:56
 msgid "{0, plural, one {# window} other {# windows}}"
 msgstr "{0, plural, one {# 个窗口} other {# 个窗口}}"
 
-#: src/view-model/ages.ts:66
+#: src/view-model/ages.ts:72
 msgid "{days}d ago"
 msgstr "{days}天前"
 
-#: src/view-model/ages.ts:29
-#: src/view-model/ages.ts:58
+#: src/view-model/ages.ts:32
+#: src/view-model/ages.ts:64
 msgid "{hrs}h ago"
 msgstr "{hrs}小时前"
 
-#: src/view-model/ages.ts:21
-#: src/view-model/ages.ts:49
+#: src/view-model/ages.ts:24
+#: src/view-model/ages.ts:55
 msgid "{mins}m ago"
 msgstr "{mins}分钟前"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:79
+msgid "sessionAgeMinutes"
+msgstr "{minutes} 分钟前"
 
 #: src/PairBrowserForm.tsx:89
 msgid ""
@@ -131,7 +153,17 @@ msgid "32-character Extension ID"
 msgstr "32 位扩展程序 ID"
 
 #. js-lingui-explicit-id
-#: src/lib/daemonActions.ts:20
+#: src/agent-inbox.tsx:117
+msgid "inboxActionAck"
+msgstr "确认"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:126
+msgid "inboxAckedToast"
+msgstr "已确认 — 相同状态不再提醒"
+
+#. js-lingui-explicit-id
+#: src/lib/daemonActions.ts:23
 msgid "actionFailed"
 msgstr "操作失败"
 
@@ -140,126 +172,175 @@ msgid "Active"
 msgstr "活跃"
 
 #. js-lingui-explicit-id
-#: src/components/DetailPane.tsx:89
-#: src/view-model/rows.ts:163
+#: src/components/DetailPane.tsx:81
+#: src/view-model/rows.ts:156
 msgid "m37DegradedTooltip"
 msgstr "适配器已降级"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:55
+#: src/components/AdapterHealthSection.tsx:23
 msgid "m37ReportSection"
 msgstr "适配器健康"
 
-#: src/index.tsx:478
-#~ msgid "Alerts & Ready ZIPs"
-#~ msgstr "提醒与已就绪 ZIP"
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:93
+msgid "inboxEmptyHint"
+msgstr "智能体提醒会出现在这里 — 可确认或稍后提醒"
 
 #. placeholder {0}: proj.repo_name
-#: src/index.tsx:105
+#: src/lib/daemonActions.ts:55
 msgid "Alerts unmuted for {0}"
 msgstr "已取消 {0} 的提醒静音"
 
-#: src/index.tsx:569
-#~ msgid "All contexts"
-#~ msgstr "所有上下文"
-
 #. js-lingui-explicit-id
-#: src/components/DetailPane.tsx:85
+#: src/components/DetailPane.tsx:77
 #: src/view-model/status.ts:28
 msgid "m37BlindBadge"
 msgstr "无法读取页面"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:84
+#: src/components/EmptyState.tsx:97
 msgid "m102Recovering"
 msgstr "正在恢复…"
 
-#: src/view-model/rows.ts:54
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:164
+msgid "doctorSummaryChecks"
+msgstr "项检查"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:85
+msgid "wizardStepPairBrowsersSubtitle"
+msgstr "检查已安装浏览器的原生消息清单"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:96
+msgid "wizardStepPermissionsSubtitle"
+msgstr "检查私有运行目录与 macOS 权限"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:37
+msgid "wizardStepRepoRootsTitle"
+msgstr "选择仓库根目录"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts:110
+msgid "m104CiFailing"
+msgstr "CI 失败"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts:108
+msgid "m104CiPassing"
+msgstr "CI 通过"
+
+#. js-lingui-explicit-id
+#: src/view-model/repoHeader.ts:111
+msgid "m104CiPending"
+msgstr "CI 进行中"
+
+#: src/view-model/repoHeader.ts:52
 msgid "clean"
 msgstr "干净"
 
-#: src/view-model/detail.ts:18
+#: src/view-model/detail.ts:21
 msgid "Clean"
 msgstr "干净"
 
 #. js-lingui-explicit-id
+#: src/agent-inbox.tsx:158
+msgid "inboxActionUnack"
+msgstr "清除确认"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:61
+msgid "sessionKindCli"
+msgstr "CLI 智能体"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: CLIPBOARD_AUTO_CLEAR_SECONDS
-#: src/lib/dropFlow.ts:171
+#: src/lib/dropFlow.ts:169
 msgid "dropZipPromptConcealed"
 msgstr "隐藏副本 — {0}秒后自动清除"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:168
+#: src/components/EmptyState.tsx:193
 msgid "wmVzS_"
 msgstr "配置扩展 ID"
 
-#: src/index.tsx:556
-#~ msgid "Configure Extension ID"
-#~ msgstr "配置扩展 ID"
-
-#: src/components/ActionsPanel.tsx:289
-#: src/components/EmptyState.tsx:154
-#: src/index.tsx:234
+#: src/components/ActionsPanel.tsx:266
+#: src/components/EmptyState.tsx:173
+#: src/index.tsx:250
 msgid "Connect Browser Extension ID"
 msgstr "连接浏览器扩展 ID"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:93
+#: src/components/EmptyState.tsx:107
 msgid "m102Connecting"
 msgstr "正在连接本地引擎…"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:45
+#: src/components/EmptyState.tsx:54
 msgid "m102ConnLost"
 msgstr "连接已断开"
 
-#: src/index.tsx:77
+#: src/index.tsx:85
 msgid "ContextBraid engine active"
 msgstr "ContextBraid 引擎运行中"
 
-#: src/components/EmptyState.tsx:32
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:71
+msgid "wizardTestToastTitle"
+msgstr "ContextBraid 正在关注你的智能体"
+
+#: src/components/EmptyState.tsx:41
 msgid "ContextBraid local engine is not running"
 msgstr "ContextBraid 本地引擎未运行"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: repoName
-#: src/lib/dropFlow.ts:166
+#: src/lib/dropFlow.ts:164
 msgid "dropZipPromptCopied"
 msgstr "已复制 ZIP 投放提示词（{0}）"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:161
+#: src/components/EmptyState.tsx:183
 msgid "m102CopyDoctor"
 msgstr "复制 `braid doctor` 命令"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:143
+#: src/components/EmptyState.tsx:162
 msgid "m102CopyReposAdd"
 msgstr "复制 `braid repos add` 命令"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:267
+#: src/components/ActionsPanel.tsx:244
 msgid "dropZipPromptCmd"
 msgstr "复制智能体 ZIP 投放提示词"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:61
+#: src/components/AdapterHealthSection.tsx:29
 msgid "m37ReportAction"
 msgstr "复制损坏适配器报告"
 
 #. js-lingui-explicit-id
+#: src/pin-tab.tsx:181
+msgid "pinTabCopyLink"
+msgstr "复制会话链接"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: proj.last_commit_sha
-#: src/components/ActionsPanel.tsx:166
+#: src/components/ActionsPanel.tsx:143
 msgid "_EYfiL"
 msgstr "复制 HEAD 提交 SHA（{0}）"
 
-#: src/index.tsx:918
-#~ msgid "Copy HEAD Commit SHA ({0})"
-#~ msgstr "复制 HEAD 提交 SHA ({0})"
-
-#: src/components/ActionsPanel.tsx:280
+#: src/components/ActionsPanel.tsx:257
 msgid "Copy Repository Path"
 msgstr "复制仓库路径"
+
+#. js-lingui-explicit-id
+#: src/search-sessions.tsx:140
+msgid "sessionsCopyId"
+msgstr "复制会话 ID"
 
 #. js-lingui-explicit-id
 #: src/show-logs.ts:26
@@ -267,22 +348,87 @@ msgid "pX9nQs"
 msgstr "无法打开日志"
 
 #. js-lingui-explicit-id
-#: src/lib/dropFlow.ts:128
+#: src/lib/dropFlow.ts:126
 msgid "dropZipNotConfiguredBody"
 msgstr "请先创建 Application Support/ContextBraid/drop.json（repo、release_id、token）。"
 
-#: src/components/DetailPane.tsx:31
+#: src/components/DetailPane.tsx:47
 msgid "Current Step"
 msgstr "当前步骤"
 
-#: src/components/ActionsPanel.tsx:103
+#: src/components/ActionsPanel.tsx:80
 msgid "Cycle Project Windows"
 msgstr "切换项目窗口"
 
 #. js-lingui-explicit-id
-#: src/lib/dropFlow.ts:124
+#: src/setup-wizard.tsx:166
+msgid "wizardFixFailedToast"
+msgstr "doctor --fix 失败"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:104
+msgid "doctorReportStatus"
+msgstr "doctor 检查包含未知状态"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:113
+msgid "doctorReportId"
+msgstr "doctor 检查缺少 id"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:159
+msgid "wizardFixRerunToast"
+msgstr "doctor 修复完成 — 已重新运行失败步骤"
+
+#. js-lingui-explicit-id
+#: src/lib/setupSteps.ts:190
+msgid "wizardDoctorGreen"
+msgstr "doctor 检查全部通过"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:95
+msgid "doctorReportEntry"
+msgstr "doctor 输出包含格式错误的检查项"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:61
+msgid "doctorReportEmpty"
+msgstr "doctor 输出为空"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:85
+msgid "doctorReportNotArray"
+msgstr "doctor 输出不是检查数组"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:77
+msgid "doctorReportNotJson"
+msgstr "doctor 输出不是 JSON"
+
+#. js-lingui-explicit-id
+#: src/lib/doctorReport.ts:66
+msgid "doctorReportTooLarge"
+msgstr "doctor 输出过大"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:118
+msgid "wizardStatusPass"
+msgstr "已完成"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:122
 msgid "dropZipNotConfigured"
 msgstr "Drop Inbox 未配置"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:63
+msgid "sessionKindEditor"
+msgstr "编辑器智能体"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:47
+msgid "wizardStepEnablePlatformsTitle"
+msgstr "启用平台"
 
 #: src/PairBrowserForm.tsx:48
 msgid "Error"
@@ -292,49 +438,83 @@ msgstr "错误"
 msgid "Extension registered! Click Reload (↻) in your browser."
 msgstr "扩展已注册！请在浏览器中点击重新加载 (↻)。"
 
-#: src/index.tsx:206
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:161
+msgid "doctorSummaryFailed"
+msgstr "项失败"
+
+#. js-lingui-explicit-id
+#: src/pin-tab.tsx:147
+msgid "pinTabSearchPlaceholder"
+msgstr "筛选智能体标签页"
+
+#: src/index.tsx:219
 msgid "Filter by status"
 msgstr "按状态筛选"
 
-#: src/index.tsx:585
-#~ msgid "Generating"
-#~ msgstr "生成中"
-
-#: src/components/DetailPane.tsx:43
-msgid "Git"
-msgstr "Git"
+#. js-lingui-explicit-id
+#: src/pin-tab.tsx:65
+msgid "pinTabCandidatesPlaceholder"
+msgstr "筛选候选仓库"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:131
+#: src/setup-wizard.tsx:189
+msgid "wizardSearchPlaceholder"
+msgstr "筛选设置步骤"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:82
+msgid "inboxSearchPlaceholder"
+msgstr "筛选关注队列"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:62
+msgid "wizardStepFinalHealthTitle"
+msgstr "最终健康检查"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:242
+msgid "wizardActionFix"
+msgstr "修复问题（doctor --fix）"
+
+#. js-lingui-explicit-id
+#: src/switch-workspace.tsx:93
+msgid "switcherFocusAgent"
+msgstr "聚焦智能体标签页"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:108
 msgid "UsyU-l"
 msgstr "Git 与 GitHub"
 
-#: src/index.tsx:883
-#~ msgid "Git & GitHub"
-#~ msgstr "Git 与 GitHub"
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:52
+msgid "wizardStepPermissionsTitle"
+msgstr "授予权限"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:253
+#: src/components/ActionsPanel.tsx:230
 msgid "IJOMB_"
 msgstr "隐藏详情面板"
-
-#: src/index.tsx:1012
-#~ msgid "Hide Detail Pane"
-#~ msgstr "隐藏详情面板"
 
 #: src/PairBrowserForm.tsx:85
 msgid "How to find it"
 msgstr "如何查找"
 
-#: src/index.tsx:223
+#: src/index.tsx:236
 msgid "Install / Start Engine"
 msgstr "安装 / 启动引擎"
 
-#: src/components/EmptyState.tsx:129
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:32
+msgid "wizardStepEngineTitle"
+msgstr "安装与更新引擎"
+
+#: src/components/EmptyState.tsx:148
 msgid "Install and Start Now"
 msgstr "立即安装并启动"
 
-#: src/index.tsx:81
+#: src/index.tsx:92
 msgid "Installation error"
 msgstr "安装错误"
 
@@ -342,7 +522,7 @@ msgstr "安装错误"
 msgid "Invalid ID (32 lowercase letters expected)"
 msgstr "无效 ID（需要 32 个小写字母）"
 
-#: src/components/ActionsPanel.tsx:116
+#: src/components/ActionsPanel.tsx:93
 msgid "Jump to Next Agent Alert"
 msgstr "跳转到下一个代理提醒"
 
@@ -350,84 +530,153 @@ msgstr "跳转到下一个代理提醒"
 msgid "Jumped to next agent alert"
 msgstr "已跳转到下一个代理提醒"
 
-#: src/view-model/ages.ts:15
-#: src/view-model/ages.ts:43
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:78
+msgid "sessionAgeNow"
+msgstr "刚刚"
+
+#: src/view-model/ages.ts:18
+#: src/view-model/ages.ts:49
 msgid "just now"
 msgstr "刚刚"
 
 #. js-lingui-explicit-id
-#: src/view-model/rows.ts:137
+#: src/view-model/rows.ts:130
 msgid "4AKv0-"
 msgstr "最近活动"
 
-#: src/index.tsx:642
-#~ msgid "Last activity"
-#~ msgstr "最近活动"
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:79
+msgid "wizardStepRepoRootsSubtitle"
+msgstr "列出在配置的根目录下发现的仓库"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:221
+#: src/view-model/commands.ts:45
+msgid "pinCandidateMatchedOn"
+msgstr "匹配于 {fields} · 分数 {score}"
+
+#. js-lingui-explicit-id
+#: src/components/ActionsPanel.tsx:198
 msgid "6fzWH-"
 msgstr "静音仓库提醒（{muteMinutes}分钟）"
 
-#: src/index.tsx:974
-#~ msgid "Mute Repo Alerts ({muteMinutes}m)"
-#~ msgstr "静音仓库通知 ({muteMinutes}分钟)"
-
 #. placeholder {0}: proj.repo_name
-#: src/index.tsx:106
+#: src/lib/daemonActions.ts:60
+#: src/menu-bar.tsx:141
 msgid "Muted {0} for {muteMinutes}m"
 msgstr "已将 {0} 静音 {muteMinutes} 分钟"
 
-#: src/view-model/rows.ts:71
+#: src/view-model/repoHeader.ts:69
 msgid "Muted {mutedRemainingMin}m"
 msgstr "已静音 {mutedRemainingMin}分钟"
 
-#: src/components/ActionsPanel.tsx:85
+#: src/components/ActionsPanel.tsx:62
 msgid "Navigation"
 msgstr "导航"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:120
+msgid "wizardStatusFail"
+msgstr "需要处理"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:15
+msgid "inboxReasonNeedsAttention"
+msgstr "需要帮助"
 
 #: src/view-model/status.ts:38
 msgid "Needs Help"
 msgstr "需要协助"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:65
+#: src/view-model/turnTimeline.ts:88
+msgid "m104NoSessions"
+msgstr "暂无已上报的智能体会话"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:74
 msgid "m102NoSessions"
 msgstr "还没有 AI 智能体会话"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:55
+#: src/view-model/commands.ts:40
+msgid "pinCandidateNoMatch"
+msgstr "无自动信号 — 固定以训练匹配器"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:219
+msgid "wizardNoEvidence"
+msgstr "暂无证据 — 请运行该步骤"
+
+#. js-lingui-explicit-id
+#: src/search-sessions.tsx:82
+msgid "sessionsNoMatch"
+msgstr "没有匹配的会话"
+
+#. js-lingui-explicit-id
+#: src/switch-workspace.tsx:70
+msgid "switcherNoMatch"
+msgstr "没有匹配的工作区"
+
+#. js-lingui-explicit-id
+#: src/lib/setupSteps.ts:89
+msgid "wizardNoRepos"
+msgstr "尚未发现任何仓库"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:64
 msgid "m102NoRepos"
 msgstr "还没有仓库"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:102
+#: src/view-model/wizard.ts:124
+msgid "wizardStatusPending"
+msgstr "尚未运行"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:92
+msgid "inboxEmpty"
+msgstr "没有需要你处理的事项"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:120
 msgid "m102LiveUnexpected"
 msgstr "没有可显示的内容"
 
-#: src/index.tsx:593
-#~ msgid "Open editors"
-#~ msgstr "打开的编辑器"
+#. js-lingui-explicit-id
+#: src/search-sessions.tsx:125
+msgid "sessionsOpenRepo"
+msgstr "在编辑器中打开绑定的仓库"
 
-#: src/index.tsx:228
+#: src/index.tsx:241
 msgid "Open Extension Preferences"
 msgstr "打开扩展偏好设置"
 
 #. placeholder {0}: row.editorLabel
-#: src/components/ActionsPanel.tsx:189
+#: src/components/ActionsPanel.tsx:166
 msgid "Open in {0}"
 msgstr "在 {0} 中打开"
 
-#: src/components/ActionsPanel.tsx:234
+#. js-lingui-explicit-id
+#: src/switch-workspace.tsx:112
+msgid "switcherOpenEditor"
+msgstr "在编辑器中打开"
+
+#. js-lingui-explicit-id
+#: src/switch-workspace.tsx:129
+msgid "switcherOpenTerminal"
+msgstr "在终端中打开"
+
+#: src/components/ActionsPanel.tsx:211
 msgid "Open in Terminal"
 msgstr "在终端中打开"
 
 #. placeholder {0}: row.latestPr.number
-#: src/components/ActionsPanel.tsx:138
+#: src/components/ActionsPanel.tsx:115
 msgid "Open Latest PR (#{0})"
 msgstr "打开最新 PR (#{0})"
 
-#: src/components/ActionsPanel.tsx:152
+#: src/components/ActionsPanel.tsx:129
 msgid "Open Repository on GitHub"
 msgstr "在 GitHub 上打开仓库"
 
@@ -437,40 +686,66 @@ msgid "oW3vRk"
 msgstr "已打开 ContextBraid 日志"
 
 #. placeholder {0}: row.editorLabel
-#: src/components/ActionsPanel.tsx:203
+#: src/components/ActionsPanel.tsx:180
 msgid "Opened in {0}"
 msgstr "已在 {0} 中打开"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:94
+#: src/components/EmptyState.tsx:111
 msgid "m102ConnectingBody"
 msgstr "正在打开私有套接字并协商协议握手。"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:74
+#: src/view-model/wizard.ts:42
+msgid "wizardStepPairBrowsersTitle"
+msgstr "配对浏览器"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:159
+msgid "doctorSummaryPassed"
+msgstr "项通过"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:87
 msgid "m102Permissions"
 msgstr "权限被拒绝"
 
-#: src/components/EmptyState.tsx:36
+#. js-lingui-explicit-id
+#: src/pin-tab.tsx:170
+msgid "pinTabPinTo"
+msgstr "固定到仓库…"
+
+#. js-lingui-explicit-id
+#: src/pin-tab.tsx:71
+msgid "pinTabCandidatesTitle"
+msgstr "固定到仓库"
+
+#. js-lingui-explicit-id
+#: src/pin-tab.tsx:85
+msgid "pinTabPinAction"
+msgstr "固定到此仓库"
+
+#. js-lingui-explicit-id
+#: src/pin-tab.tsx:39
+msgid "pinTabPinnedToast"
+msgstr "已固定 — 匹配器会学习（M70）"
+
+#: src/components/EmptyState.tsx:45
 msgid "Press Enter to automatically install and start the local background service."
 msgstr "按回车键自动安装并启动本地后台服务。"
 
-#: src/view-model/rows.ts:149
+#: src/view-model/rows.ts:142
 msgid "Private window"
 msgstr "无痕窗口"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:153
+msgid "wizardActionRerunStep"
+msgstr "重新运行该步骤"
 
 #: src/view-model/status.ts:62
 msgid "Ready"
 msgstr "就绪"
-
-#. js-lingui-explicit-id
-#: src/view-model/detail.ts:54
-msgid "so-RxJ"
-msgstr "最近合并的 PR"
-
-#: src/index.tsx:714
-#~ msgid "Recently Merged PRs"
-#~ msgstr "最近合并的 PR"
 
 #: src/PairBrowserForm.tsx:58
 msgid "Register Local Browser Extension ID"
@@ -481,600 +756,271 @@ msgstr "注册本地浏览器扩展 ID"
 msgid "Q_agIs"
 msgstr "正在注册扩展…"
 
-#: src/PairBrowserForm.tsx:32
-#~ msgid "Registering extension..."
-#~ msgstr "正在注册扩展..."
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:19
+msgid "inboxReasonProjectAlert"
+msgstr "仓库提醒"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:75
+#: src/components/AdapterHealthSection.tsx:43
 msgid "m37CopiedToast"
 msgstr "报告已复制——发送前请检查"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:66
+#: src/components/EmptyState.tsx:78
 msgid "m102NoSessionsBody"
 msgstr "仓库已连接，但还没有关联任何 AI 智能体标签页。"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:136
+#: src/lib/setupSteps.ts:99
+msgid "wizardReposFound"
+msgstr "已发现仓库"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:146
+msgid "inboxSnoozedToast"
+msgstr "仓库已静音 30 分钟"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:250
+msgid "wizardActionReset"
+msgstr "重置向导"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:155
 msgid "m102RetryNow"
 msgstr "立即重试"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:91
+msgid "wizardStepEnablePlatformsSubtitle"
+msgstr "检查与守护进程同步的感知偏好设置"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:152
+msgid "wizardActionRunStep"
+msgstr "运行该步骤"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:107
+msgid "wizardStepFinalHealthSubtitle"
+msgstr "运行完整 doctor 并要求零失败"
 
 #: src/PairBrowserForm.tsx:65
 msgid "Save and Reconnect"
 msgstr "保存并重新连接"
 
-#: src/index.tsx:200
+#: src/index.tsx:213
 msgid "Search a repo, branch, AI agent, or editor..."
 msgstr "搜索仓库、分支、AI 代理或编辑器..."
 
-#: src/components/DetailPane.tsx:67
+#. js-lingui-explicit-id
+#: src/search-sessions.tsx:75
+msgid "sessionsSearchPlaceholder"
+msgstr "按标题、智能体或仓库搜索会话"
+
+#. js-lingui-explicit-id
+#: src/switch-workspace.tsx:63
+msgid "switcherSearchPlaceholder"
+msgstr "按仓库、分支或智能体任务搜索工作区"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:57
+msgid "wizardStepTestNotificationTitle"
+msgstr "发送测试通知"
+
+#: src/components/DetailPane.tsx:59
 msgid "Session"
 msgstr "会话"
 
-#: src/components/ActionsPanel.tsx:257
+#. js-lingui-explicit-id
+#: src/view-model/turnTimeline.ts:79
+msgid "m104SessionsUnavailable"
+msgstr "会话历史不可用"
+
+#. js-lingui-explicit-id
+#: src/search-sessions.tsx:86
+msgid "sessionsNoMatchHint"
+msgstr "智能体通过守护进程上报后会话即会显示"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:142
+msgid "wizardOverallBlocked"
+msgstr "设置被阻塞 — 请修复失败的步骤"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:132
+msgid "wizardOverallGreen"
+msgstr "设置完成 — doctor 全部通过"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:137
+msgid "wizardOverallAttention"
+msgstr "设置未完成 — 有步骤被跳过或待运行"
+
+#: src/components/ActionsPanel.tsx:234
 msgid "Show Detail Pane"
 msgstr "显示详情面板"
 
-#: src/index.tsx:72
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:101
+msgid "wizardStepTestNotificationSubtitle"
+msgstr "显示测试提醒，帮助你识别 ContextBraid 的通知"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:234
+msgid "wizardActionSkipStep"
+msgstr "跳过该步骤"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:162
+msgid "doctorSummarySkipped"
+msgstr "项跳过"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:122
+msgid "wizardStatusSkip"
+msgstr "已跳过"
+
+#. js-lingui-explicit-id
+#: src/lib/setupWizard.ts:252
+msgid "wizardSkipped"
+msgstr "用户已跳过"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:135
+msgid "inboxActionSnooze"
+msgstr "仓库稍后提醒 30 分钟（静音）"
+
+#: src/index.tsx:76
 msgid "Starting ContextBraid engine..."
 msgstr "正在启动 ContextBraid 引擎..."
 
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:139
+msgid "wizardStepCrashedToast"
+msgstr "步骤崩溃"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:118
+msgid "wizardStepFailedToast"
+msgstr "该步骤需要处理"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:122
+msgid "wizardStepSkippedToast"
+msgstr "已跳过该步骤"
+
 #. placeholder {0}: proj.repo_name
 #. placeholder {1}: row.role.name
-#: src/components/ActionsPanel.tsx:91
+#: src/components/ActionsPanel.tsx:68
 msgid "Switch to {0} ({1})"
 msgstr "切换到 {0} ({1})"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:103
+#: src/lib/setupSteps.ts:172
+msgid "wizardTestNotified"
+msgstr "已显示测试通知"
+
+#. js-lingui-explicit-id
+#: src/switch-workspace.tsx:74
+msgid "switcherNoMatchHint"
+msgstr "驾驶舱会显示每个已关联仓库及其智能体标签页"
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:121
 msgid "m102LiveUnexpectedBody"
 msgstr "仪表板已连接，但没有会话匹配当前筛选条件。"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:56
+#: src/components/EmptyState.tsx:65
 msgid "m102NoReposBody"
 msgstr "引擎尚未发现任何仓库。请使用 `braid repos add /path/to/repo` 添加一个。"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:75
+#: src/components/EmptyState.tsx:88
 msgid "m102PermissionsBody"
 msgstr "引擎拒绝了此客户端的角色或凭据。请运行 `braid doctor` 进行诊断。"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:46
+#: src/components/EmptyState.tsx:55
 msgid "m102ConnLostBody"
 msgstr "本地引擎已停止响应——请立即重试，或等待自动重连。"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:85
+#: src/components/EmptyState.tsx:98
 msgid "m102RecoveringBody"
 msgstr "订阅在错过更新后已重新同步——视图正在重建。"
 
 #. js-lingui-explicit-id
-#: src/lib/dropFlow.ts:142
+#: src/setup-wizard.tsx:75
+msgid "wizardTestToastMessage"
+msgstr "这就是智能体提醒的样子"
+
+#. js-lingui-explicit-id
+#: src/lib/dropFlow.ts:140
 msgid "dropZipTokenRefused"
 msgstr "已拒绝该令牌"
 
-#: src/components/ActionsPanel.tsx:217
+#. js-lingui-explicit-id
+#: src/view-model/turnTimeline.ts:78
+#: src/view-model/turnTimeline.ts:87
+#: src/view-model/turnTimeline.ts:105
+msgid "m104TurnTimeline"
+msgstr "回合时间线"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:86
+msgid "sessionTurns"
+msgstr "轮对话"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:85
+msgid "sessionRepoUnknown"
+msgstr "未匹配"
+
+#: src/components/ActionsPanel.tsx:194
 msgid "Unmute Repo Alerts"
 msgstr "取消仓库提醒静音"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:73
+msgid "wizardStepEngineSubtitle"
+msgstr "检查守护进程存活且更新自检通过"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:88
+msgid "inboxSectionTitle"
+msgstr "等待你处理"
+
+#. js-lingui-explicit-id
+#: src/view-model/wizard.ts:160
+msgid "doctorSummaryWarned"
+msgstr "项警告"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:59
+msgid "sessionKindWeb"
+msgstr "Web 智能体"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:180
+msgid "wizardResetToast"
+msgstr "向导已重置"
 
 #: src/view-model/status.ts:54
 msgid "Working"
 msgstr "运行中"
 
-#: src/components/ActionsPanel.tsx:183
+#: src/components/ActionsPanel.tsx:160
 msgid "Workspace"
 msgstr "工作区"
+
+#. js-lingui-explicit-id
+#: src/view-model/commands.ts:17
+msgid "inboxReasonZipReady"
+msgstr "ZIP 已就绪"
 
 #: src/view-model/status.ts:46
 msgid "ZIP Ready"
 msgstr "ZIP 已就绪"
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportEmpty"
-msgstr "doctor 输出为空"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportTooLarge"
-msgstr "doctor 输出过大"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportNotJson"
-msgstr "doctor 输出不是 JSON"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportNotArray"
-msgstr "doctor 输出不是检查数组"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportEntry"
-msgstr "doctor 输出包含格式错误的检查项"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportStatus"
-msgstr "doctor 检查包含未知状态"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorReportId"
-msgstr "doctor 检查缺少 id"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardSkipped"
-msgstr "用户已跳过"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardNoRepos"
-msgstr "尚未发现任何仓库"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardReposFound"
-msgstr "已发现仓库"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardTestNotified"
-msgstr "已显示测试通知"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardDoctorGreen"
-msgstr "doctor 检查全部通过"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepEngineTitle"
-msgstr "安装与更新引擎"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepEngineSubtitle"
-msgstr "检查守护进程存活且更新自检通过"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepRepoRootsTitle"
-msgstr "选择仓库根目录"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepRepoRootsSubtitle"
-msgstr "列出在配置的根目录下发现的仓库"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepPairBrowsersTitle"
-msgstr "配对浏览器"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepPairBrowsersSubtitle"
-msgstr "检查已安装浏览器的原生消息清单"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepEnablePlatformsTitle"
-msgstr "启用平台"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepEnablePlatformsSubtitle"
-msgstr "检查与守护进程同步的感知偏好设置"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepPermissionsTitle"
-msgstr "授予权限"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepPermissionsSubtitle"
-msgstr "检查私有运行目录与 macOS 权限"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepTestNotificationTitle"
-msgstr "发送测试通知"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepTestNotificationSubtitle"
-msgstr "显示测试提醒，帮助你识别 ContextBraid 的通知"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepFinalHealthTitle"
-msgstr "最终健康检查"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepFinalHealthSubtitle"
-msgstr "运行完整 doctor 并要求零失败"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStatusPass"
-msgstr "已完成"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStatusFail"
-msgstr "需要处理"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStatusSkip"
-msgstr "已跳过"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStatusPending"
-msgstr "尚未运行"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardOverallGreen"
-msgstr "设置完成 — doctor 全部通过"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardOverallAttention"
-msgstr "设置未完成 — 有步骤被跳过或待运行"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardOverallBlocked"
-msgstr "设置被阻塞 — 请修复失败的步骤"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardActionRunStep"
-msgstr "运行该步骤"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardActionRerunStep"
-msgstr "重新运行该步骤"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorSummaryPassed"
-msgstr "项通过"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorSummaryWarned"
-msgstr "项警告"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorSummaryFailed"
-msgstr "项失败"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorSummarySkipped"
-msgstr "项跳过"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "doctorSummaryChecks"
-msgstr "项检查"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardTestToastTitle"
-msgstr "ContextBraid 正在关注你的智能体"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardTestToastMessage"
-msgstr "这就是智能体提醒的样子"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepFailedToast"
-msgstr "该步骤需要处理"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepSkippedToast"
-msgstr "已跳过该步骤"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardStepCrashedToast"
-msgstr "步骤崩溃"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardFixRerunToast"
-msgstr "doctor 修复完成 — 已重新运行失败步骤"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardFixFailedToast"
-msgstr "doctor --fix 失败"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardResetToast"
-msgstr "向导已重置"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardSearchPlaceholder"
-msgstr "筛选设置步骤"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardNoEvidence"
-msgstr "暂无证据 — 请运行该步骤"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardActionSkipStep"
-msgstr "跳过该步骤"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardActionFix"
-msgstr "修复问题（doctor --fix）"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "wizardActionReset"
-msgstr "重置向导"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxReasonNeedsAttention"
-msgstr "需要帮助"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxReasonZipReady"
-msgstr "ZIP 已就绪"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxReasonProjectAlert"
-msgstr "仓库提醒"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinCandidateNoMatch"
-msgstr "无自动信号 — 固定以训练匹配器"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinCandidateMatchedOn"
-msgstr "匹配于 {fields} · 分数 {score}"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionKindWeb"
-msgstr "Web 智能体"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionKindCli"
-msgstr "CLI 智能体"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionKindEditor"
-msgstr "编辑器智能体"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionAgeNow"
-msgstr "刚刚"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionAgeMinutes"
-msgstr "{minutes} 分钟前"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionRepoUnknown"
-msgstr "未匹配"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionTurns"
-msgstr "轮对话"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxSearchPlaceholder"
-msgstr "筛选关注队列"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxSectionTitle"
-msgstr "等待你处理"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxEmpty"
-msgstr "没有需要你处理的事项"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxEmptyHint"
-msgstr "智能体提醒会出现在这里 — 可确认或稍后提醒"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxActionAck"
-msgstr "确认"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxAckedToast"
-msgstr "已确认 — 相同状态不再提醒"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxActionSnooze"
-msgstr "仓库稍后提醒 30 分钟（静音）"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxSnoozedToast"
-msgstr "仓库已静音 30 分钟"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "inboxActionUnack"
-msgstr "清除确认"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "switcherSearchPlaceholder"
-msgstr "按仓库、分支或智能体任务搜索工作区"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "switcherNoMatch"
-msgstr "没有匹配的工作区"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "switcherNoMatchHint"
-msgstr "驾驶舱会显示每个已关联仓库及其智能体标签页"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "switcherFocusAgent"
-msgstr "聚焦智能体标签页"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "switcherOpenEditor"
-msgstr "在编辑器中打开"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "switcherOpenTerminal"
-msgstr "在终端中打开"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabPinnedToast"
-msgstr "已固定 — 匹配器会学习（M70）"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabSearchPlaceholder"
-msgstr "筛选智能体标签页"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabCandidatesPlaceholder"
-msgstr "筛选候选仓库"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabCandidatesTitle"
-msgstr "固定到仓库"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabPinTo"
-msgstr "固定到仓库…"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabPinAction"
-msgstr "固定到此仓库"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "pinTabCopyLink"
-msgstr "复制会话链接"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionsSearchPlaceholder"
-msgstr "按标题、智能体或仓库搜索会话"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionsNoMatch"
-msgstr "没有匹配的会话"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionsNoMatchHint"
-msgstr "智能体通过守护进程上报后会话即会显示"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionsOpenRepo"
-msgstr "在编辑器中打开绑定的仓库"
-
-#. js-lingui-explicit-id
-#: src/lib+src/view-model (M103/M105 milestone strings)
-msgid "sessionsCopyId"
-msgstr "复制会话 ID"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104CiPassing"
-msgstr "CI 通过"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104CiFailing"
-msgstr "CI 失败"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104CiPending"
-msgstr "CI 进行中"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104TurnTimeline"
-msgstr "回合时间线"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104Turns"
-msgstr "{0, plural, other {# 个回合}}"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104Artifacts"
-msgstr "{0, plural, other {# 个产物}}"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104NoSessions"
-msgstr "暂无已上报的智能体会话"
-
-#. js-lingui-explicit-id
-#: src/view-model/repoHeader.ts
-#: src/view-model/turnTimeline.ts
-msgid "m104SessionsUnavailable"
-msgstr "会话历史不可用"
