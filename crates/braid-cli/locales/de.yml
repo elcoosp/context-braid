@@ -43,7 +43,7 @@ cli.version.about: "Die Version ausgeben"
 cli.daemon.about: "Den Daemon ausführen"
 cli.host.about: "Die Native-Messaging-Host-Schleife ausführen"
 cli.notify.about: "Eine lokale Benachrichtigung senden"
-cli.notify-agent.about: "Die Benachrichtigungs-Agent-App ausführen (macOS)"
+cli.notify-agent.about: "Einen Agent-Alarm ausgeben und beenden (macOS; der kopflose Fallback, wenn die App nicht läuft)"
 cli.agent.about: "Agentenstatus an den Daemon melden (Agent Status Protocol)"
 cli.agent.report.about: "Den Status einer Agentensitzung melden (asp.report)"
 
