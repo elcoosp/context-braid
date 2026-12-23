@@ -119,7 +119,12 @@ impl Harness {
     }
 
     fn played(&self) -> Vec<AlertKind> {
-        self.fake.sound.played()
+        self.fake
+            .sound
+            .played()
+            .into_iter()
+            .map(|(kind, _)| kind)
+            .collect()
     }
 
     fn decisions(&self) -> Vec<(String, String)> {
