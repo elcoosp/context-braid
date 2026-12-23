@@ -63,6 +63,13 @@ pub fn permissions_probe(
             PermissionKind::ScreenRecording,
             braid_platform::PermissionKind::ScreenRecording,
         ),
+        // M111 T3: the notification-authorization row rides the same
+        // catalogue — the center is the "clear UI" half of the milestone's
+        // authorization-state handling.
+        (
+            PermissionKind::Notifications,
+            braid_platform::PermissionKind::Notifications,
+        ),
     ];
     ProbeAnswer {
         checked_at_ms: clock.now_millis(),
@@ -94,6 +101,11 @@ const WHY: &[(PermissionKind, &str)] = &[
         PermissionKind::ScreenRecording,
         "Window enumeration reads other apps' window names during discovery.",
     ),
+    // M111 T3: the alert delivery path explains itself in the center.
+    (
+        PermissionKind::Notifications,
+        "Agent alerts (attention needed, task finished, CI failed) are delivered as system notifications.",
+    ),
 ];
 
 /// What stops working without each permission (M97 A2: the documented
@@ -111,6 +123,15 @@ const DEGRADES: &[(PermissionKind, &[&str])] = &[
         &[
             "Editor window titles are unavailable; matching degrades to process names only.",
             "The cockpit cannot cycle across project windows reliably.",
+        ],
+    ),
+    // M111 T3/A1: the honest reduced-mode answer — delivery keeps trying
+    // (the daemon's routing never crashes), but nothing reaches the user.
+    (
+        PermissionKind::Notifications,
+        &[
+            "Agent alerts are not delivered; the session surfaces stay quiet about finished work.",
+            "The M110 policy engine's escalations have no user-visible channel.",
         ],
     ),
 ];
@@ -140,6 +161,7 @@ pub fn finalize(answer: &ProbeAnswer, run_dir: &Path) -> anyhow::Result<Permissi
         let remediation = braid_platform::PermissionManager::remediation(match kind {
             PermissionKind::Accessibility => braid_platform::PermissionKind::Accessibility,
             PermissionKind::ScreenRecording => braid_platform::PermissionKind::ScreenRecording,
+            PermissionKind::Notifications => braid_platform::PermissionKind::Notifications,
         });
         // T2: positive evidence only — a grant observed before the latest
         // applied update is stale until this run re-confirms it; unknown
@@ -154,16 +176,24 @@ pub fn finalize(answer: &ProbeAnswer, run_dir: &Path) -> anyhow::Result<Permissi
         if *state == PermissionState::Granted {
             granted.push(kind_id(*kind).to_string());
         }
+        // The TCC re-grant remedy text names window tracking — only the
+        // TCC kinds take it; the notification row keeps its own grant
+        // remedy (M111 T3).
+        let guidance_key = if stale
+            && matches!(
+                kind,
+                PermissionKind::Accessibility | PermissionKind::ScreenRecording
+            ) {
+            "remedy.tcc.stale".to_string()
+        } else {
+            remediation.guidance_key.to_string()
+        };
         permissions.push(PermissionEntry {
             kind: *kind,
             state: *state,
             why: why(*kind).to_string(),
             degrades: degrades(*kind).iter().map(|s| (*s).to_string()).collect(),
-            guidance_key: if stale {
-                "remedy.tcc.stale".to_string()
-            } else {
-                remediation.guidance_key.to_string()
-            },
+            guidance_key,
             deep_link: remediation.deep_link.to_string(),
             stale,
         });
@@ -182,6 +212,7 @@ pub fn kind_id(kind: PermissionKind) -> &'static str {
     match kind {
         PermissionKind::Accessibility => "accessibility",
         PermissionKind::ScreenRecording => "screen_recording",
+        PermissionKind::Notifications => "notifications",
     }
 }
 
@@ -218,6 +249,12 @@ mod tests {
                 PermissionKind::ScreenRecording,
                 braid_platform::PermissionKind::ScreenRecording,
             ),
+            // M111 T3: the notification row joins the catalogue with the
+            // same completeness bar as the TCC kinds.
+            (
+                PermissionKind::Notifications,
+                braid_platform::PermissionKind::Notifications,
+            ),
         ] {
             assert!(!why(wire).is_empty(), "every kind says why it is needed");
             assert!(
@@ -230,7 +267,14 @@ mod tests {
                     .deep_link
                     .starts_with("x-apple.systempreferences:")
             );
-            assert!(remediation.guidance_key.starts_with("remedy.tcc."));
+            assert!(
+                remediation.guidance_key.starts_with("remedy.tcc.")
+                    || remediation
+                        .guidance_key
+                        .starts_with("remedy.notifications."),
+                "the guidance key rides the localized remedy catalogue: {}",
+                remediation.guidance_key
+            );
         }
     }
 
