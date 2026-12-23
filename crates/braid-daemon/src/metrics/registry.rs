@@ -94,6 +94,11 @@ pub const CATALOGUE: &[MetricDef] = &[
         labels: &[],
     },
     MetricDef {
+        name: super::NOTIFY_WITHDRAWALS,
+        kind: MetricKind::Counter,
+        labels: &["reason"],
+    },
+    MetricDef {
         name: super::RSS_BYTES,
         kind: MetricKind::Gauge,
         labels: &[],
