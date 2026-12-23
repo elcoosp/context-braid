@@ -50,6 +50,7 @@ fn synthetic_dashboard() -> DashboardPayload {
                 last_commit_ts: 1_700_000_000,
                 commit_sparkline: Vec::new(),
                 sparkline_png_path: String::new(),
+                sparkline_png_path_dark: String::new(),
                 repo_url: format!("https://github.com/example/repo-{repo_index:03}"),
                 recent_prs: Vec::new(),
                 main_ci_status: "passing".to_string(),
