@@ -31,6 +31,7 @@ fn main() {
             digest: None,
             rate_limit: None,
             escalation: None,
+            sound: None,
             enabled: true,
         },
         NotificationPolicy {
@@ -44,6 +45,7 @@ fn main() {
             }),
             rate_limit: None,
             escalation: None,
+            sound: None,
             enabled: true,
         },
         NotificationPolicy {
@@ -59,6 +61,7 @@ fn main() {
                 add_actions: vec![PolicyAction::Sound, PolicyAction::Badge],
                 max_rounds: 3,
             }),
+            sound: None,
             enabled: true,
         },
     ];
