@@ -60,10 +60,10 @@ use braid_proto::v2::{
     SessionListParams, SessionListResult, SessionOpenParams, SessionPingResult, SessionSummary,
     SessionTimelineParams, SessionTimelineResult, ShellReportParams, ShellReportResult,
     ShortcutsActionEntry, ShortcutsBinding, ShortcutsDescribeParams, ShortcutsDescribeResult,
-    ShortcutsSetParams, ShortcutsSetResult, TabFocusEvent, TabFocusParams, TabSyncParams,
-    TabSyncResult, TerminalCatalogEntry, TimelineTurnDto, WorktreeCreateParams,
-    WorktreeCreateResult, WorktreeEntry, ZipFetchDecline, ZipFetchParams, ZipFetchReceipt,
-    ZipFetchResult,
+    ShortcutsSetParams, ShortcutsSetResult, SnoozeParams, SnoozeResult, TabFocusEvent,
+    TabFocusParams, TabSyncParams, TabSyncResult, TerminalCatalogEntry, TimelineTurnDto,
+    WorktreeCreateParams, WorktreeCreateResult, WorktreeEntry, ZipFetchDecline, ZipFetchParams,
+    ZipFetchReceipt, ZipFetchResult,
 };
 use braid_proto::v2::{ArtifactApplyParams, ArtifactApplyPlanEntry, ArtifactApplyResult};
 use braid_proto::v2::{PackBuildParams, PackBuildResult};
@@ -145,6 +145,11 @@ fn schema_body() -> Result<String> {
         RepoOpenParams,
         RepoMuteParams,
         RepoMuteResult,
+        // M113 T2 (`docs/milestones/M113.md`): the notification snooze
+        // buttons' handler joins the schema-first projection — the preset
+        // enum is the same type the stamped payload actions carry.
+        SnoozeParams,
+        SnoozeResult,
         RepoSetRootParams,
         ConfigSetParams,
         ConfigSetResult,
