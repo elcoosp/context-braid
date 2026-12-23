@@ -1,6 +1,11 @@
 import { BraidClient } from "@context-braid/client";
 import type { DashboardPayload } from "@context-braid/client";
-import type { RepoAddResult, WizardConfig, WizardGateway, WizardRepoEntry } from "./setupWizard";
+import type {
+  RepoAddResult,
+  WizardConfig,
+  WizardGateway,
+  WizardRepoEntry,
+} from "./setupWizard";
 
 /**
  * The production {@linkcode WizardGateway} (M103 T1): one-shot protocol v2
@@ -36,7 +41,10 @@ async function withClient<T>(
   }
 }
 
-function extractResult<T>(envelope: { result?: unknown; error?: unknown }, method: string): T {
+function extractResult<T>(
+  envelope: { result?: unknown; error?: unknown },
+  method: string,
+): T {
   if (envelope.error !== undefined && envelope.error !== null) {
     throw new Error(`daemon rejected ${method}`);
   }
@@ -44,11 +52,16 @@ function extractResult<T>(envelope: { result?: unknown; error?: unknown }, metho
 }
 
 /** Builds the wizard's daemon gateway over the shared protocol client. */
-export function createDaemonGateway(options: DaemonGatewayOptions = {}): WizardGateway {
+export function createDaemonGateway(
+  options: DaemonGatewayOptions = {},
+): WizardGateway {
   return {
     async listRepos(): Promise<WizardRepoEntry[]> {
       const result = await withClient(options, "repo.list", async (client) =>
-        extractResult<{ repos?: unknown[] }>(await client.request("repo.list"), "repo.list"),
+        extractResult<{ repos?: unknown[] }>(
+          await client.request("repo.list"),
+          "repo.list",
+        ),
       );
       const repos = Array.isArray(result.repos) ? result.repos : [];
       return repos
@@ -65,30 +78,46 @@ export function createDaemonGateway(options: DaemonGatewayOptions = {}): WizardG
     },
     async addRepo(path: string): Promise<RepoAddResult> {
       const result = await withClient(options, "repo.add", async (client) =>
-        extractResult<RepoAddResult>(await client.request("repo.add", { path }), "repo.add"),
+        extractResult<RepoAddResult>(
+          await client.request("repo.add", { path }),
+          "repo.add",
+        ),
       );
       return result;
     },
     async setRepoRoot(rootDir: string): Promise<void> {
       await withClient(options, "repo.set_root", async (client) =>
-        extractResult<Record<string, unknown>>(await client.request("repo.set_root", { root_dir: rootDir }), "repo.set_root"),
+        extractResult<Record<string, unknown>>(
+          await client.request("repo.set_root", { root_dir: rootDir }),
+          "repo.set_root",
+        ),
       );
     },
     async getDashboard(): Promise<{ browsers: string[] }> {
-      const result = await withClient(options, "dashboard.get", async (client) =>
-        extractResult<DashboardPayload>(await client.request("dashboard.get"), "dashboard.get"),
+      const result = await withClient(
+        options,
+        "dashboard.get",
+        async (client) =>
+          extractResult<DashboardPayload>(
+            await client.request("dashboard.get"),
+            "dashboard.get",
+          ),
       );
       const browsers = new Set<string>();
       for (const project of result.projects ?? []) {
         for (const tab of project.tabs ?? []) {
-          if (typeof tab.browser === "string" && tab.browser.length > 0) browsers.add(tab.browser);
+          if (typeof tab.browser === "string" && tab.browser.length > 0)
+            browsers.add(tab.browser);
         }
       }
       return { browsers: [...browsers].sort() };
     },
     async getConfig(): Promise<WizardConfig> {
       const result = await withClient(options, "config.get", async (client) =>
-        extractResult<WizardConfig>(await client.request("config.get"), "config.get"),
+        extractResult<WizardConfig>(
+          await client.request("config.get"),
+          "config.get",
+        ),
       );
       return result;
     },
@@ -98,7 +127,10 @@ export function createDaemonGateway(options: DaemonGatewayOptions = {}): WizardG
       favorite_editor?: string;
     }): Promise<string[]> {
       const result = await withClient(options, "config.set", async (client) =>
-        extractResult<{ changed?: unknown }>(await client.request("config.set", patch), "config.set"),
+        extractResult<{ changed?: unknown }>(
+          await client.request("config.set", patch),
+          "config.set",
+        ),
       );
       return Array.isArray(result.changed) ? (result.changed as string[]) : [];
     },
