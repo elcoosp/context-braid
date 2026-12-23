@@ -93,3 +93,16 @@ daemon over its local stdio JSON-RPC protocol:
 - **Failures stay contained.** A crashing or hanging plugin cannot take the daemon down: every
   exchange is a bounded child process that is reaped on failure and quarantined past its failure
   budget.
+
+## Spotlight indexing (M100)
+
+The native app can donate **titles and metadata only** (repository names,
+branches, session titles, artifact file names and kinds) to the macOS
+Spotlight index so repositories and artifacts are findable system-wide.
+The feature is **off by default** (`privacy.spotlight_indexing` in the
+daemon-owned config); the Quick Look preview extension inspects the
+artifact file you open locally and sends nothing anywhere. No
+conversation content, artifact bytes or blob URLs are ever donated, and
+disabling the setting deletes every previously donated item from the
+index. The index itself is system-local storage on your machine; no
+network egress is involved (INV-08).
