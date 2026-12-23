@@ -31,6 +31,56 @@ pub enum AlertKind {
     PrUpdate,
 }
 
+impl AlertKind {
+    /// The stable `snake_case` wire name — the `[notifications.sound]`
+    /// per-kind map's key vocabulary (M114 A2) and the payload `kind`
+    /// JSON value.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::NeedsAttention => "needs_attention",
+            Self::ZipReady => "zip_ready",
+            Self::TurnComplete => "turn_complete",
+            Self::DropInboxZip => "drop_inbox_zip",
+            Self::TaskReview => "task_review",
+            Self::TaskFailed => "task_failed",
+            Self::CiFailed => "ci_failed",
+            Self::CiSucceeded => "ci_succeeded",
+            Self::PrUpdate => "pr_update",
+        }
+    }
+}
+
+/// The kind's localized human label (INV-07: every user-visible string
+/// resolves through the catalog — the M114 preview copy names the kind
+/// through this helper, never a hard-coded language).
+#[must_use]
+pub fn alert_kind_label(kind: AlertKind, locale: &str) -> String {
+    match kind {
+        AlertKind::NeedsAttention => {
+            rust_i18n::t!("notif.status.needs_attention", locale = locale).to_string()
+        }
+        AlertKind::ZipReady => rust_i18n::t!("notif.status.zip_ready", locale = locale).to_string(),
+        AlertKind::TurnComplete => {
+            rust_i18n::t!("notif.status.turn_complete", locale = locale).to_string()
+        }
+        AlertKind::DropInboxZip => {
+            rust_i18n::t!("notif.status.drop_inbox_zip", locale = locale).to_string()
+        }
+        AlertKind::TaskReview => {
+            rust_i18n::t!("notif.status.task_review", locale = locale).to_string()
+        }
+        AlertKind::TaskFailed => {
+            rust_i18n::t!("notif.status.task_failed", locale = locale).to_string()
+        }
+        AlertKind::CiFailed => rust_i18n::t!("notif.status.ci_failed", locale = locale).to_string(),
+        AlertKind::CiSucceeded => {
+            rust_i18n::t!("notif.status.ci_succeeded", locale = locale).to_string()
+        }
+        AlertKind::PrUpdate => rust_i18n::t!("notif.status.pr_update", locale = locale).to_string(),
+    }
+}
+
 /// M112 T3 (`docs/milestones/M112.md`): the interruption level a
 /// notification carries — "Time-sensitive vs passive interruption levels
 /// by kind". `TimeSensitive` may break through Focus when the user allows
@@ -129,6 +179,15 @@ pub struct NotificationPayload {
     /// fall back to the legacy two-button category exactly as before.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub actions: Vec<NotificationActionView>,
+    /// M114 T1/A2 (`docs/milestones/M114.md`): the sound the daemon
+    /// resolved from `[notifications.sound]` (per-kind selection, `silent`
+    /// or a named custom file) — the one sound decision, stamped so the app
+    /// channel and the one-shot helper play the same thing. `System` for
+    /// payloads that predate the field (the pre-M114 default sound). A
+    /// `Passive` interruption is system-suppressed, so its sound never
+    /// plays (A1) — see [`crate::sound::effective_sound`].
+    #[serde(default)]
+    pub sound: crate::sound::NotificationSound,
 }
 
 /// M35 T3 (`docs/milestones/M35.md`): the detector is a registry lookup —
@@ -834,29 +893,7 @@ pub fn render_notification_copy_in(
     } else {
         payload.repo_name.trim().to_string()
     };
-    let status_text = match payload.kind {
-        AlertKind::NeedsAttention => {
-            rust_i18n::t!("notif.status.needs_attention", locale = locale).to_string()
-        }
-        AlertKind::ZipReady => rust_i18n::t!("notif.status.zip_ready", locale = locale).to_string(),
-        AlertKind::TurnComplete => {
-            rust_i18n::t!("notif.status.turn_complete", locale = locale).to_string()
-        }
-        AlertKind::DropInboxZip => {
-            rust_i18n::t!("notif.status.drop_inbox_zip", locale = locale).to_string()
-        }
-        AlertKind::TaskReview => {
-            rust_i18n::t!("notif.status.task_review", locale = locale).to_string()
-        }
-        AlertKind::TaskFailed => {
-            rust_i18n::t!("notif.status.task_failed", locale = locale).to_string()
-        }
-        AlertKind::CiFailed => rust_i18n::t!("notif.status.ci_failed", locale = locale).to_string(),
-        AlertKind::CiSucceeded => {
-            rust_i18n::t!("notif.status.ci_succeeded", locale = locale).to_string()
-        }
-        AlertKind::PrUpdate => rust_i18n::t!("notif.status.pr_update", locale = locale).to_string(),
-    };
+    let status_text = alert_kind_label(payload.kind, locale);
     let subtitle = if payload.kind == AlertKind::DropInboxZip {
         rust_i18n::t!(
             "notif.subtitle.drop_inbox",
