@@ -29,3 +29,6 @@ notif.duration.min_other: "%{count} minuti"
 notif.duration.hour_one: "%{count} ora"
 notif.duration.hour_other: "%{count} ore"
 notif.body.max_chars: 110
+
+notif.sound.preview_title: "Anteprima del suono"
+notif.sound.preview_body: "Ecco come suoneranno gli avvisi di %{kind}"
