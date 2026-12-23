@@ -554,12 +554,67 @@ public enum NotificationAlertKind: String, Codable, Sendable, CaseIterable {
     case prUpdate = "pr_update"
 }
 
+/// M112 T3 (`docs/milestones/M112.md`): the interruption level by kind —
+/// `braid_platform::InterruptionLevel` snake_case on the wire, mapped 1:1
+/// onto `UNNotificationInterruptionLevel` by the app. An unknown wire
+/// value decodes as `.active` (forward compatibility: the banner behaves
+/// like a plain alert, never crashes the decode).
+public enum NotificationInterruptionLevel: String, Codable, Sendable {
+    case passive
+    case active
+    case timeSensitive = "time_sensitive"
+
+    /// The level a payload carries when the field is absent (pre-M112
+    /// daemons) or carries a value this client does not know.
+    public static let fallback: NotificationInterruptionLevel = .active
+}
+
+/// M112 T2: what kind of image rides an optional notification attachment.
+public enum NotificationAttachmentKind: String, Codable, Sendable {
+    case sparkline
+}
+
+/// M112 T2: the optional notification attachment — the path of an
+/// already-rendered content-addressed chart (`braid_platform::
+/// NotificationAttachment`) the app hands to `UNNotificationAttachment`.
+public struct NotificationAttachmentInfo: Codable, Sendable, Equatable {
+    public var path: String
+    public var kind: NotificationAttachmentKind
+
+    public init(path: String, kind: NotificationAttachmentKind) {
+        self.path = path
+        self.kind = kind
+    }
+}
+
+/// M112 T1: the finalized localized copy the daemon renders once
+/// (`braid_platform::RenderedCopy`) — title/subtitle/body are decided
+/// daemon-side ("many front-ends, one brain") so the app channel and the
+/// one-shot argv transport serve byte-identical copy.
+public struct NotificationRenderedCopy: Codable, Sendable, Equatable {
+    public var title: String
+    public var subtitle: String
+    public var body: String
+
+    public init(title: String, subtitle: String, body: String) {
+        self.title = title
+        self.subtitle = subtitle
+        self.body = body
+    }
+}
+
 /// One agent alert on the M111 app channel: the payload the
 /// `notify.deliver` event carries (`braid_platform::NotificationPayload` —
 /// the same JSON shape the one-shot helper's argv rides). Hand-mirrored
 /// for the same reason as `EditorCatalogEntry`. A click routes through
 /// `browser`/`window_id`/`tab_id` (`cb-focus`) or mutes the repo
 /// (`cb-mute`) — the pre-M111 helper delegate's contract, preserved.
+///
+/// The M112 additive fields (`session_id`, `summary`, `relevance`,
+/// `interruption`, `attachment`, `rendered`) decode as `nil`/`.active`
+/// when a pre-M112 daemon omits them (custom `init(from:)`), and older
+/// clients ignore them via the JSON decoder's default behaviour — the
+/// wire stays backward-compatible in both directions.
 public struct NotificationDelivery: Codable, Sendable, Equatable {
     public var repo_name: String
     public var browser: String
@@ -568,10 +623,29 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
     public var url: String
     public var kind: NotificationAlertKind
     public var raw_title: String
+    /// M112 T1/A2: the stable session id — notifications for the same
+    /// session stack in one thread (`threadIdentifier`).
+    public var session_id: String?
+    /// M112 T1: the adapter-provided turn summary (present only when the
+    /// user opted in daemon-side).
+    public var summary: String?
+    /// M112 T1: the relevance score (0–100) the delivery tail computed.
+    public var relevance: UInt8?
+    /// M112 T3: the interruption level by kind (`.active` when absent).
+    public var interruption: NotificationInterruptionLevel
+    /// M112 T2: the optional chart attachment.
+    public var attachment: NotificationAttachmentInfo?
+    /// M112 T1: the finalized localized copy the daemon stamped.
+    public var rendered: NotificationRenderedCopy?
 
     public init(
         repo_name: String, browser: String, window_id: Int64, tab_id: Int64,
-        url: String, kind: NotificationAlertKind, raw_title: String
+        url: String, kind: NotificationAlertKind, raw_title: String,
+        session_id: String? = nil, summary: String? = nil,
+        relevance: UInt8? = nil,
+        interruption: NotificationInterruptionLevel = .active,
+        attachment: NotificationAttachmentInfo? = nil,
+        rendered: NotificationRenderedCopy? = nil
     ) {
         self.repo_name = repo_name
         self.browser = browser
@@ -580,5 +654,41 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
         self.url = url
         self.kind = kind
         self.raw_title = raw_title
+        self.session_id = session_id
+        self.summary = summary
+        self.relevance = relevance
+        self.interruption = interruption
+        self.attachment = attachment
+        self.rendered = rendered
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case repo_name, browser, window_id, tab_id, url, kind, raw_title
+        case session_id, summary, relevance, interruption, attachment, rendered
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        repo_name = try container.decode(String.self, forKey: .repo_name)
+        browser = try container.decode(String.self, forKey: .browser)
+        window_id = try container.decode(Int64.self, forKey: .window_id)
+        tab_id = try container.decode(Int64.self, forKey: .tab_id)
+        url = try container.decode(String.self, forKey: .url)
+        kind = try container.decode(NotificationAlertKind.self, forKey: .kind)
+        raw_title = try container.decode(String.self, forKey: .raw_title)
+        session_id = try container.decodeIfPresent(String.self, forKey: .session_id)
+        summary = try container.decodeIfPresent(String.self, forKey: .summary)
+        relevance = try container.decodeIfPresent(UInt8.self, forKey: .relevance)
+        // Unknown future levels degrade to the banner default, never a
+        // failed decode (the delivery stream must survive the wire, INV-15).
+        interruption = (try? container.decode(
+            NotificationInterruptionLevel.self, forKey: .interruption
+        )) ?? .fallback
+        attachment = try container.decodeIfPresent(
+            NotificationAttachmentInfo.self, forKey: .attachment
+        )
+        rendered = try container.decodeIfPresent(
+            NotificationRenderedCopy.self, forKey: .rendered
+        )
     }
 }
