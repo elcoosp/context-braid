@@ -21,7 +21,9 @@ function fsWith(paths: string[]): AppInstallFs {
 
 describe("lib/appInstall (M106 T1)", () => {
   it("detects the app bundle before any CLI", () => {
-    const detection = detectBraidInstall(fsWith([APP_BUNDLE_PATH, "/opt/homebrew/bin/braid"]));
+    const detection = detectBraidInstall(
+      fsWith([APP_BUNDLE_PATH, "/opt/homebrew/bin/braid"]),
+    );
     expect(detection).toEqual({ kind: "app", path: APP_BUNDLE_PATH });
   });
 
@@ -38,9 +40,12 @@ describe("lib/appInstall (M106 T1)", () => {
 
   it("recognizes the v0.2 Application Support install (A2 upgrade path)", () => {
     const home = "/Users/alice";
-    const detection = detectBraidInstall(fsWith([`${home}/Library/Application Support/ContextBraid/bin/braid`]), {
-      homeDir: home,
-    });
+    const detection = detectBraidInstall(
+      fsWith([`${home}/Library/Application Support/ContextBraid/bin/braid`]),
+      {
+        homeDir: home,
+      },
+    );
     expect(detection?.kind).toBe("cli");
     const guidance = installGuidance(detection);
     expect(guidance.command).toContain("install");
