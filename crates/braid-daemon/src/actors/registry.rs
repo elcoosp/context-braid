@@ -20,7 +20,7 @@ use crate::actors::supervisor::shutdown_signal;
 use crate::commands::{
     apply_focus_decision, apply_repo_pin, apply_repo_unpin, apply_root_options,
     apply_update_config, decide_cycle_target, decide_focus_target, decide_jump_alert,
-    handle_toggle_repo_mute,
+    handle_snooze_repo, handle_toggle_repo_mute,
 };
 use crate::state::DaemonState;
 use anyhow::Result;
@@ -234,8 +234,18 @@ async fn process_focus_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mps
             if let Some(decision) = decide_focus_target(&projects, &browser, window_id, tab_id) {
                 let effect = apply_focus_decision(st, &decision, &profile_id);
                 let _ = effects.send(effect).await;
+                let _ = reply.send(Ok(()));
+            } else {
+                // M113 T3/A1: a stale notification's tab is gone — the
+                // click fails with the coded `E4006` state error instead
+                // of silently acking, so the app can toast honestly (the
+                // `Ennnn:` prefix maps onto the registry code).
+                let _ = reply.send(Err(
+                    "E4006: the notification's tab no longer exists; dismiss it and \
+                     re-check the session in the cockpit"
+                        .to_string(),
+                ));
             }
-            let _ = reply.send(Ok(()));
         }
         RegistryMsg::CycleProject {
             repo_name,
@@ -292,6 +302,24 @@ async fn process_config_msg(
                 .unwrap_or(0);
             send_store_batch(st, effects, ops).await;
             let _ = reply.send(Ok(muted));
+        }
+        RegistryMsg::Snooze {
+            repo_name,
+            preset,
+            reply,
+        } => {
+            // M113 T2: arm-or-extend — the notification snooze buttons'
+            // handler (INV-14: a snooze click never un-silences).
+            let ops = handle_snooze_repo(st, &repo_name, preset);
+            let now = st.platform.clock.now_millis();
+            let snoozed = st
+                .muted_until_ms
+                .get(&repo_name)
+                .copied()
+                .filter(|&until| until > now)
+                .unwrap_or(0);
+            send_store_batch(st, effects, ops).await;
+            let _ = reply.send(Ok(snoozed));
         }
         RegistryMsg::UpdateConfig {
             auto_download_zip,
@@ -488,6 +516,7 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::CycleProject { .. }
         | RegistryMsg::JumpNextAlert { .. } => process_focus_msg(st, msg, effects).await,
         RegistryMsg::ToggleMute { .. }
+        | RegistryMsg::Snooze { .. }
         | RegistryMsg::UpdateConfig { .. }
         | RegistryMsg::QuitDaemon { .. }
         | RegistryMsg::SetReposRoot { .. }
