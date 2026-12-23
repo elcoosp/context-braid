@@ -8,9 +8,10 @@ import type { LiveDashboardSnapshot, LiveOptions } from "./live";
  * reference-stable snapshot into React via `useSyncExternalStore` (INV-04:
  * unchanged state produces no re-render — no polling loop).
  */
-export function useLiveDashboard(
-  options: LiveOptions = {},
-): { snapshot: LiveDashboardSnapshot; controller: LiveDashboard } {
+export function useLiveDashboard(options: LiveOptions = {}): {
+  snapshot: LiveDashboardSnapshot;
+  controller: LiveDashboard;
+} {
   const controllerRef = useRef<LiveDashboard | null>(null);
   if (controllerRef.current === null) {
     controllerRef.current = new LiveDashboard(options);
