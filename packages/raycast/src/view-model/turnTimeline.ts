@@ -100,10 +100,62 @@ export function buildTurnTimelineMarkdown(
       : ` — \`${sanitizeMarkdownText(session.conversation_id, 40)}\``;
     const age = formatRelativeAge(session.last_activity_ms, nowMs);
     return `- **${session.agent_id}** · ${turnLabel(session.turn_count)} · ${artifactLabel(session.artifact_count)} · ${age}${identity}`;
-  });  return [
+  });
+  return [
     `**${i18n._({ id: "m104TurnTimeline", message: "Turn Timeline" })}**`,
     ...lines,
   ].join("  \n");
+}
+
+/**
+ * The cockpit composition (M104 T1, `index.tsx` call site): picks the
+ * requested repo's sessions and builds their timeline in one pass.
+ * `null` summaries — the fetch has not landed yet — stay `null` so the
+ * detail pane omits the section entirely instead of rendering a guessed
+ * state (INV-15); an empty list renders the honest "no sessions reported
+ * yet" marker from `buildTurnTimelineMarkdown`.
+ */
+export function repoTimelineMarkdown(
+  sessions: SessionSummary[] | null,
+  repoName: string,
+  nowMs: number = Date.now(),
+): string | null {
+  if (sessions === null) return null;
+  return buildTurnTimelineMarkdown(pickRepoSessions(sessions, repoName), {
+    nowMs,
+  });
+}
+
+/**
+ * The status-aware cockpit mapping (`index.tsx` passes the whole sessions
+ * snapshot): `ready`/`stale` build the timeline (stale is last-good data,
+ * INV-15), `unavailable` renders the explicit unavailable marker — never
+ * "no sessions" — and `idle`/`loading` keep the last-good timeline or
+ * omit the section entirely until the first fetch lands (INV-15, M102's
+ * honest-loading convention). Structurally typed so the view-model does
+ * not depend on the controller module (M24's module-direction rules).
+ */
+export interface SessionsStateLike {
+  status: "idle" | "loading" | "ready" | "unavailable" | "stale";
+  sessions: SessionSummary[];
+}
+
+export function repoTimelineForSnapshot(
+  state: SessionsStateLike,
+  repoName: string,
+  nowMs: number = Date.now(),
+): string | null {
+  if (state.status === "unavailable") {
+    return buildTurnTimelineMarkdown(null, { nowMs });
+  }
+  if (
+    state.status === "ready" ||
+    state.status === "stale" ||
+    state.sessions.length > 0
+  ) {
+    return repoTimelineMarkdown(state.sessions, repoName, nowMs);
+  }
+  return null;
 }
 
 /** The localized turn count label ("1 turn" / "4 turns"). */
