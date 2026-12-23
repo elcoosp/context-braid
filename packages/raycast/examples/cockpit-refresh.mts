@@ -7,8 +7,10 @@
  * prints the A2 numbers: one full view-model pass over 300 sessions must
  * stay well inside the "row render and search perform without lag" bar.
  *
- * Run from the repository root:
- *   node --experimental-strip-types packages/raycast/examples/cockpit-refresh.mts
+ * Run (the `tsconfig.bench.json` alias resolves `@raycast/api` to the
+ * shared testkit mock — the vitest alias, applied to direct tsx runs):
+ *
+ *   pnpm --filter context-braid-raycast run bench:cockpit
  */
 import { repoHeaderViewModel } from "../src/view-model/repoHeader.ts";
 import { filterProjects, sessionRowViewModel } from "../src/view-model/rows.ts";
