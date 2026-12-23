@@ -1,5 +1,8 @@
-import { Color, Icon, List } from "@raycast/api";
-import type { ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+import { Color, Icon, List, environment } from "@raycast/api";
+import type {
+  ProjectWorkspace,
+  TabContextPayload,
+} from "@context-braid/client";
 import { i18n } from "../i18n";
 import { buildDetailMarkdown } from "../view-model/detail";
 import type { SessionRowViewModel } from "../view-model/rows";
@@ -12,6 +15,9 @@ import type { SessionRowViewModel } from "../view-model/rows";
  * repeats git data for every tab row"). The pane keeps the session
  * metadata (T3: labelled, tooltipped — never colour-only) and renders the
  * M72 turn timeline + artifact counts when the summaries are available.
+ * The commit-velocity chart follows Raycast's `environment.appearance`
+ * (M104 T2: the M109 graphics service renders the matching variant; an
+ * older daemon without the dark field falls back to the light chart).
  */
 export function DetailPane({
   proj,
@@ -27,7 +33,13 @@ export function DetailPane({
 }) {
   return (
     <List.Item.Detail
-      markdown={buildDetailMarkdown(proj, row, timelineMarkdown ?? null)}
+      markdown={buildDetailMarkdown(
+        proj,
+        row,
+        timelineMarkdown ?? null,
+        Date.now(),
+        environment.appearance,
+      )}
       metadata={
         <List.Item.Detail.Metadata>
           {row.workingAction && (
