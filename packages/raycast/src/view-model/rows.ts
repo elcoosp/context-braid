@@ -1,5 +1,9 @@
 import { Color, Icon, type Image, type List } from "@raycast/api";
-import type { MergedPr, ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+import type {
+  MergedPr,
+  ProjectWorkspace,
+  TabContextPayload,
+} from "@context-braid/client";
 import { i18n } from "../i18n";
 import { browserBadge, editorMeta } from "../brandIcons";
 import { isEditorTab } from "../lib/tabRole";
