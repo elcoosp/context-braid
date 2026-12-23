@@ -37,7 +37,10 @@ export function browserLabel(browser: string): string {
 /** The localized explanation for a pin candidate (M105 T1). */
 export function pinCandidateSubtitle(candidate: PinCandidate): string {
   if (candidate.matchedOn.length === 0) {
-    return i18n._({ id: "pinCandidateNoMatch", message: "No automatic signals — pin to teach the matcher" });
+    return i18n._({
+      id: "pinCandidateNoMatch",
+      message: "No automatic signals — pin to teach the matcher",
+    });
   }
   return i18n._({
     id: "pinCandidateMatchedOn",
@@ -64,12 +67,21 @@ export function sessionKindLabel(kind: SessionSummary["kind"]): string {
 }
 
 /** One line of session metadata (repo · turns · age). */
-export function sessionMetaLine(session: SessionSummary, nowMs: number): string {
+export function sessionMetaLine(
+  session: SessionSummary,
+  nowMs: number,
+): string {
   const ageMs = Math.max(0, nowMs - session.last_activity_ms);
   const minutes = Math.floor(ageMs / 60_000);
-  const age = minutes < 1
-    ? i18n._({ id: "sessionAgeNow", message: "just now" })
-    : i18n._({ id: "sessionAgeMinutes", message: "{minutes} min ago", values: { minutes } });
-  const repo = session.repo ?? i18n._({ id: "sessionRepoUnknown", message: "unmatched" });
+  const age =
+    minutes < 1
+      ? i18n._({ id: "sessionAgeNow", message: "just now" })
+      : i18n._({
+          id: "sessionAgeMinutes",
+          message: "{minutes} min ago",
+          values: { minutes },
+        });
+  const repo =
+    session.repo ?? i18n._({ id: "sessionRepoUnknown", message: "unmatched" });
   return `${repo} · ${session.turn_count} ${i18n._({ id: "sessionTurns", message: "turns" })} · ${age}`;
 }
