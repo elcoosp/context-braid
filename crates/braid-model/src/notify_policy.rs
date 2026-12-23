@@ -270,6 +270,12 @@ pub struct NotificationPolicy {
     pub rate_limit: Option<RateLimit>,
     /// Optional escalation for unacknowledged critical kinds (T3).
     pub escalation: Option<Escalation>,
+    /// M114 A2 (`docs/milestones/M114.md`: "Sounds configurable per kind and
+    /// per policy"): the sound this policy's notifications play — the
+    /// winning policy's choice outranks `[notifications.sound]` (the
+    /// per-kind section), `None` keeps it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sound: Option<crate::config_notify::SoundChoice>,
     /// Disabled policies never win; their refusal is recorded.
     pub enabled: bool,
 }
