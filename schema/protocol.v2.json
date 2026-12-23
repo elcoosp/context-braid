@@ -1305,6 +1305,30 @@
                 "null"
               ]
             },
+            "sound_default": {
+              "description": "M114 T1/A2 (`docs/milestones/M114.md`): the sound pipeline's live\nvalues — the default choice string, the per-kind overrides and the\nrapid-repeat window. Additive reads like `paused`: an older daemon\nomits them and a v0.2 client ignores them.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sound_per_kind": {
+              "additionalProperties": {
+                "type": "string"
+              },
+              "type": [
+                "object",
+                "null"
+              ]
+            },
+            "sound_rate_limit_ms": {
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
             "spotlight_indexing": {
               "description": "M100 T1/T3 (`docs/milestones/M100.md`): the Spotlight donation\ngate the app's `SpotlightIndexer` honors — off donates nothing\nand deletes everything previously donated (A2). Additive read\nlike `paused`: an older daemon omits the field and a v0.2 client\nignores it.",
               "type": [
@@ -1516,6 +1540,30 @@
             "null"
           ]
         },
+        "sound_default": {
+          "description": "M114 T1/A2 (`docs/milestones/M114.md`): the sound pipeline's live\nvalues — the default choice string, the per-kind overrides and the\nrapid-repeat window. Additive reads like `paused`: an older daemon\nomits them and a v0.2 client ignores them.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sound_per_kind": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "sound_rate_limit_ms": {
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
         "spotlight_indexing": {
           "description": "M100 T1/T3 (`docs/milestones/M100.md`): the Spotlight donation\ngate the app's `SpotlightIndexer` honors — off donates nothing\nand deletes everything previously donated (A2). Additive read\nlike `paused`: an older daemon omits the field and a v0.2 client\nignores it.",
           "type": [
@@ -1718,6 +1766,32 @@
         "notify_when_focused": {
           "type": [
             "boolean",
+            "null"
+          ]
+        },
+        "sound_default": {
+          "description": "M114 T1/A2 (`docs/milestones/M114.md`): the sound pipeline — the\ndefault choice for kinds without an override (`system` / `silent` /\na sound file name; an unknown form is the coded `E3003`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sound_per_kind": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "M114 A2: the per-kind overrides, keyed by the `AlertKind` snake\nname — the settings pane sends the edited full map (an unknown key\nor malformed file name is the coded `E3003`).",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
+        "sound_rate_limit_ms": {
+          "description": "M114 T2: the rapid-repeat window in ms (a second sound for the same\nrepo+kind inside the window stays silent).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": [
+            "integer",
             "null"
           ]
         },
