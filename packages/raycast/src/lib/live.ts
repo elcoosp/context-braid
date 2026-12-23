@@ -1,4 +1,8 @@
-import { BraidClient, DashboardFeed, errorCodeByCode } from "@context-braid/client";
+import {
+  BraidClient,
+  DashboardFeed,
+  errorCodeByCode,
+} from "@context-braid/client";
 import type { Envelope, ProjectWorkspace } from "@context-braid/client";
 import { OptimisticOverlay } from "./optimistic";
 
@@ -58,7 +62,9 @@ function backoffDelay(attempt: number, baseMs: number, capMs: number): number {
 }
 
 export class LiveDashboard {
-  private readonly options: Required<Pick<LiveOptions, "reconnectBaseMs" | "reconnectCapMs">> &
+  private readonly options: Required<
+    Pick<LiveOptions, "reconnectBaseMs" | "reconnectCapMs">
+  > &
     LiveOptions;
   private client: BraidClient | null = null;
   private feed: DashboardFeed | null = null;
@@ -143,7 +149,9 @@ export class LiveDashboard {
   readonly getSnapshot = (): LiveDashboardSnapshot => {
     if (this.cached) return this.cached;
     const feedState = this.feed?.getSnapshot();
-    const projects = this.optimistic.applyTo(feedState ? feedState.projects : []);
+    const projects = this.optimistic.applyTo(
+      feedState ? feedState.projects : [],
+    );
     this.cached = {
       status: this.status,
       projects,
@@ -158,7 +166,10 @@ export class LiveDashboard {
    * path: `repo.mute`, `tab.focus`, `repo.open`, `config.set` — the methods
    * the scope matrix grants the raycast role).
    */
-  async requestAction(method: string, params?: Record<string, unknown>): Promise<Envelope> {
+  async requestAction(
+    method: string,
+    params?: Record<string, unknown>,
+  ): Promise<Envelope> {
     const client = this.client;
     if (!client) {
       // Down/offline: fail immediately so the caller rolls back + toasts.
@@ -190,7 +201,7 @@ export class LiveDashboard {
     const feedState = this.feed?.getSnapshot();
     if (!feedState) return;
     // M102 T2: the daemon's own event reconciles pending expectations.
-    if (this.optimistic.reconcile(feedState.projects, Date.now())) {
+    if (this.optimistic.reconcile(feedState.projects)) {
       this.cached = null;
     }
     this.status = feedState.recovering ? "stale" : "live";
@@ -201,8 +212,18 @@ export class LiveDashboard {
     if (this.stopped) return;
     this.status = "down";
     this.error = E1005
-      ? { code: E1005.code, codeId: E1005.id, title: E1005.title, remedy: E1005.remedy }
-      : { code: 1005, codeId: "E1005", title: "Daemon socket unavailable", remedy: "Start the daemon with `braid daemon`." };
+      ? {
+          code: E1005.code,
+          codeId: E1005.id,
+          title: E1005.title,
+          remedy: E1005.remedy,
+        }
+      : {
+          code: 1005,
+          codeId: "E1005",
+          title: "Daemon socket unavailable",
+          remedy: "Start the daemon with `braid daemon`.",
+        };
     this.invalidate();
     this.scheduleReconnect();
   }
@@ -255,10 +276,13 @@ function transportError(err: unknown): LiveError {
     id: "E1005",
     code: 1005,
     title: "Daemon socket unavailable",
-    remedy: "Start the daemon with `braid daemon`, then retry; `braid doctor` diagnoses socket paths.",
+    remedy:
+      "Start the daemon with `braid daemon`, then retry; `braid doctor` diagnoses socket paths.",
   };
   const detail =
-    err instanceof Error && err.message.length > 0 ? err.message : "connection failed";
+    err instanceof Error && err.message.length > 0
+      ? err.message
+      : "connection failed";
   return {
     code: fallback.code,
     codeId: fallback.id,
