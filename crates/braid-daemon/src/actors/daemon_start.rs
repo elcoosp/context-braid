@@ -141,6 +141,10 @@ impl Daemon {
         let snapshot_store = Arc::new(crate::snapshot::SnapshotStore::new(
             platform.clock.now_millis(),
         ));
+        // M112 T2 (`docs/milestones/M112.md`): the delivery tail resolves
+        // notification attachments from the published snapshot (the M109
+        // chart paths) — a lock-free read, never a render (INV-01).
+        state.lock().await.snapshot_charts = Some(Arc::clone(&snapshot_store));
         let registry = RegistryHandle {
             tx: reg_tx,
             clock: Arc::clone(&platform.clock),
