@@ -616,6 +616,44 @@ public actor BraidClient: BraidSessionClient {
         return stream
     }
 
+    /// M115 T1 (`docs/milestones/M115.md`): the withdrawal stream — the
+    /// same `notify.subscribe` round trip (idempotent, REQ-036) filtered to
+    /// the `notify.withdraw` event the daemon advertises in
+    /// `withdraw_event`. A pre-M115 daemon omits the field, so the client
+    /// returns an empty-ended stream instead of guessing (INV-15).
+    public func subscribeWithdrawals() async throws -> AsyncStream<NotificationWithdrawal> {
+        let envelope = try await request("notify.subscribe")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("notify.subscribe answered without a result")
+        }
+        let subscribed = try decode(
+            result, as: NotifySubscribeResult.self, method: "notify.subscribe"
+        )
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: NotificationWithdrawal.self, bufferingPolicy: .unbounded
+        )
+        let events = events()
+        Task { [weak self] in
+            for await envelope in events {
+                guard envelope.kind == .event, envelope.event == "notify.withdraw",
+                    let payload = envelope.data ?? envelope.result
+                else { continue }
+                guard let self else {
+                    continuation.finish()
+                    return
+                }
+                if let withdrawal = try? self.decode(
+                    payload, as: NotificationWithdrawal.self, method: "notify.withdraw"
+                ) {
+                    continuation.yield(withdrawal)
+                }
+            }
+            continuation.finish()
+        }
+        _ = subscribed
+        return stream
+    }
+
     // MARK: Config + toggles (M92 T2/T3)
 
     /// One `config.get` round trip: the honest view the menu bar and the
