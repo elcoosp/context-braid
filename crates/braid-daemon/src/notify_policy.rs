@@ -610,6 +610,11 @@ fn digest_payload(bucket: &DigestBucket) -> NotificationPayload {
         raw_title: body,
         interruption: braid_platform::InterruptionLevel::Passive,
         rendered: None,
+        // M115 T1: the digest banner is one lifecycle-managed summary per
+        // `(repo, kind)` — the stable id lets a mute (or the transient
+        // expiry) withdraw the coalesced banner like any other.
+        identifier: format!("digest|{}|{}", bucket.repo, bucket.kind.as_str()),
+        summary_argument: None,
         ..NotificationPayload::default()
     };
     braid_platform::stamp_rendered_copy(payload)
@@ -637,6 +642,10 @@ pub fn flush_digests(st: &mut DaemonState, now_ms: u64) {
             reason: "digest_flush".to_string(),
         });
         st.platform.notifier.notify(&payload);
+        // M115 T1: the digest banner enters the lifecycle ledger under its
+        // `digest|<repo>|<kind>` id — the mute trigger withdraws it with
+        // the repo's banners.
+        crate::notification_lifecycle::record_delivery(st, &payload, now_ms);
         st.platform
             .sound
             .play_alert_sound(bucket.last.kind, &payload.sound);
