@@ -31,7 +31,9 @@ import { reportFrom } from "./setupWizard.test-helpers";
  * deterministic without sleeps (M24).
  */
 
-function memoryStore(initial: Record<string, string> = {}): KeyValueStore & { map: Map<string, string> } {
+function memoryStore(
+  initial: Record<string, string> = {},
+): KeyValueStore & { map: Map<string, string> } {
   const map = new Map(Object.entries(initial));
   return {
     map,
@@ -57,7 +59,10 @@ interface DoctorOverrides {
 }
 
 function doctorReport(overrides: DoctorOverrides = {}): DoctorReport {
-  const status = (id: string, fallback: DoctorCheck["status"]): DoctorCheck => ({
+  const status = (
+    id: string,
+    fallback: DoctorCheck["status"],
+  ): DoctorCheck => ({
     id,
     status: fallback,
     evidence: fallback === "pass" ? "ok" : "degraded",
@@ -78,7 +83,9 @@ function deps(overrides: Partial<WizardDeps> = {}): WizardDeps {
     doctor: overrides.doctor ?? (async () => doctorReport()),
     doctorFix: overrides.doctorFix ?? (async () => doctorReport()),
     gateway: overrides.gateway ?? {
-      listRepos: async () => [{ name: "braid", path: "/dev/braid", pinned: true }],
+      listRepos: async () => [
+        { name: "braid", path: "/dev/braid", pinned: true },
+      ],
       addRepo: async (path) => ({ repo_name: "added", path, pinned: true }),
       setRepoRoot: async () => undefined,
       getDashboard: async () => ({ browsers: ["chrome", "firefox"] }),
@@ -134,7 +141,9 @@ describe("lib/setupWizard", () => {
   });
 
   it("keeps failing steps out of the green verdict but still skippable (T2)", async () => {
-    const d = deps({ doctor: async () => doctorReport({ tccAccessibility: "fail" }) });
+    const d = deps({
+      doctor: async () => doctorReport({ tccAccessibility: "fail" }),
+    });
     let state = emptyWizardState(1_700_000_000_000);
     for (const id of WIZARD_STEP_IDS) {
       state = await runStep(id, d, state);
@@ -152,7 +161,11 @@ describe("lib/setupWizard", () => {
 
   it("resumes from the store and honors previously recorded outcomes (T2)", async () => {
     const store = memoryStore();
-    let state = await runStep("engine", deps(), emptyWizardState(1_700_000_000_000));
+    let state = await runStep(
+      "engine",
+      deps(),
+      emptyWizardState(1_700_000_000_000),
+    );
     state = skipStep("pairBrowsers", state, 1_700_000_000_100);
     await saveWizardState(store, state);
 
@@ -173,12 +186,17 @@ describe("lib/setupWizard", () => {
     const store = memoryStore({ [WIZARD_STATE_KEY]: "{{{not json" });
     expect(await loadWizardState(store)).toBeNull();
 
-    const foreign = memoryStore({ [WIZARD_STATE_KEY]: JSON.stringify({ version: 99 }) });
+    const foreign = memoryStore({
+      [WIZARD_STATE_KEY]: JSON.stringify({ version: 99 }),
+    });
     expect(await loadWizardState(foreign)).toBeNull();
   });
 
   it("maps doctor failures onto the right steps (engine, pairBrowsers, permissions)", async () => {
-    const d = deps({ doctor: async () => doctorReport({ daemonAlive: "fail", hostManifests: "warn" }) });
+    const d = deps({
+      doctor: async () =>
+        doctorReport({ daemonAlive: "fail", hostManifests: "warn" }),
+    });
     const engineState = await runStep("engine", d, emptyWizardState(1));
     expect(engineState.outcomes.engine?.status).toBe("fail");
     expect(engineState.outcomes.engine?.detail).toContain("daemon.alive");
@@ -187,7 +205,9 @@ describe("lib/setupWizard", () => {
     expect(pairState.outcomes.pairBrowsers?.status).toBe("pass");
     expect(pairState.outcomes.pairBrowsers?.detail).toContain("warn");
 
-    const permD = deps({ doctor: async () => doctorReport({ runPermissions: "fail" }) });
+    const permD = deps({
+      doctor: async () => doctorReport({ runPermissions: "fail" }),
+    });
     const permState = await runStep("permissions", permD, emptyWizardState(1));
     expect(permState.outcomes.permissions?.status).toBe("fail");
   });
@@ -212,6 +232,9 @@ describe("lib/setupWizard", () => {
     });
     const state = await runStep("repoRoots", d, emptyWizardState(1));
     expect(state.outcomes.repoRoots?.status).toBe("pass");
-    expect(state.outcomes.repoRoots?.data.repoNames).toEqual(["braid", "guiwright"]);
+    expect(state.outcomes.repoRoots?.data.repoNames).toEqual([
+      "braid",
+      "guiwright",
+    ]);
   });
 });
