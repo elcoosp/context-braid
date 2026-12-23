@@ -224,6 +224,7 @@ impl DropIngestor {
                         url: String::new(),
                         kind: AlertKind::DropInboxZip,
                         raw_title: file_label,
+                        ..NotificationPayload::default()
                     });
                 }
                 _ => {
