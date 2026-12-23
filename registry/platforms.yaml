@@ -14,6 +14,12 @@ schemaVersion: 1
 # refer to the bundled `adapter.json` corpus (M33); Raycast-only platforms
 # have no adapter yet — their extension coverage lands with the M36 port
 # wave.
+#
+# M112 T1/A1 (`docs/milestones/M112.md`): `titleSuffixes` declares the
+# document-title suffixes the platform appends to conversation titles (the
+# browser tab title decoration, e.g. ` - Z.ai`). The notification body
+# cleanup and the TypeScript title views consume this generated list — the
+# vendor suffix lists live in this registry file, never in code (A1).
 
 platforms:
 
@@ -28,6 +34,9 @@ platforms:
     # The token identifying the platform in document titles (notification
     # body cleanup, M35: registry-driven instead of a literal list).
     titleToken: z.ai
+    titleSuffixes:
+      - ' - Z.ai'
+      - ' | Z.ai'
     raycastIcon: brand:zai
     hosts:
       - z.ai
@@ -41,6 +50,9 @@ platforms:
     displayName: Qwen
     adapter: qwen
     titleToken: qwen
+    titleSuffixes:
+      - ' - Qwen'
+      - ' | Qwen'
     raycastIcon: brand:qwen
     hosts:
       - qwen.ai
@@ -54,6 +66,9 @@ platforms:
     displayName: Gemini
     adapter: gemini
     titleToken: gemini
+    titleSuffixes:
+      - ' - Gemini'
+      - ' - Google Gemini'
     raycastIcon: brand:gemini
     hosts:
       - gemini.google.com
@@ -67,6 +82,9 @@ platforms:
     displayName: Google AI
     adapter: google
     titleToken: google
+    titleSuffixes:
+      - ' - Google Search'
+      - ' - Recherche Google'
     raycastIcon: brand:gemini
     hosts:
       - www.google.com
@@ -120,6 +138,9 @@ platforms:
     raycastIcon: brand:gemini
     hosts:
       - www.google.fr
+    titleSuffixes:
+      - ' - Recherche Google'
+      - ' - Google Search'
     matchPatterns:
       - 'https://www.google.fr/search*'
     hostPermissions:
@@ -138,6 +159,8 @@ platforms:
     displayName: DeepSeek
     adapter: deepseek
     titleToken: deepseek
+    titleSuffixes:
+      - ' - DeepSeek'
     raycastIcon: brand:deepseek
     hosts:
       - deepseek.com
@@ -225,6 +248,8 @@ platforms:
     displayName: Claude
     adapter: claude
     titleToken: claude
+    titleSuffixes:
+      - ' - Claude'
     raycastIcon: builtin:Stars
     hosts:
       - claude.ai
@@ -238,6 +263,8 @@ platforms:
     displayName: ChatGPT
     adapter: chatgpt
     titleToken: chatgpt
+    titleSuffixes:
+      - ' - ChatGPT'
     raycastIcon: builtin:Bubble
     hosts:
       - chatgpt.com
@@ -260,6 +287,8 @@ platforms:
     displayName: Perplexity
     adapter: perplexity
     titleToken: perplexity
+    titleSuffixes:
+      - ' - Perplexity'
     raycastIcon: builtin:MagnifyingGlass
     hosts:
       - perplexity.ai
@@ -273,6 +302,9 @@ platforms:
     displayName: Mistral
     adapter: mistral
     titleToken: mistral
+    titleSuffixes:
+      - ' - Le Chat'
+      - ' - Mistral'
     raycastIcon: builtin:Bolt
     hosts:
       - mistral.ai
