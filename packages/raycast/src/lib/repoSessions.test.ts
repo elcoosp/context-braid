@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { RepoSessionsController, type SessionsSnapshot } from "./repoSessions";
-import { NOW_MS, makeProject, makeTab } from "../view-model/fixtures";
+import { makeProject, makeTab } from "../view-model/fixtures";
 
 /**
  * The M104 session-summaries seam (`docs/milestones/M104.md` T1: "detail
@@ -109,7 +109,10 @@ describe("lib/repoSessions (M104 T1)", () => {
 
   it("keeps a stale signature pending until the min interval elapses", async () => {
     const request = vi.fn(async () => ({ result: { sessions: [] } }));
-    const controller = new RepoSessionsController({ request, minIntervalMs: 30_000 });
+    const controller = new RepoSessionsController({
+      request,
+      minIntervalMs: 30_000,
+    });
 
     controller.sync(makeProjects(["repo-0"]));
     await vi.advanceTimersByTimeAsync(600);
@@ -141,7 +144,6 @@ describe("lib/repoSessions (M104 T1)", () => {
   it("notifies subscribers only when the snapshot changes", async () => {
     const request = vi.fn(async () => ({ result: { sessions: [] } }));
     const controller = new RepoSessionsController({ request });
-    const listener = vi.fn() as unknown as () => void;
     const seen: SessionsSnapshot[] = [];
     controller.subscribe(() => seen.push(controller.getSnapshot()));
 
