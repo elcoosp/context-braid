@@ -9,6 +9,7 @@ remedy.manifests.missing: "Run `braid install` to register the native-messaging 
 remedy.tcc.accessibility: "Grant Accessibility to ContextBraid: System Settings → Privacy & Security → Accessibility."
 remedy.tcc.screen_capture: "Grant Screen Recording to ContextBraid: System Settings → Privacy & Security → Screen Recording (requires a macOS runtime probe)."
 remedy.tcc.stale: "The last update may have reset this permission: re-grant it in System Settings if window tracking misbehaves."
+remedy.notifications.auth: "Grant ContextBraid permission to show notifications: System Settings → Notifications → ContextBraid."
 remedy.repos.root: "Point the repositories root to an existing folder (`braid config set repos.roots` or the settings UI)."
 remedy.tools.git: "Install git (Xcode Command Line Tools: `xcode-select --install`) and make sure it is on PATH."
 remedy.tools.gh: "Install the GitHub CLI (`brew install gh`) and authenticate with `gh auth login`."
