@@ -58,7 +58,13 @@ describe("view-model/repoHeader (M104 T1/T3)", () => {
 
   it("omits absent CI and PR accessories and keeps the clean label", () => {
     const header = repoHeaderViewModel(
-      makeProject({ git_branch: "", dirty_files: 0, main_ci_status: "", recent_prs: [], tabs: [makeTab()] }),
+      makeProject({
+        git_branch: "",
+        dirty_files: 0,
+        main_ci_status: "",
+        recent_prs: [],
+        tabs: [makeTab()],
+      }),
       NOW_MS,
     );
     expect(header.ci).toBeNull();
@@ -79,7 +85,10 @@ describe("view-model/repoHeader (M104 T1/T3)", () => {
     // and the "Open Latest PR" action both read index 0 as the newest).
     const header = repoHeaderViewModel(
       makeProject({
-        recent_prs: [makePr({ number: 42, title: "Add the matching engine" }), makePr({ number: 7, title: "Old" })],
+        recent_prs: [
+          makePr({ number: 42, title: "Add the matching engine" }),
+          makePr({ number: 7, title: "Old" }),
+        ],
         tabs: [makeTab()],
       }),
       NOW_MS,
