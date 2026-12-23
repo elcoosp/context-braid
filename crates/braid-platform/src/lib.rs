@@ -102,9 +102,11 @@ pub use linux_proc::LinuxProcTable;
 pub use locale::init_system_locale;
 pub use notify::render_notification_copy_in;
 pub use notify::{
-    AlertKind, AttachmentKind, InterruptionLevel, NotificationAttachment, NotificationPayload,
-    RenderedCopy, detect_platform_entry, interruption_for, render_notification_copy,
-    stamp_rendered_copy, thread_identifier,
+    AlertKind, AttachmentKind, InterruptionLevel, NotificationAction, NotificationActionView,
+    NotificationAttachment, NotificationPayload, RenderedCopy, SnoozePreset, action_identifier,
+    detect_platform_entry, guarded_https_url, humanize_duration, interruption_for,
+    notification_actions, render_action_label, render_notification_copy, snooze_until_ms,
+    snooze_until_system, stamp_notification_actions, stamp_rendered_copy, thread_identifier,
 };
 pub use occlusion::{
     ScreenWindowRect, SuppressionDecision, Visibility, decide_suppression,
