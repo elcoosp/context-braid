@@ -3432,6 +3432,36 @@
           }
         }
       }
+    },
+    "Snooze until tomorrow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snooze until tomorrow"
+          }
+        }
+      }
+    },
+    "The notification's link is unavailable" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The notification's link is unavailable"
+          }
+        }
+      }
+    },
+    "The notification's target no longer exists" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "The notification's target no longer exists"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"
