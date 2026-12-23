@@ -37,6 +37,11 @@ pub enum Capability {
     /// CLI agent or script speaks with; browser-facing cockpit roles only
     /// read, they never fabricate agent states).
     Report,
+    /// Notification-delivery subscription: `notify.subscribe` (M111 T1 —
+    /// the native app's authenticated channel receives `notify.deliver`
+    /// pushes; browser-facing cockpit roles never impersonate the
+    /// notification surface).
+    Deliver,
 }
 
 /// The capabilities each role holds (M9 T3):
@@ -44,8 +49,11 @@ pub enum Capability {
 /// * `extension` — sensing only (`tab.sync`, `tab.notify_focused`); the
 ///   extension's read path is the host subscription, not IPC reads.
 /// * `raycast` — full read, subscriptions, user actions and config writes.
-/// * `cli` / `app` — the raycast set plus the M17 operator diagnostics
+/// * `cli` — the raycast set plus the M17 operator diagnostics
 ///   (`metrics.get`): the debug endpoint stays off the browser-facing roles.
+/// * `app` — the `cli` set plus the M111 notification-delivery
+///   subscription (`notify.subscribe`): the authenticated channel the
+///   native app's notification surface rides.
 /// * `plugin` — the conservative declared set: read and subscribe, never
 ///   user actions or config writes (generalizes M7 REQ-012). Per-plugin
 ///   negotiated sets arrive with the plugin architecture (M202).
@@ -58,6 +66,9 @@ pub fn role_capabilities(role: ClientRole) -> &'static [Capability] {
         Capability::Act,
         Capability::Configure,
     ];
+    /// The operator set the `cli` role holds — everything except the M111
+    /// notification-delivery subscription, which is the native app's
+    /// surface.
     const OPERATOR: &[Capability] = &[
         Capability::Read,
         Capability::Subscribe,
@@ -67,10 +78,23 @@ pub fn role_capabilities(role: ClientRole) -> &'static [Capability] {
         Capability::Debug,
         Capability::Report,
     ];
+    /// The `app` role: the operator set plus the M111 delivery
+    /// subscription (T1).
+    const APP: &[Capability] = &[
+        Capability::Read,
+        Capability::Subscribe,
+        Capability::Sense,
+        Capability::Act,
+        Capability::Configure,
+        Capability::Debug,
+        Capability::Report,
+        Capability::Deliver,
+    ];
     match role {
         ClientRole::Extension => &[Capability::Sense],
         ClientRole::Raycast => FULL,
-        ClientRole::Cli | ClientRole::App => OPERATOR,
+        ClientRole::Cli => OPERATOR,
+        ClientRole::App => APP,
         ClientRole::Plugin => &[Capability::Read, Capability::Subscribe],
     }
 }
@@ -132,6 +156,10 @@ fn required_capability(method: &str) -> Option<Capability> {
             Some(Capability::Read)
         }
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
+        // M111 T1 (`docs/milestones/M111.md`): the notification-delivery
+        // subscription is the native app's authenticated channel — the app
+        // role only.
+        "notify.subscribe" => Some(Capability::Deliver),
         "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
         // M66 T3 (`docs/milestones/M66.md`): catalogue reads are Read; pin
         // mutations are user actions (Act) like the other repo.* verbs.
