@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { CONTEXT_BRAID_EXTENSION, commandDeeplink, switchWorkspaceDeeplink, agentInboxDeeplink, searchSessionsDeeplink } from "./deeplinks";
+import {
+  CONTEXT_BRAID_EXTENSION,
+  commandDeeplink,
+  switchWorkspaceDeeplink,
+  agentInboxDeeplink,
+  searchSessionsDeeplink,
+} from "./deeplinks";
 
 /**
  * M105 T2 (`docs/milestones/M105.md`): "Add Quicklink/deeplink helpers for
@@ -13,7 +19,11 @@ describe("lib/deeplinks", () => {
     expect(commandDeeplink(CONTEXT_BRAID_EXTENSION, "agent-inbox")).toBe(
       "raycast://extensions/contextbraid/context-braid/agent-inbox",
     );
-    expect(commandDeeplink(CONTEXT_BRAID_EXTENSION, "search-sessions", { query: "fix login" })).toBe(
+    expect(
+      commandDeeplink(CONTEXT_BRAID_EXTENSION, "search-sessions", {
+        query: "fix login",
+      }),
+    ).toBe(
       "raycast://extensions/contextbraid/context-braid/search-sessions?query=fix%20login",
     );
   });
@@ -21,6 +31,8 @@ describe("lib/deeplinks", () => {
   it("exposes the three common quicklinks", () => {
     expect(switchWorkspaceDeeplink()).toContain("/switch-workspace");
     expect(agentInboxDeeplink()).toContain("/agent-inbox");
-    expect(searchSessionsDeeplink("auth bug")).toContain("/search-sessions?query=auth%20bug");
+    expect(searchSessionsDeeplink("auth bug")).toContain(
+      "/search-sessions?query=auth%20bug",
+    );
   });
 });
