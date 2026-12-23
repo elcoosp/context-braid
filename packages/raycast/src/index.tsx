@@ -15,12 +15,16 @@ import { ensureBraidInstalledAndRunning } from "./bootstrap";
 import { detectBraidInstall, installGuidance } from "./lib/appInstall";
 import { PairBrowserForm } from "./PairBrowserForm";
 import { ProjectWorkspace, queryDaemon, TabContext } from "./socketClient";
-import { runDaemonAction } from "./lib/daemonActions";
+import { runDaemonAction, toggleRepoMute } from "./lib/daemonActions";
+import { showActionFailure } from "./lib/actionErrors";
 import { confirmThenCopyDropPrompt } from "./lib/dropFlow";
-import { toCodedFailure } from "./lib/actionErrors";
 import { useLiveDashboard } from "./lib/liveReact";
 import { useRepoSessions } from "./lib/repoSessionsReact";
-import { filterProjects, type StatusFilter } from "./view-model/rows";
+import {
+  filterProjects,
+  FILTER_OPTIONS,
+  type StatusFilter,
+} from "./view-model/rows";
 import { repoTimelineForSnapshot } from "./view-model/turnTimeline";
 import { classifyCockpitState } from "./view-model/emptyStates";
 import { RepoSection } from "./components/RepoSection";
@@ -43,38 +47,6 @@ type BraidPreferences = {
   favoriteEditor?: string;
   muteDurationMinutes?: string;
 };
-
-const FILTER_OPTIONS: Array<{
-  value: StatusFilter;
-  id: string;
-  message: string;
-  icon: Icon;
-}> = [
-  {
-    value: "all",
-    id: "dKqrLj",
-    message: "All contexts",
-    icon: Icon.AppWindowGrid2x2,
-  },
-  {
-    value: "attention",
-    id: "J9_E9D",
-    message: "Alerts & Ready ZIPs",
-    icon: Icon.Bell,
-  },
-  { value: "working", id: "0uESxc", message: "Generating", icon: Icon.Clock },
-  { value: "editor", id: "qFAOGF", message: "Open editors", icon: Icon.Code },
-];
-
-/** Shows the M102 A2 coded toast for a failed action. */
-async function showActionFailure(err: unknown): Promise<void> {
-  const failure = toCodedFailure(err);
-  await showToast({
-    style: Toast.Style.Failure,
-    title: `${failure.codeId} · ${failure.title}`,
-    message: failure.remedy,
-  });
-}
 
 export default function Command() {
   const prefs = getPreferenceValues<BraidPreferences>();
@@ -122,46 +94,8 @@ export default function Command() {
     }
   };
 
-  const toggleRepoMute = (proj: ProjectWorkspace) => {
-    const now = Date.now();
-    const isMuted = (proj.muted_until_ms ?? 0) > now;
-    // Optimistic apply (M102 T2): the row updates immediately, the daemon's
-    // own event reconciles, failures roll back with a coded toast (A2).
-    if (isMuted) {
-      controller.optimisticUnmute(proj.repo_name, now);
-    } else {
-      controller.optimisticMute(
-        proj.repo_name,
-        now + muteMinutes * 60_000,
-        now,
-      );
-    }
-    controller
-      .requestAction("repo.mute", {
-        repo_name: proj.repo_name,
-        duration_ms: muteMinutes * 60_000,
-      })
-      .then(() =>
-        showToast({
-          style: Toast.Style.Success,
-          title: isMuted
-            ? i18n._({
-                id: "mEyGmz",
-                message: "Alerts unmuted for {0}",
-                values: { 0: proj.repo_name },
-              })
-            : i18n._({
-                id: "rRzI8x",
-                message: "Muted {0} for {muteMinutes}m",
-                values: { 0: proj.repo_name, muteMinutes },
-              }),
-        }),
-      )
-      .catch((err: unknown) => {
-        controller.rollbackOptimistic(proj.repo_name);
-        void showActionFailure(err);
-      });
-  };
+  const toggleRepoMuteFor = (proj: ProjectWorkspace) =>
+    toggleRepoMute(controller, proj, muteMinutes);
 
   const actions = useMemo<SessionActions>(() => {
     const focusTab = (
@@ -208,7 +142,7 @@ export default function Command() {
             target: "terminal",
           })
           .then(() => undefined),
-      toggleMute: toggleRepoMute,
+      toggleMute: toggleRepoMuteFor,
       copyDropPrompt: (proj) => confirmThenCopyDropPrompt(proj.repo_name),
       toggleDetail: () => setShowDetail((prev) => !prev),
       pairFormTarget: (
