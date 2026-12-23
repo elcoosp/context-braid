@@ -43,7 +43,7 @@ cli.version.about: "Print the version"
 cli.daemon.about: "Run the daemon"
 cli.host.about: "Run the native-messaging host loop"
 cli.notify.about: "Post a local notification"
-cli.notify-agent.about: "Run the notification agent app (macOS)"
+cli.notify-agent.about: "Post one agent alert and exit (macOS; the headless fallback when the app is not running)"
 cli.agent.about: "Report agent state to the daemon (Agent Status Protocol)"
 cli.agent.report.about: "Report one agent session's state (asp.report)"
 
