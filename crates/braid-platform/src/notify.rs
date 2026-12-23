@@ -5,9 +5,10 @@ use crate::locale::init_system_locale;
 use crate::platform_registry::{PLATFORMS, host_matches_domain};
 
 /// The alert categories the daemon can raise for a tab.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AlertKind {
+    #[default]
     NeedsAttention,
     ZipReady,
     TurnComplete,
@@ -30,8 +31,60 @@ pub enum AlertKind {
     PrUpdate,
 }
 
-/// Everything the notification pipeline needs to render and deliver an alert.
+/// M112 T3 (`docs/milestones/M112.md`): the interruption level a
+/// notification carries — "Time-sensitive vs passive interruption levels
+/// by kind". `TimeSensitive` may break through Focus when the user allows
+/// time-sensitive alerts; `Passive` never lights up the screen or plays a
+/// sound (it lands in the notification history); `Active` behaves like a
+/// plain banner. The wire name is the UN level in `snake_case` so the Swift
+/// twin maps it 1:1 onto `UNNotificationInterruptionLevel`.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum InterruptionLevel {
+    /// Lands silently in the history (the informational kinds).
+    Passive,
+    /// A plain banner with sound (the interactive review kinds and the
+    /// serde default, which keeps pre-M112 argv payloads banner-shaped).
+    #[default]
+    Active,
+    /// May break through Focus (the kinds that demand a human).
+    TimeSensitive,
+}
+
+/// M112 T2: what kind of image rides a notification as an optional
+/// attachment (`UNNotificationAttachment`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AttachmentKind {
+    /// The repo's commit-velocity chart (the M109 content-addressed PNG).
+    Sparkline,
+}
+
+/// M112 T2: an optional image attachment — the path of an already-rendered
+/// content-addressed chart the app attaches via `UNNotificationAttachment`.
+/// The daemon only fills this when `[notifications.attachments] enabled`,
+/// so the default keeps notifications text-only (INV-09).
 #[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct NotificationAttachment {
+    /// Filesystem path of the rendered PNG (the graphics cache is a
+    /// per-user 0700 dir, readable by the same user's app).
+    pub path: String,
+    pub kind: AttachmentKind,
+}
+
+/// M112 T1: the finalized localized copy the daemon renders once and every
+/// front-end reuses — "many front-ends, one brain": the app channel and the
+/// one-shot argv transport both carry it, so the copy (locale, suffix
+/// cleanup, truncation) is decided in exactly one place.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct RenderedCopy {
+    pub title: String,
+    pub subtitle: String,
+    pub body: String,
+}
+
+/// Everything the notification pipeline needs to render and deliver an alert.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub struct NotificationPayload {
     pub repo_name: String,
     pub browser: String,
@@ -40,6 +93,35 @@ pub struct NotificationPayload {
     pub url: String,
     pub kind: AlertKind,
     pub raw_title: String,
+    /// M112 T1/A2: the stable session id the reporter published (M72) —
+    /// notifications for the same session stack in one thread (A2);
+    /// `None` for reporters predating the field (the repo thread remains).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session_id: Option<String>,
+    /// M112 T1: the adapter-provided turn summary (metadata only, capped at
+    /// 256 chars by the reporter) — the body line when the user opts in via
+    /// `[notifications.content] turn_summary` (PRIVACY.md: titles by
+    /// default, page-derived text never on the lock screen unasked).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary: Option<String>,
+    /// M112 T1: the relevance score (0–100) the delivery tail computed, so
+    /// the attention surfaces (M116) and clients can rank without
+    /// re-deriving it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub relevance: Option<u8>,
+    /// M112 T3: the interruption level by kind (defaults to `Active` so a
+    /// pre-M112 payload keeps its banner behaviour).
+    #[serde(default)]
+    pub interruption: InterruptionLevel,
+    /// M112 T2: the optional chart attachment (present only when the user
+    /// enabled `[notifications.attachments]`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub attachment: Option<NotificationAttachment>,
+    /// M112 T1: the finalized localized copy stamped by the daemon —
+    /// `None` for payloads that predate the field or were not stamped (the
+    /// one-shot renders lazily in that case, exactly as before).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rendered: Option<RenderedCopy>,
 }
 
 /// M35 T3 (`docs/milestones/M35.md`): the detector is a registry lookup —
@@ -56,6 +138,19 @@ pub struct NotificationPayload {
 /// chaos rig.
 #[must_use]
 pub fn detect_platform_label(url: &str) -> Option<&'static str> {
+    detect_platform_entry(url).map(|entry| entry.display_name)
+}
+
+/// The registry entry whose host/path rules classify `url` — the same
+/// M35 T3 lookup [`detect_platform_label`] renders, exposing the whole
+/// entry for consumers that need more than the display name (the M112
+/// suffix cleanup reads `title_suffixes`). Host semantics stay exact
+/// (M0 H-044); Raycast-only identities are not agent labels until they
+/// gain extension coverage (M36 port wave).
+#[must_use]
+pub fn detect_platform_entry(
+    url: &str,
+) -> Option<&'static crate::platform_registry::PlatformEntry> {
     let host = url_host(url)?;
     let path = url_path(url);
     let lower = url.to_lowercase();
@@ -88,10 +183,10 @@ pub fn detect_platform_label(url: &str) -> Option<&'static str> {
                 let ai_path = ai.paths.iter().any(|prefix| path.starts_with(prefix))
                     || (path.starts_with(ai.search_path) && lower.contains(ai.deep_link_param));
                 if ai_path {
-                    return Some(entry.display_name);
+                    return Some(entry);
                 }
             }
-            None => return Some(entry.display_name),
+            None => return Some(entry),
         }
     }
     None
@@ -255,20 +350,30 @@ fn format_browser_label(browser: &str) -> String {
     }
 }
 
-fn clean_notification_body(raw_title: &str, kind: AlertKind) -> String {
+/// M112 T1/A1 (`docs/milestones/M112.md`): the vendor suffix cleanup is
+/// registry-driven — the platform's `titleSuffixes` come from
+/// `registry/platforms.yaml` (generated into [`PLATFORMS`]), never a
+/// literal list in code (A1: "no vendor-specific suffix lists in code").
+/// The suffixes strip only when the payload URL classifies as that
+/// platform: the adapters provide conversation titles (T1), so an
+/// unclassifiable URL keeps its title verbatim.
+fn clean_notification_body(raw_title: &str, kind: AlertKind, url: &str, locale: &str) -> String {
     let mut s = raw_title.trim().to_string();
-    for suffix in [
-        " - Google Search",
-        " - Recherche Google",
-        " - Z.ai",
-        " - Qwen",
-        " - Gemini",
-        " - DeepSeek",
-        " | Z.ai",
-        " | Qwen",
-    ] {
-        if let Some(stripped) = s.strip_suffix(suffix) {
-            s = stripped.trim().to_string();
+    if let Some(platform) = detect_platform_entry(url) {
+        let suffixes = platform.title_suffixes;
+        // Stripping is idempotent per suffix, and one strip can reveal
+        // another ("X - Z.ai - Qwen" never happens, but the ordering is
+        // data, not ours) — run the full list repeatedly until stable.
+        loop {
+            let before = s.clone();
+            for suffix in suffixes {
+                if let Some(stripped) = s.strip_suffix(suffix) {
+                    s = stripped.trim().to_string();
+                }
+            }
+            if s == before {
+                break;
+            }
         }
     }
     let lower = s.to_lowercase();
@@ -283,49 +388,140 @@ fn clean_notification_body(raw_title: &str, kind: AlertKind) -> String {
             | AlertKind::TaskReview
             | AlertKind::TaskFailed
             | AlertKind::CiFailed
-            | AlertKind::PrUpdate => rust_i18n::t!("notif.body.fallback_attention").to_string(),
-            AlertKind::ZipReady | AlertKind::DropInboxZip | AlertKind::CiSucceeded => {
-                rust_i18n::t!("notif.body.fallback_completed").to_string()
+            | AlertKind::PrUpdate => {
+                rust_i18n::t!("notif.body.fallback_attention", locale = locale).to_string()
             }
-            AlertKind::TurnComplete => rust_i18n::t!("notif.body.fallback_idle").to_string(),
+            AlertKind::ZipReady | AlertKind::DropInboxZip | AlertKind::CiSucceeded => {
+                rust_i18n::t!("notif.body.fallback_completed", locale = locale).to_string()
+            }
+            AlertKind::TurnComplete => {
+                rust_i18n::t!("notif.body.fallback_idle", locale = locale).to_string()
+            }
         };
     }
-    if s.chars().count() > 110 {
-        let cut: String = s.chars().take(109).collect();
+    truncate_body(&s, locale)
+}
+
+/// M112 T2: the per-locale truncation rule — cut on a char boundary with
+/// an ellipsis at the catalog-declared budget
+/// (`notif.body.max_chars`, falling back to the historical 110).
+fn truncate_body(s: &str, locale: &str) -> String {
+    let limit = crate::locale::body_truncation_limit_for(locale);
+    if s.chars().count() > limit {
+        let cut: String = s.chars().take(limit.saturating_sub(1)).collect();
         format!("{}…", cut.trim_end())
     } else {
-        s
+        s.to_string()
     }
 }
 
+/// M112 T3: the interruption level by kind. Kinds that demand a human
+/// (a captcha/confirmation waiting, a failed task, a failing CI run) are
+/// time-sensitive and may break through Focus; the informational
+/// deliverable/turn kinds are passive (history only — they never light up
+/// the screen); the interactive review kinds keep a plain active banner.
+#[must_use]
+pub fn interruption_for(kind: AlertKind) -> InterruptionLevel {
+    match kind {
+        AlertKind::NeedsAttention | AlertKind::TaskFailed | AlertKind::CiFailed => {
+            InterruptionLevel::TimeSensitive
+        }
+        AlertKind::TaskReview | AlertKind::PrUpdate => InterruptionLevel::Active,
+        AlertKind::ZipReady
+        | AlertKind::DropInboxZip
+        | AlertKind::TurnComplete
+        | AlertKind::CiSucceeded => InterruptionLevel::Passive,
+    }
+}
+
+/// M112 T1/A2: the notification thread identifier. A payload carrying the
+/// stable session id (M72) threads per session — notifications for the
+/// same session stack in one thread (A2); payloads predating the field
+/// keep the repo-scoped thread the pre-M112 app rendered.
+#[must_use]
+pub fn thread_identifier(payload: &NotificationPayload) -> String {
+    match payload.session_id.as_deref() {
+        Some(session_id) if !session_id.is_empty() => format!("cb-session-{session_id}"),
+        _ => format!("cb-repo-{}", payload.repo_name),
+    }
+}
+
+/// M112 T1: renders the localized copy once and stamps it onto the payload
+/// (`rendered`), so the app channel and the one-shot argv transport carry
+/// byte-identical copy — the daemon decides locale, cleanup and truncation
+/// in exactly one place ("many front-ends, one brain").
+#[must_use]
+pub fn stamp_rendered_copy(mut payload: NotificationPayload) -> NotificationPayload {
+    let (title, subtitle, body) = render_notification_copy(&payload);
+    payload.rendered = Some(RenderedCopy {
+        title,
+        subtitle,
+        body,
+    });
+    payload
+}
+
 /// Renders the localized `(title, subtitle, body)` notification triple for an
-/// agent alert payload.
+/// agent alert payload. The body prefers the adapter-provided turn summary
+/// when the payload carries one (the delivery tail only sets it when the
+/// user opted in), falling back to the cleaned conversation title.
 #[must_use]
 pub fn render_notification_copy(payload: &NotificationPayload) -> (String, String, String) {
     init_system_locale();
+    let locale = rust_i18n::locale();
+    render_notification_copy_in(payload, &locale)
+}
+
+/// The locale-parameterized copy render ([`render_notification_copy`] is
+/// the process-locale wrapper): the digest copy and the M112 locale
+/// snapshot tests render under an explicit catalog locale without touching
+/// the process default (INV-07: every string resolves through the catalog).
+#[must_use]
+pub fn render_notification_copy_in(
+    payload: &NotificationPayload,
+    locale: &str,
+) -> (String, String, String) {
     let title = if payload.repo_name.trim().is_empty() {
         "ContextBraid".to_string()
     } else {
         payload.repo_name.trim().to_string()
     };
     let status_text = match payload.kind {
-        AlertKind::NeedsAttention => rust_i18n::t!("notif.status.needs_attention").to_string(),
-        AlertKind::ZipReady => rust_i18n::t!("notif.status.zip_ready").to_string(),
-        AlertKind::TurnComplete => rust_i18n::t!("notif.status.turn_complete").to_string(),
-        AlertKind::DropInboxZip => rust_i18n::t!("notif.status.drop_inbox_zip").to_string(),
-        AlertKind::TaskReview => rust_i18n::t!("notif.status.task_review").to_string(),
-        AlertKind::TaskFailed => rust_i18n::t!("notif.status.task_failed").to_string(),
-        AlertKind::CiFailed => rust_i18n::t!("notif.status.ci_failed").to_string(),
-        AlertKind::CiSucceeded => rust_i18n::t!("notif.status.ci_succeeded").to_string(),
-        AlertKind::PrUpdate => rust_i18n::t!("notif.status.pr_update").to_string(),
+        AlertKind::NeedsAttention => {
+            rust_i18n::t!("notif.status.needs_attention", locale = locale).to_string()
+        }
+        AlertKind::ZipReady => rust_i18n::t!("notif.status.zip_ready", locale = locale).to_string(),
+        AlertKind::TurnComplete => {
+            rust_i18n::t!("notif.status.turn_complete", locale = locale).to_string()
+        }
+        AlertKind::DropInboxZip => {
+            rust_i18n::t!("notif.status.drop_inbox_zip", locale = locale).to_string()
+        }
+        AlertKind::TaskReview => {
+            rust_i18n::t!("notif.status.task_review", locale = locale).to_string()
+        }
+        AlertKind::TaskFailed => {
+            rust_i18n::t!("notif.status.task_failed", locale = locale).to_string()
+        }
+        AlertKind::CiFailed => rust_i18n::t!("notif.status.ci_failed", locale = locale).to_string(),
+        AlertKind::CiSucceeded => {
+            rust_i18n::t!("notif.status.ci_succeeded", locale = locale).to_string()
+        }
+        AlertKind::PrUpdate => rust_i18n::t!("notif.status.pr_update", locale = locale).to_string(),
     };
     let subtitle = if payload.kind == AlertKind::DropInboxZip {
-        rust_i18n::t!("notif.subtitle.drop_inbox", status = status_text).to_string()
+        rust_i18n::t!(
+            "notif.subtitle.drop_inbox",
+            locale = locale,
+            status = status_text
+        )
+        .to_string()
     } else {
         let browser_label = format_browser_label(&payload.browser);
         if let Some(platform) = detect_platform_label(&payload.url) {
             rust_i18n::t!(
                 "notif.subtitle.agent_with_platform",
+                locale = locale,
                 platform = platform,
                 browser = browser_label,
                 status = status_text
@@ -334,17 +530,18 @@ pub fn render_notification_copy(payload: &NotificationPayload) -> (String, Strin
         } else {
             rust_i18n::t!(
                 "notif.subtitle.agent_browser_only",
+                locale = locale,
                 browser = browser_label,
                 status = status_text
             )
             .to_string()
         }
     };
-    (
-        title,
-        subtitle,
-        clean_notification_body(&payload.raw_title, payload.kind),
-    )
+    let body = match payload.summary.as_deref() {
+        Some(summary) if !summary.trim().is_empty() => truncate_body(summary.trim(), locale),
+        _ => clean_notification_body(&payload.raw_title, payload.kind, &payload.url, locale),
+    };
+    (title, subtitle, body)
 }
 
 /// The M111 T2 one-shot helper launch plan: the program and argv a platform
@@ -423,6 +620,7 @@ mod tests {
             url: "https://z.ai".to_string(),
             kind: AlertKind::TurnComplete,
             raw_title: "Glyim".to_string(),
+            ..NotificationPayload::default()
         };
         let (title, subtitle, body) = render_notification_copy(&p);
         assert_eq!(title, "glyim");
@@ -445,6 +643,7 @@ mod tests {
             url: gemini_url,
             kind: AlertKind::TurnComplete,
             raw_title: "Chat".to_string(),
+            ..NotificationPayload::default()
         };
         let (_, sub_gem, _) = render_notification_copy(&p_gem);
         assert!(
@@ -540,6 +739,7 @@ mod tests {
             url: "https://chat.example/c/abc".to_string(),
             kind: AlertKind::NeedsAttention,
             raw_title: "review ready".to_string(),
+            ..NotificationPayload::default()
         };
         let json = serde_json::to_string(&payload).expect("payload serializes");
         let plan = one_shot_launch_plan(&bundle, &json);
