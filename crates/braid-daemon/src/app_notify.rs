@@ -106,6 +106,7 @@ mod tests {
             url: "https://chat.example/c/abc123".to_string(),
             kind: AlertKind::NeedsAttention,
             raw_title: "agent".to_string(),
+            ..NotificationPayload::default()
         }
     }
 
