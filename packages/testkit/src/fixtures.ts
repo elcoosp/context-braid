@@ -68,6 +68,7 @@ export function projectWorkspaceFixture(
     last_commit_ts: BASE_EPOCH_MS + repoIndex,
     commit_sparkline: [1, 2, 3, 2, 1],
     sparkline_png_path: `/charts/${name}.png`,
+    sparkline_png_path_dark: "",
     repo_url: `https://git.example.com/${name}`,
     recent_prs: [],
     main_ci_status: "passing",
