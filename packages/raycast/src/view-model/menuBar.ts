@@ -5,6 +5,7 @@ import type {
 } from "@context-braid/client";
 import { i18n } from "../i18n";
 import { platformForUrl } from "../registry.gen";
+import { vendorSuffixPattern } from "./titles";
 
 /**
  * Menu-bar view-models (M101 T1 — extracted from the menu-bar command so
@@ -36,11 +37,9 @@ export function getTabPlatform(
 export function formatTabTitle(tab: TabContextPayload): string {
   const browser =
     tab.browser.charAt(0).toUpperCase() + tab.browser.slice(1).toLowerCase();
+  // M112 T1/A1: the suffix cleanup is the shared registry-driven pattern.
   const rawTitle = (tab.title || tab.url || "")
-    .replace(
-      /\s*[-–|]\s*(Google Search|Recherche Google|ChatGPT|Claude|Gemini|DeepSeek|Z\.ai).*$/i,
-      "",
-    )
+    .replace(vendorSuffixPattern(), "")
     .trim();
 
   const platform = getTabPlatform(tab);
