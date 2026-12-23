@@ -1,5 +1,8 @@
 import { Color, Icon, type Image } from "@raycast/api";
-import type { ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+import type {
+  ProjectWorkspace,
+  TabContextPayload,
+} from "@context-braid/client";
 import { i18n } from "../i18n";
 import { platformForUrl } from "../registry.gen";
 
@@ -23,7 +26,9 @@ export function truncateTitle(str: string, max = 38): string {
  * the old full-URL substring probes are gone (they mislabeled URLs that
  * merely contained a platform host as a substring, e.g. referers).
  */
-export function getTabPlatform(tab: Pick<TabContextPayload, "url">): string | null {
+export function getTabPlatform(
+  tab: Pick<TabContextPayload, "url">,
+): string | null {
   return platformForUrl(tab.url || "")?.displayName ?? null;
 }
 
