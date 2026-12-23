@@ -32,7 +32,14 @@ fn sections_report_the_layer_that_supplied_them() {
         .find(|s| s.section == "privacy")
         .expect("every v2 section is described");
     assert_eq!(privacy.layer, ConfigSectionLayer::User);
-    assert_eq!(privacy.value, json!({"auto_download_zip": true}));
+    // The value is the serialized *effective* privacy section (INV-15: the
+    // pane renders what the daemon actually uses), so the M100
+    // `spotlight_indexing` default rides alongside the user's key — the
+    // same rule the `repos` assertion below pins for the defaults layer.
+    assert_eq!(
+        privacy.value,
+        json!({"auto_download_zip": true, "spotlight_indexing": false})
+    );
 
     let repos = sections
         .iter()
