@@ -143,6 +143,7 @@ fn policy(id: &str, edit: impl FnOnce(&mut NotificationPolicy)) -> NotificationP
         digest: None,
         rate_limit: None,
         escalation: None,
+        sound: None,
         enabled: true,
     };
     edit(&mut p);
