@@ -249,6 +249,11 @@ export interface ProjectWorkspace {
   last_commit_ts: number;
   commit_sparkline: number[];
   sparkline_png_path: string;
+  /** M104 T2 (`docs/milestones/M104.md`): the dark-appearance chart the
+   * M109 graphics service renders — additive like `sparkline_png_path`;
+   * empty when the daemon predates the field (clients fall back to the
+   * light chart). */
+  sparkline_png_path_dark: string;
   repo_url: string;
   recent_prs: MergedPr[];
   main_ci_status: string;
