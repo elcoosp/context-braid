@@ -115,7 +115,6 @@ pub(crate) async fn process_asp_report(
             if let Some(signal) = turn_signal {
                 st.cli_turns.publish(&signal);
             }
-            crate::menubar::maybe_refresh_raycast_menubar(st);
             send_store_batch(st, effects, ops).await;
             let _ = reply.send(Ok(applied.result));
         }
