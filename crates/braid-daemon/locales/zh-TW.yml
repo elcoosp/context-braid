@@ -34,3 +34,6 @@ shortcuts.action.cycle_project: "切換到目前專案的下一個視窗。"
 shortcuts.action.jump_alert: "跳到下一則代理提醒——聚焦注意力佇列指向的視窗。"
 shortcuts.action.toggle_mute: "切換目前工作區的通知靜音（選單列快速開關）。"
 shortcuts.action.pause: "切換“暫停 ContextBraid”開關——暫停期間不遞送任何通知。"
+
+notif.sound.preview_title: "聲音預覽"
+notif.sound.preview_body: "%{kind}提醒將這樣發聲"
