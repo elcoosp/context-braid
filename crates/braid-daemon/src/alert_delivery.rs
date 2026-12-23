@@ -128,6 +128,7 @@ fn payload_for(st: &mut DaemonState, a: &DecidedAlert<'_>) -> NotificationPayloa
         None
     };
     let attachment = notification_attachment(st, a.repo_label);
+    let artifact_id = notification_artifact_id(st, a.tab);
     let payload = NotificationPayload {
         repo_name: a.repo_label.to_string(),
         browser: a.tab.browser.clone(),
@@ -142,8 +143,35 @@ fn payload_for(st: &mut DaemonState, a: &DecidedAlert<'_>) -> NotificationPayloa
         interruption: braid_platform::interruption_for(a.alert),
         attachment,
         rendered: None,
+        actions: Vec::new(),
     };
-    braid_platform::stamp_rendered_copy(payload)
+    // M113 T1/A2: the per-kind action set with its rendered labels —
+    // resolved once here, exactly like the M112 copy, so the app channel
+    // and the one-shot helper serve identical buttons.
+    braid_platform::stamp_rendered_copy(braid_platform::stamp_notification_actions(
+        payload,
+        st.config.notifications.mute_duration_ms,
+        artifact_id.as_deref(),
+    ))
+}
+
+/// M113 T1: the artifact id the zip-bearing alerts' apply action carries —
+/// the most recent `Captured` zip in the M132 ledger for the alerting
+/// conversation (the identity the extension published). `None` when no
+/// capture resolved for the conversation: the apply button is omitted
+/// instead of offered dead (INV-15 honest state), and the app-side handler
+/// surfaces the honest "no longer available" degradation (T3).
+fn notification_artifact_id(st: &DaemonState, tab: &TabContextPayload) -> Option<String> {
+    let conversation = tab.conversation_id.as_deref()?;
+    st.capture_events
+        .iter()
+        .rev()
+        .find(|event| {
+            event.status == braid_proto::CaptureStatus::Captured
+                && event.kind == braid_proto::CaptureArtifactKind::Zip
+                && event.conversation_id == conversation
+        })
+        .map(|event| event.artifact_id.clone())
 }
 
 /// The composed focus/occlusion context for one tab: the platform
