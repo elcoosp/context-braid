@@ -183,6 +183,8 @@ export interface RepoSetRootParams {
 
 export interface ConfigSetParams {
   auto_download_zip?: boolean;
+  /** M100 T3: the Spotlight donation gate the app's indexer toggles. */
+  spotlight_indexing?: boolean;
   favorite_editor?: string;
   notify_when_focused?: boolean;
 }
@@ -290,6 +292,8 @@ export interface MetricsGetResult {
 /** Result of `config.get` (M14). */
 export interface ConfigGetResult {
   auto_download_zip: boolean;
+  /** M100 T1/T3: additive Spotlight gate — absent on pre-M100 daemons. */
+  spotlight_indexing?: boolean;
   favorite_editor: string;
   notify_when_focused: boolean;
   min_working_ms: number;
