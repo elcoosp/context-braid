@@ -140,7 +140,6 @@ pub mod match_embedding;
 /// graceful denials (A2), stdio/HTTP transports behind the
 /// [`mcp_bridge::McpClient`] seam.
 pub mod mcp_bridge;
-pub mod menubar;
 pub mod metrics;
 /// The M110 notification policy gate (`docs/milestones/M110.md` T2/T3):
 /// the daemon half of the engine — the bounded decision log, rate
