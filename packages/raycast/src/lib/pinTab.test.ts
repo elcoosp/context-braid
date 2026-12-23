@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { FakeBraidDaemon } from "@context-braid/testkit/fake-daemon";
-import { buildPinCorrection, buildUnpinCorrection, pinCandidates } from "./pinTab";
+import {
+  buildPinCorrection,
+  buildUnpinCorrection,
+  pinCandidates,
+} from "./pinTab";
 import { createWorkflowGateway } from "./workflowGateway";
 import type { TabContextPayload } from "@context-braid/client";
 
@@ -68,18 +72,39 @@ describe("lib/pinTab", () => {
 
   it("M105 A2 — unpin removes the correction idempotently (M70 T1)", async () => {
     const gateway = createWorkflowGateway({ socketPath });
-    await gateway.pinConversation(buildPinCorrection("chrome", "conv-1", "braid"));
-    expect((await gateway.unpinConversation(buildUnpinCorrection("chrome", "conv-1"))).removed).toBe(true);
-    expect((await gateway.unpinConversation(buildUnpinCorrection("chrome", "conv-1"))).removed).toBe(false);
+    await gateway.pinConversation(
+      buildPinCorrection("chrome", "conv-1", "braid"),
+    );
+    expect(
+      (
+        await gateway.unpinConversation(
+          buildUnpinCorrection("chrome", "conv-1"),
+        )
+      ).removed,
+    ).toBe(true);
+    expect(
+      (
+        await gateway.unpinConversation(
+          buildUnpinCorrection("chrome", "conv-1"),
+        )
+      ).removed,
+    ).toBe(false);
   });
 
   it("re-correcting replaces the pinned repo (M70 T1: re-correcting replaces)", async () => {
     const gateway = createWorkflowGateway({ socketPath });
-    await gateway.pinConversation(buildPinCorrection("chrome", "conv-2", "braid"));
-    await gateway.pinConversation(buildPinCorrection("chrome", "conv-2", "guiwright"));
+    await gateway.pinConversation(
+      buildPinCorrection("chrome", "conv-2", "braid"),
+    );
+    await gateway.pinConversation(
+      buildPinCorrection("chrome", "conv-2", "guiwright"),
+    );
     const list = await gateway.listCorrections();
     expect(list.corrections).toHaveLength(1);
-    expect(list.corrections[0]?.action).toEqual({ kind: "pin", repo: "guiwright" });
+    expect(list.corrections[0]?.action).toEqual({
+      kind: "pin",
+      repo: "guiwright",
+    });
   });
 
   it("ranks candidate repos with an explanation (T1: matching explanation UI)", () => {
@@ -120,13 +145,15 @@ describe("lib/pinTab", () => {
       },
     ]);
     expect(candidates[0]?.repoName).toBe("braid");
-    expect(candidates[0]?.score).toBeGreaterThan((candidates[1]?.score ?? 0));
+    expect(candidates[0]?.score).toBeGreaterThan(candidates[1]?.score ?? 0);
     expect(candidates[0]?.matchedOn).toContain("snippet");
     expect(candidates[1]?.matchedOn).toHaveLength(0);
   });
 
   it("builds the M70 wire shape exactly (platform + conversation fallback + pin)", () => {
-    expect(buildPinCorrection("chrome", "https://chatgpt.com/c/abc123", "braid")).toEqual({
+    expect(
+      buildPinCorrection("chrome", "https://chatgpt.com/c/abc123", "braid"),
+    ).toEqual({
       platform: "chrome",
       conversation_id: "https://chatgpt.com/c/abc123",
       action: { kind: "pin", repo: "braid" },
