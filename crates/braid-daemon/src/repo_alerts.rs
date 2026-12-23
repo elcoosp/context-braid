@@ -88,6 +88,7 @@ pub fn notify_ci_failure(
             .map_or_else(String::new, |check| check.url.clone()),
         kind: AlertKind::CiFailed,
         raw_title: format!("CI failed on {}", ci.branch),
+        ..NotificationPayload::default()
     });
 }
 
@@ -149,6 +150,7 @@ pub fn notify_pr_events(
             url: event.url.clone(),
             kind: AlertKind::PrUpdate,
             raw_title: format!("PR #{} {}", event.number, event.kind),
+            ..NotificationPayload::default()
         });
     }
 }
@@ -198,6 +200,7 @@ pub fn notify_ci_run_events(
             } else {
                 format!("CI passed on {}", event.branch)
             },
+            ..NotificationPayload::default()
         });
     }
 }
