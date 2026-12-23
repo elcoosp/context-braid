@@ -120,7 +120,6 @@ pub struct DaemonState {
     pub last_focused_tab: Option<(String, i64, i64)>,
     pub cycle_cursor: usize,
     pub push_tx: broadcast::Sender<String>,
-    pub last_menubar_sig: (usize, usize, usize, usize, usize),
     /// Bounded peer audit ring (M9 T2): the most recent `PEER_AUDIT_CAP`
     /// connection attempts, oldest dropped first (INV-13).
     pub peer_audit: std::collections::VecDeque<PeerAudit>,
@@ -240,7 +239,6 @@ impl DaemonState {
             last_focused_tab: None,
             cycle_cursor: 0,
             push_tx,
-            last_menubar_sig: (0, 0, 0, 0, 0),
             peer_audit: std::collections::VecDeque::with_capacity(PEER_AUDIT_CAP),
             capture_events: std::collections::VecDeque::with_capacity(CAPTURE_EVENT_CAP),
             deliver_events: std::collections::VecDeque::with_capacity(DELIVER_EVENT_CAP),
