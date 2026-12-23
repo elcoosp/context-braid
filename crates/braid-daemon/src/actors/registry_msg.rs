@@ -72,20 +72,23 @@ pub enum RegistryMsg {
         repo: String,
         reply: oneshot::Sender<Result<braid_proto::v2::ReceiptsSeenResult, String>>,
     },
+    /// The config write seam (M10 T2; M114 sound keys ride the M13 sink
+    /// struct so the variant and the applier stay under the pedantic arity
+    /// limit).
     UpdateConfig {
-        auto_download_zip: Option<bool>,
-        favorite_editor: Option<String>,
-        notify_when_focused: Option<bool>,
-        /// M57 T4: the preferred terminal id, validated through the
-        /// terminal registry (unknown ids are `E3003`).
-        terminal: Option<String>,
-        /// M91 T4 (`docs/milestones/M91.md`): the "Pause `ContextBraid`"
-        /// toggle; `None` leaves the flag untouched.
-        paused: Option<bool>,
-        /// M100 T3 (`docs/milestones/M100.md`): the Spotlight donation
-        /// gate; `None` leaves the flag untouched.
-        spotlight_indexing: Option<bool>,
+        update: crate::commands::ConfigUpdate,
         reply: oneshot::Sender<Result<Vec<String>, String>>,
+    },
+    /// M114 T2 (`docs/milestones/M114.md`: "In-app preview in settings"):
+    /// the settings window's preview button — the actor builds the
+    /// localized preview payload for the requested kind, resolves the
+    /// configured sound and delivers the banner through the production
+    /// notifier (the app channel or the helper fallback). Replies with the
+    /// resolved sound; an unknown kind is the coded `E3004` params
+    /// rejection the router produces before the actor is reached.
+    SoundPreview {
+        kind: braid_platform::AlertKind,
+        reply: oneshot::Sender<Result<braid_proto::v2::SoundPreviewResult, String>>,
     },
     /// M91 T4: "Quit completely" — the registry actor emits
     /// [`crate::actors::effects::Effect::QuitDaemon`]; the effects executor
