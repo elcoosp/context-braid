@@ -398,6 +398,8 @@ export const repoSetRootParamsSchema = z.object({
 
 export const configSetParamsSchema = z.object({
   auto_download_zip: z.boolean().nullable().optional(),
+  // M100 T3: additive Spotlight gate — absent on pre-M100 daemons.
+  spotlight_indexing: z.boolean().nullable().optional(),
   favorite_editor: z.string().nullable().optional(),
   notify_when_focused: z.boolean().nullable().optional(),
   terminal: z.string().nullable().optional(),
@@ -429,6 +431,8 @@ export const dashboardUpdatedEventSchema = z.object({
 
 export const configGetResultSchema = z.object({
   auto_download_zip: z.boolean(),
+  // M100 T1/T3: additive Spotlight gate — absent on pre-M100 daemons.
+  spotlight_indexing: z.boolean().optional(),
   editors: z.array(editorCatalogEntrySchema),
   favorite_editor: z.string(),
   min_working_ms: z.number().int().min(0),
