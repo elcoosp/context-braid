@@ -74,6 +74,9 @@ pub enum RegistryMsg {
         /// M91 T4 (`docs/milestones/M91.md`): the "Pause `ContextBraid`"
         /// toggle; `None` leaves the flag untouched.
         paused: Option<bool>,
+        /// M100 T3 (`docs/milestones/M100.md`): the Spotlight donation
+        /// gate; `None` leaves the flag untouched.
+        spotlight_indexing: Option<bool>,
         reply: oneshot::Sender<Result<Vec<String>, String>>,
     },
     /// M91 T4: "Quit completely" — the registry actor emits
