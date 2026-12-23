@@ -22,6 +22,7 @@ fn payload(kind: AlertKind) -> NotificationPayload {
         url: "https://z.ai".into(),
         kind,
         raw_title: "Fix the flake".into(),
+        ..NotificationPayload::default()
     }
 }
 
