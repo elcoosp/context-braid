@@ -115,6 +115,13 @@ pub struct DaemonState {
     /// may sound the next alert; the dedup gate owns cross-restart
     /// suppression), pruned with the same INV-13 sweep.
     pub sound_recent: crate::sound::SoundRecent,
+    /// M115 T1 (`docs/milestones/M115.md`): the live-notification ledger —
+    /// the daemon-stamped `(session, turn, kind)` identifiers the
+    /// withdrawal triggers (focus, resume, mute, session end) and the
+    /// transient expiry (T2) clear through the notifier. In-memory only:
+    /// after a restart the banners the old process delivered are unknown
+    /// (the system ages them out), the same honesty as the sound windows.
+    pub notification_ledger: crate::notification_lifecycle::NotificationLedger,
     /// Repo → last receipts visit (epoch-ms); persisted through the store
     /// (M77 T3: the "since last visit" receipts highlight).
     pub receipts_last_visit: HashMap<String, u64>,
@@ -245,6 +252,7 @@ impl DaemonState {
             notify_digest: crate::notify_policy::DigestBuffer::new(),
             notify_escalations: crate::notify_policy::Escalations::new(),
             sound_recent: crate::sound::SoundRecent::default(),
+            notification_ledger: crate::notification_lifecycle::NotificationLedger::default(),
             receipts_last_visit: HashMap::new(),
             snapshot_charts: None,
             store: None,
@@ -413,9 +421,15 @@ impl DaemonState {
             self.tabs.remove(&key);
             self.bindings.evict(&key);
         }
-        // M72 T2: the session registry's own TTL sweep; the durable delete
-        // ops ride the next report's batch (the ASP sweep pattern).
-        let _ = self.session_registry.sweep(now);
+        // M115 T1/T2 (`docs/milestones/M115.md`): the live-notification
+        // ledger ages with the same pass (no new timers, INV-01) — banners
+        // of sessions the TTL sweep ended withdraw (`session_end`), then
+        // transient kinds past the configured window withdraw (`expired`).
+        let expired_sessions = self.session_registry.sweep(now);
+        for session_id in &expired_sessions {
+            crate::notification_lifecycle::withdraw_for_session(self, session_id);
+        }
+        crate::notification_lifecycle::expire_stale(self, now);
     }
 
     /// Rehydrates the durable families from the store (M13 T2): mute
