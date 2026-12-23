@@ -131,6 +131,11 @@ pub enum IpcMessage {
         /// senders that never name the field keep their semantics.
         #[serde(default)]
         paused: Option<bool>,
+        /// M100 T3 (`docs/milestones/M100.md`): the Spotlight donation
+        /// gate — `None` leaves the flag untouched, the same semantics
+        /// older senders keep.
+        #[serde(default)]
+        spotlight_indexing: Option<bool>,
     },
     /// M91 T4: "Quit completely" — a local operator peer (the app's
     /// `BraidLaunch` service after unregistering the login item, or
