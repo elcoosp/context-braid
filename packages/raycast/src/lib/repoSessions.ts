@@ -16,7 +16,8 @@ import type { SessionSummary } from "../view-model/turnTimeline";
  * "no sessions".
  */
 
-export type SessionsStatus = "idle" | "loading" | "ready" | "unavailable" | "stale";
+export type SessionsStatus =
+  "idle" | "loading" | "ready" | "unavailable" | "stale";
 
 export interface SessionsSnapshot {
   status: SessionsStatus;
@@ -26,7 +27,10 @@ export interface SessionsSnapshot {
 
 export interface RepoSessionsOptions {
   /** The live connection's action runner (`LiveDashboard.requestAction`). */
-  request: (method: string, params?: Record<string, unknown>) => Promise<Envelope>;
+  request: (
+    method: string,
+    params?: Record<string, unknown>,
+  ) => Promise<Envelope>;
   /** Debounce for a burst of feed updates (default 500 ms). */
   debounceMs?: number;
   /** Minimum wall time between two daemon fetches (default 30 s). */
@@ -111,7 +115,9 @@ export class RepoSessionsController {
     const earliest = this.lastFetchAtMs + this.minIntervalMs;
     const waitMs = Math.max(delayMs, earliest - Date.now());
     this.setSnapshot((prev) =>
-      prev.status === "ready" ? { status: "stale", sessions: prev.sessions } : prev,
+      prev.status === "ready"
+        ? { status: "stale", sessions: prev.sessions }
+        : prev,
     );
     this.cancelTimer = this.schedule(() => {
       if (this.stopped || generation !== this.timerGeneration) return;
@@ -123,11 +129,12 @@ export class RepoSessionsController {
   private async fetch(): Promise<void> {
     if (this.inFlight) return;
     this.inFlight = true;
-    this.setSnapshot((prev) =>
-      prev.status === "ready" || prev.status === "stale"
-        ? { status: "loading", sessions: prev.sessions }
-        : { status: "loading", sessions: prev.sessions },
-    );
+    // Loading keeps the last-good sessions so the timeline rides the same
+    // reference until the fetch resolves (INV-04).
+    this.setSnapshot((prev) => ({
+      status: "loading",
+      sessions: prev.sessions,
+    }));
     this.lastFetchAtMs = Date.now();
     try {
       const envelope = await this.request("session.list");
@@ -135,14 +142,18 @@ export class RepoSessionsController {
       const sessions = Array.isArray(result.sessions) ? result.sessions : [];
       this.setSnapshot({ status: "ready", sessions });
     } catch {
-      // Honest degradation (INV-15): unavailable is not "no sessions".
-      this.setSnapshot((prev) => ({ status: "unavailable", sessions: prev.sessions.length > 0 ? [] : [] }));
+      // Honest degradation (INV-15): unavailable is a distinct state — the
+      // sessions list clears (the cockpit renders the unavailable marker,
+      // never a guessed "no sessions").
+      this.setSnapshot({ status: "unavailable", sessions: [] });
     } finally {
       this.inFlight = false;
     }
   }
 
-  private setSnapshot(next: SessionsSnapshot | ((prev: SessionsSnapshot) => SessionsSnapshot)): void {
+  private setSnapshot(
+    next: SessionsSnapshot | ((prev: SessionsSnapshot) => SessionsSnapshot),
+  ): void {
     const resolved = typeof next === "function" ? next(this.snapshot) : next;
     if (resolved === this.snapshot) return;
     // INV-04: rebuild only when the content actually changed.
