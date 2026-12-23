@@ -637,6 +637,9 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
     public var attachment: NotificationAttachmentInfo?
     /// M112 T1: the finalized localized copy the daemon stamped.
     public var rendered: NotificationRenderedCopy?
+    /// M113 T1: the per-kind action set the daemon stamped (semantic action
+    /// + rendered label). Empty for payloads that predate the field.
+    public var actions: [NotificationActionView]?
 
     public init(
         repo_name: String, browser: String, window_id: Int64, tab_id: Int64,
@@ -645,7 +648,8 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
         relevance: UInt8? = nil,
         interruption: NotificationInterruptionLevel = .active,
         attachment: NotificationAttachmentInfo? = nil,
-        rendered: NotificationRenderedCopy? = nil
+        rendered: NotificationRenderedCopy? = nil,
+        actions: [NotificationActionView]? = nil
     ) {
         self.repo_name = repo_name
         self.browser = browser
@@ -665,6 +669,7 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
     private enum CodingKeys: String, CodingKey {
         case repo_name, browser, window_id, tab_id, url, kind, raw_title
         case session_id, summary, relevance, interruption, attachment, rendered
+        case actions
     }
 
     public init(from decoder: Decoder) throws {
@@ -690,5 +695,93 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
         rendered = try container.decodeIfPresent(
             NotificationRenderedCopy.self, forKey: .rendered
         )
+    }
+}
+        actions = try container.decodeIfPresent([NotificationActionView].self, forKey: .actions)
+
+/// M113 T1: one stamped notification action — the semantic action with the
+/// daemon-rendered localized label. Wire: flattened tagged enum
+/// (`{"action":"snooze","preset":"one_hour","label":"…"}`).
+public struct NotificationActionView: Codable, Sendable, Equatable {
+    public var action: NotificationAction
+    public var label: String
+
+    public init(action: NotificationAction, label: String) {
+        self.action = action
+        self.label = label
+    }
+}
+
+/// M113: the semantic notification action vocabulary (Focus, Mute, Snooze,
+/// Open diff, Open PR, Open run, Apply artifact) the app's router keys on.
+public enum NotificationAction: Codable, Sendable, Equatable {
+    case focus
+    case mute(duration_ms: UInt64)
+    case snooze(preset: String)
+    case openDiff
+    case openPr(url: String)
+    case openRun(url: String)
+    case applyArtifact(artifact_id: String)
+
+    private enum Kind: String, Codable {
+        case focus, mute, snooze, open_diff, open_pr, open_run, apply_artifact
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case action, duration_ms, preset, url, artifact_id
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        switch try c.decode(Kind.self, forKey: .action) {
+        case .focus: self = .focus
+        case .mute: self = .mute(duration_ms: try c.decode(UInt64.self, forKey: .duration_ms))
+        case .snooze: self = .snooze(preset: try c.decode(String.self, forKey: .preset))
+        case .open_diff: self = .openDiff
+        case .open_pr: self = .openPr(url: try c.decode(String.self, forKey: .url))
+        case .open_run: self = .openRun(url: try c.decode(String.self, forKey: .url))
+        case .apply_artifact: self = .applyArtifact(artifact_id: try c.decode(String.self, forKey: .artifact_id))
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .focus: try c.encode(Kind.focus, forKey: .action)
+        case .mute(let ms):
+            try c.encode(Kind.mute, forKey: .action)
+            try c.encode(ms, forKey: .duration_ms)
+        case .snooze(let preset):
+            try c.encode(Kind.snooze, forKey: .action)
+            try c.encode(preset, forKey: .preset)
+        case .openDiff: try c.encode(Kind.open_diff, forKey: .action)
+        case .openPr(let url):
+            try c.encode(Kind.open_pr, forKey: .action)
+            try c.encode(url, forKey: .url)
+        case .openRun(let url):
+            try c.encode(Kind.open_run, forKey: .action)
+            try c.encode(url, forKey: .url)
+        case .applyArtifact(let id):
+            try c.encode(Kind.apply_artifact, forKey: .action)
+            try c.encode(id, forKey: .artifact_id)
+        }
+    }
+
+    /// The macOS `UNNotificationAction` identifier (stable wire contract).
+    public var identifier: String {
+        switch self {
+        case .focus: return "cb-focus"
+        case .mute: return "cb-mute"
+        case .snooze(let preset):
+            switch preset {
+            case "ten_minutes": return "cb-snooze-10m"
+            case "one_hour": return "cb-snooze-1h"
+            default: return "cb-snooze-tomorrow"
+            }
+        case .openDiff: return "cb-open-diff"
+        case .openPr: return "cb-open-pr"
+        case .openRun: return "cb-open-run"
+        case .applyArtifact: return "cb-apply-artifact"
+        }
     }
 }
