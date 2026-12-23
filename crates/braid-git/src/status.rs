@@ -29,6 +29,11 @@ pub struct GitRepoMeta {
     pub commit_ts: i64,
     pub sparkline: Vec<u32>,
     pub sparkline_png_path: String,
+    /// M104 T2 (`docs/milestones/M104.md`): the dark-appearance variant the
+    /// M109 graphics service renders — a distinct content-addressed cache
+    /// entry, so dark-mode front-ends consume a real dark chart. Empty when
+    /// rendering failed (INV-15: the client falls back to the light path).
+    pub sparkline_png_path_dark: String,
     pub repo_url: String,
     pub recent_prs: Vec<MergedPr>,
     pub main_ci_status: String,
@@ -116,6 +121,7 @@ fn git_meta_inner(repo_path: &Path, facts: Option<&crate::engine::RepoGitState>)
             commit_ts: 0,
             sparkline: vec![0; 30],
             sparkline_png_path: String::new(),
+            sparkline_png_path_dark: String::new(),
             repo_url: String::new(),
             recent_prs: Vec::new(),
             main_ci_status: String::new(),
@@ -228,14 +234,25 @@ fn git_meta_inner(repo_path: &Path, facts: Option<&crate::engine::RepoGitState>)
     };
     // M109 (`docs/milestones/M109.md`): the chart renders through the
     // graphics service — light @1x is the payload's historical variant;
-    // the dark/@2x variants ride the same seam (T1).
+    // the dark/@2x variants ride the same seam (T1). M104 T2 adds the dark
+    // variant to the dashboard meta so dark-mode front-ends consume the
+    // real dark chart (distinct content-addressed cache entry, not a
+    // recolored light one); a failed dark render degrades to an empty path
+    // and the client falls back to the light chart (INV-15).
+    let chart_request = ChartRequest::new(
+        &repo_path.to_string_lossy(),
+        repo_label,
+        sparkline.clone(),
+        accent,
+    );
     let sparkline_png_path = default_service()
-        .render_velocity_chart(&ChartRequest::new(
-            &repo_path.to_string_lossy(),
-            repo_label,
-            sparkline.clone(),
-            accent,
-        ))
+        .render_velocity_chart(&chart_request)
+        .map_or(String::new(), |render| render.png_path);
+    let sparkline_png_path_dark = default_service()
+        .render_velocity_chart(&ChartRequest {
+            theme: crate::graphics::ChartTheme::Dark,
+            ..chart_request
+        })
         .map_or(String::new(), |render| render.png_path);
     // M75 T3: the checked-out branch's CI rides the same non-blocking cache
     // read as the receipts (INV-01: the fetch happens on the forge worker).
@@ -273,6 +290,7 @@ fn git_meta_inner(repo_path: &Path, facts: Option<&crate::engine::RepoGitState>)
         commit_ts,
         sparkline,
         sparkline_png_path,
+        sparkline_png_path_dark,
         repo_url,
         recent_prs,
         main_ci_status,
