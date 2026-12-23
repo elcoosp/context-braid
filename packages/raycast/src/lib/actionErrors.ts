@@ -1,3 +1,4 @@
+import { showToast, Toast } from "@raycast/api";
 import { errorCodeByCode, ProtocolErrorRejection } from "@context-braid/client";
 
 /**
@@ -41,4 +42,18 @@ export function toCodedFailure(err: unknown): CodedActionFailure {
     title: catalogue?.title ?? "Daemon socket unavailable",
     remedy: `${catalogue?.remedy ?? "Start the daemon with `braid daemon`."} (${detail})`,
   };
+}
+
+/**
+ * Shows the coded failure as the M102 A2 toast shell (extracted from the
+ * cockpit to keep the M101 A1 line budget; the title carries the registry
+ * code id, the message the actionable remedy).
+ */
+export async function showActionFailure(err: unknown): Promise<void> {
+  const failure = toCodedFailure(err);
+  await showToast({
+    style: Toast.Style.Failure,
+    title: `${failure.codeId} · ${failure.title}`,
+    message: failure.remedy,
+  });
 }
