@@ -78,6 +78,10 @@ pub fn default_app_probe() -> std::sync::Arc<dyn traits::AppInstallationProbe> {
     }
 }
 
+pub use crate::locale::{
+    PluralForm, SUPPORTED_LOCALES, body_truncation_limit, body_truncation_limit_for, form_suffix,
+    plural_form, plural_key,
+};
 pub use editor::{
     EditorChoice, EditorSpec, editor_entry, is_known_editor, is_known_editor_with_custom,
     resolve_editor_choice, resolve_editor_spec,
@@ -96,7 +100,12 @@ pub use geometry::{
 #[cfg(target_os = "linux")]
 pub use linux_proc::LinuxProcTable;
 pub use locale::init_system_locale;
-pub use notify::{AlertKind, NotificationPayload, render_notification_copy};
+pub use notify::render_notification_copy_in;
+pub use notify::{
+    AlertKind, AttachmentKind, InterruptionLevel, NotificationAttachment, NotificationPayload,
+    RenderedCopy, detect_platform_entry, interruption_for, render_notification_copy,
+    stamp_rendered_copy, thread_identifier,
+};
 pub use occlusion::{
     ScreenWindowRect, SuppressionDecision, Visibility, decide_suppression,
     is_window_unobstructed_on_screen, visible_ratio,
