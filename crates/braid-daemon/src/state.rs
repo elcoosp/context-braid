@@ -193,6 +193,12 @@ pub struct DaemonState {
     /// the registry handle so subscribers can watch without touching the
     /// actor (M10).
     pub dashboard_changes: Arc<watch::Sender<u64>>,
+    /// M112 T2 (`docs/milestones/M112.md`): the M11 snapshot store the
+    /// delivery tail reads notification attachments (the M109 chart paths)
+    /// from — a lock-free `arc-swap` read, never a render (INV-01). `None`
+    /// in tests that build [`DaemonState`] directly; the notification then
+    /// posts without an image (honest degrade).
+    pub snapshot_charts: Option<Arc<crate::snapshot::SnapshotStore>>,
 }
 
 impl DaemonState {
@@ -234,6 +240,7 @@ impl DaemonState {
             notify_digest: crate::notify_policy::DigestBuffer::new(),
             notify_escalations: crate::notify_policy::Escalations::new(),
             receipts_last_visit: HashMap::new(),
+            snapshot_charts: None,
             store: None,
             active_repo: None,
             last_focused_tab: None,
