@@ -71,7 +71,12 @@ function resolveTagged(tag: string): string | null {
     // M122 T1: script subtags separate Traditional Chinese from Simplified —
     // "Locale detection collapses every `zh*` to Simplified Chinese … so
     // Traditional Chinese users get the wrong script" is the audited bug.
-    if (subtags.includes("hant") || subtags.includes("tw") || subtags.includes("hk") || subtags.includes("mo")) {
+    if (
+      subtags.includes("hant") ||
+      subtags.includes("tw") ||
+      subtags.includes("hk") ||
+      subtags.includes("mo")
+    ) {
       return "zh-TW";
     }
     return "zh-CN";
@@ -104,7 +109,12 @@ function preferredLocale(): string {
   try {
     const prefs = getPreferenceValues<{ language?: string }>();
     const language = prefs.language;
-    if (typeof language !== "string" || language === "" || language === "system") return "";
+    if (
+      typeof language !== "string" ||
+      language === "" ||
+      language === "system"
+    )
+      return "";
     return language;
   } catch {
     return "";
