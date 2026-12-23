@@ -38,8 +38,16 @@ describe("lib/sessionsSearch", () => {
 
   it("ranks title matches above recency-only sessions", () => {
     const sessions = [
-      session({ id: "s-recent", title: "Unrelated work", last_activity_ms: 99 }),
-      session({ id: "s-match", title: "Fix the login redirect", last_activity_ms: 1 }),
+      session({
+        id: "s-recent",
+        title: "Unrelated work",
+        last_activity_ms: 99,
+      }),
+      session({
+        id: "s-match",
+        title: "Fix the login redirect",
+        last_activity_ms: 1,
+      }),
     ];
     const results = searchSessions(sessions, "login", { limit: 10 });
     expect(results[0]?.summary.id).toBe("s-match");
@@ -51,8 +59,16 @@ describe("lib/sessionsSearch", () => {
       session({ id: "web", kind: "web" }),
       session({ id: "cli", kind: "cli", agent_id: "claude-code" }),
     ];
-    expect(searchSessions(sessions, "", { limit: 10, kind: "cli" }).map((r) => r.summary.id)).toEqual(["cli"]);
-    expect(searchSessions(sessions, "claude", { limit: 10 }).map((r) => r.summary.id)).toEqual(["cli"]);
+    expect(
+      searchSessions(sessions, "", { limit: 10, kind: "cli" }).map(
+        (r) => r.summary.id,
+      ),
+    ).toEqual(["cli"]);
+    expect(
+      searchSessions(sessions, "claude", { limit: 10 }).map(
+        (r) => r.summary.id,
+      ),
+    ).toEqual(["cli"]);
   });
 
   it("sinks archived sessions below live ones and caps at the limit", () => {
