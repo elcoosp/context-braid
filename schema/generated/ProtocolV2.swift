@@ -675,6 +675,23 @@ public struct NotificationPoliciesResult: Codable, Sendable, Equatable {
   }
 }
 
+/// `notify.subscribe` result (M111 T1): the subscribed state and the event kind this connection receives from the delivery tail.
+public struct NotifySubscribeResult: Codable, Sendable, Equatable {
+/// The server event the connection now receives (a stable string the client's routing table names explicitly).
+  public var event: String
+
+  public var subscribed: Bool
+
+  public init(event: String, subscribed: Bool) {
+    self.event = event
+    self.subscribed = subscribed
+  }
+  private enum CodingKeys: String, CodingKey {
+    case event
+    case subscribed
+  }
+}
+
 /// `pack.build` params: the repository to pack plus the budget knob the detail view exposes (the A1 default rides when omitted).
 public struct PackBuildParams: Codable, Sendable, Equatable {
 /// The token budget; `None` serves the M145 A1 default (30 k).
@@ -764,10 +781,11 @@ public struct PermissionEntry: Codable, Sendable, Equatable {
   }
 }
 
-/// A permission the cockpit depends on (the M60 `PermissionKind` catalogue on the wire — one row per TCC pane the center renders): `accessibility` is the `AXIsProcessTrusted` preflight (AX window title reads), `screen_recording` the `CGPrefl…
+/// A permission the cockpit depends on (the M60 `PermissionKind` catalogue on the wire — one row per pane the center renders): `accessibility` is the `AXIsProcessTrusted` preflight (AX window title reads), `screen_recording` the `CGPreflight…
 public enum PermissionKind: String, Codable, Sendable, CaseIterable {
   case accessibility
   case screen_recording
+  case notifications
 }
 
 /// The honest tri-state of one permission (M60 A1, INV-15): `unknown` is distinct from granted and denied — a probe that cannot answer is never reported as either. Variants carry no per-variant doc (the `ConfigSectionLayer` convention: the S…
