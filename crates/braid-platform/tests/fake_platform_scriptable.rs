@@ -115,7 +115,7 @@ fn notification_denied_suppresses_delivery_but_keeps_sound() {
 }
 
 #[test]
-fn clock_and_activator_are_scriptable() {
+fn clock_is_scriptable() {
     let fake = FakePlatform::new();
     let handles = fake.handles();
 
@@ -123,11 +123,8 @@ fn clock_and_activator_are_scriptable() {
     fake.clock.set_millis(1_760_000_000_000);
     assert_eq!(handles.clock.now_millis(), 1_760_000_000_000);
 
-    handles.activator.open_url_background(
-        "raycast://extensions/elcoosp/context-braid-raycast/menu-bar?launchType=background",
-    );
-    assert_eq!(
-        fake.activator.opened_urls(),
-        vec!["raycast://extensions/elcoosp/context-braid-raycast/menu-bar?launchType=background"]
-    );
+    // M107 T3 (`docs/milestones/M107.md`): the `AppActivator` no longer
+    // models URL opening — the `open -g raycast://…` menu-bar refresh hack
+    // (and this suite's recording of it) is deleted; the menu bar refreshes
+    // itself through the M8 subscription.
 }
