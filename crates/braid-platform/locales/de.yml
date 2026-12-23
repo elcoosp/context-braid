@@ -17,3 +17,4 @@ notif.body.fallback_idle: "Der Agent hat seine Antwort beendet"
 notif.action.focus_tab: "Tab fokussieren"
 notif.action.open_downloads: "Downloads öffnen"
 notif.action.mute_repo: "Repo stummschalten (30m)"
+notif.body.max_chars: 110
