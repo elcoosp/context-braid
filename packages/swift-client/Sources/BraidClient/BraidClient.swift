@@ -28,6 +28,14 @@ public protocol BraidSessionClient: Sendable {
     /// Stops the dashboard subscription (REQ-030, idempotent).
     func unsubscribeDashboard() async
 
+    /// M111 T1 (`docs/milestones/M111.md`): subscribes this connection to
+    /// the app channel (`notify.subscribe`, the M9 `Deliver` capability)
+    /// and returns the live `notify.deliver` event stream — the alerts the
+    /// daemon routes to the subscribed app first. The stream ends when the
+    /// client deinitializes (the daemon drops the subscription with the
+    /// connection, REQ-036).
+    func subscribeNotifications() async throws -> AsyncStream<NotificationDelivery>
+
     /// One `config.get` round trip — the honest configuration the menu bar
     /// renders (M92 T3, INV-15: the paused flag is the daemon's, never a
     /// local guess).
@@ -567,6 +575,45 @@ public actor BraidClient: BraidSessionClient {
         guard let feed = activeFeed else { return }
         activeFeed = nil
         await feed.stop()
+    }
+
+    /// M111 T1: one `notify.subscribe` round trip (params ride the empty
+    /// `NotifySubscribeParams` — the subscription binds to the connection,
+    /// REQ-036), then the `notify.deliver` events decoded off the
+    /// connection-wide event stream. The event name comes back in the
+    /// answer and is matched exactly (REQ-035's stable routing table); a
+    /// malformed delivery is skipped, never fatal for the stream (REQ-034
+    /// parity).
+    public func subscribeNotifications() async throws -> AsyncStream<NotificationDelivery> {
+        let envelope = try await request("notify.subscribe")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("notify.subscribe answered without a result")
+        }
+        let subscribed = try decode(
+            result, as: NotifySubscribeResult.self, method: "notify.subscribe"
+        )
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: NotificationDelivery.self, bufferingPolicy: .unbounded
+        )
+        let events = events()
+        Task { [weak self] in
+            for await envelope in events {
+                guard envelope.kind == .event, envelope.event == subscribed.event,
+                    let payload = envelope.data ?? envelope.result
+                else { continue }
+                guard let self else {
+                    continuation.finish()
+                    return
+                }
+                if let delivery = try? self.decode(
+                    payload, as: NotificationDelivery.self, method: "notify.deliver"
+                ) {
+                    continuation.yield(delivery)
+                }
+            }
+            continuation.finish()
+        }
+        return stream
     }
 
     // MARK: Config + toggles (M92 T2/T3)
