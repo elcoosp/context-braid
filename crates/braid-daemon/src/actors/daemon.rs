@@ -36,6 +36,11 @@ pub struct RegistryHandle {
     /// Published dashboard snapshots (M11): `dashboard.get` serves this
     /// store lock-free instead of recomposing per request.
     pub snapshot: Arc<crate::snapshot::SnapshotStore>,
+    /// M111 T1: live `notify.subscribe` connections (the authenticated app
+    /// delivery channel). The routing notifier reads it to decide the
+    /// app-channel vs helper-fallback delivery; the connection loop updates
+    /// it on subscribe and close (REQ-036).
+    pub notify_app_clients: Arc<std::sync::atomic::AtomicUsize>,
 }
 
 impl RegistryHandle {
