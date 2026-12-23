@@ -159,7 +159,10 @@ fn required_capability(method: &str) -> Option<Capability> {
         // M111 T1 (`docs/milestones/M111.md`): the notification-delivery
         // subscription is the native app's authenticated channel — the app
         // role only.
-        "notify.subscribe" => Some(Capability::Deliver),
+        // M114 T2 (`docs/milestones/M114.md`): the settings window's sound
+        // preview delivers a banner through the same channel — the app role
+        // holds Deliver exactly for the notify surfaces it drives.
+        "notify.subscribe" | "sound.preview" => Some(Capability::Deliver),
         "tab.sync" | "tab.notify_focused" => Some(Capability::Sense),
         // M66 T3 (`docs/milestones/M66.md`): catalogue reads are Read; pin
         // mutations are user actions (Act) like the other repo.* verbs.
