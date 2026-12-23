@@ -23,8 +23,8 @@
     "example:agent-inbox": "tsx examples/agent-inbox.mts",
     "bench:setup-wizard": "tsx scripts/setup-wizard-bench.ts",
     "bench:workflow-commands": "tsx scripts/workflow-commands-bench.ts",
-    "bench:cockpit": "tsx examples/cockpit-refresh.mts",
-    "example:cockpit-refresh": "tsx examples/cockpit-refresh.mts"
+    "bench:cockpit": "tsx --tsconfig ./tsconfig.bench.json examples/cockpit-refresh.mts",
+    "example:cockpit-refresh": "tsx --tsconfig ./tsconfig.bench.json examples/cockpit-refresh.mts"
   },
   "commands": [
     {
