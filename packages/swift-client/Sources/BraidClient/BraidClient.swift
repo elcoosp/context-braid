@@ -639,6 +639,21 @@ public actor BraidClient: BraidSessionClient {
         return try decode(result, as: ConfigDescribeResult.self, method: "config.describe")
     }
 
+    /// M114 T2 (`docs/milestones/M114.md`): one `sound.preview` round trip
+    /// for the settings window's sound pane — the daemon resolves the
+    /// configured choice for `kind` and delivers the preview banner; the
+    /// answer carries the resolved sound the user just heard.
+    public func previewSound(kind: String) async throws -> SoundPreviewResult {
+        let envelope = try await request(
+            "sound.preview",
+            params: JSONValue(["kind": .string(kind)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("sound.preview answered without a result")
+        }
+        return try decode(result, as: SoundPreviewResult.self, method: "sound.preview")
+    }
+
     /// One `config.set` round trip for the Privacy pane's auto-download
     /// toggle (M96 T2): the generated `ConfigSetResult` twin decodes the
     /// changed-keys answer; callers refresh the describe instead of
