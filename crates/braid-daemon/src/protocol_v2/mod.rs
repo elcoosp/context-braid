@@ -47,9 +47,10 @@ use braid_proto::v2::{
 use serde::de::DeserializeOwned;
 use serde_json::Value;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use subscription_routing::route_subscription_method;
 use tokio::sync::Mutex;
+use tracing::debug;
 
 /// Heartbeat interval for v2 sessions (REQ-015); tests shrink it through
 /// [`SessionConfig`].
@@ -94,6 +95,10 @@ pub(crate) struct V2Session {
     pub role: Option<ClientRole>,
     /// Push identity declared by the latest `tab.sync` (§7 REQ-035, M46 A1).
     pub identity: Arc<Mutex<Option<PushIdentity>>>,
+    /// M111 T1: whether this connection subscribed to `notify.deliver`
+    /// pushes (the authenticated app channel). Shared with the push pump;
+    /// flipped by `notify.subscribe`, dropped on connection close (REQ-036).
+    pub notify_delivery: Arc<AtomicBool>,
     /// Live dashboard subscriptions (M8): id → task handle, dropped/aborted
     /// on unsubscribe and on connection close (REQ-036).
     pub subs: Arc<Mutex<std::collections::HashMap<String, tokio::task::JoinHandle<()>>>>,
@@ -107,6 +112,7 @@ impl Default for V2Session {
             open: false,
             role: None,
             identity: Arc::new(Mutex::new(None)),
+            notify_delivery: Arc::new(AtomicBool::new(false)),
             subs: Arc::new(Mutex::new(std::collections::HashMap::new())),
             sub_counter: 0,
         }
@@ -239,6 +245,9 @@ pub fn capabilities(
             "dashboard.updated".to_string(),
             "tab.focus".to_string(),
             "config.changed".to_string(),
+            // M111 T1: the app channel's delivery push (subscribed via
+            // `notify.subscribe`).
+            "notify.deliver".to_string(),
             "session.heartbeat".to_string(),
         ],
         features: {
@@ -246,6 +255,10 @@ pub fn capabilities(
                 "focus.routing".to_string(),
                 "zip.drop".to_string(),
                 "dashboard.subscription".to_string(),
+                // M111 T1: the authenticated app delivery channel is served
+                // (`notify.subscribe` → `notify.deliver`; the helper stays
+                // the no-app fallback).
+                "notify.delivery".to_string(),
                 // M54 T2: the Agent Status Protocol is served; the versioned
                 // flag matches docs/asp.md §9.
                 "asp.v1".to_string(),
@@ -353,6 +366,30 @@ async fn route_method(
         // (REQ-030/REQ-038).
         "dashboard.subscribe" | "dashboard.unsubscribe" => {
             route_subscription_method(v, id, method, raw_params, session, conn).await
+        }
+        // M111 T1 (`docs/milestones/M111.md`): the authenticated app channel.
+        // The app role subscribes and the M110 delivery tail routes through
+        // it; the platform helper stays the fallback for the no-app case.
+        // Scoped by `scopes::Capability::Deliver` (the M9 matrix), idempotent
+        // (a re-subscribe never double-counts) and dropped with the
+        // connection (REQ-036).
+        "notify.subscribe" => {
+            params::<braid_proto::v2::NotifySubscribeParams>(raw_params)?;
+            let first = !session.notify_delivery.swap(true, Ordering::AcqRel);
+            if first {
+                conn.registry
+                    .notify_app_clients
+                    .fetch_add(1, Ordering::AcqRel);
+            }
+            debug!(first, "notify.subscribe: app delivery channel subscribed");
+            result_envelope(
+                v,
+                id,
+                &braid_proto::v2::NotifySubscribeResult {
+                    subscribed: true,
+                    event: "notify.deliver".to_string(),
+                },
+            )
         }
         "dashboard.get" => {
             // M11 T3: serve the published snapshot (O(1) Arc load, bounded
