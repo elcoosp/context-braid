@@ -90,6 +90,20 @@ public final class SettingsViewModel: ObservableObject {
         }
     }
 
+    /// M100 T3's Spotlight toggle (`docs/milestones/M100.md`): writes
+    /// through the same `config.set` seam and re-reads the describe; the
+    /// caller hands the write to the donation engine's `refresh()` so the
+    /// index resyncs against the daemon's answer (off wipes exactly once,
+    /// A2).
+    public func setSpotlightIndexing(_ enabled: Bool) async {
+        do {
+            _ = try await client.setSpotlightIndexing(enabled)
+            await refresh()
+        } catch {
+            lastError = SettingsViewModel.describe(error)
+        }
+    }
+
     /// T1's General pane: the favorite-editor picker writes through the
     /// same seam; the daemon's `E3003` rejection surfaces through
     /// `lastError` and the read-back keeps the picker honest (INV-15).
