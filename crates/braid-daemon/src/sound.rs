@@ -26,8 +26,10 @@ use std::collections::BTreeMap;
 /// The rapid-repeat state (T2): `(kind, repo) → last-played epoch-ms`.
 /// Bounded by the same INV-13 sweep discipline as the M110 rate windows —
 /// [`SoundRecent::prune`] runs in [`crate::state::DaemonState::prune_stale`].
+/// `pub` because the state field it backs is (the M17/INV-13 soak surfaces
+/// read the daemon state).
 #[derive(Default)]
-pub(crate) struct SoundRecent {
+pub struct SoundRecent {
     last_played_ms: BTreeMap<(String, String), u64>,
 }
 
@@ -138,11 +140,11 @@ pub(crate) fn kind_name(kind: AlertKind) -> &'static str {
 /// interruption level (a preview of a `Passive` kind honestly posts
 /// silent — it shows exactly what the alert will do) and the resolved
 /// sound. The banner routes through the production notifier, so the user
-/// hears the configured pipeline, not a local guess.
-pub(crate) fn preview_payload(
-    st: &crate::state::DaemonState,
-    kind: AlertKind,
-) -> NotificationPayload {
+/// hears the configured pipeline, not a local guess. State-independent by
+/// design — the resolution (`resolve_alert_sound`) reads the config at the
+/// call site, so the preview banner is not lifecycle-managed (M115: a
+/// preview carries no stable identifier, nothing to withdraw).
+pub(crate) fn preview_payload(kind: AlertKind) -> NotificationPayload {
     let locale = std::env::var("CONTEXT_BRAID_LOCALE")
         .ok()
         .filter(|value| !value.trim().is_empty())
@@ -155,7 +157,7 @@ pub(crate) fn preview_payload(
         kind = kind_label
     )
     .to_string();
-    let payload = NotificationPayload {
+    NotificationPayload {
         repo_name: "ContextBraid".to_string(),
         browser: String::new(),
         window_id: 0,
@@ -174,8 +176,7 @@ pub(crate) fn preview_payload(
             body,
         }),
         ..NotificationPayload::default()
-    };
-    payload
+    }
 }
 
 /// The daemon's sound dirs: the user-owned alert-sound directory the
