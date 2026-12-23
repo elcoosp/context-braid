@@ -1,56 +1,39 @@
-//! macOS notification delivery: agent alerts via the UNUserNotificationCenter
-//! helper app, the notify-agent AppKit entry point, and the localized copy
-//! shared with the portable [`crate::notify`] module.
+//! macOS notification delivery (M111, `docs/milestones/M111.md`): the
+//! one-shot headless helper — launch, post via UNUserNotificationCenter,
+//! exit — plus the localized copy shared with the portable
+//! [`crate::notify`] module. The pre-M111 transport (a long-lived accessory
+//! helper behind a run-dir socket and flock lock, polling ~2×/s and an
+//! `osascript` fallback) is removed by the milestone's T2: the daemon's
+//! app-first routing (`crates/braid-daemon/src/app_notify.rs`) covers the
+//! subscribed case, and this one-shot covers the no-app fallback — no
+//! process wakes periodically for notifications (A1).
 
-use crate::notify::{NotificationPayload, render_notification_copy};
-use std::io::{BufRead, BufReader};
-use std::os::unix::io::AsRawFd;
+use crate::notify::{NotificationPayload, agent_alert_plan, render_notification_copy};
 use std::path::PathBuf;
 use std::sync::OnceLock;
 
-// M0 H-004: the helper socket and lock move out of world-writable /tmp into
-// the private per-user run directory (0700).
-fn notify_app_sock() -> PathBuf {
-    braid_model::default_run_dir().join("braid-notify-app.sock")
-}
-
-/// Delivers an agent alert through the notify-helper socket, falling back to
-/// opening `ContextBraid.app` with the JSON payload (the alert sound is played
-/// by the `MacSoundPlayer` trait implementation).
+/// Delivers an agent alert through the one-shot helper launch (T1's
+/// headless fallback, used only when no app connection is subscribed):
+/// `open -g -a <bundle> --args notify-agent <json>` — the app posts the
+/// alert with its own identity (bundle id, icon, T4) and exits. With no
+/// installed bundle the launch is skipped and the state is logged; the
+/// M111 doctor check (`notifications.authorization`) surfaces it to the
+/// user, and the alert sound already played via the `MacSoundPlayer` trait
+/// implementation.
 pub fn deliver_agent_alert(payload: &NotificationPayload) {
     let Ok(json_line) = serde_json::to_string(payload) else {
         return;
     };
-    if send_to_notify_helper(&json_line) {
+    let Some(plan) = agent_alert_plan(&json_line) else {
+        tracing::warn!(
+            "no ContextBraid.app bundle installed; agent alert not posted \
+             (run `braid doctor` for the notification setup check)"
+        );
         return;
-    }
-    let home = dirs::home_dir().unwrap_or_else(|| PathBuf::from("/tmp"));
-    let app_bundle = home.join("Library/Application Support/ContextBraid/ContextBraid.app");
-    if app_bundle.exists() {
-        let mut cmd = std::process::Command::new("open");
-        cmd.args([
-            "-g",
-            "-a",
-            &app_bundle.to_string_lossy(),
-            "--args",
-            "notify-agent",
-            &json_line,
-        ]);
-        super::spawn_and_reap(cmd);
-    }
-}
-
-fn send_to_notify_helper(json_line: &str) -> bool {
-    use std::io::Write;
-    use std::os::unix::net::UnixStream;
-    if let Ok(mut stream) = UnixStream::connect(notify_app_sock())
-        && stream.write_all(json_line.as_bytes()).is_ok()
-        && stream.write_all(b"\n").is_ok()
-        && stream.flush().is_ok()
-    {
-        return true;
-    }
-    false
+    };
+    let mut cmd = std::process::Command::new(&plan.program);
+    cmd.args(&plan.args);
+    super::spawn_and_reap(cmd);
 }
 
 fn send_ipc_to_daemon(msg: &braid_proto::IpcMessage) {
@@ -139,6 +122,63 @@ fn request_notification_auth(
         run_loop.runUntilDate(&next);
     }
     granted_flag.get()
+}
+
+/// The current notification authorization state (M111 T3): a real
+/// `UNUserNotificationCenter.getNotificationSettings` round trip, mapped
+/// onto the platform tri-state — `authorized`/`provisional`/`ephemeral`
+/// count as granted, `denied` as denied, `notDetermined` as unknown (the
+/// honest INV-15 answer: never prompted is not denied). Used by the M111
+/// doctor check and the M97 permissions center row; the pump bridge is the
+/// same run-loop pattern `request_notification_auth` uses for the async
+/// callback.
+#[must_use]
+pub fn notification_authorization_state() -> crate::permissions::PermissionState {
+    use block2::RcBlock;
+    use objc2::runtime::ProtocolObject;
+    use objc2_foundation::{NSDate, NSRunLoop};
+    use objc2_user_notifications::{UNAuthorizationStatus, UNUserNotificationCenter};
+    use std::cell::Cell;
+    use std::rc::Rc;
+
+    let Some(_) = objc2::MainThreadMarker::new() else {
+        return crate::permissions::PermissionState::Unknown;
+    };
+    let center = UNUserNotificationCenter::currentNotificationCenter();
+    // The settings round trip needs a delegate-registered center on app
+    // launches; installing the shared delegate keeps the probe identical
+    // to the posting path.
+    let delegate = new_notification_delegate();
+    let delegate_proto = ProtocolObject::from_ref(&*delegate);
+    center.setDelegate(Some(delegate_proto));
+
+    let done = Rc::new(Cell::new(false));
+    let status = Rc::new(Cell::new(UNAuthorizationStatus::NotDetermined));
+    let done_c = Rc::clone(&done);
+    let status_c = Rc::clone(&status);
+    let settings_block =
+        RcBlock::new(move |settings: std::ptr::NonNull<UNNotificationSettings>| {
+            status_c.set(unsafe { settings.as_ref() }.authorizationStatus());
+            done_c.set(true);
+        });
+    center.getNotificationSettingsWithCompletionHandler(&settings_block);
+
+    let run_loop = NSRunLoop::currentRunLoop();
+    for _ in 0..30 {
+        if done.get() {
+            break;
+        }
+        let next = NSDate::dateWithTimeIntervalSinceNow(0.05);
+        run_loop.runUntilDate(&next);
+    }
+    match status.get() {
+        UNAuthorizationStatus::Denied => crate::permissions::PermissionState::Denied,
+        UNAuthorizationStatus::Authorized
+        | UNAuthorizationStatus::Provisional
+        | UNAuthorizationStatus::Ephemeral => crate::permissions::PermissionState::Granted,
+        // NotDetermined (or a timed-out round trip): never a guess (INV-15).
+        _ => crate::permissions::PermissionState::Unknown,
+    }
 }
 
 objc2::define_class!(
@@ -256,6 +296,11 @@ fn build_notification_content(
     content
 }
 
+/// Posts one alert. The M111 T2 osascript fallback is gone: without
+/// authorization the post is skipped and the state logged — the M111
+/// doctor check (`notifications.authorization`) and the M97 permissions
+/// center tell the user how to grant it (INV-15: honest, never a shell
+/// escape around TCC).
 fn post_notification(
     center: &objc2_user_notifications::UNUserNotificationCenter,
     authorized: bool,
@@ -267,43 +312,46 @@ fn post_notification(
         return;
     };
     let (title, subtitle, body) = render_notification_copy(&payload);
-    if authorized {
-        let content = build_notification_content(&payload, &title, &subtitle, &body);
-        // M0 H-047: stable id per (repo, browser, window, tab) — the old
-        // wall-clock-millis id made every alert brand-new, so banners piled
-        // up instead of replacing their predecessor.
-        let req_id = format!(
-            "cb-{}-{}-{}-{}",
-            payload.repo_name.replace(' ', "-"),
-            payload.browser,
-            payload.window_id,
-            payload.tab_id
+    if !authorized {
+        tracing::warn!(
+            "notification authorization denied or not determined; alert for '{}' \
+             not posted (grant in System Settings → Notifications → ContextBraid)",
+            payload.repo_name
         );
-        let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
-            &NSString::from_str(&req_id),
-            &content,
-            None,
-        );
-        center.addNotificationRequest_withCompletionHandler(&request, None);
-    } else {
-        let full = format!("ContextBraid • {title}");
-        let script =
-            format!("display notification {body:?} with title {full:?} subtitle {subtitle:?}");
-        let mut cmd = std::process::Command::new("/usr/bin/osascript");
-        cmd.args(["-e", &script]);
-        super::spawn_and_reap(cmd);
+        return;
     }
+    let content = build_notification_content(&payload, &title, &subtitle, &body);
+    // M0 H-047: stable id per (repo, browser, window, tab) — the old
+    // wall-clock-millis id made every alert brand-new, so banners piled
+    // up instead of replacing their predecessor.
+    let req_id = format!(
+        "cb-{}-{}-{}-{}",
+        payload.repo_name.replace(' ', "-"),
+        payload.browser,
+        payload.window_id,
+        payload.tab_id
+    );
+    let request = UNNotificationRequest::requestWithIdentifier_content_trigger(
+        &NSString::from_str(&req_id),
+        &content,
+        None,
+    );
+    center.addNotificationRequest_withCompletionHandler(&request, None);
 }
 
-/// Runs the accessory notification-agent app: AppKit event loop, notification
-/// categories, singleton lock and the JSON-line helper socket.
+/// Runs the headless one-shot helper (M111 T2): AppKit setup, notification
+/// categories and delegate, the authorization round trip, one post, exit.
+/// The socket, flock and poll loop of the pre-M111 helper are removed —
+/// this function never blocks after the post, so no process wakes
+/// periodically for notifications (A1). A click on a posted banner
+/// relaunches the app through LaunchServices and the delegate answers the
+/// response there (A3: click-to-focus survives the helper removal).
 pub fn run_notification_agent_app(initial_payload_json: Option<&str>) {
     use objc2::MainThreadMarker;
     use objc2::runtime::ProtocolObject;
     use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy};
-    use objc2_foundation::{NSDate, NSDefaultRunLoopMode, NSRunLoop};
+    use objc2_foundation::NSRunLoop;
     use objc2_user_notifications::UNUserNotificationCenter;
-    use std::os::unix::net::UnixListener;
 
     crate::locale::init_system_locale();
 
@@ -323,61 +371,12 @@ pub fn run_notification_agent_app(initial_payload_json: Option<&str>) {
 
     if let Some(init_json) = initial_payload_json {
         post_notification(&center, authorized, init_json);
-    }
-
-    let lock_file = std::fs::OpenOptions::new()
-        .create(true)
-        .write(true)
-        .truncate(false)
-        .open(notify_app_sock().with_extension("lock"));
-    let got_lock = lock_file
-        .as_ref()
-        .is_ok_and(|f| unsafe { libc::flock(f.as_raw_fd(), libc::LOCK_EX | libc::LOCK_NB) } == 0);
-
-    let pump_appkit = |secs: f64| {
-        let deadline = NSDate::dateWithTimeIntervalSinceNow(secs);
-        loop {
-            let ev = unsafe {
-                app.nextEventMatchingMask_untilDate_inMode_dequeue(
-                    objc2_app_kit::NSEventMask::Any,
-                    Some(&deadline),
-                    NSDefaultRunLoopMode,
-                    true,
-                )
-            };
-            match ev {
-                Some(event) => app.sendEvent(&event),
-                None => break,
-            }
-        }
-        app.updateWindows();
-    };
-    if !got_lock {
-        pump_appkit(0.8);
-        return;
-    }
-    let sock_path = notify_app_sock();
-    let _ = std::fs::remove_file(&sock_path);
-    if let Some(parent) = sock_path.parent() {
-        let _ = std::fs::create_dir_all(parent);
-    }
-    let Ok(listener) = UnixListener::bind(&sock_path) else {
-        return;
-    };
-    let _ = listener.set_nonblocking(true);
-    loop {
-        while let Ok((stream, _)) = listener.accept() {
-            for line in BufReader::new(stream).lines().map_while(Result::ok) {
-                let trimmed = line.trim();
-                if !trimmed.is_empty() {
-                    post_notification(&center, authorized, trimmed);
-                }
-            }
-        }
-        // M0 H-034 interim mitigation: the accept loop is polled with a
-        // 500 ms AppKit pump instead of 150 ms (~7 → ~2 idle wakeups/s);
-        // TODO(M111): replace polling with NSFileHandle readiness
-        // notifications on the helper socket (real event source).
-        pump_appkit(0.5);
+        // Give the async addNotificationRequest a beat to reach the
+        // system before the one-shot exits.
+        let next = objc2_foundation::NSDate::dateWithTimeIntervalSinceNow(0.3);
+        NSRunLoop::currentRunLoop().runUntilDate(&next);
     }
 }
+
+// The settings type the authorization probe reads (`UNNotificationSettings`,
+// imported above): the generated binding, never a hand mirror.
