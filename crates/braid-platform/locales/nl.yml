@@ -17,3 +17,4 @@ notif.body.fallback_idle: "De agent is klaar met het genereren van zijn antwoord
 notif.action.focus_tab: "Focus tab"
 notif.action.open_downloads: "Open Downloads"
 notif.action.mute_repo: "Demp repo (30m)"
+notif.body.max_chars: 110
