@@ -1,4 +1,7 @@
-import type { ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+import type {
+  ProjectWorkspace,
+  TabContextPayload,
+} from "@context-braid/client";
 
 /**
  * Agent Inbox engine (M105 T1, `docs/milestones/M105.md`): the attention
@@ -50,13 +53,24 @@ export class InboxMemoryStore implements InboxAckStore {
 }
 
 /** The ack key for one item (per tab-state: INV-14). */
-export function ackKey(item: Pick<InboxItem, "browser" | "windowId" | "tabId" | "updatedAtMs">): string {
+export function ackKey(
+  item: Pick<InboxItem, "browser" | "windowId" | "tabId" | "updatedAtMs">,
+): string {
   return `inbox.ack.${item.browser}:${item.windowId}:${item.tabId}:${item.updatedAtMs}`;
 }
 
-function itemFor(repo: ProjectWorkspace, tab: TabContextPayload, reason: InboxItem["reason"]): InboxItem {
+function itemFor(
+  repo: ProjectWorkspace,
+  tab: TabContextPayload,
+  reason: InboxItem["reason"],
+): InboxItem {
   return {
-    key: ackKey({ browser: tab.browser, windowId: tab.window_id, tabId: tab.tab_id, updatedAtMs: tab.updated_at_ms }),
+    key: ackKey({
+      browser: tab.browser,
+      windowId: tab.window_id,
+      tabId: tab.tab_id,
+      updatedAtMs: tab.updated_at_ms,
+    }),
     repoName: repo.repo_name,
     browser: tab.browser,
     windowId: tab.window_id,
@@ -73,7 +87,10 @@ function itemFor(repo: ProjectWorkspace, tab: TabContextPayload, reason: InboxIt
  * alerting tab (deduplicated by tab-state identity), deterministic order:
  * repo name, then tab id.
  */
-export function inboxItems(projects: ProjectWorkspace[], nowMs: number): InboxItem[] {
+export function inboxItems(
+  projects: ProjectWorkspace[],
+  nowMs: number,
+): InboxItem[] {
   void nowMs;
   const items: InboxItem[] = [];
   const seen = new Set<string>();
@@ -95,23 +112,36 @@ export function inboxItems(projects: ProjectWorkspace[], nowMs: number): InboxIt
     }
   }
   return items.sort(
-    (a, b) => a.repoName.localeCompare(b.repoName) || a.tabId - b.tabId || a.updatedAtMs - b.updatedAtMs,
+    (a, b) =>
+      a.repoName.localeCompare(b.repoName) ||
+      a.tabId - b.tabId ||
+      a.updatedAtMs - b.updatedAtMs,
   );
 }
 
 /** Whether this exact tab-state was acknowledged. */
-export function isAcknowledged(store: InboxAckStore, item: InboxItem): Promise<boolean> {
+export function isAcknowledged(
+  store: InboxAckStore,
+  item: InboxItem,
+): Promise<boolean> {
   return store.get(ackKey(item));
 }
 
 /** Records the ack for one tab-state (INV-14: idempotent). */
-export async function acknowledge(store: InboxAckStore, item: InboxItem, nowMs: number): Promise<void> {
+export async function acknowledge(
+  store: InboxAckStore,
+  item: InboxItem,
+  nowMs: number,
+): Promise<void> {
   void nowMs;
   await store.set(ackKey(item), true);
 }
 
 /** Clears an ack (undo path; the item resurfaces). */
-export async function unacknowledge(store: InboxAckStore, item: InboxItem): Promise<void> {
+export async function unacknowledge(
+  store: InboxAckStore,
+  item: InboxItem,
+): Promise<void> {
   await store.set(ackKey(item), false);
 }
 
