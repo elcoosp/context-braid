@@ -155,12 +155,6 @@ impl AppActivator for MacAppActivator {
     fn focus_terminal_session(&self, argv: &[String]) -> Result<()> {
         workspace::focus_terminal_session(argv)
     }
-
-    fn open_url_background(&self, url: &str) {
-        let mut cmd = std::process::Command::new("open");
-        cmd.arg("-g").arg(url);
-        appkit::spawn_and_reap(cmd);
-    }
 }
 
 /// Installed-application lookup through LaunchServices (`NSWorkspace`,
