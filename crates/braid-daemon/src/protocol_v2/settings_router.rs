@@ -43,6 +43,11 @@ pub(crate) async fn route_settings(
                 min_working_ms: view.min_working_ms,
                 editors: view.editors,
                 paused: Some(view.paused),
+                // M114 T1/A2: the sound pipeline's live values (additive
+                // reads — an older client ignores them).
+                sound_default: Some(view.sound_default),
+                sound_per_kind: Some(view.sound_per_kind),
+                sound_rate_limit_ms: Some(view.sound_rate_limit_ms),
             };
             result_envelope(v, id, &result)
         }
@@ -114,15 +119,21 @@ pub(crate) async fn handle_config_set(
     // drift gates); the "Pause `ContextBraid`" toggle rides the v1
     // `update_config` shim until the next schema revision, so `paused` is
     // `None` here and the flag is only touched over the v1 message.
+    // M114: the sound keys ride the same applier — the actor validates the
+    // choice forms, per-kind keys and file names (`E3003` on a bad value).
+    let update = crate::commands::ConfigUpdate {
+        auto_download_zip: p.auto_download_zip,
+        favorite_editor: p.favorite_editor.clone(),
+        notify_when_focused: p.notify_when_focused,
+        terminal: p.terminal.clone(),
+        paused: None,
+        spotlight_indexing: p.spotlight_indexing,
+        sound_default: p.sound_default.clone(),
+        sound_per_kind: p.sound_per_kind.clone(),
+        sound_rate_limit_ms: p.sound_rate_limit_ms,
+    };
     let changed = registry
-        .update_config(
-            p.auto_download_zip,
-            p.favorite_editor.clone(),
-            p.notify_when_focused,
-            p.terminal.clone(),
-            None,
-            p.spotlight_indexing,
-        )
+        .update_config(update)
         .await
         .map_err(V2Error::from)?;
     Ok(ConfigSetResult { changed })
@@ -150,6 +161,10 @@ pub(crate) async fn handle_config_describe(
         min_working_ms: view.min_working_ms,
         editors: view.editors,
         paused: Some(view.paused),
+        // M114 T1/A2: the sound pipeline's live values.
+        sound_default: Some(view.sound_default),
+        sound_per_kind: Some(view.sound_per_kind),
+        sound_rate_limit_ms: Some(view.sound_rate_limit_ms),
     };
     // The layered provenance: reload from the same files the watcher
     // watches (spawn_blocking — INV-01), describe per section, collect
