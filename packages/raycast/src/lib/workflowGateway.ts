@@ -1,6 +1,16 @@
-import type { Envelope, ProjectWorkspace, RepoMuteResult } from "@context-braid/client";
+import type {
+  Envelope,
+  ProjectWorkspace,
+  RepoMuteResult,
+} from "@context-braid/client";
 import { BraidClient } from "@context-braid/client";
-import type { LearningCorrectResult, LearningListResult, LearningUnpinResult, PinCorrectionParams, UnpinCorrectionParams } from "./pinTab";
+import type {
+  LearningCorrectResult,
+  LearningListResult,
+  LearningUnpinResult,
+  PinCorrectionParams,
+  UnpinCorrectionParams,
+} from "./pinTab";
 import type { SessionSummary } from "./sessionsSearch";
 
 /**
@@ -33,7 +43,10 @@ export interface InboxTab {
   updated_at_ms: number;
 }
 
-async function withClient<T>(options: WorkflowGatewayOptions, use: (client: BraidClient) => Promise<T>): Promise<T> {
+async function withClient<T>(
+  options: WorkflowGatewayOptions,
+  use: (client: BraidClient) => Promise<T>,
+): Promise<T> {
   const client = new BraidClient({
     socketPath: options.socketPath,
     timeoutMs: options.timeoutMs ?? 5000,
@@ -59,48 +72,90 @@ export function createWorkflowGateway(options: WorkflowGatewayOptions = {}) {
     /** The dashboard projects (the inbox + switcher + pin data source). */
     async getDashboard(): Promise<DashboardProjects> {
       return withClient(options, async (client) =>
-        resultOf<DashboardProjects>(await client.request("dashboard.get"), "dashboard.get"),
+        resultOf<DashboardProjects>(
+          await client.request("dashboard.get"),
+          "dashboard.get",
+        ),
       );
     },
     /** Snoozes one repository (M105 T1: inbox snooze) via the daemon's mute. */
-    async muteRepo(repoName: string, durationMs: number): Promise<RepoMuteResult> {
+    async muteRepo(
+      repoName: string,
+      durationMs: number,
+    ): Promise<RepoMuteResult> {
       return withClient(options, async (client) =>
-        resultOf<RepoMuteResult>(await client.request("repo.mute", { repo_name: repoName, duration_ms: durationMs }), "repo.mute"),
+        resultOf<RepoMuteResult>(
+          await client.request("repo.mute", {
+            repo_name: repoName,
+            duration_ms: durationMs,
+          }),
+          "repo.mute",
+        ),
       );
     },
     /** Opens a repository in the editor or terminal (the switcher's jump). */
-    async openRepo(repoPath: string, target: "editor" | "terminal"): Promise<Record<string, unknown>> {
+    async openRepo(
+      repoPath: string,
+      target: "editor" | "terminal",
+    ): Promise<Record<string, unknown>> {
       return withClient(options, async (client) =>
-        resultOf<Record<string, unknown>>(await client.request("repo.open", { repo_path: repoPath, target }), "repo.open"),
+        resultOf<Record<string, unknown>>(
+          await client.request("repo.open", { repo_path: repoPath, target }),
+          "repo.open",
+        ),
       );
     },
     /** Focuses one agent tab (the switcher's jump-to-agent). */
-    async focusTab(browser: string, windowId: number, tabId: number): Promise<Record<string, unknown>> {
+    async focusTab(
+      browser: string,
+      windowId: number,
+      tabId: number,
+    ): Promise<Record<string, unknown>> {
       return withClient(options, async (client) =>
-        resultOf<Record<string, unknown>>(await client.request("tab.focus", { browser, window_id: windowId, tab_id: tabId }), "tab.focus"),
+        resultOf<Record<string, unknown>>(
+          await client.request("tab.focus", {
+            browser,
+            window_id: windowId,
+            tab_id: tabId,
+          }),
+          "tab.focus",
+        ),
       );
     },
     /** The uniform M72 session summaries. */
     async listSessions(): Promise<SessionSummary[]> {
       const result = await withClient(options, async (client) =>
-        resultOf<{ sessions?: SessionSummary[] }>(await client.request("session.list"), "session.list"),
+        resultOf<{ sessions?: SessionSummary[] }>(
+          await client.request("session.list"),
+          "session.list",
+        ),
       );
       return Array.isArray(result.sessions) ? result.sessions : [];
     },
     /** M105 A2: pin via the M70 correction seam. */
-    async pinConversation(params: PinCorrectionParams): Promise<LearningCorrectResult> {
+    async pinConversation(
+      params: PinCorrectionParams,
+    ): Promise<LearningCorrectResult> {
       return withClient(options, async (client) =>
         resultOf<LearningCorrectResult>(
-          await client.request("learning.correct", params as unknown as Record<string, unknown>),
+          await client.request(
+            "learning.correct",
+            params as unknown as Record<string, unknown>,
+          ),
           "learning.correct",
         ),
       );
     },
     /** M105 A2: unpin via the M70 correction seam. */
-    async unpinConversation(params: UnpinCorrectionParams): Promise<LearningUnpinResult> {
+    async unpinConversation(
+      params: UnpinCorrectionParams,
+    ): Promise<LearningUnpinResult> {
       return withClient(options, async (client) =>
         resultOf<LearningUnpinResult>(
-          await client.request("learning.unpin", params as unknown as Record<string, unknown>),
+          await client.request(
+            "learning.unpin",
+            params as unknown as Record<string, unknown>,
+          ),
           "learning.unpin",
         ),
       );
@@ -108,7 +163,10 @@ export function createWorkflowGateway(options: WorkflowGatewayOptions = {}) {
     /** The stored corrections (the pin state the UI reflects). */
     async listCorrections(): Promise<LearningListResult> {
       return withClient(options, async (client) =>
-        resultOf<LearningListResult>(await client.request("learning.list"), "learning.list"),
+        resultOf<LearningListResult>(
+          await client.request("learning.list"),
+          "learning.list",
+        ),
       );
     },
   };
