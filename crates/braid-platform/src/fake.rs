@@ -325,11 +325,18 @@ impl PermissionProbe for FakePermissionProbe {
 }
 
 /// Records delivered payloads; `denied` simulates revoked notification
-/// authorization (M2 A3: "notification denied" simulation).
+/// authorization (M2 A3: "notification denied" simulation). M115 T3
+/// (`docs/milestones/M115.md`): withdrawals and the interleaved
+/// add/update/remove sequence are recorded too, so deterministic tests
+/// assert the lifecycle order, not just the final set.
 #[derive(Default)]
 pub struct FakeNotifier {
     delivered: Mutex<Vec<NotificationPayload>>,
     denied: AtomicBool,
+    /// M115 T3: the withdrawals the fake received (latest last).
+    withdrawals: Mutex<Vec<crate::notify::NotificationWithdrawal>>,
+    /// M115 T3: the interleaved lifecycle sequence (delivered/withdrawn).
+    ops: Mutex<Vec<crate::notify::LifecycleOp>>,
 }
 
 impl FakeNotifier {
@@ -353,6 +360,24 @@ impl FakeNotifier {
             guard.clear();
         }
     }
+
+    /// M115 T3: the withdrawals recorded so far (latest last).
+    #[must_use]
+    pub fn withdrawn(&self) -> Vec<crate::notify::NotificationWithdrawal> {
+        match self.withdrawals.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        }
+    }
+
+    /// M115 T3: the interleaved add/update/remove sequence, oldest first.
+    #[must_use]
+    pub fn lifecycle_ops(&self) -> Vec<crate::notify::LifecycleOp> {
+        match self.ops.lock() {
+            Ok(guard) => guard.clone(),
+            Err(_) => Vec::new(),
+        }
+    }
 }
 
 impl Notifier for FakeNotifier {
@@ -362,6 +387,20 @@ impl Notifier for FakeNotifier {
         }
         if let Ok(mut guard) = self.delivered.lock() {
             guard.push(payload.clone());
+        }
+        if let Ok(mut guard) = self.ops.lock() {
+            guard.push(crate::notify::LifecycleOp::Delivered(Box::new(
+                payload.clone(),
+            )));
+        }
+    }
+
+    fn withdraw(&self, withdrawal: &crate::notify::NotificationWithdrawal) {
+        if let Ok(mut guard) = self.withdrawals.lock() {
+            guard.push(withdrawal.clone());
+        }
+        if let Ok(mut guard) = self.ops.lock() {
+            guard.push(crate::notify::LifecycleOp::Withdrawn(withdrawal.clone()));
         }
     }
 }
@@ -595,5 +634,46 @@ mod tests {
         );
         assert_eq!(watcher.take_events(&handle).len(), 0);
         Ok(())
+    }
+
+    /// M115 T3 (`docs/milestones/M115.md`): "Tests with fake notifier
+    /// verifying add/update/remove sequences" — the fake records the
+    /// interleaved order the daemon drives, so the lifecycle tests pin the
+    /// exact sequence (a re-delivery under the same stable identifier is
+    /// the update-in-place shape, A2).
+    #[test]
+    fn fake_notifier_records_the_add_withdraw_sequence() {
+        use crate::notify::{LifecycleOp, NotificationWithdrawal, WithdrawalReason};
+
+        let notifier = FakeNotifier::default();
+        let mut delivered_payload = crate::notify::NotificationPayload::default();
+        delivered_payload.identifier = "session|web|conv-1|2|needs_attention".to_string();
+        notifier.notify(&delivered_payload);
+        let withdrawal = NotificationWithdrawal {
+            identifiers: vec![delivered_payload.identifier.clone()],
+            reason: WithdrawalReason::Focus,
+        };
+        notifier.withdraw(&withdrawal);
+        notifier.notify(&delivered_payload);
+
+        let ops = notifier.lifecycle_ops();
+        assert_eq!(
+            ops,
+            vec![
+                LifecycleOp::Delivered(delivered_payload.clone()),
+                LifecycleOp::Withdrawn(withdrawal.clone()),
+                LifecycleOp::Delivered(delivered_payload),
+            ],
+            "the sequence is recorded in order (T3)"
+        );
+        assert_eq!(
+            notifier.withdrawn(),
+            vec![withdrawal],
+            "the withdrawal carries its identifiers and reason"
+        );
+        // The legacy `recorded` view stays the delivery-only projection.
+        assert_eq!(notifier.recorded().len(), 2);
+        notifier.clear();
+        assert!(notifier.recorded().is_empty() && notifier.lifecycle_ops().is_empty());
     }
 }
