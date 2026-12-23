@@ -90,13 +90,17 @@ export function repoHeaderViewModel(
     subtitle: sectionParts.join("  •  "),
     ci,
     pr,
-    keywords: [proj.repo_name, proj.git_branch, pr?.label ?? ""].filter(Boolean),
+    keywords: [proj.repo_name, proj.git_branch, pr?.label ?? ""].filter(
+      Boolean,
+    ),
     lastCommitAge: formatCommitAge(proj.last_commit_ts, nowMs / 1000),
   };
 }
 
 /** The CI state as a labelled glyph (T3: text plus glyph, never colour alone). */
-function ciLabel(status: string): { label: string; icon: Image.ImageLike } | null {
+function ciLabel(
+  status: string,
+): { label: string; icon: Image.ImageLike } | null {
   const icon = mainCiIcon(status);
   if (!icon) return null;
   const label =
@@ -109,7 +113,9 @@ function ciLabel(status: string): { label: string; icon: Image.ImageLike } | nul
 }
 
 /** The newest merged PR as a labelled accessory (T1). */
-function latestPr(proj: ProjectWorkspace): { label: string; tooltip: string } | null {
+function latestPr(
+  proj: ProjectWorkspace,
+): { label: string; tooltip: string } | null {
   const pr = proj.recent_prs?.at(0);
   if (!pr) return null;
   return {
