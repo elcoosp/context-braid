@@ -19,6 +19,7 @@ function project(name: string, dirty = 0): ProjectWorkspace {
     last_commit_ts: 0,
     commit_sparkline: [1],
     sparkline_png_path: "",
+    sparkline_png_path_dark: "",
     repo_url: "",
     recent_prs: [],
     main_ci_status: "",
