@@ -247,6 +247,7 @@ mod tests {
             last_commit_ts: 0,
             commit_sparkline: Vec::new(),
             sparkline_png_path: String::new(),
+            sparkline_png_path_dark: String::new(),
             repo_url: String::new(),
             recent_prs: Vec::new(),
             main_ci_status: String::new(),
