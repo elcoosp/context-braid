@@ -168,6 +168,9 @@ impl ConfigV2 {
             .default
             .clone_into(&mut config.terminals.default);
         config.auto_download_zip = self.privacy.auto_download_zip;
+        // M100 T3 (`docs/milestones/M100.md`): the Spotlight gate rides the
+        // projection the daemon runs, exactly like `auto_download_zip`.
+        config.spotlight_indexing = self.privacy.spotlight_indexing;
         self.notifications.clone_into(&mut config.notifications);
         config
     }
@@ -202,6 +205,7 @@ impl ConfigV2 {
             notifications: v1.notifications.clone(),
             privacy: PrivacyV2 {
                 auto_download_zip: v1.auto_download_zip,
+                spotlight_indexing: v1.spotlight_indexing,
             },
             adapters: AdaptersV2::default(),
             drop: DropV2::default(),
@@ -491,8 +495,13 @@ impl RuntimeOverrides {
             });
         }
         if let Some(auto) = self.auto_download_zip {
+            // The runtime layer never redefines the Spotlight gate (no
+            // `CONTEXT_BRAID_*` override carries it, M100) — the section-level
+            // merge replaces `[privacy]` wholesale, so the unspecified
+            // neighbour inherits the default like every layered merge.
             partial.privacy = Some(PrivacyV2 {
                 auto_download_zip: auto,
+                spotlight_indexing: false,
             });
         }
         partial
