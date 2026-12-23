@@ -28,6 +28,11 @@ pub struct PlatformEntry {
     pub host_permissions: &'static [&'static str],
     /// Token identifying the platform inside document titles.
     pub title_token: Option<&'static str>,
+    /// M112 T1/A1: the document-title suffixes the platform appends
+    /// (`registry/platforms.yaml` `titleSuffixes`) — the notification
+    /// body cleanup and the TS title views strip this data-driven list;
+    /// vendor suffix lists never live in code (A1).
+    pub title_suffixes: &'static [&'static str],
     /// AI Mode classification rules when the platform is Google AI.
     pub ai_mode: Option<AiModeEntry>,
 }
@@ -134,6 +139,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://*.z.ai/*"],
         host_permissions: &["https://*.z.ai/*"],
         title_token: Some("z.ai"),
+        title_suffixes: &[" - Z.ai", " | Z.ai"],
         ai_mode: None,
     },
     PlatformEntry {
@@ -147,6 +153,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://*.qwen.ai/*"],
         host_permissions: &["https://*.qwen.ai/*"],
         title_token: Some("qwen"),
+        title_suffixes: &[" - Qwen", " | Qwen"],
         ai_mode: None,
     },
     PlatformEntry {
@@ -160,6 +167,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://gemini.google.com/*"],
         host_permissions: &["https://gemini.google.com/*"],
         title_token: Some("gemini"),
+        title_suffixes: &[" - Gemini", " - Google Gemini"],
         ai_mode: None,
     },
     PlatformEntry {
@@ -176,6 +184,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
             "https://www.google.com/async/*",
         ],
         title_token: Some("google"),
+        title_suffixes: &[" - Google Search", " - Recherche Google"],
         ai_mode: Some(AiModeEntry {
             additional_hosts: &[
                 "google.com",
@@ -292,6 +301,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
             "https://www.google.fr/async/*",
         ],
         title_token: None,
+        title_suffixes: &[" - Recherche Google", " - Google Search"],
         ai_mode: Some(AiModeEntry {
             additional_hosts: &["google.fr"],
             optional_permissions: &[
@@ -315,6 +325,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://chat.deepseek.com/*"],
         host_permissions: &["https://chat.deepseek.com/*"],
         title_token: Some("deepseek"),
+        title_suffixes: &[" - DeepSeek"],
         ai_mode: None,
     },
     PlatformEntry {
@@ -328,6 +339,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://chatgpt.com/codex/*"],
         host_permissions: &["https://chatgpt.com/codex/*"],
         title_token: Some("codex"),
+        title_suffixes: &[],
         ai_mode: None,
     },
     PlatformEntry {
@@ -341,6 +353,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://jules.google.com/*"],
         host_permissions: &["https://jules.google.com/*"],
         title_token: Some("jules"),
+        title_suffixes: &[],
         ai_mode: None,
     },
     PlatformEntry {
@@ -354,6 +367,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://app.devin.ai/*"],
         host_permissions: &["https://app.devin.ai/*"],
         title_token: Some("devin"),
+        title_suffixes: &[],
         ai_mode: None,
     },
     PlatformEntry {
@@ -367,6 +381,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://github.com/copilot/*"],
         host_permissions: &["https://github.com/copilot/*"],
         title_token: Some("copilot"),
+        title_suffixes: &[],
         ai_mode: None,
     },
     PlatformEntry {
@@ -380,6 +395,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://claude.ai/*"],
         host_permissions: &["https://claude.ai/*"],
         title_token: Some("claude"),
+        title_suffixes: &[" - Claude"],
         ai_mode: None,
     },
     PlatformEntry {
@@ -393,6 +409,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://chatgpt.com/*"],
         host_permissions: &["https://chatgpt.com/*", "https://openai.com/*"],
         title_token: Some("chatgpt"),
+        title_suffixes: &[" - ChatGPT"],
         ai_mode: None,
     },
     PlatformEntry {
@@ -406,6 +423,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://www.perplexity.ai/*"],
         host_permissions: &["https://www.perplexity.ai/*"],
         title_token: Some("perplexity"),
+        title_suffixes: &[" - Perplexity"],
         ai_mode: None,
     },
     PlatformEntry {
@@ -419,6 +437,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://chat.mistral.ai/*"],
         host_permissions: &["https://chat.mistral.ai/*"],
         title_token: Some("mistral"),
+        title_suffixes: &[" - Le Chat", " - Mistral"],
         ai_mode: None,
     },
     PlatformEntry {
@@ -432,6 +451,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://grok.com/*"],
         host_permissions: &["https://grok.com/*"],
         title_token: Some("grok"),
+        title_suffixes: &[],
         ai_mode: None,
     },
     PlatformEntry {
@@ -445,6 +465,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &["https://copilot.microsoft.com/*"],
         host_permissions: &["https://copilot.microsoft.com/*"],
         title_token: Some("copilot"),
+        title_suffixes: &[],
         ai_mode: None,
     },
     PlatformEntry {
@@ -458,6 +479,7 @@ pub const PLATFORMS: &[PlatformEntry] = &[
         match_patterns: &[],
         host_permissions: &[],
         title_token: None,
+        title_suffixes: &[],
         ai_mode: None,
     },
 ];
