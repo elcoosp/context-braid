@@ -352,15 +352,17 @@ async fn dispatch_config_msg(msg: IpcMessage, registry: &RegistryHandle) -> Resu
             paused,
             spotlight_indexing,
         } => {
+            // The v1 shim carries no sound keys (M114: the settings window
+            // writes them over the v2 `config.set` seam).
             registry
-                .update_config(
+                .update_config(crate::commands::ConfigUpdate {
                     auto_download_zip,
                     favorite_editor,
                     notify_when_focused,
-                    None,
                     paused,
                     spotlight_indexing,
-                )
+                    ..crate::commands::ConfigUpdate::default()
+                })
                 .await?;
         }
         // H-054: the Raycast empty state can point the daemon at a new
