@@ -32,20 +32,32 @@ describe("M102 T1 — LiveDashboard subscription controller", () => {
   it("opens a session, subscribes and serves the snapshot (push-based)", async () => {
     const daemon = new FakeBraidDaemon();
     const sock = await daemon.start();
-    daemon.setSnapshot([makeProject({ repo_name: "repo-0", tabs: [makeTab()] })]);
+    daemon.setSnapshot([
+      makeProject({ repo_name: "repo-0", tabs: [makeTab()] }),
+    ]);
     const live = new LiveDashboard({ socketPath: sock, clientVersion: "test" });
     try {
       await live.start();
       await until(() => live.getSnapshot().status === "live");
-      expect(live.getSnapshot().projects.map((p) => p.repo_name)).toEqual(["repo-0"]);
+      expect(live.getSnapshot().projects.map((p) => p.repo_name)).toEqual([
+        "repo-0",
+      ]);
 
       // A1: updates arrive as pushes — measure the change-to-snapshot delay.
       const started = Date.now();
-      daemon.setSnapshot([makeProject({ repo_name: "repo-0", tabs: [makeTab()] })]);
+      daemon.setSnapshot([
+        makeProject({ repo_name: "repo-0", tabs: [makeTab()] }),
+      ]);
       daemon.pushUpdated({
         seq: 1,
         recovery: false,
-        patches: [{ op: "upsert", repo_name: "repo-1", project: makeProject({ repo_name: "repo-1" }) }],
+        patches: [
+          {
+            op: "upsert",
+            repo_name: "repo-1",
+            project: makeProject({ repo_name: "repo-1" }),
+          },
+        ],
       });
       await until(() => live.getSnapshot().projects.length === 2);
       expect(Date.now() - started).toBeLessThan(100);
@@ -123,7 +135,9 @@ describe("M102 T1 — LiveDashboard subscription controller", () => {
       expect(scheduled[0]).toBe(1000);
       timers[0]();
       await until(() => live.getSnapshot().status === "live");
-      expect(live.getSnapshot().projects.map((p) => p.repo_name)).toEqual(["repo-0"]);
+      expect(live.getSnapshot().projects.map((p) => p.repo_name)).toEqual([
+        "repo-0",
+      ]);
     } finally {
       await live.stop();
       await daemon.stop();
@@ -148,7 +162,9 @@ describe("M102 T1 — LiveDashboard subscription controller", () => {
         full: { projects: [makeProject({ repo_name: "repo-0" })] },
       });
       await until(() => live.getSnapshot().status === "stale");
-      expect(live.getSnapshot().projects.map((p) => p.repo_name)).toEqual(["repo-0"]);
+      expect(live.getSnapshot().projects.map((p) => p.repo_name)).toEqual([
+        "repo-0",
+      ]);
     } finally {
       await live.stop();
       await daemon.stop();
