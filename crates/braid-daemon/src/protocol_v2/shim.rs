@@ -186,6 +186,22 @@ pub(crate) async fn push_payload_to_event(
                 value.get("payload").cloned().unwrap_or(Value::Null),
             ))
         }
+        // M115 T1 (`docs/milestones/M115.md`): the lifecycle manager's
+        // withdrawal push rides the same authenticated channel — same
+        // subscription gate as the delivery (browser hosts see nothing).
+        "notify_withdraw" => {
+            if !notify_delivery.load(std::sync::atomic::Ordering::Acquire) {
+                return None;
+            }
+            Some(event_envelope(
+                conn,
+                "notify.withdraw",
+                json!({
+                    "identifiers": value.get("identifiers").cloned().unwrap_or(Value::Null),
+                    "reason": value.get("reason").cloned().unwrap_or(Value::Null),
+                }),
+            ))
+        }
         "browser_command" => {
             // §7 + M46 A1: deliver only to the subscriber whose declared
             // (browser, profile) identity matches; `all` keeps the legacy
