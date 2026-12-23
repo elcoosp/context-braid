@@ -379,6 +379,10 @@ public struct ProjectWorkspace: Codable, Sendable, Equatable {
     public var last_commit_ts: Int64?
     public var commit_sparkline: [UInt32]?
     public var sparkline_png_path: String?
+    /// M104 T2: the dark-appearance chart the M109 graphics service
+    /// renders — additive like `sparkline_png_path`; nil/empty when the
+    /// daemon predates the field (clients fall back to the light chart).
+    public var sparkline_png_path_dark: String?
     public var repo_url: String?
     public var recent_prs: [MergedPr]?
     public var main_ci_status: String?
@@ -425,6 +429,7 @@ public struct ProjectWorkspace: Codable, Sendable, Equatable {
         last_commit_ts: Int64? = nil,
         commit_sparkline: [UInt32]? = nil,
         sparkline_png_path: String? = nil,
+        sparkline_png_path_dark: String? = nil,
         repo_url: String? = nil,
         recent_prs: [MergedPr]? = nil,
         main_ci_status: String? = nil,
@@ -454,6 +459,7 @@ public struct ProjectWorkspace: Codable, Sendable, Equatable {
         self.last_commit_ts = last_commit_ts
         self.commit_sparkline = commit_sparkline
         self.sparkline_png_path = sparkline_png_path
+        self.sparkline_png_path_dark = sparkline_png_path_dark
         self.repo_url = repo_url
         self.recent_prs = recent_prs
         self.main_ci_status = main_ci_status
