@@ -19,8 +19,8 @@ pub use crate::actors::registry_msg::{CaptureReportSummary, DeliverReportSummary
 use crate::actors::supervisor::shutdown_signal;
 use crate::commands::{
     apply_focus_decision, apply_repo_pin, apply_repo_unpin, apply_root_options,
-    apply_update_config, decide_cycle_target, decide_focus_target, decide_jump_alert,
-    handle_snooze_repo, handle_toggle_repo_mute,
+    apply_sound_preview, apply_update_config, decide_cycle_target, decide_focus_target,
+    decide_jump_alert, handle_snooze_repo, handle_toggle_repo_mute,
 };
 use crate::state::DaemonState;
 use anyhow::Result;
@@ -55,6 +55,12 @@ pub struct ConfigView {
     /// entries plus the user-defined editors, each with the installed flag
     /// the platform probe answers.
     pub editors: Vec<braid_proto::v2::EditorCatalogEntry>,
+    /// M114 T1/A2 (`docs/milestones/M114.md`): the sound pipeline's live
+    /// values the settings pane binds to (the default choice, the per-kind
+    /// overrides and the rapid-repeat window).
+    pub sound_default: String,
+    pub sound_per_kind: std::collections::BTreeMap<String, String>,
+    pub sound_rate_limit_ms: u64,
 }
 
 /// Pure registry/session message group (M10 T2): tab uploads, focus
@@ -321,23 +327,7 @@ async fn process_config_msg(
             send_store_batch(st, effects, ops).await;
             let _ = reply.send(Ok(snoozed));
         }
-        RegistryMsg::UpdateConfig {
-            auto_download_zip,
-            favorite_editor,
-            notify_when_focused,
-            terminal,
-            paused,
-            spotlight_indexing,
-            reply,
-        } => match apply_update_config(
-            st,
-            auto_download_zip,
-            favorite_editor,
-            notify_when_focused,
-            terminal,
-            paused,
-            spotlight_indexing,
-        ) {
+        RegistryMsg::UpdateConfig { update, reply } => match apply_update_config(st, &update) {
             Ok(changed) => {
                 // H-016: the auto-download flip broadcasts the legacy
                 // `sync_config` payload so subscribers update instantly.
@@ -363,6 +353,24 @@ async fn process_config_msg(
                         })
                         .await;
                 }
+            }
+            Err(err) => {
+                let _ = reply.send(Err(format!("{err:#}")));
+            }
+        },
+        // M114 T2 (`docs/milestones/M114.md`): the settings window's sound
+        // preview — the applier builds the stamped payload, the banner
+        // routes through the production notifier (the app channel first,
+        // the helper fallback), and the resolved sound rides the reply.
+        // A preview never records into the T2 rate window (user-initiated).
+        RegistryMsg::SoundPreview { kind, reply } => match apply_sound_preview(st, kind) {
+            Ok((payload, sound)) => {
+                st.platform.notifier.notify(&payload);
+                let result = braid_proto::v2::SoundPreviewResult {
+                    kind: kind.as_str().to_string(),
+                    sound,
+                };
+                let _ = reply.send(Ok(result));
             }
             Err(err) => {
                 let _ = reply.send(Err(format!("{err:#}")));
@@ -518,6 +526,7 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         RegistryMsg::ToggleMute { .. }
         | RegistryMsg::Snooze { .. }
         | RegistryMsg::UpdateConfig { .. }
+        | RegistryMsg::SoundPreview { .. }
         | RegistryMsg::QuitDaemon { .. }
         | RegistryMsg::SetReposRoot { .. }
         | RegistryMsg::RepoPin { .. }
