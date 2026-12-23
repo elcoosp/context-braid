@@ -45,6 +45,10 @@ pub const NOTIFY_APP_DELIVERY: &str = "notify.app_delivery";
 /// Notification deliveries that fell back to the platform helper because no
 /// app client was subscribed (M111 T1's fallback clause).
 pub const NOTIFY_HELPER_FALLBACK: &str = "notify.helper_fallback";
+/// Notification withdrawals the lifecycle manager emitted (M115 T1),
+/// labeled `reason` (`focus` / `resume` / `mute` / `session_end` /
+/// `expired`) — the honest removal state is observable.
+pub const NOTIFY_WITHDRAWALS: &str = "notify.withdrawals";
 /// Resident process memory gauge, read live at snapshot time (M17 T1).
 pub const RSS_BYTES: &str = "daemon.rss_bytes";
 /// Open file descriptor gauge, read live at snapshot time (M17 T1).
