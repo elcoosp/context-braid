@@ -67,10 +67,11 @@ export default function WorkspaceMenuBar() {
 
   const activeProjects = projects.filter(isProjectActive);
   const idleProjects = projects.filter((p) => !isProjectActive(p));
-  const { title: menuTitle, icon: menuIcon, alertCount } = menuBarChrome(
-    projects,
-    isOffline,
-  );
+  const {
+    title: menuTitle,
+    icon: menuIcon,
+    alertCount,
+  } = menuBarChrome(projects, isOffline);
 
   const renderProjectSubmenu = (proj: ProjectWorkspace) => (
     <MenuBarExtra.Submenu
