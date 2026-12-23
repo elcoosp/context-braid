@@ -188,6 +188,79 @@ pub struct NotificationPayload {
     /// plays (A1) — see [`crate::sound::effective_sound`].
     #[serde(default)]
     pub sound: crate::sound::NotificationSound,
+    /// M115 T1 (`docs/milestones/M115.md`): the stable
+    /// `(session, turn, kind)` identifier the daemon stamped from the
+    /// delivery's dedup id — the notification-center identity the update-
+    /// in-place rule keys on (A2: a re-notify under the same identifier
+    /// replaces the banner, never stacks one). Empty for payloads that
+    /// predate the field (the legacy per-tab identity the transports
+    /// render).
+    #[serde(default)]
+    pub identifier: String,
+    /// M115 T2: the per-notification summary argument the Notification
+    /// Center's grouped stack renders under the session thread — the
+    /// localized kind label, stamped like the copy so every transport
+    /// serves the same grouping text. `None` for payloads that predate
+    /// the field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub summary_argument: Option<String>,
+}
+
+/// M115 T1: why a withdrawal happened — the stable reason token the
+/// withdrawal push carries (the M110 suppress-reason convention: stable,
+/// comparable, user-content-free).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum WithdrawalReason {
+    /// The user focused the tab (A1: the banner is answered).
+    #[default]
+    Focus,
+    /// The agent resumed working — a new turn started and the previous
+    /// turn's banners are stale.
+    Resume,
+    /// The repo was muted; every live banner for it goes.
+    Mute,
+    /// The session ended (archived or swept past its TTL).
+    SessionEnd,
+    /// A transient kind aged past its configured expiry window.
+    Expired,
+}
+
+impl WithdrawalReason {
+    /// The stable `snake_case` wire token.
+    #[must_use]
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Focus => "focus",
+            Self::Resume => "resume",
+            Self::Mute => "mute",
+            Self::SessionEnd => "session_end",
+            Self::Expired => "expired",
+        }
+    }
+}
+
+/// M115 T1: the withdrawal the lifecycle manager emits — the identifiers
+/// to `removeDeliveredNotifications` and the trigger that asked for it.
+#[derive(Debug, Clone, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct NotificationWithdrawal {
+    /// The stable identifiers to remove (the stamped
+    /// [`NotificationPayload::identifier`] values).
+    pub identifiers: Vec<String>,
+    /// The trigger (A1 focus, resume, mute, session end, expiry).
+    pub reason: WithdrawalReason,
+}
+
+/// M115 T3: one recorded lifecycle op — the sequence the fake notifier
+/// keeps so deterministic tests assert the add/update/remove order, not
+/// just the final set.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum LifecycleOp {
+    /// A payload was delivered (the `notify` call). Boxed: the payload
+    /// dwarfs the withdrawal variant (clippy `large_enum_variant`).
+    Delivered(Box<NotificationPayload>),
+    /// A withdrawal was issued (the `withdraw` call).
+    Withdrawn(NotificationWithdrawal),
 }
 
 /// M35 T3 (`docs/milestones/M35.md`): the detector is a registry lookup —
@@ -516,14 +589,25 @@ pub fn thread_identifier(payload: &NotificationPayload) -> String {
 /// (`rendered`), so the app channel and the one-shot argv transport carry
 /// byte-identical copy — the daemon decides locale, cleanup and truncation
 /// in exactly one place ("many front-ends, one brain").
+///
+/// M115 T2 (`docs/milestones/M115.md`): the same stamp carries the
+/// Notification Center summary argument — the localized kind label the
+/// grouped stack renders under the session thread (T2: "Notification
+/// Center summary grouping"), decided in the same place so every transport
+/// serves identical grouping text.
 #[must_use]
 pub fn stamp_rendered_copy(mut payload: NotificationPayload) -> NotificationPayload {
-    let (title, subtitle, body) = render_notification_copy(&payload);
+    let locale = {
+        init_system_locale();
+        rust_i18n::locale()
+    };
+    let (title, subtitle, body) = render_notification_copy_in(&payload, &locale);
     payload.rendered = Some(RenderedCopy {
         title,
         subtitle,
         body,
     });
+    payload.summary_argument = Some(alert_kind_label(payload.kind, &locale));
     payload
 }
 
