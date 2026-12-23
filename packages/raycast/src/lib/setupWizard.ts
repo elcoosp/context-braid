@@ -133,17 +133,23 @@ export function parseWizardState(raw: string): WizardState | null {
   if (typeof parsed !== "object" || parsed === null) return null;
   const candidate = parsed as Partial<WizardState> & { version?: number };
   if (candidate.version !== 1) return null;
-  if (typeof candidate.startedAtMs !== "number" || typeof candidate.updatedAtMs !== "number") {
+  if (
+    typeof candidate.startedAtMs !== "number" ||
+    typeof candidate.updatedAtMs !== "number"
+  ) {
     return null;
   }
-  if (typeof candidate.outcomes !== "object" || candidate.outcomes === null) return null;
+  if (typeof candidate.outcomes !== "object" || candidate.outcomes === null)
+    return null;
   const outcomes: WizardState["outcomes"] = {};
   for (const id of WIZARD_STEP_IDS) {
     const rawOutcome = (candidate.outcomes as Record<string, unknown>)[id];
     if (typeof rawOutcome !== "object" || rawOutcome === null) continue;
     const record = rawOutcome as Partial<StepOutcome>;
     if (
-      (record.status === "pass" || record.status === "fail" || record.status === "skip") &&
+      (record.status === "pass" ||
+        record.status === "fail" ||
+        record.status === "skip") &&
       typeof record.detail === "string" &&
       typeof record.atMs === "number" &&
       typeof record.data === "object" &&
@@ -165,11 +171,16 @@ export function parseWizardState(raw: string): WizardState | null {
   };
 }
 
-export async function saveWizardState(store: KeyValueStore, state: WizardState): Promise<void> {
+export async function saveWizardState(
+  store: KeyValueStore,
+  state: WizardState,
+): Promise<void> {
   await store.set(WIZARD_STATE_KEY, serializeWizardState(state));
 }
 
-export async function loadWizardState(store: KeyValueStore): Promise<WizardState | null> {
+export async function loadWizardState(
+  store: KeyValueStore,
+): Promise<WizardState | null> {
   const raw = await store.get(WIZARD_STATE_KEY);
   if (raw === null || raw === undefined) return null;
   return parseWizardState(raw);
@@ -197,7 +208,10 @@ export function overallStatus(state: WizardState): WizardOverall {
     (outcome): outcome is StepOutcome => outcome !== undefined,
   );
   if (recorded.some((outcome) => outcome.status === "fail")) return "blocked";
-  if (recorded.length < WIZARD_STEP_IDS.length || recorded.some((outcome) => outcome.status === "skip")) {
+  if (
+    recorded.length < WIZARD_STEP_IDS.length ||
+    recorded.some((outcome) => outcome.status === "skip")
+  ) {
     return "attention";
   }
   return "green";
@@ -208,14 +222,26 @@ export function overallStatus(state: WizardState): WizardOverall {
  * The step's outcome replaces any previous one; all other outcomes are
  * preserved.
  */
-export async function runStep(id: WizardStepId, deps: WizardDeps, state: WizardState): Promise<WizardState> {
+export async function runStep(
+  id: WizardStepId,
+  deps: WizardDeps,
+  state: WizardState,
+): Promise<WizardState> {
   const atMs = deps.nowMs();
   const result = await STEP_RUNNERS[id](deps, atMs);
-  return { ...state, updatedAtMs: atMs, outcomes: { ...state.outcomes, [id]: result } };
+  return {
+    ...state,
+    updatedAtMs: atMs,
+    outcomes: { ...state.outcomes, [id]: result },
+  };
 }
 
 /** Records an explicit skip (T2; honest, INV-15 — never renders as green). */
-export function skipStep(id: WizardStepId, state: WizardState, atMs: number): WizardState {
+export function skipStep(
+  id: WizardStepId,
+  state: WizardState,
+  atMs: number,
+): WizardState {
   return {
     ...state,
     updatedAtMs: atMs,
