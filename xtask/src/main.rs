@@ -50,6 +50,7 @@ use braid_proto::v2::{
     LearningCorrectParams, LearningCorrectResult, LearningExportResult, LearningImportParams,
     LearningImportResult, LearningListResult, LearningResetResult, LearningUnpinParams,
     LearningUnpinResult, MetricSample, MetricsGetResult, NotificationPoliciesResult,
+    NotifySubscribeParams, NotifySubscribeResult,
     PermissionEntry, PermissionKind, PermissionState, PermissionsDescribeParams,
     PermissionsDescribeResult, PlatformCatalogueResult, PolicyPreviewEntry, ProjectListResult,
     ProjectMuteParams, ProjectMuteResult, ProjectRemoveParams, ProjectRemoveResult,
@@ -134,6 +135,10 @@ fn schema_body() -> Result<String> {
         DashboardSubscribeParams,
         DashboardSubscribeResult,
         DashboardUnsubscribeParams,
+        // M111 T1 (`docs/milestones/M111.md`): the app-channel subscription
+        // rides the schema-first projection with the other catalogue types.
+        NotifySubscribeParams,
+        NotifySubscribeResult,
         DashboardPatchOp,
         DashboardPatch,
         DashboardUpdatedEvent,
