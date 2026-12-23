@@ -260,6 +260,28 @@ impl RegistryHandle {
         .map_err(|err| anyhow::anyhow!(err))
     }
 
+    /// Arms (never clears) the snooze window for one repository from an
+    /// M113 preset (`docs/milestones/M113.md` T2) and reports the effective
+    /// `snoozed_until_ms`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unavailable or the
+    /// handler rejected the request.
+    pub async fn snooze_repo(
+        &self,
+        repo_name: String,
+        preset: braid_model::snooze::SnoozePreset,
+    ) -> Result<u64> {
+        self.call(|reply| RegistryMsg::Snooze {
+            repo_name,
+            preset,
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
+
     /// M77 T3 (`docs/milestones/M77.md`): records the receipts visit for
     /// one repository and reports the stamp the highlight marks from.
     ///
