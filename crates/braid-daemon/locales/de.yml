@@ -9,6 +9,7 @@ remedy.manifests.missing: "Führen Sie `braid install` aus, um die Native-Messag
 remedy.tcc.accessibility: "Gewähren Sie ContextBraid Bedienungshilfen: Systemeinstellungen → Datenschutz & Sicherheit → Bedienungshilfen."
 remedy.tcc.screen_capture: "Gewähren Sie ContextBraid Bildschirmaufnahme: Systemeinstellungen → Datenschutz & Sicherheit → Bildschirmaufnahme (erfordert eine macOS-Laufzeitprüfung)."
 remedy.tcc.stale: "Das letzte Update könnte diese Berechtigung zurückgesetzt haben: Erteilen Sie sie in den Systemeinstellungen erneut, wenn die Fenstererkennung nicht funktioniert."
+remedy.notifications.auth: "Gewähren Sie ContextBraid die Berechtigung, Mitteilungen anzuzeigen: Systemeinstellungen → Mitteilungen → ContextBraid."
 remedy.repos.root: "Richten Sie das Repository-Stammverzeichnis auf einen vorhandenen Ordner (`braid config set repos.roots` oder die Einstellungen)."
 remedy.tools.git: "Installieren Sie git (Xcode Command Line Tools: `xcode-select --install`) und stellen Sie den PATH sicher."
 remedy.tools.gh: "Installieren Sie die GitHub CLI (`brew install gh`) und melden Sie sich mit `gh auth login` an."
