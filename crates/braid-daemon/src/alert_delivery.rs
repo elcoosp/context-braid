@@ -48,6 +48,10 @@ struct DecidedAlert<'a> {
     session_id: Option<&'a str>,
     focused_visible: bool,
     occluded: bool,
+    /// M114 A2: the winning policy's sound override (`None` for the
+    /// escalation re-notifies — their `policy_id` is the
+    /// `escalated:<round>` token, so the per-kind section decides).
+    sound_override: Option<braid_model::config_notify::SoundChoice>,
 }
 
 /// Resolves the repo label for one alert: the matcher over the burst's
@@ -108,6 +112,11 @@ fn notification_attachment(
 /// optional chart attachment (T2); then the localized copy is stamped once
 /// (`rendered`) so the app channel and the one-shot argv transport serve
 /// byte-identical copy.
+///
+/// M114 T1/T2 (`docs/milestones/M114.md`): the sound decision is stamped
+/// the same way — the M114 gate resolves `[notifications.sound]` (with the
+/// winning policy's override) and rate-limits rapid repeats, so the app
+/// channel and the one-shot helper play exactly one, configured sound (A1).
 fn payload_for(st: &mut DaemonState, a: &DecidedAlert<'_>) -> NotificationPayload {
     let age_ms = a.now.saturating_sub(a.tab.updated_at_ms);
     let relevance = braid_model::relevance::relevance_score(
@@ -129,6 +138,19 @@ fn payload_for(st: &mut DaemonState, a: &DecidedAlert<'_>) -> NotificationPayloa
     };
     let attachment = notification_attachment(st, a.repo_label);
     let artifact_id = notification_artifact_id(st, a.tab);
+    // M114 T2/A2: resolve + rate-limit the sound before the payload moves
+    // (the file-existence check rides the delivery tail's I/O profile; the
+    // gate never runs while the registry actor holds its lock).
+    let gated_sound = crate::sound::gate_alert_sound(
+        &st.config.notifications.sound,
+        &st.sound_recent,
+        a.sound_override.as_ref(),
+        a.alert,
+        a.repo_label,
+        a.now,
+        &crate::sound::sound_dirs(&st.home),
+    );
+    let interruption = braid_platform::interruption_for(a.alert);
     let payload = NotificationPayload {
         repo_name: a.repo_label.to_string(),
         browser: a.tab.browser.clone(),
@@ -140,10 +162,13 @@ fn payload_for(st: &mut DaemonState, a: &DecidedAlert<'_>) -> NotificationPayloa
         session_id: a.session_id.map(str::to_string),
         summary,
         relevance: Some(relevance),
-        interruption: braid_platform::interruption_for(a.alert),
+        interruption,
         attachment,
         rendered: None,
         actions: Vec::new(),
+        // M114 A1: the effective sound honors the interruption level — a
+        // `Passive` kind is system-suppressed and stamps silent.
+        sound: braid_platform::effective_sound(&gated_sound, interruption),
     };
     // M113 T1/A2: the per-kind action set with its rendered labels —
     // resolved once here, exactly like the M112 copy, so the app channel
@@ -214,13 +239,27 @@ fn deliver_decided(
         Decision::Notify {
             actions, policy_id, ..
         } => {
+            // M114 A2: the winning policy may override the sound; the
+            // escalation re-notifies (`escalated:<round>` ids) fall back
+            // to the per-kind section.
+            let sound_override = policies
+                .iter()
+                .find(|policy| policy.id == policy_id)
+                .and_then(|policy| policy.sound.clone());
+            let a = DecidedAlert {
+                sound_override,
+                ..*a
+            };
             if actions.contains(&PolicyAction::Digest) {
                 let due = crate::notify_policy::digest_due_ms(policies, &policy_id, a.now);
-                let payload = payload_for(st, a);
+                let payload = payload_for(st, &a);
                 crate::notify_policy::offer_digest(st, a.kind, payload, due);
             } else {
-                let payload = payload_for(st, a);
+                let payload = payload_for(st, &a);
                 crate::notify_policy::apply_actions(st, a.alert, &payload, &actions);
+                // M114 T2: only an audible play opens the rate window —
+                // recorded after the banner actually delivered.
+                crate::sound::record_played(&mut st.sound_recent, &payload, a.repo_label, a.now);
                 st.notify_recent.record(a.repo_label, a.kind, a.now);
             }
         }
@@ -291,6 +330,9 @@ pub(crate) fn deliver_status_alert(
                 session_id: session_id.as_deref(),
                 focused_visible,
                 occluded,
+                // The winning policy's override is resolved inside
+                // `deliver_decided` (it holds the decision's policy id).
+                sound_override: None,
             },
             out,
             &policies,
@@ -399,6 +441,9 @@ fn escalate_critical_alert(
             session_id: Some(session_id).filter(|id| !id.is_empty()),
             focused_visible,
             occluded,
+            // The escalation round's `policy_id` is the `escalated:<round>`
+            // token, not a policy — the per-kind section decides (M114 A2).
+            sound_override: None,
         },
     );
     crate::notify_policy::apply_actions(
@@ -407,6 +452,9 @@ fn escalate_critical_alert(
         &payload,
         &actions,
     );
+    // M114 T2: an audible escalation play opens the rate window like any
+    // other delivered sound.
+    crate::sound::record_played(&mut st.sound_recent, &payload, repo_label, now);
     st.notify_recent.record(repo_label, kind, now);
     st.notify_escalations.advance(dedup_id);
     crate::metrics::increment(
@@ -475,6 +523,9 @@ pub(crate) fn deliver_task_alert(
             session_id: session_id.as_deref(),
             focused_visible,
             occluded,
+            // Resolved inside `deliver_decided` from the decision's
+            // winning policy (M114 A2).
+            sound_override: None,
         },
         out,
         &policies,
