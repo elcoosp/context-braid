@@ -29,3 +29,6 @@ notif.duration.min_other: "%{count}分"
 notif.duration.hour_one: "%{count}時間"
 notif.duration.hour_other: "%{count}時間"
 notif.body.max_chars: 55
+
+notif.sound.preview_title: "サウンドのプレビュー"
+notif.sound.preview_body: "%{kind}のアラートが鳴る音です"
