@@ -21,6 +21,7 @@
     "example:live-dashboard": "tsx examples/live-dashboard.mts",
     "example:setup-wizard": "tsx examples/setup-wizard.mts",
     "example:agent-inbox": "tsx examples/agent-inbox.mts",
+    "example:menu-bar": "tsx --tsconfig ./tsconfig.bench.json examples/menu-bar-refresh.mts",
     "bench:setup-wizard": "tsx scripts/setup-wizard-bench.ts",
     "bench:workflow-commands": "tsx scripts/workflow-commands-bench.ts",
     "bench:cockpit": "tsx --tsconfig ./tsconfig.bench.json examples/cockpit-refresh.mts",
@@ -136,6 +137,15 @@
       "title": "Notify When Tab Is Focused",
       "label": "Send macOS notification banners even when the AI tab is active in the frontmost window",
       "description": "When disabled (default), notifications only fire for background tabs, side-by-side windows, or when another app is active.",
+      "default": false,
+      "required": false
+    },
+    {
+      "name": "hideWhenNativeMenuBarActive",
+      "type": "checkbox",
+      "title": "Hide Raycast Menu Bar (Native Active)",
+      "label": "Hide this menu bar item while the native ContextBraid menu bar is active (M107)",
+      "description": "The native ContextBraid.app menu bar is the recommended surface; when enabled, this Raycast menu bar renders nothing so the two never duplicate each other.",
       "default": false,
       "required": false
     },
