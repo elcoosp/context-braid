@@ -53,6 +53,20 @@ impl crate::traits::Notifier for MacNotifier {
         self.sound.play_alert_sound(payload.kind);
         notify::deliver_agent_alert(payload);
     }
+
+    fn withdraw(&self, withdrawal: &crate::notify::NotificationWithdrawal) {
+        // M115 T1: the daemon-side transport here is the M111 one-shot
+        // helper — a post-and-exit process cannot remove delivered banners,
+        // so the withdrawal rides the subscribed app channel (the
+        // AppDeliveryNotifier push); when no app is subscribed this honest
+        // log is the state (INV-15: the banners age out by the system, no
+        // pretend removal).
+        tracing::debug!(
+            identifiers = withdrawal.identifiers.len(),
+            reason = withdrawal.reason.as_str(),
+            "notification withdrawal rides the app channel; the one-shot transport cannot remove delivered banners"
+        );
+    }
 }
 
 /// AX probing against the ApplicationServices framework.
