@@ -14,7 +14,10 @@
 //! path.
 
 use crate::actors::daemon::RegistryHandle;
-use crate::codec::{LineTooLong, payload_targets_profile, read_line_bounded, send_error_reply};
+use crate::codec::{
+    LineTooLong, payload_is_notify_delivery, payload_targets_profile, read_line_bounded,
+    send_error_reply,
+};
 use crate::dispatch::dispatch_ipc_message;
 use crate::protocol_v2::PushIdentity;
 use crate::protocol_v2::{self, RouteOutcome, SessionConfig, V2Conn, V2Session};
@@ -300,7 +303,11 @@ async fn serve_v2(
     // REQ-015 heartbeat and the §7 push pump run as sibling tasks feeding the
     // same outbound channel; both are aborted when the loop below exits.
     let heartbeat_task = spawn_heartbeat(&conn, out_tx.clone(), session_config.clone());
-    let pump_task = spawn_push_pump(&conn, Arc::clone(&session.identity));
+    let pump_task = spawn_push_pump(
+        &conn,
+        Arc::clone(&session.identity),
+        Arc::clone(&session.notify_delivery),
+    );
 
     let mut pending = Some(first_line);
     loop {
@@ -353,6 +360,12 @@ async fn serve_v2(
     for (_id, handle) in session.subs.lock().await.drain() {
         handle.abort();
     }
+    // M111 T1: the notification-delivery subscription dies with the
+    // connection (REQ-036) — the fallback accounting drops the subscriber so
+    // the helper resumes when no app is left.
+    if session.notify_delivery.swap(false, Ordering::AcqRel) {
+        registry.notify_app_clients.fetch_sub(1, Ordering::AcqRel);
+    }
     // Stop the heartbeat and the push pump, then drain the writer so pending
     // events (and the close reply) reach the socket.
     heartbeat_task.abort();
@@ -403,12 +416,14 @@ fn spawn_heartbeat(
     })
 }
 
-/// §7 push pump: daemon broadcasts become `tab.focus` / `config.changed`
-/// events for this connection, routed by the browser declared via
-/// `tab.sync` (REQ-035, H-019). Lag is recovered, never fatal (REQ-034).
+/// §7 push pump: daemon broadcasts become `tab.focus` / `config.changed` /
+/// `notify.deliver` events for this connection, routed by the browser
+/// declared via `tab.sync` and the M111 app-channel flag (REQ-035, H-019).
+/// Lag is recovered, never fatal (REQ-034).
 fn spawn_push_pump(
     conn: &V2Conn,
     identity_guard: Arc<tokio::sync::Mutex<Option<PushIdentity>>>,
+    notify_delivery: Arc<std::sync::atomic::AtomicBool>,
 ) -> JoinHandle<()> {
     let push_rx = conn.registry.push_tx.subscribe();
     let pump_conn = V2Conn {
@@ -425,9 +440,13 @@ fn spawn_push_pump(
         loop {
             match rx.recv().await {
                 Ok(payload) => {
-                    if let Some(env) =
-                        protocol_v2::push_payload_to_event(&payload, &identity_guard, &pump_conn)
-                            .await
+                    if let Some(env) = protocol_v2::push_payload_to_event(
+                        &payload,
+                        &identity_guard,
+                        &notify_delivery,
+                        &pump_conn,
+                    )
+                    .await
                         && pump_conn.out_tx.send(env).await.is_err()
                     {
                         return;
@@ -501,6 +520,14 @@ async fn serve_subscription<I>(
             payload = push_rx.recv() => {
                 match payload {
                     Ok(payload) => {
+                        // M111 T1: the app channel's delivery push never
+                        // rides the v1 host subscription — the helper-era
+                        // transport never delivered alerts to browser hosts,
+                        // and the delivery targets the subscribed v2
+                        // connection (REQ-036).
+                        if payload_is_notify_delivery(&payload) {
+                            continue;
+                        }
                         // H-019 + M46 A1: a payload for another browser or another
                         // profile is skipped, never fatal for the subscription.
                         if !payload_targets_profile(&payload, &browser, &profile_id) {
