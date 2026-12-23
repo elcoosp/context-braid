@@ -9,6 +9,7 @@ remedy.manifests.missing: "运行 `braid install` 为各浏览器注册原生消
 remedy.tcc.accessibility: "为 ContextBraid 授予辅助功能权限：系统设置 → 隐私与安全性 → 辅助功能。"
 remedy.tcc.screen_capture: "为 ContextBraid 授予屏幕录制权限：系统设置 → 隐私与安全性 → 屏幕录制（需要 macOS 运行时探测）。"
 remedy.tcc.stale: "最近一次更新可能重置了该权限：若窗口跟踪失效，请在系统设置中重新授权。"
+remedy.notifications.auth: "允许 ContextBraid 显示通知：系统设置 → 通知 → ContextBraid。"
 remedy.repos.root: "把仓库根目录指向一个已存在的文件夹（`braid config set repos.roots` 或设置界面）。"
 remedy.tools.git: "安装 git（Xcode 命令行工具：`xcode-select --install`）并确认其在 PATH 中。"
 remedy.tools.gh: "安装 GitHub CLI（`brew install gh`）并用 `gh auth login` 登录。"
