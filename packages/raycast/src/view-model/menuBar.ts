@@ -156,3 +156,36 @@ export function projectSectionTitle(proj: ProjectWorkspace): string {
     ? `${proj.git_branch} • ${proj.dirty_files} modified`
     : `${proj.git_branch} • ${i18n._("Clean")}`;
 }
+
+/**
+ * M107 T1 (`docs/milestones/M107.md`): "a clear note recommending the native
+ * menu bar." Rendered as a non-actionable menu-bar item with the full note
+ * in the tooltip.
+ */
+export function nativeMenuBarNote(): { title: string; tooltip: string } {
+  return {
+    title: i18n._("Native menu bar recommended"),
+    tooltip: i18n._(
+      "The native ContextBraid.app menu bar is the primary surface — keep this Raycast item as a fallback or hide it in preferences.",
+    ),
+  };
+}
+
+/**
+ * M107 T2 (`docs/milestones/M107.md`): "Option to hide the Raycast menu bar
+ * when the native one is active." The user asserts the native ContextBraid.app
+ * menu bar is active through the `hideWhenNativeMenuBarActive` preference;
+ * the command renders nothing while it is on, so the surfaces never
+ * disagree (A2) and the Raycast item stops duplicating the native one.
+ */
+export interface MenuBarVisibilityPrefs {
+  hideWhenNativeMenuBarActive?: boolean;
+}
+
+export type MenuBarVisibility = "visible" | "hidden";
+
+export function menuBarVisibility(
+  prefs: MenuBarVisibilityPrefs,
+): MenuBarVisibility {
+  return prefs.hideWhenNativeMenuBarActive ? "hidden" : "visible";
+}
