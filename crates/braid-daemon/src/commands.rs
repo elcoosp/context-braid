@@ -527,8 +527,8 @@ mod pause_tests {
         assert!(!st.config.notifications.paused, "state must be resumed");
 
         // A repeated pause with no change reports no keys (no persist).
-        let idle =
-            apply_update_config(&mut st, None, None, None, None, Some(false), None).expect("idempotent");
+        let idle = apply_update_config(&mut st, None, None, None, None, Some(false), None)
+            .expect("idempotent");
         assert!(idle.is_empty(), "unchanged pause must not persist");
     }
 
