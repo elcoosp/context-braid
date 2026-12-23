@@ -51,6 +51,7 @@ pub fn apply_update_config(
     notify_when_focused: Option<bool>,
     terminal: Option<String>,
     paused: Option<bool>,
+    spotlight_indexing: Option<bool>,
 ) -> Result<Vec<String>> {
     let mut changed = Vec::new();
     if let Some(nf) = notify_when_focused
@@ -74,6 +75,16 @@ pub fn apply_update_config(
     {
         st.config.auto_download_zip = auto_dl;
         changed.push("auto_download_zip".to_string());
+    }
+    // M100 T3 (`docs/milestones/M100.md`): the Spotlight donation gate is
+    // a persisted config field — the app's indexer reads it back through
+    // `config.get`/`config.changed`, so the flip survives respawns like
+    // the rest of the privacy switches.
+    if let Some(spotlight) = spotlight_indexing
+        && st.config.spotlight_indexing != spotlight
+    {
+        st.config.spotlight_indexing = spotlight;
+        changed.push("spotlight_indexing".to_string());
     }
     if let Some(editor) = favorite_editor {
         let trimmed = editor.trim().to_string();
@@ -505,19 +516,19 @@ mod pause_tests {
         let (tx, _) = broadcast::channel(16);
         let mut st = DaemonState::new(braid_model::BraidConfig::default(), tx, fake.handles());
 
-        let changed = apply_update_config(&mut st, None, None, None, None, Some(true))
+        let changed = apply_update_config(&mut st, None, None, None, None, Some(true), None)
             .expect("pause applies");
         assert_eq!(changed, vec!["paused".to_string()]);
         assert!(st.config.notifications.paused, "state must be paused");
 
-        let resumed = apply_update_config(&mut st, None, None, None, None, Some(false))
+        let resumed = apply_update_config(&mut st, None, None, None, None, Some(false), None)
             .expect("resume applies");
         assert_eq!(resumed, vec!["paused".to_string()]);
         assert!(!st.config.notifications.paused, "state must be resumed");
 
         // A repeated pause with no change reports no keys (no persist).
         let idle =
-            apply_update_config(&mut st, None, None, None, None, Some(false)).expect("idempotent");
+            apply_update_config(&mut st, None, None, None, None, Some(false), None).expect("idempotent");
         assert!(idle.is_empty(), "unchanged pause must not persist");
     }
 
@@ -545,7 +556,7 @@ mod pause_tests {
         );
 
         let changed =
-            apply_update_config(&mut st, None, None, None, None, Some(true)).expect("pause");
+            apply_update_config(&mut st, None, None, None, None, Some(true), None).expect("pause");
         assert_eq!(changed, vec!["paused".to_string()]);
         let gate = NotifyGate::from_state(&st);
         for kind in [
