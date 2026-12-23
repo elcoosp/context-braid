@@ -17,3 +17,4 @@ notif.body.fallback_idle: "Агент закончил генерировать 
 notif.action.focus_tab: "Фокус на вкладке"
 notif.action.open_downloads: "Открыть «Загрузки»"
 notif.action.mute_repo: "Отключить уведомления репозитория (30 мин)"
+notif.body.max_chars: 100
