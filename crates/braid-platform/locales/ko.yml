@@ -29,3 +29,6 @@ notif.duration.min_other: "%{count}분"
 notif.duration.hour_one: "%{count}시간"
 notif.duration.hour_other: "%{count}시간"
 notif.body.max_chars: 55
+
+notif.sound.preview_title: "소리 미리 듣기"
+notif.sound.preview_body: "%{kind} 알림이 울리는 소리입니다"
