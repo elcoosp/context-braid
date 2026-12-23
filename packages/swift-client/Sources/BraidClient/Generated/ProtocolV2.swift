@@ -695,13 +695,18 @@ public struct NotifySubscribeResult: Codable, Sendable, Equatable {
 
   public var subscribed: Bool
 
-  public init(event: String, subscribed: Bool) {
+/// M115 T1 (`docs/milestones/M115.md`): the withdrawal event the same connection receives when the lifecycle manager removes delivered banners (focus, resume, mute, session end, expiry). Omitted by daemons predating M115 — an older client ne…
+  public var withdraw_event: String?
+
+  public init(event: String, subscribed: Bool, withdraw_event: String?) {
     self.event = event
     self.subscribed = subscribed
+    self.withdraw_event = withdraw_event
   }
   private enum CodingKeys: String, CodingKey {
     case event
     case subscribed
+    case withdraw_event
   }
 }
 
