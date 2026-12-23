@@ -35,3 +35,6 @@ shortcuts.action.cycle_project: "Wechselt zu den Fenstern des nächsten aktiven 
 shortcuts.action.jump_alert: "Springt zum nächsten Agenten-Alarm — fokussiert das Fenster, auf das die Aufmerksamkeitswarteschlange zeigt."
 shortcuts.action.toggle_mute: "Schaltet die Stummschaltung des aktiven Arbeitsbereichs um (der Schnellschalter in der Menüleiste)."
 shortcuts.action.pause: "Schaltet „ContextBraid pausieren“ um — pausiert wird nichts zugestellt."
+
+notif.sound.preview_title: "Klangvorschau"
+notif.sound.preview_body: "So klingen %{kind}-Benachrichtigungen"
