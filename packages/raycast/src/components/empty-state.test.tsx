@@ -44,11 +44,21 @@ describe("M102 T3 — EmptyState rendering", () => {
     },
     {
       name: "no_sessions",
-      input: { status: "live", projects: [{ repo_name: "r", tabs: [] }], wasLive: true, error: null },
+      input: {
+        status: "live",
+        projects: [{ repo_name: "r", tabs: [] }],
+        wasLive: true,
+        error: null,
+      },
     },
     {
       name: "permissions_missing",
-      input: { status: "down", projects: [], wasLive: true, error: { code: 2003 } },
+      input: {
+        status: "down",
+        projects: [],
+        wasLive: true,
+        error: { code: 2003 },
+      },
     },
     {
       name: "recovering",
@@ -64,8 +74,15 @@ describe("M102 T3 — EmptyState rendering", () => {
   });
 
   it("wires the daemon-missing primary action to install", () => {
-    const state = classifyCockpitState({ status: "down", projects: [], wasLive: false, error: null });
-    const { container } = render(<EmptyState state={state} handlers={handlers()} />);
+    const state = classifyCockpitState({
+      status: "down",
+      projects: [],
+      wasLive: false,
+      error: null,
+    });
+    const { container } = render(
+      <EmptyState state={state} handlers={handlers()} />,
+    );
     const empty = container.querySelector('[data-testid="raycast-list-empty"]');
     expect(empty).toBeDefined();
     // The primary action is the first Action in the empty view's panel.
