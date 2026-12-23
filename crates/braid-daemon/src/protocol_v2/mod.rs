@@ -42,7 +42,7 @@ use anyhow::Result;
 use braid_proto::v2::{
     ClientRole, DashboardPayload, Envelope, EnvelopeKind, ReceiptsSeenParams, RepoMuteParams,
     RepoOpenParams, RepoOpenTarget, RepoSetRootParams, SessionCapabilities, SnoozeParams,
-    TabFocusParams, TabSyncParams, TerminalFocusParams, ZipFetchParams,
+    SoundPreviewParams, TabFocusParams, TabSyncParams, TerminalFocusParams, ZipFetchParams,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -460,6 +460,15 @@ async fn route_method(
         "repo.snooze" => {
             let p: SnoozeParams = params(raw_params)?;
             let result = methods::handle_repo_snooze(&conn.registry, &p).await?;
+            result_envelope(v, id, &result)
+        }
+        // M114 T2 (`docs/milestones/M114.md`): the settings window's sound
+        // preview — the kind is validated on the wire (an unknown name is
+        // the E3004 params rejection) and the daemon resolves + delivers
+        // the configured sound through the production notifier.
+        "sound.preview" => {
+            let p: SoundPreviewParams = params(raw_params)?;
+            let result = methods::handle_sound_preview(&conn.registry, &p).await?;
             result_envelope(v, id, &result)
         }
         // M77 T3 (`docs/milestones/M77.md`): the since-last-visit marker.
