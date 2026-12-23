@@ -56,6 +56,9 @@ pub(crate) fn notify_policies_arm(
 pub(crate) fn config_view_arm(st: &DaemonState, reply: oneshot::Sender<ConfigView>) {
     let _ = reply.send(ConfigView {
         auto_download_zip: st.config.auto_download_zip,
+        // M100 T3 (`docs/milestones/M100.md`): the Spotlight gate the
+        // app's indexer binds to (INV-15: the daemon's honest state).
+        spotlight_indexing: st.config.spotlight_indexing,
         favorite_editor: st.config.editor.favorite.clone(),
         notify_when_focused: st.config.notifications.notify_when_focused,
         paused: st.config.notifications.paused,
