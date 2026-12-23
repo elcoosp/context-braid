@@ -31,7 +31,10 @@ export function toCodedFailure(err: unknown): CodedActionFailure {
     };
   }
   const catalogue = errorCodeByCode(1005);
-  const detail = err instanceof Error && err.message.length > 0 ? err.message : "connection failed";
+  const detail =
+    err instanceof Error && err.message.length > 0
+      ? err.message
+      : "connection failed";
   return {
     code: catalogue?.code ?? 1005,
     codeId: catalogue?.id ?? "E1005",
