@@ -28,10 +28,16 @@ pub trait Clock: Send + Sync {
     }
 }
 
-/// Plays the alert sound associated with an agent alert.
+/// Plays the alert sound associated with an agent alert (M114 T1:
+/// `docs/milestones/M114.md`). The sound is the daemon-stamped
+/// [`NotificationSound`] — the per-kind config choice, not a platform
+/// default — so every transport plays exactly what the config chose.
 pub trait SoundPlayer: Send + Sync {
-    /// Plays the platform sound for `kind` (best effort, never blocks long).
-    fn play_alert_sound(&self, kind: AlertKind);
+    /// Plays `sound` for `kind` (best effort, never blocks long). A
+    /// [`NotificationSound::Silent`] choice never plays; the macOS
+    /// implementation stays silent because the banner itself carries the
+    /// stamped sound (M0 H-046: one sound path).
+    fn play_alert_sound(&self, kind: AlertKind, sound: &crate::sound::NotificationSound);
 }
 
 /// Delivers agent notifications through the platform notification centre.
