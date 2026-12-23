@@ -329,16 +329,26 @@ public struct ConfigGetResult: Codable, Sendable, Equatable {
 /// M92 T3 (`docs/milestones/M92.md`): the "Pause `ContextBraid`" flag, so the menu bar renders the daemon's honest state instead of a local guess (INV-15). The write side stays the v1 `update_config` shim (schema-frozen per M91); this read sid…
   public var paused: Bool?
 
+/// M114 T1/A2 (`docs/milestones/M114.md`): the sound pipeline's live values — the default choice string, the per-kind overrides and the rapid-repeat window. Additive reads like `paused`: an older daemon omits them and a v0.2 client ignores t…
+  public var sound_default: String?
+
+  public var sound_per_kind: [String: String]?
+
+  public var sound_rate_limit_ms: UInt64?
+
 /// M100 T1/T3 (`docs/milestones/M100.md`): the Spotlight donation gate the app's `SpotlightIndexer` honors — off donates nothing and deletes everything previously donated (A2). Additive read like `paused`: an older daemon omits the field and…
   public var spotlight_indexing: Bool?
 
-  public init(auto_download_zip: Bool, editors: [EditorCatalogEntry], favorite_editor: String, min_working_ms: UInt64, notify_when_focused: Bool, paused: Bool?, spotlight_indexing: Bool?) {
+  public init(auto_download_zip: Bool, editors: [EditorCatalogEntry], favorite_editor: String, min_working_ms: UInt64, notify_when_focused: Bool, paused: Bool?, sound_default: String?, sound_per_kind: [String: String]?, sound_rate_limit_ms: UInt64?, spotlight_indexing: Bool?) {
     self.auto_download_zip = auto_download_zip
     self.editors = editors
     self.favorite_editor = favorite_editor
     self.min_working_ms = min_working_ms
     self.notify_when_focused = notify_when_focused
     self.paused = paused
+    self.sound_default = sound_default
+    self.sound_per_kind = sound_per_kind
+    self.sound_rate_limit_ms = sound_rate_limit_ms
     self.spotlight_indexing = spotlight_indexing
   }
   private enum CodingKeys: String, CodingKey {
@@ -348,6 +358,9 @@ public struct ConfigGetResult: Codable, Sendable, Equatable {
     case min_working_ms
     case notify_when_focused
     case paused
+    case sound_default
+    case sound_per_kind
+    case sound_rate_limit_ms
     case spotlight_indexing
   }
 }
