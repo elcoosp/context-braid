@@ -11,6 +11,7 @@
 // "focus, ack, mute"). The #Preview blocks at the bottom are T3's
 // previews, rendered from the same fixture the tests fold.
 
+import BraidDesign
 import BraidIntents
 import BraidWidgets
 import SwiftUI
@@ -142,8 +143,8 @@ struct BraidMediumGlance: View {
                 } else {
                     ForEach(snapshot.inbox.prefix(2)) { item in
                         HStack {
-                            Image(systemName: "bell.badge")
-                                .foregroundStyle(.orange)
+                            Image(systemName: BraidDesign.sessionGlyph(for: "needs_attention").symbol)
+                                .foregroundStyle(BraidDesign.sessionGlyph(for: "needs_attention").color)
                                 .accessibilityHidden(true)
                             Text(item.repo)
                                 .font(.caption)
@@ -152,7 +153,7 @@ struct BraidMediumGlance: View {
                             // The T1 ack button: the daemon verb runs in
                             // the extension (A2 — app closed or not).
                             Button(intent: BraidWidgetAckIntent(itemId: item.id)) {
-                                Image(systemName: "checkmark.circle")
+                                Image(systemName: BraidDesign.sessionGlyph(for: "completed").symbol)
                             }
                             .buttonStyle(.plain)
                             // M120 T1: icon-only buttons need their action
@@ -191,15 +192,15 @@ struct BraidLargeGlance: View {
                 }
                 ForEach(snapshot.inbox.prefix(4)) { item in
                     HStack {
-                        Image(systemName: "bell.badge")
-                            .foregroundStyle(.orange)
+                        Image(systemName: BraidDesign.sessionGlyph(for: "needs_attention").symbol)
+                            .foregroundStyle(BraidDesign.sessionGlyph(for: "needs_attention").color)
                             .accessibilityHidden(true)
                         Text(item.repo)
                             .font(.caption)
                             .privacySensitive()
                         Spacer()
                         Button(intent: BraidWidgetAckIntent(itemId: item.id)) {
-                            Image(systemName: "checkmark.circle")
+                            Image(systemName: BraidDesign.sessionGlyph(for: "completed").symbol)
                         }
                         .buttonStyle(.plain)
                         // M120 T1: the action name rides the catalog, not
@@ -215,8 +216,8 @@ struct BraidLargeGlance: View {
                 } else {
                 ForEach(snapshot.items.prefix(5)) { item in
                     HStack {
-                        Image(systemName: BraidGlyphs.stateIcon(item.state))
-                            .foregroundStyle(BraidGlyphs.stateColor(item.state))
+                        Image(systemName: item.state.glyph.symbol)
+                            .foregroundStyle(item.state.glyph.color)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 0) {
                             Text(item.title.isEmpty ? item.repo : item.title)
@@ -266,25 +267,24 @@ struct BraidLargeGlance: View {
     }
 }
 
-/// The status glyph vocabulary (the menu bar's token set, one icon per
-/// state token — never color-only meaning, INV-12 adjacent).
-enum BraidGlyphs {
-    static func stateIcon(_ state: WidgetSessionStateToken) -> String {
-        switch state {
-        case .attention: "exclamationmark.circle"
-        case .working: "gearshape"
-        case .completed: "checkmark.circle"
-        case .idle: "moon"
+/// The M123 shared glyph for one widget state token (A2: the generated
+/// `BraidDesign.sessionGlyphs` table — `design/tokens.json` — replaces
+/// the pre-M123 local vocabulary, whose attention orange and working
+/// blue never matched the menu bar's coral/cyan).
+private extension WidgetSessionStateToken {
+    /// The canonical design-token key this state renders with.
+    var glyphKey: String {
+        switch self {
+        case .attention: "needs_attention"
+        case .working: "working"
+        case .completed: "completed"
+        case .idle: "idle"
         }
     }
 
-    static func stateColor(_ state: WidgetSessionStateToken) -> Color {
-        switch state {
-        case .attention: .orange
-        case .working: .blue
-        case .completed: .green
-        case .idle: .secondary
-        }
+    /// The glyph (shape + tint + word) the row renders.
+    var glyph: BraidStatusGlyph {
+        BraidDesign.sessionGlyph(for: glyphKey)
     }
 }
 
