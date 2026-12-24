@@ -257,9 +257,9 @@ mod tests {
     };
     use crate::state::DaemonState;
     use braid_model::notify_policy::NotificationKind;
+    use braid_platform::AlertKind;
     use braid_platform::FakePlatform;
     use braid_platform::NotificationPayload;
-    use braid_platform::AlertKind;
     use tokio::sync::broadcast;
 
     fn notification(id: &str, kind: NotificationKind) -> LiveNotification {
