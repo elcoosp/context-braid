@@ -859,3 +859,103 @@ public struct NotificationWithdrawal: Codable, Sendable, Equatable {
         self.reason = reason
     }
 }
+
+/// M117 T1 (`docs/milestones/M117.md`): the attention-inbox badge counts —
+/// the per-state counts the `inbox.changed` push and the `inbox.list`
+/// snapshot carry. The menu bar and the Dock badge render the *new + seen*
+/// pending total (snoozed items are parked, not pending attention).
+///
+/// Hand-mirrored like the delivery/withdrawal payloads: the `inbox.*`
+/// catalogue rides the same wire but the `AttentionItem` domain graph
+/// stays a hand mirror (the M116 gap note names the fast-follow this
+/// train closes). Unknown fields decode-ignored; missing counts decode as
+/// 0 (a pre-M116 daemon never sends the push at all).
+public struct InboxCounts: Codable, Sendable, Equatable {
+    public var new: UInt64
+    public var seen: UInt64
+    public var snoozed: UInt64
+
+    public init(new: UInt64 = 0, seen: UInt64 = 0, snoozed: UInt64 = 0) {
+        self.new = new
+        self.seen = seen
+        self.snoozed = snoozed
+    }
+
+    /// The pending total the attention surfaces render — everything the
+    /// user has not handled yet (raised or presented), parked items
+    /// excluded (they return on time and surface then).
+    public var pending: UInt64 { new &+ seen }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.new = try container.decodeIfPresent(UInt64.self, forKey: .new) ?? 0
+        self.seen = try container.decodeIfPresent(UInt64.self, forKey: .seen) ?? 0
+        self.snoozed = try container.decodeIfPresent(UInt64.self, forKey: .snoozed) ?? 0
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case new, seen, snoozed
+    }
+}
+
+/// M116 T1: the `inbox.changed` push payload — the queue's badge counts
+/// after every raise, ack, snooze, auto-resolve and snooze-return (INV-04:
+/// the push is the delta signal, the list read is the snapshot).
+public struct InboxChangedEvent: Codable, Sendable, Equatable {
+    public var counts: InboxCounts
+
+    public init(counts: InboxCounts) {
+        self.counts = counts
+    }
+}
+
+/// M116 T1: one attention item of the `inbox.list` snapshot, decoded to
+/// the fields the attention surfaces read — the stable id, the session it
+/// belongs to, the reason, the repo label, the tab identity for the jump
+/// and the lifecycle state. The full domain graph stays daemon-side; the
+/// item is a read view (INV-15), never an editor.
+public struct InboxItem: Codable, Sendable, Equatable {
+    /// The item lifecycle state (`new` / `seen` / `snoozed` / `resolved`)
+    /// — a stable token, decoded as a plain string so an unknown future
+    /// state still surfaces honestly.
+    public var state: String
+    /// The reason kind (`needs_attention`, `zip_ready`, …).
+    public var reason: String
+    /// The repo label the alert carried.
+    public var repo: String
+    /// The stable id (the delivered alert's dedup id) the triage actions
+    /// address.
+    public var id: String
+    /// The session identity, when the reporter published one.
+    public var session: String?
+    /// The tab id the jump targets.
+    public var tab_id: Int64
+    /// The epoch-ms raise time.
+    public var since_ms: UInt64
+
+    public init(
+        state: String, reason: String, repo: String, id: String, session: String?,
+        tab_id: Int64, since_ms: UInt64
+    ) {
+        self.state = state
+        self.reason = reason
+        self.repo = repo
+        self.id = id
+        self.session = session
+        self.tab_id = tab_id
+        self.since_ms = since_ms
+    }
+}
+
+/// M116 T2: the `inbox.list` result — the active items in the shared
+/// inbox order plus the badge counts (the push is the delta, this is the
+/// snapshot the surfaces start from).
+public struct InboxListResult: Codable, Sendable, Equatable {
+    public var items: [InboxItem]
+    public var counts: InboxCounts
+
+    public init(items: [InboxItem], counts: InboxCounts) {
+        self.items = items
+        self.counts = counts
+    }
+}
