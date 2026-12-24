@@ -194,6 +194,7 @@ mod tests {
     fn temp_sounds_dir(tag: &str) -> PathBuf {
         let dir =
             std::env::temp_dir().join(format!("braid-m114-daemon-{tag}-{}", std::process::id()));
+        // error-lint: deliberate drop — the stale test dir is best-effort cleanup
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).expect("sounds dir");
         dir
@@ -252,6 +253,7 @@ mod tests {
             NotificationSound::Named("Submarine.aiff".to_string()),
             "the installed file stamps the named sound"
         );
+        // error-lint: deliberate drop — teardown cleanup must not mask the assertions
         let _ = std::fs::remove_dir_all(&dir);
     }
 
