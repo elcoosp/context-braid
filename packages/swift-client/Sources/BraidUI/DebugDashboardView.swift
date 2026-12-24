@@ -35,6 +35,10 @@ public struct DebugDashboardView: View {
         .padding(BraidDesign.spacing)
         .background(BraidDesign.background)
         .frame(minWidth: 480, minHeight: 320)
+        // M120 T1: the debug surface announces itself and the raw JSON
+        // region stays one readable stop.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("ContextBraid debug dashboard, live protocol state")
     }
 
     @ViewBuilder
