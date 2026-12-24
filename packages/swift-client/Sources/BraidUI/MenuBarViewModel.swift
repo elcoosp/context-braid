@@ -28,6 +28,13 @@ public final class MenuBarViewModel: ObservableObject {
     @Published public private(set) var state: MenuBarState
     @Published public private(set) var connection: ConnectionState = .idle
     @Published public private(set) var lastError: String?
+    /// M117 T1 (`docs/milestones/M117.md`): the attention inbox's pending
+    /// count (new + seen) — the menu-bar count and the Dock badge render
+    /// this. The initial value comes from the `inbox.list` snapshot, the
+    /// refreshes ride the `inbox.changed` push (INV-04: the push is the
+    /// delta, the read is the snapshot) — no poll. Zero stays zero: the
+    /// surfaces hide instead of showing an empty badge.
+    @Published public private(set) var inboxCount: UInt64 = 0
 
     /// The layout density (T4). Compact until the M96 settings window
     /// persists a user choice.
@@ -42,6 +49,7 @@ public final class MenuBarViewModel: ObservableObject {
     private let nowMs: @Sendable () -> UInt64
     private let client: any BraidSessionClient
     private var feedTask: Task<Void, Never>?
+    private var inboxTask: Task<Void, Never>?
     private var payload: DashboardPayload?
     private var paused = false
     private var activeSocketPath: String?
@@ -67,6 +75,7 @@ public final class MenuBarViewModel: ObservableObject {
 
     deinit {
         feedTask?.cancel()
+        inboxTask?.cancel()
     }
 
     /// Opens the session, reads the honest pause gate, subscribes and
@@ -96,6 +105,19 @@ public final class MenuBarViewModel: ObservableObject {
                     self?.apply(update: update)
                 }
             }
+            // M117 T1: the attention-inbox count — the snapshot first, then
+            // the push deltas. A failure degrades honestly (the count stays
+            // at its last value; a pre-M116 daemon answers `E3002` on the
+            // read and the surfaces simply never light up).
+            if let snapshot = try? await client.listInbox() {
+                inboxCount = snapshot.counts.pending
+            }
+            let changes = try await client.subscribeInboxChanges()
+            inboxTask = Task { [weak self] in
+                for await change in changes {
+                    self?.inboxCount = change.counts.pending
+                }
+            }
         } catch {
             connection = .failed(MenuBarViewModel.describe(error))
             lastError = MenuBarViewModel.describe(error)
@@ -104,10 +126,14 @@ public final class MenuBarViewModel: ObservableObject {
     }
 
     /// Tears the session down (idempotent); the icon falls back to
-    /// `.disconnected` honestly.
+    /// `.disconnected` honestly and the inbox count clears (no session,
+    /// no honest count).
     public func stop() async {
         feedTask?.cancel()
         feedTask = nil
+        inboxTask?.cancel()
+        inboxTask = nil
+        inboxCount = 0
         await client.unsubscribeDashboard()
         await client.close()
         connection = .idle
