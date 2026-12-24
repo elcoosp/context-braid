@@ -73,6 +73,12 @@ struct ContextBraidApp: App {
     // Its own client session folds the dashboard + inbox on every
     // update and reloads the timelines (A1's 15 s path).
     @StateObject private var widgetPublisher = WidgetSnapshotPublisher()
+    // M119 T1 (`docs/milestones/M119.md`): the onboarding flow — its own
+    // client session over the same socket (many front-ends, one brain).
+    // `-braid-demo` (or the `braid-demo` default) swaps in the staged
+    // fake, so the flow is explorable before a daemon session exists —
+    // explicit demo data, never a silent stand-in (INV-15).
+    @StateObject private var onboarding: OnboardingViewModel
     @State private var hotKeyService: HotKeyService?
     @State private var hotKeyBindingsSubscription: AnyCancellable?
     // M99 T1: the URL router (created lazily, like the hotkey service —
@@ -161,6 +167,15 @@ struct ContextBraidApp: App {
             engine: SpotlightIndexer(index: CoreSpotlightIndexer())
         ))
         actionClient = BraidClient(transport: PosixSocketTransport())
+        // M119 T1: the onboarding model rides the real socket client with
+        // the UserDefaults progress store (T3's resume), or the staged
+        // fake under demo mode (T2).
+        _onboarding = StateObject(wrappedValue: Self.demoMode
+            ? OnboardingViewModel.demo()
+            : OnboardingViewModel(
+                client: BraidClient(transport: PosixSocketTransport()),
+                store: UserDefaultsOnboardingStore()
+            ))
         // M111 T1 (`docs/milestones/M111.md`): the argv one-shot route runs
         // before any UI lifecycle — launched with `notify-agent <json>` the
         // app posts that alert and exits (the headless fallback the daemon
@@ -191,9 +206,13 @@ struct ContextBraidApp: App {
     var body: some Scene {
         // M93 T1–T4: the cockpit window the menu bar's "Open Cockpit"
         // activates — search, filters, the grouped outline and the
-        // keyboard map ride the live subscription.
+        // keyboard map ride the live subscription. The M119 first-run
+        // gate wraps it: a fresh install opens the onboarding window
+        // once; an in-progress or completed setup never re-triggers it.
         WindowGroup("ContextBraid", id: Self.cockpitWindowID) {
-            CockpitView(model: cockpit)
+            FirstRunGate(model: onboarding) {
+                CockpitView(model: cockpit)
+            }
                 // M99 T1: the full scheme's entry point — every
                 // `braid://` action parses through `BraidURLAction.parse`
                 // (the M95 session route and the M96 settings route ride
@@ -266,6 +285,16 @@ struct ContextBraidApp: App {
         // re-check rides the view's activation hook.
         WindowGroup("Permissions", id: Self.permissionsWindowID) {
             PermissionsView(model: permissions)
+        }
+        .windowStyle(.hiddenTitleBar)
+
+        // M119 T1: the onboarding flow — the first-run experience the
+        // cockpit gate opens and the Settings window's "Run setup again…"
+        // re-opens. Its own client session, started on open like the
+        // settings window (a first-run read is not worth a launch-time
+        // session).
+        WindowGroup("Onboarding", id: Self.onboardingWindowID) {
+            OnboardingView(model: onboarding)
         }
         .windowStyle(.hiddenTitleBar)
 
@@ -376,6 +405,16 @@ struct ContextBraidApp: App {
     /// The M97 permissions center's window id (opened from the settings
     /// Privacy pane).
     static let permissionsWindowID = "permissions"
+
+    /// The M119 onboarding flow's window id (the first-run gate opens it;
+    /// Settings → General's "Run setup again…" re-opens it).
+    static let onboardingWindowID = "onboarding"
+
+    /// M119 T2: demo mode is explicit — the launch argument
+    /// (`-braid-demo`) or the schema default (`braid-demo` in the user
+    /// defaults domain) selects the staged fake for the onboarding flow.
+    static let demoMode = ProcessInfo.processInfo.arguments.contains("-braid-demo")
+        || UserDefaults.standard.bool(forKey: "braid-demo")
 
     // MARK: - URL scheme (M99 T1, `docs/milestones/M99.md`)
 
