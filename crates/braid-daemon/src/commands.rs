@@ -55,6 +55,11 @@ pub struct ConfigUpdate {
     /// name — the settings pane sends the edited full map; unknown keys or
     /// malformed file names are the coded `E3003`.
     pub sound_per_kind: Option<std::collections::BTreeMap<String, String>>,
+    /// M117 T2 (`docs/milestones/M117.md`: "Settings to map Focus modes to
+    /// policy presets"): the edited full Focus map — Focus mode name →
+    /// preset name; an entry naming an undefined preset is the coded
+    /// `E3003`. Applies live and persists with the section.
+    pub focus_map: Option<std::collections::BTreeMap<String, String>>,
     /// M114 T2: the rapid-repeat window in ms.
     pub sound_rate_limit_ms: Option<u64>,
 }
@@ -69,7 +74,8 @@ pub struct ConfigUpdate {
 ///
 /// Returns a coded error (`E3003`) when `favorite_editor` or `terminal` is
 /// empty or unknown, or — M114 — when a sound choice form, per-kind key or
-/// custom file name is invalid.
+/// custom file name is invalid, or — M117 — when a Focus-map entry names a
+/// preset that is not defined.
 pub fn apply_update_config(st: &mut DaemonState, update: &ConfigUpdate) -> Result<Vec<String>> {
     let crate::commands::ConfigUpdate {
         auto_download_zip,
@@ -81,6 +87,7 @@ pub fn apply_update_config(st: &mut DaemonState, update: &ConfigUpdate) -> Resul
         sound_default,
         sound_per_kind,
         sound_rate_limit_ms,
+        focus_map,
     } = update;
     let mut changed = Vec::new();
     if let Some(nf) = notify_when_focused
@@ -198,6 +205,37 @@ pub fn apply_update_config(st: &mut DaemonState, update: &ConfigUpdate) -> Resul
         if st.config.notifications.sound.rate_limit_ms != *window {
             st.config.notifications.sound.rate_limit_ms = *window;
             changed.push("notifications.sound.rate_limit_ms".to_string());
+        }
+    }
+    // M117 T2: the Focus map validates like the sound map — an entry
+    // naming a preset that is not defined (or a blank mode key) is the
+    // coded `E3003`; an accepted map applies live (the Focus Filter
+    // intent can use it on the very next engagement) and persists.
+    if let Some(map) = focus_map {
+        for (mode, preset) in map {
+            if mode.trim().is_empty() {
+                return Err(anyhow::Error::new(
+                    braid_proto::error_codes::CodedError::new(
+                        braid_proto::error_codes::ErrorCode::InvalidConfigValue,
+                        "notifications.focus.map: blank Focus mode key".to_string(),
+                    ),
+                ));
+            }
+            if !st.config.notifications.focus.presets.contains_key(preset) {
+                return Err(anyhow::Error::new(
+                    braid_proto::error_codes::CodedError::new(
+                        braid_proto::error_codes::ErrorCode::InvalidConfigValue,
+                        format!(
+                            "notifications.focus.map.{mode}: unknown preset {preset:?} (the map \
+                             must name a preset defined under [notifications.focus.presets])"
+                        ),
+                    ),
+                ));
+            }
+        }
+        if st.config.notifications.focus.map != *map {
+            st.config.notifications.focus.map = map.clone();
+            changed.push("notifications.focus.map".to_string());
         }
     }
     Ok(changed)
