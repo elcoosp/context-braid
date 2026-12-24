@@ -78,7 +78,11 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
             favorite_editor: "",
             min_working_ms: 0,
             notify_when_focused: false,
-            paused: false
+            paused: false,
+            sound_default: nil,
+            sound_per_kind: nil,
+            sound_rate_limit_ms: nil,
+            spotlight_indexing: nil
         )
     ) {
         self.dashboard = dashboard
@@ -404,7 +408,11 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
             favorite_editor: configuration.favorite_editor,
             min_working_ms: configuration.min_working_ms,
             notify_when_focused: enabled,
-            paused: configuration.paused
+            paused: configuration.paused,
+            sound_default: configuration.sound_default,
+            sound_per_kind: configuration.sound_per_kind,
+            sound_rate_limit_ms: configuration.sound_rate_limit_ms,
+            spotlight_indexing: configuration.spotlight_indexing
         )
         lock.unlock()
         return ["notify_when_focused"]
@@ -485,6 +493,41 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
             throw BraidClientError.transport("no inbox.list staged in the fake")
         }
         return staged
+    }
+
+    /// Mirrors the daemon's ack semantics (M116 T2, the M118 widget ack
+    /// button's verb): a pending (`new`/`seen`) item leaves the staged
+    /// list, the counts follow, the `inbox.changed` push fires with the
+    /// updated counts; an unknown id resolves `false` and changes
+    /// nothing (INV-15). Unseeded lists throw honestly.
+    public func ackInboxItem(id: String) async throws -> InboxAckResult {
+        lock.lock()
+        history.append("inbox.ack")
+        guard var staged = inbox else {
+            lock.unlock()
+            throw BraidClientError.transport("no inbox.list staged in the fake")
+        }
+        guard let index = staged.items.firstIndex(where: {
+            $0.id == id && ($0.state == "new" || $0.state == "seen")
+        }) else {
+            lock.unlock()
+            return InboxAckResult(resolved: false)
+        }
+        let state = staged.items[index].state
+        staged.items.remove(at: index)
+        if state == "new" && staged.counts.new > 0 {
+            staged.counts.new -= 1
+        } else if state == "seen" && staged.counts.seen > 0 {
+            staged.counts.seen -= 1
+        }
+        inbox = staged
+        let counts = staged.counts
+        let continuations = Array(self.inboxContinuations.values)
+        lock.unlock()
+        for continuation in continuations {
+            continuation.yield(InboxChangedEvent(counts: counts))
+        }
+        return InboxAckResult(resolved: true)
     }
 
     /// Opens an `inbox.changed` stream (M116 T1); a staged
@@ -627,7 +670,10 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     }
 
     public func snoozeRepo(name: String, preset: String) async throws -> UInt64 {
-        return clock.now_ms + (preset == "one_hour" ? 3_600_000 : (preset == "tomorrow" ? 86_400_000 : 600_000))
+        // The wall-clock now (the fake never staged a clock — the honest
+        // effective bound is the preset window from now).
+        let nowMs = UInt64(Date().timeIntervalSince1970 * 1000)
+        return nowMs + (preset == "one_hour" ? 3_600_000 : (preset == "tomorrow" ? 86_400_000 : 600_000))
     }
 
     /// Flips the scripted pause flag (the read-back `getConfiguration`
@@ -642,7 +688,11 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
             favorite_editor: configuration.favorite_editor,
             min_working_ms: configuration.min_working_ms,
             notify_when_focused: configuration.notify_when_focused,
-            paused: paused
+            paused: paused,
+            sound_default: configuration.sound_default,
+            sound_per_kind: configuration.sound_per_kind,
+            sound_rate_limit_ms: configuration.sound_rate_limit_ms,
+            spotlight_indexing: configuration.spotlight_indexing
         )
         lock.unlock()
     }
@@ -716,8 +766,9 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     private var artifacts: [ArtifactSummary] = []
     /// The verdict the scripted pin correction reports.
     private var pinApplied = true
-    /// The scripted session-detail answers (M95).
-    private var timeline = SessionTimelineResult(turns: [], open_turn: nil, ring_cap: 32)
+    /// The scripted session-detail answers (M95). (M118 repair: the
+    /// argument order matches the generated twins' init signatures.)
+    private var timeline = SessionTimelineResult(open_turn: nil, ring_cap: 32, turns: [])
     private var archiveApplied = true
     private var worktree = WorktreeEntry(
         branch: "scripted", detached: false, head_sha: "0000000",
@@ -725,8 +776,8 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         prunable: false
     )
     private var applyResult = ArtifactApplyResult(
-        applied: false, branch: nil, worktree_path: nil, base_sha: nil,
-        head_sha: nil, diff_stat: nil, plan: []
+        applied: false, base_sha: nil, branch: nil, diff_stat: nil,
+        head_sha: nil, plan: [], worktree_path: nil
     )
     private var applyError: BraidClientError?
     private var pack = PackBuildResult(
