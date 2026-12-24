@@ -188,6 +188,11 @@ public struct CockpitRow: Identifiable, Equatable, Sendable {
     public let glyph: String
     /// True when the glyph is an alert the user must look at (coral tint).
     public let isAlert: Bool
+    /// The visible status word the row renders next to the title — the
+    /// text half of M120 T2's non-color indicator (shape + text): the
+    /// status never rides the glyph tint alone. nil on repo/worktree
+    /// rows, whose badges already carry the words ("CI ✗", "muted").
+    public let statusWord: String?
     public let branch: String?
     /// The subtitle line: dirty count, last activity or the session kind.
     public let detail: String?
@@ -203,7 +208,8 @@ public struct CockpitRow: Identifiable, Equatable, Sendable {
 
     public init(
         id: String, kind: CockpitRowKind, title: String, fullTitle: String,
-        glyph: String, isAlert: Bool, branch: String? = nil, detail: String? = nil,
+        glyph: String, isAlert: Bool, statusWord: String? = nil,
+        branch: String? = nil, detail: String? = nil,
         muted: Bool = false, failing: Bool = false, prBadge: String? = nil,
         lastActivityMs: UInt64? = nil, session: CockpitSessionEvidence? = nil
     ) {
@@ -213,6 +219,7 @@ public struct CockpitRow: Identifiable, Equatable, Sendable {
         self.fullTitle = fullTitle
         self.glyph = glyph
         self.isAlert = isAlert
+        self.statusWord = statusWord
         self.branch = branch
         self.detail = detail
         self.muted = muted
@@ -712,6 +719,7 @@ public enum CockpitStateDerivation {
             fullTitle: full,
             glyph: glyph(forSessionStatus: summary.status),
             isAlert: summary.status == .blind,
+            statusWord: AccessibilityPresentation.statusIndicator(status: summary.status.rawValue).word,
             branch: nil,
             detail: "\(summary.kind.rawValue) · \(ageText(ms: summary.last_activity_ms, nowMs: nowMs) ?? "unknown age")",
             session: CockpitSessionEvidence(
@@ -738,6 +746,7 @@ public enum CockpitStateDerivation {
                 fullTitle: full,
                 glyph: glyph(forTab: tab),
                 isAlert: tab.status == .needsAttention || tab.adapter_health?.state == .blind,
+                statusWord: AccessibilityPresentation.statusIndicator(status: statusText(forTab: tab)).word,
                 branch: tab.branch ?? project.git_branch,
                 detail: "\(tab.browser) · \(ageText(ms: tab.updated_at_ms, nowMs: nowMs) ?? "unknown age")",
                 muted: (project.muted_until_ms ?? 0) > nowMs,
