@@ -64,6 +64,157 @@ pub struct NotificationsConfig {
     /// migration rule).
     #[serde(default)]
     pub lifecycle: NotificationLifecycleConfig,
+    /// M117 T2 (`docs/milestones/M117.md`): "Settings to map Focus modes to
+    /// policy presets" — the `[notifications.focus]` section: the mode →
+    /// preset map the settings window edits and the named presets the
+    /// Focus Filter intent applies. Defaults keep pre-M117 behaviour (no
+    /// mode is mapped, so no Focus ever switches the policy set).
+    #[serde(default)]
+    pub focus: FocusConfig,
+    /// M117 A1: the **live** Focus overlay — the mode the macOS
+    /// `SetFocusFilterIntent` currently applies and the preset it resolved
+    /// to. Transient runtime state, never persisted: the config file has
+    /// no such key (`#[serde(skip)]`), a daemon restart clears it and the
+    /// next Focus activation re-applies it through the intent. The overlay
+    /// rides the config struct so every decision path (the state-backed
+    /// `NotifyGate`, the per-pass assembly snapshot, the delivery tail and
+    /// the settings preview) reads the effective set from one computation
+    /// point — [`Self::effective_policies`] — instead of each path
+    /// reimplementing the gate (INV-15: every surface shows the honest,
+    /// identical answer).
+    #[serde(skip)]
+    pub active_focus: Option<ActiveFocus>,
+}
+
+/// M117 T1/T2: one named notification-policy preset — the overlay a Focus
+/// Filter intent applies when its Focus engages. Three knobs, deliberately
+/// a subset of [`NotificationPolicy`]'s grammar: a preset is a *state
+/// switch*, not a policy editor.
+///
+/// - `paused` — the Focus-scoped full mute: the effective set is empty
+///   while the preset holds (the M91 pause gate's transient twin).
+/// - `enable` — policy ids forced `enabled` (a preset that switches the
+///   user back to work re-arms their deep-work policy even if the base
+///   set disables it).
+/// - `disable` — policy ids forced `disabled` (a meeting preset silences
+///   the `pr_update` chatter without editing the base policy).
+///
+/// An id listed in both lists is a validation problem; during evaluation
+/// the disable wins (the quiet reading, never a surprise banner).
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FocusPreset {
+    /// The Focus-scoped full mute: the effective policy set is empty while
+    /// the preset holds.
+    #[serde(default)]
+    pub paused: bool,
+    /// Policy ids forced enabled while the preset holds.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub enable: Vec<String>,
+    /// Policy ids forced disabled while the preset holds.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub disable: Vec<String>,
+}
+
+/// M117 T2: the `[notifications.focus]` section — the mode → preset map
+/// the settings window edits through the `config.set` write seam and the
+/// preset definitions the map points at. Keys are the Focus mode names the
+/// user typed into the filter intent's parameter (`Work`, `Sleep`, …);
+/// lookup is exact first, then case-insensitive, so `work` from a scripted
+/// intent still finds the `Work` entry.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FocusConfig {
+    /// The Focus mode name → preset name mapping (T2: the settings
+    /// surface). An entry naming a preset absent from [`Self::presets`]
+    /// is a validation problem and the apply rejects with the coded
+    /// `E3003` (never a silent no-op — INV-15).
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub map: BTreeMap<String, String>,
+    /// The named presets the map points at.
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub presets: BTreeMap<String, FocusPreset>,
+}
+
+/// M117 A1: the live Focus overlay — the mode name the filter intent
+/// carries and the preset it resolved to (the applied pair the settings
+/// preview and the `notifications.policies` answer report).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ActiveFocus {
+    /// The Focus mode name exactly as the intent reported it.
+    pub mode: String,
+    /// The preset id the mode resolved to (a `focus.map` hit).
+    pub preset: String,
+}
+
+impl FocusConfig {
+    /// The preset name `mode` maps to: an exact key hit first, then a
+    /// case-insensitive match (the intent's parameter is free user text —
+    /// `work` must find the `Work` entry), else `None` (an honest no-op,
+    /// never a guess).
+    #[must_use]
+    pub fn preset_for_mode(&self, mode: &str) -> Option<&str> {
+        let key = mode.trim();
+        if key.is_empty() {
+            return None;
+        }
+        if let Some(preset) = self.map.get(key) {
+            return Some(preset.as_str());
+        }
+        self.map
+            .iter()
+            .find(|(name, _)| name.eq_ignore_ascii_case(key))
+            .map(|(_, preset)| preset.as_str())
+    }
+
+    /// Actionable validation problems for the section (the M14 shape,
+    /// surfaced through `ConfigV2::validate` → `config.describe.problems`):
+    /// map entries naming unknown presets, blank keys, preset bodies
+    /// naming unknown policy ids, and a preset that both enables and
+    /// disables the same id.
+    #[must_use]
+    pub fn validate(&self, policy_ids: &[&str]) -> Vec<String> {
+        let mut problems = Vec::new();
+        for (mode, preset) in &self.map {
+            if mode.trim().is_empty() {
+                problems.push("notifications.focus.map: blank Focus mode key".to_string());
+            }
+            if preset.trim().is_empty() {
+                problems.push(format!("notifications.focus.map.{mode}: blank preset name"));
+            } else if !self.presets.contains_key(preset) {
+                let known = self.presets.keys().cloned().collect::<Vec<_>>().join(", ");
+                problems.push(format!(
+                    "notifications.focus.map.{mode}: unknown preset {preset:?} (defined: {known})"
+                ));
+            }
+        }
+        for (name, preset) in &self.presets {
+            if name.trim().is_empty() {
+                problems.push("notifications.focus.presets: blank preset name".to_string());
+            }
+            for id in &preset.enable {
+                if !policy_ids.contains(&id.as_str()) {
+                    problems.push(format!(
+                        "notifications.focus.presets.{name}.enable: unknown policy id {id:?}"
+                    ));
+                }
+            }
+            for id in &preset.disable {
+                if !policy_ids.contains(&id.as_str()) {
+                    problems.push(format!(
+                        "notifications.focus.presets.{name}.disable: unknown policy id {id:?}"
+                    ));
+                }
+            }
+            for id in &preset.enable {
+                if preset.disable.contains(id) {
+                    problems.push(format!(
+                        "notifications.focus.presets.{name}: policy id {id:?} is both enabled \
+                         and disabled (the disable wins during evaluation; fix the preset)"
+                    ));
+                }
+            }
+        }
+        problems
+    }
 }
 
 /// M112 T1: what a notification may show beyond the conversation title.
@@ -347,16 +498,46 @@ impl NotificationsConfig {
     /// daemon-wide gate that outranks every entry, so the decision layer
     /// (`crate::notify_policy::evaluate`) sees "nothing matches" and every
     /// delivery path suppresses.
+    ///
+    /// M117 A1 (`docs/milestones/M117.md`: "Entering a Focus mode applies
+    /// the mapped preset within 1 s and reverts on exit"): while
+    /// [`Self::active_focus`] holds, the mapped preset overlays the base
+    /// set in place — a `paused` preset empties it (the Focus-scoped full
+    /// mute), `enable`/`disable` flip the named policies' `enabled` flag.
+    /// The overlay is the *last* gate: it can silence but never un-pause a
+    /// daemon the user paused (M91 outranks M117). Every decision path
+    /// reads the set through this one method, so the switch is instant and
+    /// identical everywhere — the A1 1 s bound is the intent's round trip,
+    /// not a reload wait.
     #[must_use]
     pub fn effective_policies(&self) -> Vec<NotificationPolicy> {
         if self.paused {
             return Vec::new();
         }
-        if self.policies.is_empty() {
+        let mut set = if self.policies.is_empty() {
             vec![legacy_global_policy(self.notify_when_focused)]
         } else {
             self.policies.clone()
+        };
+        if let Some(active) = &self.active_focus
+            && let Some(preset) = self.focus.presets.get(&active.preset)
+        {
+            if preset.paused {
+                return Vec::new();
+            }
+            for policy in &mut set {
+                // The enable applies first so the disable wins for one id
+                // in both lists (the quiet reading); the contradiction is
+                // a validation problem.
+                if preset.enable.iter().any(|id| id == &policy.id) {
+                    policy.enabled = true;
+                }
+                if preset.disable.iter().any(|id| id == &policy.id) {
+                    policy.enabled = false;
+                }
+            }
         }
+        set
     }
 }
 
@@ -536,6 +717,10 @@ impl Default for NotificationsConfig {
             attachment: NotificationAttachmentConfig::default(),
             sound: NotificationSoundConfig::default(),
             lifecycle: NotificationLifecycleConfig::default(),
+            // M117: no mode is mapped and no overlay is live — pre-M117
+            // behaviour byte-for-byte (the A2 migration rule).
+            focus: FocusConfig::default(),
+            active_focus: None,
         }
     }
 }
@@ -673,5 +858,225 @@ mod tests {
         assert!(encoded.contains("sound"), "the override rides the TOML");
         let decoded: NotificationPolicy = toml::from_str(&encoded).expect("policy parses back");
         assert_eq!(decoded.sound, policy.sound);
+    }
+
+    /// One explicit M110 policy with the given id and enabled flag — the
+    /// fixture the focus-overlay tests flip.
+    fn policy(id: &str, enabled: bool) -> NotificationPolicy {
+        NotificationPolicy {
+            id: id.to_string(),
+            scope: crate::notify_policy::PolicyScope::Global,
+            kinds: None,
+            conditions: crate::notify_policy::PolicyConditions::default(),
+            actions: vec![crate::notify_policy::PolicyAction::Banner],
+            digest: None,
+            rate_limit: None,
+            escalation: None,
+            enabled,
+            sound: None,
+        }
+    }
+
+    /// M117 A1 — "Entering a Focus mode applies the mapped preset within
+    /// 1 s and reverts on exit": the model half. A paused preset empties
+    /// the effective set while it holds and clearing the overlay restores
+    /// the base set byte-for-byte.
+    #[test]
+    fn focus_paused_preset_gates_and_exit_restores() {
+        let mut cfg = NotificationsConfig::default();
+        cfg.policies = vec![policy("deep-work", true), policy("pr-update", true)];
+        cfg.focus.presets.insert(
+            "quiet".to_string(),
+            FocusPreset {
+                paused: true,
+                enable: Vec::new(),
+                disable: Vec::new(),
+            },
+        );
+        assert_eq!(cfg.effective_policies().len(), 2, "the base set delivers");
+        cfg.active_focus = Some(ActiveFocus {
+            mode: "work".to_string(),
+            preset: "quiet".to_string(),
+        });
+        assert!(
+            cfg.effective_policies().is_empty(),
+            "the paused preset gates every banner (A1 apply)"
+        );
+        cfg.active_focus = None;
+        assert_eq!(
+            cfg.effective_policies().len(),
+            2,
+            "the exit restores the base set (A1 revert)"
+        );
+    }
+
+    /// M117 T1 — a preset's enable/disable flips exactly the named
+    /// policies' `enabled` flag, nothing else; the disable wins over the
+    /// enable for one id (the quiet reading).
+    #[test]
+    fn focus_enable_disable_flips_only_the_named_policies() {
+        let mut cfg = NotificationsConfig::default();
+        cfg.policies = vec![
+            policy("deep-work", true),
+            policy("pr-update", true),
+            policy("ci-succeeded", false),
+        ];
+        cfg.focus.presets.insert(
+            "meet".to_string(),
+            FocusPreset {
+                paused: false,
+                enable: vec!["ci-succeeded".to_string()],
+                disable: vec!["pr-update".to_string()],
+            },
+        );
+        cfg.active_focus = Some(ActiveFocus {
+            mode: "meeting".to_string(),
+            preset: "meet".to_string(),
+        });
+        let set = cfg.effective_policies();
+        let enabled_of = |id: &str| {
+            set.iter()
+                .find(|p| p.id == id)
+                .map(|p| p.enabled)
+                .unwrap_or_default()
+        };
+        assert!(enabled_of("deep-work"), "an unlisted policy keeps its flag");
+        assert!(!enabled_of("pr-update"), "the disable flips the named id");
+        assert!(enabled_of("ci-succeeded"), "the enable flips the named id");
+        // One id in both lists: the disable wins (the quiet reading).
+        cfg.focus.presets.insert(
+            "contradictory".to_string(),
+            FocusPreset {
+                paused: false,
+                enable: vec!["pr-update".to_string()],
+                disable: vec!["pr-update".to_string()],
+            },
+        );
+        cfg.active_focus = Some(ActiveFocus {
+            mode: "meeting".to_string(),
+            preset: "contradictory".to_string(),
+        });
+        let set = cfg.effective_policies();
+        assert!(
+            !set.iter()
+                .find(|p| p.id == "pr-update")
+                .is_some_and(|p| p.enabled),
+            "the disable wins for an id in both lists"
+        );
+    }
+
+    /// M91 outranks M117: a globally paused daemon stays quiet even while
+    /// a Focus preset is live — the overlay can silence but never un-pause
+    /// the M91 gate.
+    #[test]
+    fn global_pause_outranks_the_focus_overlay() {
+        let mut cfg = NotificationsConfig::default();
+        cfg.paused = true;
+        cfg.focus.presets.insert(
+            "loud".to_string(),
+            FocusPreset {
+                paused: false,
+                enable: vec!["legacy-global".to_string()],
+                disable: Vec::new(),
+            },
+        );
+        cfg.active_focus = Some(ActiveFocus {
+            mode: "work".to_string(),
+            preset: "loud".to_string(),
+        });
+        assert!(
+            cfg.effective_policies().is_empty(),
+            "the M91 pause gate outranks the M117 overlay"
+        );
+    }
+
+    /// M117 T2 — the map lookup is exact first, then case-insensitive (the
+    /// intent's parameter is free user text), and an unmapped mode is
+    /// `None` (the honest no-op).
+    #[test]
+    fn preset_for_mode_is_exact_then_case_insensitive() {
+        let mut focus = FocusConfig::default();
+        focus.map.insert("Work".to_string(), "quiet".to_string());
+        assert_eq!(focus.preset_for_mode("Work"), Some("quiet"));
+        assert_eq!(
+            focus.preset_for_mode("work"),
+            Some("quiet"),
+            "case-insensitive hit"
+        );
+        assert_eq!(
+            focus.preset_for_mode("  work  "),
+            Some("quiet"),
+            "trimmed hit"
+        );
+        assert_eq!(focus.preset_for_mode("gaming"), None, "unmapped is None");
+        assert_eq!(focus.preset_for_mode("   "), None, "blank is None");
+    }
+
+    /// M117 A2 — the section validates: unknown preset references, blank
+    /// keys, unknown policy ids and the enable/disable contradiction are
+    /// actionable problems naming the offending key.
+    #[test]
+    fn focus_config_validates_map_presets_and_ids() {
+        let mut focus = FocusConfig::default();
+        focus.map.insert("work".to_string(), "ghost".to_string());
+        focus.map.insert("   ".to_string(), "quiet".to_string());
+        focus.presets.insert(
+            "quiet".to_string(),
+            FocusPreset {
+                paused: false,
+                enable: vec!["deep-work".to_string()],
+                disable: vec!["deep-work".to_string(), "pr-update".to_string()],
+            },
+        );
+        let problems = focus.validate(&["deep-work"]);
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("map.work") && p.contains("ghost")),
+            "an unknown preset reference is a problem: {problems:?}"
+        );
+        assert!(
+            problems.iter().any(|p| p.contains("blank Focus mode key")),
+            "a blank mode key is a problem: {problems:?}"
+        );
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("presets.quiet.disable") && p.contains("pr-update")),
+            "an unknown policy id is a problem: {problems:?}"
+        );
+        assert!(
+            problems
+                .iter()
+                .any(|p| p.contains("presets.quiet") && p.contains("both enabled and disabled")),
+            "the enable/disable contradiction is a problem: {problems:?}"
+        );
+    }
+
+    /// M117 A2 — the transient overlay never serializes: a config document
+    /// round-trips without it and a pre-M117 document parses unchanged.
+    #[test]
+    fn active_focus_overlay_is_transient_through_serde() {
+        let mut cfg = NotificationsConfig::default();
+        cfg.active_focus = Some(ActiveFocus {
+            mode: "work".to_string(),
+            preset: "quiet".to_string(),
+        });
+        let doc = toml::to_string(&cfg).expect("config serializes");
+        assert!(
+            !doc.contains("active_focus"),
+            "the live overlay must never reach a config document: {doc}"
+        );
+        let decoded: NotificationsConfig = toml::from_str(&doc).expect("parses back");
+        assert!(
+            decoded.active_focus.is_none(),
+            "a fresh daemon boots without an overlay"
+        );
+        let legacy: NotificationsConfig =
+            toml::from_str("notify_when_focused = false\nmin_working_ms = 1200\n")
+                .expect("a pre-M117 config parses");
+        assert!(legacy.focus.map.is_empty(), "no modes mapped");
+        assert!(legacy.focus.presets.is_empty(), "no presets defined");
+        assert!(legacy.active_focus.is_none(), "no overlay");
     }
 }
