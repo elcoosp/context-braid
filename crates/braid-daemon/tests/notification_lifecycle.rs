@@ -43,7 +43,6 @@ fn temp_dir(tag: &str) -> anyhow::Result<PathBuf> {
 struct Rig {
     fake: FakePlatform,
     sock: PathBuf,
-    registry: braid_daemon::RegistryHandle,
 }
 
 /// Boots a daemon over a real Unix socket with the production delivery tail
@@ -65,17 +64,12 @@ async fn rig_with(tag: &str, shape: impl FnOnce(&mut BraidConfig)) -> anyhow::Re
     cfg.repos.root_dir = dir.to_string_lossy().into_owned();
     shape(&mut cfg);
     let daemon = braid_daemon::Daemon::start(cfg, tx, fake.handles()).await?;
-    let registry = daemon.registry.clone();
     let sock = temp_dir(&format!("{tag}-sock"))?.join("braid.sock");
     let listener = UnixListener::bind(&sock)?;
     tokio::spawn(async move {
         let _ = braid_daemon::server::serve(listener, daemon.registry).await;
     });
-    Ok(Rig {
-        fake,
-        sock,
-        registry,
-    })
+    Ok(Rig { fake, sock })
 }
 
 async fn connect(sock: &PathBuf) -> anyhow::Result<BufReader<UnixStream>> {
@@ -239,7 +233,7 @@ async fn app_client(
     Ok((app, withdraw_event))
 }
 
-/// Drives the burst rhythm that delivers one NeedsAttention banner: the
+/// Drives the burst rhythm that delivers one `NeedsAttention` banner: the
 /// warm-up sight, the working confirmation, then the attention status (the
 /// `sound_pipeline` rhythm — no task hints, so the kind rides the status
 /// machine).
