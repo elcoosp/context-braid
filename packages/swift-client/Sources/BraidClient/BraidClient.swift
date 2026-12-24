@@ -139,6 +139,36 @@ public protocol BraidSessionClient: Sendable {
     /// `getConfiguration` instead of guessing the outcome (INV-15).
     func setNotificationsPaused(_ paused: Bool, socketPath: String) async throws
 
+    /// One `inbox.list` round trip (M116 T2, the fast-follow the M117
+    /// attention surfaces close): the honest snapshot of the attention
+    /// queue — the active items in the shared inbox order plus the badge
+    /// counts the surfaces start from (the `inbox.changed` push is the
+    /// delta, INV-04).
+    func listInbox() async throws -> InboxListResult
+
+    /// The `inbox.changed` push stream (M116 T1, gated on
+    /// `notify.subscribe`): the queue's badge counts after every raise,
+    /// ack, snooze, auto-resolve and snooze-return. A pre-M116 daemon
+    /// never advertises the event, so the stream ends empty instead of
+    /// guessing (INV-15).
+    func subscribeInboxChanges() async throws -> AsyncStream<InboxChangedEvent>
+
+    /// One `notifications.focus` round trip (M117 A1,
+    /// `docs/milestones/M117.md`: "Entering a Focus mode applies the
+    /// mapped preset within 1 s and reverts on exit") — the seam the
+    /// macOS `SetFocusFilterIntent` performs: `active: true` applies the
+    /// mapped preset, `false` is the `deactivate` revert. The result is
+    /// the honest outcome (an unmapped mode answers `preset: nil`, a
+    /// broken map is the coded `E3003`).
+    func applyFocusMode(_ mode: String, active: Bool) async throws -> NotificationsFocusResult
+
+    /// One `config.set` round trip for the Notifications pane's Focus map
+    /// (M117 T2: "Settings to map Focus modes to policy presets") — the
+    /// edited **full** map (mode → preset; a removal is an absent key).
+    /// An entry naming an undefined preset is the daemon's coded `E3003`,
+    /// surfaced as a typed protocol error.
+    func setFocusMap(_ map: [String: String]) async throws -> [String]
+
     // MARK: Shortcuts pane (M98, `docs/milestones/M98.md`)
 
     /// One `shortcuts.describe` round trip (M98 T1/T3): the shortcuts
@@ -652,6 +682,89 @@ public actor BraidClient: BraidSessionClient {
         }
         _ = subscribed
         return stream
+    }
+
+    /// One `inbox.list` round trip (M116 T2, closed by the M117 attention
+    /// surfaces): the generated-free hand mirror decodes the snapshot the
+    /// menu bar and Dock badge start from.
+    public func listInbox() async throws -> InboxListResult {
+        let envelope = try await request("inbox.list")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("inbox.list answered without a result")
+        }
+        return try decode(result, as: InboxListResult.self, method: "inbox.list")
+    }
+
+    /// The `inbox.changed` push stream (M116 T1): rides the same
+    /// `notify.subscribe` round trip as the delivery/withdrawal streams,
+    /// filtered to the event name the subscription advertises
+    /// (`inbox_event`). A pre-M116 daemon omits the field — the stream
+    /// ends empty (INV-15), never a fabricated count.
+    public func subscribeInboxChanges() async throws -> AsyncStream<InboxChangedEvent> {
+        let envelope = try await request("notify.subscribe")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("notify.subscribe answered without a result")
+        }
+        let subscribed = try decode(
+            result, as: NotifySubscribeResult.self, method: "notify.subscribe"
+        )
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: InboxChangedEvent.self, bufferingPolicy: .unbounded
+        )
+        guard let inboxEvent = subscribed.inbox_event else {
+            continuation.finish()
+            return stream
+        }
+        let events = events()
+        Task { [weak self] in
+            for await envelope in events {
+                guard envelope.kind == .event, envelope.event == inboxEvent,
+                    let payload = envelope.data ?? envelope.result
+                else { continue }
+                guard let self else {
+                    continuation.finish()
+                    return
+                }
+                if let changed = try? self.decode(
+                    payload, as: InboxChangedEvent.self, method: "inbox.changed"
+                ) {
+                    continuation.yield(changed)
+                }
+            }
+            continuation.finish()
+        }
+        return stream
+    }
+
+    /// One `notifications.focus` round trip (M117 A1) — the seam the
+    /// macOS `SetFocusFilterIntent` performs on engage and on
+    /// `deactivate`. Act scope on the daemon (the delivery switch).
+    public func applyFocusMode(_ mode: String, active: Bool) async throws -> NotificationsFocusResult {
+        let params: [String: JSONValue] = [
+            "mode": .string(mode),
+            "active": .bool(active),
+        ]
+        let envelope = try await request("notifications.focus", params: JSONValue(params))
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("notifications.focus answered without a result")
+        }
+        return try decode(
+            result, as: NotificationsFocusResult.self, method: "notifications.focus"
+        )
+    }
+
+    /// One `config.set` round trip for the Focus map (M117 T2): the edited
+    /// full map replaces the configured one, so a removal is an absent
+    /// key (the M114 sound-map precedent).
+    public func setFocusMap(_ map: [String: String]) async throws -> [String] {
+        let entries: [String: JSONValue] = map.mapValues { .string($0) }
+        let params: [String: JSONValue] = ["focus_map": .object(entries)]
+        let envelope = try await request("config.set", params: JSONValue(params))
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("config.set answered without a result")
+        }
+        let answer = try decode(result, as: ConfigSetResult.self, method: "config.set")
+        return answer.changed
     }
 
     // MARK: Config + toggles (M92 T2/T3)
