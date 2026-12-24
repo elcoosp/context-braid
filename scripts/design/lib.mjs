@@ -64,6 +64,11 @@ export const MENU_BAR_ORDER = [
 /** The semantic color tokens every glyph tint references. */
 export const SEMANTIC_COLORS = ["attention", "working", "ready", "warning", "neutral"];
 
+/** The motion easing curves `BraidMotion` knows how to render as a
+ * SwiftUI `Animation` (M124 T1). Validation rejects anything else so the
+ * hand-written Swift mapping stays total. */
+export const MOTION_CURVES = ["easeIn", "easeOut", "easeInOut", "linear"];
+
 /** The per-appearance color variant keys the schema carries. */
 const COLOR_VARIANTS = ["dark", "light", "highContrastDark", "highContrastLight"];
 
@@ -131,6 +136,33 @@ export function validateTokens(tokens) {
   }
   if (typeof tokens.spacing?.cardSpacing !== "number") add("spacing.cardSpacing must be a number");
   if (typeof tokens.spacing?.cornerRadius !== "number") add("spacing.cornerRadius must be a number");
+
+  // M124 T1: the motion vocabulary. The A1 budgets are pinned verbatim
+  // from the plan row (`docs/milestones/M124.md`), so a "helpful" budget
+  // relaxation in the tokens file fails validation here.
+  if (!tokens.motion) add("motion section missing");
+  else {
+    if (tokens.motion.reduceMotion?.policy !== "none")
+      add(`motion.reduceMotion.policy must be "none" (the M120 contract)`);
+    const durationKeys = Object.keys(tokens.motion.durations ?? {});
+    if (durationKeys.length === 0) add("motion.durations missing");
+    for (const [name, spec] of Object.entries(tokens.motion.durations ?? {})) {
+      if (!Number.isInteger(spec.ms) || spec.ms < 50 || spec.ms > 2000)
+        add(`motion.durations.${name}.ms must be an integer within 50…2000`);
+      if (!MOTION_CURVES.includes(spec.curve))
+        add(`motion.durations.${name}: unknown curve ${spec.curve} (use ${MOTION_CURVES.join(", ")})`);
+      if (typeof spec.usedFor !== "string" || spec.usedFor.length <= 8)
+        add(`motion.durations.${name}.usedFor must name the consumer`);
+    }
+    const dismiss = tokens.motion.toastDismissAfterMs;
+    if (!Number.isInteger(dismiss) || dismiss < 2000 || dismiss > 10_000)
+      add("motion.toastDismissAfterMs must be an integer within 2000…10000");
+    const budgets = tokens.motion.latencyBudgets ?? {};
+    if (budgets.listNavigationP95Ms !== 50 || budgets.actionP95Ms !== 100)
+      add("motion.latencyBudgets must pin listNavigationP95Ms = 50 and actionP95Ms = 100 (M124 A1)");
+    if (typeof budgets.source !== "string" || !budgets.source.includes("M124 A1"))
+      add("motion.latencyBudgets.source must cite M124 A1");
+  }
 
   const sessionKeys = Object.keys(tokens.status?.session ?? {});
   const expectedSession = SESSION_STATUS_ORDER.join(",");
@@ -278,6 +310,22 @@ export function renderSwiftTokens(tokens) {
   out.push(`    static let cornerRadius = CGFloat(${tokens.spacing.cornerRadius})`);
   out.push("    /// The debug-surface font size the hand-written `debugFont` uses.");
   out.push(`    static let debugFontSize = CGFloat(${tokens.typography.debug.defaultSize})`);
+  out.push("");
+  out.push("    // MARK: Motion (M124 T1, `docs/milestones/M124.md`): the durations,");
+  out.push("    // curves and budgets `BraidMotion` renders. Under Reduce Motion the");
+  out.push("    // hand-written core returns no animation at all (the M120 contract");
+  out.push("    // — `motion.reduceMotion.policy == \"none\"`).");
+  for (const [name, spec] of Object.entries(tokens.motion.durations)) {
+    out.push(`    /// ${spec.usedFor} (${spec.ms} ms, ${spec.curve}).`);
+    out.push(`    static let ${name}Ms = ${spec.ms}`);
+    out.push(`    static let ${name}Curve = "${spec.curve}"`);
+  }
+  out.push("    /// Non-blocking toasts auto-dismiss after this many milliseconds.");
+  out.push(`    static let toastDismissAfterMs = ${tokens.motion.toastDismissAfterMs}`);
+  out.push(`    /// ${tokens.motion.latencyBudgets.source} — the list-navigation p95 budget.`);
+  out.push(`    static let listNavigationBudgetMs = ${tokens.motion.latencyBudgets.listNavigationP95Ms}`);
+  out.push("    /// The action p95 budget (input → paint, M124 A1).");
+  out.push(`    static let actionBudgetMs = ${tokens.motion.latencyBudgets.actionP95Ms}`);
   out.push("");
   out.push("    // MARK: The M120 scripted-audit RGB twins (arithmetic over exactly");
   out.push("    // what renders; `AccessibilityPresentationTests` walks these).");
