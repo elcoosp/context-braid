@@ -24,7 +24,7 @@
 use braid_model::{AgentStatus, BraidConfig, TabContextPayload};
 use braid_platform::FakePlatform;
 use serde_json::{Value, json};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -44,7 +44,6 @@ fn temp_dir(tag: &str) -> anyhow::Result<PathBuf> {
 struct Rig {
     fake: FakePlatform,
     sock: PathBuf,
-    registry: braid_daemon::RegistryHandle,
     _daemon: braid_daemon::Daemon,
 }
 
@@ -62,7 +61,6 @@ async fn rig_with(tag: &str, cfg: BraidConfig) -> anyhow::Result<Rig> {
     );
     let daemon =
         braid_daemon::Daemon::start_with_store(cfg, tx, fake.handles(), Arc::new(store)).await?;
-    let registry = daemon.registry.clone();
     let serve_registry = daemon.registry.clone();
     let sock = temp_dir(&format!("{tag}-sock"))?.join("braid.sock");
     let listener = UnixListener::bind(&sock)?;
@@ -72,7 +70,6 @@ async fn rig_with(tag: &str, cfg: BraidConfig) -> anyhow::Result<Rig> {
     Ok(Rig {
         fake,
         sock,
-        registry,
         _daemon: daemon,
     })
 }
@@ -247,7 +244,7 @@ async fn reporter_client(rig: &Rig) -> anyhow::Result<(BufReader<UnixStream>, Ve
     Ok((reporter, pending))
 }
 
-/// Drives the burst rhythm that delivers one NeedsAttention banner (the
+/// Drives the burst rhythm that delivers one `NeedsAttention` banner (the
 /// M115 rhythm: two working confirmations, then the attention status).
 async fn deliver_attention_banner(
     rig: &Rig,
