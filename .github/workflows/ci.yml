@@ -221,11 +221,20 @@ jobs:
       - name: swift-format lint (hand-written sources; generated files excluded)
         run: |
           cd packages/swift-client
-          swift format lint --recursive --strict Sources/BraidClient/BraidClient.swift Sources/BraidClient/BraidClientError.swift Sources/BraidClient/BraidClientFake.swift Sources/BraidClient/BraidModels.swift Sources/BraidClient/DashboardFeed.swift Sources/BraidClient/Transport.swift Sources/BraidClient/V1Sidecar.swift Sources/BraidDesign Sources/BraidUI Tests/BraidClientTests Tests/BraidUITests
+          swift format lint --recursive --strict Sources/BraidClient/BraidClient.swift Sources/BraidClient/BraidClientError.swift Sources/BraidClient/BraidClientFake.swift Sources/BraidClient/BraidModels.swift Sources/BraidClient/DashboardFeed.swift Sources/BraidClient/Transport.swift Sources/BraidClient/V1Sidecar.swift Sources/BraidDesign Sources/BraidUI Sources/BraidWidgets Sources/BraidIntents Tests/BraidClientTests Tests/BraidUITests Tests/BraidWidgetsTests Tests/BraidIntentsTests Tests/TestSupport
       - name: xcodebuild build (app scaffold, unsigned)
         run: >-
           xcodebuild -project apps/ContextBraid/ContextBraid.xcodeproj
           -scheme 'ContextBraid'
+          -destination 'platform=macOS'
+          CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" -quiet build
+      # M118 T1 (`docs/milestones/M118.md`): the widget extension builds
+      # through the app scheme's dependency edge; this leg builds it
+      # standalone so a broken `ContextBraidWidgets` fails on its own line.
+      - name: xcodebuild build (widget extension, unsigned)
+        run: >-
+          xcodebuild -project apps/ContextBraid/ContextBraid.xcodeproj
+          -target 'ContextBraidWidgets'
           -destination 'platform=macOS'
           CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" -quiet build
 
