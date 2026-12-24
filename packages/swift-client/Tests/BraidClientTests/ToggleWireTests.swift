@@ -12,6 +12,7 @@
 
 import BraidClient
 import Foundation
+@testable import BraidTestSupport
 import XCTest
 
 /// A transport that records the raw frames the v1 sidecar sends and
