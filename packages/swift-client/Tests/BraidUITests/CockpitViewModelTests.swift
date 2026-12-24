@@ -155,7 +155,8 @@ final class CockpitViewModelTests: XCTestCase {
     }
 
     /// The M57 honest report: an app-level fallback (no session raise) is
-    /// surfaced, never silently swallowed (INV-15).
+    /// surfaced, never silently swallowed (INV-15). M124 T1: the fallback
+    /// note rides a non-blocking notice toast.
     func testTerminalFallbackSurfacesHonestly() async throws {
         let fake = BraidClientFake()
         var remoteProject = project("alpha")
@@ -169,10 +170,9 @@ final class CockpitViewModelTests: XCTestCase {
 
         await model.openInTerminal()
         XCTAssertEqual(fake.terminalCalls.first?.remoteHost, "build-host")
-        XCTAssertEqual(
-            model.lastError, "the terminal app was raised, not the session pane",
-            "the fallback note is an honest state, not a success (INV-15)"
-        )
+        let toast = try XCTUnwrap(model.toasts.toasts.first, "the fallback note toasts")
+        XCTAssertEqual(toast.kind, .notice)
+        XCTAssertEqual(toast.title, "Raised the terminal app, not the session pane")
     }
 
     func testEditorActionOpensTheOwningRepo() async throws {
@@ -199,6 +199,29 @@ final class CockpitViewModelTests: XCTestCase {
             "the honest read-back re-renders the daemon's mute state (INV-15)"
         )
         XCTAssertNil(model.lastError)
+        // M124 T2: the read-back reconciled the optimistic flip — no
+        // expectation lingers, the row renders the daemon's own state.
+        XCTAssertTrue(model.state.rows.contains { $0.muted })
+        // M124 T1: the outcome rides a non-blocking toast.
+        XCTAssertEqual(model.toasts.toasts.first?.kind, .confirmed)
+    }
+
+    /// M124 T2: a refused mute rolls the optimistic flip back — the row
+    /// renders unmuted again and the rollback toast carries what
+    /// happened (never a silent local guess of the window, INV-15).
+    func testRefusedMuteRollsBackOptimistically() async throws {
+        let fake = BraidClientFake()
+        fake.seed(dashboard: DashboardPayload(projects: [project("alpha")], sessions: nil))
+        fake.seed(muteError: BraidClientError.transport("the daemon refused the mute"))
+        let model = await startedModel(fake)
+
+        await model.toggleMuteSelection()
+        XCTAssertTrue(fake.mutes.isEmpty, "the refused write was never recorded")
+        let row = try XCTUnwrap(model.state.rows.first { $0.kind == .session })
+        XCTAssertFalse(row.muted, "the rollback undid the optimistic flip")
+        let toast = try XCTUnwrap(model.toasts.toasts.first)
+        XCTAssertEqual(toast.kind, .rolledBack)
+        XCTAssertEqual(toast.detail, "transport failure: the daemon refused the mute")
     }
 
     func testPinSendsTheLearningCorrection() async throws {
@@ -213,9 +236,11 @@ final class CockpitViewModelTests: XCTestCase {
                        "the M39 identity with the documented URL fallback")
         XCTAssertEqual(call.repo, "alpha")
         XCTAssertNil(model.lastError)
+        XCTAssertEqual(model.toasts.toasts.first?.kind, .confirmed, "M124 T1: the pin toasts")
     }
 
-    /// Repo rows have no conversation to pin — the honest refusal says so.
+    /// Repo rows have no conversation to pin — the honest refusal says so
+    /// (as a non-blocking toast, M124 T1).
     func testPinOnARepoRowRefusesHonestly() async throws {
         let fake = BraidClientFake()
         fake.seed(dashboard: DashboardPayload(projects: [project("alpha")], sessions: nil))
@@ -224,11 +249,14 @@ final class CockpitViewModelTests: XCTestCase {
 
         await model.pinSelection()
         XCTAssertTrue(fake.pinCalls.isEmpty, "no correction was fabricated")
-        XCTAssertEqual(model.lastError, "select a session row to pin")
+        let toast = try XCTUnwrap(model.toasts.toasts.first)
+        XCTAssertEqual(toast.kind, .failed)
+        XCTAssertEqual(toast.title, "Select a session row to pin")
     }
 
     /// INV-15: nothing dispatches while the session is down; the cockpit
-    /// says so instead of guessing.
+    /// says so instead of guessing — as a toast (M124 T1) and through
+    /// `lastError`.
     func testActionsGuardTheHonestConnection() async throws {
         let fake = BraidClientFake()
         let model = CockpitViewModel(client: fake)
@@ -239,6 +267,10 @@ final class CockpitViewModelTests: XCTestCase {
         await model.toggleMuteSelection()
         await model.pinSelection()
         XCTAssertTrue(fake.requests.isEmpty, "no wire traffic while disconnected")
+        XCTAssertEqual(
+            model.toasts.toasts.first?.title, "Not connected",
+            "every guarded action re-posts the honest toast"
+        )
     }
 
     /// A failed action surfaces through `lastError`, never through local
