@@ -883,8 +883,10 @@ mod tests {
     /// the base set byte-for-byte.
     #[test]
     fn focus_paused_preset_gates_and_exit_restores() {
-        let mut cfg = NotificationsConfig::default();
-        cfg.policies = vec![policy("deep-work", true), policy("pr-update", true)];
+        let mut cfg = NotificationsConfig {
+            policies: vec![policy("deep-work", true), policy("pr-update", true)],
+            ..Default::default()
+        };
         cfg.focus.presets.insert(
             "quiet".to_string(),
             FocusPreset {
@@ -915,12 +917,14 @@ mod tests {
     /// enable for one id (the quiet reading).
     #[test]
     fn focus_enable_disable_flips_only_the_named_policies() {
-        let mut cfg = NotificationsConfig::default();
-        cfg.policies = vec![
-            policy("deep-work", true),
-            policy("pr-update", true),
-            policy("ci-succeeded", false),
-        ];
+        let mut cfg = NotificationsConfig {
+            policies: vec![
+                policy("deep-work", true),
+                policy("pr-update", true),
+                policy("ci-succeeded", false),
+            ],
+            ..Default::default()
+        };
         cfg.focus.presets.insert(
             "meet".to_string(),
             FocusPreset {
@@ -934,12 +938,7 @@ mod tests {
             preset: "meet".to_string(),
         });
         let set = cfg.effective_policies();
-        let enabled_of = |id: &str| {
-            set.iter()
-                .find(|p| p.id == id)
-                .map(|p| p.enabled)
-                .unwrap_or_default()
-        };
+        let enabled_of = |id: &str| set.iter().find(|p| p.id == id).is_some_and(|p| p.enabled);
         assert!(enabled_of("deep-work"), "an unlisted policy keeps its flag");
         assert!(!enabled_of("pr-update"), "the disable flips the named id");
         assert!(enabled_of("ci-succeeded"), "the enable flips the named id");
@@ -970,8 +969,10 @@ mod tests {
     /// the M91 gate.
     #[test]
     fn global_pause_outranks_the_focus_overlay() {
-        let mut cfg = NotificationsConfig::default();
-        cfg.paused = true;
+        let mut cfg = NotificationsConfig {
+            paused: true,
+            ..Default::default()
+        };
         cfg.focus.presets.insert(
             "loud".to_string(),
             FocusPreset {
@@ -1057,11 +1058,13 @@ mod tests {
     /// round-trips without it and a pre-M117 document parses unchanged.
     #[test]
     fn active_focus_overlay_is_transient_through_serde() {
-        let mut cfg = NotificationsConfig::default();
-        cfg.active_focus = Some(ActiveFocus {
-            mode: "work".to_string(),
-            preset: "quiet".to_string(),
-        });
+        let cfg = NotificationsConfig {
+            active_focus: Some(ActiveFocus {
+                mode: "work".to_string(),
+                preset: "quiet".to_string(),
+            }),
+            ..Default::default()
+        };
         let doc = toml::to_string(&cfg).expect("config serializes");
         assert!(
             !doc.contains("active_focus"),
