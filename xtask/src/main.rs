@@ -46,10 +46,11 @@ use braid_proto::v2::{
     ConfigRootOptionsSetParams, ConfigRootOptionsSetResult, ConfigSetParams, ConfigSetResult,
     DashboardPatch, DashboardPatchOp, DashboardPayload, DashboardSubscribeParams,
     DashboardSubscribeResult, DashboardUnsubscribeParams, DashboardUpdatedEvent, Envelope,
-    EnvelopeKind, FocusCommand, LearningAliasRemoveParams, LearningAliasRemoveResult,
-    LearningCorrectParams, LearningCorrectResult, LearningExportResult, LearningImportParams,
-    LearningImportResult, LearningListResult, LearningResetResult, LearningUnpinParams,
-    LearningUnpinResult, MetricSample, MetricsGetResult, NotificationPoliciesResult,
+    EnvelopeKind, FocusCommand, FocusStateView, LearningAliasRemoveParams,
+    LearningAliasRemoveResult, LearningCorrectParams, LearningCorrectResult, LearningExportResult,
+    LearningImportParams, LearningImportResult, LearningListResult, LearningResetResult,
+    LearningUnpinParams, LearningUnpinResult, MetricSample, MetricsGetResult,
+    NotificationPoliciesResult, NotificationsFocusParams, NotificationsFocusResult,
     NotifySubscribeParams, NotifySubscribeResult, PermissionEntry, PermissionKind, PermissionState,
     PermissionsDescribeParams, PermissionsDescribeResult, PlatformCatalogueResult,
     PolicyPreviewEntry, ProjectListResult, ProjectMuteParams, ProjectMuteResult,
@@ -172,6 +173,13 @@ fn schema_body() -> Result<String> {
         TerminalCatalogEntry,
         NotificationPoliciesResult,
         PolicyPreviewEntry,
+        // M117 (`docs/milestones/M117.md`): the Focus Filter intent's
+        // apply/revert joins the schema-first projection — the params the
+        // client sends, the honest outcome it decodes and the live-overlay
+        // view the additive `active_focus` field carries (INV-15).
+        NotificationsFocusParams,
+        NotificationsFocusResult,
+        FocusStateView,
         // M96 slice 3 (`docs/milestones/M96.md` T4): the settings document
         // seam joins the schema-first projection — export, import and the
         // restore-defaults reset, the one coherent write seam.
