@@ -174,7 +174,7 @@ mod tests {
         let new_young = item("b", 2_000, AttentionState::New);
         let seen = item("c", 500, AttentionState::Seen);
         let snoozed = item("d", 100, AttentionState::Snoozed);
-        let mut queue = vec![snoozed, seen, new_young.clone(), new_old.clone()];
+        let mut queue = [snoozed, seen, new_young.clone(), new_old.clone()];
         queue.sort_by_key(AttentionItem::ordering_key);
         assert_eq!(
             queue
