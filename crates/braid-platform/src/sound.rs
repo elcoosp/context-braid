@@ -157,6 +157,7 @@ mod tests {
         assert_eq!(resolve_custom_sound("Missing.aiff", &dirs), None);
         let empty_dirs: Vec<PathBuf> = Vec::new();
         assert_eq!(resolve_custom_sound("Submarine.aiff", &empty_dirs), None);
+        // error-lint: deliberate drop — teardown cleanup must not mask the assertions
         let _ = std::fs::remove_dir_all(&dir);
     }
 
@@ -187,6 +188,7 @@ mod tests {
             NotificationSound::Silent,
             "a missing file degrades to silence (INV-15)"
         );
+        // error-lint: deliberate drop — teardown cleanup must not mask the assertions
         let _ = std::fs::remove_dir_all(&dir);
     }
 
