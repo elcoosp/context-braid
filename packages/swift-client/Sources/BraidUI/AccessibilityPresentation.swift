@@ -53,10 +53,14 @@ public enum AccessibilityPresentation {
     }
 
     /// The one attention transition the M92 menu bar owns: nil under
-    /// Reduce Motion (T2 — nothing animates when the setting asks),
-    /// the settled ease-out otherwise.
+    /// Reduce Motion (T2 — nothing animates when the setting asks), the
+    /// token `statusChange` transition otherwise. M124 T1: the M120
+    /// hand-timed 150 ms ease-out became the `statusChange` motion token
+    /// (`design/tokens.json`), and every surface — this helper included —
+    /// resolves through `BraidMotion` (the `scripts/design/check.mjs`
+    /// motion gate rejects ad-hoc animation literals).
     public static func attentionAnimation(reduceMotion: Bool) -> Animation? {
-        reduceMotion ? nil : .easeOut(duration: 0.15)
+        BraidMotion.animation(for: .statusChange, reduceMotion: reduceMotion)
     }
 
     /// Reduce Transparency: raised surfaces render opaque — true means
