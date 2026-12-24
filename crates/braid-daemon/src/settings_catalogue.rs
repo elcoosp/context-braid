@@ -113,5 +113,14 @@ pub fn notification_policies(st: &DaemonState) -> braid_proto::v2::NotificationP
     braid_proto::v2::NotificationPoliciesResult {
         paused: config.paused,
         policies,
+        // M117 A1 (additive): the live Focus overlay the pane reports —
+        // `None` when no Focus mode is engaged (INV-15: the honest state).
+        active_focus: config
+            .active_focus
+            .as_ref()
+            .map(|active| braid_proto::v2::FocusStateView {
+                mode: active.mode.clone(),
+                preset: active.preset.clone(),
+            }),
     }
 }
