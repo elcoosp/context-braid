@@ -339,6 +339,30 @@ impl RegistryHandle {
             .map_err(|err| anyhow::anyhow!(err))
     }
 
+    /// M117 A1 (`docs/milestones/M117.md`): the Focus Filter intent's
+    /// apply/revert — engages or clears the Focus overlay on the
+    /// notification config. One actor message, so the switched set is
+    /// live for the very next delivery decision (the plan's 1 s bound is
+    /// this round trip, not a reload wait).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unavailable or the
+    /// mapped preset does not exist (the coded `E3003`).
+    pub async fn apply_focus_mode(
+        &self,
+        mode: String,
+        active: bool,
+    ) -> Result<braid_proto::v2::NotificationsFocusResult> {
+        self.call(|reply| RegistryMsg::ApplyFocusMode {
+            mode,
+            active,
+            reply,
+        })
+        .await?
+        .map_err(|err| anyhow::anyhow!(err))
+    }
+
     /// Validates and applies one config update (M10 T2 + the M114 sound
     /// keys riding the M13 sink struct); persists through the executor and
     /// reports the changed keys.
