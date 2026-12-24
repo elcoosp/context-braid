@@ -32,6 +32,9 @@ M30 T3: a single entry point for the `docs/` tree so contributors do not have to
   front-end is judged against (M89).
 - [`shortcuts-gallery.md`](shortcuts-gallery.md) — the `braid://` URL
   grammar and the Shortcuts/Siri App Intents gallery (M99).
+- [`accessibility-audit.md`](accessibility-audit.md) — the per-surface
+  accessibility audit protocol: the manual VoiceOver/keyboard walk, the
+  non-color status vocabulary and the scripted contrast checks (M120).
 
 ## Drop Relay & transports
 
