@@ -1,11 +1,18 @@
-import { Color, Icon, type Image } from "@raycast/api";
+import { Color, type Icon, type Image } from "@raycast/api";
 import { i18n } from "../i18n";
 import type { TabContextPayload } from "@context-braid/client";
+import { SESSION_GLYPHS, sessionGlyph } from "../designTokens.gen";
 
 /**
  * Status-badge view-models (M101 T1 — extracted from the cockpit). INV-15
  * (honest state): the adapter-health blind state keeps its own badge and is
  * never presented as idle.
+ *
+ * M123 A1/A2 (`docs/milestones/M123.md`): the tints resolve through the
+ * generated `designTokens.gen` table — `design/tokens.json` is the single
+ * source the native app, the widgets and Raycast share — so a badge color
+ * can no longer drift per surface. The labels stay the localized Lingui
+ * strings (the M121 pipeline owns words); only the color seam moved.
  */
 
 /** The colored status badge for a session tab. */
@@ -18,7 +25,8 @@ export function statusMeta(
         id: "F6pfE9",
         message: "Active",
       }),
-      color: Color.Blue,
+      // An editor companion session is live activity — the working token.
+      color: SESSION_GLYPHS.working.tintColor,
     };
   }
   // M37 T2: blind is an honest state (INV-15) — the adapter cannot read the
@@ -29,7 +37,7 @@ export function statusMeta(
         id: "m37BlindBadge",
         message: "Can't Read Page",
       }),
-      color: Color.Orange,
+      color: SESSION_GLYPHS.blind.tintColor,
     };
   }
   switch (tab.status) {
@@ -39,7 +47,7 @@ export function statusMeta(
           id: "fAuN2i",
           message: "Needs Help",
         }),
-        color: Color.Red,
+        color: sessionGlyph("needs_attention").tintColor,
       };
     case "completed":
       return {
@@ -47,7 +55,7 @@ export function statusMeta(
           id: "Zqqk3p",
           message: "ZIP Ready",
         }),
-        color: Color.Green,
+        color: SESSION_GLYPHS.completed.tintColor,
       };
     case "working":
       return {
@@ -55,7 +63,7 @@ export function statusMeta(
           id: "b4itZn",
           message: "Working",
         }),
-        color: Color.Blue,
+        color: SESSION_GLYPHS.working.tintColor,
       };
     default:
       return {
@@ -68,16 +76,26 @@ export function statusMeta(
   }
 }
 
-/** The colored CI icon for the project's main branch status. */
+/**
+ * The colored CI icon for the project's main branch status (M123 A2: the
+ * canonical CI vocabulary — success renders the completed glyph, failure
+ * the failing octagon on the attention coral, pending the stale clock on
+ * the warning amber — the same shapes the native app's CI card renders).
+ */
 export function mainCiIcon(status: string): Image.ImageLike | undefined {
   switch (status) {
     case "success":
-      return { source: Icon.CheckCircle, tintColor: Color.Green };
+      return glyphImage(SESSION_GLYPHS.completed);
     case "failure":
-      return { source: Icon.XMarkCircle, tintColor: Color.Red };
+      return glyphImage(SESSION_GLYPHS.failing);
     case "pending":
-      return { source: Icon.Clock, tintColor: Color.Yellow };
+      return glyphImage(SESSION_GLYPHS.stale);
     default:
       return undefined;
   }
+}
+
+/** A generated glyph as a Raycast image (icon + semantic tint). */
+function glyphImage(glyph: { icon: Icon; tintColor: Color }): Image.ImageLike {
+  return { source: glyph.icon, tintColor: glyph.tintColor };
 }
