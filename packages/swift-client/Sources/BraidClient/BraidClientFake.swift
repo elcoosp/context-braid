@@ -55,6 +55,10 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     /// changed live).
     private var resetChanged: [String] = []
     private var muteWindows: [String: UInt64] = [:]
+    /// The staged `repo.mute` failure (M124 T2's rollback tests); `nil`
+    /// records the write normally, a staged error throws it instead —
+    /// the same honest-failure seam the unseeded describes use.
+    private var muteError: BraidClientError?
     private var updateContinuations: [UUID: AsyncStream<DashboardUpdate>.Continuation] = [:]
     /// The M111 app-channel subscribers (the fake's stand-in for the
     /// daemon's `notify.subscribe` connection binding, REQ-036).
@@ -710,13 +714,17 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
 
     /// Arms (or clears, `durationMs == 0`) the scripted mute window and
     /// returns it — the fake's stand-in for the daemon's effective
-    /// `muted_until_ms`.
+    /// `muted_until_ms`. A staged `muteError` throws instead of recording
+    /// (the M124 T2 rollback path).
     public func muteRepo(name: String, durationMs: UInt64) async throws -> UInt64 {
         lock.lock()
-        history.append("repo.mute")
+        defer { lock.unlock() }
+        if let error = muteError {
+            history.append("repo.mute")
+            throw error
+        }
         let until: UInt64 = durationMs == 0 ? 0 : 1_766_000_000_000 + durationMs
         muteWindows[name] = until
-        lock.unlock()
         return until
     }
 
@@ -810,6 +818,14 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func seed(pinApplied: Bool) {
         lock.lock()
         self.pinApplied = pinApplied
+        lock.unlock()
+    }
+
+    /// Stages the `repo.mute` failure the M124 T2 rollback tests drive
+    /// (`nil` clears it — the write records normally again).
+    public func seed(muteError: BraidClientError?) {
+        lock.lock()
+        self.muteError = muteError
         lock.unlock()
     }
 
