@@ -525,18 +525,10 @@ public struct EditorCatalogEntry: Codable, Sendable, Equatable {
     }
 }
 
-/// One repository catalogue entry (`repo.list`, M66 T3). Hand-mirrored for
-/// the same reason as `EditorCatalogEntry`.
-public struct RepoEntry: Codable, Sendable, Equatable {
-    public var name: String
-    public var path: String
-    public var pinned: Bool
-}
-
-/// `repo.list` result: the discovered catalogue, sorted by name (M66 T3).
-public struct RepoListResult: Codable, Sendable, Equatable {
-    public var repos: [RepoEntry]
-}
+/// One repository catalogue entry (`repo.list`, M66 T3): the generated
+/// twin in `Generated/ProtocolV2.swift` is canonical (the M118 repair —
+/// the hand mirror here predated the schema projection and redeclared
+/// `RepoEntry`/`RepoListResult`, which refused to compile).
 
 /// The alert categories the daemon can raise (`braid_platform::AlertKind`
 /// snake_case on the wire). The notification delivery payload's `kind`.
@@ -769,6 +761,21 @@ public enum NotificationSound: Codable, Sendable, Equatable {
     }
 }
 
+/// M114 T2: the `sound.preview` result hand mirror (`docs/milestones/M114.md`
+/// — the settings window's sound pane; the M118 repair adds the twin the
+/// client verb decodes, the wire form of `braid_proto::v2::SoundPreviewResult`).
+public struct SoundPreviewResult: Codable, Sendable, Equatable {
+    /// The echoed alert kind.
+    public var kind: String
+    /// The resolved sound the daemon just previewed.
+    public var sound: NotificationSound
+
+    public init(kind: String, sound: NotificationSound) {
+        self.kind = kind
+        self.sound = sound
+    }
+}
+
 /// M113: the semantic notification action vocabulary (Focus, Mute, Snooze,
 /// Open diff, Open PR, Open run, Apply artifact) the app's router keys on.
 public enum NotificationAction: Codable, Sendable, Equatable {
@@ -957,5 +964,19 @@ public struct InboxListResult: Codable, Sendable, Equatable {
     public init(items: [InboxItem], counts: InboxCounts) {
         self.items = items
         self.counts = counts
+    }
+}
+
+/// M118 T1: the `inbox.ack` result hand mirror (`docs/milestones/M118.md`:
+/// the widget ack button's verb — the client twin of
+/// `braid_proto::v2::InboxAckResult`). `false` answers an unknown or
+/// already-resolved id honestly (INV-15) — the surface reports it, it
+/// never fabricates a success.
+public struct InboxAckResult: Codable, Sendable, Equatable {
+    /// Whether the item was resolved by this ack.
+    public var resolved: Bool
+
+    public init(resolved: Bool) {
+        self.resolved = resolved
     }
 }
