@@ -338,7 +338,7 @@ mod tests {
             vec!["session|s|1|zip_ready".to_string()],
             "only the transient kind expires (T2)"
         );
-        assert!(ledger.identifiers_for_repo("demo").len() == 1);
+        assert_eq!(ledger.identifiers_for_repo("demo").len(), 1);
         assert!(ledger.expire_transient(1_000, 0).is_empty(), "0 disables");
     }
 
