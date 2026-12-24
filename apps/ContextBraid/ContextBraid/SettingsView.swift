@@ -200,6 +200,20 @@ struct SettingsView: View {
                         .accessibilityLabel("Login item state: \(note)")
                 }
             }
+
+            // M119 A2 (`docs/milestones/M119.md`: "Every step is skippable
+            // and re-enterable from Settings"): the setup flow re-opens
+            // here; the flow's own progress persists, so this is a
+            // re-entry, never a reset.
+            Section("Setup") {
+                Button("Run setup again…") {
+                    openWindow(id: ContextBraidApp.onboardingWindowID)
+                }
+                .accessibilityLabel("Re-open the onboarding flow")
+                Text("Re-walk the first-run steps — repositories, browsers, permissions and the notification test.")
+                    .font(.caption)
+                    .foregroundStyle(BraidDesign.secondaryText)
+            }
         }
         .formStyle(.grouped)
     }
