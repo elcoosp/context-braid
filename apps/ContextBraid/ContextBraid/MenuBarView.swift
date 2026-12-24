@@ -23,8 +23,14 @@ import SwiftUI
 struct MenuBarView: View {
     @ObservedObject var model: MenuBarViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    // M120 T2: the Increase Contrast flag the alert tints resolve through
+    // (the palette swap lives in BraidDesign's token layer).
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
+
+    /// M120 T2: the Increase Contrast flag the tint decisions resolve.
+    private var increasedContrast: Bool { colorSchemeContrast == .increased }
 
     var body: some View {
         ScrollView {
@@ -44,7 +50,7 @@ struct MenuBarView: View {
                 if let lastError = model.lastError {
                     Text(lastError)
                         .font(.caption)
-                        .foregroundStyle(BraidDesign.coral)
+                        .foregroundStyle(BraidDesign.alertColor(increasedContrast: increasedContrast))
                         .accessibilityLabel("Last error: \(lastError)")
                 }
             }
@@ -78,7 +84,7 @@ struct MenuBarView: View {
                     model.inboxCount
                 ))
                 .font(.caption.weight(.semibold))
-                .foregroundStyle(BraidDesign.coral)
+                .foregroundStyle(BraidDesign.alertColor(increasedContrast: increasedContrast))
                 .accessibilityLabel(String.localizedStringWithFormat(
                     NSLocalizedString("menu.inbox.count.a11y", comment: ""),
                     model.inboxCount
@@ -91,11 +97,16 @@ struct MenuBarView: View {
                     .accessibilityLabel("ContextBraid notifications are paused")
             }
         }
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: model.state.badgeCount)
+        .animation(
+            AccessibilityPresentation.attentionAnimation(reduceMotion: reduceMotion),
+            value: model.state.badgeCount
+        )
     }
 
     /// T2: the attention queue — agent alerts and failing-CI branches,
-    /// each row carrying the full text in its tooltip (INV-05).
+    /// each row carrying the full text in its tooltip (INV-05). M120 T2:
+    /// the alert tint rides the Increase Contrast palette; the shape (⚡/✗)
+    /// and the full text carry the meaning without it.
     private var attentionSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             sectionTitle("Needs Attention")
@@ -105,7 +116,7 @@ struct MenuBarView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Text(item.kind == .ciFailure ? "✗" : "⚡")
-                            .foregroundStyle(BraidDesign.coral)
+                            .foregroundStyle(BraidDesign.alertColor(increasedContrast: increasedContrast))
                         Text(item.title)
                             .lineLimit(1)
                     }
