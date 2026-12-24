@@ -1,4 +1,4 @@
-import { ActionPanel, Icon, showToast, Action, Keyboard } from "@raycast/api";
+import { ActionPanel, Icon, showToast, Action, Keyboard, Toast } from "@raycast/api";
 import type {
   ProjectWorkspace,
   TabContextPayload,
