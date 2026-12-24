@@ -15,6 +15,7 @@
 
 import BraidClient
 import Foundation
+@testable import BraidTestSupport
 import XCTest
 
 final class CockpitWireTests: XCTestCase {
