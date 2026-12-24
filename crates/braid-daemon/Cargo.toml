@@ -339,3 +339,10 @@ harness = false
 [[bench]]
 name = "attention_inbox_criterion"
 harness = false
+
+# M117 (`docs/milestones/M117.md`): the Focus-preset switch's hot paths
+# (INV-16) — the apply/revert cycle the Focus Filter intent performs and
+# the effective-set recomputation the gated delivery tail rides.
+[[bench]]
+name = "focus_preset_criterion"
+harness = false
