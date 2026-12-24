@@ -224,7 +224,7 @@ pub fn fetch_decision(
 fn now_ms() -> i64 {
     SystemTime::now()
         .duration_since(UNIX_EPOCH)
-        .map_or_else(|_| 0_i64, |d| i64::try_from(d.as_millis()).unwrap_or(0))
+        .map_or(0_i64, |d| i64::try_from(d.as_millis()).unwrap_or(0))
 }
 
 fn u8_to_hex(bytes: &[u8]) -> String {
