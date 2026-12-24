@@ -776,6 +776,24 @@ public struct SoundPreviewResult: Codable, Sendable, Equatable {
     }
 }
 
+/// M119 T1 (`docs/milestones/M119.md`): the `repo.add` result hand mirror
+/// (the onboarding's repo-roots step; the wire form of
+/// `braid_proto::v2::RepoAddResult` — M66 T3's pin answer).
+public struct RepoAddResult: Codable, Sendable, Equatable {
+    /// The discovered display name the daemon pinned.
+    public var repo_name: String
+    /// The canonical path the daemon pinned.
+    public var path: String
+    /// Whether the pin landed (an already-pinned root answers `true`).
+    public var pinned: Bool
+
+    public init(repo_name: String, path: String, pinned: Bool) {
+        self.repo_name = repo_name
+        self.path = path
+        self.pinned = pinned
+    }
+}
+
 /// M113: the semantic notification action vocabulary (Focus, Mute, Snooze,
 /// Open diff, Open PR, Open run, Apply artifact) the app's router keys on.
 public enum NotificationAction: Codable, Sendable, Equatable {
