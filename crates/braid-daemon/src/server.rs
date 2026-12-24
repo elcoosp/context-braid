@@ -295,7 +295,7 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     {
         let now_ms = std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map_or_else(|_| 0_i64, |d| i64::try_from(d.as_millis()).unwrap_or(0));
+            .map_or(0_i64, |d| i64::try_from(d.as_millis()).unwrap_or(0));
         if let Err(err) = crate::update::record_boot_selfcheck(
             &braid_model::default_run_dir(),
             env!("CARGO_PKG_VERSION"),
