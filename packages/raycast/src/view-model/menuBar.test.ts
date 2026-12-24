@@ -13,7 +13,9 @@ import {
   projectSectionTitle,
   truncateTitle,
 } from "./menuBar";
+import { SESSION_GLYPHS, MENU_BAR_GLYPHS } from "../designTokens.gen";
 import { makeProject, makeTab } from "./fixtures";
+import type { AgentStatus } from "@context-braid/client";
 
 /**
  * Behavior-parity tests for the menu-bar view-models (M101 T1 — extracted
@@ -47,35 +49,44 @@ describe("view-model/menuBar", () => {
     ).toBe("Chrome • Search");
   });
 
-  it("maps tab statuses to the menu-bar icons", () => {
+  it("maps tab statuses to the menu-bar icons (M123 A2: the generated token table)", () => {
     expect(getTabStatusIcon(makeTab({ status: "needs_attention" }))).toEqual({
-      source: Icon.ExclamationMark,
-      tintColor: Color.Red,
+      source: SESSION_GLYPHS.needs_attention.icon,
+      tintColor: SESSION_GLYPHS.needs_attention.tintColor,
     });
+    // The pre-M123 Bolt/Orange pick is gone: working is the canonical
+    // gearshape on the working cyan, the same pair the widgets render.
     expect(getTabStatusIcon(makeTab({ status: "working" }))).toEqual({
-      source: Icon.Bolt,
-      tintColor: Color.Orange,
+      source: SESSION_GLYPHS.working.icon,
+      tintColor: SESSION_GLYPHS.working.tintColor,
     });
+    // A known status renders its canonical glyph even when focused; the
+    // focused-eye fallback stays chrome for unrecognized/platform tabs.
     expect(
       getTabStatusIcon(makeTab({ status: "idle", is_focused: true })),
     ).toEqual({
-      source: Icon.Eye,
-      tintColor: Color.Blue,
+      source: SESSION_GLYPHS.idle.icon,
+      tintColor: SESSION_GLYPHS.idle.tintColor,
     });
     expect(getTabStatusIcon(makeTab({ status: "idle" }))).toEqual({
+      source: SESSION_GLYPHS.idle.icon,
+      tintColor: SESSION_GLYPHS.idle.tintColor,
+    });
+    expect(getTabStatusIcon(makeTab({ status: "nonsense" as AgentStatus }))).toEqual({
       source: Icon.Globe,
       tintColor: Color.SecondaryText,
     });
   });
 
-  it("summarizes project state in the submenu icon", () => {
+  it("summarizes project state in the submenu icon (M123 A2 tokens)", () => {
     expect(getProjectIcon(makeProject({ has_alert: true }))).toEqual({
-      source: Icon.ExclamationMark,
-      tintColor: Color.Red,
+      source: SESSION_GLYPHS.needs_attention.icon,
+      tintColor: SESSION_GLYPHS.needs_attention.tintColor,
     });
     expect(getProjectIcon(makeProject({ dirty_files: 2 }))).toEqual({
       source: Icon.Pencil,
-      tintColor: Color.Yellow,
+      // The dirty pencil keeps its chrome shape on the tokens' warning amber.
+      tintColor: SESSION_GLYPHS.stale.tintColor,
     });
     expect(getProjectIcon(makeProject())).toEqual({
       source: Icon.Folder,
@@ -94,19 +105,19 @@ describe("view-model/menuBar", () => {
     expect(isProjectActive(makeProject())).toBe(false); // no tabs at all
   });
 
-  it("derives the numeric menu title and glyph from the dashboard", () => {
+  it("derives the numeric menu title and glyph from the dashboard (M123 A2 tokens)", () => {
     const alerting = menuBarChrome([makeProject({ has_alert: true })], false);
     expect(alerting.title).toBe("1");
     expect(alerting.icon).toEqual({
-      source: Icon.ExclamationMark,
-      tintColor: Color.Red,
+      source: SESSION_GLYPHS.needs_attention.icon,
+      tintColor: SESSION_GLYPHS.needs_attention.tintColor,
     });
 
     const offline = menuBarChrome([], true);
     expect(offline.title).toBeUndefined();
     expect(offline.icon).toEqual({
-      source: Icon.Warning,
-      tintColor: Color.Orange,
+      source: MENU_BAR_GLYPHS.disconnected.icon,
+      tintColor: MENU_BAR_GLYPHS.disconnected.tintColor,
     });
 
     const calm = menuBarChrome([], false);
