@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- ADR 0020 App targets, the Widgets row: "App Sandbox + App Group
+	     `group.com.contextbraid` — the app publishes a snapshot cache the
+	     widget timeline reads; widgets never open the socket themselves."
+	     The App Group is the snapshot seam (M118 T1); the sandbox is the
+	     least-privilege envelope (INV-09) — the extension needs no
+	     network, no TCC, no user-selected files. -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>group.com.contextbraid</string>
+	</array>
+</dict>
+</plist>
