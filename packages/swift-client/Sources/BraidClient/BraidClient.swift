@@ -146,6 +146,14 @@ public protocol BraidSessionClient: Sendable {
     /// delta, INV-04).
     func listInbox() async throws -> InboxListResult
 
+    /// One `inbox.ack` round trip (M116 T2; the M118 widget's ack button
+    /// performs it — `docs/milestones/M118.md`: "interactive buttons via
+    /// App Intents (focus, ack, mute)"): resolves one pending item by
+    /// its stable id. The result is the honest answer — `false` for an
+    /// unknown or already-resolved id (INV-15), never a fabricated
+    /// success.
+    func ackInboxItem(id: String) async throws -> InboxAckResult
+
     /// The `inbox.changed` push stream (M116 T1, gated on
     /// `notify.subscribe`): the queue's badge counts after every raise,
     /// ack, snooze, auto-resolve and snooze-return. A pre-M116 daemon
@@ -635,7 +643,7 @@ public actor BraidClient: BraidSessionClient {
                     continuation.finish()
                     return
                 }
-                if let delivery = try? self.decode(
+                if let delivery = try? await self.decode(
                     payload, as: NotificationDelivery.self, method: "notify.deliver"
                 ) {
                     continuation.yield(delivery)
@@ -672,7 +680,7 @@ public actor BraidClient: BraidSessionClient {
                     continuation.finish()
                     return
                 }
-                if let withdrawal = try? self.decode(
+                if let withdrawal = try? await self.decode(
                     payload, as: NotificationWithdrawal.self, method: "notify.withdraw"
                 ) {
                     continuation.yield(withdrawal)
@@ -693,6 +701,20 @@ public actor BraidClient: BraidSessionClient {
             throw BraidClientError.transport("inbox.list answered without a result")
         }
         return try decode(result, as: InboxListResult.self, method: "inbox.list")
+    }
+
+    /// One `inbox.ack` round trip (M116 T2, the widget ack button's
+    /// verb, M118 T1): carries the item's stable id, decodes the honest
+    /// `{resolved}` answer.
+    public func ackInboxItem(id: String) async throws -> InboxAckResult {
+        let envelope = try await request(
+            "inbox.ack",
+            params: JSONValue(["id": .string(id)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("inbox.ack answered without a result")
+        }
+        return try decode(result, as: InboxAckResult.self, method: "inbox.ack")
     }
 
     /// The `inbox.changed` push stream (M116 T1): rides the same
@@ -725,7 +747,7 @@ public actor BraidClient: BraidSessionClient {
                     continuation.finish()
                     return
                 }
-                if let changed = try? self.decode(
+                if let changed = try? await self.decode(
                     payload, as: InboxChangedEvent.self, method: "inbox.changed"
                 ) {
                     continuation.yield(changed)
@@ -1061,17 +1083,31 @@ public actor BraidClient: BraidSessionClient {
         guard case let .int(until)? = envelope.result?.objectValue?["muted_until_ms"] else {
             throw BraidClientError.transport("repo.mute answered without muted_until_ms")
         }
+        guard until >= 0 else {
+            throw BraidClientError.transport("repo.mute answered a negative muted_until_ms")
+        }
+        return UInt64(until)
+    }
 
     /// M113 T2: arms (never clears) the repo's snooze window from one of
     /// the plan's presets (`ten_minutes`, `one_hour`, `tomorrow`) and
     /// reports the effective bound — the notification snooze buttons' call.
+    /// (M118 repair: the splice that landed this verb truncated `muteRepo`'s
+    /// tail — the guard/return sat orphaned at file scope and the params
+    /// were a dictionary where the seam takes `JSONValue`.)
     public func snoozeRepo(name: String, preset: String) async throws -> UInt64 {
-        let params: [String: String] = ["repo_name": name, "preset": preset]
-        let reply = try await request("repo.snooze", params: params)
-        return try Self.decodeUInt64(reply, field: "snoozed_until_ms")
-    }
+        let envelope = try await request(
+            "repo.snooze",
+            params: JSONValue([
+                "repo_name": .string(name),
+                "preset": .string(preset),
+            ])
+        )
+        guard case let .int(until)? = envelope.result?.objectValue?["snoozed_until_ms"] else {
+            throw BraidClientError.transport("repo.snooze answered without snoozed_until_ms")
+        }
         guard until >= 0 else {
-            throw BraidClientError.transport("repo.mute answered a negative muted_until_ms")
+            throw BraidClientError.transport("repo.snooze answered a negative snoozed_until_ms")
         }
         return UInt64(until)
     }
