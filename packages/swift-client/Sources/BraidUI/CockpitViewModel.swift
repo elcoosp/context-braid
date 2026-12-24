@@ -34,6 +34,21 @@ public final class CockpitViewModel: ObservableObject {
     @Published public private(set) var connection: ConnectionState = .idle
     @Published public private(set) var lastError: String?
 
+    /// M124 T1: the non-blocking toast queue the window renders at its
+    /// bottom edge — action feedback never blocks or takes focus.
+    public let toasts = ToastCenter()
+
+    /// M124 T3: the interaction-latency recorder (input → applied state,
+    /// p95 against the A1 budgets in `motion.latencyBudgets`).
+    public let latency = InteractionLatency()
+
+    /// M124 T2: the optimistic mute expectations pending the daemon's
+    /// read-back, keyed by repo name (`0` = optimistically unmuted). The
+    /// overlay is the Raycast `OptimisticOverlay` pattern (M102 T2) on
+    /// the native side: the outline flips immediately, then reconciles
+    /// with the fresh dashboard; a failure rolls the row back.
+    private var optimisticMutes: [String: UInt64] = [:]
+
     /// T2 type-to-filter: the search field's text; every edit re-derives.
     @Published public var searchText: String = "" {
         didSet {
@@ -133,7 +148,11 @@ public final class CockpitViewModel: ObservableObject {
     // MARK: Filters + selection (T1/T2/T3)
 
     /// Toggles one filter chip and re-derives (the chips intersect).
+    /// M124 T3: a list-shaping input, measured against the A1
+    /// list-navigation budget.
     public func toggleFilter(_ filter: CockpitFilter) {
+        latency.begin(.listNavigation)
+        defer { latency.end(.listNavigation) }
         if filters.contains(filter) {
             filters.remove(filter)
         } else {
@@ -145,16 +164,22 @@ public final class CockpitViewModel: ObservableObject {
     /// The current active filters (the chips render from it).
     public var activeFilters: Set<CockpitFilter> { filters }
 
-    /// Selects a row (mouse click or the outline binding).
+    /// Selects a row (mouse click or the outline binding); measured as
+    /// list navigation (M124 T3/A1).
     public func select(_ rowId: String?) {
+        latency.begin(.listNavigation)
+        defer { latency.end(.listNavigation) }
         rederive(selection: rowId)
     }
 
     /// T2: arrow-key navigation over the flat outline (A2: full keyboard
     /// operability). The selection moves by position in the *visible*
     /// rows; A3 keeps it stable across reordering updates because the id
-    /// — not the index — is what the state carries.
+    /// — not the index — is what the state carries. M124 T3: measured
+    /// against the A1 list-navigation budget.
     public func moveSelection(_ direction: CockpitBinding) {
+        latency.begin(.listNavigation)
+        defer { latency.end(.listNavigation) }
         let rows = state.rows
         guard !rows.isEmpty else { return }
         let current = state.selectionId
@@ -175,100 +200,160 @@ public final class CockpitViewModel: ObservableObject {
 
     /// ⏎: focuses the selected row — a web/editor session through
     /// `tab.focus`, a terminal-backed session through `terminal.focus`, a
-    /// repo/worktree row through `repo.open` in the editor.
+    /// repo/worktree row through `repo.open` in the editor. M124 T1/T3:
+    /// the outcome rides a non-blocking toast and the span is measured
+    /// against the A1 action budget.
     public func focusSelection() async {
         guard guardLive(), let row = state.selectedRow else { return }
+        latency.begin(.action)
         do {
             switch row.kind {
             case .repo, .worktree:
                 try await client.openRepo(path: owningPath(row), target: .editor)
+                toasts.post(kind: .confirmed, title: "Opened the repository")
             case .session:
                 try await focusSession(row)
+                toasts.post(kind: .confirmed, title: "Focused the session tab")
             }
             lastError = nil
         } catch {
-            lastError = CockpitViewModel.describe(error)
+            toasts.post(
+                kind: .failed, title: "Could not focus the row",
+                detail: CockpitViewModel.describe(error)
+            )
         }
+        latency.end(.action)
     }
 
     /// ⌘O: opens the selected row's repository in the favorite editor
     /// through `repo.open` (the daemon validates the path, M66 T3).
     public func openInEditor() async {
         guard guardLive(), let row = state.selectedRow else { return }
+        latency.begin(.action)
         do {
             try await client.openRepo(path: owningPath(row), target: .editor)
             lastError = nil
+            toasts.post(kind: .confirmed, title: "Opened the repository in the editor")
         } catch {
-            lastError = CockpitViewModel.describe(error)
+            toasts.post(
+                kind: .failed, title: "Could not open the repository",
+                detail: CockpitViewModel.describe(error)
+            )
         }
+        latency.end(.action)
     }
 
     /// ⌘T: raises the selected session's terminal through
     /// `terminal.focus` (tty/pid/remote-host address, M57); rows without
     /// a terminal address open the repository in a terminal through
-    /// `repo.open` instead.
+    /// `repo.open` instead. The honest M57 report — an app-level fallback
+    /// is not a silent raise (INV-15) — surfaces as a non-blocking
+    /// notice toast (M124 T1).
     public func openInTerminal() async {
         guard guardLive(), let row = state.selectedRow else { return }
+        latency.begin(.action)
         do {
             if let session = row.session, session.tty != nil || session.pid != nil
                 || session.remoteHost != nil {
                 let outcome = try await client.focusTerminal(
                     tty: session.tty, pid: session.pid, remoteHost: session.remoteHost
                 )
-                // The honest M57 report: an app-level fallback is not a
-                // silent raise (INV-15).
                 if outcome.sessionTargeted == false {
-                    lastError = "the terminal app was raised, not the session pane"
+                    toasts.post(
+                        kind: .notice,
+                        title: "Raised the terminal app, not the session pane"
+                    )
+                    latency.end(.action)
                     return
                 }
+                toasts.post(kind: .confirmed, title: "Focused the session terminal")
             } else {
                 try await client.openRepo(path: owningPath(row), target: .terminal)
+                toasts.post(kind: .confirmed, title: "Opened the repository in a terminal")
             }
             lastError = nil
         } catch {
-            lastError = CockpitViewModel.describe(error)
+            toasts.post(
+                kind: .failed, title: "Could not raise the terminal",
+                detail: CockpitViewModel.describe(error)
+            )
         }
+        latency.end(.action)
     }
 
     /// ⌘M: toggles the 8 h mute window (or clears it) on the selected
-    /// row's repository through `repo.mute`, then re-reads the dashboard
-    /// so the outline renders the daemon's honest mute state (INV-15 —
-    /// never a local guess of the window).
+    /// row's repository through `repo.mute`. M124 T2: the flip renders
+    /// optimistically (the row's muted badge turns on in the same turn),
+    /// then reconciles with the daemon's honest read-back; a refusal
+    /// rolls the row back and says so — the rollback toast is the visual,
+    /// never a silent local guess of the window (INV-15).
     public func toggleMuteSelection() async {
         guard guardLive(), let row = state.selectedRow else { return }
+        let repo = owningRepo(row)
+        let muted = !row.muted
+        let durationMs: UInt64 = muted ? 8 * 60 * 60 * 1000 : 0
+        optimisticMutes[repo] = muted ? nowMs() + durationMs : 0
+        rederive()
+        latency.begin(.action)
         do {
-            let muted = !row.muted
-            _ = try await client.muteRepo(
-                name: owningRepo(row), durationMs: muted ? 8 * 60 * 60 * 1000 : 0
-            )
+            _ = try await client.muteRepo(name: repo, durationMs: durationMs)
             payload = try await client.getDashboard()
+            optimisticMutes[repo] = nil
             lastError = nil
             rederive()
+            toasts.post(
+                kind: .confirmed,
+                title: muted ? "Muted \(repo) for 8 hours" : "Unmuted \(repo)"
+            )
         } catch {
-            lastError = CockpitViewModel.describe(error)
+            // T2's rollback visual: the optimistic flip is undone and the
+            // toast carries what happened.
+            optimisticMutes[repo] = nil
+            rederive()
+            toasts.post(
+                kind: .rolledBack,
+                title: muted ? "Mute rolled back — the daemon refused it" : "Unmute rolled back — the daemon refused it",
+                detail: CockpitViewModel.describe(error)
+            )
         }
+        latency.end(.action)
     }
 
     /// ⌘P: pins the selected session to its repository through
     /// `learning.correct` (the M70 correction seam, M105 pin parity) —
     /// the M39 conversation identity with the URL fallback the pin-tab
-    /// command documents. Repo rows have no conversation to pin.
+    /// command documents. Repo rows have no conversation to pin. M124
+    /// T1: the outcome rides a toast; there is no local row state to
+    /// flip optimistically (the pin lives in the daemon's learning
+    /// store), so the honest sequencing is dispatch → toast.
     public func pinSelection() async {
         guard guardLive(), let row = state.selectedRow else { return }
         guard let session = row.session else {
-            lastError = "select a session row to pin"
+            toasts.post(kind: .failed, title: "Select a session row to pin")
             return
         }
+        latency.begin(.action)
         do {
             let applied = try await client.pinSession(
                 platform: session.platform,
                 conversationId: session.conversationId,
                 repo: owningRepo(row)
             )
-            lastError = applied ? nil : "the pin correction was not applied"
+            if applied {
+                lastError = nil
+                toasts.post(kind: .confirmed, title: "Pinned to \(owningRepo(row))")
+            } else {
+                toasts.post(
+                    kind: .failed, title: "The pin correction was not applied"
+                )
+            }
         } catch {
-            lastError = CockpitViewModel.describe(error)
+            toasts.post(
+                kind: .failed, title: "Pin failed",
+                detail: CockpitViewModel.describe(error)
+            )
         }
+        latency.end(.action)
     }
 
     // MARK: Pipeline
@@ -284,7 +369,7 @@ public final class CockpitViewModel: ObservableObject {
     /// rows without moving the selection (A3).
     private func rederive(selection override: String? = nil) {
         state = CockpitStateDerivation.derive(
-            payload: payload ?? DashboardPayload(projects: [], sessions: nil),
+            payload: overlaidPayload(),
             connection: connection,
             nowMs: nowMs(),
             search: searchText,
@@ -294,11 +379,33 @@ public final class CockpitViewModel: ObservableObject {
         )
     }
 
+    /// The payload with the M124 optimistic mute expectations applied
+    /// (T2). With no pending expectation the input rides through
+    /// untouched, so the idle derivation stays value-identical (INV-04).
+    private func overlaidPayload() -> DashboardPayload {
+        guard !optimisticMutes.isEmpty else {
+            return payload ?? DashboardPayload(projects: [], sessions: nil)
+        }
+        var base = payload ?? DashboardPayload(projects: [], sessions: nil)
+        base.projects = base.projects.map { project in
+            guard let until = optimisticMutes[project.repo_name] else { return project }
+            var overlaid = project
+            overlaid.muted_until_ms = until
+            return overlaid
+        }
+        return base
+    }
+
     /// The honest action guard (INV-15): nothing dispatches while the
-    /// session is down; the cockpit says so.
+    /// session is down; the cockpit says so — as a toast now (M124 T1),
+    /// non-blocking, and through `lastError` for the caption readers.
     private func guardLive() -> Bool {
         guard case .live = connection else {
             lastError = "not connected"
+            toasts.post(
+                kind: .failed, title: "Not connected",
+                detail: "Start the daemon (`braid daemon start`) and reopen the cockpit."
+            )
             return false
         }
         return true
