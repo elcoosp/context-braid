@@ -28,7 +28,7 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     /// The staged policy preview (M96 T2 slice 2); the default mirrors a
     /// fresh daemon (unpaused, the legacy-equivalent global policy absent —
     /// an unseeded preview answers the honest empty set).
-    private var policies = NotificationPoliciesResult(paused: false, policies: [])
+    private var policies = NotificationPoliciesResult(active_focus: nil, paused: false, policies: [])
     /// The staged probe answer (M97); unseeded describes throw honestly
     /// instead of inventing a probe run.
     private var permissions: PermissionsDescribeResult?
@@ -53,6 +53,18 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     /// The M111 app-channel subscribers (the fake's stand-in for the
     /// daemon's `notify.subscribe` connection binding, REQ-036).
     private var notificationContinuations: [UUID: AsyncStream<NotificationDelivery>.Continuation] = [:]
+    /// The M117 attention-inbox subscribers (the `inbox.changed` push list
+    /// the menu bar badge rides).
+    private var inboxContinuations: [UUID: AsyncStream<InboxChangedEvent>.Continuation] = [:]
+    /// The staged attention snapshot (M116 T2); unseeded lists throw
+    /// honestly instead of inventing a queue.
+    private var inbox: InboxListResult?
+    /// The staged `notifications.focus` answer (M117 A1); unseeded applies
+    /// throw honestly instead of inventing a switch outcome.
+    private var focusResult: NotificationsFocusResult?
+    /// The staged changed-keys answer the Focus-map write returns (M117
+    /// T2); the default mirrors a no-change write.
+    private var focusMapChanged: [String] = []
     private var history: [String] = []
 
     /// Starts unconnected: previews call [`seed`] to stage what the UI
@@ -122,6 +134,40 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func seed(policies: NotificationPoliciesResult) {
         lock.lock()
         self.policies = policies
+        lock.unlock()
+    }
+
+    /// Stages the attention snapshot `listInbox` answers (M116 T2); the
+    /// M117 attention surfaces start from it.
+    public func seed(inbox: InboxListResult) {
+        lock.lock()
+        self.inbox = inbox
+        lock.unlock()
+    }
+
+    /// Pushes the badge counts to every open `inbox.changed` stream (the
+    /// fake's stand-in for the daemon's push after a queue transition).
+    public func push(inboxChange: InboxChangedEvent) {
+        lock.lock()
+        let continuations = Array(self.inboxContinuations.values)
+        lock.unlock()
+        for continuation in continuations {
+            continuation.yield(inboxChange)
+        }
+    }
+
+    /// Stages the `notifications.focus` answer `applyFocusMode` returns
+    /// (M117 A1).
+    public func seed(focusResult: NotificationsFocusResult) {
+        lock.lock()
+        self.focusResult = focusResult
+        lock.unlock()
+    }
+
+    /// Stages the changed-keys answer `setFocusMap` returns (M117 T2).
+    public func seed(focusMapChanged: [String]) {
+        lock.lock()
+        self.focusMapChanged = focusMapChanged
         lock.unlock()
     }
 
@@ -424,6 +470,62 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         lock.lock()
         history.append("notifications.policies")
         let staged = policies
+        lock.unlock()
+        return staged
+    }
+
+    /// Answers the staged attention snapshot; unseeded lists throw
+    /// honestly (the fake never invents a queue — INV-15).
+    public func listInbox() async throws -> InboxListResult {
+        lock.lock()
+        history.append("inbox.list")
+        let staged = inbox
+        lock.unlock()
+        guard let staged else {
+            throw BraidClientError.transport("no inbox.list staged in the fake")
+        }
+        return staged
+    }
+
+    /// Opens an `inbox.changed` stream (M116 T1); a staged
+    /// `push(inboxChange:)` reaches it like the daemon's push.
+    public func subscribeInboxChanges() async throws -> AsyncStream<InboxChangedEvent> {
+        lock.lock()
+        history.append("notify.subscribe")
+        let (stream, continuation) = AsyncStream.makeStream(
+            of: InboxChangedEvent.self, bufferingPolicy: .unbounded
+        )
+        let token = UUID()
+        inboxContinuations[token] = continuation
+        lock.unlock()
+        continuation.onTermination = { [weak self] _ in
+            guard let self else { return }
+            self.lock.lock()
+            self.inboxContinuations.removeValue(forKey: token)
+            self.lock.unlock()
+        }
+        return stream
+    }
+
+    /// Records the focus switch and answers the staged honest outcome
+    /// (M117 A1); unseeded applies throw instead of inventing a switch.
+    public func applyFocusMode(_ mode: String, active: Bool) async throws -> NotificationsFocusResult {
+        lock.lock()
+        history.append("notifications.focus:\(mode):\(active)")
+        let staged = focusResult
+        lock.unlock()
+        guard let staged else {
+            throw BraidClientError.transport("no notifications.focus staged in the fake")
+        }
+        return staged
+    }
+
+    /// Records the Focus-map write and answers the staged changed keys
+    /// (M117 T2); the live effect is the caller's staged describe.
+    public func setFocusMap(_ map: [String: String]) async throws -> [String] {
+        lock.lock()
+        history.append("config.set:focus_map")
+        let staged = focusMapChanged
         lock.unlock()
         return staged
     }
