@@ -31,7 +31,7 @@ fn bench_inbox(c: &mut Criterion) {
     group.bench_function("raise_1024_bounded", |b| {
         b.iter_batched(
             AttentionInbox::default,
-            |inbox| {
+            |mut inbox| {
                 for epoch in 0..1024u64 {
                     inbox.raise(black_box(item(epoch)));
                 }
