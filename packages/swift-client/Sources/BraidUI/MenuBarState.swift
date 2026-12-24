@@ -421,31 +421,23 @@ public enum MenuBarStateDerivation {
     }
 }
 
-/// The status-icon appearance (T1 symbols, T4 dark/light/tinted): SF
-/// Symbols render hierarchically so every menu-bar appearance (dark,
-/// light, tinted, auto-hide layouts) keeps reading; the tint carries the
-/// semantic state (the design tokens' coral for attention, cyan for live
-/// activity).
+/// The status-icon appearance (M123 T2: the glyph and tint come from the
+/// generated `BraidDesign.menuBarGlyphs` table — `design/tokens.json` —
+/// so the native menu bar, Raycast, the widgets and the app rows render
+/// one vocabulary, A2): SF Symbols render hierarchically so every
+/// menu-bar appearance (dark, light, tinted, auto-hide layouts) keeps
+/// reading; the tint carries the semantic state (the tokens' attention
+/// coral for alerts, working cyan for live activity).
 public extension MenuBarIconState {
-    /// The SF Symbol the status item renders.
+    /// The SF Symbol the status item renders (the generated table's shape;
+    /// the enum's `String` raw value is the table key).
     var symbolName: String {
-        switch self {
-        case .idle: "circle.dashed"
-        case .working: "bolt.fill"
-        case .needsAttention: "exclamationmark.circle.fill"
-        case .completed: "checkmark.circle.fill"
-        case .paused: "pause.circle.fill"
-        case .disconnected: "bolt.slash.fill"
-        }
+        BraidDesign.menuBarGlyph(forKey: rawValue).symbol
     }
 
     /// The hierarchical tint of the symbol (INV-15: the icon is honest at
     /// a glance — coral demands attention, cyan means live activity).
     var tint: Color {
-        switch self {
-        case .needsAttention: BraidDesign.coral
-        case .working, .completed: BraidDesign.cyan
-        case .idle, .paused, .disconnected: .primary
-        }
+        BraidDesign.menuBarGlyph(forKey: rawValue).color
     }
 }
