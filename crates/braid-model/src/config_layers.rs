@@ -283,6 +283,20 @@ impl ConfigV2 {
         for problem in self.notifications.sound.validate() {
             problems.push(problem);
         }
+        // M117 (`docs/milestones/M117.md`): the focus section's bounds ride
+        // the same list — map entries naming undefined presets, blank keys
+        // and preset bodies naming unknown policy ids surface in
+        // `config.describe.problems` before the Focus Filter intent ever
+        // runs against them.
+        let policy_ids: Vec<&str> = self
+            .notifications
+            .policies
+            .iter()
+            .map(|policy| policy.id.as_str())
+            .collect();
+        for problem in self.notifications.focus.validate(&policy_ids) {
+            problems.push(problem);
+        }
         // M153: the capture section's bounds ride the same actionable list.
         if let Err(problem) = self.cli_capture.validate() {
             problems.push(problem);
