@@ -21,7 +21,10 @@
     "i18n:test": "node --test scripts/i18n/check.test.mjs",
     "sync:version": "node scripts/sync-version.mjs",
     "check:sync": "node scripts/sync-locales.mjs && node scripts/sync-version.mjs --check && pnpm --filter context-braid-raycast i18n:check",
-    "canary:check": "node scripts/canary-check.mjs"
+    "canary:check": "node scripts/canary-check.mjs",
+    "design:sync": "node scripts/design/sync.mjs",
+    "design:check": "node scripts/design/sync.mjs --check && node scripts/design/check.mjs",
+    "design:test": "node --test scripts/design/check.test.mjs"
   },
   "devDependencies": {
     "@typescript/native-preview": "^7.0.0-dev",
