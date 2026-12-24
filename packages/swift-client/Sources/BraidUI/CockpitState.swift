@@ -20,6 +20,7 @@
 //   live, blind adapters surface as blind, a filtered-out view says so.
 
 import BraidClient
+import CoreGraphics
 import Foundation
 
 /// The T1 filter chips: attention/working/ZIP/artifacts/muted. Multiple
@@ -66,6 +67,11 @@ public enum CockpitFilter: String, CaseIterable, Sendable, Equatable {
 public enum CockpitEmptyState: Equatable, Sendable {
     /// No live daemon session; carries the failure reason when known.
     case disconnected(String?)
+    /// A session is opening but no dashboard has arrived yet — the M124
+    /// T1 loading-skeleton presentation (the honest "the answer is
+    /// coming" state; never a spinner, never the disconnected headline
+    /// while the session is mid-open).
+    case loading
     /// Live, but the dashboard carries no repositories at all (first run).
     case noRepos
     /// Repos exist, but zero agent sessions anywhere (no extension
@@ -461,21 +467,32 @@ public enum CockpitStateDerivation {
         // T4 first: the honest empty states before any list work.
         let live: Bool
         var failureReason: String?
+        var connecting = false
         switch connection {
         case .live, .degraded:
             live = true
-        case .idle, .connecting:
+        case .connecting:
+            live = false
+            connecting = true
+        case .idle:
             live = false
         case .failed(let reason):
             live = false
             failureReason = reason
         }
         guard live else {
+            // M124 T1: a live connect attempt renders the loading
+            // skeletons, not the disconnected headline; `.idle` (not yet
+            // started, or stopped) and `.failed` stay honestly
+            // disconnected with their reason.
+            let empty: CockpitEmptyState = connecting ? .loading : .disconnected(failureReason)
             return CockpitState(
                 groups: [], rows: [], selectionId: nil, detail: nil,
-                emptyState: .disconnected(failureReason), search: search,
+                emptyState: empty, search: search,
                 filters: filters,
-                accessibilityLabel: "ContextBraid cockpit, disconnected from the daemon"
+                accessibilityLabel: connecting
+                    ? "ContextBraid cockpit, connecting to the daemon"
+                    : "ContextBraid cockpit, disconnected from the daemon"
             )
         }
 
@@ -977,4 +994,28 @@ public enum CockpitStateDerivation {
         let sessionWord = sessions == 1 ? "session" : "sessions"
         return "ContextBraid cockpit, \(groups.count) \(repoWord), \(sessions) \(sessionWord)"
     }
+}
+
+/// The outline's shared row geometry (M124 T1/A2,
+/// `docs/milestones/M124.md`). A layout jump needs two different heights
+/// for the same row slot; one constant shared by the populated row, the
+/// detail-row stack and the M124 loading skeletons makes that impossible
+/// by construction — the views render from these values and
+/// `CockpitStateTests` pins the contract.
+public enum CockpitRowMetrics {
+    /// The fixed height of one outline row, populated or skeleton. Fixed
+    /// on purpose: row content varies (badges, subtitles), the slot never
+    /// does (A2 "no layout jumps when data updates").
+    public static let rowHeight: CGFloat = 34
+    /// The status-glyph column width the row and the skeleton share.
+    public static let glyphWidth: CGFloat = 18
+    /// The skeleton bars' corner radius.
+    public static let skeletonRadius: CGFloat = 3
+    /// The vertical rhythm between skeleton rows (the populated list
+    /// rides the sidebar list's own spacing; the skeleton mirrors the
+    /// row's two-line stack).
+    public static let skeletonSpacing: CGFloat = 8
+    /// How many skeleton rows the loading outline renders — roughly the
+    /// shape of a populated dashboard (three groups, six rows).
+    public static let skeletonRowCount = 6
 }
