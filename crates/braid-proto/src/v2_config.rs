@@ -250,4 +250,60 @@ pub struct NotificationPoliciesResult {
     /// — the explicit entries when any are configured, else the
     /// legacy-equivalent global policy), flattened for the pane.
     pub policies: Vec<PolicyPreviewEntry>,
+    /// M117 A1 (additive — an older client ignores the field): the live
+    /// Focus overlay at the moment of the read (`None` = no Focus mode is
+    /// engaged), so the Notifications pane shows which mode is currently
+    /// switching the set (INV-15: the honest state, never a guess).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub active_focus: Option<FocusStateView>,
+}
+
+/// M117 A1: the live Focus overlay's wire view — the engaged mode name and
+/// the preset it resolved to, exactly the pair the `notifications.focus`
+/// apply established.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct FocusStateView {
+    /// The Focus mode name exactly as the filter intent reported it.
+    pub mode: String,
+    /// The preset id the mode resolved to (a `notifications.focus.map`
+    /// hit).
+    pub preset: String,
+}
+
+/// `notifications.focus` params (M117 A1, `docs/milestones/M117.md`:
+/// "Entering a Focus mode applies the mapped preset within 1 s and reverts
+/// on exit"): the Focus mode the macOS `SetFocusFilterIntent` carries (its
+/// user-configured parameter) and whether the Focus engaged (`true`, the
+/// `perform()` call) or exited (`false`, the `deactivate` call). Act scope
+/// — the switch changes what the delivery tail will do.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct NotificationsFocusParams {
+    /// The Focus mode name (free user text; the daemon's map lookup is
+    /// exact first, then case-insensitive).
+    pub mode: String,
+    /// `true` = the Focus engaged (apply the mapped preset); `false` = the
+    /// Focus exited (revert to the base set).
+    pub active: bool,
+}
+
+/// `notifications.focus` result: the honest outcome of the switch (INV-15).
+/// `preset` is `None` when nothing applied — an unmapped mode is a no-op,
+/// never a fabricated state — and `quiet`/`enabled_policies` report the
+/// effective set the very next delivery will see.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct NotificationsFocusResult {
+    /// The mode the call addressed (trimmed echo of the params).
+    pub mode: String,
+    /// Whether the overlay is live after the call (`false` = the base set
+    /// stands — an exit, an unmapped no-op or a rejected switch).
+    pub active: bool,
+    /// The applied preset (`None` when unmapped or reverting).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub preset: Option<String>,
+    /// True when the effective policy set is empty right now (the M91
+    /// pause gate or a `paused` preset) — every banner will stay silent.
+    pub quiet: bool,
+    /// The effective set's size after the overlay (the badge the settings
+    /// preview shows).
+    pub enabled_policies: u32,
 }
