@@ -249,7 +249,7 @@ async fn app_client(
     Ok((app, inbox_event))
 }
 
-/// Drives the burst rhythm that delivers one NeedsAttention banner (the
+/// Drives the burst rhythm that delivers one `NeedsAttention` banner (the
 /// M115 rhythm: two working confirmations, then the attention status).
 async fn deliver_attention_banner(
     rig: &Rig,
@@ -493,9 +493,9 @@ async fn acked_items_stay_gone_across_restarts() -> anyhow::Result<()> {
     // item stays gone (A1) — resolved state is durable, not a memory trick.
     drop(first);
     let rig2 = rig("ack-restart-2", &db).await.unwrap();
-    let mut app2_pending: Vec<Value> = Vec::new();
-    let (mut app2, _) = app_client(&rig2, &mut app2_pending).await.unwrap();
-    let list = inbox_list(&rig2, &mut app2, &mut app2_pending, "l1")
+    let mut restart_pending: Vec<Value> = Vec::new();
+    let (mut app2, _) = app_client(&rig2, &mut restart_pending).await.unwrap();
+    let list = inbox_list(&rig2, &mut app2, &mut restart_pending, "l1")
         .await
         .unwrap();
     assert!(
