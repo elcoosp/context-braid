@@ -1763,6 +1763,16 @@
             "null"
           ]
         },
+        "focus_map": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "description": "M117 T2 (`docs/milestones/M117.md`: \"Settings to map Focus modes to\npolicy presets\"): the edited **full** Focus map — Focus mode name →\npreset name — the Notifications pane sends on save (the M114\nsound-map precedent: the full map replaces the configured one, so a\nremoval is an absent key). An entry naming a preset that is not\ndefined is the coded `E3003`; the accepted map applies live and\npersists with the rest of the section.",
+          "type": [
+            "object",
+            "null"
+          ]
+        },
         "notify_when_focused": {
           "type": [
             "boolean",
@@ -5926,6 +5936,26 @@
       "title": "FocusCommand",
       "type": "object"
     },
+    "FocusStateView": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "M117 A1: the live Focus overlay's wire view — the engaged mode name and\nthe preset it resolved to, exactly the pair the `notifications.focus`\napply established.",
+      "properties": {
+        "mode": {
+          "description": "The Focus mode name exactly as the filter intent reported it.",
+          "type": "string"
+        },
+        "preset": {
+          "description": "The preset id the mode resolved to (a `notifications.focus.map`\nhit).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "preset"
+      ],
+      "title": "FocusStateView",
+      "type": "object"
+    },
     "LearningAliasRemoveParams": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`learning.alias_remove` params (M70 T2): the alias token to delete.",
@@ -6530,6 +6560,24 @@
     },
     "NotificationPoliciesResult": {
       "$defs": {
+        "FocusStateView": {
+          "description": "M117 A1: the live Focus overlay's wire view — the engaged mode name and\nthe preset it resolved to, exactly the pair the `notifications.focus`\napply established.",
+          "properties": {
+            "mode": {
+              "description": "The Focus mode name exactly as the filter intent reported it.",
+              "type": "string"
+            },
+            "preset": {
+              "description": "The preset id the mode resolved to (a `notifications.focus.map`\nhit).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode",
+            "preset"
+          ],
+          "type": "object"
+        },
         "PolicyPreviewEntry": {
           "description": "One flattened policy row of `notifications.policies` (M96 T2 slice 2:\n\"Notifications: policies (M110) preview\"). The daemon maps its own\n`braid_model::notify_policy::NotificationPolicy` into the pane row, so\nthe settings window previews the exact set the delivery paths evaluate\nwithout importing the M110 type graph (the preview is a read, not an\neditor — M98 owns the shortcuts surface, M110 the policy rules).",
           "properties": {
@@ -6593,6 +6641,17 @@
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`notifications.policies` result (M96 T2 slice 2): the pane preview of\nthe effective policy set plus the pause gate. While paused the set is\nempty (M91 T4: pause outranks every entry), so the pane shows the honest\n\"nothing will deliver\" state (INV-15).",
       "properties": {
+        "active_focus": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FocusStateView"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "M117 A1 (additive — an older client ignores the field): the live\nFocus overlay at the moment of the read (`None` = no Focus mode is\nengaged), so the Notifications pane shows which mode is currently\nswitching the set (INV-15: the honest state, never a guess)."
+        },
         "paused": {
           "description": "The \"Pause `ContextBraid`\" gate (M91 T4) at the moment of the read.",
           "type": "boolean"
@@ -6610,6 +6669,65 @@
         "policies"
       ],
       "title": "NotificationPoliciesResult",
+      "type": "object"
+    },
+    "NotificationsFocusParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`notifications.focus` params (M117 A1, `docs/milestones/M117.md`:\n\"Entering a Focus mode applies the mapped preset within 1 s and reverts\non exit\"): the Focus mode the macOS `SetFocusFilterIntent` carries (its\nuser-configured parameter) and whether the Focus engaged (`true`, the\n`perform()` call) or exited (`false`, the `deactivate` call). Act scope\n— the switch changes what the delivery tail will do.",
+      "properties": {
+        "active": {
+          "description": "`true` = the Focus engaged (apply the mapped preset); `false` = the\nFocus exited (revert to the base set).",
+          "type": "boolean"
+        },
+        "mode": {
+          "description": "The Focus mode name (free user text; the daemon's map lookup is\nexact first, then case-insensitive).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "mode",
+        "active"
+      ],
+      "title": "NotificationsFocusParams",
+      "type": "object"
+    },
+    "NotificationsFocusResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`notifications.focus` result: the honest outcome of the switch (INV-15).\n`preset` is `None` when nothing applied — an unmapped mode is a no-op,\nnever a fabricated state — and `quiet`/`enabled_policies` report the\neffective set the very next delivery will see.",
+      "properties": {
+        "active": {
+          "description": "Whether the overlay is live after the call (`false` = the base set\nstands — an exit, an unmapped no-op or a rejected switch).",
+          "type": "boolean"
+        },
+        "enabled_policies": {
+          "description": "The effective set's size after the overlay (the badge the settings\npreview shows).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "mode": {
+          "description": "The mode the call addressed (trimmed echo of the params).",
+          "type": "string"
+        },
+        "preset": {
+          "description": "The applied preset (`None` when unmapped or reverting).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "quiet": {
+          "description": "True when the effective policy set is empty right now (the M91\npause gate or a `paused` preset) — every banner will stay silent.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "mode",
+        "active",
+        "quiet",
+        "enabled_policies"
+      ],
+      "title": "NotificationsFocusResult",
       "type": "object"
     },
     "NotifySubscribeParams": {
