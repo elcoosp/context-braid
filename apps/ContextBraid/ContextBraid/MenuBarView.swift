@@ -69,6 +69,21 @@ struct MenuBarView: View {
                 .font(.callout.weight(.semibold))
                 .foregroundStyle(BraidDesign.secondaryText)
                 .accessibilityLabel(model.state.accessibilityLabel)
+            // M117 T1: the attention-inbox pending count — hidden at zero
+            // (an empty badge never renders), the honest number the
+            // `inbox.changed` push keeps fresh (INV-04).
+            if model.inboxCount > 0 {
+                Text(String.localizedStringWithFormat(
+                    NSLocalizedString("menu.inbox.count", comment: ""),
+                    model.inboxCount
+                ))
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(BraidDesign.coral)
+                .accessibilityLabel(String.localizedStringWithFormat(
+                    NSLocalizedString("menu.inbox.count.a11y", comment: ""),
+                    model.inboxCount
+                ))
+            }
             if model.state.paused {
                 Text("Notifications are paused — resume to deliver alerts.")
                     .font(.caption)
