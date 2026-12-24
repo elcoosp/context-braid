@@ -5,6 +5,7 @@ import type {
   TabContextPayload,
 } from "@context-braid/client";
 import { i18n } from "../i18n";
+import { SESSION_GLYPHS } from "../designTokens.gen";
 import { browserBadge, editorMeta } from "../brandIcons";
 import { isEditorTab } from "../lib/tabRole";
 import { formatRelativeAge } from "./ages";
@@ -50,7 +51,9 @@ export const FILTER_OPTIONS: Array<{
     message: "Alerts & Ready ZIPs",
     icon: Icon.Bell,
   },
-  { value: "working", id: "0uESxc", message: "Generating", icon: Icon.Clock },
+  // M123 A1: the generating filter's clock rides the generated table's
+  // stale glyph (the same shape, token-sourced).
+  { value: "working", id: "0uESxc", message: "Generating", icon: SESSION_GLYPHS.stale.icon },
   { value: "editor", id: "qFAOGF", message: "Open editors", icon: Icon.Code },
 ];
 
@@ -146,12 +149,13 @@ export function sessionRowViewModel(
     });
   }
   // M37 T2: degraded canaries surface as a subtle warning; blind already
-  // replaces the status badge above.
+  // replaces the status badge above. M123 A2: the warning glyph + amber
+  // ride the generated token table.
   if (tab.adapter_health?.state === "degraded") {
     accessories.push({
       icon: {
-        source: Icon.Warning,
-        tintColor: Color.Orange,
+        source: SESSION_GLYPHS.degraded.icon,
+        tintColor: SESSION_GLYPHS.degraded.tintColor,
       },
       tooltip: i18n._({
         id: "m37DegradedTooltip",
