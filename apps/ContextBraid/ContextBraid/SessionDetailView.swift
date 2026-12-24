@@ -212,6 +212,9 @@ struct SessionDetailView: View {
         HStack {
             Image(systemName: row.isLive ? "bolt.fill" : "checkmark.circle")
                 .foregroundStyle(row.isLive ? Color.orange : Color.green)
+                // M120 T1: the glyph duplicates the status word the label
+                // already reads — decorative for VoiceOver.
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.status)
                     .font(.body)
