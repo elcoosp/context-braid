@@ -107,6 +107,9 @@ struct BraidSmallGlance: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        // M120 T1: the glance reads as one announcement — count, label and
+        // the working/completed summary in one stop.
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -141,6 +144,7 @@ struct BraidMediumGlance: View {
                         HStack {
                             Image(systemName: "bell.badge")
                                 .foregroundStyle(.orange)
+                                .accessibilityHidden(true)
                             Text(item.repo)
                                 .font(.caption)
                                 .privacySensitive()
@@ -151,6 +155,9 @@ struct BraidMediumGlance: View {
                                 Image(systemName: "checkmark.circle")
                             }
                             .buttonStyle(.plain)
+                            // M120 T1: icon-only buttons need their action
+                            // spoken, not guessed from a glyph.
+                            .accessibilityLabel(Text("widget.a11y.ack"))
                         }
                     }
                 }
@@ -186,6 +193,7 @@ struct BraidLargeGlance: View {
                     HStack {
                         Image(systemName: "bell.badge")
                             .foregroundStyle(.orange)
+                            .accessibilityHidden(true)
                         Text(item.repo)
                             .font(.caption)
                             .privacySensitive()
@@ -194,6 +202,9 @@ struct BraidLargeGlance: View {
                             Image(systemName: "checkmark.circle")
                         }
                         .buttonStyle(.plain)
+                        // M120 T1: the action name rides the catalog, not
+                        // the glyph.
+                        .accessibilityLabel(Text("widget.a11y.ack"))
                     }
                 }
                 Divider()
@@ -202,36 +213,52 @@ struct BraidLargeGlance: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(snapshot.items.prefix(5)) { item in
-                        HStack {
-                            Image(systemName: BraidGlyphs.stateIcon(item.state))
-                                .foregroundStyle(BraidGlyphs.stateColor(item.state))
-                            VStack(alignment: .leading, spacing: 0) {
-                                Text(item.title.isEmpty ? item.repo : item.title)
-                                    .font(.caption)
-                                    .lineLimit(1)
+                ForEach(snapshot.items.prefix(5)) { item in
+                    HStack {
+                        Image(systemName: BraidGlyphs.stateIcon(item.state))
+                            .foregroundStyle(BraidGlyphs.stateColor(item.state))
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(item.title.isEmpty ? item.repo : item.title)
+                                .font(.caption)
+                                .lineLimit(1)
+                                .privacySensitive()
+                            if let branch = item.branch {
+                                Text(branch)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
                                     .privacySensitive()
-                                if let branch = item.branch {
-                                    Text(branch)
-                                        .font(.caption2)
-                                        .foregroundStyle(.secondary)
-                                        .privacySensitive()
-                                }
-                            }
-                            Spacer()
-                            // T1's focus and mute buttons per row.
-                            if !item.muted {
-                                Button(intent: BraidWidgetFocusIntent(repo: item.repo)) {
-                                    Image(systemName: "arrow.up.right.square")
-                                }
-                                .buttonStyle(.plain)
-                                Button(intent: BraidWidgetMuteIntent(repo: item.repo)) {
-                                    Image(systemName: "bell.slash")
-                                }
-                                .buttonStyle(.plain)
                             }
                         }
+                        Spacer()
+                        // T1's focus and mute buttons per row.
+                        if !item.muted {
+                            Button(intent: BraidWidgetFocusIntent(repo: item.repo)) {
+                                Image(systemName: "arrow.up.right.square")
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("widget.a11y.focus"))
+                            Button(intent: BraidWidgetMuteIntent(repo: item.repo)) {
+                                Image(systemName: "bell.slash")
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(Text("widget.a11y.mute"))
+                        }
                     }
+                    // M120 T1: the row reads as one element — the state
+                    // word (the shape's text half, never color alone) then
+                    // the title and branch.
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(Text(verbatim: [
+                        NSLocalizedString(
+                            "widget.a11y.state.\(item.state.rawValue)", comment: ""
+                        ),
+                        item.title.isEmpty ? item.repo : item.title,
+                        item.branch ?? "",
+                    ]
+                    .filter { !$0.isEmpty }
+                    .joined(separator: ", ")))
+                }
                 }
             }
         }
