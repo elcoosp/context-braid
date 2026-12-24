@@ -131,6 +131,10 @@ pub(crate) async fn handle_config_set(
         sound_default: p.sound_default.clone(),
         sound_per_kind: p.sound_per_kind.clone(),
         sound_rate_limit_ms: p.sound_rate_limit_ms,
+        // M117 T2: the Focus map rides the same applier — the actor
+        // validates the preset references (`E3003` on an unknown one) and
+        // the accepted map applies live + persists.
+        focus_map: p.focus_map.clone(),
     };
     let changed = registry
         .update_config(update)
