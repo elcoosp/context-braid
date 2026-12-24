@@ -1,18 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { Color, Icon } from "@context-braid/testkit/raycast-api";
+import { Color } from "@context-braid/testkit/raycast-api";
 import { mainCiIcon, statusMeta } from "./status";
+import { SESSION_GLYPHS } from "../designTokens.gen";
 import { makeTab } from "./fixtures";
 
 /**
  * Status-badge and CI-icon view-models extracted from the cockpit
  * (M101 T1). INV-15 pins the honest blind state (M37 T2) — the badge must
- * keep distinguishing it from idle.
+ * keep distinguishing it from idle. M123 A1/A2: the colors resolve through
+ * the generated token table, so these pins compare against
+ * `SESSION_GLYPHS` — a drift between Raycast and the native surfaces
+ * fails here first.
  */
 describe("view-model/status", () => {
-  it("labels editor tabs as Active", () => {
+  it("labels editor tabs as Active on the working token", () => {
     expect(statusMeta(makeTab({ browser: "zed" }))).toEqual({
       label: "Active",
-      color: Color.Blue,
+      color: SESSION_GLYPHS.working.tintColor,
     });
   });
 
@@ -28,21 +32,21 @@ describe("view-model/status", () => {
           },
         }),
       ),
-    ).toEqual({ label: "Can't Read Page", color: Color.Orange });
+    ).toEqual({ label: "Can't Read Page", color: SESSION_GLYPHS.blind.tintColor });
   });
 
   it("maps agent statuses to badges", () => {
     expect(statusMeta(makeTab({ status: "needs_attention" }))).toEqual({
       label: "Needs Help",
-      color: Color.Red,
+      color: SESSION_GLYPHS.needs_attention.tintColor,
     });
     expect(statusMeta(makeTab({ status: "completed" }))).toEqual({
       label: "ZIP Ready",
-      color: Color.Green,
+      color: SESSION_GLYPHS.completed.tintColor,
     });
     expect(statusMeta(makeTab({ status: "working" }))).toEqual({
       label: "Working",
-      color: Color.Blue,
+      color: SESSION_GLYPHS.working.tintColor,
     });
     expect(statusMeta(makeTab({ status: "idle" }))).toEqual({
       label: "Ready",
@@ -50,18 +54,18 @@ describe("view-model/status", () => {
     });
   });
 
-  it("maps CI statuses to colored icons", () => {
+  it("maps CI statuses to the M123 token glyphs", () => {
     expect(mainCiIcon("success")).toEqual({
-      source: Icon.CheckCircle,
-      tintColor: Color.Green,
+      source: SESSION_GLYPHS.completed.icon,
+      tintColor: SESSION_GLYPHS.completed.tintColor,
     });
     expect(mainCiIcon("failure")).toEqual({
-      source: Icon.XMarkCircle,
-      tintColor: Color.Red,
+      source: SESSION_GLYPHS.failing.icon,
+      tintColor: SESSION_GLYPHS.failing.tintColor,
     });
     expect(mainCiIcon("pending")).toEqual({
-      source: Icon.Clock,
-      tintColor: Color.Yellow,
+      source: SESSION_GLYPHS.stale.icon,
+      tintColor: SESSION_GLYPHS.stale.tintColor,
     });
     expect(mainCiIcon("unknown")).toBeUndefined();
   });
