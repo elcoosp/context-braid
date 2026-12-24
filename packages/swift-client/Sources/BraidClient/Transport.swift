@@ -9,6 +9,27 @@
 
 import Foundation
 
+#if canImport(Darwin)
+import Darwin
+/// The POSIX socket shims (M118 repair: the Linux leg of the client —
+/// CI's AF_UNIX loopback — needs the module-qualified globals; the
+/// class's own `close`/`connect` methods shadow the bare glibc names).
+private typealias BraidSocketDomain = Int32
+private let braidSocketStream: Int32 = SOCK_STREAM
+private func braidClose(_ fd: Int32) -> Int32 { Darwin.close(fd) }
+private func braidConnect(
+    _ fd: Int32, _ addr: UnsafePointer<sockaddr>, _ len: socklen_t
+) -> Int32 { Darwin.connect(fd, addr, len) }
+#elseif canImport(Glibc)
+import Glibc
+private typealias BraidSocketDomain = Int32
+private let braidSocketStream: Int32 = Int32(SOCK_STREAM.rawValue)
+private func braidClose(_ fd: Int32) -> Int32 { Glibc.close(fd) }
+private func braidConnect(
+    _ fd: Int32, _ addr: UnsafePointer<sockaddr>, _ len: socklen_t
+) -> Int32 { Glibc.connect(fd, addr, len) }
+#endif
+
 /// One line-delimited JSON connection to the daemon.
 ///
 /// Implementations own the byte stream; the client owns the envelope
@@ -62,7 +83,7 @@ public final class PosixSocketTransport: BraidTransport, @unchecked Sendable {
             guard fileDescriptor < 0 else {
                 // Already connected (a second open wins nothing): drop the
                 // duplicate fd and keep the first connection.
-                close(fd)
+                braidClose(fd)
                 return nil
             }
             fileDescriptor = fd
@@ -74,7 +95,7 @@ public final class PosixSocketTransport: BraidTransport, @unchecked Sendable {
             // The cancel handler owns the fd close so `recv` can never race
             // a closed (and potentially reused) descriptor.
             source.setCancelHandler { [weak self] in
-                close(fd)
+                braidClose(fd)
                 self?.finishStream()
             }
             readSource = source
@@ -129,7 +150,7 @@ public final class PosixSocketTransport: BraidTransport, @unchecked Sendable {
 
     /// Opens a blocking `AF_UNIX` stream socket and connects it to `path`.
     private static func openSocket(path: String) throws -> Int32 {
-        let fd = socket(AF_UNIX, SOCK_STREAM, 0)
+        let fd = socket(AF_UNIX, braidSocketStream, 0)
         guard fd >= 0 else {
             throw BraidClientError.transport("socket() failed: errno \(errno)")
         }
@@ -138,7 +159,7 @@ public final class PosixSocketTransport: BraidTransport, @unchecked Sendable {
         let pathBytes = Array(path.utf8CString)
         let capacity = MemoryLayout.size(ofValue: address.sun_path)
         guard pathBytes.count <= capacity else {
-            close(fd)
+            braidClose(fd)
             throw BraidClientError.transport("socket path exceeds sockaddr_un capacity")
         }
         withUnsafeMutablePointer(to: &address.sun_path) { pointer in
@@ -148,12 +169,12 @@ public final class PosixSocketTransport: BraidTransport, @unchecked Sendable {
         }
         let connected = withUnsafePointer(to: &address) { pointer in
             pointer.withMemoryRebound(to: sockaddr.self, capacity: 1) { sockaddrPointer in
-                connect(fd, sockaddrPointer, socklen_t(MemoryLayout<sockaddr_un>.size))
+                braidConnect(fd, sockaddrPointer, socklen_t(MemoryLayout<sockaddr_un>.size))
             }
         }
         guard connected == 0 else {
             let failure = errno
-            close(fd)
+            braidClose(fd)
             throw BraidClientError.transport("connect(\(path)) failed: errno \(failure)")
         }
         return fd
