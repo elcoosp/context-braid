@@ -3,7 +3,7 @@
  * M123 — the design-system gates (`docs/milestones/M123.md` A1/A2).
  *
  * Runs in CI on every PR (`ci.yml` js job) and locally via
- * `pnpm run design:check`. Four gate groups:
+ * `pnpm run design:check`. Five gate groups:
  *
  * 1. **Drift** — the committed generated files match a fresh render of
  *    `design/tokens.json` (A1: "one tokens file generates Swift and TS
@@ -20,6 +20,10 @@
  * 4. **Contrast** — the WCAG bars over the exact token hexes: status
  *    tints ≥ 3:1 (non-text, WCAG 1.4.11) and the text pairs ≥ 4.5:1
  *    (WCAG 1.4.3) in both appearances, mirroring the M120 Swift audit.
+ * 5. **Motion** — M124 T1: no ad-hoc `Animation` duration/curve literals
+ *    in the app/UI targets; every transition resolves through
+ *    `BraidMotion` so Reduce Motion and the token budgets stay in one
+ *    place (the motion twin of gate 2).
  */
 
 import fs from "node:fs";
@@ -211,9 +215,37 @@ for (const appearance of ["dark", "light"]) {
 }
 
 // ---------------------------------------------------------------------------
+// 5. Motion — M124 T1/A1: every animation decision rides `BraidMotion`
+// (the motion twin of the A1 color lint): no ad-hoc `Animation` factory
+// literals in the app/UI targets, and the A1 latency budgets stay pinned
+// to the plan row in the tokens file (validated in lib.mjs, asserted on
+// the Swift side by `MotionTokensTests`).
+// ---------------------------------------------------------------------------
+const ANIMATION_LITERAL =
+  /\.(easeIn|easeOut|easeInOut|linear)\(duration:|Animation\.(easeIn|easeOut|easeInOut|linear|spring)|withAnimation\s*\(/;
+for (const scope of SWIFT_SCOPES) {
+  const dir = path.join(ROOT, scope);
+  if (!fs.existsSync(dir)) continue;
+  for (const file of walk(dir, (p) => p.endsWith(".swift"))) {
+    const r = rel(file);
+    if (r.includes("BraidDesign/")) continue;
+    const src = fs.readFileSync(file, "utf8");
+    for (const [i, line] of src.split("\n").entries()) {
+      if (ANIMATION_LITERAL.test(line)) {
+        fail(
+          `${r}:${i + 1}: ad-hoc animation literal — resolve durations/curves through BraidMotion (M124 T1)`,
+        );
+      }
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
 if (failures.length) {
   console.error(`design:check failed (${failures.length}):`);
   for (const f of failures) console.error(`  - ${f}`);
   process.exit(1);
 }
-console.log("design:check ok — generated outputs fresh, A1 lint clean, A2 parity pinned, WCAG bars clear");
+console.log(
+  "design:check ok — generated outputs fresh, A1 lint clean, A2 parity pinned, WCAG bars clear, motion tokenized",
+);
