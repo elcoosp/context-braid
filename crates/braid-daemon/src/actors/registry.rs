@@ -568,6 +568,23 @@ async fn process_config_msg(
                 }
             }
         }
+        RegistryMsg::ApplyFocusMode {
+            mode,
+            active,
+            reply,
+        } => {
+            // M117 A1: the overlay switch is pure in-memory state on the
+            // actor — one message, no persistence (a restart clears it and
+            // the next Focus activation re-applies), no I/O off the actor.
+            match crate::focus_mode::apply(st, &mode, active) {
+                Ok(result) => {
+                    let _ = reply.send(Ok(result));
+                }
+                Err(err) => {
+                    let _ = reply.send(Err(format!("{err:#}")));
+                }
+            }
+        }
         // Unreachable: `process_msg` routes exactly these variants here.
         _ => {}
     }
@@ -607,7 +624,8 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::DeliverEventRing { .. }
         | RegistryMsg::InboxList { .. }
         | RegistryMsg::InboxAck { .. }
-        | RegistryMsg::InboxSnooze { .. } => process_config_msg(st, msg, effects).await,
+        | RegistryMsg::InboxSnooze { .. }
+        | RegistryMsg::ApplyFocusMode { .. } => process_config_msg(st, msg, effects).await,
         RegistryMsg::DashboardInputs { .. }
         | RegistryMsg::LearnMatches { .. }
         | RegistryMsg::ValidationDeps { .. }
