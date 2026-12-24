@@ -67,6 +67,12 @@ struct ContextBraidApp: App {
     // donates titles/metadata only and wipes exactly once when the
     // daemon-owned gate is off, A2).
     @StateObject private var spotlight: SpotlightViewModel
+    // M118 T1 (`docs/milestones/M118.md`): the widget snapshot
+    // publisher — the app-side half of the widgets seam (ADR 0020: the
+    // app publishes the App Group snapshot cache the timelines read).
+    // Its own client session folds the dashboard + inbox on every
+    // update and reloads the timelines (A1's 15 s path).
+    @StateObject private var widgetPublisher = WidgetSnapshotPublisher()
     @State private var hotKeyService: HotKeyService?
     @State private var hotKeyBindingsSubscription: AnyCancellable?
     // M99 T1: the URL router (created lazily, like the hotkey service —
@@ -282,6 +288,13 @@ struct ContextBraidApp: App {
                     // surface too — the menu bar's startup task is the
                     // one place a launch session is already expected.
                     await spotlight.start(
+                        clientVersion: Self.clientVersion,
+                        socketPath: BraidClient.defaultSocketPath()
+                    )
+                    // M118 T1: the snapshot publisher is a launch-time
+                    // surface too — its own session rides this task like
+                    // the Spotlight donation pipeline's.
+                    await widgetPublisher.start(
                         clientVersion: Self.clientVersion,
                         socketPath: BraidClient.defaultSocketPath()
                     )
