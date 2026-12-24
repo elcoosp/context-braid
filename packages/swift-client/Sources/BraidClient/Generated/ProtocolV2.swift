@@ -670,21 +670,95 @@ public enum EnvelopeKind: String, Codable, Sendable, CaseIterable {
   case error
 }
 
+/// M117 A1: the live Focus overlay's wire view — the engaged mode name and the preset it resolved to, exactly the pair the `notifications.focus` apply established.
+public struct FocusStateView: Codable, Sendable, Equatable {
+/// The Focus mode name exactly as the filter intent reported it.
+  public var mode: String
+
+/// The preset id the mode resolved to (a `notifications.focus.map` hit).
+  public var preset: String
+
+  public init(mode: String, preset: String) {
+    self.mode = mode
+    self.preset = preset
+  }
+  private enum CodingKeys: String, CodingKey {
+    case mode
+    case preset
+  }
+}
+
 /// `notifications.policies` result (M96 T2 slice 2): the pane preview of the effective policy set plus the pause gate. While paused the set is empty (M91 T4: pause outranks every entry), so the pane shows the honest "nothing will deliver" stat…
 public struct NotificationPoliciesResult: Codable, Sendable, Equatable {
+/// M117 A1 (additive — an older client ignores the field): the live Focus overlay at the moment of the read (`None` = no Focus mode is engaged), so the Notifications pane shows which mode is currently switching the set (INV-15: the honest st…
+  public var active_focus: FocusStateView?
+
 /// The "Pause `ContextBraid`" gate (M91 T4) at the moment of the read.
   public var paused: Bool
 
 /// The effective policy set (`NotificationsConfig::effective_policies()` — the explicit entries when any are configured, else the legacy-equivalent global policy), flattened for the pane.
   public var policies: [PolicyPreviewEntry]
 
-  public init(paused: Bool, policies: [PolicyPreviewEntry]) {
+  public init(active_focus: FocusStateView?, paused: Bool, policies: [PolicyPreviewEntry]) {
+    self.active_focus = active_focus
     self.paused = paused
     self.policies = policies
   }
   private enum CodingKeys: String, CodingKey {
+    case active_focus
     case paused
     case policies
+  }
+}
+
+/// `notifications.focus` params (M117 A1, `docs/milestones/M117.md`: "Entering a Focus mode applies the mapped preset within 1 s and reverts on exit"): the Focus mode the macOS `SetFocusFilterIntent` carries (its user-configured parameter) and…
+public struct NotificationsFocusParams: Codable, Sendable, Equatable {
+/// `true` = the Focus engaged (apply the mapped preset); `false` = the Focus exited (revert to the base set).
+  public var active: Bool
+
+/// The Focus mode name (free user text; the daemon's map lookup is exact first, then case-insensitive).
+  public var mode: String
+
+  public init(active: Bool, mode: String) {
+    self.active = active
+    self.mode = mode
+  }
+  private enum CodingKeys: String, CodingKey {
+    case active
+    case mode
+  }
+}
+
+/// `notifications.focus` result: the honest outcome of the switch (INV-15). `preset` is `None` when nothing applied — an unmapped mode is a no-op, never a fabricated state — and `quiet`/`enabled_policies` report the effective set the very …
+public struct NotificationsFocusResult: Codable, Sendable, Equatable {
+/// Whether the overlay is live after the call (`false` = the base set stands — an exit, an unmapped no-op or a rejected switch).
+  public var active: Bool
+
+/// The effective set's size after the overlay (the badge the settings preview shows).
+  public var enabled_policies: UInt32
+
+/// The mode the call addressed (trimmed echo of the params).
+  public var mode: String
+
+/// The applied preset (`None` when unmapped or reverting).
+  public var preset: String?
+
+/// True when the effective policy set is empty right now (the M91 pause gate or a `paused` preset) — every banner will stay silent.
+  public var quiet: Bool
+
+  public init(active: Bool, enabled_policies: UInt32, mode: String, preset: String?, quiet: Bool) {
+    self.active = active
+    self.enabled_policies = enabled_policies
+    self.mode = mode
+    self.preset = preset
+    self.quiet = quiet
+  }
+  private enum CodingKeys: String, CodingKey {
+    case active
+    case enabled_policies
+    case mode
+    case preset
+    case quiet
   }
 }
 
