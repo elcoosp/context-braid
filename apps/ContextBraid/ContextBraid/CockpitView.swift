@@ -28,6 +28,9 @@ struct CockpitView: View {
     // material — the decision lives in the core where it is pinned.)
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    // M124 T1: the motion contract — every transition resolves through
+    // BraidMotion and dies under Reduce Motion.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var cheatSheetPresented = false
 
     /// M120 T2: the Increase Contrast flag the tint decisions resolve.
@@ -54,6 +57,13 @@ struct CockpitView: View {
         }
         .frame(minWidth: 720, minHeight: 440)
         .background(BraidDesign.background)
+        // M124 T1: the non-blocking toast overlay — action feedback at
+        // the window's bottom edge, never focus-stealing, self-dismissing
+        // on the token schedule.
+        .overlay(alignment: .bottom) {
+            CockpitToastOverlayView(center: model.toasts)
+                .padding(.bottom, BraidDesign.spacing)
+        }
         .sheet(isPresented: $cheatSheetPresented) {
             cheatSheet
         }
@@ -104,6 +114,11 @@ struct CockpitView: View {
             switch model.state.emptyState {
             case .populated:
                 outlineList
+            case .loading:
+                // M124 T1: loading skeletons while the session opens —
+                // the honest "the answer is coming" state, never a
+                // spinner, never the disconnected headline mid-connect.
+                CockpitSkeletonListView()
             case let .disconnected(reason):
                 CockpitEmptyStateView(
                     glyph: "⌁",
@@ -198,6 +213,12 @@ struct CockpitView: View {
             }
             Spacer(minLength: 0)
         }
+        // M124 T1: the chip state change animates at the `selection`
+        // token; Reduce Motion renders the new state immediately.
+        .animation(
+            BraidMotion.animation(for: .selection, reduceMotion: reduceMotion),
+            value: model.activeFilters
+        )
     }
 
     /// T3: the lazy list over value-stable rows; A3: the selection binds
@@ -223,6 +244,14 @@ struct CockpitView: View {
         }
         .listStyle(.sidebar)
         .scrollContentBackground(.hidden)
+        // M124 T1: subtle reorders — a background dashboard update that
+        // moves rows animates the move at the `reorder` token (INV-04's
+        // stable ids are what make this a move, not a rebuild); Reduce
+        // Motion renders the new order immediately.
+        .animation(
+            BraidMotion.animation(for: .reorder, reduceMotion: reduceMotion),
+            value: model.state.rows
+        )
         .accessibilityLabel(model.state.accessibilityLabel)
     }
 
@@ -317,16 +346,25 @@ struct CockpitView: View {
 
 /// One outline row: glyph, title (INV-05 truncation + full-text tooltip),
 /// the visible status word (M120 T2's non-color indicator), badges,
-/// subtitle (A2 labels ride the row's derivation).
+/// subtitle (A2 labels ride the row's derivation). M124 T1: the status
+/// change animates at the `statusChange` token and the row renders at the
+/// shared fixed height (`CockpitRowMetrics`) the loading skeletons match —
+/// a data update can reorder or re-tint a row, never resize it (A2).
 struct CockpitRowView: View {
     let row: CockpitRow
+
+    /// M124 T1: Reduce Motion kills the status-change transition.
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// M120 T2: the Increase Contrast flag the tint decisions resolve.
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    private var increasedContrast: Bool { colorSchemeContrast == .increased }
 
     var body: some View {
         HStack(spacing: 8) {
             Text(row.glyph)
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(row.isAlert ? BraidDesign.alertColor(increasedContrast: increasedContrast) : glyphTint)
-                .frame(width: 18)
+                .frame(width: CockpitRowMetrics.glyphWidth)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 6) {
@@ -380,15 +418,18 @@ struct CockpitRowView: View {
             }
         }
         .padding(.vertical, 2)
+        .frame(height: CockpitRowMetrics.rowHeight)
+        // M124 T1: a status/tint/badge change cross-fades at the
+        // `statusChange` token (the M120 attention animation is this
+        // token); Reduce Motion renders the new state immediately.
+        .animation(
+            BraidMotion.animation(for: .statusChange, reduceMotion: reduceMotion),
+            value: row
+        )
         .help(row.fullTitle)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(row.accessibilityLabel)
     }
-
-    /// M120 T2: the alert/accent tints resolve through the Increase
-    /// Contrast palette when the setting asks.
-    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
-    private var increasedContrast: Bool { colorSchemeContrast == .increased }
 
     private var glyphTint: Color {
         switch row.glyph {
@@ -481,6 +522,135 @@ struct CockpitEmptyStateView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .accessibilityElement(children: .combine)
         .accessibilityLabel("\(headline). \(guidance) \(detail)")
+    }
+}
+
+/// The M124 T1 loading skeleton: the honest "connecting" presentation.
+/// Six fixed-geometry rows at the shared `CockpitRowMetrics` (A2: the
+/// populated list never jumps when the skeletons hand off to it — same
+/// slot height, same glyph column), pulsing at the `skeletonPulse` token;
+/// static opacity under Reduce Motion.
+struct CockpitSkeletonListView: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: CockpitRowMetrics.skeletonSpacing) {
+            ForEach(0..<CockpitRowMetrics.skeletonRowCount, id: \.self) { index in
+                CockpitSkeletonRowView(index: index)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.top, BraidDesign.spacing * 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Loading the workspace outline")
+    }
+}
+
+/// One skeleton row: the glyph bar, the title bar and the detail bar at
+/// exactly the populated row's slot height. The bar widths vary by a
+/// fixed table (deterministic, never a layout-affecting value).
+struct CockpitSkeletonRowView: View {
+    let index: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var pulseOn = false
+
+    /// The fixed title-bar widths per skeleton row.
+    private static let titleWidths: [CGFloat] = [200, 160, 220, 180, 140, 200]
+    /// The fixed detail-bar widths per skeleton row.
+    private static let detailWidths: [CGFloat] = [140, 120, 160, 110, 90, 130]
+
+    private var titleWidth: CGFloat {
+        Self.titleWidths[index % Self.titleWidths.count]
+    }
+
+    private var detailWidth: CGFloat {
+        Self.detailWidths[index % Self.detailWidths.count]
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            RoundedRectangle(cornerRadius: CockpitRowMetrics.skeletonRadius)
+                .fill(BraidDesign.secondaryText.opacity(pulseOn ? 0.35 : 0.18))
+                .frame(width: CockpitRowMetrics.glyphWidth, height: 12)
+            VStack(alignment: .leading, spacing: 4) {
+                RoundedRectangle(cornerRadius: CockpitRowMetrics.skeletonRadius)
+                    .fill(BraidDesign.secondaryText.opacity(pulseOn ? 0.30 : 0.15))
+                    .frame(width: titleWidth, height: 11)
+                RoundedRectangle(cornerRadius: CockpitRowMetrics.skeletonRadius)
+                    .fill(BraidDesign.secondaryText.opacity(pulseOn ? 0.20 : 0.10))
+                    .frame(width: detailWidth, height: 9)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.vertical, 2)
+        .frame(height: CockpitRowMetrics.rowHeight)
+        .animation(
+            BraidMotion.animation(for: .skeletonPulse, reduceMotion: reduceMotion)?
+                .repeatForever(autoreverses: true),
+            value: pulseOn
+        )
+        .onAppear { pulseOn.toggle() }
+        .accessibilityHidden(true)
+    }
+}
+
+/// The M124 T1 non-blocking toast overlay: the outcome word + title at
+/// the window's bottom edge. Toasts never take focus, animate in and out
+/// at the `toast` token (none under Reduce Motion) and dismiss on the
+/// center's token schedule.
+struct CockpitToastOverlayView: View {
+    @ObservedObject var center: ToastCenter
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    private var increasedContrast: Bool { colorSchemeContrast == .increased }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ForEach(center.toasts) { toast in
+                HStack(spacing: 6) {
+                    Text(toast.kind.word)
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(Color.white)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 1)
+                        .background(wordTint(toast.kind), in: Capsule())
+                    Text(toast.title)
+                        .font(.system(size: 11))
+                        .foregroundStyle(Color.white)
+                }
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(BraidDesign.surface, in: Capsule())
+                .overlay {
+                    Capsule().strokeBorder(BraidDesign.secondaryText.opacity(0.4), lineWidth: 0.5)
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel("\(toast.kind.word): \(toast.title)")
+            }
+        }
+        // M124 T1: the entrance/exit rides the `toast` token; the value
+        // is the queue itself so insertions and dismissals both animate.
+        .animation(
+            BraidMotion.animation(for: .toast, reduceMotion: reduceMotion),
+            value: center.toasts
+        )
+        .task {
+            // The dismiss sweeper: a quarter-second cadence against the
+            // center's injected schedule (tests sweep manually — M24).
+            while !Task.isCancelled {
+                try? await Task.sleep(nanoseconds: 250_000_000)
+                center.sweep()
+            }
+        }
+    }
+
+    /// The word chip's tint per outcome kind — the M120 rule: the word
+    /// carries the meaning, the tint only backs it up.
+    private func wordTint(_ kind: CockpitToastKind) -> Color {
+        switch kind {
+        case .confirmed: BraidDesign.ready
+        case .notice: BraidDesign.warning
+        case .rolledBack, .failed:
+            BraidDesign.alertColor(increasedContrast: increasedContrast)
+        }
     }
 }
 
