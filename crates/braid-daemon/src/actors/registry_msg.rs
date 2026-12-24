@@ -375,6 +375,15 @@ pub enum RegistryMsg {
         preset: braid_model::snooze::SnoozePreset,
         reply: oneshot::Sender<Result<braid_proto::v2::InboxSnoozeResult, String>>,
     },
+    /// M117 A1 (`docs/milestones/M117.md`: "Entering a Focus mode applies
+    /// the mapped preset within 1 s and reverts on exit"): the Focus
+    /// Filter intent's apply/revert — engages or clears the live overlay
+    /// on the notification config; the reply carries the honest outcome.
+    ApplyFocusMode {
+        mode: String,
+        active: bool,
+        reply: oneshot::Sender<Result<braid_proto::v2::NotificationsFocusResult, String>>,
+    },
     /// M70 T1 (`docs/milestones/M70.md`): one user correction (pin /
     /// not-repo-X / ignore) — the actor owns the live layer; the mirror
     /// batch rides the effects executor (T2 alias feed included).
