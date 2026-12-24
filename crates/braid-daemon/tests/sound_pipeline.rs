@@ -58,7 +58,7 @@ async fn rig_with(tag: &str, shape: impl FnOnce(&mut BraidConfig)) -> anyhow::Re
     cfg.repos.root_dir = dir.to_string_lossy().into_owned();
     shape(&mut cfg);
     let daemon = braid_daemon::Daemon::start(cfg, tx, fake.handles()).await?;
-    let registry = daemon.registry.clone();
+    let _registry = daemon.registry.clone();
     let sock = temp_dir(&format!("{tag}-sock"))?.join("braid.sock");
     let listener = UnixListener::bind(&sock)?;
     tokio::spawn(async move {

@@ -271,6 +271,15 @@ fn deliver_decided(
                 // and the transient expiry (T2) key on the stamped
                 // identifier.
                 crate::notification_lifecycle::record_delivery(st, &payload, a.now);
+                // M116 T1 (`docs/milestones/M116.md`): the delivered alert
+                // raises (or refreshes) its attention item — the queue
+                // entry the inbox lists, the ack/snooze triage acts on and
+                // the jump consumes, keyed by the same stable identifier.
+                if let Some(op) =
+                    crate::attention_inbox::record_alert(st, &payload, a.dedup_id, a.now)
+                {
+                    ops.push(op);
+                }
                 // M114 T2: only an audible play opens the rate window —
                 // recorded after the banner actually delivered.
                 crate::sound::record_played(&mut st.sound_recent, &payload, a.repo_label, a.now);
@@ -470,6 +479,12 @@ fn escalate_critical_alert(
     // own `:esc<n>` identifier, so a focus/mute/session-end withdrawal
     // clears exactly the banners that were delivered.
     crate::notification_lifecycle::record_delivery(st, &payload, now);
+    // M116 T1 (`docs/milestones/M116.md`): the escalation round refreshes
+    // the BASE item (keyed by the un-suffixed dedup id — the escalation is
+    // the same unhandled need, never a second queue entry).
+    if let Some(op) = crate::attention_inbox::record_alert(st, &payload, dedup_id, now) {
+        ops.push(op);
+    }
     // M114 T2: an audible escalation play opens the rate window like any
     // other delivered sound.
     crate::sound::record_played(&mut st.sound_recent, &payload, repo_label, now);

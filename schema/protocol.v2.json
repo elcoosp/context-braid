@@ -6626,6 +6626,10 @@
           "description": "The server event the connection now receives (a stable string the\nclient's routing table names explicitly).",
           "type": "string"
         },
+        "inbox_event": {
+          "description": "M116 T1 (`docs/milestones/M116.md`): the attention-inbox change\nevent the same connection receives on every raise, ack, snooze,\nauto-resolve and snooze-return. Omitted by daemons predating M116 —\nan older client never opens the inbox stream (honest additive read).",
+          "type": "string"
+        },
         "subscribed": {
           "type": "boolean"
         },

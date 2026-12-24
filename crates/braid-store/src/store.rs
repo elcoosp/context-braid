@@ -369,6 +369,41 @@ pub struct StoredSessionRecord {
     pub archived: bool,
 }
 
+/// One persisted attention item (M116 T1, `docs/milestones/M116.md`): the
+/// durable `AttentionItem{session, reason, since, state}` row keyed by the
+/// delivered alert's stable dedup id. The `state`/`reason` columns carry
+/// the stable wire tokens (`AttentionState::parse` /
+/// `NotificationKind::parse`) — the store stays model-agnostic (the
+/// `StoredNotification` seam shape).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredAttentionItem {
+    /// The stable identity: the delivered alert's dedup id (the primary
+    /// key).
+    pub id: String,
+    /// The M72 session id (`None` for the legacy tab-keyed alerts).
+    pub session_id: Option<String>,
+    /// The alert-kind wire name (`needs_attention`, `zip_ready`, …).
+    pub reason: String,
+    /// The resolved repo label.
+    pub repo: String,
+    /// The reporting browser id (the jump's tab matcher).
+    pub browser: String,
+    /// The reported window id (the jump's tab matcher).
+    pub window_id: i64,
+    /// The reported tab id (the jump's tab matcher).
+    pub tab_id: i64,
+    /// The delivered banner's title (the row's display text).
+    pub title: String,
+    /// When the attention was raised (epoch ms — the ordering clock).
+    pub since_ms: u64,
+    /// The state wire token (`new`/`seen`/`snoozed`/`resolved`).
+    pub state: String,
+    /// `snoozed` only: when the item returns (epoch ms); `0` otherwise.
+    pub snooze_until_ms: u64,
+    /// When the row last changed (epoch ms — the retention stamp).
+    pub updated_ms: u64,
+}
+
 /// One operation inside a [`BraidStore::write_batch`] — committed together
 /// with its siblings in a single transaction (M12 A3).
 #[derive(Debug, Clone)]
@@ -412,6 +447,17 @@ pub enum WriteOp {
         dedup_key: String,
         kind: i64,
         at_ms: u64,
+    },
+    /// Persist one attention item (M116 T1; upsert by the delivered alert's
+    /// stable id — every state transition rewrites the same row).
+    UpsertAttention {
+        item: StoredAttentionItem,
+    },
+    /// Remove one attention-item row (M116: the bounded ledger's eviction
+    /// mirror — a resolved row the in-memory cap dropped leaves the store
+    /// too, INV-13).
+    DeleteAttention {
+        id: String,
     },
     /// Persist one project group (M71 T4; upsert by name).
     SetProjectGroup {
@@ -608,6 +654,24 @@ pub trait BraidStore: Send + Sync {
     ///
     /// Returns an error when the underlying storage fails.
     fn prune_notifications(&self, older_than_ms: u64, now_ms: u64) -> Result<usize>;
+
+    /// Reads every persisted attention item, oldest raise first (M116 T1
+    /// rehydration). The table is INV-13-bounded by the daemon's inbox cap.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn recent_attention_items(&self, limit: usize) -> Result<Vec<StoredAttentionItem>>;
+
+    /// Retention job: deletes `resolved` attention items last updated
+    /// before `now_ms - older_than_ms` and returns how many rows were
+    /// removed (M116 A1 retention — handled rows age out on the same
+    /// window the dedup ids use; live rows never age here, INV-13).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn prune_attention(&self, older_than_ms: u64, now_ms: u64) -> Result<usize>;
 
     /// Lists every persisted project group, sorted by name (M71 T4
     /// rehydration).

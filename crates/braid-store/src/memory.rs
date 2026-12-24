@@ -3,10 +3,10 @@
 
 use crate::store::{
     BindingKey, BraidStore, ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, RepoBinding,
-    StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredCorrection,
-    StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification, StoredProjectGroup,
-    StoredPromptIndex, StoredProvenance, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord,
-    WriteOp,
+    StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredAttentionItem,
+    StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification,
+    StoredProjectGroup, StoredPromptIndex, StoredProvenance, StoredSessionRecord, StoredSyncDevice,
+    StoredSyncRecord, WriteOp,
 };
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
@@ -20,6 +20,9 @@ struct MemoryState {
     next_event_id: i64,
     bindings: HashMap<BindingKey, (String, u64)>,
     notifications: HashMap<String, (i64, u64)>,
+    /// M116 T1: the attention items keyed by the delivered alert's stable
+    /// id (every transition rewrites the same row, INV-14).
+    attention_items: BTreeMap<String, StoredAttentionItem>,
     project_groups: BTreeMap<String, StoredProjectGroup>,
     sessions: BTreeMap<String, StoredSessionRecord>,
     corrections: BTreeMap<(String, String), StoredCorrection>,
@@ -241,6 +244,24 @@ impl BraidStore for InMemoryStore {
         Ok(before - state.notifications.len())
     }
 
+    fn recent_attention_items(&self, limit: usize) -> Result<Vec<StoredAttentionItem>> {
+        let state = self.lock()?;
+        let mut rows: Vec<StoredAttentionItem> = state.attention_items.values().cloned().collect();
+        rows.sort_by_key(|row| (row.since_ms, row.id.clone()));
+        rows.truncate(limit);
+        Ok(rows)
+    }
+
+    fn prune_attention(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        let cutoff = now_ms.saturating_sub(older_than_ms);
+        let mut state = self.lock()?;
+        let before = state.attention_items.len();
+        state
+            .attention_items
+            .retain(|_, row| row.state != "resolved" || row.updated_ms >= cutoff);
+        Ok(before - state.attention_items.len())
+    }
+
     fn project_groups(&self) -> Result<Vec<StoredProjectGroup>> {
         Ok(self.lock()?.project_groups.values().cloned().collect())
     }
@@ -329,6 +350,12 @@ impl BraidStore for InMemoryStore {
                         .notifications
                         .entry(dedup_key.clone())
                         .or_insert((*kind, *at_ms));
+                }
+                WriteOp::UpsertAttention { item } => {
+                    state.attention_items.insert(item.id.clone(), item.clone());
+                }
+                WriteOp::DeleteAttention { id } => {
+                    state.attention_items.remove(id);
                 }
                 WriteOp::SetProjectGroup { group } => {
                     state

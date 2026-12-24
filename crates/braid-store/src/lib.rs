@@ -96,10 +96,10 @@ pub use sqlite::{RecoveryNotice, SqliteStore};
 pub use sqlite_admin::{CheckReport, reset_database};
 pub use store::{
     BindingKey, BraidStore, ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, RepoBinding,
-    StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredCorrection,
-    StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification, StoredProjectGroup,
-    StoredPromptIndex, StoredProvenance, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord,
-    WriteOp,
+    StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredAttentionItem,
+    StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification,
+    StoredProjectGroup, StoredPromptIndex, StoredProvenance, StoredSessionRecord, StoredSyncDevice,
+    StoredSyncRecord, WriteOp,
 };
 pub use streaming::{
     CancelToken, DEFAULT_CHUNK_BYTES, DEFAULT_MAX_BYTES, StreamConfig, StreamError, StreamHash,

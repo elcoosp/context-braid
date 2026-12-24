@@ -5,8 +5,8 @@
 //! `sqlite.rs` imports these helpers.
 
 use crate::store::{
-    RepoBinding, StoredAlias, StoredCorrection, StoredProjectGroup, StoredPromptIndex,
-    StoredSessionRecord, WriteOp,
+    RepoBinding, StoredAlias, StoredAttentionItem, StoredCorrection, StoredProjectGroup,
+    StoredPromptIndex, StoredSessionRecord, WriteOp,
 };
 use anyhow::{Context, Result};
 use rusqlite::Connection;
@@ -115,6 +115,13 @@ pub(crate) fn apply_op(tx: &Connection, op: &WriteOp) -> Result<()> {
                 rusqlite::params![dedup_key, kind, i64::try_from(*at_ms).unwrap_or(i64::MAX)],
             )
             .context("batch recording notification dedup id")?;
+        }
+        WriteOp::UpsertAttention { item } => {
+            apply_attention_upsert(tx, item)?;
+        }
+        WriteOp::DeleteAttention { id } => {
+            tx.execute("DELETE FROM attention_items WHERE id = ?1", [id])
+                .context("batch deleting attention item")?;
         }
         WriteOp::SetProjectGroup { group } => {
             apply_group_upsert(tx, group)?;
@@ -226,6 +233,46 @@ pub(crate) fn apply_session_upsert(tx: &Connection, record: &StoredSessionRecord
     Ok(())
 }
 
+/// Upserts one attention-item row (M116 T1) inside the caller's
+/// transaction: every state transition rewrites the same row keyed by the
+/// delivered alert's stable id (INV-14).
+pub(crate) fn apply_attention_upsert(tx: &Connection, item: &StoredAttentionItem) -> Result<()> {
+    tx.execute(
+        "INSERT INTO attention_items
+           (id, session_id, reason, repo, browser, window_id, tab_id, title,
+            since_ms, state, snooze_until_ms, updated_ms)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)
+         ON CONFLICT(id) DO UPDATE SET
+           session_id = excluded.session_id,
+           reason = excluded.reason,
+           repo = excluded.repo,
+           browser = excluded.browser,
+           window_id = excluded.window_id,
+           tab_id = excluded.tab_id,
+           title = excluded.title,
+           since_ms = excluded.since_ms,
+           state = excluded.state,
+           snooze_until_ms = excluded.snooze_until_ms,
+           updated_ms = excluded.updated_ms",
+        rusqlite::params![
+            item.id,
+            item.session_id,
+            item.reason,
+            item.repo,
+            item.browser,
+            item.window_id,
+            item.tab_id,
+            item.title,
+            i64::try_from(item.since_ms).unwrap_or(i64::MAX),
+            item.state,
+            i64::try_from(item.snooze_until_ms).unwrap_or(i64::MAX),
+            i64::try_from(item.updated_ms).unwrap_or(i64::MAX),
+        ],
+    )
+    .context("upserting attention item")?;
+    Ok(())
+}
+
 /// Upserts one project-group row (M71 T4) inside the caller's transaction.
 pub(crate) fn apply_group_upsert(tx: &Connection, group: &StoredProjectGroup) -> Result<()> {
     tx.execute(
@@ -325,4 +372,61 @@ pub(crate) fn parse_prompt_index_row(
         sha256: row.get(5)?,
         updated_ms: u64::try_from(row.get::<_, i64>(6)?).unwrap_or(0),
     })
+}
+
+/// Reads the attention items inside the caller's read path, oldest raise
+/// first (M116 T1 rehydration — the inbox order the daemon re-builds).
+pub(crate) fn attention_items(conn: &Connection, limit: usize) -> Result<Vec<StoredAttentionItem>> {
+    let mut stmt = conn
+        .prepare(
+            "SELECT id, session_id, reason, repo, browser, window_id, tab_id, title,
+                    since_ms, state, snooze_until_ms, updated_ms
+             FROM attention_items
+             ORDER BY since_ms ASC, id ASC
+             LIMIT ?1",
+        )
+        .context("preparing attention items query")?;
+    let rows = stmt
+        .query_map(
+            [i64::try_from(limit).unwrap_or(i64::MAX)],
+            parse_attention_row,
+        )
+        .context("querying attention items")?
+        .collect::<std::result::Result<Vec<_>, _>>()
+        .context("reading attention items")?;
+    Ok(rows)
+}
+
+/// Parses one attention-item row (column order matches the migration).
+pub(crate) fn parse_attention_row(
+    row: &rusqlite::Row<'_>,
+) -> rusqlite::Result<StoredAttentionItem> {
+    Ok(StoredAttentionItem {
+        id: row.get(0)?,
+        session_id: row.get(1)?,
+        reason: row.get(2)?,
+        repo: row.get(3)?,
+        browser: row.get(4)?,
+        window_id: row.get(5)?,
+        tab_id: row.get(6)?,
+        title: row.get(7)?,
+        since_ms: u64::try_from(row.get::<_, i64>(8)?).unwrap_or(0),
+        state: row.get(9)?,
+        snooze_until_ms: u64::try_from(row.get::<_, i64>(10)?).unwrap_or(0),
+        updated_ms: u64::try_from(row.get::<_, i64>(11)?).unwrap_or(0),
+    })
+}
+
+/// Retention job over the attention items (M116 A1): deletes only the
+/// `resolved` rows last updated before the cutoff — live rows never age
+/// here (INV-13: the handled queue's bounded history).
+pub(crate) fn prune_attention(conn: &Connection, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+    let cutoff = i64::try_from(now_ms.saturating_sub(older_than_ms)).unwrap_or(i64::MAX);
+    let removed = conn
+        .execute(
+            "DELETE FROM attention_items WHERE state = 'resolved' AND updated_ms < ?1",
+            [cutoff],
+        )
+        .context("pruning resolved attention items")?;
+    Ok(removed)
 }

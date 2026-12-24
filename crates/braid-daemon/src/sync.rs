@@ -151,7 +151,10 @@ fn process_sync_tabs_inner(
     for t in tabs {
         ops.extend(sync_one_tab(st, t, profile, now, &mut cached_repos));
     }
-    st.prune_stale();
+    // M116 (`docs/milestones/M116.md`): the maintenance pass's attention
+    // ops (due snoozed returns, resolved retention drops, session-end
+    // auto-resolves) fold into the burst's store batch.
+    ops.extend(st.prune_stale());
     // M110 T3: the digest flush rides the burst cadence — due buckets
     // deliver their localized coalesced copy (no new timers, INV-01).
     crate::notify_policy::flush_digests(st, now);
@@ -383,6 +386,16 @@ fn sync_one_tab(
             key.window_id,
             key.tab_id,
         );
+        // M116 T1 (`docs/milestones/M116.md`): the same event auto-resolves
+        // the tab's live attention items — the agent moved on, the queue
+        // entry is stale (T1: "auto-resolve on user focus/completion").
+        ops.extend(crate::attention_inbox::resolve_for_tab(
+            st,
+            &key.browser,
+            key.window_id,
+            key.tab_id,
+            now,
+        ));
     }
     if let Some(decision) = &decision {
         if decision.turn_completed {

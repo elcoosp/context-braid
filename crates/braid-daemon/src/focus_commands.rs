@@ -8,7 +8,6 @@ use crate::state::DaemonState;
 use braid_model::AgentStatus;
 use braid_model::ProjectWorkspace;
 use braid_platform::resolve_editor_spec;
-
 /// The pure focus decision produced by the `decide_*` machines and applied by
 /// [`apply_focus_decision`] (M10 T2).
 #[derive(Debug, Clone)]
@@ -79,6 +78,67 @@ pub fn decide_jump_alert(projects: &[ProjectWorkspace]) -> Option<FocusDecision>
                 }
             })
         })
+}
+
+/// M116 T3/A2 pure jump machine (`docs/milestones/M116.md`: "Jump-next-
+/// alert uses inbox ordering rather than scanning tabs"): walks the
+/// attention queue in the shared inbox order — the same order
+/// `inbox.list` displays, so the jump and the list can never disagree —
+/// skips parked/unjumpable items, muted projects and the tab the user is
+/// already on, and maps the first targetable item to its tab. Returns the
+/// consumed item (the caller marks it `seen`, the presented state) with
+/// its decision.
+#[must_use]
+pub fn decide_jump_alert_inbox<'a>(
+    items: &'a [braid_model::attention::AttentionItem],
+    projects: &[ProjectWorkspace],
+    focused: &Option<(String, i64, i64)>,
+) -> Option<(&'a braid_model::attention::AttentionItem, FocusDecision)> {
+    for item in items {
+        if !item.is_jumpable() {
+            continue;
+        }
+        // The tab the queue entry names must still exist on the assembled
+        // dashboard (a stale entry for a closed tab is skipped, never
+        // fabricated), inside an unmuted project (the legacy skip).
+        let Some(project) = projects.iter().find(|p| {
+            p.muted_until_ms == 0
+                && p.tabs.iter().any(|t| {
+                    t.browser == item.browser
+                        && t.window_id == item.window_id
+                        && t.tab_id == item.tab_id
+                })
+        }) else {
+            continue;
+        };
+        let already_focused = focused.as_ref().is_some_and(|(browser, window, tab)| {
+            browser == &item.browser && *window == item.window_id && *tab == item.tab_id
+        });
+        if already_focused {
+            continue;
+        }
+        let Some(tab) = project
+            .tabs
+            .iter()
+            .find(|t| {
+                t.browser == item.browser
+                    && t.window_id == item.window_id
+                    && t.tab_id == item.tab_id
+            })
+            .cloned()
+        else {
+            continue;
+        };
+        return Some((
+            item,
+            FocusDecision {
+                repo: project.repo_name.clone(),
+                cursor: 0,
+                tab,
+            },
+        ));
+    }
+    None
 }
 
 /// Pure cycle decision (M10 T2): mirrors the M0 `process_cycle_project`

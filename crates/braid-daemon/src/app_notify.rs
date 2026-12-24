@@ -26,6 +26,11 @@ pub const NOTIFY_DELIVER_PAYLOAD_TYPE: &str = "notify_deliver";
 /// deliveries.
 pub const NOTIFY_WITHDRAW_PAYLOAD_TYPE: &str = "notify_withdraw";
 
+/// M116 T1 (`docs/milestones/M116.md`): the broadcast discriminator the §7
+/// push pump maps to the `inbox.changed` event — the attention queue's
+/// badge-count push, riding the same authenticated app channel.
+pub const INBOX_CHANGED_PAYLOAD_TYPE: &str = "inbox_changed";
+
 /// The broadcast payload the routing notifier publishes. `payload` carries
 /// the serialized [`NotificationPayload`] verbatim so the wire shape equals
 /// the helper socket's JSON line — one parse shape for both transports.

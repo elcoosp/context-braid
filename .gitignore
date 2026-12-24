@@ -24,3 +24,4 @@ pr-body.md
 
 # Ship-delivery artifacts (kept out of the PR train)
 packages/raycast/.wxt/
+packages/swift-client/.build/

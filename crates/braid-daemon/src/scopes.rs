@@ -152,7 +152,10 @@ fn required_capability(method: &str) -> Option<Capability> {
         // M98 (`docs/milestones/M98.md`): the shortcuts pane's describe is
         // a read like the other describe surfaces — the catalogue and the
         // effective `[shortcuts]` bindings never mutate anything.
-        | "permissions.describe" | "shortcuts.describe" => {
+        // M116 T2 (`docs/milestones/M116.md`): the attention inbox's list
+        // is a read like the other catalogue reads (the ack/snooze below
+        // are the user actions).
+        | "permissions.describe" | "shortcuts.describe" | "inbox.list" => {
             Some(Capability::Read)
         }
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
@@ -171,32 +174,21 @@ fn required_capability(method: &str) -> Option<Capability> {
         "tab.focus" | "repo.open" | "repo.mute" | "repo.set_root" | "repo.add" | "repo.remove"
         | "worktree.create" | "worktree.remove" | "worktree.prune" | "worktree.open"
         | "project.set" | "project.remove" | "project.mute" | "session.archive"
+        // M116 T2 (`docs/milestones/M116.md`): the inbox triage actions are
+        // user actions — the E ack and the S snooze mutate the queue (the
+        // inbox.list read above stays a read).
+        | "inbox.ack" | "inbox.snooze"
         // M95 T2: the detail view's "apply artifact" action — the M140
         // pipeline writes a worktree and records the mapping (Act, the
-        // `artifact.discard` precedent).
-        // M70 T1/T3: the correction actions (pin/unpin) mutate the
-        // matching state; alias delete, reset-learning and the import are
-        // the settings writes — all user actions like repo.mute.
-        | "learning.correct" | "learning.unpin" | "learning.alias_remove" | "learning.reset"
-        | "learning.import"
-        // M132 (`docs/milestones/M132.md`): the artifact discard is the
-        // user action (INV-12: reversible-by-default lives on the
+        // `artifact.discard` precedent). M70 T1/T3: the correction actions
+        // (pin/unpin) mutate the matching state; alias delete,
+        // reset-learning and the import are the settings writes — all user
+        // actions like repo.mute. M132: the artifact discard/apply are the
+        // user actions (INV-12: reversible-by-default lives on the
         // retention window; the state move itself is the Act).
-        | "artifact.discard" | "artifact.apply" => Some(Capability::Act),
-        // M96 T2 slice 2: the settings window's per-root depth/ignore write
-        // seam joins `config.set` in the Configure scope (the same
-        // operator-role admission class). M96 slice 3 (T4): the document
-        // write seam (`config.import`) and restore-defaults
-        // (`config.reset`) are configuration writes in the same class —
-        // `config.export` stays a read above.
-        // M96 T2 slice 2: the settings window's per-root depth/ignore write
-        // seam joins `config.set` in the Configure scope (the same
-        // operator-role admission class). M96 slice 3 (T4): the document
-        // write seam (`config.import`) and restore-defaults
-        // (`config.reset`) are configuration writes in the same class —
-        // `config.export` stays a read above. M98: the shortcuts pane's
-        // per-binding write joins the class (the same document seam
-        // `config.import` persists through).
+        | "learning.correct" | "learning.unpin" | "learning.alias_remove"
+        | "learning.reset" | "learning.import" | "artifact.discard"
+        | "artifact.apply" => Some(Capability::Act),
         "config.root_options.set" | "config.set" | "config.import" | "config.reset"
         | "shortcuts.set" => {
             Some(Capability::Configure)
@@ -396,6 +388,11 @@ mod tests {
             // the matrix — the describe read and the per-binding write.
             "shortcuts.describe",
             "shortcuts.set",
+            // M116 (`docs/milestones/M116.md`): the attention inbox family
+            // joins the matrix — the list read and the triage actions.
+            "inbox.list",
+            "inbox.ack",
+            "inbox.snooze",
         ] {
             assert!(
                 required_capability(method).is_some(),
@@ -439,6 +436,11 @@ mod tests {
             // extension never reads the catalogue nor writes a binding.
             "shortcuts.describe",
             "shortcuts.set",
+            // M116: the attention inbox is a cockpit surface — the
+            // extension never lists the queue nor triages it.
+            "inbox.list",
+            "inbox.ack",
+            "inbox.snooze",
         ] {
             assert!(
                 !role_allows(Some(ClientRole::Extension), method),

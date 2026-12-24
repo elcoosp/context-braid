@@ -202,6 +202,22 @@ pub(crate) async fn push_payload_to_event(
                 }),
             ))
         }
+        // M116 T1 (`docs/milestones/M116.md`): the attention inbox's
+        // badge-count push rides the same authenticated channel — same
+        // subscription gate (browser hosts see nothing; the list read is
+        // the snapshot, the push the delta signal).
+        "inbox_changed" => {
+            if !notify_delivery.load(std::sync::atomic::Ordering::Acquire) {
+                return None;
+            }
+            Some(event_envelope(
+                conn,
+                "inbox.changed",
+                json!({
+                    "counts": value.get("counts").cloned().unwrap_or(Value::Null),
+                }),
+            ))
+        }
         "browser_command" => {
             // §7 + M46 A1: deliver only to the subscriber whose declared
             // (browser, profile) identity matches; `all` keeps the legacy

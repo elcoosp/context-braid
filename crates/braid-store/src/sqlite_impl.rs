@@ -12,14 +12,17 @@ use crate::sqlite_artifacts::{
     record_artifact, record_artifact_apply, record_artifact_review, record_handoff_link,
     record_ledger_entry, record_provenance, relink_provenance, set_artifact_state,
 };
-use crate::sqlite_ops::{apply_binding_upsert, apply_op, prompt_index, sync_prompt_index};
+use crate::sqlite_ops::{
+    apply_binding_upsert, apply_op, attention_items, prompt_index, prune_attention,
+    sync_prompt_index,
+};
 use crate::sqlite_sync as sync_sql;
 use crate::store::{
     BindingKey, BraidStore, ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, RepoBinding,
-    StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredCorrection,
-    StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification, StoredProjectGroup,
-    StoredPromptIndex, StoredProvenance, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord,
-    WriteOp,
+    StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredAttentionItem,
+    StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification,
+    StoredProjectGroup, StoredPromptIndex, StoredProvenance, StoredSessionRecord, StoredSyncDevice,
+    StoredSyncRecord, WriteOp,
 };
 use anyhow::{Context, Result};
 
@@ -315,6 +318,14 @@ impl BraidStore for SqliteStore {
                 .context("pruning notifications")?;
             Ok(pruned)
         })
+    }
+
+    fn recent_attention_items(&self, limit: usize) -> Result<Vec<StoredAttentionItem>> {
+        self.read(|conn| attention_items(conn, limit))
+    }
+
+    fn prune_attention(&self, older_than_ms: u64, now_ms: u64) -> Result<usize> {
+        self.write(|tx| prune_attention(tx, older_than_ms, now_ms))
     }
 
     fn project_groups(&self) -> Result<Vec<StoredProjectGroup>> {

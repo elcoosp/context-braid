@@ -252,6 +252,10 @@ pub fn capabilities(
             // withdrawal push (same subscription, same authenticated
             // channel).
             "notify.withdraw".to_string(),
+            // M116 T1 (`docs/milestones/M116.md`): the attention inbox's
+            // badge-count push (same subscription, same authenticated
+            // channel).
+            "inbox.changed".to_string(),
             "session.heartbeat".to_string(),
         ],
         features: {
@@ -396,6 +400,11 @@ async fn route_method(
                     // event name rides the same subscription — the client
                     // opens its removal stream when it sees the field.
                     withdraw_event: "notify.withdraw".to_string(),
+                    // M116 T1 (`docs/milestones/M116.md`): the attention
+                    // inbox's change event rides the same subscription —
+                    // the client opens its badge/list stream when it sees
+                    // the field.
+                    inbox_event: "inbox.changed".to_string(),
                 },
             )
         }
@@ -469,6 +478,12 @@ async fn route_method(
             let p: SnoozeParams = params(raw_params)?;
             let result = methods::handle_repo_snooze(&conn.registry, &p).await?;
             result_envelope(v, id, &result)
+        }
+        // M116 T2 (`docs/milestones/M116.md`): the attention inbox family —
+        // the honest list read and the ack/snooze triage actions, routed in
+        // one place like the other catalogue groups.
+        "inbox.list" | "inbox.ack" | "inbox.snooze" => {
+            methods::route_inbox(v, id, method, raw_params, &conn.registry).await
         }
         // M114 T2 (`docs/milestones/M114.md`): the settings window's sound
         // preview — the kind is validated on the wire (an unknown name is

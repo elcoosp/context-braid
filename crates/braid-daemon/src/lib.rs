@@ -124,6 +124,14 @@ pub mod zip_fetch;
 /// with provenance, the others archived).
 pub mod fanout;
 
+/// The M116 attention inbox (`docs/milestones/M116.md`): the
+/// `AttentionItem{session, reason, since, state}` queue — raises ride the
+/// delivery tail, auto-resolve rides the focus/resume/session-end
+/// triggers, ack/snooze arrive over `inbox.ack`/`inbox.snooze`, snoozed
+/// items return on time (A1), and the jump consumes the same shared order
+/// the `inbox.list` displays (A2/T3) with every transition persisted and
+/// published as `inbox.changed`.
+pub mod attention_inbox;
 pub mod focus_commands;
 /// The M67 watched-engine invalidation worker (`docs/milestones/M67.md`).
 pub mod git_watch;

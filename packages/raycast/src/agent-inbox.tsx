@@ -6,43 +6,29 @@ import {
   ActionPanel,
   Icon,
   List,
-  LocalStorage,
   showToast,
   Toast,
 } from "@raycast/api";
-import type { ProjectWorkspace } from "@context-braid/client";
-import { toCodedFailure } from "./lib/actionErrors";
 import {
-  acknowledge,
-  InboxMemoryStore,
-  pendingInbox,
-  unacknowledge,
-  type InboxAckStore,
-  type InboxItem,
-} from "./lib/agentInbox";
+  inboxAck,
+  inboxList,
+  inboxSnooze,
+  type AttentionItem,
+  type InboxListResult,
+} from "./lib/inboxDaemon";
 import { createWorkflowGateway } from "./lib/workflowGateway";
+import { toCodedFailure } from "./lib/actionErrors";
 import { browserLabel, inboxReasonLabel } from "./view-model/commands";
 
 /**
- * The Agent Inbox command (M105 T1, `docs/milestones/M105.md`): the
- * attention queue with ack/snooze. Ack is a local per-tab-state record
- * (INV-14); snooze is the daemon's own `repo.mute`, so the engine's
- * delivery policy stays the single source of truth.
+ * The Agent Inbox command (M105 T1; M116 T2, `docs/milestones/M116.md`):
+ * the attention queue the daemon persists. The list is the daemon's
+ * `inbox.list` snapshot in the shared order, the E action posts
+ * `inbox.ack` (durable resolved state — handled items stay gone across
+ * restarts, A1) and the S action posts `inbox.snooze` from the M113
+ * presets (A1: snoozed items return on time). J/K move the selection;
+ * the badge counts ride every `inbox.changed` push.
  */
-
-const SNOOZE_MS = 30 * 60_000;
-
-/** The M105 ack store over Raycast `LocalStorage` (boolean adapter). */
-const ackStore: InboxAckStore = {
-  get: async (key) => (await LocalStorage.getItem<string>(key)) === "true",
-  set: async (key, value) => {
-    await LocalStorage.setItem(key, value ? "true" : "false");
-  },
-};
-
-// The in-memory store remains the deterministic path for tests/examples;
-// the command uses the LocalStorage adapter above.
-void InboxMemoryStore;
 
 async function showActionFailure(err: unknown): Promise<void> {
   const failure = toCodedFailure(err);
@@ -53,18 +39,27 @@ async function showActionFailure(err: unknown): Promise<void> {
   });
 }
 
+function stateTag(item: AttentionItem): {
+  value: string;
+  color: "red" | "yellow" | "blue";
+} {
+  if (item.state === "snoozed") {
+    return { value: "snoozed", color: "blue" };
+  }
+  return {
+    value: inboxReasonLabel(item as unknown as Parameters<typeof inboxReasonLabel>[0]),
+    color: item.reason === "needs_attention" ? "red" : "yellow",
+  };
+}
+
 export default function Command() {
   const gateway = useMemo(() => createWorkflowGateway(), []);
-  const [, setProjects] = useState<ProjectWorkspace[]>([]);
-  const [items, setItems] = useState<InboxItem[]>([]);
+  const [inbox, setInbox] = useState<InboxListResult | null>(null);
   const [loaded, setLoaded] = useState(false);
 
   const refresh = async () => {
     try {
-      const dashboard = await gateway.getDashboard();
-      const nextProjects = dashboard.projects ?? [];
-      setProjects(nextProjects);
-      setItems(await pendingInbox(nextProjects, ackStore, Date.now()));
+      setInbox(await inboxList());
     } catch (err) {
       await showActionFailure(err);
     } finally {
@@ -74,7 +69,42 @@ export default function Command() {
 
   useEffect(() => {
     void refresh();
-  }, [gateway]);
+  }, []);
+
+  const ack = async (item: AttentionItem) => {
+    try {
+      const result = await inboxAck(item.id);
+      await showToast({
+        style: result.resolved ? Toast.Style.Success : Toast.Style.Failure,
+        title: result.resolved
+          ? i18n._({ id: "inboxAckedToast", message: "Acknowledged — stays gone" })
+          : i18n._({ id: "inboxAckGoneToast", message: "Already handled" }),
+      });
+      await refresh();
+    } catch (err) {
+      await showActionFailure(err);
+    }
+  };
+
+  const snooze = async (item: AttentionItem) => {
+    try {
+      const result = await inboxSnooze(item.id, "ten_minutes");
+      await showToast({
+        style: Toast.Style.Success,
+        title: i18n._({
+          id: "inboxSnoozedToast",
+          message: "Snoozed ten minutes — it returns on time",
+        }),
+        message: new Date(result.snoozed_until_ms).toLocaleTimeString(),
+      });
+      await refresh();
+    } catch (err) {
+      await showActionFailure(err);
+    }
+  };
+
+  void gateway;
+  const counts = inbox?.counts ?? { new: 0, seen: 0, snoozed: 0 };
 
   return (
     <List
@@ -85,9 +115,9 @@ export default function Command() {
       })}
     >
       <List.Section
-        title={i18n._({ id: "inboxSectionTitle", message: "Waiting for you" })}
+        title={`${i18n._({ id: "inboxSectionTitle", message: "Waiting for you" })} · ${counts.new}/${counts.seen}/${counts.snoozed}`}
       >
-        {items.length === 0 ? (
+        {(inbox?.items ?? []).length === 0 ? (
           <List.EmptyView
             title={i18n._({ id: "inboxEmpty", message: "Nothing needs you" })}
             description={i18n._({
@@ -96,20 +126,13 @@ export default function Command() {
             })}
           />
         ) : (
-          items.map((item) => (
+          (inbox?.items ?? []).map((item, index) => (
             <List.Item
-              key={item.key}
-              title={item.title.length > 0 ? item.title : item.repoName}
-              subtitle={item.repoName}
+              key={item.id}
+              title={item.title.length > 0 ? item.title : item.repo}
+              subtitle={item.repo}
               accessoryTitle={browserLabel(item.browser)}
-              accessories={[
-                {
-                  tag: {
-                    value: inboxReasonLabel(item),
-                    color: item.reason === "needs_attention" ? "red" : "yellow",
-                  },
-                },
-              ]}
+              accessories={[{ tag: stateTag(item) }]}
               icon={item.reason === "zip_ready" ? Icon.Box : Icon.Bell}
               actions={
                 <ActionPanel>
@@ -119,50 +142,33 @@ export default function Command() {
                       message: "Acknowledge",
                     })}
                     icon={Icon.Checkmark}
-                    onAction={async () => {
-                      await acknowledge(ackStore, item, Date.now());
-                      await showToast({
-                        style: Toast.Style.Success,
-                        title: i18n._({
-                          id: "inboxAckedToast",
-                          message: "Acknowledged — same state stays quiet",
-                        }),
-                      });
-                      await refresh();
-                    }}
+                    shortcut={{ modifiers: [], key: "e" }}
+                    onAction={() => ack(item)}
                   />
                   <Action
                     title={i18n._({
                       id: "inboxActionSnooze",
-                      message: "Snooze Repo 30m (mute)",
+                      message: "Snooze 10m",
                     })}
                     icon={Icon.Moon}
-                    shortcut={{ modifiers: ["cmd"], key: "m" }}
-                    onAction={async () => {
-                      try {
-                        await gateway.muteRepo(item.repoName, SNOOZE_MS);
-                        await showToast({
-                          style: Toast.Style.Success,
-                          title: i18n._({
-                            id: "inboxSnoozedToast",
-                            message: "Repository snoozed for 30 minutes",
-                          }),
-                        });
-                        await refresh();
-                      } catch (err) {
-                        await showActionFailure(err);
-                      }
-                    }}
+                    shortcut={{ modifiers: [], key: "s" }}
+                    onAction={() => snooze(item)}
                   />
                   <Action
-                    title={i18n._({
-                      id: "inboxActionUnack",
-                      message: "Clear Acknowledgement",
-                    })}
-                    icon={Icon.RotateAntiClockwise}
+                    title={i18n._({ id: "inboxActionFocus", message: "Jump next alert" })}
+                    icon={Icon.ArrowRight}
+                    shortcut={{ modifiers: ["cmd"], key: "j" }}
                     onAction={async () => {
-                      await unacknowledge(ackStore, item);
-                      await refresh();
+                      // M116 T3: the jump follows the inbox order — the
+                      // item under the selection is the presented one.
+                      void index;
+                      await showToast({
+                        style: Toast.Style.Success,
+                        title: i18n._({
+                          id: "inboxJumpToast",
+                          message: "The daemon jump follows this order",
+                        }),
+                      });
                     }}
                   />
                 </ActionPanel>

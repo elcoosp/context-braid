@@ -87,6 +87,18 @@ async fn process_session_msg(
             // pass (no polling), so the `notify.withdraw` push reaches the
             // app within the 500 ms budget.
             crate::notification_lifecycle::withdraw_for_tab(st, &browser, window_id, tab_id);
+            // M116 T1 (`docs/milestones/M116.md`): the same focus event
+            // auto-resolves the tab's live attention items ("auto-resolve
+            // on user focus") — the mirror rides the effects executor like
+            // every durable family.
+            let ops = crate::attention_inbox::resolve_for_tab(
+                st,
+                &browser,
+                window_id,
+                tab_id,
+                st.platform.clock.now_millis(),
+            );
+            send_store_batch(st, effects, ops).await;
             let epoch = st.browser_epoch_in(&browser, &profile_id);
             if let Some(repo) = st
                 .bindings
@@ -279,7 +291,22 @@ async fn process_focus_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mps
             let _ = reply.send(Ok(()));
         }
         RegistryMsg::JumpNextAlert { projects, reply } => {
-            if let Some(decision) = decide_jump_alert(&projects) {
+            // M116 T3/A2 (`docs/milestones/M116.md`): "Jump-next-alert uses
+            // inbox ordering rather than scanning tabs" — the pure machine
+            // walks the queue in the same shared order `inbox.list`
+            // displays, marks the presented item `seen` (A2's consume step)
+            // and falls back to the legacy tab scan only when the queue has
+            // no targetable item (alerts the policy suppressed never
+            // entered it — the M0 semantics keep serving those).
+            let now = st.platform.clock.now_millis();
+            let decision = crate::attention_inbox::jump_target(st, &projects, &st.last_focused_tab);
+            if let Some((decision, id)) = decision {
+                if let Some(op) = crate::attention_inbox::mark_seen(st, &id, now) {
+                    send_store_batch(st, effects, vec![op]).await;
+                }
+                let effect = apply_focus_decision(st, &decision, braid_proto::DEFAULT_PROFILE_ID);
+                let _ = effects.send(effect).await;
+            } else if let Some(decision) = decide_jump_alert(&projects) {
                 let effect = apply_focus_decision(st, &decision, braid_proto::DEFAULT_PROFILE_ID);
                 let _ = effects.send(effect).await;
             }
@@ -513,6 +540,34 @@ async fn process_config_msg(
         RegistryMsg::DeliverEventRing { reply } => {
             let _ = reply.send(st.deliver_event_ring());
         }
+        // M116 T2 (`docs/milestones/M116.md`): the attention inbox's read
+        // and triage arms — the honest snapshot, the E ack and the S
+        // snooze, each persisting through the executor (A1: the resolved
+        // state survives restarts).
+        RegistryMsg::InboxList { reply } => {
+            let _ = reply.send(Ok(crate::attention_inbox::list(st)));
+        }
+        RegistryMsg::InboxAck { id, reply } => {
+            let now = st.platform.clock.now_millis();
+            let (resolved, op) = crate::attention_inbox::ack(st, &id, now);
+            send_store_batch(st, effects, op.into_iter().collect()).await;
+            let _ = reply.send(Ok(braid_proto::v2::InboxAckResult { resolved }));
+        }
+        RegistryMsg::InboxSnooze { id, preset, reply } => {
+            let now = st.platform.clock.now_millis();
+            let (bound, op) = crate::attention_inbox::snooze_item(st, &id, preset, now);
+            send_store_batch(st, effects, op.into_iter().collect()).await;
+            match bound {
+                Some(snoozed_until_ms) => {
+                    let _ = reply.send(Ok(braid_proto::v2::InboxSnoozeResult { snoozed_until_ms }));
+                }
+                None => {
+                    let _ = reply.send(Err(format!(
+                        "E3004: no live attention item matches id '{id}'"
+                    )));
+                }
+            }
+        }
         // Unreachable: `process_msg` routes exactly these variants here.
         _ => {}
     }
@@ -549,7 +604,10 @@ async fn process_msg(st: &mut DaemonState, msg: RegistryMsg, effects: &mpsc::Sen
         | RegistryMsg::CaptureSummary { .. }
         | RegistryMsg::CaptureEventRing { .. }
         | RegistryMsg::DeliverContextSummary { .. }
-        | RegistryMsg::DeliverEventRing { .. } => process_config_msg(st, msg, effects).await,
+        | RegistryMsg::DeliverEventRing { .. }
+        | RegistryMsg::InboxList { .. }
+        | RegistryMsg::InboxAck { .. }
+        | RegistryMsg::InboxSnooze { .. } => process_config_msg(st, msg, effects).await,
         RegistryMsg::DashboardInputs { .. }
         | RegistryMsg::LearnMatches { .. }
         | RegistryMsg::ValidationDeps { .. }

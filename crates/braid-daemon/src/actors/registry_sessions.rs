@@ -106,6 +106,11 @@ pub(crate) async fn process_session_msg(
                 // trigger — the archived session's live banners withdraw
                 // (`session_end` reason).
                 crate::notification_lifecycle::withdraw_for_session(st, &id);
+                // M116 T1 (`docs/milestones/M116.md`): the same event
+                // auto-resolves the session's live attention items — the
+                // session ended, the queue entries are done.
+                let ops = crate::attention_inbox::resolve_for_session(st, &id, now);
+                send_store_batch(st, effects, ops).await;
                 if let Some(op) = st.session_registry.summary_mut(&id).and_then(|record| {
                     let cloned = record.clone();
                     crate::agent_sessions::session_upsert_op(&cloned).ok()

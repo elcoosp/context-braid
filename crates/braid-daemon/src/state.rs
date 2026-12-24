@@ -122,6 +122,12 @@ pub struct DaemonState {
     /// after a restart the banners the old process delivered are unknown
     /// (the system ages them out), the same honesty as the sound windows.
     pub notification_ledger: crate::notification_lifecycle::NotificationLedger,
+    /// M116 T1 (`docs/milestones/M116.md`): the attention inbox — the
+    /// `AttentionItem{session, reason, since, state}` queue raised by the
+    /// delivery tail, resolved by the focus/resume/session-end triggers,
+    /// triaged over `inbox.ack`/`inbox.snooze` and persisted through the
+    /// store mirror (A1: handled items stay gone across restarts).
+    pub attention_inbox: crate::attention_inbox::AttentionInbox,
     /// Repo → last receipts visit (epoch-ms); persisted through the store
     /// (M77 T3: the "since last visit" receipts highlight).
     pub receipts_last_visit: HashMap<String, u64>,
@@ -253,6 +259,7 @@ impl DaemonState {
             notify_escalations: crate::notify_policy::Escalations::new(),
             sound_recent: crate::sound::SoundRecent::default(),
             notification_ledger: crate::notification_lifecycle::NotificationLedger::default(),
+            attention_inbox: crate::attention_inbox::AttentionInbox::default(),
             receipts_last_visit: HashMap::new(),
             snapshot_charts: None,
             store: None,
@@ -395,8 +402,11 @@ impl DaemonState {
     /// retention window, dropped mutes and ASP sessions whose heartbeats
     /// stopped (M54 T3 — the store stays flat even when no further report
     /// would trigger the lazy sweep; their durable binding ops ride the next
-    /// report's batch).
-    pub fn prune_stale(&mut self) {
+    /// report's batch). Returns the attention-inbox persist ops the pass
+    /// produced (M116: the due snoozed items' returns and the resolved
+    /// retention drops — the caller folds them into its store batch, INV-01
+    /// keeps this function I/O-free).
+    pub fn prune_stale(&mut self) -> Vec<WriteOp> {
         let now = self.platform.clock.now_millis();
         let cutoff = now.saturating_sub(TAB_TTL_MS);
         self.tabs.retain(|_, (_, ts)| *ts >= cutoff);
@@ -430,6 +440,18 @@ impl DaemonState {
             crate::notification_lifecycle::withdraw_for_session(self, session_id);
         }
         crate::notification_lifecycle::expire_stale(self, now);
+        // M116 T1/A1 (`docs/milestones/M116.md`): the attention inbox ages
+        // with the same pass — sessions the sweep ended auto-resolve their
+        // live items (the completion trigger), due snoozed items return
+        // (A1) and stale resolved rows drop (INV-13).
+        let mut ops = Vec::new();
+        for session_id in &expired_sessions {
+            ops.extend(crate::attention_inbox::resolve_for_session(
+                self, session_id, now,
+            ));
+        }
+        ops.extend(crate::attention_inbox::sweep(self, now));
+        ops
     }
 
     /// Rehydrates the durable families from the store (M13 T2): mute
@@ -538,9 +560,23 @@ impl DaemonState {
         if !expired.is_empty() {
             tracing::debug!(count = expired.len(), "expired stale sessions on rehydrate");
         }
+        // M116 T1/A1 (`docs/milestones/M116.md`): the attention inbox
+        // rehydrates from its store mirror — handled (resolved) rows stay
+        // gone, parked (snoozed) rows keep their bounds, live rows resume
+        // their queue positions. Unparsable rows are logged and skipped, so
+        // one bad row never blocks daemon start (the M71 convention).
+        for row in store.recent_attention_items(crate::attention_inbox::INBOX_CAP)? {
+            match crate::attention_inbox::from_row(&row) {
+                Some(item) => self.attention_inbox.rehydrate(item),
+                None => {
+                    tracing::warn!(item = %row.id, "persisted attention item unparsable");
+                }
+            }
+        }
         // Startup maintenance (INV-13): the durable tables age with the same
         // retention the in-memory mirrors use.
         store.prune_notifications(DEDUP_RETENTION_MS, now)?;
+        store.prune_attention(crate::attention_inbox::RESOLVED_RETENTION_MS, now)?;
         store.prune_bindings(30 * 24 * 60 * 60 * 1000, now)?;
         store.prune_sessions(crate::agent_sessions::SESSION_RETENTION_MS, now)?;
         Ok(())

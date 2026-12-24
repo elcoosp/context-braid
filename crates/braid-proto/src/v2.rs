@@ -225,6 +225,12 @@ pub struct NotifySubscribeResult {
     /// stream (honest additive read).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub withdraw_event: String,
+    /// M116 T1 (`docs/milestones/M116.md`): the attention-inbox change
+    /// event the same connection receives on every raise, ack, snooze,
+    /// auto-resolve and snooze-return. Omitted by daemons predating M116 —
+    /// an older client never opens the inbox stream (honest additive read).
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub inbox_event: String,
 }
 
 /// The `notify.withdraw` event payload (M115 T1): the delivered
@@ -238,6 +244,84 @@ pub struct NotifyWithdrawalEvent {
     /// The trigger token (`focus` / `resume` / `mute` / `session_end` /
     /// `expired`) — stable, comparable, user-content-free.
     pub reason: String,
+}
+
+/// The per-state badge counts (M116 T2): the queue split the UIs render —
+/// the menu-bar badge reads `new`, the inbox header renders the full split.
+/// Carried by both `InboxListResult` and the `inbox.changed` push.
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, Default, JsonSchema)]
+pub struct InboxCounts {
+    /// Items in the `new` state (raised, not yet presented).
+    pub new: u64,
+    /// Items in the `seen` state (presented, unhandled).
+    pub seen: u64,
+    /// Items parked in the `snoozed` state.
+    pub snoozed: u64,
+}
+
+/// The `inbox.changed` event payload (M116 T1: "persisted and driven by
+/// events"): the queue's badge counts after every raise, ack, snooze,
+/// auto-resolve and snooze-return — the app and Raycast refresh their
+/// inbox view and badge from these counts (INV-04: the push is the delta
+/// signal, the list read is the snapshot).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq, JsonSchema)]
+pub struct InboxChangedEvent {
+    /// The per-state counts after the change.
+    pub counts: InboxCounts,
+}
+
+/// `inbox.list` params (M116 T2): the honest snapshot of the attention
+/// queue — active items in the shared inbox order plus the badge counts.
+/// Params are empty today; the shape exists so the wire contract is
+/// explicit (REQ-008: unknown future filters need no envelope change).
+#[derive(Debug, Clone, Serialize, Deserialize, Default, JsonSchema)]
+pub struct InboxListParams {}
+
+/// `inbox.list` result (M116 T2): the active queue in the shared inbox
+/// order (the A2 ordering — the same function the jump consults) plus the
+/// per-state badge counts.
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct InboxListResult {
+    /// The active (`new`/`seen`/`snoozed`) items in inbox order.
+    pub items: Vec<braid_model::attention::AttentionItem>,
+    /// The per-state badge counts.
+    pub counts: InboxCounts,
+}
+
+/// `inbox.ack` params (M116 T2): acknowledge one item by its stable id —
+/// the E action. Acknowledged items resolve (A1: handled items disappear
+/// and stay gone).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct InboxAckParams {
+    /// The stable id (the delivered alert's dedup id).
+    pub id: String,
+}
+
+/// `inbox.ack` result (M116 T2): whether a live item matched and resolved;
+/// `false` answers an unknown or already-resolved id honestly (INV-15).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema)]
+pub struct InboxAckResult {
+    /// Whether the item was resolved by this ack.
+    pub resolved: bool,
+}
+
+/// `inbox.snooze` params (M116 T2): park one item until one of the M113
+/// presets' bounds — the S action. The preset type is validated on the
+/// wire like `repo.snooze` (an unknown preset is the E3004 rejection).
+#[derive(Debug, Clone, Serialize, Deserialize, JsonSchema)]
+pub struct InboxSnoozeParams {
+    /// The stable id (the delivered alert's dedup id).
+    pub id: String,
+    /// The snooze preset (the M113 vocabulary).
+    pub preset: braid_model::snooze::SnoozePreset,
+}
+
+/// `inbox.snooze` result (M116 T2): the epoch-ms bound the item returns at
+/// (A1: "snoozed items return on time").
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, JsonSchema)]
+pub struct InboxSnoozeResult {
+    /// When the parked item returns to `new` (epoch ms).
+    pub snoozed_until_ms: u64,
 }
 
 /// Patch operation of a `dashboard.updated` delta (M8 T1: custom keyed

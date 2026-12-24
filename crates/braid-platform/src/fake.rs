@@ -660,9 +660,9 @@ mod tests {
         assert_eq!(
             ops,
             vec![
-                LifecycleOp::Delivered(delivered_payload.clone()),
+                LifecycleOp::Delivered(Box::new(delivered_payload.clone())),
                 LifecycleOp::Withdrawn(withdrawal.clone()),
-                LifecycleOp::Delivered(delivered_payload),
+                LifecycleOp::Delivered(Box::new(delivered_payload)),
             ],
             "the sequence is recorded in order (T3)"
         );

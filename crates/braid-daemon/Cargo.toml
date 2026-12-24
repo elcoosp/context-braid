@@ -335,3 +335,7 @@ harness = false
 [[bench]]
 name = "notification_lifecycle_criterion"
 harness = false
+# M116 (`docs/milestones/M116.md`): the attention inbox's hot paths.
+[[bench]]
+name = "attention_inbox_criterion"
+harness = false

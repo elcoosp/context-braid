@@ -356,6 +356,25 @@ pub enum RegistryMsg {
     SessionsSnapshot {
         reply: oneshot::Sender<Vec<braid_proto::v2::SessionSummary>>,
     },
+    /// M116 T2 (`docs/milestones/M116.md`): the attention inbox's honest
+    /// snapshot — the active queue in the shared order plus the badge
+    /// counts (the `inbox.list` read).
+    InboxList {
+        reply: oneshot::Sender<Result<braid_proto::v2::InboxListResult, String>>,
+    },
+    /// M116 T2: acknowledge one attention item (the E action); `Ok(false)`
+    /// answers an unknown or already-resolved id honestly (INV-15).
+    InboxAck {
+        id: String,
+        reply: oneshot::Sender<Result<braid_proto::v2::InboxAckResult, String>>,
+    },
+    /// M116 T2: park one attention item until an M113 preset's bound (the
+    /// S action); the reply carries the return bound.
+    InboxSnooze {
+        id: String,
+        preset: braid_model::snooze::SnoozePreset,
+        reply: oneshot::Sender<Result<braid_proto::v2::InboxSnoozeResult, String>>,
+    },
     /// M70 T1 (`docs/milestones/M70.md`): one user correction (pin /
     /// not-repo-X / ignore) — the actor owns the live layer; the mirror
     /// batch rides the effects executor (T2 alias feed included).

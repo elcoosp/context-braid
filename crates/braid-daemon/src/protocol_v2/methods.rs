@@ -204,6 +204,46 @@ pub(crate) async fn route_repo_catalogue(
     }
 }
 
+/// Routes the three M116 inbox methods (`docs/milestones/M116.md` T2):
+/// `inbox.list` is the honest queue read, `inbox.ack`/`inbox.snooze` are
+/// the keyboard-triage actions — one arm in the router keeps the §5
+/// catalogue table flat while the handlers live here.
+pub(crate) async fn route_inbox(
+    v: u16,
+    id: &str,
+    method: &str,
+    raw_params: &serde_json::Value,
+    registry: &RegistryHandle,
+) -> Result<RouteOutcome, V2Error> {
+    match method {
+        "inbox.ack" => {
+            let p: braid_proto::v2::InboxAckParams = params(raw_params)?;
+            result_envelope(
+                v,
+                id,
+                &registry.inbox_ack(p.id).await.map_err(V2Error::from)?,
+            )
+        }
+        "inbox.snooze" => {
+            let p: braid_proto::v2::InboxSnoozeParams = params(raw_params)?;
+            result_envelope(
+                v,
+                id,
+                &registry
+                    .inbox_snooze(p.id, p.preset)
+                    .await
+                    .map_err(V2Error::from)?,
+            )
+        }
+        // `inbox.list` (the params shape is explicit and empty today, so a
+        // future filter rides the same contract — REQ-008).
+        _ => {
+            params::<braid_proto::v2::InboxListParams>(raw_params)?;
+            result_envelope(v, id, &registry.inbox_list().await.map_err(V2Error::from)?)
+        }
+    }
+}
+
 /// Routes the five M71 project methods (`docs/milestones/M71.md` T2/T4):
 /// `project.set`/`project.remove` mutate the directory (persisted through
 /// the store mirror), `project.mute` cascades to every member (A1), and

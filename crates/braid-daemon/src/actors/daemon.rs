@@ -295,6 +295,50 @@ impl RegistryHandle {
             .map_err(|err| anyhow::anyhow!(err))
     }
 
+    /// M116 T2 (`docs/milestones/M116.md`): the attention inbox's honest
+    /// snapshot — the active queue in the shared order plus the badge
+    /// counts (the `inbox.list` read).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unavailable or the
+    /// handler rejected the request.
+    pub async fn inbox_list(&self) -> Result<braid_proto::v2::InboxListResult> {
+        self.call(|reply| RegistryMsg::InboxList { reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M116 T2: acknowledges one attention item (the E action); `false`
+    /// answers an unknown or already-resolved id honestly (INV-15).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unavailable or the
+    /// handler rejected the request.
+    pub async fn inbox_ack(&self, id: String) -> Result<braid_proto::v2::InboxAckResult> {
+        self.call(|reply| RegistryMsg::InboxAck { id, reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
+    /// M116 T2: parks one attention item until an M113 preset's bound (the
+    /// S action) and reports the return time.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the registry actor is unavailable or the
+    /// handler rejected the request.
+    pub async fn inbox_snooze(
+        &self,
+        id: String,
+        preset: braid_model::snooze::SnoozePreset,
+    ) -> Result<braid_proto::v2::InboxSnoozeResult> {
+        self.call(|reply| RegistryMsg::InboxSnooze { id, preset, reply })
+            .await?
+            .map_err(|err| anyhow::anyhow!(err))
+    }
+
     /// Validates and applies one config update (M10 T2 + the M114 sound
     /// keys riding the M13 sink struct); persists through the executor and
     /// reports the changed keys.

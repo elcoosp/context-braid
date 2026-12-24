@@ -20,6 +20,11 @@ pub mod analytics;
 pub mod anomaly;
 /// The M131 artifact model (`docs/milestones/M131.md` T1).
 pub mod artifact;
+/// The M116 attention model (`docs/milestones/M116.md` T1): the
+/// `AttentionItem{session, reason, since, state}` queue entry, its
+/// `new|seen|snoozed|resolved` state machine and the total inbox ordering
+/// the list and the jump share.
+pub mod attention;
 /// The M180 action-sandboxing model (`docs/milestones/M180.md` T1/T2):
 /// the per-rule capability declaration a rule pack ships, the consent
 /// fingerprint that detects capability drift, and the validation that

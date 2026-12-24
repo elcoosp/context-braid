@@ -176,8 +176,9 @@ pub fn record_delivery(st: &mut DaemonState, payload: &NotificationPayload, now_
 }
 
 /// The `NotificationKind` wire name for a payload's alert kind (the
-/// config-key vocabulary the ledger's criticality check keys on).
-fn kind_wire_name(kind: braid_platform::AlertKind) -> &'static str {
+/// config-key vocabulary the ledger's criticality check keys on; also the
+/// M116 attention item's `reason` token).
+pub(crate) fn kind_wire_name(kind: braid_platform::AlertKind) -> &'static str {
     use braid_platform::AlertKind;
     match kind {
         AlertKind::NeedsAttention => "needs_attention",
@@ -252,14 +253,13 @@ pub fn expire_stale(st: &mut DaemonState, now_ms: u64) {
 #[cfg(test)]
 mod tests {
     use super::{
-        LEDGER_CAP, LiveNotification, NotificationLedger, record_delivery, withdraw_for_repo,
-        withdraw_for_tab,
+        LEDGER_CAP, LiveNotification, NotificationLedger, record_delivery, withdraw_for_tab,
     };
     use crate::state::DaemonState;
     use braid_model::notify_policy::NotificationKind;
     use braid_platform::FakePlatform;
     use braid_platform::NotificationPayload;
-    use braid_platform::{AlertKind, WithdrawalReason};
+    use braid_platform::AlertKind;
     use tokio::sync::broadcast;
 
     fn notification(id: &str, kind: NotificationKind) -> LiveNotification {

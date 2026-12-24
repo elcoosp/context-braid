@@ -302,6 +302,31 @@ pub static MIGRATIONS: &[Migration] = &[
                 updated_ms  INTEGER NOT NULL
               );",
     },
+    // M116 T1 (`docs/milestones/M116.md`): the attention inbox — the
+    // durable `AttentionItem{session, reason, since, state}` queue keyed by
+    // the delivered alert's stable dedup id. Every transition rewrites the
+    // same row (the resolved state persists, A1: handled items stay gone
+    // across restarts); resolved rows age out on the daemon's retention
+    // sweep, live rows never age here.
+    Migration {
+        version: 14,
+        sql: "CREATE TABLE attention_items (
+                id              TEXT    NOT NULL PRIMARY KEY,
+                session_id      TEXT,
+                reason          TEXT    NOT NULL,
+                repo            TEXT    NOT NULL,
+                browser         TEXT    NOT NULL,
+                window_id       INTEGER NOT NULL,
+                tab_id          INTEGER NOT NULL,
+                title           TEXT    NOT NULL,
+                since_ms        INTEGER NOT NULL,
+                state           TEXT    NOT NULL,
+                snooze_until_ms INTEGER NOT NULL,
+                updated_ms      INTEGER NOT NULL
+              );
+              CREATE INDEX attention_items_state ON attention_items(state, since_ms);
+              CREATE INDEX attention_items_age ON attention_items(updated_ms);",
+    },
 ];
 
 /// The newest schema version this build understands.
