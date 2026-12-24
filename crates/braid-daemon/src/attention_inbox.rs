@@ -566,7 +566,11 @@ mod tests {
         inbox.raise(item("handled", 0, AttentionState::New));
         assert!(inbox.ack("handled", 1).is_some());
         for epoch in 0..INBOX_CAP {
-            inbox.raise(item(&format!("n{epoch}"), 10 + (epoch as u64), AttentionState::New));
+            inbox.raise(item(
+                &format!("n{epoch}"),
+                10 + (epoch as u64),
+                AttentionState::New,
+            ));
         }
         assert!(
             inbox.len() <= INBOX_CAP,
