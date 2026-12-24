@@ -1,4 +1,4 @@
-import { Icon, type Image } from "@raycast/api";
+import { type Image } from "@raycast/api";
 import type { ProjectWorkspace } from "@context-braid/client";
 import { i18n } from "../i18n";
 import { mainCiIcon } from "./status";
@@ -109,7 +109,9 @@ function ciLabel(
       : status === "failure"
         ? i18n._({ id: "m104CiFailing", message: "CI failing" })
         : i18n._({ id: "m104CiPending", message: "CI pending" });
-  return { label, icon: status === "success" ? Icon.CheckCircle : icon };
+  // M123 A2: the glyph comes from `mainCiIcon` (the generated token
+  // table); the old ad-hoc success override is gone.
+  return { label, icon };
 }
 
 /** The newest merged PR as a labelled accessory (T1). */
