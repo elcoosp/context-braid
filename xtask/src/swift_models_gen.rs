@@ -24,7 +24,7 @@ use std::fmt::Write as _;
 /// The protocol.v2.json types the Swift projection starts from (the
 /// session/dashboard/config surface M90 T2's client and the M90 A1 debug
 /// view speak). Discovery order does not matter: the emitter sorts names.
-pub const ROOT_TYPES: [&str; 55] = [
+pub const ROOT_TYPES: [&str; 58] = [
     "CompatibilityStatus",
     "CompatibilityVerdict",
     "ClientRole",
@@ -106,6 +106,14 @@ pub const ROOT_TYPES: [&str; 55] = [
     // `NotifySubscribeParams` stays out like the other knob-less params
     // (the client sends no params).
     "NotifySubscribeResult",
+    // M117 (`docs/milestones/M117.md`): the Focus Filter intent's
+    // apply/revert joins the Swift projection — the client's
+    // `applyFocusMode` verb sends the params, the result twin decodes the
+    // honest outcome, and the `FocusStateView` rides the additive
+    // `active_focus` field of `NotificationPoliciesResult` (INV-15).
+    "NotificationsFocusParams",
+    "NotificationsFocusResult",
+    "FocusStateView",
 ];
 
 /// The `$ref`s outside `schema/protocol.v2.json` the closure is allowed to
