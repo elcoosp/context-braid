@@ -178,6 +178,11 @@ fn required_capability(method: &str) -> Option<Capability> {
         // user actions — the E ack and the S snooze mutate the queue (the
         // inbox.list read above stays a read).
         | "inbox.ack" | "inbox.snooze"
+        // M117 A1 (`docs/milestones/M117.md`): the Focus Filter intent's
+        // apply/revert switches the live notification policy set — a user
+        // action like the M91 pause gate and the inbox triage above (the
+        // map *editing* stays Configure over `config.set`).
+        | "notifications.focus"
         // M95 T2: the detail view's "apply artifact" action — the M140
         // pipeline writes a worktree and records the mapping (Act, the
         // `artifact.discard` precedent). M70 T1/T3: the correction actions
