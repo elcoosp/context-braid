@@ -70,6 +70,32 @@ public extension BraidDesign {
     /// The debug-surface font size the hand-written `debugFont` uses.
     static let debugFontSize = CGFloat(11)
 
+    // MARK: Motion (M124 T1, `docs/milestones/M124.md`): the durations,
+    // curves and budgets `BraidMotion` renders. Under Reduce Motion the
+    // hand-written core returns no animation at all (the M120 contract
+    // — `motion.reduceMotion.policy == "none"`).
+    /// status glyph/tint/badge transitions on rows and the menu bar (the M120 attention animation is this token) (150 ms, easeOut).
+    static let statusChangeMs = 150
+    static let statusChangeCurve = "easeOut"
+    /// filter-chip and row-selection state changes in the cockpit (100 ms, easeOut).
+    static let selectionMs = 100
+    static let selectionCurve = "easeOut"
+    /// list reorders and insertions when a background dashboard update moves rows (200 ms, easeInOut).
+    static let reorderMs = 200
+    static let reorderCurve = "easeInOut"
+    /// non-blocking toast entrance and exit (200 ms, easeInOut).
+    static let toastMs = 200
+    static let toastCurve = "easeInOut"
+    /// loading-skeleton opacity pulse (static under Reduce Motion) (1200 ms, easeInOut).
+    static let skeletonPulseMs = 1200
+    static let skeletonPulseCurve = "easeInOut"
+    /// Non-blocking toasts auto-dismiss after this many milliseconds.
+    static let toastDismissAfterMs = 4000
+    /// M124 A1: p95 < 50 ms list navigation, < 100 ms actions — the list-navigation p95 budget.
+    static let listNavigationBudgetMs = 50
+    /// The action p95 budget (input → paint, M124 A1).
+    static let actionBudgetMs = 100
+
     // MARK: The M120 scripted-audit RGB twins (arithmetic over exactly
     // what renders; `AccessibilityPresentationTests` walks these).
     /// background (`#0D1628`).
