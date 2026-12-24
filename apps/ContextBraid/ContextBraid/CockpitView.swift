@@ -21,7 +21,25 @@ import SwiftUI
 struct CockpitView: View {
     @ObservedObject var model: CockpitViewModel
     @Environment(\.openWindow) private var openWindow
+    // M120 T2: the display settings the cockpit honors — Increase
+    // Contrast swaps the alert/accent tints and turns on the non-color
+    // selection cue for the filter chips. (Reduce Transparency needs no
+    // site here: every cockpit surface already renders opaque fills, no
+    // material — the decision lives in the core where it is pinned.)
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @State private var cheatSheetPresented = false
+
+    /// M120 T2: the Increase Contrast flag the tint decisions resolve.
+    private var increasedContrast: Bool { colorSchemeContrast == .increased }
+
+    /// M120 T2: the non-color selection cue for the filter chips.
+    private var selectionCue: Bool {
+        AccessibilityPresentation.selectionCue(
+            increaseContrast: increasedContrast,
+            differentiateWithoutColor: differentiateWithoutColor
+        )
+    }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -130,7 +148,7 @@ struct CockpitView: View {
             if let lastError = model.lastError {
                 Text(lastError)
                     .font(.caption)
-                    .foregroundStyle(BraidDesign.coral)
+                    .foregroundStyle(BraidDesign.alertColor(increasedContrast: increasedContrast))
                     .accessibilityLabel("Last error: \(lastError)")
             }
         }
@@ -163,6 +181,16 @@ struct CockpitView: View {
                                     ? BraidDesign.cyan.opacity(0.25)
                                     : BraidDesign.surface)
                         )
+                        // M120 T2: the selection cue — under Increase
+                        // Contrast or Differentiate Without Color the
+                        // selected state also renders as a border, never
+                        // the tint alone.
+                        .overlay {
+                            if selectionCue, model.activeFilters.contains(filter) {
+                                RoundedRectangle(cornerRadius: 9)
+                                    .strokeBorder(BraidDesign.accentColor(increasedContrast: increasedContrast), lineWidth: 1.5)
+                            }
+                        }
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(filter.accessibilityLabel)
@@ -256,7 +284,7 @@ struct CockpitView: View {
                     Text(binding.key)
                         .font(.system(size: 12, weight: .semibold, design: .monospaced))
                         .frame(width: 44, alignment: .leading)
-                        .foregroundStyle(BraidDesign.cyan)
+                        .foregroundStyle(BraidDesign.accentColor(increasedContrast: increasedContrast))
                     Text(binding.title)
                         .font(.system(size: 12))
                         .foregroundStyle(Color.white)
@@ -288,7 +316,8 @@ struct CockpitView: View {
 }
 
 /// One outline row: glyph, title (INV-05 truncation + full-text tooltip),
-/// badges, subtitle (A2 labels ride the row's derivation).
+/// the visible status word (M120 T2's non-color indicator), badges,
+/// subtitle (A2 labels ride the row's derivation).
 struct CockpitRowView: View {
     let row: CockpitRow
 
@@ -296,7 +325,7 @@ struct CockpitRowView: View {
         HStack(spacing: 8) {
             Text(row.glyph)
                 .font(.system(size: 13, weight: .semibold))
-                .foregroundStyle(row.isAlert ? BraidDesign.coral : glyphTint)
+                .foregroundStyle(row.isAlert ? BraidDesign.alertColor(increasedContrast: increasedContrast) : glyphTint)
                 .frame(width: 18)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
@@ -305,16 +334,27 @@ struct CockpitRowView: View {
                         .font(.system(size: 12, weight: row.kind == .repo ? .semibold : .regular))
                         .foregroundStyle(Color.white)
                         .lineLimit(1)
+                    // M120 T2: the status rides shape + text, never the
+                    // tint alone — the word is visible, not just the
+                    // VoiceOver label.
+                    if let statusWord = row.statusWord {
+                        Text(statusWord)
+                            .font(.system(size: 9))
+                            .foregroundStyle(BraidDesign.secondaryText)
+                            .padding(.horizontal, 5)
+                            .padding(.vertical, 1)
+                            .background(BraidDesign.surface, in: Capsule())
+                    }
                     if row.failing {
                         Text("CI ✗")
                             .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(BraidDesign.coral)
+                            .foregroundStyle(BraidDesign.alertColor(increasedContrast: increasedContrast))
                             .accessibilityLabel("CI failed")
                     }
                     if let pr = row.prBadge {
                         Text(pr)
                             .font(.system(size: 9, weight: .semibold))
-                            .foregroundStyle(BraidDesign.cyan)
+                            .foregroundStyle(BraidDesign.accentColor(increasedContrast: increasedContrast))
                             .accessibilityLabel("Pull request \(pr)")
                     }
                     if row.muted {
@@ -345,19 +385,30 @@ struct CockpitRowView: View {
         .accessibilityLabel(row.accessibilityLabel)
     }
 
+    /// M120 T2: the alert/accent tints resolve through the Increase
+    /// Contrast palette when the setting asks.
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    private var increasedContrast: Bool { colorSchemeContrast == .increased }
+
     private var glyphTint: Color {
         switch row.glyph {
-        case "●": BraidDesign.cyan
-        case "⚡": BraidDesign.coral
+        case "●": BraidDesign.accentColor(increasedContrast: increasedContrast)
+        case "⚡": BraidDesign.alertColor(increasedContrast: increasedContrast)
         default: BraidDesign.secondaryText
         }
     }
 }
 
 /// The section header: the T1 group badges (branch, dirty count, CI/PR,
-/// artifacts) at the outline's repo level.
+/// artifacts) at the outline's repo level. M120 T2: the alert/accent
+/// tints resolve through the Increase Contrast palette; the words ride
+/// the badges themselves, never the tint alone.
 struct CockpitSectionHeader: View {
     let group: CockpitRepoGroup
+
+    /// M120 T2: the Increase Contrast flag the tint decisions resolve.
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    private var increasedContrast: Bool { colorSchemeContrast == .increased }
 
     var body: some View {
         HStack(spacing: 6) {
@@ -367,13 +418,13 @@ struct CockpitSectionHeader: View {
             if group.failing {
                 Text("CI ✗")
                     .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(BraidDesign.coral)
+                    .foregroundStyle(BraidDesign.alertColor(increasedContrast: increasedContrast))
                     .accessibilityLabel("CI failed on \(group.branch ?? "the checked-out branch")")
             }
             if let pr = group.prBadge {
                 Text(pr)
                     .font(.system(size: 9, weight: .semibold))
-                    .foregroundStyle(BraidDesign.cyan)
+                    .foregroundStyle(BraidDesign.accentColor(increasedContrast: increasedContrast))
                     .accessibilityLabel("Open pull request \(pr)")
             }
             if group.muted {
