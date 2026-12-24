@@ -10,6 +10,7 @@
 
 import BraidClient
 import Foundation
+@testable import BraidTestSupport
 import XCTest
 
 final class NotifyDeliveryWireTests: XCTestCase {
