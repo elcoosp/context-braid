@@ -152,6 +152,15 @@ jobs:
       # mismatches, the pseudo-locale pass and the Rust i18n-key lint (A1/A2).
       - name: i18n pipeline check
         run: node scripts/i18n/check.mjs && node --test scripts/i18n/check.test.mjs
+      # M123 T2/A1/A2 (`docs/milestones/M123.md`): the design-token gates —
+      # generated Swift/TS constants stay fresh (`sync --check`, the drift
+      # twin of `xtask codegen --check`), no ad-hoc status colors in the UI
+      # code (A1 lint), the four glyph surfaces resolve through the shared
+      # tables (A2) and the WCAG bars hold in both appearances.
+      - name: Design token pipeline check (M123)
+        run: |
+          node scripts/design/sync.mjs --check
+          node scripts/design/check.mjs && node --test scripts/design/check.test.mjs
       - name: Coverage ratchet script tests (M24 T4)
         run: node --test tools/coverage_ratchet.test.mjs
       - name: Protocol client tests (schema drift + round-trip, M6)
