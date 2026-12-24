@@ -34,9 +34,14 @@ describe("lib/repoSessionsReact (M104 T1 cockpit wiring)", () => {
   }
 
   it("fetches session.list over the live connection when the projects change", async () => {
-    const request = vi.fn(async () => ({
-      result: { sessions: [{ id: "web:zai|default|conv-1", repo: "repo-0" }] },
-    }));
+    const request = vi.fn(async () =>
+      ({
+        v: 2,
+        id: "r",
+        kind: "response",
+        result: { sessions: [{ id: "web:zai|default|conv-1", repo: "repo-0" }] },
+      }) as import("@context-braid/client").Envelope,
+    );
     const { result } = renderHook(() => useRepoSessions(request));
 
     expect(result.current.snapshot.status).toBe("idle");
@@ -50,7 +55,9 @@ describe("lib/repoSessionsReact (M104 T1 cockpit wiring)", () => {
   });
 
   it("stops the controller on unmount (no daemon work after the command closes)", async () => {
-    const request = vi.fn(async () => ({ result: { sessions: [] } }));
+    const request = vi.fn(async () =>
+      ({ v: 2, id: "r", kind: "response", result: { sessions: [] } }) as import("@context-braid/client").Envelope,
+    );
     const { result, unmount } = renderHook(() => useRepoSessions(request));
     await act(async () => {
       result.current.sync(makeProjects(["repo-0"]));
