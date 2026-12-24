@@ -108,47 +108,6 @@ pub struct ArtifactDiscardResult {
     pub discarded: bool,
 }
 
-#[cfg(test)]
-mod tests {
-    use super::{
-        ArtifactDiscardParams, ArtifactGetParams, ArtifactListParams, DEFAULT_ARTIFACT_LIST_LIMIT,
-        MAX_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_WIRE_FIELD_LEN,
-    };
-
-    /// INV-13: the page budget rejects oversized limits (the handler turns
-    /// a `false` budget into the coded validation error).
-    #[test]
-    fn list_limits_past_the_budget_are_rejected() {
-        let ok = ArtifactListParams {
-            limit: Some(MAX_ARTIFACT_LIST_LIMIT),
-        };
-        assert!(ok.limit_bounded());
-        let oversized = ArtifactListParams {
-            limit: Some(MAX_ARTIFACT_LIST_LIMIT + 1),
-        };
-        assert!(!oversized.limit_bounded());
-        let default = ArtifactListParams { limit: None };
-        assert!(default.limit_bounded());
-        assert_eq!(DEFAULT_ARTIFACT_LIST_LIMIT, 50);
-    }
-
-    /// INV-10: the untrusted peer ids are size-bounded; the handler rejects
-    /// the whole request when the budget is exceeded.
-    #[test]
-    fn ids_past_the_field_budget_are_rejected() {
-        let ok = ArtifactGetParams {
-            id: "art-0123456789ab-build-zip".into(),
-        };
-        assert!(ok.fields_bounded());
-        let oversized = ArtifactGetParams {
-            id: "a".repeat(MAX_ARTIFACT_WIRE_FIELD_LEN + 1),
-        };
-        assert!(!oversized.fields_bounded());
-        let discard = ArtifactDiscardParams { id: oversized.id };
-        assert!(!discard.fields_bounded());
-    }
-}
-
 /// `artifact.apply` params (M95 T2, `docs/milestones/M95.md`: the detail
 /// view's "apply artifact" action): the M140 pipeline over the protocol —
 /// the same seams the `braid artifacts apply` verb drives, without the
@@ -210,4 +169,45 @@ pub struct ArtifactApplyResult {
     /// The dry-run preview: the first planned paths, bounded (INV-13).
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub plan: Vec<ArtifactApplyPlanEntry>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{
+        ArtifactDiscardParams, ArtifactGetParams, ArtifactListParams, DEFAULT_ARTIFACT_LIST_LIMIT,
+        MAX_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_WIRE_FIELD_LEN,
+    };
+
+    /// INV-13: the page budget rejects oversized limits (the handler turns
+    /// a `false` budget into the coded validation error).
+    #[test]
+    fn list_limits_past_the_budget_are_rejected() {
+        let ok = ArtifactListParams {
+            limit: Some(MAX_ARTIFACT_LIST_LIMIT),
+        };
+        assert!(ok.limit_bounded());
+        let oversized = ArtifactListParams {
+            limit: Some(MAX_ARTIFACT_LIST_LIMIT + 1),
+        };
+        assert!(!oversized.limit_bounded());
+        let default = ArtifactListParams { limit: None };
+        assert!(default.limit_bounded());
+        assert_eq!(DEFAULT_ARTIFACT_LIST_LIMIT, 50);
+    }
+
+    /// INV-10: the untrusted peer ids are size-bounded; the handler rejects
+    /// the whole request when the budget is exceeded.
+    #[test]
+    fn ids_past_the_field_budget_are_rejected() {
+        let ok = ArtifactGetParams {
+            id: "art-0123456789ab-build-zip".into(),
+        };
+        assert!(ok.fields_bounded());
+        let oversized = ArtifactGetParams {
+            id: "a".repeat(MAX_ARTIFACT_WIRE_FIELD_LEN + 1),
+        };
+        assert!(!oversized.fields_bounded());
+        let discard = ArtifactDiscardParams { id: oversized.id };
+        assert!(!discard.fields_bounded());
+    }
 }
