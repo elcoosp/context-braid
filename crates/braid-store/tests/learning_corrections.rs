@@ -138,7 +138,7 @@ fn learning_families_round_trip_through_every_store() -> anyhow::Result<()> {
                 },
             ])
             .expect("forget");
-        assert!(store.match_corrections()?.len() == 1, "{kind}: unpinned");
+        assert_eq!(store.match_corrections()?.len(), 1, "{kind}: unpinned");
         assert!(store.learned_aliases()?.is_empty(), "{kind}: alias deleted");
 
         // Reset-learning (T3) clears both families in one batch.
