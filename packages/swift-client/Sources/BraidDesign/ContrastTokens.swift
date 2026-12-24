@@ -1,15 +1,16 @@
 // `ContrastTokens.swift` — the M120 scripted-contrast layer of the design
 // system (`docs/milestones/M120.md` T2/A1): the WCAG 2.x relative-
-// luminance ratio over the exact RGB the design tokens render with, the
-// token twins every audit pair reads, and the Increase Contrast palette
-// variants the views swap in when the system setting is on.
+// luminance ratio over the exact RGB the design tokens render with, and
+// the Increase Contrast resolvers the views consult when the system
+// setting is on.
 //
-// The math is Foundation-only so the audit test cannot drift from the
-// shipped colors: the palette RGB below is written next to the `Color`
-// twins in `DesignTokens.swift` from the same hex constants, and
-// `AccessibilityPresentationTests` walks every text/background pair over
-// both palettes (the scripted half of the audit; the manual half lives
-// in `docs/accessibility-audit.md`).
+// M123 (`docs/milestones/M123.md`): the palette constants themselves are
+// GENERATED into `GeneratedTokens.swift` from `design/tokens.json` — the
+// old hand-mirrored "keep the two lists in sync" warning is gone because
+// the `Color` values and their arithmetic RGB twins now come from one
+// file. This layer keeps the math (Foundation-only, so the audit cannot
+// drift from what renders) and the resolvers; the
+// `AccessibilityPresentationTests` audit walks the generated twins.
 
 import SwiftUI
 
@@ -51,48 +52,18 @@ public enum BraidContrast {
 }
 
 public extension BraidDesign {
-    // The token twins: the same hex constants `DesignTokens.swift` turns
-    // into `Color` values, kept as arithmetic RGB so the audit computes
-    // over exactly what renders. Keep the two lists in sync — the audit
-    // test pins the pairs both palettes must clear.
-
-    /// The app background (obsidian navy `#0D1628`).
-    static let backgroundRGB = BraidRGB(red: 0x0D / 255.0, green: 0x16 / 255.0, blue: 0x28 / 255.0)
-
-    /// Raised surfaces (`#141F36`).
-    static let surfaceRGB = BraidRGB(red: 0x14 / 255.0, green: 0x1F / 255.0, blue: 0x36 / 255.0)
-
-    /// Primary text (white).
-    static let primaryTextRGB = BraidRGB(red: 1, green: 1, blue: 1)
-
-    /// Muted secondary text (72 % white).
-    static let secondaryTextRGB = BraidRGB(red: 0.72, green: 0.72, blue: 0.72)
-
-    /// The coral accent as arithmetic RGB (`#FF6B5C`).
-    static let coralRGB = BraidRGB(red: 0xFF / 255.0, green: 0x6B / 255.0, blue: 0x5C / 255.0)
-
-    /// The cyan accent as arithmetic RGB (`#53C2D8`).
-    static let cyanRGB = BraidRGB(red: 0x53 / 255.0, green: 0xC2 / 255.0, blue: 0xD8 / 255.0)
-
-    /// The Increase Contrast coral (`#FF9A8B`): the alert text keeps its
-    /// hue while clearing the same 4.5:1 bar with more headroom.
-    static let highContrastCoralRGB = BraidRGB(red: 0xFF / 255.0, green: 0x9A / 255.0, blue: 0x8B / 255.0)
-
-    /// The Increase Contrast cyan (`#8CDCEB`).
-    static let highContrastCyanRGB = BraidRGB(red: 0x8C / 255.0, green: 0xDC / 255.0, blue: 0xEB / 255.0)
-
     /// The alert text color for one display state: the Increase Contrast
     /// variant when the setting is on (M120 T2), the standard coral
     /// otherwise. Every alert tint and error text in the app resolves
     /// through this so the setting can never be half-applied.
     static func alertColor(increasedContrast: Bool) -> Color {
-        increasedContrast ? highContrastCoral : coral
+        increasedContrast ? highContrastAttention : attention
     }
 
     /// The accent text color for one display state (links, live markers,
     /// the cheat-sheet keys) under the same rule.
     static func accentColor(increasedContrast: Bool) -> Color {
-        increasedContrast ? highContrastCyan : cyan
+        increasedContrast ? highContrastWorking : working
     }
 
     /// The arithmetic twins of `alertColor` the audit walks.
