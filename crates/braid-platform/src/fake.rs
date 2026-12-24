@@ -359,6 +359,12 @@ impl FakeNotifier {
         if let Ok(mut guard) = self.delivered.lock() {
             guard.clear();
         }
+        if let Ok(mut guard) = self.withdrawals.lock() {
+            guard.clear();
+        }
+        if let Ok(mut guard) = self.ops.lock() {
+            guard.clear();
+        }
     }
 
     /// M115 T3: the withdrawals recorded so far (latest last).
@@ -646,8 +652,10 @@ mod tests {
         use crate::notify::{LifecycleOp, NotificationWithdrawal, WithdrawalReason};
 
         let notifier = FakeNotifier::default();
-        let mut delivered_payload = crate::notify::NotificationPayload::default();
-        delivered_payload.identifier = "session|web|conv-1|2|needs_attention".to_string();
+        let delivered_payload = crate::notify::NotificationPayload {
+            identifier: "session|web|conv-1|2|needs_attention".to_string(),
+            ..Default::default()
+        };
         notifier.notify(&delivered_payload);
         let withdrawal = NotificationWithdrawal {
             identifiers: vec![delivered_payload.identifier.clone()],
