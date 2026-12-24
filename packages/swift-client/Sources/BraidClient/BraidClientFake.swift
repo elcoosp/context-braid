@@ -20,6 +20,12 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     private var describe: ConfigDescribeResult?
     /// The staged discovery catalogue (M96 T2).
     private var repos: [RepoEntry] = []
+    /// The staged `repo.add` answer (M119 T1); unseeded adds throw
+    /// honestly instead of inventing a pin.
+    private var repoAdd: RepoAddResult?
+    /// The staged `sound.preview` answer (M119 T1); unseeded previews
+    /// throw honestly instead of inventing a sound.
+    private var soundPreview: SoundPreviewResult?
     /// The staged platform catalogue (M96 T2 slice 2); the default mirrors
     /// a fresh answer so previews render without a socket.
     private var catalogue = PlatformCatalogueResult(
@@ -122,6 +128,22 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func seed(repos: [RepoEntry]) {
         lock.lock()
         self.repos = repos
+        lock.unlock()
+    }
+
+    /// Stages the `repo.add` answer `addRepoRoot` returns (M119 T1); an
+    /// unseeded add throws honestly (INV-15).
+    public func seed(repoAdd: RepoAddResult) {
+        lock.lock()
+        self.repoAdd = repoAdd
+        lock.unlock()
+    }
+
+    /// Stages the `sound.preview` answer `previewSound` returns (M119
+    /// T1); an unseeded preview throws honestly (INV-15).
+    public func seed(soundPreview: SoundPreviewResult) {
+        lock.lock()
+        self.soundPreview = soundPreview
         lock.unlock()
     }
 
@@ -424,6 +446,35 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         history.append("repo.list")
         let staged = repos
         lock.unlock()
+        return staged
+    }
+
+    /// Records the write and answers the staged `repo.add` result (M119
+    /// T1: the onboarding's repo-roots step). Unseeded adds throw honestly
+    /// instead of inventing a pin — INV-15: the fake stages what the UI
+    /// must render, it never fabricates a daemon outcome.
+    public func addRepoRoot(path: String) async throws -> RepoAddResult {
+        lock.lock()
+        history.append("repo.add")
+        let staged = repoAdd
+        lock.unlock()
+        guard let staged else {
+            throw BraidClientError.transport("no repo.add staged in the fake")
+        }
+        return staged
+    }
+
+    /// Records the round trip and answers the staged `sound.preview`
+    /// result (M119 T1: the notification-test step). Unseeded previews
+    /// throw honestly instead of inventing a sound.
+    public func previewSound(kind: String) async throws -> SoundPreviewResult {
+        lock.lock()
+        history.append("sound.preview")
+        let staged = soundPreview
+        lock.unlock()
+        guard let staged else {
+            throw BraidClientError.transport("no sound.preview staged in the fake")
+        }
         return staged
     }
 
