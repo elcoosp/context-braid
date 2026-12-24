@@ -21,6 +21,10 @@ struct RootView: View {
         } detail: {
             DebugDashboardView(model: model)
         }
+        // M120 T1: the debug window is reachable from the palette and the
+        // cockpit — it announces itself instead of an untitled container.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("ContextBraid debug dashboard")
     }
 }
 
