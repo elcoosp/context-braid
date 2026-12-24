@@ -43,6 +43,7 @@
 
 import BraidClient
 import BraidUI
+import AppKit
 import Combine
 import SwiftUI
 
@@ -176,6 +177,9 @@ struct ContextBraidApp: App {
                 socketPath: BraidClient.defaultSocketPath()
             )
         }
+        // M117 T1: the Dock badge mirrors the menu bar model's inbox count
+        // (the app-lifetime observer above starts once, here).
+        installDockBadgeMirror()
     }
 
     var body: some Scene {
@@ -289,7 +293,12 @@ struct ContextBraidApp: App {
                 .accessibilityLabel(menuBar.state.accessibilityLabel)
         }
         .menuBarExtraStyle(.window)
-        .badge(menuBar.state.badgeCount)
+        // M117 T1: the menu-bar badge carries the attention-inbox pending
+        // count (the `inbox.changed` push keeps it fresh) when the queue
+        // holds anything, falling back to the dashboard attention badge
+        // (the M92 semantics) while the inbox surfaces never render an
+        // empty badge.
+        .badge(Self.menuBarBadge(dashboard: menuBar.state.badgeCount, inbox: menuBar.inboxCount))
 
         // M92 T2 opened this scene; M96 owns the full settings window —
         // the pane sidebar over the daemon's `config.describe` answer plus
@@ -319,6 +328,28 @@ struct ContextBraidApp: App {
 
     /// The cockpit window id the menu bar's "Open Cockpit" activates.
     static let cockpitWindowID = "cockpit"
+
+    /// M117 T1 (`docs/milestones/M117.md`): the menu-bar badge number —
+    /// the attention-inbox pending count when the queue holds anything,
+    /// else the dashboard attention badge (the M92 semantics). Zero never
+    /// renders (an empty badge is noise, INV-15).
+    static func menuBarBadge(dashboard: Int, inbox: UInt64) -> Int {
+        inbox > 0 ? Int(clamping: inbox) : dashboard
+    }
+
+    /// M117 T1: the Dock badge rides the same inbox count — the app task
+    /// observes the published count for the app's lifetime and mirrors it
+    /// onto the Dock tile (`nil` clears it at zero). The menu bar model's
+    /// subscription is the single source; the badge adds no poll of its
+    /// own (INV-16).
+    private func installDockBadgeMirror() {
+        Task { @MainActor in
+            for await _ in menuBar.$inboxCount.values {
+                let count = menuBar.inboxCount
+                NSApplication.shared.dockTile.badgeLabel = count > 0 ? "\(count)" : nil
+            }
+        }
+    }
 
     /// The M94 command palette's window id (opened from the menu bar).
     static let paletteWindowID = "palette"
