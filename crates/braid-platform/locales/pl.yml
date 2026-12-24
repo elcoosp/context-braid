@@ -25,11 +25,9 @@ notif.action.open_pr: "Otwórz PR"
 notif.action.open_run: "Otwórz uruchomienie"
 notif.action.apply_artifact: "Zastosuj artifact"
 notif.duration.min_one: "%{count} minutę"
-notif.duration.min_few: "%{count} minuty"
-notif.duration.min_many: "%{count} minut"
+notif.duration.min_other: "%{count} minut"
 notif.duration.hour_one: "%{count} godzinę"
-notif.duration.hour_few: "%{count} godziny"
-notif.duration.hour_many: "%{count} godzin"
+notif.duration.hour_other: "%{count} godzin"
 notif.body.max_chars: 100
 
 notif.sound.preview_title: "Podgląd dźwięku"
