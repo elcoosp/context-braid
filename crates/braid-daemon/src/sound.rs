@@ -237,7 +237,11 @@ mod tests {
     #[test]
     fn a_named_sound_resolves_when_installed() {
         let dir = temp_sounds_dir("named");
-        std::fs::write(dir.join("Submarine.aiff"), b"fake").expect("fixture");
+        // The search path is `<dir>/Library/Sounds` (the resolver mirrors
+        // `custom_sound_search_dirs`), so the fixture installs there.
+        let sounds = dir.join("Library").join("Sounds");
+        std::fs::create_dir_all(&sounds).expect("sounds dir");
+        std::fs::write(sounds.join("Submarine.aiff"), b"fake").expect("fixture");
         let mut sound = NotificationSoundConfig::default();
         sound.per_kind.insert(
             "needs_attention".to_string(),
@@ -384,7 +388,7 @@ mod tests {
         );
     }
 
-    /// The kind-name vocabulary is exactly the per_kind key set the config
+    /// The kind-name vocabulary is exactly the `per_kind` key set the config
     /// validates against (the drift guard rides the same names).
     #[test]
     fn kind_names_match_the_alert_kinds() {
