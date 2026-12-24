@@ -31,9 +31,14 @@ describe("lib/repoSessions (M104 T1)", () => {
   }
 
   it("fetches session.list over the live connection once per repo-set change", async () => {
-    const request = vi.fn(async () => ({
-      result: { sessions: [{ id: "web:zai|default|conv-1", repo: "repo-0" }] },
-    }));
+    const request = vi.fn(async () =>
+      ({
+        v: 2,
+        id: "r",
+        kind: "response",
+        result: { sessions: [{ id: "web:zai|default|conv-1", repo: "repo-0" }] },
+      }) as import("@context-braid/client").Envelope,
+    );
     const controller = new RepoSessionsController({ request });
     const projects = makeProjects(["repo-0", "repo-1"]);
 
@@ -49,7 +54,9 @@ describe("lib/repoSessions (M104 T1)", () => {
   });
 
   it("debounces a burst of feed updates into one fetch", async () => {
-    const request = vi.fn(async () => ({ result: { sessions: [] } }));
+    const request = vi.fn(async () =>
+      ({ v: 2, id: "r", kind: "response", result: { sessions: [] } }) as import("@context-braid/client").Envelope,
+    );
     const controller = new RepoSessionsController({ request });
 
     controller.sync(makeProjects(["repo-0"]));
@@ -74,7 +81,9 @@ describe("lib/repoSessions (M104 T1)", () => {
         archived: false,
       },
     ];
-    const request = vi.fn(async () => ({ result: { sessions } }));
+    const request = vi.fn(async () =>
+      ({ v: 2, id: "r", kind: "response", result: { sessions } }) as import("@context-braid/client").Envelope,
+    );
     const controller = new RepoSessionsController({ request });
     controller.sync(makeProjects(["repo-0"]));
     await vi.advanceTimersByTimeAsync(600);
@@ -108,7 +117,9 @@ describe("lib/repoSessions (M104 T1)", () => {
   });
 
   it("keeps a stale signature pending until the min interval elapses", async () => {
-    const request = vi.fn(async () => ({ result: { sessions: [] } }));
+    const request = vi.fn(async () =>
+      ({ v: 2, id: "r", kind: "response", result: { sessions: [] } }) as import("@context-braid/client").Envelope,
+    );
     const controller = new RepoSessionsController({
       request,
       minIntervalMs: 30_000,
@@ -132,7 +143,9 @@ describe("lib/repoSessions (M104 T1)", () => {
   });
 
   it("cancels the pending fetch on stop and reports idle", async () => {
-    const request = vi.fn(async () => ({ result: { sessions: [] } }));
+    const request = vi.fn(async () =>
+      ({ v: 2, id: "r", kind: "response", result: { sessions: [] } }) as import("@context-braid/client").Envelope,
+    );
     const controller = new RepoSessionsController({ request });
     controller.sync(makeProjects(["repo-0"]));
     controller.stop();
@@ -142,7 +155,9 @@ describe("lib/repoSessions (M104 T1)", () => {
   });
 
   it("notifies subscribers only when the snapshot changes", async () => {
-    const request = vi.fn(async () => ({ result: { sessions: [] } }));
+    const request = vi.fn(async () =>
+      ({ v: 2, id: "r", kind: "response", result: { sessions: [] } }) as import("@context-braid/client").Envelope,
+    );
     const controller = new RepoSessionsController({ request });
     const seen: SessionsSnapshot[] = [];
     controller.subscribe(() => seen.push(controller.getSnapshot()));
