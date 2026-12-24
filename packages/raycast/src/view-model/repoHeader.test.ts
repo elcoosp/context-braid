@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { Icon } from "@context-braid/testkit/raycast-api";
+import { SESSION_GLYPHS } from "../designTokens.gen";
 import { repoHeaderViewModel } from "./repoHeader";
 import { NOW_MS, makePr, makeProject, makeTab } from "./fixtures";
 
@@ -35,7 +35,10 @@ describe("view-model/repoHeader (M104 T1/T3)", () => {
     expect(header.subtitle).toBe(
       "⎇ main  •  3 modified  •  CI passing  •  PR #42  •  2 windows",
     );
-    expect(header.ci).toEqual({ label: "CI passing", icon: Icon.CheckCircle });
+    expect(header.ci).toEqual({
+      label: "CI passing",
+      icon: { source: SESSION_GLYPHS.completed.icon, tintColor: SESSION_GLYPHS.completed.tintColor },
+    });
     expect(header.pr?.label).toBe("PR #42");
     expect(header.pr?.tooltip).toBe("#42 Add the matching engine");
     expect(header.keywords).toContain("main");
