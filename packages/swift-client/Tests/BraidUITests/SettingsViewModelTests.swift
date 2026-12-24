@@ -253,7 +253,7 @@ final class SettingsViewModelTests: XCTestCase {
             )
         )
         fake.seed(
-            policies: NotificationPoliciesResult(paused: true, policies: [])
+            policies: NotificationPoliciesResult(active_focus: nil, paused: true, policies: [])
         )
         let model = SettingsViewModel(client: fake)
         await model.start(clientVersion: "0.5.0-beta.1", socketPath: "/tmp/unused.sock")
