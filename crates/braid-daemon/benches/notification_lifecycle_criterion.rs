@@ -5,7 +5,8 @@
 
 use braid_daemon::notification_lifecycle::{LiveNotification, NotificationLedger};
 use braid_model::notify_policy::NotificationKind;
-use criterion::{BatchSize, Criterion, black_box, criterion_group, criterion_main};
+use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
+use std::hint::black_box;
 
 fn live(epoch: u64) -> LiveNotification {
     LiveNotification {
@@ -25,7 +26,7 @@ fn bench_ledger(c: &mut Criterion) {
     group.bench_function("record_256_bounded", |b| {
         b.iter_batched(
             NotificationLedger::default,
-            |ledger| {
+            |mut ledger| {
                 for epoch in 0..256u64 {
                     ledger.record(black_box(live(epoch)));
                 }
