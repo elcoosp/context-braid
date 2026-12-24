@@ -62,6 +62,7 @@ function project(
     last_commit_ts: 1,
     commit_sparkline: [],
     sparkline_png_path: "",
+    sparkline_png_path_dark: "",
     repo_url: "",
     recent_prs: [],
     main_ci_status: "",
