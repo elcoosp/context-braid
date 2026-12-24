@@ -116,6 +116,9 @@ struct PermissionRowView: View {
             HStack {
                 Image(systemName: symbolName)
                     .foregroundStyle(tint)
+                    // M120 T1: the glyph duplicates the status word and the
+                    // title — decorative for VoiceOver, never a second stop.
+                    .accessibilityHidden(true)
                 Text(title).font(.headline)
                 Spacer()
                 statusBadge
@@ -152,6 +155,8 @@ struct PermissionRowView: View {
                     }
                 }
                 .disabled(row.state == "granted" && !row.stale)
+                .accessibilityLabel("Grant \(title) permission")
+                .accessibilityHint("Opens the matching System Settings pane")
                 Spacer()
                 Text(row.guidanceKey)
                     .font(.caption2)
