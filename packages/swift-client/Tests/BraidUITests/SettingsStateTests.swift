@@ -143,6 +143,7 @@ final class SettingsStateTests: XCTestCase {
             ]
         )
         let policies = NotificationPoliciesResult(
+            active_focus: nil,
             paused: false,
             policies: [
                 PolicyPreviewEntry(
@@ -223,6 +224,7 @@ final class SettingsStateTests: XCTestCase {
 
     private func policies() -> NotificationPoliciesResult {
         NotificationPoliciesResult(
+            active_focus: nil,
             paused: false,
             policies: [
                 PolicyPreviewEntry(
