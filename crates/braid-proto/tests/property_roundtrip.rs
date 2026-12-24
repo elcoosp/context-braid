@@ -178,6 +178,30 @@ fn random_params(rng: &mut Rng, method: &str, i: u64) -> serde_json::Value {
             // M100's additive privacy flag joins the round-trip corpus: the
             // proptest must keep exercising the field the wire carries.
             spotlight_indexing: Some(rng.below(2) == 0),
+            // M114's sound pipeline and M117's Focus map ride the same
+            // corpus — every field the wire carries round-trips.
+            sound_default: Some(
+                ["system", "silent", "glass"][usize::try_from(rng.below(3)).unwrap_or(0)].into(),
+            ),
+            sound_per_kind: if rng.below(2) == 0 {
+                Some(
+                    [("needs_attention".to_string(), "glass".to_string())]
+                        .into_iter()
+                        .collect(),
+                )
+            } else {
+                None
+            },
+            sound_rate_limit_ms: Some(rng.below(5_000)),
+            focus_map: if rng.below(2) == 0 {
+                Some(
+                    [("Work".to_string(), "calm".to_string())]
+                        .into_iter()
+                        .collect(),
+                )
+            } else {
+                None
+            },
         })
         .unwrap_or_default(),
         _ => serde_json::json!({ "k": rng.number() }),
