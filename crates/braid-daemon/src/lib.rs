@@ -133,6 +133,11 @@ pub mod fanout;
 /// published as `inbox.changed`.
 pub mod attention_inbox;
 pub mod focus_commands;
+/// The M117 Focus-mode policy-preset switch (`docs/milestones/M117.md`) —
+/// the daemon half of the Focus Filter seam: `notifications.focus`
+/// applies/clears the live overlay on the notification config and every
+/// decision path reads the switched set from the one computation point.
+pub mod focus_mode;
 /// The M67 watched-engine invalidation worker (`docs/milestones/M67.md`).
 pub mod git_watch;
 pub mod learning_commands;
