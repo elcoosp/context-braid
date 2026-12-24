@@ -547,15 +547,23 @@ mod tests {
         // Snooze parks, returns on time, and a re-notify while parked
         // never un-snoozes.
         assert!(inbox.ack("a", 1_500).is_none(), "resolved acks honestly");
-        let mut snoozed = item("b", 2_000, AttentionState::New);
-        snoozed.snooze_until_ms = 2_600_000;
-        assert!(inbox.raise(snoozed).is_some());
+        // The park rides the real snooze seam (the S action): a live item
+        // parks as `Snoozed` with the bound — the state `sweep` unsnoozes.
+        assert!(inbox.raise(item("b", 2_000, AttentionState::New)).is_some());
+        assert_eq!(
+            inbox.snooze("b", 2_600_000, 2_100),
+            Some(2_600_000),
+            "the park persists"
+        );
         let ops = inbox.sweep(2_600_001);
         assert_eq!(ops.len(), 1, "the due snooze returned (A1)");
         assert_eq!(inbox.active_sorted()[0].state, AttentionState::New);
         assert!(inbox.ack("b", 2_700_000).is_some());
         let dropped = inbox.sweep(2_700_000 + super::RESOLVED_RETENTION_MS + 1);
-        assert_eq!(dropped.len(), 1, "the stale resolved row drops");
+        // Both handled rows are past the retention window now ("a" acked
+        // at 1_300 and never touched again, "b" at 2_700_000) — the sweep
+        // drops them together.
+        assert_eq!(dropped.len(), 2, "the stale resolved rows drop");
         assert!(inbox.is_empty(), "the ledger pruned the handled row");
     }
 
