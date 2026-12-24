@@ -31,6 +31,20 @@
 		CB00000000000000000000C1 /* ArtifactQLPreviewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000B0 /* ArtifactQLPreviewController.swift */; };
 		CB00000000000000000000C2 /* ArtifactQL in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000C8 /* BraidUI */; };
 		CB00000000000000000000C3 /* ArtifactQL.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000B4 /* ArtifactQL.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		CB0000000000000000000110 /* BraidWidgetBundle.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000102 /* BraidWidgetBundle.swift */; };
+		CB0000000000000000000111 /* BraidTimelineProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000103 /* BraidTimelineProvider.swift */; };
+		CB0000000000000000000112 /* BraidWidgetViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000104 /* BraidWidgetViews.swift */; };
+		CB0000000000000000000113 /* BraidGlanceWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000105 /* BraidGlanceWidget.swift */; };
+		CB0000000000000000000114 /* BraidPauseControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000106 /* BraidPauseControl.swift */; };
+		CB0000000000000000000115 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000109 /* Localizable.xcstrings */; };
+		CB0000000000000000000116 /* ContextBraidWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000100 /* ContextBraidWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		CB0000000000000000000117 /* BraidClient in Frameworks (ContextBraidWidgets) */ = {isa = PBXBuildFile; productRef = CB0000000000000000000132 /* BraidClient */; };
+		CB0000000000000000000118 /* BraidDesign in Frameworks (ContextBraidWidgets) */ = {isa = PBXBuildFile; productRef = CB0000000000000000000133 /* BraidDesign */; };
+		CB0000000000000000000119 /* BraidWidgets in Frameworks (ContextBraidWidgets) */ = {isa = PBXBuildFile; productRef = CB0000000000000000000130 /* BraidWidgets */; };
+		CB000000000000000000011A /* BraidIntents in Frameworks (ContextBraidWidgets) */ = {isa = PBXBuildFile; productRef = CB0000000000000000000131 /* BraidIntents */; };
+		CB000000000000000000011B /* BraidWidgets in Frameworks */ = {isa = PBXBuildFile; productRef = CB0000000000000000000134 /* BraidWidgets */; };
+		CB000000000000000000011C /* BraidIntents in Frameworks */ = {isa = PBXBuildFile; productRef = CB0000000000000000000135 /* BraidIntents */; };
+		CB000000000000000000011D /* WidgetSnapshotPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000010A /* WidgetSnapshotPublisher.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -58,6 +72,17 @@
 		CB00000000000000000000B3 /* ArtifactQL.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ArtifactQL.entitlements; sourceTree = "<group>"; };
 		CB00000000000000000000B4 /* ArtifactQL.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ArtifactQL.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CB00000000000000000000B5 /* ArtifactQL */ = {isa = PBXGroup; children = (CB00000000000000000000B0 /* ArtifactQLPreviewController.swift */, CB00000000000000000000B2 /* Info.plist */, CB00000000000000000000B3 /* ArtifactQL.entitlements */); path = ArtifactQL; sourceTree = "<group>"; };
+		CB0000000000000000000100 /* ContextBraidWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = ContextBraidWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		CB0000000000000000000102 /* BraidWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BraidWidgetBundle.swift; sourceTree = "<group>"; };
+		CB0000000000000000000103 /* BraidTimelineProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BraidTimelineProvider.swift; sourceTree = "<group>"; };
+		CB0000000000000000000104 /* BraidWidgetViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BraidWidgetViews.swift; sourceTree = "<group>"; };
+		CB0000000000000000000105 /* BraidGlanceWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BraidGlanceWidget.swift; sourceTree = "<group>"; };
+		CB0000000000000000000106 /* BraidPauseControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BraidPauseControl.swift; sourceTree = "<group>"; };
+		CB0000000000000000000107 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		CB0000000000000000000108 /* ContextBraidWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ContextBraidWidgets.entitlements; sourceTree = "<group>"; };
+		CB0000000000000000000109 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		CB000000000000000000010A /* WidgetSnapshotPublisher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotPublisher.swift; sourceTree = "<group>"; };
+		CB0000000000000000000101 /* Widgets */ = {isa = PBXGroup; children = (CB0000000000000000000102 /* BraidWidgetBundle.swift */, CB0000000000000000000103 /* BraidTimelineProvider.swift */, CB0000000000000000000104 /* BraidWidgetViews.swift */, CB0000000000000000000105 /* BraidGlanceWidget.swift */, CB0000000000000000000106 /* BraidPauseControl.swift */, CB0000000000000000000109 /* Localizable.xcstrings */, CB0000000000000000000107 /* Info.plist */, CB0000000000000000000108 /* ContextBraidWidgets.entitlements */); path = Widgets; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -68,6 +93,7 @@
 			dstSubfolderSpec = 13;
 			files = (
 				CB00000000000000000000C3 /* ArtifactQL.appex in Embed Foundation Extensions */,
+				CB0000000000000000000116 /* ContextBraidWidgets.appex in Embed Foundation Extensions */,
 			);
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -94,6 +120,19 @@
 				CB00000000000000000000E2 /* BraidUI in Frameworks */,
 				CB00000000000000000000E3 /* BraidDesign in Frameworks */,
 				CB00000000000000000000E4 /* BraidLaunch in Frameworks */,
+				CB000000000000000000011B /* BraidWidgets in Frameworks */,
+				CB000000000000000000011C /* BraidIntents in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CB0000000000000000000121 /* Frameworks (ContextBraidWidgets) */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB0000000000000000000117 /* BraidClient in Frameworks (ContextBraidWidgets) */,
+				CB0000000000000000000118 /* BraidDesign in Frameworks (ContextBraidWidgets) */,
+				CB0000000000000000000119 /* BraidWidgets in Frameworks (ContextBraidWidgets) */,
+				CB000000000000000000011A /* BraidIntents in Frameworks (ContextBraidWidgets) */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -105,6 +144,7 @@
 			children = (
 				CB0000000000000000000051 /* ContextBraid */,
 				CB00000000000000000000B5 /* ArtifactQL */,
+				CB0000000000000000000101 /* Widgets */,
 				CB00000000000000000000D1 /* swift-client */,
 				CB0000000000000000000008 /* Products */,
 			);
@@ -126,6 +166,7 @@
 				CB0000000000000000000071 /* URLActionRouter.swift */,
 				CB0000000000000000000072 /* BraidIntents.swift */,
 				CB0000000000000000000076 /* NotificationDeliveryService.swift */,
+				CB000000000000000000010A /* WidgetSnapshotPublisher.swift */,
 				CB0000000000000000000073 /* Localizable.xcstrings */,
 				CB0000000000000000000074 /* AppShortcuts.xcstrings */,
 				CB0000000000000000000075 /* Assets.xcassets */,
@@ -140,6 +181,7 @@
 			children = (
 				CB0000000000000000000040 /* ContextBraid.app */,
 				CB00000000000000000000B4 /* ArtifactQL.appex */,
+				CB0000000000000000000100 /* ContextBraidWidgets.appex */,
 			);
 			name = "Products";
 			sourceTree = "<group>";
@@ -160,6 +202,7 @@
 			);
 			dependencies = (
 				CB00000000000000000000BE /* PBXTargetDependency */,
+				CB0000000000000000000128 /* PBXTargetDependency */,
 			);
 			name = "ContextBraid";
 			packageProductDependencies = (
@@ -167,6 +210,8 @@
 				CB00000000000000000000F2 /* BraidUI */,
 				CB00000000000000000000F3 /* BraidDesign */,
 				CB00000000000000000000F4 /* BraidLaunch */,
+				CB0000000000000000000134 /* BraidWidgets */,
+				CB0000000000000000000135 /* BraidIntents */,
 			);
 			productName = "ContextBraid";
 			productReference = CB0000000000000000000040 /* ContextBraid.app */;
@@ -190,6 +235,29 @@
 			productReference = CB00000000000000000000B4 /* ArtifactQL.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		CB0000000000000000000123 /* ContextBraidWidgets */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CB0000000000000000000124 /* Build configuration list for PBXNativeTarget "ContextBraidWidgets" */;
+			buildPhases = (
+				CB0000000000000000000120 /* Sources (ContextBraidWidgets) */,
+				CB0000000000000000000121 /* Frameworks (ContextBraidWidgets) */,
+				CB0000000000000000000122 /* Resources (ContextBraidWidgets) */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = ContextBraidWidgets;
+			packageProductDependencies = (
+				CB0000000000000000000132 /* BraidClient */,
+				CB0000000000000000000133 /* BraidDesign */,
+				CB0000000000000000000130 /* BraidWidgets */,
+				CB0000000000000000000131 /* BraidIntents */,
+			);
+			productName = ContextBraidWidgets;
+			productReference = CB0000000000000000000100 /* ContextBraidWidgets.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -204,6 +272,9 @@
 						CreatedOnToolsVersion = 16.0;
 					};
 					CB00000000000000000000B8 = {
+						CreatedOnToolsVersion = 16.0;
+					};
+					CB0000000000000000000123 = {
 						CreatedOnToolsVersion = 16.0;
 					};
 				};
@@ -239,6 +310,7 @@
 			targets = (
 				CB0000000000000000000005 /* ContextBraid */,
 				CB00000000000000000000B8 /* ArtifactQL */,
+				CB0000000000000000000123 /* ContextBraidWidgets */,
 			);
 		};
 /* End PBXProject section */
@@ -264,7 +336,19 @@
 		};
 /* End PBXContainerItemProxy section */
 
+		CB0000000000000000000127 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CB0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CB0000000000000000000123;
+			remoteInfo = ContextBraidWidgets;
+		};
 /* Begin PBXTargetDependency section */
+		CB0000000000000000000128 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CB0000000000000000000123 /* ContextBraidWidgets */;
+			targetProxy = CB0000000000000000000127 /* PBXContainerItemProxy */;
+		};
 		CB00000000000000000000BE /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = CB00000000000000000000B8 /* ArtifactQL */;
@@ -272,7 +356,27 @@
 		};
 /* End PBXTargetDependency section */
 
+		CB0000000000000000000120 /* Sources (ContextBraidWidgets) */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB0000000000000000000110 /* BraidWidgetBundle.swift in Sources */,
+				CB0000000000000000000111 /* BraidTimelineProvider.swift in Sources */,
+				CB0000000000000000000112 /* BraidWidgetViews.swift in Sources */,
+				CB0000000000000000000113 /* BraidGlanceWidget.swift in Sources */,
+				CB0000000000000000000114 /* BraidPauseControl.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* Begin PBXResourcesBuildPhase section */
+		CB0000000000000000000122 /* Resources (ContextBraidWidgets) */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB0000000000000000000115 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		CB0000000000000000000093 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -291,6 +395,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				CB0000000000000000000081 /* ContextBraidApp.swift in Sources */,
+				CB000000000000000000011D /* WidgetSnapshotPublisher.swift in Sources */,
 				CB0000000000000000000082 /* RootView.swift in Sources */,
 				CB0000000000000000000083 /* MenuBarView.swift in Sources */,
 				CB0000000000000000000084 /* SettingsView.swift in Sources */,
@@ -435,6 +540,48 @@
 			};
 			name = Release;
 		};
+		CB0000000000000000000125 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widgets/ContextBraidWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 0.5.0-beta.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.contextbraid.app.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Debug;
+		};
+		CB0000000000000000000126 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = Widgets/ContextBraidWidgets.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = NO;
+				INFOPLIST_FILE = Widgets/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 0.5.0-beta.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.contextbraid.app.widgets;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -464,6 +611,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		CB0000000000000000000124 /* Build configuration list for PBXNativeTarget "ContextBraidWidgets" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB0000000000000000000125 /* Debug */,
+				CB0000000000000000000126 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -489,6 +645,30 @@
 		CB00000000000000000000F4 /* BraidLaunch */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = BraidLaunch;
+		};
+		CB0000000000000000000130 /* BraidWidgets */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BraidWidgets;
+		};
+		CB0000000000000000000131 /* BraidIntents */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BraidIntents;
+		};
+		CB0000000000000000000132 /* BraidClient */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BraidClient;
+		};
+		CB0000000000000000000133 /* BraidDesign */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BraidDesign;
+		};
+		CB0000000000000000000134 /* BraidWidgets */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BraidWidgets;
+		};
+		CB0000000000000000000135 /* BraidIntents */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BraidIntents;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
