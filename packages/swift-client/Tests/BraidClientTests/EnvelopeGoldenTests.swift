@@ -8,6 +8,7 @@
 
 import BraidClient
 import Foundation
+@testable import BraidTestSupport
 import XCTest
 
 /// M90 T2 golden vectors (XCTest keeps the macOS CI leg dependency-free).
