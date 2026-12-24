@@ -601,6 +601,15 @@ pub struct ConfigSetParams {
     /// repo+kind inside the window stays silent).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sound_rate_limit_ms: Option<u64>,
+    /// M117 T2 (`docs/milestones/M117.md`: "Settings to map Focus modes to
+    /// policy presets"): the edited **full** Focus map — Focus mode name →
+    /// preset name — the Notifications pane sends on save (the M114
+    /// sound-map precedent: the full map replaces the configured one, so a
+    /// removal is an absent key). An entry naming a preset that is not
+    /// defined is the coded `E3003`; the accepted map applies live and
+    /// persists with the rest of the section.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub focus_map: Option<std::collections::BTreeMap<String, String>>,
 }
 
 /// `config.set` result: the keys that actually changed.
