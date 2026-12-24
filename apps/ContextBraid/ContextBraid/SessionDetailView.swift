@@ -19,6 +19,8 @@ import SwiftUI
 /// The session detail window: one session's whole story, honestly.
 struct SessionDetailView: View {
     @ObservedObject var model: SessionDetailViewModel
+    /// The system contrast setting the alert text resolves through (M123 A1).
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
 
     var body: some View {
         NavigationStack {
@@ -78,8 +80,13 @@ struct SessionDetailView: View {
             }
             if let ci = model.state.ciCard {
                 Section("CI") {
-                    Label(ci.line, systemImage: ci.isFailure ? "xmark.octagon.fill" : "checkmark.seal")
-                        .foregroundStyle(ci.isFailure ? Color.red : Color.green)
+                    // M123 A2: the CI row renders the shared token glyphs —
+                    // the failing octagon on the attention coral, the
+                    // completed check on the ready green — never ad-hoc
+                    // system colors.
+                    let glyph = BraidDesign.sessionGlyph(for: ci.isFailure ? "failing" : "completed")
+                    Label(ci.line, systemImage: glyph.symbol)
+                        .foregroundStyle(glyph.color)
                 }
             }
             Section {
@@ -210,8 +217,11 @@ struct SessionDetailView: View {
 
     private func turnRow(_ row: SessionDetailTurnRow) -> some View {
         HStack {
-            Image(systemName: row.isLive ? "bolt.fill" : "checkmark.circle")
-                .foregroundStyle(row.isLive ? Color.orange : Color.green)
+            // M123 A2: the live/finished turn glyphs ride the shared token
+            // table (bolt on the working cyan, check on the ready green).
+            let glyph = BraidDesign.sessionGlyph(for: row.isLive ? "live" : "completed")
+            Image(systemName: glyph.symbol)
+                .foregroundStyle(glyph.color)
                 // M120 T1: the glyph duplicates the status word the label
                 // already reads — decorative for VoiceOver.
                 .accessibilityHidden(true)
@@ -234,7 +244,9 @@ struct SessionDetailView: View {
             if let error = model.lastError {
                 Text(error)
                     .font(.caption)
-                    .foregroundStyle(.red)
+                    // M123 A1: error text resolves through the design layer's
+                    // Increase Contrast-aware alert color, not a raw system red.
+                    .foregroundStyle(BraidDesign.alertColor(increasedContrast: colorSchemeContrast == .increased))
             }
             if let note = model.lastOutcomeNote {
                 Text(note)
@@ -255,14 +267,12 @@ struct SessionDetailView: View {
         }
     }
 
+    /// The session-status tint (M123 A2: the generated token table —
+    /// live rides the working cyan, stale/blind the warning amber, the
+    /// no-demand states the neutral gray — the pre-M123 switch guessed
+    /// its own green/orange/gray per surface).
     private var statusTint: Color {
-        switch model.state.statusText {
-        case "live": .green
-        case "stale": .orange
-        case "blind", "unknown": .gray
-        case "archived": .secondary
-        default: .gray
-        }
+        BraidDesign.sessionGlyph(for: model.state.statusText).color
     }
 
     private func honestState(title: String, detail: String) -> some View {
