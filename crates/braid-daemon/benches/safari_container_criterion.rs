@@ -16,7 +16,7 @@ fn temp_root() -> PathBuf {
         std::process::id(),
         std::time::SystemTime::now()
             .duration_since(std::time::UNIX_EPOCH)
-            .map_or_else(|_| 0_u128, |d| d.as_nanos())
+            .map_or(0_u128, |d| d.as_nanos())
     ));
     std::fs::create_dir_all(&dir).expect("bench container root creates");
     dir
