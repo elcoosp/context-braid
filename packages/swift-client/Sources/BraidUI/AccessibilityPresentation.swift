@@ -40,24 +40,16 @@ public struct StatusIndicator: Equatable, Sendable {
 public enum AccessibilityPresentation {
     /// The status vocabulary, keyed by the raw status strings the wire
     /// and the state cores already render (`TabStatus.rawValue`,
-    /// `SessionStatus.rawValue`, the CI/mute badge roles). Total: an
-    /// unrecognized status degrades to the honest unknown indicator
-    /// instead of an empty label (INV-15).
+    /// `SessionStatus.rawValue`, the CI/mute badge roles). M123 T2: the
+    /// shape + word pairs are GENERATED (`BraidDesign.sessionGlyphs`,
+    /// `design/tokens.json`) — the same table Raycast, the widgets and
+    /// the menu bar consume (A2); this wrapper keeps the M120
+    /// shape+word-only contract. Total: an unrecognized status degrades
+    /// to the honest unknown indicator instead of an empty label
+    /// (INV-15).
     public static func statusIndicator(status: String) -> StatusIndicator {
-        switch status {
-        case "needs_attention": StatusIndicator(symbol: "exclamationmark.circle", word: "needs attention")
-        case "working": StatusIndicator(symbol: "gearshape", word: "working")
-        case "completed": StatusIndicator(symbol: "checkmark.circle", word: "completed")
-        case "idle": StatusIndicator(symbol: "moon", word: "idle")
-        case "live": StatusIndicator(symbol: "bolt.fill", word: "live")
-        case "stale": StatusIndicator(symbol: "clock.badge.exclamationmark", word: "stale")
-        case "unknown": StatusIndicator(symbol: "questionmark.circle", word: "unknown")
-        case "blind": StatusIndicator(symbol: "eye.slash", word: "blind")
-        case "archived": StatusIndicator(symbol: "archivebox", word: "archived")
-        case "failing": StatusIndicator(symbol: "xmark.octagon.fill", word: "CI failed")
-        case "muted": StatusIndicator(symbol: "bell.slash", word: "muted")
-        default: StatusIndicator(symbol: "questionmark.circle", word: "unknown")
-        }
+        let glyph = BraidDesign.sessionGlyph(for: status)
+        return StatusIndicator(symbol: glyph.symbol, word: glyph.word ?? "unknown")
     }
 
     /// The one attention transition the M92 menu bar owns: nil under
