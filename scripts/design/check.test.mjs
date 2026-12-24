@@ -32,6 +32,7 @@ import {
   canonicalStatuses,
   canonicalMenuBarStates,
   SESSION_WORDS,
+  MOTION_CURVES,
 } from "./lib.mjs";
 
 const ROOT = path.resolve(import.meta.dirname, "..", "..");
@@ -170,4 +171,96 @@ test("rendered outputs are stable across runs (golden idempotence)", () => {
   const tokens = loadTokens(TOKENS_PATH);
   assert.equal(renderSwiftTokens(tokens), renderSwiftTokens(tokens));
   assert.equal(renderTsTokens(tokens), renderTsTokens(tokens));
+});
+
+// ---------------------------------------------------------------------------
+// M124 — motion tokens (`docs/milestones/M124.md` T1/T3/A1).
+// ---------------------------------------------------------------------------
+
+test("the motion vocabulary validates (M124 T1: durations/easing)", () => {
+  const tokens = loadTokens(TOKENS_PATH);
+  validateTokens(tokens); // throws when the motion section is malformed
+  const curves = new Set(Object.values(tokens.motion.durations).map((d) => d.curve));
+  for (const curve of curves) {
+    assert.ok(
+      MOTION_CURVES.includes(curve),
+      `curve ${curve} is outside the validated vocabulary`,
+    );
+  }
+});
+
+test("every motion duration stays subtle (M124: 'animate … subtly')", () => {
+  const tokens = loadTokens(TOKENS_PATH);
+  for (const [name, spec] of Object.entries(tokens.motion.durations)) {
+    assert.ok(
+      spec.ms >= 50 && spec.ms <= 2000,
+      `${name} runs ${spec.ms} ms — outside the subtle 50–2000 ms band`,
+    );
+    assert.ok(spec.usedFor?.length > 8, `${name}: usedFor must explain the consumer`);
+  }
+});
+
+test("the reduce-motion policy is 'none' (M124 T1: honoring Reduce Motion)", () => {
+  const tokens = loadTokens(TOKENS_PATH);
+  assert.equal(tokens.motion.reduceMotion.policy, "none");
+});
+
+test("non-blocking toasts auto-dismiss within a readable window (M124 T1)", () => {
+  const tokens = loadTokens(TOKENS_PATH);
+  assert.ok(
+    tokens.motion.toastDismissAfterMs >= 2000,
+    "a toast dismissed faster than 2 s cannot be read",
+  );
+  assert.ok(tokens.motion.toastDismissAfterMs <= 10_000);
+});
+
+test("the A1 latency budgets are pinned verbatim from the plan row", () => {
+  // > **A1.** Interaction latency p95 < 50 ms for list navigation and
+  // > < 100 ms for actions.  (`docs/milestones/M124.md`)
+  const tokens = loadTokens(TOKENS_PATH);
+  assert.deepEqual(tokens.motion.latencyBudgets, {
+    listNavigationP95Ms: 50,
+    actionP95Ms: 100,
+    source: "M124 A1: p95 < 50 ms list navigation, < 100 ms actions",
+  });
+});
+
+test("renderSwiftTokens emits the motion constants (M124 T2)", () => {
+  const tokens = loadTokens(TOKENS_PATH);
+  const swift = renderSwiftTokens(tokens);
+  assert.match(swift, /static let statusChangeMs = 150/);
+  assert.match(swift, /static let reorderMs = /);
+  assert.match(swift, /static let skeletonPulseMs = /);
+  assert.match(swift, /static let toastDismissAfterMs = /);
+  assert.match(swift, /static let listNavigationBudgetMs = 50/);
+  assert.match(swift, /static let actionBudgetMs = 100/);
+  assert.match(swift, /static let statusChangeCurve = "easeOut"/);
+});
+
+test("renderSwiftTokens is golden-stable for motion across runs", () => {
+  const tokens = loadTokens(TOKENS_PATH);
+  const swift = renderSwiftTokens(tokens);
+  const motionBlock = swift.slice(swift.indexOf("MARK: Motion"));
+  assert.equal(motionBlock, renderSwiftTokens(tokens).slice(renderSwiftTokens(tokens).indexOf("MARK: Motion")));
+});
+
+test("validateTokens rejects a motion curve outside the vocabulary", () => {
+  const tokens = loadTokens(TOKENS_PATH);
+  const broken = structuredClone(tokens);
+  broken.motion.durations.reorder.curve = "whipPan";
+  assert.throws(() => validateTokens(broken), /whipPan/);
+});
+
+test("validateTokens rejects a missing motion section", () => {
+  const tokens = loadTokens(TOKENS_PATH);
+  const broken = structuredClone(tokens);
+  delete broken.motion;
+  assert.throws(() => validateTokens(broken), /motion/);
+});
+
+test("validateTokens rejects a drift in the A1 budgets", () => {
+  const tokens = loadTokens(TOKENS_PATH);
+  const broken = structuredClone(tokens);
+  broken.motion.latencyBudgets.actionP95Ms = 250;
+  assert.throws(() => validateTokens(broken), /actionP95Ms/);
 });
