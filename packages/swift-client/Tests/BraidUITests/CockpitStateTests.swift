@@ -439,7 +439,11 @@ final class CockpitStateTests: XCTestCase {
             .disconnected("socket closed"),
             "a dead session is never presented as data (INV-15)"
         )
-        XCTAssertEqual(derive([], connection: .connecting).emptyState, .disconnected(nil))
+        // M124 T1: a live connect attempt renders the loading skeletons,
+        // not the disconnected headline; idle (never started / stopped)
+        // and failed stay honestly disconnected with their reason.
+        XCTAssertEqual(derive([], connection: .connecting).emptyState, .loading)
+        XCTAssertEqual(derive([], connection: .idle).emptyState, .disconnected(nil))
         XCTAssertEqual(derive([]).emptyState, .noRepos, "first run: no repositories")
         XCTAssertEqual(
             derive([project("alpha", tabs: [])]).emptyState,
@@ -460,6 +464,38 @@ final class CockpitStateTests: XCTestCase {
             .adaptersBlind,
             "every session blind = the honest capability state (INV-15)"
         )
+    }
+
+    // MARK: M124 — motion, loading skeletons and layout stability
+
+    /// M124 A2: "No layout jumps when data updates" — a background
+    /// reorder changes the rows' order, never their structure: same ids,
+    /// same count, same per-row values. The views add the shared fixed
+    /// slot height (`CockpitRowMetrics.rowHeight`) and animate the move
+    /// at the `reorder` token, so an update is a move, not a resize.
+    func testBackgroundReorderChangesOrderNeverStructure() {
+        let before = derive([project("alpha", tabs: [tab(id: 1)]), project("beta", tabs: [tab(id: 2)])])
+        let after = derive([project("beta", tabs: [tab(id: 2)]), project("alpha", tabs: [tab(id: 1)])])
+        XCTAssertEqual(Set(before.rows.map(\.id)), Set(after.rows.map(\.id)))
+        XCTAssertEqual(before.rows.count, after.rows.count)
+        XCTAssertNotEqual(before.rows.map(\.id), after.rows.map(\.id), "the reorder is the only delta")
+    }
+
+    /// M124 A2: unchanged input keeps value-identical state, so the list
+    /// idles instead of flickering (INV-04's layout face).
+    func testUnchangedInputKeepsValueIdenticalState() {
+        let payload = [project("alpha", tabs: [tab(id: 1)])]
+        XCTAssertEqual(derive(payload), derive(payload))
+    }
+
+    /// M124 T1: the loading-skeleton geometry is the populated row's
+    /// geometry — one shared constant set renders both (the row view and
+    /// the skeleton view consume `CockpitRowMetrics`), so the handoff
+    /// from skeletons to data cannot jump the layout (A2).
+    func testSkeletonGeometryMatchesThePopulatedRowSlot() {
+        XCTAssertEqual(CockpitRowMetrics.rowHeight, 34)
+        XCTAssertEqual(CockpitRowMetrics.glyphWidth, 18, "the glyph column the real rows render")
+        XCTAssertGreaterThan(CockpitRowMetrics.skeletonRowCount, 0)
     }
 
     // MARK: A2 — accessibility
