@@ -11,6 +11,7 @@ import {
   showHUD,
 } from "@raycast/api";
 import { i18n, initI18n } from "./i18n";
+import { MENU_BAR_GLYPHS } from "./designTokens.gen";
 import { ProjectWorkspace, queryDaemon, TabContext } from "./socketClient";
 import { useLiveDashboard } from "./lib/liveReact";
 import {
@@ -177,7 +178,10 @@ export default function WorkspaceMenuBar() {
             <MenuBarExtra.Section>
               <MenuBarExtra.Item
                 title={i18n._("Jump to Next Agent Alert")}
-                icon={{ source: Icon.ExclamationMark, tintColor: Color.Red }}
+                icon={{
+                  source: MENU_BAR_GLYPHS.needsAttention.icon,
+                  tintColor: MENU_BAR_GLYPHS.needsAttention.tintColor,
+                }}
                 onAction={async () => {
                   // The v1 shim keeps serving jump until the daemon gains a
                   // v2 catalogue method for it (the cockpit rides the same
