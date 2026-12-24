@@ -4,6 +4,7 @@ import type {
   TabContextPayload,
 } from "@context-braid/client";
 import { i18n } from "../i18n";
+import { MENU_BAR_GLYPHS, SESSION_GLYPHS, sessionGlyph } from "../designTokens.gen";
 import { platformForUrl } from "../registry.gen";
 import { vendorSuffixPattern } from "./titles";
 
@@ -50,22 +51,23 @@ export function formatTabTitle(tab: TabContextPayload): string {
   return `${browser} • ${truncateTitle(rawTitle || tab.url, 32)}`;
 }
 
-/** The status icon for a menu-bar tab row. */
+/**
+ * The status icon for a menu-bar tab row (M123 A2: the glyph and tint come
+ * from the generated `designTokens.gen` table — `design/tokens.json` — the
+ * same source the native menu bar, the widgets and the app rows render, so
+ * the surfaces cannot disagree). The focused and platform fallbacks keep
+ * their chrome iconography (Eye/Globe) with the neutral hierarchy tint.
+ */
 export function getTabStatusIcon(tab: TabContextPayload): {
   source: Icon;
   tintColor: Color;
 } {
-  if (tab.status === "needs_attention") {
-    return { source: Icon.ExclamationMark, tintColor: Color.Red };
-  }
-  if (tab.status === "working") {
-    return { source: Icon.Bolt, tintColor: Color.Orange };
-  }
-  if (tab.status === "completed") {
-    return { source: Icon.CheckCircle, tintColor: Color.Green };
+  const glyph = sessionGlyph(tab.status);
+  if (glyph !== SESSION_GLYPHS.unknown) {
+    return { source: glyph.icon, tintColor: glyph.tintColor };
   }
   if (tab.is_focused) {
-    return { source: Icon.Eye, tintColor: Color.Blue };
+    return { source: Icon.Eye, tintColor: Color.SecondaryText };
   }
   return { source: Icon.Globe, tintColor: Color.SecondaryText };
 }
@@ -79,16 +81,21 @@ export function getProjectIcon(proj: ProjectWorkspace): {
   const hasReady = proj.tabs.some((tab) => tab.status === "completed");
 
   if (proj.has_alert) {
-    return { source: Icon.ExclamationMark, tintColor: Color.Red };
+    return {
+      source: SESSION_GLYPHS.needs_attention.icon,
+      tintColor: SESSION_GLYPHS.needs_attention.tintColor,
+    };
   }
   if (hasWorking) {
-    return { source: Icon.Bolt, tintColor: Color.Orange };
+    return { source: SESSION_GLYPHS.working.icon, tintColor: SESSION_GLYPHS.working.tintColor };
   }
   if (hasReady) {
-    return { source: Icon.CheckCircle, tintColor: Color.Green };
+    return { source: SESSION_GLYPHS.completed.icon, tintColor: SESSION_GLYPHS.completed.tintColor };
   }
   if (proj.dirty_files > 0) {
-    return { source: Icon.Pencil, tintColor: Color.Yellow };
+    // The dirty pencil keeps its chrome shape with the tokens' warning amber
+    // (a dirty tree is readable-but-compromised, the stale family).
+    return { source: Icon.Pencil, tintColor: SESSION_GLYPHS.stale.tintColor };
   }
   return { source: Icon.Folder, tintColor: Color.SecondaryText };
 }
@@ -136,14 +143,16 @@ export function menuBarChrome(
           ? `${completedCount}`
           : undefined;
 
+  // M123 A2: the summarizing icon states ride the generated menu-bar
+  // table (the native menu bar renders the same shapes and tints).
   const icon: Image.ImageLike = isOffline
-    ? { source: Icon.Warning, tintColor: Color.Orange }
+    ? { source: MENU_BAR_GLYPHS.disconnected.icon, tintColor: MENU_BAR_GLYPHS.disconnected.tintColor }
     : alertCount > 0
-      ? { source: Icon.ExclamationMark, tintColor: Color.Red }
+      ? { source: MENU_BAR_GLYPHS.needsAttention.icon, tintColor: MENU_BAR_GLYPHS.needsAttention.tintColor }
       : workingCount > 0
-        ? { source: Icon.Bolt, tintColor: Color.Orange }
+        ? { source: MENU_BAR_GLYPHS.working.icon, tintColor: MENU_BAR_GLYPHS.working.tintColor }
         : completedCount > 0
-          ? { source: Icon.CheckCircle, tintColor: Color.Green }
+          ? { source: MENU_BAR_GLYPHS.completed.icon, tintColor: MENU_BAR_GLYPHS.completed.tintColor }
           : { source: "command-icon.png" };
 
   return { title, icon, alertCount };
