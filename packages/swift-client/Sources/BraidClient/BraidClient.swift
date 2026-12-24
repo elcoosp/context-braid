@@ -90,6 +90,23 @@ public protocol BraidSessionClient: Sendable {
         ignore: [String]
     ) async throws -> [String]
 
+    /// One `repo.add` round trip (M119 T1, `docs/milestones/M119.md`: the
+    /// onboarding's repo-roots step; the M66 A1 seam — "a new user can add
+    /// a root from the UI/CLI and see repos immediately"): validates and
+    /// pins the candidate, answering the canonical entry. An invalid path
+    /// is the daemon's coded rejection, surfaced as a typed protocol error;
+    /// callers re-read the catalogue instead of trusting the write
+    /// (INV-15).
+    func addRepoRoot(path: String) async throws -> RepoAddResult
+
+    /// One `sound.preview` round trip (M114 T2, `docs/milestones/M114.md`:
+    /// "In-app preview in settings"): the daemon resolves the configured
+    /// sound for `kind` and delivers the preview banner through the
+    /// production notifier — the user hears exactly what the alert will
+    /// sound like. M119 T1 lifts the verb into the session surface the
+    /// onboarding's notification-test step rides.
+    func previewSound(kind: String) async throws -> SoundPreviewResult
+
     /// One `platforms.catalogue` round trip (M96 T2 slice 2): the M35
     /// platform registry over the protocol — the Agents & Sites, Browsers
     /// and Editors & Terminals panes' catalogue (the installed probe rides
@@ -812,10 +829,10 @@ public actor BraidClient: BraidSessionClient {
         return try decode(result, as: ConfigDescribeResult.self, method: "config.describe")
     }
 
-    /// M114 T2 (`docs/milestones/M114.md`): one `sound.preview` round trip
-    /// for the settings window's sound pane — the daemon resolves the
-    /// configured choice for `kind` and delivers the preview banner; the
-    /// answer carries the resolved sound the user just heard.
+    /// One `sound.preview` round trip (M114 T2): the protocol-surface
+    /// implementation — the daemon resolves the configured sound for
+    /// `kind` and delivers the preview banner; the answer carries the
+    /// resolved sound the user just heard.
     public func previewSound(kind: String) async throws -> SoundPreviewResult {
         let envelope = try await request(
             "sound.preview",
@@ -908,6 +925,23 @@ public actor BraidClient: BraidSessionClient {
             throw BraidClientError.transport("repo.list answered without a result")
         }
         return try decode(result, as: RepoListResult.self, method: "repo.list").repos
+    }
+
+    /// One `repo.add` round trip (M119 T1, `docs/milestones/M119.md`: the
+    /// onboarding's repo-roots step; the M66 A1 seam): validates and pins
+    /// the candidate, decoding the hand mirror of
+    /// `braid_proto::v2::RepoAddResult` — the discovered name, the
+    /// canonical path and the pin outcome. An invalid path is the daemon's
+    /// coded rejection, surfaced as a typed protocol error.
+    public func addRepoRoot(path: String) async throws -> RepoAddResult {
+        let envelope = try await request(
+            "repo.add",
+            params: JSONValue(["path": .string(path)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("repo.add answered without a result")
+        }
+        return try decode(result, as: RepoAddResult.self, method: "repo.add")
     }
 
     /// One `config.root_options.set` round trip (M96 T2 slice 2): the
