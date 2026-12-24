@@ -72,6 +72,11 @@ struct ShortcutsPane: View {
             }
         }
         .formStyle(.grouped)
+        // M120 T1: the pane reads as one rotor container and every control
+        // inside carries its own label (the action's help text, so the
+        // VoiceOver user never navigates by key codes alone).
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("ContextBraid keyboard shortcuts settings")
     }
 
     /// One action row: what it does, its binding (or the honest unbound
@@ -95,6 +100,7 @@ struct ShortcutsPane: View {
                         .font(.caption2)
                         .foregroundStyle(.orange)
                         .help("This binding shadows \(owner)")
+                        .accessibilityLabel("Conflicts with \(owner)")
                 }
             }
             HStack {
@@ -104,6 +110,7 @@ struct ShortcutsPane: View {
                         .padding(.horizontal, 8)
                         .padding(.vertical, 4)
                         .background(.quaternary, in: RoundedRectangle(cornerRadius: 6))
+                        .accessibilityLabel("Recorded combination \(candidate)")
                     Text("Press a key combination (Esc cancels)…")
                         .font(.caption)
                         .foregroundStyle(.secondary)
@@ -117,15 +124,20 @@ struct ShortcutsPane: View {
                         }
                     }
                     .disabled(model.pendingConflict != nil)
+                    .accessibilityLabel("Use \(candidate) for \(row.help)")
                     Button("Cancel") { stopRecording() }
+                        .accessibilityLabel("Cancel recording for \(row.help)")
                 } else {
                     Text(row.binding ?? "Not bound")
                         .font(.system(.body, design: .monospaced))
                         .foregroundStyle(row.binding == nil ? .secondary : .primary)
+                        .accessibilityLabel(row.binding.map { "Bound to \($0)" } ?? "Not bound")
                     Button("Record…") {
                         candidate = row.binding
                         recordingAction = row.id
                     }
+                    .accessibilityLabel("Record a new shortcut for \(row.help)")
+                    .accessibilityHint("Captures the next key combination you press")
                     if row.binding != nil {
                         // The per-action enable-off: clearing the binding
                         // unregisters the hotkey (defaults inherit).
@@ -134,6 +146,7 @@ struct ShortcutsPane: View {
                                 await model.save(action: row.id, accelerator: nil)
                             }
                         }
+                        .accessibilityLabel("Clear the shortcut for \(row.help)")
                     }
                 }
             }
@@ -141,6 +154,10 @@ struct ShortcutsPane: View {
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
+        // M120 T1: the row reads as one element — the action, the binding
+        // state and the Raycast instruction in one stop.
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("\(row.help), \(row.binding.map { "bound to \($0)" } ?? "not bound")")
         .padding(.vertical, 2)
         .background {
             // The recorder: while this row records, a local key-down
