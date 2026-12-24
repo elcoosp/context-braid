@@ -473,6 +473,7 @@ fn publish_changed(st: &DaemonState) {
         "counts": counts,
     })
     .to_string();
+    // error-lint: deliberate drop — a dead push connection must not abort the run loop
     let _ = st.push_tx.send(line);
 }
 
