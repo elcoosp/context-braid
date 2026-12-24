@@ -17,6 +17,13 @@ test-e2e: build
 sync-check:
     pnpm run check:sync
 
+# M123 (`docs/milestones/M123.md`): regenerate + gate the design tokens —
+# the generated Swift/TS constants stay fresh (A1) and the glyph/parity
+# lint passes (A2); the pipeline unit tests run with `pnpm run design:test`.
+design-check:
+    pnpm run design:check
+    pnpm run design:test
+
 build: sync-check
     cargo build --workspace
     pnpm --filter @context-braid/extension build
