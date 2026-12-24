@@ -40,9 +40,10 @@ use crate::dispatch::dispatch_ipc_message;
 use crate::snapshot::dashboard_offlock;
 use anyhow::Result;
 use braid_proto::v2::{
-    ClientRole, DashboardPayload, Envelope, EnvelopeKind, ReceiptsSeenParams, RepoMuteParams,
-    RepoOpenParams, RepoOpenTarget, RepoSetRootParams, SessionCapabilities, SnoozeParams,
-    SoundPreviewParams, TabFocusParams, TabSyncParams, TerminalFocusParams, ZipFetchParams,
+    ClientRole, DashboardPayload, Envelope, EnvelopeKind, NotificationsFocusParams,
+    ReceiptsSeenParams, RepoMuteParams, RepoOpenParams, RepoOpenTarget, RepoSetRootParams,
+    SessionCapabilities, SnoozeParams, SoundPreviewParams, TabFocusParams, TabSyncParams,
+    TerminalFocusParams, ZipFetchParams,
 };
 use serde::de::DeserializeOwned;
 use serde_json::Value;
@@ -492,6 +493,21 @@ async fn route_method(
         "sound.preview" => {
             let p: SoundPreviewParams = params(raw_params)?;
             let result = methods::handle_sound_preview(&conn.registry, &p).await?;
+            result_envelope(v, id, &result)
+        }
+        // M117 A1 (`docs/milestones/M117.md`): the Focus Filter intent's
+        // apply/revert — the macOS `SetFocusFilterIntent` performs this
+        // when its Focus engages (`active: true`) and on its `deactivate`
+        // (`active: false`). Act scope (scopes.rs): the switch changes
+        // what the delivery tail will do; the mapped preset lands as a
+        // live overlay one actor message ahead of the next decision.
+        "notifications.focus" => {
+            let p: NotificationsFocusParams = params(raw_params)?;
+            let result = conn
+                .registry
+                .apply_focus_mode(p.mode, p.active)
+                .await
+                .map_err(V2Error::from)?;
             result_envelope(v, id, &result)
         }
         // M77 T3 (`docs/milestones/M77.md`): the since-last-visit marker.
