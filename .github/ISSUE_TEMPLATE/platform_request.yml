@@ -1,0 +1,53 @@
+name: Platform request
+description: Ask for browser, editor or terminal platform support (M126 T2).
+labels:
+  - platforms
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ContextBraid's registry knows the browsers, editors and terminals
+        the cockpit can discover and route to (M35/M59, the catalogue the
+        settings window renders). Check
+        [`ROADMAP.md` §9](https://github.com/elcoosp/context-braid/blob/main/ROADMAP.md)
+        for planned waves first — a 👍 on an existing request helps more
+        than a duplicate.
+  - type: dropdown
+    id: platform-kind
+    attributes:
+      label: Platform kind
+      description: What kind of platform is missing?
+      options:
+        - browser (Chromium-based)
+        - browser (Firefox-based)
+        - Safari
+        - editor (native)
+        - editor (terminal-based)
+        - terminal app
+        - other
+    validations:
+      required: true
+  - type: input
+    id: platform-name
+    attributes:
+      label: Platform name
+      description: The product exactly as it names itself (e.g. "Waterfox", "Zed").
+    validations:
+      required: true
+  - type: textarea
+    id: scenario
+    attributes:
+      label: Your scenario
+      description: What you run on it, what breaks today, and what should happen instead. Observable behavior, not implementation.
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Principles
+      description: The discovery and privacy constraints the platform support rides.
+      options:
+        - label: The platform can run the local native-messaging host or an equivalent local channel.
+        - label: I searched the existing platform requests before opening this one.
+    validations:
+      required: true
