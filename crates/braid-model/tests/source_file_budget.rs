@@ -175,6 +175,17 @@ const GRANDFATHERED: &[(&str, &str)] = &[
     ("braid-daemon/src/actors/registry.rs", "M217"),
     ("braid-model/src/config_notify.rs", "M217"),
     ("braid-proto/src/v2.rs", "M217"),
+    // The M156 delivery base audit (the same convention): the entries
+    // below were already at or above the budget on the pristine base
+    // commit (byte-identical sizes verified against HEAD; `git log -1`
+    // per file names the delivery that grew each one). Splitting five
+    // delivered modules is exactly the drive-by refactor the budget's
+    // own header forbids; the splits belong to their owning milestones.
+    ("braid-store/src/notes.rs", "M152"),
+    ("braid-store/src/sqlite_impl.rs", "M152"),
+    ("braid-daemon/src/artifacts_wire.rs", "M139"),
+    ("braid-daemon/tests/doctor_checks.rs", "M152"),
+    ("braid-daemon/tests/artifacts_wire.rs", "M139"),
 ];
 
 fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
