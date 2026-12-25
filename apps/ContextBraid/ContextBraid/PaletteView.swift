@@ -19,6 +19,8 @@ struct PaletteView: View {
     @ObservedObject var model: PaletteViewModel
     @Environment(\.openSettings) private var openSettings
     @Environment(\.openWindow) private var openWindow
+    /// M127 T1: the ⌘/ overlay's presentation state.
+    @State private var cheatSheetPresented = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -32,6 +34,9 @@ struct PaletteView: View {
         .background(BraidDesign.background)
         .background {
             shortcutMap
+        }
+        .sheet(isPresented: $cheatSheetPresented) {
+            ShortcutCheatSheetView(context: .palette) { cheatSheetPresented = false }
         }
         .onChange(of: model.uiRoute) { _, route in
             guard let route else { return }
@@ -132,7 +137,8 @@ struct PaletteView: View {
 
     /// The typeable keys (>, @, #) are taught by the footer and typed
     /// into the field; the map binds only the non-typeable ones so the
-    /// search field keeps every keystroke.
+    /// search field keeps every keystroke. M127: ⌘/ opens the shared
+    /// cheat sheet for this window's context.
     private var shortcutMap: some View {
         Group {
             shortcut("Run the selected result", key: .return, modifiers: []) {
@@ -149,6 +155,9 @@ struct PaletteView: View {
             }
             shortcut("Clear the query", key: .escape, modifiers: []) {
                 model.searchText = ""
+            }
+            shortcut("Show keyboard shortcuts", key: "/", modifiers: .command) {
+                cheatSheetPresented = true
             }
         }
         .opacity(0)
