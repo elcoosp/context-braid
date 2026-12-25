@@ -173,5 +173,9 @@
   "optionsLogReadFailed": {
     "message": "활동 로그를 읽을 수 없습니다 — 설정 페이지를 다시 로드하여 재시도하세요.",
     "description": "M125 popup/options honest states"
+  },
+  "popupPinQueued": {
+    "message": "핀 요청을 보냈습니다",
+    "description": "M129 팝업 — 정직한 전송 확인 (INV-15)"
   }
 }
