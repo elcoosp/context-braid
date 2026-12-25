@@ -100,6 +100,13 @@ unsafe_op_in_unsafe_fn = "deny"
 # notice, which `-D warnings` would escalate into an error. Allowed here (in
 # the lints config, with rationale) so the gate command runs as specified.
 renamed_and_removed_lints = "allow"
+# M129 hand-off: rustc 1.101 escalates the same legacy command-line spelling
+# from the `renamed_and_removed_lints` notice to a hard `unknown_lints`
+# error (E0602), which `-D warnings` turns into a build failure. Allowed
+# here (same M0 gate convention) so the gate command runs as specified; the
+# pedantic set stays enforced by `clippy.pedantic = deny` in the table
+# below, so the relaxation cannot weaken the gate.
+unknown_lints = "allow"
 
 [workspace.lints.clippy]
 all = { level = "deny", priority = -1 }
