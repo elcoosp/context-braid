@@ -112,11 +112,17 @@ struct SettingsView: View {
     @ViewBuilder
     private var paneDetail: some View {
         switch model.connection {
-        case .idle, .connecting, .failed:
+        case .connecting:
+            // M125 A2/INV-15: the connecting window is its own honest
+            // state — never the "not connected" copy, never a blank pane.
+            SettingsConnectingState()
+        case .idle, .failed:
             SettingsEmptyState(
                 headline: "Not connected",
                 guidance: "The settings window could not reach the daemon.",
-                detail: model.lastError ?? "Start the daemon (`braid daemon start`) and reopen the window."
+                detail: model.lastError ?? "Start the daemon (`braid daemon start`) and reopen the window.",
+                primaryTitle: "Reconnect",
+                primaryAction: { reconnect() }
             )
         case .degraded, .live:
             switch model.pane {
@@ -806,11 +812,33 @@ struct SettingsView: View {
     }
 }
 
-/// The honest empty state (the palette's shape, settings-owned copy).
+/// M125 A2/INV-15: the connecting window — the honest "the answer is
+/// coming" state, distinct from the failure copy.
+struct SettingsConnectingState: View {
+    var body: some View {
+        VStack(spacing: BraidDesign.spacing) {
+            ProgressView()
+                .controlSize(.regular)
+            Text("Connecting to the daemon…")
+                .font(.headline)
+            Text("Reading the configuration describe — the panes enable once it lands.")
+                .font(.body)
+                .foregroundStyle(BraidDesign.secondaryText)
+        }
+        .padding()
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("Connecting to the daemon — the panes enable once the describe lands")
+    }
+}
+
+/// The honest empty state (the palette's shape, settings-owned copy) with
+/// its M125 primary remedy.
 struct SettingsEmptyState: View {
     let headline: String
     let guidance: String
     let detail: String
+    var primaryTitle: String? = nil
+    var primaryAction: (() -> Void)? = nil
 
     var body: some View {
         VStack(spacing: BraidDesign.spacing) {
