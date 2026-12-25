@@ -153,5 +153,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "システムに従う"
+  },
+  "popupStateUnreachable": {
+    "message": "拡張機能のバックグラウンドに接続できません",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "拡張機能を再読み込みし、`braid doctor` でデーモンを確認してください — ポップアップは次回の表示時に再接続します。",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "最後の操作に失敗しました — デーモンとの接続を確認して、もう一度お試しください。",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "状態不明 — ワーカーがこのプラットフォームの設定をまだ報告していません。",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "アクティビティログを読み込めませんでした — 設定ページを再読み込みして再試行してください。",
+    "description": "M125 popup/options honest states"
   }
 }
