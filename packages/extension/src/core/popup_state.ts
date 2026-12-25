@@ -114,6 +114,9 @@ export interface PopupViewModel {
   tabUrlRedacted: string | null;
   platformId: string | null;
   platformEnabled: boolean | null;
+  /** M125 A2/INV-15: `platformEnabled == null` is honest-unknown — the
+   * entrypoint disables the toggle instead of rendering it as off. */
+  platformUnknown: boolean;
   autoDownloadZip: boolean;
   repoBinding: { repoName: string; repoPath: string } | null;
   logRows: Array<Record<string, string | number>>;
@@ -146,6 +149,7 @@ export function popupViewModel(
     tabUrlRedacted: input.tab?.url ? redactUrl(input.tab.url) : null,
     platformId: input.platformId,
     platformEnabled: input.platformEnabled,
+    platformUnknown: input.platformEnabled === null,
     autoDownloadZip: input.autoDownloadZip,
     repoBinding: input.repoBinding ?? null,
     logRows: input.logs.slice(-LOG_ROW_CAP).map(redactForDisplay),
