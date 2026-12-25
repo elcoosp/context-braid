@@ -53,7 +53,12 @@ export const FILTER_OPTIONS: Array<{
   },
   // M123 A1: the generating filter's clock rides the generated table's
   // stale glyph (the same shape, token-sourced).
-  { value: "working", id: "0uESxc", message: "Generating", icon: SESSION_GLYPHS.stale.icon },
+  {
+    value: "working",
+    id: "0uESxc",
+    message: "Generating",
+    icon: SESSION_GLYPHS.stale.icon,
+  },
   { value: "editor", id: "qFAOGF", message: "Open editors", icon: Icon.Code },
 ];
 
