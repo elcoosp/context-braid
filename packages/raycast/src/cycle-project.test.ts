@@ -30,14 +30,14 @@ describe("cycle-project command (M24 T2)", () => {
     expect(__recorded().toasts).toEqual([]);
   });
 
-  it("surfaces failures as an error toast and rethrows (H-055)", async () => {
+  it("surfaces failures as a coded error toast and rethrows (H-055, M125 T1)", async () => {
     vi.mocked(queryDaemon).mockRejectedValueOnce(new Error("socket down"));
     await expect(Command()).rejects.toThrow("socket down");
     expect(__recorded().toasts).toEqual([
       {
         style: "failure",
         title: "Cycle failed",
-        message: "Error: socket down",
+        message: expect.stringContaining("E1005 · Daemon socket unavailable"),
       },
     ]);
   });
