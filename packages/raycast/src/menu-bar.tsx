@@ -1,4 +1,5 @@
 import {
+  Clipboard,
   Color,
   Icon,
   Keyboard,
@@ -20,10 +21,12 @@ import {
   getProjectIcon,
   getTabStatusIcon,
   isProjectActive,
+  menuBarActionFailure,
   menuBarChrome,
   menuBarVisibility,
   nativeMenuBarNote,
   projectSectionTitle,
+  zeroReposNote,
 } from "./view-model/menuBar";
 
 /**
@@ -50,6 +53,14 @@ export default function WorkspaceMenuBar() {
   // package.json `interval`) relaunches the command in the background; the
   // daemon-driven `open -g raycast://…` refresh no longer exists (T3).
   const { snapshot, controller } = useLiveDashboard({ clientVersion: "0.2.0" });
+
+  // M125 T1/A2 (`docs/milestones/M125.md`): every menu-bar action failure
+  // surfaces as a coded, actionable HUD line (M102 A2) — never swallowed,
+  // never raw error text.
+  const showActionHud = (err: unknown) => {
+    const failure = menuBarActionFailure(err);
+    void showHUD(`${failure.title} — ${failure.message}`);
+  };
 
   if (menuBarVisibility(prefs) === "hidden") {
     // T2: the user keeps the native menu bar — the Raycast item renders
@@ -87,7 +98,7 @@ export default function WorkspaceMenuBar() {
                   window_id: tab.window_id,
                   tab_id: tab.tab_id,
                 })
-                .catch(() => undefined)
+                .catch((err: unknown) => showActionHud(err))
             }
           />
         ))}
@@ -102,7 +113,7 @@ export default function WorkspaceMenuBar() {
                 repo_path: proj.repo_path,
                 target: "editor",
               })
-              .catch(() => undefined)
+              .catch((err: unknown) => showActionHud(err))
           }
         />
         <MenuBarExtra.Item
@@ -114,7 +125,7 @@ export default function WorkspaceMenuBar() {
                 repo_path: proj.repo_path,
                 target: "terminal",
               })
-              .catch(() => undefined)
+              .catch((err: unknown) => showActionHud(err))
           }
         />
         <MenuBarExtra.Item
@@ -134,17 +145,21 @@ export default function WorkspaceMenuBar() {
             title={i18n._("Mute Repo Alerts (30m)")}
             icon={Icon.BellDisabled}
             onAction={async () => {
-              await controller.requestAction("repo.mute", {
-                repo_name: proj.repo_name,
-                duration_ms: 30 * 60 * 1000,
-              });
-              await showHUD(
-                i18n._({
-                  id: "rRzI8x",
-                  message: "Muted {0} for {muteMinutes}m",
-                  values: { 0: proj.repo_name, muteMinutes: 30 },
-                }),
-              );
+              try {
+                await controller.requestAction("repo.mute", {
+                  repo_name: proj.repo_name,
+                  duration_ms: 30 * 60 * 1000,
+                });
+                await showHUD(
+                  i18n._({
+                    id: "rRzI8x",
+                    message: "Muted {0} for {muteMinutes}m",
+                    values: { 0: proj.repo_name, muteMinutes: 30 },
+                  }),
+                );
+              } catch (err) {
+                showActionHud(err);
+              }
             }}
           />
         )}
@@ -186,8 +201,27 @@ export default function WorkspaceMenuBar() {
                   // The v1 shim keeps serving jump until the daemon gains a
                   // v2 catalogue method for it (the cockpit rides the same
                   // shim — see `index.tsx`).
-                  await queryDaemon({ type: "jump_next_alert" });
+                  try {
+                    await queryDaemon({ type: "jump_next_alert" });
+                  } catch (err) {
+                    showActionHud(err);
+                  }
                 }}
+              />
+            </MenuBarExtra.Section>
+          )}
+          {!isOffline && projects.length === 0 && (
+            // M125 T1/A2: the live-but-empty popover explains itself —
+            // no blank stretch between the header and Preferences.
+            <MenuBarExtra.Section title={zeroReposNote().title}>
+              <MenuBarExtra.Item
+                title={i18n._({
+                  id: "m125MenuBarCopyReposAdd",
+                  message: "Copy `braid repos add` Command",
+                })}
+                tooltip={zeroReposNote().tooltip}
+                icon={Icon.Terminal}
+                onAction={() => Clipboard.copy("braid repos add /path/to/repo")}
               />
             </MenuBarExtra.Section>
           )}
