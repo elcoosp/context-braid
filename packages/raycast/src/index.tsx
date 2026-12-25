@@ -1,4 +1,5 @@
 import { i18n } from "./i18n";
+import { SHORTCUT_MAP } from "./shortcutMap.gen";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getPreferenceValues,
@@ -30,6 +31,13 @@ import { classifyCockpitState } from "./view-model/emptyStates";
 import { RepoSection } from "./components/RepoSection";
 import { EmptyState } from "./components/EmptyState";
 import type { SessionActions } from "./components/ActionsPanel";
+/** The M127 map accessor: the command surfaces render their shortcuts
+ * from the generated map (`design/shortcuts.json`); `shortcutMap.test.ts`
+ * pins the per-context A2 rule and the app alignments. */
+const cockpitAction = (id: string) =>
+  SHORTCUT_MAP.find(
+    (entry) => entry.context === "raycastCockpit" && entry.id === id,
+  )?.raycast;
 
 /**
  * The cockpit command (M101 T1 composition + M102 T1/T2/T3): the live
@@ -243,7 +251,7 @@ export default function Command() {
               message: "Open Extension Preferences",
             })}
             icon={Icon.Gear}
-            shortcut={{ modifiers: ["cmd", "shift"], key: "," }}
+            shortcut={cockpitAction("openPreferences")}
             onAction={openExtensionPreferences}
           />
           <Action.Push
