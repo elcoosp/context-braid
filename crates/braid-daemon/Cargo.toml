@@ -74,6 +74,10 @@ load-path = "locales"
 workspace = true
 
 [[bench]]
+name = "artifact_preview_criterion"
+harness = false
+
+[[bench]]
 name = "session_timeline_criterion"
 harness = false
 
