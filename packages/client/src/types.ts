@@ -423,6 +423,92 @@ export interface ArtifactListResult {
   artifacts: Artifact[];
 }
 
+/** One tree row of an `artifact.preview` answer (M139). */
+export interface ArtifactPreviewEntry {
+  /** The entry name (the inspector's bounded form). */
+  name: string;
+  /** The claimed uncompressed size in bytes. */
+  size: number;
+  /** `true` for directory entries. */
+  is_dir: boolean;
+}
+
+/** `artifact.preview` params (M139 T1): the bounded preview payload. */
+export interface ArtifactPreviewParams {
+  /** The stable artifact id to preview. */
+  id: string;
+}
+
+/**
+ * `artifact.preview` result (M139 T1): `preview_kind` is `tree` /
+ * `diff` / `markdown` / `text` / `unsupported`; `entries` populates for
+ * `tree`, `text` for the text kinds, neither for `unsupported` (INV-15).
+ */
+export interface ArtifactPreviewResult {
+  /** The previewed artifact id (echoed for correlation). */
+  artifact_id: string;
+  /** The preview vocabulary. */
+  preview_kind: string;
+  /** The bounded tree page (tree previews only). */
+  entries?: ArtifactPreviewEntry[];
+  /** The claimed entry count of the whole archive. */
+  total_entries: number;
+  /** `true` when `entries` is a prefix of the full tree (INV-13). */
+  entries_truncated: boolean;
+  /** The bounded text payload (text previews only). */
+  text?: string | null;
+  /** `true` when `text` truncates the artifact content (INV-13). */
+  text_truncated: boolean;
+}
+
+/** `artifact.path` params (M139 T2 "Copy path"): the stored path, no side effects. */
+export interface ArtifactPathParams {
+  /** The stable artifact id. */
+  id: string;
+}
+
+/** `artifact.path` result (M139 T2): the CAS landing path, or honest `null` (INV-15). */
+export interface ArtifactPathResult {
+  /** The stored path, when the artifact exists. */
+  path?: string | null;
+}
+
+/** `artifact.open` params (M139 T2 "Open in editor"): the opener seam (Act). */
+export interface ArtifactOpenParams {
+  /** The stable artifact id. */
+  id: string;
+}
+
+/** `artifact.open` result (M139 T2): the path handed to the platform opener. */
+export interface ArtifactOpenResult {
+  /** The stored path the opener received. */
+  path: string;
+}
+
+/** `artifact.reveal` params (M139 T2 "Reveal"): the file manager (Act). */
+export interface ArtifactRevealParams {
+  /** The stable artifact id. */
+  id: string;
+}
+
+/** `artifact.reveal` result (M139 T2): the revealed path. */
+export interface ArtifactRevealResult {
+  /** The stored path that was revealed. */
+  path: string;
+}
+
+/** `artifact.export` params (M139 T2 "Export"): into the daemon's Downloads (Act). */
+export interface ArtifactExportParams {
+  /** The stable artifact id. */
+  id: string;
+}
+
+/** `artifact.export` result (M139 T2): the exported file path. */
+export interface ArtifactExportResult {
+  /** The exported file path. */
+  path: string;
+}
+
 // ---------------------------------------------------------------------------
 // M182 CI-failure loop wire shapes (mirrored from
 // `crates/braid-proto/src/v2_ci_loop.rs` via the v2 projection).
