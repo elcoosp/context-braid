@@ -4,6 +4,7 @@ import type {
   TabContextPayload,
 } from "@context-braid/client";
 import { i18n } from "../i18n";
+import { toCodedFailure } from "../lib/actionErrors";
 import { MENU_BAR_GLYPHS, SESSION_GLYPHS, sessionGlyph } from "../designTokens.gen";
 import { platformForUrl } from "../registry.gen";
 import { vendorSuffixPattern } from "./titles";
@@ -196,4 +197,38 @@ export function menuBarVisibility(
   prefs: MenuBarVisibilityPrefs,
 ): MenuBarVisibility {
   return prefs.hideWhenNativeMenuBarActive ? "hidden" : "visible";
+}
+
+/**
+ * M125 T1/A2 (`docs/milestones/M125.md`): the live-but-zero-repos popover
+ * explains itself — no blank stretch between the header and Preferences.
+ * The title states the absence; the tooltip carries the M102 repos-add
+ * remedy.
+ */
+export function zeroReposNote(): { title: string; tooltip: string } {
+  return {
+    title: i18n._({
+      id: "m125MenuBarNoRepos",
+      message: "No repositories yet",
+    }),
+    tooltip: i18n._({
+      id: "m125MenuBarNoReposTip",
+      message:
+        "Add one with `braid repos add /path/to/repo` — it appears here.",
+    }),
+  };
+}
+
+/**
+ * M125 T1/A2 (`docs/milestones/M125.md`): every menu-bar action failure
+ * surfaces as a coded, actionable HUD line (the M102 A2 contract) instead
+ * of being swallowed — the popover has no toast stack, so the HUD carries
+ * `E-code · title` and the catalogue remedy.
+ */
+export function menuBarActionFailure(err: unknown): {
+  title: string;
+  message: string;
+} {
+  const failure = toCodedFailure(err);
+  return { title: `${failure.codeId} · ${failure.title}`, message: failure.remedy };
 }
