@@ -88,6 +88,38 @@ public enum CockpitEmptyState: Equatable, Sendable {
     case populated
 }
 
+public extension CockpitEmptyState {
+    /// M125 T1 (`docs/milestones/M125.md`): the primary remedy this state
+    /// carries — "design and implement each with illustration, text,
+    /// primary action, and link to docs". The cockpit view maps
+    /// `.reconnect`/`.copyReposAdd`/`.clearSearchAndFilters` to the real
+    /// view-model calls and renders the states-catalogue link under every
+    /// state (A2: no dead end, never a blank area).
+    var remedy: StateRemedy {
+        switch self {
+        case .disconnected:
+            return .reconnect
+        case .loading:
+            // The honest "the answer is coming" state needs no user
+            // action — the docs link is the remedy.
+            return .docsLinkOnly
+        case .noRepos:
+            return .copyReposAdd
+        case .noSessions:
+            // Sessions appear when an agent reports; the in-cockpit fix
+            // is the extension/CLI setup the detail text walks through.
+            return .docsLinkOnly
+        case .adaptersBlind:
+            // The fix lives in the browser's tabs, not in the cockpit.
+            return .docsLinkOnly
+        case .noMatches:
+            return .clearSearchAndFilters
+        case .populated:
+            return .docsLinkOnly
+        }
+    }
+}
+
 /// The per-repo artifact counts the ZIP/artifacts filters and the detail
 /// pane read (T1). Built from the M132 `artifact.list` page.
 public struct CockpitArtifactIndex: Equatable, Sendable {
