@@ -83,6 +83,10 @@
     <h1 data-i18n="popupLogsTitle" style="margin-top: 1.25rem;"></h1>
     <ul id="options-log-list" role="list" style="opacity:0.8;font-size:0.8rem;"></ul>
     <p id="options-no-logs" class="hint" data-i18n="popupNoLogs" style="opacity:0.75;"></p>
+    <!-- M125 A2: a failed log read explains itself instead of rendering
+         the "no logs" empty state (which would present failure as absence). -->
+    <p id="options-notice" role="alert"
+       style="display:none;font-size:0.8rem;border:1px solid currentColor;border-radius:8px;padding:0.4rem 0.6rem;"></p>
     <button id="options-copy-diagnostics" type="button" data-i18n="popupCopyDiagnostics"
             style="font:inherit;padding:0.35rem 0.8rem;border-radius:8px;cursor:pointer;"></button>
     <script type="module" src="./main.ts"></script>
