@@ -95,6 +95,11 @@ pub mod registry;
 pub mod relevance;
 /// M209 (`docs/milestones/M209.md`): remote host trust registry.
 pub mod remote_host;
+/// The M129 usability-study instrument (`docs/milestones/M129.md` T1/T2,
+/// A1/A2): the standard Brooke SUS arithmetic, the task-success fold and
+/// the findings-ledger model behind `braid research` — pure domain, the
+/// filesystem edges live in the CLI.
+pub mod research;
 /// The M178 rules-engine model (`docs/milestones/M178.md` T1): the
 /// declarative trigger → condition → action DSL the daemon's rules
 /// engine evaluates against the M177 event catalogue.
