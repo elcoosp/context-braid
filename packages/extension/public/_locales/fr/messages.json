@@ -153,5 +153,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "Système"
+  },
+  "popupStateUnreachable": {
+    "message": "L'arrière-plan de l'extension est injoignable",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "Rechargez l'extension, puis vérifiez le daemon avec `braid doctor` — la popup se reconnecte à la prochaine ouverture.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "La dernière action a échoué — vérifiez la connexion au daemon et réessayez.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "État inconnu — le worker n'a pas encore remonté le réglage de cette plateforme.",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "Impossible de lire le journal d'activité — rechargez la page des options pour réessayer.",
+    "description": "M125 popup/options honest states"
   }
 }
