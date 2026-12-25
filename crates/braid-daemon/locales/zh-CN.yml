@@ -21,6 +21,7 @@ remedy.drop.transport: "修正 drop.json（transport 键、文件夹路径或凭
 remedy.drop.sessions: "用 `braid drop sessions` 列出未完成的上传会话，并用 `braid drop revoke` 撤销不应继续保持有效的会话（M136）。"
 remedy.drop.rotation: "轮换 Drop Inbox 凭据并重新迁移，使来源记录保持最新（M136 T3）。"
 notify.rate_limit.reset: "{platform} 的用量限制已重置 — 会话可以继续。"
+notify.digest.title_one: "%{repo} 的 %{count} 条代理更新 — 已在您离开时汇总。"
 notify.digest.title_other: "%{repo} 的 %{count} 条代理更新 — 已在您离开时汇总。"
 notify.insights.digest_title: "代理洞察 — 本周 %{turns} 轮"
 notify.insights.digest_body: "注意占比 %{attention_pct}/100 — %{suggestion}"
