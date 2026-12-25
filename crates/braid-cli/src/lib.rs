@@ -111,6 +111,11 @@ pub mod registry_cmd;
 /// `render_sessions`) — split out of [`query`] for the M1 A3 line budget;
 /// re-exported from [`query`] for import compatibility.
 pub mod render;
+/// The M129 `braid research` surface (`docs/milestones/M129.md`): the
+/// usability-study instrument's filesystem edges — SUS rosters, task
+/// logs, findings-ledger validation — over the pure
+/// `braid_model::research` model.
+pub mod research_cmd;
 
 rust_i18n::i18n!();
 
