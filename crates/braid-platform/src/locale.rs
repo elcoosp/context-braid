@@ -166,20 +166,45 @@ pub fn form_suffix(form: PluralForm) -> &'static str {
 /// still renders (a raw key never leaks into user-visible copy, INV-07).
 /// The caller passes the returned key to [`rust_i18n::t!`] (dynamic keys
 /// are supported) with the same `locale`.
+///
+/// Availability is decided by `available` against **the caller's own
+/// catalog**: rust-i18n embeds translations per crate, so a check written
+/// in this crate can only see the platform catalog — a caller whose keys
+/// live in another crate's `locales/` (the daemon's `notify.*` keys) must
+/// pass its own `t!`-based check or every foreign key looks missing and
+/// the bare key leaks (the audited `notify_policy` digest bug).
 #[must_use]
-pub fn plural_key(base: &str, locale: &str, count: u64) -> String {
+pub fn plural_key_with_availability(
+    base: &str,
+    locale: &str,
+    count: u64,
+    available: &impl Fn(&str, &str) -> bool,
+) -> String {
     let form = plural_form(locale, count);
     let candidate = format!("{base}_{}", form_suffix(form));
-    if key_available(&candidate, locale) {
+    if available(&candidate, locale) {
         return candidate;
     }
     if form != PluralForm::Other {
         let fallback = format!("{base}_other");
-        if key_available(&fallback, locale) {
+        if available(&fallback, locale) {
             return fallback;
         }
     }
     base.to_string()
+}
+
+/// Resolves the pluralized catalog key for a **platform-catalog** `base`
+/// (the `notif.*` keys this crate ships): the form suffix the locale
+/// renders `count` with, with the same fallback chain as
+/// [`plural_key_with_availability`], checked against this crate's embedded
+/// catalog. Keys living in another crate's catalog need that crate to call
+/// [`plural_key_with_availability`] with its own `t!`-based check.
+#[must_use]
+pub fn plural_key(base: &str, locale: &str, count: u64) -> String {
+    plural_key_with_availability(base, locale, count, &|key, locale| {
+        key_available(key, locale)
+    })
 }
 
 /// Whether a catalog key exists for `locale`: `rust_i18n::t!` echoes the
