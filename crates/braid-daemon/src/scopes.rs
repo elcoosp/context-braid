@@ -136,7 +136,10 @@ fn required_capability(method: &str) -> Option<Capability> {
         // M132 (`docs/milestones/M132.md`): the artifact catalogue reads —
         // the M131 store's honest list/get surface (the discard below is
         // the user action).
-        | "artifact.list" | "artifact.get"
+        // M139 (`docs/milestones/M139.md`): the inbox UI's bounded preview
+        // payload and the stored-path read (copy/drag-out) are reads too —
+        // neither mutates anything (the file actions below are the Act).
+        | "artifact.list" | "artifact.get" | "artifact.preview" | "artifact.path"
         // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings panes'
         // catalogue reads — the M35 platform registry (`platforms.catalogue`)
         // and the M110 policy preview (`notifications.policies`) join the
@@ -191,9 +194,13 @@ fn required_capability(method: &str) -> Option<Capability> {
         // actions like repo.mute. M132: the artifact discard/apply are the
         // user actions (INV-12: reversible-by-default lives on the
         // retention window; the state move itself is the Act).
+        // M139: the inbox file actions ride the daemon's opener seam and
+        // the Downloads-directory export — user actions like the discard
+        // (the destination is never a peer-supplied path, INV-10).
         | "learning.correct" | "learning.unpin" | "learning.alias_remove"
         | "learning.reset" | "learning.import" | "artifact.discard"
-        | "artifact.apply" => Some(Capability::Act),
+        | "artifact.apply" | "artifact.open" | "artifact.reveal"
+        | "artifact.export" => Some(Capability::Act),
         "config.root_options.set" | "config.set" | "config.import" | "config.reset"
         | "shortcuts.set" => {
             Some(Capability::Configure)
@@ -376,6 +383,13 @@ mod tests {
             // the matrix.
             "session.timeline",
             "artifact.apply",
+            // M139 (`docs/milestones/M139.md`): the inbox UI's verbs join
+            // the matrix (preview/path reads, open/reveal/export actions).
+            "artifact.preview",
+            "artifact.path",
+            "artifact.open",
+            "artifact.reveal",
+            "artifact.export",
             "pack.build",
             // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings
             // window's slice-2 seams join the matrix. M96 slice 3: the
