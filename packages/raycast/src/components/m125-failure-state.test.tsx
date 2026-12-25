@@ -47,16 +47,17 @@ describe("M125 T1 — FailureState rendering", () => {
   it("offers retry, cockpit and docs-link remedies as actions", () => {
     const onRetry = vi.fn();
     const { container } = render(
-      <FailureState failure={failure} handlers={{ onRetry, onOpenCockpit: vi.fn() }} />,
+      <FailureState
+        failure={failure}
+        handlers={{ onRetry, onOpenCockpit: vi.fn() }}
+      />,
     );
     const titles = Array.from(
       container.querySelectorAll('[data-testid="raycast-action"]'),
     ).map((action) => action.getAttribute("data-title"));
     expect(titles).toContain("Retry Now");
     expect(titles).toContain("Open Project Cockpit");
-    const docs = container.querySelector(
-      '[data-testid="raycast-action-open"]',
-    );
+    const docs = container.querySelector('[data-testid="raycast-action-open"]');
     expect(docs?.getAttribute("data-url")).toBe(STATES_GUIDE_URL);
   });
 
