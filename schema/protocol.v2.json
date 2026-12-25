@@ -201,6 +201,36 @@
       "title": "ArtifactDiscardResult",
       "type": "object"
     },
+    "ArtifactExportParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.export` params (M139 T2 \"Export\"): copies one artifact's blob\nout of the CAS into the daemon's Downloads directory with its\nsanitized capture name (Act scope; the peer never names the\ndestination — INV-10/INV-12: no arbitrary peer paths over the wire).",
+      "properties": {
+        "id": {
+          "description": "The stable artifact id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ArtifactExportParams",
+      "type": "object"
+    },
+    "ArtifactExportResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.export` result (M139 T2): the exported file's path.",
+      "properties": {
+        "path": {
+          "description": "The exported file path (inside the daemon's Downloads directory).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ArtifactExportResult",
+      "type": "object"
+    },
     "ArtifactGetParams": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`artifact.get` params (M132): one artifact by its stable id.",
@@ -798,6 +828,215 @@
         "artifacts"
       ],
       "title": "ArtifactListResult",
+      "type": "object"
+    },
+    "ArtifactOpenParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.open` params (M139 T2 \"Open in editor\"): opens one artifact's\nstored file with the platform default handler (Act scope, the daemon's\nopener seam).",
+      "properties": {
+        "id": {
+          "description": "The stable artifact id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ArtifactOpenParams",
+      "type": "object"
+    },
+    "ArtifactOpenResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.open` result (M139 T2): the path that was handed to the\nplatform opener (the UI's copy-path/status affordance rides it).",
+      "properties": {
+        "path": {
+          "description": "The stored path the opener received.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ArtifactOpenResult",
+      "type": "object"
+    },
+    "ArtifactPathParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.path` params (M139 T2 \"Copy path\"/drag-out): the stored file\npath of one artifact, resolved without side effects (Read scope).",
+      "properties": {
+        "id": {
+          "description": "The stable artifact id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ArtifactPathParams",
+      "type": "object"
+    },
+    "ArtifactPathResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.path` result (M139 T2): the stored blob path, or an honest\n`null` when the id is unknown (INV-15, the `artifact.get` convention).",
+      "properties": {
+        "path": {
+          "description": "The CAS landing path, when the artifact exists.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "title": "ArtifactPathResult",
+      "type": "object"
+    },
+    "ArtifactPreviewEntry": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One tree row of an `artifact.preview` answer (T1: \"tree\" — the M134\n`EntryInfo` projection: name + claimed uncompressed size + the\ndirectory flag).",
+      "properties": {
+        "is_dir": {
+          "description": "`true` for directory entries.",
+          "type": "boolean"
+        },
+        "name": {
+          "description": "The entry name (the inspector's bounded form).",
+          "type": "string"
+        },
+        "size": {
+          "description": "The claimed uncompressed size in bytes.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "name",
+        "size",
+        "is_dir"
+      ],
+      "title": "ArtifactPreviewEntry",
+      "type": "object"
+    },
+    "ArtifactPreviewParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.preview` params (M139 T1, `docs/milestones/M139.md`: \"preview\n(tree, diff, markdown, text)\"): the bounded preview payload for one\nartifact — the archive's central-directory tree, or the bounded text\ncontent for the text-flavored kinds.",
+      "properties": {
+        "id": {
+          "description": "The stable artifact id to preview.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ArtifactPreviewParams",
+      "type": "object"
+    },
+    "ArtifactPreviewResult": {
+      "$defs": {
+        "ArtifactPreviewEntry": {
+          "description": "One tree row of an `artifact.preview` answer (T1: \"tree\" — the M134\n`EntryInfo` projection: name + claimed uncompressed size + the\ndirectory flag).",
+          "properties": {
+            "is_dir": {
+              "description": "`true` for directory entries.",
+              "type": "boolean"
+            },
+            "name": {
+              "description": "The entry name (the inspector's bounded form).",
+              "type": "string"
+            },
+            "size": {
+              "description": "The claimed uncompressed size in bytes.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "name",
+            "size",
+            "is_dir"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.preview` result (M139 T1): the bounded preview payload. The\n`preview_kind` vocabulary is `tree` (archives, M134 central directory) /\n`diff` (patches) / `markdown` | `text` (text-flavored kinds) /\n`unsupported` (non-UTF-8 bytes — honest absence, INV-15). Exactly one\npayload field is populated per kind: `entries` for `tree`, `text` for\nthe text kinds, neither for `unsupported`.",
+      "properties": {
+        "artifact_id": {
+          "description": "The previewed artifact id (echoed for correlation).",
+          "type": "string"
+        },
+        "entries": {
+          "description": "The bounded tree page (tree previews only; empty otherwise).",
+          "items": {
+            "$ref": "#/$defs/ArtifactPreviewEntry"
+          },
+          "type": "array"
+        },
+        "entries_truncated": {
+          "default": false,
+          "description": "`true` when `entries` is a prefix of the full tree (INV-13).",
+          "type": "boolean"
+        },
+        "preview_kind": {
+          "description": "The preview vocabulary (`tree` / `diff` / `markdown` / `text` /\n`unsupported`).",
+          "type": "string"
+        },
+        "text": {
+          "description": "The bounded text payload (text previews only; `None` otherwise).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "text_truncated": {
+          "description": "`true` when `text` truncates the artifact content (INV-13).",
+          "type": "boolean"
+        },
+        "total_entries": {
+          "default": 0,
+          "description": "The claimed entry count of the whole archive (the honest total\nbehind the page).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "artifact_id",
+        "preview_kind"
+      ],
+      "title": "ArtifactPreviewResult",
+      "type": "object"
+    },
+    "ArtifactRevealParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.reveal` params (M139 T2 \"Reveal\"): reveals one artifact's\nstored file in the platform file manager (Act scope).",
+      "properties": {
+        "id": {
+          "description": "The stable artifact id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "ArtifactRevealParams",
+      "type": "object"
+    },
+    "ArtifactRevealResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`artifact.reveal` result (M139 T2): the revealed path.",
+      "properties": {
+        "path": {
+          "description": "The stored path that was revealed.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "ArtifactRevealResult",
       "type": "object"
     },
     "AspProgress": {
