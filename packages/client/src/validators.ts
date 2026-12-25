@@ -404,6 +404,12 @@ export const configSetParamsSchema = z.object({
   favorite_editor: z.string().nullable().optional(),
   notify_when_focused: z.boolean().nullable().optional(),
   terminal: z.string().nullable().optional(),
+  // M114 T2: the sound-design knobs and M117 A1: the Focus map ride the
+  // same effective-document write. Pre-existing drift repair (this train).
+  sound_default: z.string().nullable().optional(),
+  sound_per_kind: z.record(z.string(), z.string()).nullable().optional(),
+  sound_rate_limit_ms: z.number().int().min(0).nullable().optional(),
+  focus_map: z.record(z.string(), z.string()).nullable().optional(),
 });
 
 export const configSetResultSchema = z.object({
@@ -440,6 +446,13 @@ export const configGetResultSchema = z.object({
   notify_when_focused: z.boolean(),
   // M92 T3: additive pause flag — absent on pre-M92 daemons.
   paused: z.boolean().optional(),
+  // M114 T2 (`docs/milestones/M114.md`): the sound-design knobs the
+  // settings window writes — additive optional fields on the effective
+  // document. Pre-existing drift repair (this train): the zod mirror had
+  // not followed the M114 schema projection.
+  sound_default: z.string().nullable().optional(),
+  sound_per_kind: z.record(z.string(), z.string()).nullable().optional(),
+  sound_rate_limit_ms: z.number().int().min(0).nullable().optional(),
 });
 
 export const metricSampleSchema = z.object({
@@ -588,6 +601,101 @@ export const artifactListParamsSchema = z.object({
 
 export const artifactListResultSchema = z.object({
   artifacts: z.array(artifactSchema),
+});
+
+export const artifactPreviewParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const artifactPreviewEntrySchema = z.object({
+  name: z.string(),
+  size: z.number().int().min(0),
+  is_dir: z.boolean(),
+});
+
+export const artifactPreviewResultSchema = z.object({
+  artifact_id: z.string(),
+  preview_kind: z.string(),
+  entries: z.array(artifactPreviewEntrySchema).optional(),
+  total_entries: z.number().int().min(0).optional(),
+  entries_truncated: z.boolean().optional(),
+  text: z.string().nullable().optional(),
+  text_truncated: z.boolean().optional(),
+});
+
+export const artifactPathParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const artifactPathResultSchema = z.object({
+  path: z.string().nullable().optional(),
+});
+
+export const artifactOpenParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const artifactOpenResultSchema = z.object({
+  path: z.string(),
+});
+
+export const artifactRevealParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const artifactRevealResultSchema = z.object({
+  path: z.string(),
+});
+
+export const artifactExportParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const artifactExportResultSchema = z.object({
+  path: z.string(),
+});
+
+// ---------------------------------------------------------------------------
+// Pre-existing drift repair (this train): seven schema types the M111/M117
+// and snooze trains projected without their zod validators — the M6 drift
+// gate ("every schema type has a registered validator") caught them.
+// ---------------------------------------------------------------------------
+export const focusStateViewSchema = z.object({
+  mode: z.string(),
+  preset: z.string(),
+});
+
+export const notificationsFocusParamsSchema = z.object({
+  active: z.boolean(),
+  mode: z.string(),
+});
+
+export const notificationsFocusResultSchema = z.object({
+  active: z.boolean(),
+  enabled_policies: z.number().int().min(0),
+  mode: z.string(),
+  preset: z.string().nullable().optional(),
+  quiet: z.boolean(),
+});
+
+export const notifySubscribeParamsSchema = z.object({});
+
+export const notifySubscribeResultSchema = z.object({
+  event: z.string(),
+  inbox_event: z.string().optional(),
+  subscribed: z.boolean(),
+  withdraw_event: z.string().optional(),
+});
+
+export const snoozePresetSchema = z.enum(['ten_minutes', 'one_hour', 'tomorrow']);
+
+export const snoozeParamsSchema = z.object({
+  preset: snoozePresetSchema,
+  repo_name: z.string(),
+});
+
+export const snoozeResultSchema = z.object({
+  snoozed_until_ms: z.number().int().min(0),
 });
 
 // ---------------------------------------------------------------------------
@@ -798,6 +906,9 @@ export const policyPreviewEntrySchema = z.object({
 export const notificationPoliciesResultSchema = z.object({
   paused: z.boolean(),
   policies: z.array(policyPreviewEntrySchema),
+  // M117 A1: the live Focus overlay's view rides the additive field
+  // (INV-15). Pre-existing drift repair (this train).
+  active_focus: focusStateViewSchema.nullable().optional(),
 });
 
 export const packBuildParamsSchema = z.object({
@@ -1043,6 +1154,24 @@ AgentCatalogEntry: agentCatalogEntrySchema,
   ArtifactGetResult: artifactGetResultSchema,
   ArtifactListParams: artifactListParamsSchema,
   ArtifactListResult: artifactListResultSchema,
+  ArtifactPreviewEntry: artifactPreviewEntrySchema,
+  ArtifactPreviewParams: artifactPreviewParamsSchema,
+  ArtifactPreviewResult: artifactPreviewResultSchema,
+  ArtifactPathParams: artifactPathParamsSchema,
+  ArtifactPathResult: artifactPathResultSchema,
+  ArtifactOpenParams: artifactOpenParamsSchema,
+  ArtifactOpenResult: artifactOpenResultSchema,
+  ArtifactRevealParams: artifactRevealParamsSchema,
+  ArtifactRevealResult: artifactRevealResultSchema,
+  ArtifactExportParams: artifactExportParamsSchema,
+  ArtifactExportResult: artifactExportResultSchema,
+  FocusStateView: focusStateViewSchema,
+  NotificationsFocusParams: notificationsFocusParamsSchema,
+  NotificationsFocusResult: notificationsFocusResultSchema,
+  NotifySubscribeParams: notifySubscribeParamsSchema,
+  NotifySubscribeResult: notifySubscribeResultSchema,
+  SnoozeParams: snoozeParamsSchema,
+  SnoozeResult: snoozeResultSchema,
   CiLoopBindParams: ciLoopBindParamsSchema,
   CiLoopConfirmParams: ciLoopConfirmParamsSchema,
   CiLoopConfirmResult: ciLoopConfirmResultSchema,
