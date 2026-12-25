@@ -14,6 +14,7 @@ remedy.repos.root: "リポジトリのルートを既存フォルダに向けて
 remedy.tools.git: "git をインストールし（`xcode-select --install`）、PATH に含まれていることを確認してください。"
 remedy.tools.gh: "GitHub CLI をインストールし（`brew install gh`）、`gh auth login` で認証してください。"
 remedy.disk.space: "ディスクの空きを増やしてください。ストア・ログ・ZIP 成果物に容量が必要です。"
+remedy.storage.low_disk: "設定のストレージペインを開いてクリーンアップを実行してください（または `braid storage --preview` の後に `--apply`）。破棄されたアーティファクトは取り消し期間の経過後に容量を解放します。"
 remedy.clock.skew: "システム時計を修正してください（日付と時刻を自動設定に）。未来の日時のファイルはスケジューリングを壊します。"
 remedy.crash.safe_mode: "デーモンは繰り返しのクラッシュによりセーフモードに入りました。`braid crash list` で確認し、`braid daemon` で再起動してください（`braid install` での再インストールも可能です）。"
 notify.safe_mode: "ContextBraid デーモンが繰り返しのクラッシュによりセーフモードに入りました — `braid doctor` で診断してください。"
