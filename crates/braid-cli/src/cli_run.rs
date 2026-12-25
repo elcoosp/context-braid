@@ -220,6 +220,9 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::Registry { command } => {
             crate::registry_cmd::dispatch(command.clone()).map_err(CliError::Operation)?;
         }
+        Command::Research { command } => {
+            crate::research_cmd::dispatch(command.clone()).map_err(CliError::Operation)?;
+        }
         Command::LocalApi { args } => {
             delegated(crate::local_api::run_local_api_command, args)?;
         }
