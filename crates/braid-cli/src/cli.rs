@@ -14,7 +14,7 @@
 
 pub use crate::cli_args::{
     AgentCommand, AspStateArg, HookAgentArg, IntegrateAction, IntegrateCommand, PluginCommand,
-    RegistryCommand, ReposCommand,
+    RegistryCommand, ReposCommand, ResearchCommand,
 };
 use crate::cli_auth::AuthCommand;
 use crate::cli_run::dispatch;
@@ -437,6 +437,13 @@ pub enum Command {
         /// The registry subcommand (verify|plan|fetch).
         #[command(subcommand)]
         command: RegistryCommand,
+    },
+    /// Score the usability-study instrument: SUS forms, task logs and
+    /// the findings ledger (M129, `docs/milestones/M129.md`).
+    Research {
+        /// The research subcommand (sus|tasks|findings).
+        #[command(subcommand)]
+        command: ResearchCommand,
     },
 }
 
