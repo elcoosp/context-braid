@@ -80,6 +80,9 @@ pub mod cli_snapshot;
 /// — the standup and changelog generator's CLI surface; shared by the
 /// binary dispatch.
 pub mod cli_standup;
+/// The M156 `braid storage` verb (`docs/milestones/M156.md` T1/T2): the
+/// usage/preview/apply/undo/export/import operator surface.
+pub mod cli_storage;
 pub mod completions;
 /// The `braid config` manager (M14 T3) — shared by the binary dispatch.
 pub mod config_cmd;
