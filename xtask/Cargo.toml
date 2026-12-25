@@ -43,6 +43,11 @@ harness = false
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 renamed_and_removed_lints = "allow"
+# M139 hand-off: rustc 1.101 escalates the same legacy command-line
+# spelling to a hard `unknown_lints` error (E0602) under `-D warnings`,
+# exactly the M129 workspace-table case — same relaxation, same rationale;
+# the pedantic set stays enforced by the clippy table below.
+unknown_lints = "allow"
 
 [lints.clippy]
 # xtask cannot use `lints.workspace = true` here because it needs one scoped
