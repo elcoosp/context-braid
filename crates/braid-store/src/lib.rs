@@ -20,6 +20,10 @@
 pub mod artifacts;
 /// The M131 content-addressed blob store (`docs/milestones/M131.md` T2).
 pub mod cas;
+/// The M156 cleanup executor (`docs/milestones/M156.md` T1): the
+/// trash-staged, undo-windowed delete edge behind the pure planner —
+/// stage/undo/purge over the CAS + the metadata rows.
+pub mod cleanup;
 pub mod cli;
 /// The M150 agent hand-off pack builder (`docs/milestones/M150.md`): a
 /// bounded, deterministic hand-off — goal, decisions, current diff, open
@@ -74,6 +78,9 @@ pub mod sqlite_ops;
 /// M1 A3 source-file budget.
 pub mod sqlite_sync;
 pub mod store;
+/// The M156 artifact-store transfer (`docs/milestones/M156.md` T2): the
+/// hash-verified, idempotent export/import of the whole store.
+pub mod store_transfer;
 /// The M155 streaming seam (`docs/milestones/M155.md`): bounded-memory,
 /// cancellable streaming hash / magic-sniff for the artifact hot paths,
 /// so a 2 GB archive never materializes in RAM.
