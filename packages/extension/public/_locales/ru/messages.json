@@ -133,5 +133,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "Системный"
+  },
+  "popupStateUnreachable": {
+    "message": "Фоновый процесс расширения недоступен",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "Перезагрузите расширение и проверьте демон с помощью `braid doctor` — всплывающее окно переподключится при следующем открытии.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "Последнее действие не удалось — проверьте соединение с демоном и попробуйте снова.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "Состояние неизвестно — воркер ещё не сообщил настройку этой платформы.",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "Не удалось прочитать журнал активности — перезагрузите страницу настроек, чтобы повторить.",
+    "description": "M125 popup/options honest states"
   }
 }
