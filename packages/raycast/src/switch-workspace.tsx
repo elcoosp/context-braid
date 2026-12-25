@@ -75,7 +75,10 @@ export default function Command() {
         handlers={{
           onRetry: () => setReloadKey((key) => key + 1),
           onOpenCockpit: () =>
-            void launchCommand({ name: "index", type: LaunchType.UserInitiated }),
+            void launchCommand({
+              name: "index",
+              type: LaunchType.UserInitiated,
+            }),
         }}
       />
     );
@@ -109,82 +112,82 @@ export default function Command() {
             })}
             description={i18n._({
               id: "switcherNoMatchHint",
-              message: "The cockpit shows every braided repo and its agent tabs",
+              message:
+                "The cockpit shows every braided repo and its agent tabs",
             })}
           />
         ) : (
-        matches.map((match) => {
-          const firstTab = match.project.tabs?.[0];
-          return (
-            <List.Item
-              key={match.project.repo_name}
-              title={match.project.repo_name}
-              subtitle={match.project.git_branch}
-              accessoryTitle={match.matchedOn.join("+")}
-              icon={Icon.AppWindow}
-              actions={
-                <ActionPanel>
-                  {firstTab ? (
+          matches.map((match) => {
+            const firstTab = match.project.tabs?.[0];
+            return (
+              <List.Item
+                key={match.project.repo_name}
+                title={match.project.repo_name}
+                subtitle={match.project.git_branch}
+                accessoryTitle={match.matchedOn.join("+")}
+                icon={Icon.AppWindow}
+                actions={
+                  <ActionPanel>
+                    {firstTab ? (
+                      <Action
+                        title={i18n._({
+                          id: "switcherFocusAgent",
+                          message: "Focus Agent Tab",
+                        })}
+                        icon={Icon.ArrowRight}
+                        onAction={async () => {
+                          try {
+                            await gateway.focusTab(
+                              firstTab.browser,
+                              firstTab.window_id,
+                              firstTab.tab_id,
+                            );
+                          } catch (err) {
+                            await showActionFailure(err);
+                          }
+                        }}
+                      />
+                    ) : null}
                     <Action
                       title={i18n._({
-                        id: "switcherFocusAgent",
-                        message: "Focus Agent Tab",
+                        id: "switcherOpenEditor",
+                        message: "Open in Editor",
                       })}
-                      icon={Icon.ArrowRight}
+                      icon={Icon.Code}
                       onAction={async () => {
                         try {
-                          await gateway.focusTab(
-                            firstTab.browser,
-                            firstTab.window_id,
-                            firstTab.tab_id,
+                          await gateway.openRepo(
+                            match.project.repo_path,
+                            "editor",
                           );
                         } catch (err) {
                           await showActionFailure(err);
                         }
                       }}
                     />
-                  ) : null}
-                  <Action
-                    title={i18n._({
-                      id: "switcherOpenEditor",
-                      message: "Open in Editor",
-                    })}
-                    icon={Icon.Code}
-                    onAction={async () => {
-                      try {
-                        await gateway.openRepo(
-                          match.project.repo_path,
-                          "editor",
-                        );
-                      } catch (err) {
-                        await showActionFailure(err);
-                      }
-                    }}
-                  />
-                  <Action
-                    title={i18n._({
-                      id: "switcherOpenTerminal",
-                      message: "Open in Terminal",
-                    })}
-                    icon={Icon.Terminal}
-                    onAction={async () => {
-                      try {
-                        await gateway.openRepo(
-                          match.project.repo_path,
-                          "terminal",
-                        );
-                      } catch (err) {
-                        await showActionFailure(err);
-                      }
-                    }}
-                  />
-                </ActionPanel>
-              }
-            />
-          );
-        })
-        ))
-      }
+                    <Action
+                      title={i18n._({
+                        id: "switcherOpenTerminal",
+                        message: "Open in Terminal",
+                      })}
+                      icon={Icon.Terminal}
+                      onAction={async () => {
+                        try {
+                          await gateway.openRepo(
+                            match.project.repo_path,
+                            "terminal",
+                          );
+                        } catch (err) {
+                          await showActionFailure(err);
+                        }
+                      }}
+                    />
+                  </ActionPanel>
+                }
+              />
+            );
+          })
+        ))}
     </List>
   );
 }
