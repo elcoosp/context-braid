@@ -412,6 +412,9 @@ pub const RESETTABLE_SECTIONS: &[&str] = &[
     "mcp",
     "review",
     "cli_capture",
+    // M156 T1: the retention/cleanup policies reset to their defaults
+    // (janitor on, the 30-day settled-artifact horizon).
+    "storage",
 ];
 
 /// Parses one config document for `config.import` (M96 slice 3): the same
