@@ -153,5 +153,9 @@
   "optionsLogReadFailed": {
     "message": "Impossibile leggere il registro attività — ricarica la pagina delle opzioni per riprovare.",
     "description": "M125 popup/options honest states"
+  },
+  "popupPinQueued": {
+    "message": "Richiesta di pin inviata",
+    "description": "M129 popup — conferma d'invio onesta (INV-15)"
   }
 }
