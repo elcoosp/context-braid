@@ -96,3 +96,49 @@ fn an_explicit_override_wins_over_the_system_locale() {
     );
     assert_eq!(resolve_catalog_locale_with_override("", "fr"), "fr");
 }
+
+// The audited `notify_policy` digest bug (daemon-side): `plural_key` checked
+// key availability against the PLATFORM catalog, so a caller whose keys live
+// in another crate's `locales/` (the daemon's `notify.*` keys) always saw
+// "missing" and the raw key leaked into every digest banner (INV-07). The
+// caller-provided-availability variant is the contract that fixes it: the
+// decision belongs to the caller's own catalog, this crate only owns the
+// plural-form rules and the fallback chain.
+#[test]
+fn plural_key_availability_belongs_to_the_callers_catalog() {
+    use braid_platform::locale::{plural_key, plural_key_with_availability};
+
+    // The platform-catalog variant keeps serving this crate's keys: the
+    // duration keys are real here (the sound/notify copy the platform ships).
+    assert!(
+        plural_key("notif.duration.hour", "en", 1).ends_with("_one"),
+        "the platform catalog carries the duration plural forms"
+    );
+
+    // A foreign-catalog caller whose catalog HAS the form key: the candidate
+    // wins even though the platform catalog has never heard of the key.
+    let both_available = |_key: &str, _locale: &str| true;
+    assert_eq!(
+        plural_key_with_availability("notify.digest.title", "en", 1, &both_available),
+        "notify.digest.title_one",
+        "the caller's catalog decides; the form suffix follows the locale's rule"
+    );
+
+    // The form key is missing but `_other` exists: fall back to `_other`
+    // (never to the bare key while a plural form is renderable).
+    let only_other = |key: &str, _locale: &str| key.ends_with("_other");
+    assert_eq!(
+        plural_key_with_availability("notify.digest.title", "ru", 5, &only_other),
+        "notify.digest.title_other",
+        "ru(5) is `many`, whose key is missing — the `_other` fallback renders"
+    );
+
+    // Nothing is available: the bare base is the documented last resort (the
+    // caller renders it through its own catalog or surfaces the failure).
+    let nothing = |_key: &str, _locale: &str| false;
+    assert_eq!(
+        plural_key_with_availability("notify.digest.title", "en", 1, &nothing),
+        "notify.digest.title",
+        "the bare key is the last resort, never a panic or an empty string"
+    );
+}
