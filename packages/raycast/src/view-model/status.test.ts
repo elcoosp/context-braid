@@ -32,7 +32,10 @@ describe("view-model/status", () => {
           },
         }),
       ),
-    ).toEqual({ label: "Can't Read Page", color: SESSION_GLYPHS.blind.tintColor });
+    ).toEqual({
+      label: "Can't Read Page",
+      color: SESSION_GLYPHS.blind.tintColor,
+    });
   });
 
   it("maps agent statuses to badges", () => {
