@@ -35,6 +35,9 @@ M30 T3: a single entry point for the `docs/` tree so contributors do not have to
 - [`accessibility-audit.md`](accessibility-audit.md) — the per-surface
   accessibility audit protocol: the manual VoiceOver/keyboard walk, the
   non-color status vocabulary and the scripted contrast checks (M120).
+- [`keyboard.md`](keyboard.md) — the keyboard model: the generated
+  shortcut map across app windows, Raycast and the global hotkeys, the
+  ⌘/ cheat-sheet overlay and the conflict rules (M127).
 
 ## Drop Relay & transports
 
