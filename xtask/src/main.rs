@@ -66,7 +66,12 @@ use braid_proto::v2::{
     WorktreeCreateParams, WorktreeCreateResult, WorktreeEntry, ZipFetchDecline, ZipFetchParams,
     ZipFetchReceipt, ZipFetchResult,
 };
-use braid_proto::v2::{ArtifactApplyParams, ArtifactApplyPlanEntry, ArtifactApplyResult};
+use braid_proto::v2::{
+    ArtifactApplyParams, ArtifactApplyPlanEntry, ArtifactApplyResult, ArtifactExportParams,
+    ArtifactExportResult, ArtifactOpenParams, ArtifactOpenResult, ArtifactPathParams,
+    ArtifactPathResult, ArtifactPreviewEntry, ArtifactPreviewParams, ArtifactPreviewResult,
+    ArtifactRevealParams, ArtifactRevealResult,
+};
 use braid_proto::v2::{PackBuildParams, PackBuildResult};
 // M96 T1: the provenance types live in `braid-model` (the proto embeds
 // them); the schema projection lists them like any other root.
@@ -299,6 +304,20 @@ fn schema_body() -> Result<String> {
         ArtifactGetResult,
         ArtifactDiscardParams,
         ArtifactDiscardResult,
+        // M139 (`docs/milestones/M139.md`): the artifact inbox UI's verbs
+        // join the schema-first projection — the bounded preview payload,
+        // the stored-path read and the three file actions.
+        ArtifactPreviewParams,
+        ArtifactPreviewResult,
+        ArtifactPreviewEntry,
+        ArtifactPathParams,
+        ArtifactPathResult,
+        ArtifactOpenParams,
+        ArtifactOpenResult,
+        ArtifactRevealParams,
+        ArtifactRevealResult,
+        ArtifactExportParams,
+        ArtifactExportResult,
     );
 
     let meta = serde_json::json!({
