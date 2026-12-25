@@ -173,5 +173,9 @@
   "optionsLogReadFailed": {
     "message": "No se pudo leer el registro de actividad — recarga la página de opciones para reintentarlo.",
     "description": "M125 popup/options honest states"
+  },
+  "popupPinQueued": {
+    "message": "Solicitud de fijado enviada",
+    "description": "M129 popup — confirmación honesta de envío (INV-15)"
   }
 }
