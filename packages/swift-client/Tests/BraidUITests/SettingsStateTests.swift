@@ -193,12 +193,15 @@ final class SettingsStateTests: XCTestCase {
         XCTAssertNil(state.live)
     }
 
-    /// The pane catalogue ships exactly the seams the first two slices
-    /// own — a new pane is a deliberate M96 slice, not an accident.
+    /// The pane catalogue ships exactly the seams the panes own — a new
+    /// pane is a deliberate milestone slice, not an accident. (M98's
+    /// `shortcuts` entry had been missing from this pin since the pane
+    /// landed; M126's `feedback` entry repairs the pin and adds the new
+    /// pane.)
     func testPaneCatalogueIsTheSliceMap() {
         XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), [
             "general", "repositories", "agentsSites", "browsers", "editorsTerminals",
-            "notifications", "privacy", "advanced",
+            "notifications", "shortcuts", "privacy", "advanced", "feedback",
         ])
     }
 
