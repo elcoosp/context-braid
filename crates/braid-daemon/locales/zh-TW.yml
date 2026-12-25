@@ -14,6 +14,7 @@ remedy.repos.root: "將儲存庫根目錄指向已存在的資料夾（`braid co
 remedy.tools.git: "安裝 git（Xcode 命令列工具： `xcode-select --install`）並確認其在 PATH 上。"
 remedy.tools.gh: "安裝 GitHub CLI（`brew install gh`）並以 `gh auth login` 進行驗證。"
 remedy.disk.space: "釋放磁碟空間；ContextBraid 需要空間存放儲存庫、日誌與 ZIP 成品。"
+remedy.storage.low_disk: "開啟設定的儲存窗格並執行清理（或先 `braid storage --preview` 再 `--apply`）；已捨棄的成品會在復原期結束後釋放空間。"
 remedy.clock.skew: "修正系統時鐘（啟用自動日期與時間）；標記為未來時間的檔案會破壞排程。"
 remedy.crash.safe_mode: "守護程序在重複當機後進入安全模式。檢視 `braid crash list`，再以 `braid daemon` 重新啟動（或透過 `braid install` 重新安裝）。"
 notify.safe_mode: "ContextBraid 守護程序在重複當機後進入安全模式 — 執行 `braid doctor` 進行診斷。"
