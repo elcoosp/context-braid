@@ -72,7 +72,9 @@ describe("view-model/menuBar", () => {
       source: SESSION_GLYPHS.idle.icon,
       tintColor: SESSION_GLYPHS.idle.tintColor,
     });
-    expect(getTabStatusIcon(makeTab({ status: "nonsense" as AgentStatus }))).toEqual({
+    expect(
+      getTabStatusIcon(makeTab({ status: "nonsense" as AgentStatus })),
+    ).toEqual({
       source: Icon.Globe,
       tintColor: Color.SecondaryText,
     });
