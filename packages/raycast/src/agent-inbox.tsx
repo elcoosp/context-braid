@@ -5,7 +5,9 @@ import {
   Action,
   ActionPanel,
   Icon,
+  LaunchType,
   List,
+  launchCommand,
   showToast,
   Toast,
 } from "@raycast/api";
@@ -17,7 +19,8 @@ import {
   type InboxListResult,
 } from "./lib/inboxDaemon";
 import { createWorkflowGateway } from "./lib/workflowGateway";
-import { toCodedFailure } from "./lib/actionErrors";
+import { toCodedFailure, type CodedActionFailure } from "./lib/actionErrors";
+import { FailureState } from "./components/FailureState";
 import { browserLabel, inboxReasonLabel } from "./view-model/commands";
 
 /**
@@ -56,11 +59,14 @@ export default function Command() {
   const gateway = useMemo(() => createWorkflowGateway(), []);
   const [inbox, setInbox] = useState<InboxListResult | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [failure, setFailure] = useState<CodedActionFailure | null>(null);
 
   const refresh = async () => {
     try {
       setInbox(await inboxList());
+      setFailure(null);
     } catch (err) {
+      setFailure(toCodedFailure(err));
       await showActionFailure(err);
     } finally {
       setLoaded(true);
@@ -114,6 +120,19 @@ export default function Command() {
         message: "Filter the attention queue",
       })}
     >
+      {failure ? (
+        <FailureState
+          failure={failure}
+          handlers={{
+            onRetry: () => void refresh(),
+            onOpenCockpit: () =>
+              void launchCommand({
+                name: "index",
+                type: LaunchType.UserInitiated,
+              }),
+          }}
+        />
+      ) : !loaded ? null : (
       <List.Section
         title={`${i18n._({ id: "inboxSectionTitle", message: "Waiting for you" })} · ${counts.new}/${counts.seen}/${counts.snoozed}`}
       >
@@ -177,6 +196,7 @@ export default function Command() {
           ))
         )}
       </List.Section>
+      )}
     </List>
   );
 }
