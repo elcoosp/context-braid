@@ -153,5 +153,9 @@
   "optionsLogReadFailed": {
     "message": "Nie udało się odczytać dziennika aktywności — wczytaj stronę ustawień, aby spróbować ponownie.",
     "description": "M125 popup/options honest states"
+  },
+  "popupPinQueued": {
+    "message": "Żądanie przypnięcia wysłane",
+    "description": "M129 popup — uczciwe potwierdzenie wysłania (INV-15)"
   }
 }
