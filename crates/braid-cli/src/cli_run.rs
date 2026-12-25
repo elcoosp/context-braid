@@ -196,6 +196,9 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::Artifacts { args } => {
             delegated(crate::cli_artifacts::run_artifacts_command, args)?;
         }
+        Command::Storage { args } => {
+            delegated(crate::cli_storage::run_storage_command, args)?;
+        }
         Command::Pack { args } => {
             delegated(crate::cli_pack::run_pack_command, args)?;
         }
