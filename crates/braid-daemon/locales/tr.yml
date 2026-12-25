@@ -14,6 +14,7 @@ remedy.repos.root: "Depo kökünü var olan bir klasöre yöneltin (`braid confi
 remedy.tools.git: "git'i kurun (Xcode Command Line Tools: `xcode-select --install`) ve PATH üzerinde olduğundan emin olun."
 remedy.tools.gh: "GitHub CLI'yi kurun (`brew install gh`) ve `gh auth login` ile kimlik doğrulayın."
 remedy.disk.space: "Disk alanı boşaltın; ContextBraid'in mağaza, günlük ve ZIP artifact'ları için alana ihtiyacı var."
+remedy.storage.low_disk: "Ayarlar'daki depolama bölmesini açın ve temizlemeyi çalıştırın (veya `braid storage --preview` ardından `--apply`); atılan yapılar geri alma penceresi sonunda alan boşaltır."
 remedy.clock.skew: "Sistem saatini düzeltin (otomatik tarih ve saati etkinleştirin); gelecekte damgalı dosyalar zamanlamayı bozar."
 remedy.crash.safe_mode: "Daemon tekrarlanan çökmelerden sonra güvenli moda girdi. `braid crash list` komutunu inceleyin, sonra `braid daemon` ile yeniden başlatın (veya `braid install` ile yeniden kurun)."
 notify.safe_mode: "ContextBraid daemon tekrarlanan çökmelerden sonra güvenli moda girdi — tanılama için `braid doctor` çalıştırın."
