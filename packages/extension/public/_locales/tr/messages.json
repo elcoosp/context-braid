@@ -153,5 +153,9 @@
   "optionsLogReadFailed": {
     "message": "Etkinlik günlüğü okunamadı — yeniden denemek için seçenekler sayfasını yeniden yükleyin.",
     "description": "M125 popup/options honest states"
+  },
+  "popupPinQueued": {
+    "message": "Pin isteği gönderildi",
+    "description": "M129 pop-up — dürüst gönderim onayı (INV-15)"
   }
 }
