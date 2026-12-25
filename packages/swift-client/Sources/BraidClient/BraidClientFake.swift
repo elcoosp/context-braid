@@ -11,6 +11,19 @@ import Foundation
 /// A scripted [`BraidSessionClient`]: previews and tests feed it the
 /// capabilities and updates the UI must render; it never touches a socket.
 public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
+    // M156: the staged storage answers (the view-model tests' fixtures;
+    // tests overwrite these `var`s to stage scenarios).
+    var _stagedStorageUsage: StorageUsageAnswer = StorageUsageAnswer(
+        categories: [StorageCategoryUsage(category: "artifacts", bytes: 1024, items: 1,
+                                          oldestAgeMs: 0, newestAgeMs: 0)],
+        artifacts: [], orphanBlobCount: 0, artifactsKeepDays: 30,
+        artifactsMaxTotalMb: 0, artifactsAppliedOnly: true,
+        undoWindowMs: 3_600_000, pending: [])
+    var _stagedCleanupApply: StorageCleanupApplyAnswer = StorageCleanupApplyAnswer(
+        token: "cu-1-1", deadlineMs: 3_600_000, stagedBlobs: 0,
+        discardedArtifacts: 0, reclaimedBytes: 0)
+    var _stagedUndo: StorageUndoAnswer = StorageUndoAnswer(
+        restoredBlobs: 0, restoredArtifacts: 0)
     private let lock = NSLock()
     private var capabilities: SessionCapabilities?
     private var dashboard: DashboardPayload
@@ -693,6 +706,26 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         return staged
     }
 
+    /// M156: the staged usage answer (the fake's deterministic rows).
+    public func storageUsage() async throws -> StorageUsageAnswer {
+        stagedStorageUsage
+    }
+
+    /// M156: the staged preview answer.
+    public func storageCleanupPreview() async throws -> StorageCleanupPlanAnswer {
+        StorageCleanupPlanAnswer(items: [], reclaimableBytes: 0, consentRequiredBytes: 0)
+    }
+
+    /// M156: the staged apply answer.
+    public func storageCleanupApply(consent: Bool) async throws -> StorageCleanupApplyAnswer {
+        stagedCleanupApply
+    }
+
+    /// M156: the staged undo answer.
+    public func storageUndo(token: String) async throws -> StorageUndoAnswer {
+        stagedUndo
+    }
+
     /// Records the write and answers the staged changed keys (M96 slice 3);
     /// the document's live effect is the caller's staged describe.
     public func importConfiguration(_ document: String) async throws -> [String] {
@@ -1122,5 +1155,24 @@ public struct CockpitPackCall: Equatable, Sendable {
     public init(repoPath: String, maxTokens: UInt32?) {
         self.repoPath = repoPath
         self.maxTokens = maxTokens
+    }
+}
+
+// MARK: - M156 staged storage answers (the view-model tests' fixtures)
+
+extension BraidClientFake {
+    /// The usage answer the storage-pane tests assert against; tests
+    /// overwrite the `var` to stage scenarios.
+    public var stagedStorageUsage: StorageUsageAnswer {
+        get { _stagedStorageUsage }
+        set { _stagedStorageUsage = newValue }
+    }
+    public var stagedCleanupApply: StorageCleanupApplyAnswer {
+        get { _stagedCleanupApply }
+        set { _stagedCleanupApply = newValue }
+    }
+    public var stagedUndo: StorageUndoAnswer {
+        get { _stagedUndo }
+        set { _stagedUndo = newValue }
     }
 }
