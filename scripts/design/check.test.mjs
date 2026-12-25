@@ -217,11 +217,15 @@ test("non-blocking toasts auto-dismiss within a readable window (M124 T1)", () =
 test("the A1 latency budgets are pinned verbatim from the plan row", () => {
   // > **A1.** Interaction latency p95 < 50 ms for list navigation and
   // > < 100 ms for actions.  (`docs/milestones/M124.md`)
+  // > **A1.** Cheat sheet lists all context-relevant shortcuts and opens
+  // > in < 100 ms.  (`docs/milestones/M127.md`)
   const tokens = loadTokens(TOKENS_PATH);
   assert.deepEqual(tokens.motion.latencyBudgets, {
     listNavigationP95Ms: 50,
     actionP95Ms: 100,
-    source: "M124 A1: p95 < 50 ms list navigation, < 100 ms actions",
+    cheatSheetOpenP95Ms: 100,
+    source:
+      "M124 A1: p95 < 50 ms list navigation, < 100 ms actions; M127 A1: the cheat sheet opens in < 100 ms",
   });
 });
 
