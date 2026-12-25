@@ -72,6 +72,7 @@ cli.integrate.opencode.preview: "Wuerde das opencode-Plugin unter %{path} schrei
 cli.integrate.opencode.uninstalled: "opencode-Plugin unter %{path} entfernt (Backup wiederhergestellt: %{restored})"
 cli.plugin.about: "Plugin-Missionskontrolle: Gerüst erstellen (new), Konformitätsprüfung ausführen (dev), Konformitäts- und Sicherheitstest, verteilbares Archiv packen"
 cli.registry.about: "Das signierte Adapter-/Plugin-Registry verifizieren, planen und abrufen (verify|plan|fetch)"
+cli.research.about: "Bewertet das Usability-Studien-Instrument: SUS-Bögen (sus), Aufgabenprotokolle (tasks) und das Findings-Ledger (findings)"
 cli.prompts.about: "Die wiederverwendbare Prompt-Bibliothek: Starter initialisieren, auflisten, suchen, mit Variablen rendern, importieren/exportieren (M149)"
 cli.integrate.shell.about: "Installiert, zeigt oder entfernt die zsh/fish/bash-Prompt-Hook-Integration (M184)"
 cli.integrate.shell.installed: "Shell-Prompt-Hooks in %{path} integriert (Backup: %{backup})"
@@ -89,3 +90,10 @@ standup.pulls: "Pull Requests"
 standup.other: "Allgemeine Arbeit"
 standup.empty: "Keine Aktivität in diesem Zeitraum."
 standup.release_notes: "Release-Notes-Entwurf"
+
+# M129 (docs/milestones/M129.md): the usability-study instrument's frame copy (INV-07).
+research.sus.title: "SUS-Werte"
+research.sus.mean: "Mittelwert"
+research.tasks.title: "Aufgabenerfolg"
+research.findings.title: "Findings-Ledger"
+research.findings.ok: "das Ledger ist gültig"
