@@ -13,6 +13,13 @@
 //! - `artifact.get` — one document, or an honest `null` (INV-15);
 //! - `artifact.discard` — the lifecycle move (Act scope, INV-14 idempotent).
 //!
+//! M139 (`docs/milestones/M139.md`) extends the group with the artifact
+//! inbox UI's surface: `artifact.preview` (the bounded tree/text payload,
+//! Read), `artifact.path` (the stored path for copy/drag-out, Read) and
+//! the file actions `artifact.open` / `artifact.reveal` / `artifact.export`
+//! (Act scope over the daemon's opener seam; the export destination is the
+//! daemon's Downloads directory — the peer never names a path).
+//!
 //! INV-01: every store/CAS touch runs inside `spawn_blocking` — the store
 //! is sync SQLite plus filesystem. INV-10: the untrusted peer fields are
 //! validated before any service is built (a rejected request never touches
@@ -26,11 +33,16 @@ use anyhow::{Context as _, Result, anyhow};
 use braid_proto::error_codes::{CodedError, ErrorCode};
 use braid_proto::v2::{
     ArtifactApplyParams, ArtifactApplyPlanEntry, ArtifactApplyResult, ArtifactDiscardParams,
-    ArtifactDiscardResult, ArtifactGetParams, ArtifactGetResult, ArtifactListParams,
-    ArtifactListResult, DEFAULT_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_WIRE_FIELD_LEN,
+    ArtifactDiscardResult, ArtifactExportParams, ArtifactExportResult, ArtifactGetParams,
+    ArtifactGetResult, ArtifactListParams, ArtifactListResult, ArtifactOpenParams,
+    ArtifactOpenResult, ArtifactPathParams, ArtifactPathResult, ArtifactPreviewEntry,
+    ArtifactPreviewParams, ArtifactPreviewResult, ArtifactRevealParams, ArtifactRevealResult,
+    DEFAULT_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_PREVIEW_ENTRIES, MAX_ARTIFACT_PREVIEW_TEXT_BYTES,
+    MAX_ARTIFACT_WIRE_FIELD_LEN,
 };
 use braid_store::artifacts::ArtifactService;
 use serde_json::Value;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 /// The production service provider (INV-01: the store opens off the async
@@ -123,6 +135,54 @@ where
             )?;
             let service = provider().await.map_err(V2Error::from)?;
             let result = handle_artifact_apply(&service, &p)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &result)
+        }
+        // M139 (`docs/milestones/M139.md`): the artifact inbox UI's reads
+        // and actions — the bounded preview (T1) and the file actions (T2),
+        // all gated and validated before the service is ever built.
+        "artifact.preview" => {
+            let p: ArtifactPreviewParams = params(raw_params)?;
+            validate_id_bounded(p.fields_bounded(), "artifact.preview id")?;
+            let service = provider().await.map_err(V2Error::from)?;
+            let result = handle_artifact_preview(&service, &p)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &result)
+        }
+        "artifact.path" => {
+            let p: ArtifactPathParams = params(raw_params)?;
+            validate_id_bounded(p.fields_bounded(), "artifact.path id")?;
+            let service = provider().await.map_err(V2Error::from)?;
+            let result = handle_artifact_path(&service, &p)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &result)
+        }
+        "artifact.open" => {
+            let p: ArtifactOpenParams = params(raw_params)?;
+            validate_id_bounded(p.fields_bounded(), "artifact.open id")?;
+            let service = provider().await.map_err(V2Error::from)?;
+            let result = handle_artifact_open(&service, &p)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &result)
+        }
+        "artifact.reveal" => {
+            let p: ArtifactRevealParams = params(raw_params)?;
+            validate_id_bounded(p.fields_bounded(), "artifact.reveal id")?;
+            let service = provider().await.map_err(V2Error::from)?;
+            let result = handle_artifact_reveal(&service, &p)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &result)
+        }
+        "artifact.export" => {
+            let p: ArtifactExportParams = params(raw_params)?;
+            validate_id_bounded(p.fields_bounded(), "artifact.export id")?;
+            let service = provider().await.map_err(V2Error::from)?;
+            let result = handle_artifact_export(&service, &p)
                 .await
                 .map_err(V2Error::from)?;
             result_envelope(v, id, &result)
@@ -447,6 +507,240 @@ pub async fn handle_artifact_discard(
     .map_err(|err| anyhow!("artifact.discard task panicked: {err}"))?
     .context("artifact.discard failed")?;
     Ok(ArtifactDiscardResult { discarded })
+}
+
+/// `artifact.preview` (M139 T1, `docs/milestones/M139.md`: "preview (tree,
+/// diff, markdown, text) via Quick Look components"): the bounded preview
+/// payload — archives answer the M134 central-directory tree (a page of
+/// [`MAX_ARTIFACT_PREVIEW_ENTRIES`] rows plus the honest total/truncated
+/// flags), patches answer `diff` and the text-flavored kinds answer
+/// `markdown`/`text` with the content capped at
+/// [`MAX_ARTIFACT_PREVIEW_TEXT_BYTES`]; non-UTF-8 bytes answer the honest
+/// `unsupported` (INV-15). Unknown ids are the coded `TargetNotFound`
+/// (the `artifact.get` null convention stays the existence check).
+///
+/// # Errors
+///
+/// The coded `E3004` error for an oversized id, the coded
+/// `TargetNotFound` for an unknown id; [`anyhow::Error`] for storage or
+/// inspection failures.
+pub async fn handle_artifact_preview(
+    service: &Arc<ArtifactService>,
+    p: &ArtifactPreviewParams,
+) -> Result<ArtifactPreviewResult> {
+    validate_id(p.fields_bounded(), "artifact.preview id")?;
+    let id = p.id.clone();
+    let service = Arc::clone(service);
+    let preview = tokio::task::spawn_blocking(move || preview_in_process(&service, &id))
+        .await
+        .map_err(|err| anyhow!("artifact.preview task panicked: {err}"))??;
+    Ok(preview)
+}
+
+/// The blocking preview build (INV-01): one store read + one bounded
+/// inspection/text slice — the A1 budget ("< 300 ms" for a 5 000-entry
+/// archive) is pinned by `tests/artifacts_wire.rs` and
+/// `benches/artifact_preview_criterion.rs`.
+fn preview_in_process(service: &ArtifactService, id: &str) -> Result<ArtifactPreviewResult> {
+    use braid_model::artifact::ArtifactKind;
+    use braid_store::inspection::{ArchiveInspector as _, InspectionLimits, ZipInspector};
+    use std::io::Cursor;
+
+    let document = service
+        .get(id)?
+        .ok_or_else(|| anyhow::Error::new(coded_missing(id)))?;
+    let bytes = service.read_blob(id)?;
+    if document.kind == ArtifactKind::Archive {
+        let inspector = ZipInspector::new(InspectionLimits::default());
+        let report = inspector.inspect(Box::new(Cursor::new(&bytes)))?;
+        let entries = report
+            .entries
+            .iter()
+            .take(MAX_ARTIFACT_PREVIEW_ENTRIES)
+            .map(|entry| ArtifactPreviewEntry {
+                name: entry.name.clone(),
+                size: entry.uncompressed_size,
+                is_dir: entry.is_dir,
+            })
+            .collect::<Vec<_>>();
+        let entries_truncated =
+            report.entries.len() > MAX_ARTIFACT_PREVIEW_ENTRIES || report.truncated;
+        return Ok(ArtifactPreviewResult {
+            artifact_id: id.to_string(),
+            preview_kind: "tree".to_string(),
+            entries,
+            total_entries: u64::try_from(report.claimed_entries).unwrap_or(u64::MAX),
+            entries_truncated,
+            text: None,
+            text_truncated: false,
+        });
+    }
+    // The text-flavored kinds: `diff` for patches, `markdown`/`text` by the
+    // capture name for the rest (the honest `unsupported` for non-UTF-8).
+    let text_truncated = bytes.len() > MAX_ARTIFACT_PREVIEW_TEXT_BYTES;
+    let end = bytes.len().min(MAX_ARTIFACT_PREVIEW_TEXT_BYTES);
+    let mut bounded = end;
+    // Step back off any UTF-8 continuation bytes so the slice ends on a
+    // char boundary (a multi-byte tail never splits mid-character).
+    while bounded < bytes.len() && (bytes[bounded] & 0xC0) == 0x80 {
+        bounded -= 1;
+    }
+    let text = std::str::from_utf8(&bytes[..bounded])
+        .ok()
+        .map(str::to_string);
+    let preview_kind = if text.is_none() {
+        "unsupported"
+    } else if document.kind == ArtifactKind::Patch {
+        "diff"
+    } else if document.name.to_ascii_lowercase().ends_with(".md") {
+        "markdown"
+    } else {
+        "text"
+    };
+    Ok(ArtifactPreviewResult {
+        artifact_id: id.to_string(),
+        preview_kind: preview_kind.to_string(),
+        entries: Vec::new(),
+        total_entries: 0,
+        entries_truncated: false,
+        text,
+        text_truncated,
+    })
+}
+
+/// `artifact.path` (M139 T2 "Copy path"/drag-out): the stored file path
+/// without side effects; an honest `null` for an unknown id (INV-15).
+///
+/// # Errors
+///
+/// The coded `E3004` error for an oversized id; [`anyhow::Error`] for
+/// storage failures.
+pub async fn handle_artifact_path(
+    service: &Arc<ArtifactService>,
+    p: &ArtifactPathParams,
+) -> Result<ArtifactPathResult> {
+    validate_id(p.fields_bounded(), "artifact.path id")?;
+    let id = p.id.clone();
+    let service = Arc::clone(service);
+    let path = tokio::task::spawn_blocking(move || -> Result<Option<PathBuf>> {
+        let Some(document) = service.get(&id)? else {
+            return Ok(None);
+        };
+        Ok(Some(service.cas().blob_path(&document.sha256)?))
+    })
+    .await
+    .map_err(|err| anyhow!("artifact.path task panicked: {err}"))??;
+    Ok(ArtifactPathResult {
+        path: path.map(|blob| blob.display().to_string()),
+    })
+}
+
+/// `artifact.open` (M139 T2 "Open in editor"): the daemon's opener seam
+/// opens the stored file; the answer carries the path for the UI's
+/// copy/status affordance. Unknown ids are the coded `TargetNotFound`.
+///
+/// # Errors
+///
+/// The coded `E3004` error for an oversized id, the coded
+/// `TargetNotFound` for an unknown id; [`anyhow::Error`] when the
+/// platform spawn fails.
+pub async fn handle_artifact_open(
+    service: &Arc<ArtifactService>,
+    p: &ArtifactOpenParams,
+) -> Result<ArtifactOpenResult> {
+    validate_id(p.fields_bounded(), "artifact.open id")?;
+    let id = p.id.clone();
+    let service = Arc::clone(service);
+    let path = tokio::task::spawn_blocking(move || -> Result<PathBuf> {
+        service.open(&id)?;
+        let document = service
+            .get(&id)?
+            .ok_or_else(|| anyhow::Error::new(coded_missing(&id)))?;
+        service.cas().blob_path(&document.sha256)
+    })
+    .await
+    .map_err(|err| anyhow!("artifact.open task panicked: {err}"))??;
+    Ok(ArtifactOpenResult {
+        path: path.display().to_string(),
+    })
+}
+
+/// `artifact.reveal` (M139 T2 "Reveal"): the daemon's opener seam reveals
+/// the stored file in the platform file manager. Unknown ids are the
+/// coded `TargetNotFound`.
+///
+/// # Errors
+///
+/// The coded `E3004` error for an oversized id, the coded
+/// `TargetNotFound` for an unknown id; [`anyhow::Error`] when the
+/// platform spawn fails.
+pub async fn handle_artifact_reveal(
+    service: &Arc<ArtifactService>,
+    p: &ArtifactRevealParams,
+) -> Result<ArtifactRevealResult> {
+    validate_id(p.fields_bounded(), "artifact.reveal id")?;
+    let id = p.id.clone();
+    let service = Arc::clone(service);
+    let path = tokio::task::spawn_blocking(move || -> Result<PathBuf> {
+        service.reveal(&id)?;
+        let document = service
+            .get(&id)?
+            .ok_or_else(|| anyhow::Error::new(coded_missing(&id)))?;
+        service.cas().blob_path(&document.sha256)
+    })
+    .await
+    .map_err(|err| anyhow!("artifact.reveal task panicked: {err}"))??;
+    Ok(ArtifactRevealResult {
+        path: path.display().to_string(),
+    })
+}
+
+/// `artifact.export` (M139 T2 "Export"): copies the blob out of the CAS
+/// into the daemon's Downloads directory (the sanitized capture name, the
+/// service's staged `.part` → atomic rename). The peer never names the
+/// destination (INV-10/INV-12); tests drive the dest-injected seam.
+///
+/// # Errors
+///
+/// The coded `E3004` error for an oversized id; [`anyhow::Error`] for
+/// storage or filesystem failures.
+pub async fn handle_artifact_export(
+    service: &Arc<ArtifactService>,
+    p: &ArtifactExportParams,
+) -> Result<ArtifactExportResult> {
+    validate_id(p.fields_bounded(), "artifact.export id")?;
+    let dest = dirs::download_dir()
+        .ok_or_else(|| anyhow!("could not resolve the Downloads directory for the export"))?;
+    handle_artifact_export_with_dest(service, p, &dest).await
+}
+
+/// The dest-injected export seam (the test deterministic path; M24).
+///
+/// # Errors
+///
+/// See [`handle_artifact_export`].
+pub async fn handle_artifact_export_with_dest(
+    service: &Arc<ArtifactService>,
+    p: &ArtifactExportParams,
+    dest: &Path,
+) -> Result<ArtifactExportResult> {
+    validate_id(p.fields_bounded(), "artifact.export id")?;
+    let id = p.id.clone();
+    let service = Arc::clone(service);
+    let dest = dest.to_path_buf();
+    let path = tokio::task::spawn_blocking(move || service.export(&id, &dest))
+        .await
+        .map_err(|err| anyhow!("artifact.export task panicked: {err}"))?
+        .context("artifact.export failed")?;
+    Ok(ArtifactExportResult {
+        path: path.display().to_string(),
+    })
+}
+
+/// The coded `TargetNotFound` for an unknown artifact id (the action
+/// verbs' honest missing answer, `docs/protocol/v2.md` §9).
+fn coded_missing(id: &str) -> CodedError {
+    CodedError::new(ErrorCode::TargetNotFound, format!("no artifact {id}"))
 }
 
 /// The INV-10 id guard (route level): an oversized untrusted id is the
