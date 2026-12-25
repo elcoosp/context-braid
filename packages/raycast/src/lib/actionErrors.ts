@@ -57,3 +57,14 @@ export async function showActionFailure(err: unknown): Promise<void> {
     message: failure.remedy,
   });
 }
+
+/**
+ * The M125 T1 one-line coded failure detail (`E-code · title — remedy`),
+ * for surfaces that keep their own localized failure title and need the
+ * coded catalogue content as the body — never `String(err)` (A2: no raw
+ * error text on screen).
+ */
+export function codedFailureDetail(err: unknown): string {
+  const failure = toCodedFailure(err);
+  return `${failure.codeId} · ${failure.title} — ${failure.remedy}`;
+}
