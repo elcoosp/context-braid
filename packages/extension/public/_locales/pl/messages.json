@@ -133,5 +133,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "Systemowy"
+  },
+  "popupStateUnreachable": {
+    "message": "Proces w tle rozszerzenia jest nieosiągalny",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "Wczytaj rozszerzenie ponownie i sprawdź demona przez `braid doctor` — okienko połączy się ponownie przy kolejnym otwarciu.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "Ostatnia akcja nie powiodła się — sprawdź połączenie z demonem i spróbuj ponownie.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "Stan nieznany — worker nie zgłosił jeszcze ustawienia tej platformy.",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "Nie udało się odczytać dziennika aktywności — wczytaj stronę ustawień, aby spróbować ponownie.",
+    "description": "M125 popup/options honest states"
   }
 }
