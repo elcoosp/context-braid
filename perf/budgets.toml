@@ -10,9 +10,12 @@
 # v0.5 baselines below for later milestones to reference).
 #
 # Rows with `enforce = false` are recorded, not gated: their enforcement
-# mechanism lands with the milestone that can measure them (M28 soak rig for
-# idle CPU / wakeups, M128 for content-script cost) — the budgets themselves
-# are the ROADMAP §6 targets and are already pinned here.
+# mechanism lands with the milestone that can measure them (M28 soak rig
+# for idle CPU / wakeups; the extension-side content-script cost waits for
+# the extension milestone that can measure it — M128's scope per its row
+# is the native app budgets below, with certification at M164) — the
+# budgets themselves are the ROADMAP §6 targets and are already pinned
+# here.
 #
 # M32 T4 (`docs/milestones/M32.md`): "Record the baseline performance budget
 # file and freeze it for Phase B comparisons." `frozen = true` below is that
@@ -94,3 +97,57 @@ budget = 2000.0
 tolerance = 0.10
 enforce = false
 baseline = "M141 target (500-hunk patch parsed, placed and applied < 2 s); measured by patch_criterion"
+
+# M128 (`docs/milestones/M128.md` T1/A1): the app's UI performance and
+# resource budgets — the ROADMAP §6 app rows ("App RSS / idle CPU < 80 MB /
+# < 0.3 %", "Cold start to usable (app) < 500 ms") plus the M128 popover
+# budget ("popover open < 100 ms"). Suite `app`: the `budgets --check-app`
+# gate enforces them against `perf/last-appmetrics.json`, written by the
+# `ContextBraidPerfTests` XCTest metrics bundle hosted in the app process
+# (CI job `app-budgets`, pinned `macos-15` runner — budgets are per runner
+# class, M27 T3). The daemon `budgets --check` gate ignores suite `app`
+# rows and vice versa: each runner class gates its own suite.
+#
+# Measured basis (the report carries the same fields): `app_cold_launch_ms`
+# is the app's own `App.init` → menu-bar-startup-task-complete window (the
+# plan's "cold start to usable"); `app_rss_mb` and `app_idle_cpu_percent`
+# are `proc_pidinfo(PROC_PIDTASKINFO)` samples of the app process taken by
+# the hosted perf bundle; XCTest metric classes (`XCTMemoryMetric`,
+# `XCTCPUMetric`, `XCTClockMetric`) record the same workload into the
+# xcresult. XCUIApplication launch/popover automation needs an
+# Accessibility TCC grant hosted runners do not have, so the popover row
+# stays recorded-not-enforced until an accessibility-trusted runner (or
+# the M164 certification) measures it; energy stays the M128 T3
+# Instruments audit (A2), not a CI number.
+#
+# M128 T2: a row that must exceed its budget temporarily carries an
+# `[exceptions.<row>]` entry with `owner`, `reason` and an `until` date —
+# the gate reports the exception instead of failing while `until` is in
+# the future and fails naming the owner once it expires. An exception
+# never covers a missing measurement: an unmeasured row is a broken
+# pipeline, not a budget exception.
+
+[budgets.app_cold_launch_ms]
+suite = "app"
+budget = 500.0
+tolerance = 0.10
+baseline = "ROADMAP §6 target (< 500 ms cold start to usable); measured by BraidLaunchMetrics inside ContextBraidPerfTests (CI app-budgets leg, macos-15)"
+
+[budgets.app_rss_mb]
+suite = "app"
+budget = 80.0
+tolerance = 0.10
+baseline = "ROADMAP §6 target (< 80 MB); measured by ContextBraidPerfTests proc_pidinfo sampling of the app process (CI app-budgets leg, macos-15)"
+
+[budgets.app_idle_cpu_percent]
+suite = "app"
+budget = 0.3
+tolerance = 0.10
+baseline = "ROADMAP §6 target (< 0.3 % idle); measured by ContextBraidPerfTests CPU-time sampling over an idle window (CI app-budgets leg, macos-15)"
+
+[budgets.app_popover_open_ms]
+suite = "app"
+budget = 100.0
+tolerance = 0.10
+enforce = false
+baseline = "M128 T1 target (popover open < 100 ms); needs an accessibility-trusted runner (XCUIApplication automation) — recorded until the M164 certification measures it"
