@@ -133,5 +133,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "跟隨系統"
+  },
+  "popupStateUnreachable": {
+    "message": "擴充功能的背景無法連線",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "請重新載入擴充功能，並用 `braid doctor` 檢查守護程序 — 彈出視窗會在下次開啟時重新連線。",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "上一次動作失敗 — 請檢查與守護程序的連線後再試一次。",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "狀態未知 — 工作線程尚未回報此平台的設定。",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "無法讀取活動日誌 — 請重新載入設定頁以重試。",
+    "description": "M125 popup/options honest states"
   }
 }
