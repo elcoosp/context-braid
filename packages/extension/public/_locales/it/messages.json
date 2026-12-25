@@ -133,5 +133,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "Sistema"
+  },
+  "popupStateUnreachable": {
+    "message": "Il background dell'estensione non è raggiungibile",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "Ricarica l'estensione e controlla il demone con `braid doctor` — il popup si riconnette alla prossima apertura.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "L'ultima azione non è riuscita — controlla la connessione al demone e riprova.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "Stato sconosciuto — il worker non ha ancora riportato l'impostazione di questa piattaforma.",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "Impossibile leggere il registro attività — ricarica la pagina delle opzioni per riprovare.",
+    "description": "M125 popup/options honest states"
   }
 }
