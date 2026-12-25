@@ -1,0 +1,46 @@
+name: Adapter request
+description: Ask for a declarative adapter for an AI agent's web UI (M126 T2).
+labels:
+  - adapters
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ContextBraid tracks agent sites through **declarative, data-only
+        adapters** (M33, `docs/milestones/M33.md`) — the registry is the
+        source of truth (M35). Check
+        [`registry/platforms.yaml`](https://github.com/elcoosp/context-braid/blob/main/registry/platforms.yaml)
+        and the existing adapter requests first; duplicate requests split
+        the vote, so a 👍 on an existing issue helps more than a new one.
+  - type: input
+    id: platform-name
+    attributes:
+      label: Agent / product name
+      description: The product exactly as its UI titles itself (e.g. "Mist Le Chat").
+    validations:
+      required: true
+  - type: input
+    id: web-address
+    attributes:
+      label: Web address
+      description: The URL you use the product at (the page a selector would run on).
+    validations:
+      required: false
+  - type: textarea
+    id: what-to-track
+    attributes:
+      label: What should ContextBraid track?
+      description: Which on-page signals show the agent's state (busy / waiting / done), and where the download link appears when it finishes.
+    validations:
+      required: true
+  - type: checkboxes
+    id: constraints
+    attributes:
+      label: Principles
+      description: What makes an adapter fast, safe and maintainable.
+      options:
+        - label: The page is publicly reachable without an account I cannot share.
+        - label: A data-only adapter could plausibly read the state (no code hooks required).
+        - label: I searched the existing adapter requests before opening this one.
+    validations:
+      required: true
