@@ -4,7 +4,7 @@ import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { __resetRaycastMock } from "@context-braid/testkit/raycast-api";
 
-import { makeProject, makeTab } from "./view-model/fixtures";
+import { makeProject } from "./view-model/fixtures";
 
 const { getDashboard, listSessions, inboxList } = vi.hoisted(() => ({
   getDashboard: vi.fn(),
@@ -148,9 +148,7 @@ describe("M125 A2 — search sessions distinguishes failure from empty", () => {
       if (!view) throw new Error("no empty view yet");
       return view;
     });
-    expect(empty.getAttribute("data-title")).toBe(
-      "No AI agent sessions yet",
-    );
+    expect(empty.getAttribute("data-title")).toBe("No AI agent sessions yet");
   });
 });
 
