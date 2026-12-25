@@ -7,7 +7,14 @@ import {
   type Image,
 } from "@raycast/api";
 import { i18n } from "../i18n";
+import { SHORTCUT_MAP } from "../shortcutMap.gen";
 import type { ClassifiedCockpitState } from "../view-model/emptyStates";
+/** The M127 map accessor: the empty states' copy action renders its
+ * shortcut from the generated map. */
+const emptyAction = (id: string) =>
+  SHORTCUT_MAP.find(
+    (entry) => entry.context === "raycastCockpitEmpty" && entry.id === id,
+  )?.raycast;
 
 /**
  * The distinct empty states (M102 T3): daemon missing, daemon stopped, no
@@ -164,7 +171,7 @@ export function EmptyState({
                 message: "Copy `braid repos add` Command",
               })}
               icon={Icon.Terminal}
-              shortcut={{ modifiers: ["cmd"], key: "c" }}
+              shortcut={emptyAction("copySetupCommand")}
               onAction={handlers.onCopyReposAdd}
             />
           )}
@@ -185,7 +192,7 @@ export function EmptyState({
                 message: "Copy `braid doctor` Command",
               })}
               icon={Icon.WrenchScrewdriver}
-              shortcut={{ modifiers: ["cmd"], key: "c" }}
+              shortcut={emptyAction("copySetupCommand")}
               onAction={handlers.onCopyDoctor}
             />
           )}
