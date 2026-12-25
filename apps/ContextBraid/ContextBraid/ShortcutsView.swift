@@ -63,6 +63,36 @@ struct ShortcutsPane: View {
                     }
                 }
             }
+            // M127 T2: the in-app half of the keyboard model — the
+            // per-window bindings of the shared map
+            // (`design/shortcuts.json`), rendered read-only: they are
+            // code-owned (the cheat sheet ⌘/ lists them in every
+            // window), and the global recorder above refuses candidates
+            // that would shadow them.
+            ForEach(ShortcutContext.allCases.filter { $0.surface == .app }, id: \.self) {
+                context in
+                Section("In-app shortcuts — \(context.rawValue)") {
+                    ForEach(ShortcutMap.rows(in: context)) { row in
+                        VStack(alignment: .leading, spacing: 2) {
+                            HStack {
+                                Text(row.title)
+                                    .font(.callout)
+                                Spacer()
+                                Text(row.glyph)
+                                    .font(.system(.callout, design: .monospaced))
+                                    .foregroundStyle(.secondary)
+                            }
+                            if let note = row.note {
+                                Text(note)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .accessibilityElement(children: .combine)
+                        .accessibilityLabel("\(row.title), \(row.glyph)")
+                    }
+                }
+            }
             if let conflict = model.pendingConflict {
                 Section {
                     Label(HotKeyViewModel.describe(conflict), systemImage: "hand.raised")
