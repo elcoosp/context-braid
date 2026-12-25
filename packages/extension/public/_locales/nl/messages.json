@@ -133,5 +133,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "Systeem"
+  },
+  "popupStateUnreachable": {
+    "message": "De achtergrond van de extensie is niet bereikbaar",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "Herlaad de extensie en controleer de daemon met `braid doctor` — de popup verbindt bij de volgende keer opnieuw.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "De laatste actie is mislukt — controleer de daemon-verbinding en probeer het opnieuw.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "Status onbekend — de worker heeft de instelling van dit platform nog niet gerapporteerd.",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "Kon het activiteitenlog niet lezen — herlaad de optiepagina om het opnieuw te proberen.",
+    "description": "M125 popup/options honest states"
   }
 }
