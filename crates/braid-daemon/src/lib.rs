@@ -120,6 +120,12 @@ pub mod review_triggers;
 /// `platforms.catalogue` and `notifications.policies` — the settings
 /// panes' registry-catalogue and policy-preview surfaces.
 pub mod settings_catalogue;
+/// The M156 background janitor (`docs/milestones/M156.md` T2): the
+/// policy-watched storage pass — scan, plan, execute, purge.
+pub mod storage_janitor;
+/// The M156 `storage.*` wire methods (`docs/milestones/M156.md`): the
+/// retention/cleanup protocol surface over the real scan/executor seams.
+pub mod storage_wire;
 /// The M48 daemon-assisted artifact fetch (`docs/milestones/M48.md`).
 pub mod zip_fetch;
 
