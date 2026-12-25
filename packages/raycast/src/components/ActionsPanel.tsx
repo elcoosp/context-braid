@@ -1,11 +1,28 @@
-import { ActionPanel, Icon, showToast, Action, Keyboard, Toast } from "@raycast/api";
+import {
+  ActionPanel,
+  Icon,
+  showToast,
+  Action,
+  Keyboard,
+  Toast,
+} from "@raycast/api";
 import type {
   ProjectWorkspace,
   TabContextPayload,
 } from "@context-braid/client";
 import { i18n } from "../i18n";
+import { SHORTCUT_MAP } from "../shortcutMap.gen";
 import { AdapterHealthSection } from "./AdapterHealthSection";
 import type { SessionRowViewModel } from "../view-model/rows";
+
+/** The M127 map accessor: this panel renders its action shortcuts from
+ * the generated map (`design/shortcuts.json`) — the alignment with the
+ * app and the per-context A2 rule are pinned by `shortcutMap.test.ts`,
+ * never re-declared here. */
+const cockpitAction = (id: string) =>
+  SHORTCUT_MAP.find(
+    (entry) => entry.context === "raycastCockpit" && entry.id === id,
+  )?.raycast;
 
 /**
  * The per-session actions (M101 T1: small cockpit components). Every daemon
@@ -82,7 +99,7 @@ export function ActionsPanel({
             message: "Cycle Project Windows",
           })}
           icon={Icon.Switch}
-          shortcut={{ modifiers: ["opt"], key: "tab" }}
+          shortcut={cockpitAction("cycleProject")}
           onAction={() => {
             void actions.runDaemonAction(proj.repo_name, async () => {
               await actions.cycleProject(proj);
@@ -95,7 +112,7 @@ export function ActionsPanel({
             message: "Jump to Next Agent Alert",
           })}
           icon={Icon.Bolt}
-          shortcut={{ modifiers: ["opt"], key: "a" }}
+          shortcut={cockpitAction("jumpAlert")}
           onAction={() => {
             void actions.runDaemonAction(proj.repo_name, async () => {
               await actions.jumpNextAlert();
@@ -121,7 +138,7 @@ export function ActionsPanel({
             })}
             url={row.latestPr.url}
             icon={Icon.Globe}
-            shortcut={{ modifiers: ["cmd"], key: "g" }}
+            shortcut={cockpitAction("openLatestPR")}
           />
         )}
         {proj.repo_url && (
@@ -132,10 +149,7 @@ export function ActionsPanel({
             })}
             url={proj.repo_url}
             icon={Icon.Link}
-            shortcut={{
-              modifiers: ["cmd", "shift"],
-              key: "g",
-            }}
+            shortcut={cockpitAction("openRepoGitHub")}
           />
         )}
         {proj.last_commit_sha && (
@@ -148,10 +162,7 @@ export function ActionsPanel({
               },
             })}
             content={proj.last_commit_sha}
-            shortcut={{
-              modifiers: ["cmd", "shift"],
-              key: "h",
-            }}
+            shortcut={cockpitAction("copyHeadSha")}
           />
         )}
       </ActionPanel.Section>
@@ -171,7 +182,7 @@ export function ActionsPanel({
             },
           })}
           icon={row.editorIcon}
-          shortcut={Keyboard.Shortcut.Common.Edit}
+          shortcut={cockpitAction("openInEditor")}
           onAction={() => {
             void actions.runDaemonAction(proj.repo_name, async () => {
               await actions.openInEditor(proj);
@@ -204,7 +215,7 @@ export function ActionsPanel({
                 })
           }
           icon={muted ? Icon.Bell : Icon.BellDisabled}
-          shortcut={{ modifiers: ["cmd"], key: "m" }}
+          shortcut={cockpitAction("toggleMute")}
           onAction={() => actions.toggleMute(proj)}
         />
         <Action
@@ -213,7 +224,7 @@ export function ActionsPanel({
             message: "Open in Terminal",
           })}
           icon={Icon.Terminal}
-          shortcut={{ modifiers: ["cmd"], key: "t" }}
+          shortcut={cockpitAction("openTerminal")}
           onAction={() => {
             void actions.runDaemonAction(proj.repo_name, async () => {
               await actions.openTerminal(proj);
@@ -237,7 +248,7 @@ export function ActionsPanel({
                 })
           }
           icon={Icon.Sidebar}
-          shortcut={{ modifiers: ["cmd"], key: "i" }}
+          shortcut={cockpitAction("toggleDetail")}
           onAction={() => actions.toggleDetail()}
         />
         <Action
@@ -246,7 +257,7 @@ export function ActionsPanel({
             message: "Copy Agent ZIP Drop Prompt",
           })}
           icon={Icon.Upload}
-          shortcut={{ modifiers: ["cmd"], key: "u" }}
+          shortcut={cockpitAction("copyDropPrompt")}
           onAction={() => {
             void actions.runDaemonAction(proj.repo_name, () =>
               actions.copyDropPrompt(proj),
