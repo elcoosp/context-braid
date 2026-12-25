@@ -42,6 +42,9 @@ pub mod v2_receipts;
 /// The M184 `shell.report` method (`docs/milestones/M184.md`; re-exported
 /// through `v2`, own file for the M1 A3 source budget).
 pub mod v2_shell;
+/// The M156 `storage.*` catalogue methods (`docs/milestones/M156.md`):
+/// the retention/cleanup wire surface.
+pub mod v2_storage;
 /// The M48 `artifact.zip_fetch` methods (`docs/milestones/M48.md`;
 /// re-exported through `v2`, own file for the M1 A3 source budget).
 pub mod v2_zip_fetch;
