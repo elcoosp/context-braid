@@ -136,6 +136,23 @@ public enum SessionDetailEmptyState: Equatable, Sendable {
     case populated
 }
 
+public extension SessionDetailEmptyState {
+    /// M125 T1 (`docs/milestones/M125.md`): the primary remedy this state
+    /// carries. A dropped session reconnects; an unknown session id is an
+    /// honest absence with no in-surface fix (the states-catalogue link is
+    /// the remedy — A2: never a dead end).
+    var remedy: StateRemedy {
+        switch self {
+        case .disconnected:
+            return .reconnect
+        case .unknownSession:
+            return .docsLinkOnly
+        case .populated:
+            return .docsLinkOnly
+        }
+    }
+}
+
 /// Everything one session detail view renders for one dashboard state.
 public struct SessionDetailState: Equatable, Sendable {
     /// The untruncated headline (INV-05's full text).
