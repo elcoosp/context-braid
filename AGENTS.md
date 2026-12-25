@@ -38,6 +38,11 @@ ContextBraid is a local macOS workspace cockpit linking Git repositories, code e
 just check                # fmt + clippy (pedantic, denied) + tests + benches + the xtask gate set
 cargo test --workspace
 cargo build --release --package braid-cli
+cargo run -p xtask -- budgets --check       # daemon budgets (M27) vs perf/last-loadtest.json
+cargo run -p xtask -- budgets --check-app   # app budgets (M128) vs perf/last-appmetrics.json —
+                                            # the report the ContextBraidPerfTests XCTest bundle
+                                            # writes from inside the app; CI runs it on the
+                                            # pinned macOS leg (`app-budgets` job)
 ```
 
 ### Raycast Extension (`packages/raycast`)
