@@ -26,6 +26,7 @@ import {
 } from "./lib/setupWizard";
 import {
   doctorSummaryLine,
+  codedStepDetail,
   overallLabel,
   stepRunActionTitle,
   wizardStepViews,
@@ -44,9 +45,13 @@ const wizardStore: KeyValueStore = {
   set: (key, value) => LocalStorage.setItem(key, value),
 };
 
-/** Shows the M102 A2 coded toast for a failed step. */
+/** Shows the M102 A2 coded failure under the step's own title (M125 T1). */
 async function showStepFailure(title: string, err: unknown): Promise<void> {
-  await showToast({ style: Toast.Style.Failure, title, message: String(err) });
+  await showToast({
+    style: Toast.Style.Failure,
+    title,
+    message: codedStepDetail(err),
+  });
 }
 
 export default function Command() {
@@ -130,8 +135,10 @@ export default function Command() {
         try {
           const report = await deps.doctor();
           setDoctorLine(doctorSummaryLine(summarizeDoctor(report)));
-        } catch {
-          setDoctorLine(null);
+        } catch (err) {
+          // M125 A2: a doctor failure is honest evidence (coded failure),
+          // never a silent fall-through to "no evidence yet".
+          setDoctorLine(codedStepDetail(err));
         }
       }
     } catch (err) {
