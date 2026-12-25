@@ -153,5 +153,9 @@
   "optionsLogReadFailed": {
     "message": "Kon het activiteitenlog niet lezen — herlaad de optiepagina om het opnieuw te proberen.",
     "description": "M125 popup/options honest states"
+  },
+  "popupPinQueued": {
+    "message": "Pin-verzoek verzonden",
+    "description": "M129 popup — eerlijke verzendbevestiging (INV-15)"
   }
 }
