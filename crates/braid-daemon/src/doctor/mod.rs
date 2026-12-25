@@ -259,6 +259,8 @@ pub fn remedy_for(check_id: &str) -> Option<&'static str> {
         "tools.git" => Some("remedy.tools.git"),
         "tools.gh" => Some("remedy.tools.gh"),
         "disk.space" => Some("remedy.disk.space"),
+        // M156 T3: the low-disk remedy names the cleanup (14 locales).
+        "storage.low_disk" => Some("remedy.storage.low_disk"),
         "clock.skew" => Some("remedy.clock.skew"),
         "crash.loop" => Some("remedy.crash.safe_mode"),
         "drop.transports" => Some("remedy.drop.transport"),
