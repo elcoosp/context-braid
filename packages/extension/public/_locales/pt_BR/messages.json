@@ -133,5 +133,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "Sistema"
+  },
+  "popupStateUnreachable": {
+    "message": "O plano de fundo da extensão está inacessível",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "Recarregue a extensão e verifique o daemon com `braid doctor` — o popup reconecta na próxima abertura.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "A última ação falhou — verifique a conexão com o daemon e tente novamente.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "Estado desconhecido — o worker ainda não informou a configuração desta plataforma.",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "Não foi possível ler o registro de atividade — recarregue a página de opções para tentar de novo.",
+    "description": "M125 popup/options honest states"
   }
 }
