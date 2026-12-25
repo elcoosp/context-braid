@@ -106,12 +106,29 @@ fn request(id: &str, method: &str, params: &Value) -> Value {
 }
 
 /// One tab payload for the sync bursts (the `notification_actions` shape);
-/// `tab_id` varies so two alerts never share a dedup id.
+/// `tab_id` varies so two alerts never share a dedup id. `conversation`
+/// varies too — the M72 session identity keys the alert dedup id on the
+/// conversation (`session|<id>|<epoch>|<kind>`), so two tabs reporting the
+/// same conversation id are one session and the exactly-once gate (INV-14)
+/// absorbs the second alert before the M114 sound gate could see it (the
+/// stale fixture was the known-red `rapid_repeats_rate_limit_to_silent`,
+/// repaired per the M126 hand-off).
 fn tab(
     status: AgentStatus,
     now_ms: u64,
     tab_id: i64,
     phase: braid_model::domain::TaskPhase,
+) -> TabContextPayload {
+    tab_in_conversation(status, now_ms, tab_id, phase, "conv-1")
+}
+
+/// The same payload shape with an explicit conversation id.
+fn tab_in_conversation(
+    status: AgentStatus,
+    now_ms: u64,
+    tab_id: i64,
+    phase: braid_model::domain::TaskPhase,
+    conversation: &str,
 ) -> TabContextPayload {
     TabContextPayload {
         browser: "chrome".into(),
@@ -137,7 +154,7 @@ fn tab(
         }),
         tty: None,
         branch: None,
-        conversation_id: Some("conv-1".into()),
+        conversation_id: Some(conversation.into()),
         remote_host: None,
     }
 }
@@ -339,10 +356,11 @@ async fn rapid_repeats_rate_limit_to_silent() {
     let mut reporter = connect(&rig.sock).await.unwrap();
     handshake(&mut reporter, "extension").await.unwrap();
 
-    // Two distinct tabs in separate bursts (distinct dedup ids, the same
-    // resolved repo label): the first alert sounds, the second — inside the
-    // rate window — stamps silent. The warm-up bursts clear the first-seen
-    // gate per tab.
+    // Two distinct tabs in separate bursts (distinct dedup ids — the
+    // conversations differ, the M72 session grammar — but the same
+    // resolved repo label): the first alert sounds, the second — inside
+    // the rate window — stamps silent. The warm-up bursts clear the
+    // first-seen gate per tab.
     sync_tabs(
         &rig,
         &mut reporter,
@@ -383,11 +401,12 @@ async fn rapid_repeats_rate_limit_to_silent() {
         &rig,
         &mut reporter,
         "s1",
-        &[tab(
+        &[tab_in_conversation(
             AgentStatus::NeedsAttention,
             T0 + 3_000,
             503,
             braid_model::domain::TaskPhase::Running,
+            "conv-2",
         )],
         T0 + 3_000,
     )
