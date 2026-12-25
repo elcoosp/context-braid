@@ -364,6 +364,8 @@ function mockComponent(
       'placeholder',
       'color',
       'target',
+      // M125: the empty/failure state bodies assert their remedy copy.
+      'description',
     ] as const) {
       if (props[key] !== undefined && props[key] !== null) {
         attrs[`data-${key}`] =
