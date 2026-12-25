@@ -137,6 +137,7 @@ async fn load_effective_config() -> Result<(
     braid_model::config_v2::MatchingV2,
     braid_model::config_v2::ReviewV2,
     braid_model::config_v2::CliCaptureV2,
+    braid_model::config_v2::StorageV2,
 )> {
     let user_path = user_config_path();
     let runtime = braid_model::config_v2::RuntimeOverrides::from_env();
@@ -171,6 +172,9 @@ async fn load_effective_config() -> Result<(
     // worker gates at startup from the same layered view. `CliCaptureV2`
     // is `Copy` — a plain move of the field, no clone needed.
     let cli_capture = effective.cli_capture;
+    // M156 T2: the `[storage]` section travels alongside so the janitor
+    // spawns with the layered policy from the same view.
+    let storage = effective.storage;
     // M88 T2: the "work offline" setting publishes at startup — the forge
     // worker gates every refresh attempt on it (`config_watch` keeps it
     // current on reloads).
@@ -183,6 +187,7 @@ async fn load_effective_config() -> Result<(
         matching,
         review,
         cli_capture,
+        storage,
     ))
 }
 
@@ -226,7 +231,7 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     // M15 T1/A1: the layered config loads first — the `[logs]` section
     // drives the structured subscriber (rotation, JSON, per-module levels,
     // redaction), so no line can be emitted before the logger exists.
-    let (config, logs, notices, remote, matching, review, cli_capture) =
+    let (config, logs, notices, remote, matching, review, cli_capture, storage) =
         load_effective_config().await?;
     let log_settings = crate::logging::LogSettings::from_config(&logs, debug_unsafe);
     let _log_guard = crate::logging::init(&log_settings)?;
@@ -338,6 +343,41 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     } else {
         info!(
             "[review].auto_trigger is false — the review trigger worker stays off (M142 T3 default)"
+        );
+    }
+
+    // M156 T2 (`docs/milestones/M156.md`): the background janitor —
+    // "Background janitor honoring policies". On by default; the auto
+    // pass only touches settled artifacts past the horizon, orphan-blob
+    // repair and the regenerable logs/caches caps (A1's consent gate
+    // lives in the planner + executor, never auto-passed). The module
+    // policy watch is published first so the wire handlers answer the
+    // same policy this worker enforces (A2: reloads publish through
+    // `config_watch`).
+    crate::storage_janitor::publish_policy(crate::storage_janitor::JanitorPolicy::from_config(
+        &storage,
+        logs.max_total_mb,
+    ));
+    if storage.janitor_enabled {
+        match crate::review_triggers::default_trigger_service().await {
+            Ok(service) => {
+                crate::storage_janitor::spawn_storage_janitor(
+                    service,
+                    crate::storage_wire::ScanPaths::default_paths(log_settings.dir.clone()),
+                    shutdown.clone(),
+                );
+                info!(
+                    "[storage] janitor is on — pass every {}s, keep {}d (M156 T2)",
+                    storage.interval_secs, storage.artifacts_keep_days
+                );
+            }
+            Err(err) => {
+                warn!("storage janitor unavailable ({err:#}); running without it");
+            }
+        }
+    } else {
+        info!(
+            "[storage].janitor_enabled is false — the janitor stays off (M156 default-off opt-out)"
         );
     }
 
