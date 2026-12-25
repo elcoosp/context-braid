@@ -26,6 +26,9 @@ clap_complete.workspace = true
 rust-i18n.workspace = true
 sys-locale.workspace = true
 toml_edit.workspace = true
+# M129 (docs/milestones/M129.md): the findings ledger is a TOML document
+# the `braid research findings` validator reads whole.
+toml.workspace = true
 anyhow.workspace = true
 dirs.workspace = true
 tokio.workspace = true
