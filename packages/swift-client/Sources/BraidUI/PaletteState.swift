@@ -273,6 +273,25 @@ public enum PaletteEmptyState: Equatable, Sendable {
     case populated
 }
 
+public extension PaletteEmptyState {
+    /// M125 T1 (`docs/milestones/M125.md`): the primary remedy this state
+    /// carries. A dropped session reconnects; the first run needs the
+    /// `braid repos add` command on the clipboard; a no-match clears the
+    /// palette's own query (A2: no dead end).
+    var remedy: StateRemedy {
+        switch self {
+        case .disconnected:
+            return .reconnect
+        case .noData:
+            return .copyReposAdd
+        case .noMatches:
+            return .clearSearchAndFilters
+        case .populated:
+            return .docsLinkOnly
+        }
+    }
+}
+
 /// The T2 quick-toggle plan (A2): "the previous project" the ⌥⇥-style
 /// toggle switches editor + browser + terminal context onto, with the
 /// evidence each verb needs. The view model composes the switch through
