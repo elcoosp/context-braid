@@ -209,39 +209,57 @@ public let SYSTEM_CONFLICTS: [SystemConflict] = {
 
 /// The A2 evaluation result for one candidate binding.
 public enum HotKeyConflict: Equatable, Sendable {
-  /// The combo shadows a system shortcut (the owner names it).
-  case system(String)
-  /// The combo is already bound to another ContextBraid action (the
-  /// other action's id).
-  case duplicate(action: String)
-  /// The combo text does not parse — the recorder shows the grammar's
-  /// requirement instead of sending a doomed write.
-  case invalid
+    /// The combo shadows a system shortcut (the owner names it).
+    case system(String)
+    /// The combo is already bound to another ContextBraid action (the
+    /// other action's id).
+    case duplicate(action: String)
+    /// M127 T2: the combo shadows an in-app binding of the shortcut map
+    /// (`<context>.<id>`) — a global registration swallows the combo the
+    /// window would otherwise see, so the in-app action goes dead.
+    case inApp(entry: String)
+    /// The combo text does not parse — the recorder shows the grammar's
+    /// requirement instead of sending a doomed write.
+    case invalid
 }
 
 /// The conflict evaluation (A2) over one candidate binding against the
 /// current bindings and the system catalogue.
 public enum HotKeyConflicts {
-  /// Evaluates one candidate for `action` against the other actions'
-  /// bindings (a map action-id → canonical text) and the system
-  /// catalogue. `nil` = free to save.
-  public static func evaluate(
-    action: String,
-    candidate: String,
-    bindings: [String: String]
-  ) -> HotKeyConflict? {
-    guard let accelerator = Accelerator.parse(candidate) else { return .invalid }
-    for conflict in SYSTEM_CONFLICTS where conflict.accelerator == accelerator {
-      return .system(conflict.owner)
+    /// Evaluates one candidate for `action` against the other actions'
+    /// bindings (a map action-id → canonical text), the system catalogue
+    /// and — M127 T2 — the shortcut map's in-app bindings. `nil` = free
+    /// to save.
+    public static func evaluate(
+        action: String,
+        candidate: String,
+        bindings: [String: String]
+    ) -> HotKeyConflict? {
+        guard let accelerator = Accelerator.parse(candidate) else { return .invalid }
+        for conflict in SYSTEM_CONFLICTS where conflict.accelerator == accelerator {
+            return .system(conflict.owner)
+        }
+        for (boundAction, text) in bindings.sorted(by: { $0.key < $1.key })
+        where boundAction != action {
+            if let other = Accelerator.parse(text), other == accelerator {
+                return .duplicate(action: boundAction)
+            }
+        }
+        // The M127 map: a candidate can only equal an in-app binding when
+        // both are representable in the global grammar — entries whose
+        // key the grammar rejects (⌘/, the arrows, the scope prefixes)
+        // never parse, so the comparison honestly skips them. The
+        // `global` context is the evaluated vocabulary itself, not a
+        // shadow target.
+        for entry in ShortcutMapData.allEntries
+        where entry.accelerator != nil && entry.context != ShortcutContext.global.rawValue {
+            guard let bound = entry.accelerator.flatMap(Accelerator.parse),
+                bound == accelerator
+            else { continue }
+            return .inApp(entry: "\(entry.context).\(entry.id)")
+        }
+        return nil
     }
-    for (boundAction, text) in bindings.sorted(by: { $0.key < $1.key })
-    where boundAction != action {
-      if let other = Accelerator.parse(text), other == accelerator {
-        return .duplicate(action: boundAction)
-      }
-    }
-    return nil
-  }
 }
 
 /// One row of the shortcuts pane: the action, its binding state (the
@@ -285,7 +303,9 @@ public struct HotKeyState: Equatable, Sendable {
   public var isEmpty: Bool { rows.isEmpty }
 
   /// Folds a describe answer into the rows: per-action binding lookup,
-  /// the current-binding conflict flags from the system catalogue.
+  /// the current-binding conflict flags from the system catalogue and —
+  /// M127 T2 — the in-app map shadows a binding saved before the gate
+  /// existed (the system verdict keeps precedence).
   public static func derive(from result: ShortcutsDescribeResult) -> HotKeyState {
     let bindings = Dictionary(
       uniqueKeysWithValues: result.bindings.map { ($0.action, $0.accelerator) })
@@ -295,6 +315,12 @@ public struct HotKeyState: Equatable, Sendable {
       if let text = binding, let accelerator = Accelerator.parse(text) {
         conflictOwner = SYSTEM_CONFLICTS.first(where: { $0.accelerator == accelerator })?
           .owner
+          ?? ShortcutMapData.allEntries
+            .first {
+              $0.context != ShortcutContext.global.rawValue && $0.accelerator != nil
+                && $0.accelerator.flatMap(Accelerator.parse) == accelerator
+            }?
+            .map { "the in-app \($0.context).\($0.id) binding" }
       } else {
         conflictOwner = nil
       }
