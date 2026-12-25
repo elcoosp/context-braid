@@ -135,6 +135,9 @@ fn every_v2_section_is_described_exactly_once() {
             "repos",
             "review",
             "shortcuts",
+            // M156 T1: the retention/cleanup policy section joins the
+            // catalogue.
+            "storage",
             "terminals",
         ],
         "the catalogue covers every ConfigV2 section, sorted, no duplicates"
