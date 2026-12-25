@@ -1,0 +1,29 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`M125 T1 — FailureState rendering > keeps the failure snapshot honest (code id, remedy, actions) 1`] = `
+<div>
+  <div
+    data-description="Start the daemon with \`braid daemon\`, then retry. (socket down)"
+    data-testid="raycast-list-empty"
+    data-title="E1005 · Daemon socket unavailable"
+  >
+    <div
+      data-testid="raycast-action-panel"
+    >
+      <div
+        data-testid="raycast-action"
+        data-title="Retry Now"
+      />
+      <div
+        data-testid="raycast-action"
+        data-title="Open Project Cockpit"
+      />
+      <div
+        data-testid="raycast-action-open"
+        data-title="Open the States Catalogue"
+        data-url="https://github.com/elcoosp/context-braid/blob/main/docs/milestones/M125-states-matrix.md"
+      />
+    </div>
+  </div>
+</div>
+`;
