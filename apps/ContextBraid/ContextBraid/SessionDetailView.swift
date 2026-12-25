@@ -276,10 +276,27 @@ struct SessionDetailView: View {
     }
 
     private func honestState(title: String, detail: String) -> some View {
-        ContentUnavailableView(
-            title,
-            systemImage: "questionmark.bubble",
-            description: Text(detail)
-        )
+        // M125 T1/A2: the honest states carry their remedy — a dropped
+        // session reconnects through the same start call the app shell
+        // makes; an unknown session links to the states catalogue.
+        ContentUnavailableView {
+            Label(title, systemImage: "questionmark.bubble")
+        } description: {
+            Text(detail)
+        } actions: {
+            if model.state.emptyState.remedy == .reconnect {
+                Button("Reconnect") {
+                    Task {
+                        await model.start(
+                            clientVersion: ContextBraidApp.clientVersion,
+                            socketPath: BraidClient.defaultSocketPath()
+                        )
+                    }
+                }
+            }
+            Button("Open the states catalogue") {
+                StatesCatalogue.open()
+            }
+        }
     }
 }
