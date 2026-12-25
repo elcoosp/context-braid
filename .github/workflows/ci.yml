@@ -161,6 +161,16 @@ jobs:
         run: |
           node scripts/design/sync.mjs --check
           node scripts/design/check.mjs && node --test scripts/design/check.test.mjs
+      # M127 T1/A1/A2 (`docs/milestones/M127.md`): the keyboard-map
+      # gates — generated Swift/TS/docs stay fresh (`sync --check`, the
+      # drift twin of the design-token gate), no two actions in one
+      # context share a shortcut (A2) and every Raycast/app alignment
+      # pin agrees (T1).
+      - name: Shortcut map pipeline check (M127)
+        run: |
+          node scripts/shortcuts/sync.mjs --check
+          node scripts/shortcuts/check.mjs
+          node --test scripts/shortcuts/check.test.mjs
       - name: Coverage ratchet script tests (M24 T4)
         run: node --test tools/coverage_ratchet.test.mjs
       - name: Protocol client tests (schema drift + round-trip, M6)
