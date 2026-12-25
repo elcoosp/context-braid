@@ -153,5 +153,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "시스템 따르기"
+  },
+  "popupStateUnreachable": {
+    "message": "확장 기능의 백그라운드에 연결할 수 없습니다",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "확장 기능을 다시 로드하고 `braid doctor` 로 데몬을 확인하세요 — 팝업은 다음에 열 때 다시 연결됩니다.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "마지막 작업이 실패했습니다 — 데몬 연결을 확인한 후 다시 시도하세요.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "상태 알 수 없음 — 워커가 아직 이 플랫폼의 설정을 보고하지 않았습니다.",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "활동 로그를 읽을 수 없습니다 — 설정 페이지를 다시 로드하여 재시도하세요.",
+    "description": "M125 popup/options honest states"
   }
 }
