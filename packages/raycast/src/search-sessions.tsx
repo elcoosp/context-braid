@@ -5,14 +5,18 @@ import {
   Action,
   ActionPanel,
   Icon,
+  LaunchType,
   List,
+  launchCommand,
   showToast,
   Toast,
 } from "@raycast/api";
 import type { ProjectWorkspace } from "@context-braid/client";
-import { toCodedFailure } from "./lib/actionErrors";
+import { toCodedFailure, type CodedActionFailure } from "./lib/actionErrors";
 import { searchSessions, type SessionSummary } from "./lib/sessionsSearch";
 import { createWorkflowGateway } from "./lib/workflowGateway";
+import { FailureState } from "./components/FailureState";
+import { emptyStateCopy } from "./components/EmptyState";
 import { sessionKindLabel, sessionMetaLine } from "./view-model/commands";
 
 /**
@@ -37,6 +41,8 @@ export default function Command() {
   const [repoPaths, setRepoPaths] = useState<Map<string, string>>(new Map());
   const [query, setQuery] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [failure, setFailure] = useState<CodedActionFailure | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -54,7 +60,9 @@ export default function Command() {
           paths.set(project.repo_name, project.repo_path);
         }
         setRepoPaths(paths);
+        setFailure(null);
       } catch (err) {
+        if (!cancelled) setFailure(toCodedFailure(err));
         await showActionFailure(err);
       } finally {
         if (!cancelled) setLoaded(true);
@@ -63,9 +71,34 @@ export default function Command() {
     return () => {
       cancelled = true;
     };
-  }, [gateway]);
+  }, [gateway, reloadKey]);
 
   const matches = searchSessions(sessions, query, { limit: 20 });
+
+  // M125 T1/A2 (`docs/milestones/M125.md`): failure, no-sessions-yet and
+  // no-match are three distinct explained states — never one blank miss.
+  let emptyState: React.ReactElement | null = null;
+  if (failure) {
+    emptyState = (
+      <FailureState
+        failure={failure}
+        handlers={{
+          onRetry: () => setReloadKey((key) => key + 1),
+          onOpenCockpit: () =>
+            void launchCommand({ name: "index", type: LaunchType.UserInitiated }),
+        }}
+      />
+    );
+  } else if (matches.length === 0 && loaded && query.length === 0) {
+    const copy = emptyStateCopy("no_sessions");
+    emptyState = (
+      <List.EmptyView
+        icon={copy.icon}
+        title={copy.title}
+        description={copy.body}
+      />
+    );
+  }
 
   return (
     <List
@@ -77,18 +110,19 @@ export default function Command() {
         message: "Search sessions by title, agent or repo",
       })}
     >
-      {matches.length === 0 ? (
-        <List.EmptyView
-          title={i18n._({
-            id: "sessionsNoMatch",
-            message: "No matching sessions",
-          })}
-          description={i18n._({
-            id: "sessionsNoMatchHint",
-            message: "Sessions appear once agents report through the daemon",
-          })}
-        />
-      ) : (
+      {emptyState ??
+        (loaded && matches.length === 0 ? (
+          <List.EmptyView
+            title={i18n._({
+              id: "sessionsNoMatch",
+              message: "No matching sessions",
+            })}
+            description={i18n._({
+              id: "sessionsNoMatchHint",
+              message: "Sessions appear once agents report through the daemon",
+            })}
+          />
+        ) : (
         matches.map((match) => {
           const repoPath = match.summary.repo
             ? repoPaths.get(match.summary.repo)
@@ -148,7 +182,8 @@ export default function Command() {
             />
           );
         })
-      )}
+        ))
+      }
     </List>
   );
 }
