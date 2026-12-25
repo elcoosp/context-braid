@@ -22,8 +22,6 @@ remedy.drop.sessions: "Перечислите незавершённые сес�
 remedy.drop.rotation: "Смените учётные данные Drop Inbox и заново мигрируйте их, чтобы запись происхождения была актуальной (M136 T3)."
 notify.rate_limit.reset: "Лимит использования {platform} сброшен — сессия может продолжаться."
 notify.digest.title_one: "%{count} обновление агентов для %{repo} — собрано, пока вас не было."
-notify.digest.title_few: "%{count} обновления агентов для %{repo} — собраны, пока вас не было."
-notify.digest.title_many: "%{count} обновлений агентов для %{repo} — собраны, пока вас не было."
 notify.digest.title_other: "%{count} обновлений агентов для %{repo} — собраны, пока вас не было."
 notify.insights.digest_title: "Аналитика агентов — %{turns} ходов за неделю"
 notify.insights.digest_body: "Доля внимания %{attention_pct}/100 — %{suggestion}"
