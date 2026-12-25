@@ -153,5 +153,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "跟随系统"
+  },
+  "popupStateUnreachable": {
+    "message": "扩展后台无法连接",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "请重新加载扩展，并用 `braid doctor` 检查守护进程 — 弹窗会在下次打开时重新连接。",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "上一次操作失败 — 请检查与守护进程的连接后重试。",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "状态未知 — 工作线程尚未上报该平台的设置。",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "无法读取活动日志 — 请重新加载设置页以重试。",
+    "description": "M125 popup/options honest states"
   }
 }
