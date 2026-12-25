@@ -8,7 +8,12 @@
  * M52 T3: every user-visible string comes from `_locales` (7 locales,
  * INV-07).
  */
-import { popupViewModel, type LogEntry } from '../../src/core/popup_state';
+import {
+  copyFeedback,
+  popupViewModel,
+  toggleOutcome,
+  type LogEntry,
+} from '../../src/core/popup_state';
 import { loadUiCatalog, type UiCatalog } from '../../src/core/ui_locale';
 
 type MessageKey =
@@ -29,6 +34,7 @@ type MessageKey =
   | 'popupRepoBinding'
   | 'popupNoBinding'
   | 'popupPinToRepo'
+  | 'popupPinQueued'
   | 'popupPlatformToggle'
   | 'popupPlatformUnknown'
   | 'popupAutoDownload'
@@ -122,6 +128,14 @@ async function main(): Promise<void> {
       notice.hidden = false;
     }
   };
+  // M129 fix pass: the notice line is the shared failure channel — the
+  // copy feedback and the toggle outcomes route through it too.
+  const showNotice = (key: string): void => {
+    if (notice) {
+      notice.textContent = localized(key as MessageKey);
+      notice.hidden = false;
+    }
+  };
 
   const connection = document.querySelector<HTMLElement>('#connection');
   const localize = (key: string): string => localized(key as MessageKey);
@@ -149,8 +163,12 @@ async function main(): Promise<void> {
   document
     .querySelector<HTMLButtonElement>('#copy-extension-id')
     ?.addEventListener('click', () => {
+      // M129 fix pass: a rejected clipboard write names itself on the
+      // notice line (never a silent failure).
       void copyText(model.extensionId).then((ok) => {
-        if (ok) flashCopied('#copy-extension-id');
+        const feedback = copyFeedback(ok);
+        if (feedback.flashKey) flashCopied('#copy-extension-id');
+        if (feedback.noticeKey) showNotice(feedback.noticeKey);
       });
     });
 
@@ -180,9 +198,20 @@ async function main(): Promise<void> {
       pinButton.hidden = false;
       pinButton.dataset.repoPath = binding.repoPath;
       pinButton.addEventListener('click', () => {
+        // M129 fix pass: the queued reply is the honest acknowledgement
+        // (the daemon still has to answer) — the button names the send
+        // instead of staying mute, and a rejected send shows the
+        // failure notice.
         void browser.runtime
           .sendMessage({ type: 'REPO_PIN', repoPath: pinButton.dataset.repoPath })
-          .catch(showActionFailed);
+          .then((reply) => {
+            if ((reply as { type?: string } | null)?.type === 'REPO_PIN_QUEUED') {
+              pinButton.disabled = true;
+              pinButton.textContent = localized('popupPinQueued');
+            } else {
+              showActionFailed();
+            }
+          }, showActionFailed);
       });
     }
   }
@@ -205,13 +234,27 @@ async function main(): Promise<void> {
     }
     platformToggle.checked = model.platformEnabled === true;
     platformToggle.addEventListener('change', () => {
+      // M129 fix pass: a rejected send reverts the switch to the
+      // pre-change value — the toggle never lies about the applied
+      // setting (INV-15).
+      const preChange = model.platformEnabled === true;
       void browser.runtime
         .sendMessage({
           type: 'SET_PLATFORM_ENABLED',
           platformId: model.platformId,
           enabled: platformToggle.checked,
         })
-        .catch(showActionFailed);
+        .then((reply) => {
+          const accepted =
+            (reply as { type?: string } | null)?.type === 'PLATFORM_SET';
+          const outcome = toggleOutcome(preChange, accepted);
+          platformToggle.checked = outcome.checked;
+          if (outcome.noticeKey) showNotice(outcome.noticeKey);
+        }, () => {
+          const outcome = toggleOutcome(preChange, false);
+          platformToggle.checked = outcome.checked;
+          showNotice(outcome.noticeKey ?? 'popupActionFailed');
+        });
     });
   }
 
@@ -219,9 +262,22 @@ async function main(): Promise<void> {
   if (autoToggle) {
     autoToggle.checked = model.autoDownloadZip;
     autoToggle.addEventListener('change', () => {
+      // M129 fix pass: same revert-on-rejection discipline as the
+      // platform toggle (the daemon's authoritative push still wins).
+      const preChange = model.autoDownloadZip;
       void browser.runtime
         .sendMessage({ type: 'UPDATE_AUTODOWNLOAD', value: autoToggle.checked })
-        .catch(showActionFailed);
+        .then((reply) => {
+          const accepted =
+            (reply as { type?: string } | null)?.type === 'UPDATE_AUTODOWNLOAD_QUEUED';
+          const outcome = toggleOutcome(preChange, accepted);
+          autoToggle.checked = outcome.checked;
+          if (outcome.noticeKey) showNotice(outcome.noticeKey);
+        }, () => {
+          const outcome = toggleOutcome(preChange, false);
+          autoToggle.checked = outcome.checked;
+          showNotice(outcome.noticeKey ?? 'popupActionFailed');
+        });
     });
   }
 
@@ -248,8 +304,12 @@ async function main(): Promise<void> {
       void browser.runtime.sendMessage({ type: 'GET_DIAGNOSTICS', tabId }).then((reply) => {
         const text = (reply as { diagnostics?: string } | null)?.diagnostics;
         if (typeof text === 'string') {
+          // M129 fix pass: the same honest copy feedback as the
+          // extension-ID button.
           void copyText(text).then((ok) => {
-            if (ok) flashCopied('#copy-diagnostics');
+            const feedback = copyFeedback(ok);
+            if (feedback.flashKey) flashCopied('#copy-diagnostics');
+            if (feedback.noticeKey) showNotice(feedback.noticeKey);
           });
         } else {
           showActionFailed();
