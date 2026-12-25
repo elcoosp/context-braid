@@ -153,5 +153,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "System"
+  },
+  "popupStateUnreachable": {
+    "message": "Der Erweiterungshintergrund ist nicht erreichbar",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "Laden Sie die Erweiterung neu und prüfen Sie den Daemon mit `braid doctor` — das Popup verbindet sich beim nächsten Öffnen erneut.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "Die letzte Aktion ist fehlgeschlagen — prüfen Sie die Daemon-Verbindung und versuchen Sie es erneut.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "Status unbekannt — der Worker hat die Einstellung dieser Plattform noch nicht gemeldet.",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "Das Aktivitätsprotokoll konnte nicht gelesen werden — laden Sie die Optionsseite neu, um es erneut zu versuchen.",
+    "description": "M125 popup/options honest states"
   }
 }
