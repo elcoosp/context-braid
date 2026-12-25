@@ -54,6 +54,10 @@ struct ContextBraidApp: App {
     @StateObject private var model: DashboardViewModel
     @StateObject private var menuBar: MenuBarViewModel
     @StateObject private var sessionDetail: SessionDetailViewModel
+    @StateObject private var artifactInbox = ArtifactInboxViewModel(
+        client: BraidClient(transport: PosixSocketTransport()),
+        listPage: { [] }  // the catalogue rides `start()` over the shared verbs; the app client is injected in App.init
+    )
     @StateObject private var settings: SettingsViewModel
     @StateObject private var permissions: PermissionsViewModel
     // M98: the global-hotkey pipeline — its own client session started
@@ -260,6 +264,11 @@ struct ContextBraidApp: App {
 
         // M95 T1–T3: the session detail window the deep link opens —
         // timeline, cards, artifacts and the T2 actions.
+        WindowGroup("Artifacts", id: Self.artifactInboxWindowID) {
+            ArtifactInboxView(model: artifactInbox)
+                .task { await artifactInbox.start() }
+        }
+        .windowStyle(.hiddenTitleBar)
         WindowGroup("Session Detail", id: Self.sessionDetailWindowID) {
             SessionDetailView(model: sessionDetail)
                 .task {
@@ -412,6 +421,7 @@ struct ContextBraidApp: App {
 
     /// The M95 session detail's window id (opened by the deep link).
     static let sessionDetailWindowID = "session-detail"
+    static let artifactInboxWindowID = "artifact-inbox"
 
     /// The M97 permissions center's window id (opened from the settings
     /// Privacy pane).
