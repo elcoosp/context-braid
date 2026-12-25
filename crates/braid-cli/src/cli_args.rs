@@ -370,3 +370,50 @@ pub enum RegistryCommand {
         out: PathBuf,
     },
 }
+
+/// The `braid research` subcommands (M129 T1/T2, `docs/milestones/M129.md`):
+/// the usability-study instrument — score the collected SUS forms, fold
+/// the task logs and machine-check the findings ledger. Every verb reads
+/// local files and nothing else (A2/INV-08: no network, nothing leaves
+/// the machine).
+#[derive(Debug, Clone, Subcommand)]
+pub enum ResearchCommand {
+    /// Score the collected SUS forms (the standard Brooke arithmetic;
+    /// per-participant scores, the roster mean and the plan's ≥ 80 bar).
+    Sus {
+        /// The responses file (JSON: `{"participants": [{"participant",
+        /// "answers": [10 ints 1–5]}]}`).
+        #[arg(long, value_name = "FILE")]
+        responses: PathBuf,
+        /// Emit machine-readable JSON instead of a human report.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Fold the collected task records into completion rates and means
+    /// (the plan's ≥ 90 % success bar rides the overall rate).
+    Tasks {
+        /// The task log (JSON: `{"tasks": [{"participant", "task",
+        /// "success", "seconds", "errors"}]}`).
+        #[arg(long, value_name = "FILE")]
+        log: PathBuf,
+        /// Emit machine-readable JSON instead of a human report.
+        #[arg(long)]
+        json: bool,
+    },
+    /// Machine-check the findings ledger (A2: "tracked and closed or
+    /// scheduled" — unique ids, the S1–S4 vocabulary, known surfaces and
+    /// heuristics, evidence paths that exist, owners that are milestone
+    /// rows).
+    Findings {
+        /// The findings ledger (TOML: `[[finding]]` rows).
+        #[arg(long, value_name = "FILE")]
+        ledger: PathBuf,
+        /// The repository root the evidence paths resolve against
+        /// (default: the current directory).
+        #[arg(long, value_name = "DIR", default_value = ".")]
+        root: PathBuf,
+        /// Emit machine-readable JSON instead of a human report.
+        #[arg(long)]
+        json: bool,
+    },
+}
