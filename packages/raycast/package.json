@@ -87,6 +87,13 @@
       "mode": "view"
     },
     {
+      "name": "artifacts",
+      "title": "Artifacts",
+      "description": "Browse, preview and act on the artifact store (M139)",
+      "icon": "badge-completed.png",
+      "mode": "view"
+    },
+    {
       "name": "pin-tab",
       "title": "Pin Tab to Repo",
       "description": "Pin an agent tab to a repository \u2014 corrections persist via the matcher (M105)",
