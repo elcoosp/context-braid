@@ -5,13 +5,17 @@ import {
   Action,
   ActionPanel,
   Icon,
+  LaunchType,
   List,
+  launchCommand,
   showToast,
   Toast,
 } from "@raycast/api";
-import { toCodedFailure } from "./lib/actionErrors";
+import { toCodedFailure, type CodedActionFailure } from "./lib/actionErrors";
 import { rankWorkspaces } from "./lib/workspaceSwitcher";
 import { createWorkflowGateway } from "./lib/workflowGateway";
+import { FailureState } from "./components/FailureState";
+import { emptyStateCopy } from "./components/EmptyState";
 import type { ProjectWorkspace } from "@context-braid/client";
 
 /**
@@ -35,14 +39,20 @@ export default function Command() {
   const [projects, setProjects] = useState<ProjectWorkspace[]>([]);
   const [query, setQuery] = useState("");
   const [loaded, setLoaded] = useState(false);
+  const [failure, setFailure] = useState<CodedActionFailure | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const dashboard = await gateway.getDashboard();
-        if (!cancelled) setProjects(dashboard.projects ?? []);
+        if (!cancelled) {
+          setProjects(dashboard.projects ?? []);
+          setFailure(null);
+        }
       } catch (err) {
+        if (!cancelled) setFailure(toCodedFailure(err));
         await showActionFailure(err);
       } finally {
         if (!cancelled) setLoaded(true);
@@ -51,9 +61,34 @@ export default function Command() {
     return () => {
       cancelled = true;
     };
-  }, [gateway]);
+  }, [gateway, reloadKey]);
 
   const matches = rankWorkspaces(query, projects, { limit: 10 });
+
+  // M125 T1/A2 (`docs/milestones/M125.md`): failure, first run and
+  // no-match stay three distinct explained states.
+  let emptyState: React.ReactElement | null = null;
+  if (failure) {
+    emptyState = (
+      <FailureState
+        failure={failure}
+        handlers={{
+          onRetry: () => setReloadKey((key) => key + 1),
+          onOpenCockpit: () =>
+            void launchCommand({ name: "index", type: LaunchType.UserInitiated }),
+        }}
+      />
+    );
+  } else if (loaded && projects.length === 0) {
+    const copy = emptyStateCopy("no_repos");
+    emptyState = (
+      <List.EmptyView
+        icon={copy.icon}
+        title={copy.title}
+        description={copy.body}
+      />
+    );
+  }
 
   return (
     <List
@@ -65,18 +100,19 @@ export default function Command() {
         message: "Search workspaces by repo, branch or agent task",
       })}
     >
-      {matches.length === 0 ? (
-        <List.EmptyView
-          title={i18n._({
-            id: "switcherNoMatch",
-            message: "No matching workspace",
-          })}
-          description={i18n._({
-            id: "switcherNoMatchHint",
-            message: "The cockpit shows every braided repo and its agent tabs",
-          })}
-        />
-      ) : (
+      {emptyState ??
+        (loaded && matches.length === 0 ? (
+          <List.EmptyView
+            title={i18n._({
+              id: "switcherNoMatch",
+              message: "No matching workspace",
+            })}
+            description={i18n._({
+              id: "switcherNoMatchHint",
+              message: "The cockpit shows every braided repo and its agent tabs",
+            })}
+          />
+        ) : (
         matches.map((match) => {
           const firstTab = match.project.tabs?.[0];
           return (
@@ -147,7 +183,8 @@ export default function Command() {
             />
           );
         })
-      )}
+        ))
+      }
     </List>
   );
 }
