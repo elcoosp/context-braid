@@ -49,6 +49,7 @@ pub mod config_notify;
 /// per-section source layers over the M14 layered loader, the honest
 /// "which layer supplied this value" the settings panes render.
 pub mod config_provenance;
+pub mod config_storage;
 pub mod config_v2;
 pub mod corrections;
 pub mod datafile;
@@ -142,6 +143,11 @@ pub mod standup;
 /// M188 phrasing hook.
 pub mod standup_render;
 pub mod status_machine;
+/// The M156 retention/cleanup decision core (`docs/milestones/M156.md`):
+/// the storage-view categories, the usage snapshot facts and the pure
+/// [`storage_policy::plan_cleanup`] the janitor, the `storage.*` wire
+/// methods and the `braid storage` verb fold into their real edges.
+pub mod storage_policy;
 /// The M192 proactive-suggestions model (`docs/milestones/M192.md`
 /// T1/T2/T3): the suggestion-kind and candidate shapes, the fatigue
 /// configuration (per-type budgets, cooldowns, the global weekly cap
