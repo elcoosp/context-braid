@@ -1,6 +1,7 @@
 import "./i18n";
 import { i18n } from "./i18n";
 import { open, showHUD, showToast, Toast } from "@raycast/api";
+import { codedFailureDetail } from "./lib/actionErrors";
 import os from "node:os";
 import path from "node:path";
 
@@ -20,11 +21,12 @@ export default async function Command() {
     );
   } catch (err) {
     // H-055 pattern: failures surface as a Raycast error toast, never a
-    // world-readable log file.
+    // world-readable log file. M125 T1: the body is the coded catalogue
+    // failure — never raw `String(err)` (A2).
     await showToast({
       style: Toast.Style.Failure,
       title: i18n._({ id: "pX9nQs", message: "Could not open logs" }),
-      message: String(err),
+      message: codedFailureDetail(err),
     });
     throw err;
   }
