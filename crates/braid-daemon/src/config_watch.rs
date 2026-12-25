@@ -121,6 +121,16 @@ async fn reload_and_apply(path: &std::path::Path, registry: &RegistryHandle) {
             path.display()
         );
     }
+    // M156 A2 (`docs/milestones/M156.md`): "[storage] policy changes
+    // take effect without restart" — the janitor subscribes to the
+    // module policy watch; a `[storage]` edit (or a `[logs]` cap edit it
+    // echoes) lands within one poll tick and the next pass runs with it.
+    if crate::storage_janitor::publish_policy(crate::storage_janitor::JanitorPolicy::from_config(
+        &effective.storage,
+        effective.logs.max_total_mb,
+    )) {
+        debug!("[storage] janitor policy reloaded from {}", path.display());
+    }
     let config = effective.to_v1();
     if registry.apply_reloaded_config(config).await {
         debug!("config reloaded from {}", path.display());
