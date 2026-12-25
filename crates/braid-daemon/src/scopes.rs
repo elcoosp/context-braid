@@ -162,7 +162,12 @@ fn required_capability(method: &str) -> Option<Capability> {
         // M116 T2 (`docs/milestones/M116.md`): the attention inbox's list
         // is a read like the other catalogue reads (the ack/snooze below
         // are the user actions).
-        | "permissions.describe" | "shortcuts.describe" | "inbox.list" => {
+        | "permissions.describe" | "shortcuts.describe" | "inbox.list"
+        // M156 (`docs/milestones/M156.md`): the storage view's read —
+        // the per-category usage and the cleanup preview are reads like
+        // the other describe surfaces (the apply/undo/export below are
+        // the user actions; the preview never mutates anything).
+        | "storage.usage" | "storage.cleanup.preview" => {
             Some(Capability::Read)
         }
         "dashboard.subscribe" | "dashboard.unsubscribe" => Some(Capability::Subscribe),
@@ -211,7 +216,14 @@ fn required_capability(method: &str) -> Option<Capability> {
         // T1 bookmark bookkeeping (the list/search reads above stay
         // reads).
         | "note.put" | "note.delete" | "note.export"
-        | "bookmark.put" | "bookmark.delete" => Some(Capability::Act),
+        | "bookmark.put" | "bookmark.delete"
+        // M156 (`docs/milestones/M156.md`): the cleanup apply/undo and
+        // the whole-store export are user actions (INV-12: the apply is
+        // previewable and undo-windowed; the export writes the daemon's
+        // Downloads directory — the peer never names a path).
+        | "storage.cleanup.apply" | "storage.undo" | "storage.export" => {
+            Some(Capability::Act)
+        }
         "config.root_options.set" | "config.set" | "config.import" | "config.reset"
         | "shortcuts.set" => {
             Some(Capability::Configure)
@@ -433,6 +445,14 @@ mod tests {
             "inbox.list",
             "inbox.ack",
             "inbox.snooze",
+            // M156 (`docs/milestones/M156.md`): the storage family joins
+            // the matrix — the usage/preview reads and the
+            // apply/undo/export actions.
+            "storage.usage",
+            "storage.cleanup.preview",
+            "storage.cleanup.apply",
+            "storage.undo",
+            "storage.export",
         ] {
             assert!(
                 required_capability(method).is_some(),
@@ -491,6 +511,14 @@ mod tests {
             "note.export",
             "bookmark.put",
             "bookmark.delete",
+            // M156: the storage view and the cleanup verbs are app/CLI
+            // surfaces — the extension (sensing only) never reads the
+            // usage, previews a plan nor applies one.
+            "storage.usage",
+            "storage.cleanup.preview",
+            "storage.cleanup.apply",
+            "storage.undo",
+            "storage.export",
         ] {
             assert!(
                 !role_allows(Some(ClientRole::Extension), method),
