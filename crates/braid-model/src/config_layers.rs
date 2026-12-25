@@ -8,7 +8,7 @@ use crate::config::BraidConfig;
 use crate::config_edit::config_error;
 use crate::config_v2::{
     AdaptersV2, CONFIG_SCHEMA_VERSION, ConfigError, ConfigV2, DropV2, EditorsV2, ForgeV2,
-    PrivacyV2, RemoteV2, ReposV2, ShortcutsV2, TerminalsV2,
+    PrivacyV2, RemoteV2, ReposV2, ShortcutsV2, StorageV2, TerminalsV2,
 };
 use anyhow::{Context, Result};
 use serde::Deserialize;
@@ -218,6 +218,9 @@ impl ConfigV2 {
             mcp: crate::config_v2::McpV2::default(),
             review: crate::config_v2::ReviewV2::default(),
             cli_capture: crate::config_v2::CliCaptureV2::default(),
+            // M156: the v1 shape has no `[storage]` section — the defaults
+            // (janitor on, 30-day settled-artifact horizon) inherit.
+            storage: crate::config_v2::StorageV2::default(),
         }
     }
 
@@ -301,6 +304,11 @@ impl ConfigV2 {
         if let Err(problem) = self.cli_capture.validate() {
             problems.push(problem);
         }
+        // M156 T2: the `[storage]` bounds (cadence, undo window) ride the
+        // same actionable list.
+        if let Err(problem) = self.storage.validate() {
+            problems.push(problem);
+        }
         // M197 T1: the `[mcp]` bounds ride the same actionable list — an
         // unvalidated server list would otherwise reach the bridge.
         if let Err(problem) = self.mcp.validate() {
@@ -364,6 +372,9 @@ pub struct PartialSections {
     /// M153: the `[cli_capture]` layer (on by default).
     #[serde(default)]
     pub cli_capture: Option<crate::config_v2::CliCaptureV2>,
+    /// M156 T1: the `[storage]` retention/cleanup policy layer.
+    #[serde(default)]
+    pub storage: Option<StorageV2>,
     #[serde(default)]
     pub logs: Option<crate::config::LogsConfig>,
 }
@@ -389,6 +400,7 @@ impl PartialSections {
             mcp: higher.mcp.or(self.mcp.clone()),
             review: higher.review.or(self.review.clone()),
             cli_capture: higher.cli_capture.or(self.cli_capture),
+            storage: higher.storage.or(self.storage),
             logs: higher.logs.or(self.logs.clone()),
         };
     }
@@ -416,6 +428,7 @@ impl PartialSections {
             mcp: self.mcp.unwrap_or_else(|| defaults.mcp.clone()),
             review: self.review.unwrap_or_else(|| defaults.review.clone()),
             cli_capture: self.cli_capture.unwrap_or(defaults.cli_capture),
+            storage: self.storage.unwrap_or(defaults.storage),
             logs: self.logs.unwrap_or_else(|| defaults.logs.clone()),
         }
     }
@@ -456,6 +469,9 @@ pub fn v1_specified(v1: &BraidConfig) -> PartialSections {
         // M153: the v1 shape has no `[cli_capture]` section — it never
         // overrides one (the v2 default keeps the capture on).
         cli_capture: None,
+        // M156: the v1 shape has no `[storage]` section — it never
+        // overrides one (the v2 defaults keep the janitor on).
+        storage: None,
     }
 }
 
