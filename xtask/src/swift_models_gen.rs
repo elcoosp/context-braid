@@ -24,7 +24,7 @@ use std::fmt::Write as _;
 /// The protocol.v2.json types the Swift projection starts from (the
 /// session/dashboard/config surface M90 T2's client and the M90 A1 debug
 /// view speak). Discovery order does not matter: the emitter sorts names.
-pub const ROOT_TYPES: [&str; 58] = [
+pub const ROOT_TYPES: [&str; 69] = [
     "CompatibilityStatus",
     "CompatibilityVerdict",
     "ClientRole",
@@ -81,6 +81,21 @@ pub const ROOT_TYPES: [&str; 58] = [
     "SessionTimelineResult",
     "ArtifactApplyParams",
     "ArtifactApplyResult",
+    // M139 (`docs/milestones/M139.md`): the artifact inbox UI's verbs join
+    // the Swift projection — the bounded preview payload (the tree page +
+    // the honest totals/truncation flags), the stored-path read and the
+    // three file actions over the daemon's opener seam.
+    "ArtifactPreviewParams",
+    "ArtifactPreviewResult",
+    "ArtifactPreviewEntry",
+    "ArtifactPathParams",
+    "ArtifactPathResult",
+    "ArtifactOpenParams",
+    "ArtifactOpenResult",
+    "ArtifactRevealParams",
+    "ArtifactRevealResult",
+    "ArtifactExportParams",
+    "ArtifactExportResult",
     "PackBuildParams",
     "PackBuildResult",
     // M96 T2 (`docs/milestones/M96.md`): the Repositories pane's discovered
