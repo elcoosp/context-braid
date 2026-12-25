@@ -24,6 +24,7 @@
 		CB00000000000000000000A7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000075 /* Assets.xcassets */; };
 		CB00000000000000000000A8 /* NotificationDeliveryService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000076 /* NotificationDeliveryService.swift */; };
 		CB0000000000000000000140 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000141 /* OnboardingView.swift */; };
+		CB0000000000000000000143 /* FeedbackView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000142 /* FeedbackView.swift */; };
 		CB00000000000000000000E1 /* BraidClient in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F1 /* BraidClient */; };
 		CB00000000000000000000E2 /* BraidUI in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F2 /* BraidUI */; };
 		CB00000000000000000000E3 /* BraidDesign in Frameworks */ = {isa = PBXBuildFile; productRef = CB00000000000000000000F3 /* BraidDesign */; };
@@ -67,6 +68,7 @@
 		CB0000000000000000000075 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = "Assets.xcassets"; sourceTree = "<group>"; };
 		CB0000000000000000000076 /* NotificationDeliveryService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NotificationDeliveryService.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000141 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "OnboardingView.swift"; sourceTree = "<group>"; };
+		CB0000000000000000000142 /* FeedbackView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "FeedbackView.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000064 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = "Info.plist"; sourceTree = "<group>"; };
 		CB0000000000000000000066 /* ContextBraid.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = "ContextBraid.entitlements"; sourceTree = "<group>"; };
 		CB00000000000000000000B0 /* ArtifactQLPreviewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArtifactQLPreviewController.swift; sourceTree = "<group>"; };
@@ -170,6 +172,7 @@
 				CB0000000000000000000076 /* NotificationDeliveryService.swift */,
 				CB000000000000000000010A /* WidgetSnapshotPublisher.swift */,
 				CB0000000000000000000141 /* OnboardingView.swift */,
+				CB0000000000000000000142 /* FeedbackView.swift */,
 				CB0000000000000000000073 /* Localizable.xcstrings */,
 				CB0000000000000000000074 /* AppShortcuts.xcstrings */,
 				CB0000000000000000000075 /* Assets.xcassets */,
@@ -412,6 +415,7 @@
 				CB00000000000000000000A1 /* BraidIntents.swift in Sources */,
 				CB00000000000000000000A8 /* NotificationDeliveryService.swift in Sources */,
 				CB0000000000000000000140 /* OnboardingView.swift in Sources */,
+				CB0000000000000000000143 /* FeedbackView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
