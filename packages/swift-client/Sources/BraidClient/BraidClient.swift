@@ -1064,12 +1064,73 @@ public actor BraidClient: BraidSessionClient {
     /// One `config.export` round trip (M96 slice 3, T4): the generated
     /// `ConfigExportResult` twin decodes the effective document the panes
     /// render and the import accepts back.
+    /// M156 (`docs/milestones/M156.md`): the storage view's usage read —
+    /// the per-category sizes/ages, the policy echo and the pending
+    /// receipts (the pane's refresh source).
+    func storageUsage() async throws -> StorageUsageAnswer
+    /// M156: the cleanup preview (the A1 consent split, T1).
+    func storageCleanupPreview() async throws -> StorageCleanupPlanAnswer
+    /// M156: the one-click cleanup (A1's consent flag rides verbatim;
+    /// the daemon re-checks fail-closed).
+    func storageCleanupApply(consent: Bool) async throws -> StorageCleanupApplyAnswer
+    /// M156: the undo window's restore, by receipt token.
+    func storageUndo(token: String) async throws -> StorageUndoAnswer
     public func exportConfiguration() async throws -> String {
         let envelope = try await request("config.export")
         guard let result = envelope.result else {
             throw BraidClientError.transport("config.export answered without a result")
         }
         return try decode(result, as: ConfigExportResult.self, method: "config.export").document
+    }
+
+    /// One `storage.usage` round trip (M156 T1): the lean twin decodes
+    /// the bounded scan the pane renders.
+    public func storageUsage() async throws -> StorageUsageAnswer {
+        let envelope = try await request("storage.usage")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("storage.usage answered without a result")
+        }
+        let decoded = try decode(result, as: StorageUsageResultShape.self, method: "storage.usage")
+        return decoded.toAnswer()
+    }
+
+    /// One `storage.cleanup.preview` round trip (M156 T1): the plan the
+    /// pane's apply button renders (the A1 split is part of the answer).
+    public func storageCleanupPreview() async throws -> StorageCleanupPlanAnswer {
+        let envelope = try await request("storage.cleanup.preview")
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("storage.cleanup.preview answered without a result")
+        }
+        return try decode(
+            result, as: StorageCleanupPlanAnswer.self, method: "storage.cleanup.preview")
+    }
+
+    /// One `storage.cleanup.apply` round trip (M156 T1); A1's consent
+    /// flag rides verbatim and a refused plan surfaces as the coded
+    /// error the caller renders (INV-15).
+    public func storageCleanupApply(consent: Bool) async throws -> StorageCleanupApplyAnswer {
+        let envelope = try await request(
+            "storage.cleanup.apply",
+            params: JSONValue(["consent": .bool(consent)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("storage.cleanup.apply answered without a result")
+        }
+        return try decode(
+            result, as: StorageCleanupApplyAnswer.self, method: "storage.cleanup.apply")
+    }
+
+    /// One `storage.undo` round trip (M156 T1): the staged pass returns
+    /// before its window closes.
+    public func storageUndo(token: String) async throws -> StorageUndoAnswer {
+        let envelope = try await request(
+            "storage.undo",
+            params: JSONValue(["token": .string(token)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("storage.undo answered without a result")
+        }
+        return try decode(result, as: StorageUndoAnswer.self, method: "storage.undo")
     }
 
     /// One `config.import` round trip (M96 slice 3, T4): the generated
