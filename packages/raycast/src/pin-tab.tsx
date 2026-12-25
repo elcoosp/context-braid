@@ -4,8 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Action,
   ActionPanel,
+  Color,
   Icon,
+  LaunchType,
   List,
+  launchCommand,
   showToast,
   Toast,
 } from "@raycast/api";
@@ -13,7 +16,9 @@ import type {
   ProjectWorkspace,
   TabContextPayload,
 } from "@context-braid/client";
-import { toCodedFailure } from "./lib/actionErrors";
+import { toCodedFailure, type CodedActionFailure } from "./lib/actionErrors";
+import { FailureState } from "./components/FailureState";
+import { emptyStateCopy } from "./components/EmptyState";
 import { buildPinCorrection, pinCandidates } from "./lib/pinTab";
 import { createWorkflowGateway } from "./lib/workflowGateway";
 import { browserLabel, pinCandidateSubtitle } from "./view-model/commands";
@@ -115,14 +120,20 @@ export default function Command() {
   const gateway = useMemo(() => createWorkflowGateway(), []);
   const [projects, setProjects] = useState<ProjectWorkspace[]>([]);
   const [loaded, setLoaded] = useState(false);
+  const [failure, setFailure] = useState<CodedActionFailure | null>(null);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
       try {
         const dashboard = await gateway.getDashboard();
-        if (!cancelled) setProjects(dashboard.projects ?? []);
+        if (!cancelled) {
+          setProjects(dashboard.projects ?? []);
+          setFailure(null);
+        }
       } catch (err) {
+        if (!cancelled) setFailure(toCodedFailure(err));
         await showActionFailure(err);
       } finally {
         if (!cancelled) setLoaded(true);
@@ -131,7 +142,7 @@ export default function Command() {
     return () => {
       cancelled = true;
     };
-  }, [gateway]);
+  }, [gateway, reloadKey]);
 
   // Recent tabs across projects, newest first — the pin targets.
   const tabs: Array<{ tab: TabContextPayload; repoName: string }> = projects
@@ -141,6 +152,47 @@ export default function Command() {
     .sort((a, b) => b.tab.updated_at_ms - a.tab.updated_at_ms)
     .slice(0, 30);
 
+  // M125 T1/A2 (`docs/milestones/M125.md`): the failure, the first run and
+  // the no-tabs state each render their own explained empty view — a blank
+  // list is never acceptable.
+  let emptyState: React.ReactElement | null = null;
+  if (failure) {
+    emptyState = (
+      <FailureState
+        failure={failure}
+        handlers={{
+          onRetry: () => setReloadKey((key) => key + 1),
+          onOpenCockpit: () =>
+            void launchCommand({ name: "index", type: LaunchType.UserInitiated }),
+        }}
+      />
+    );
+  } else if (loaded && projects.length === 0) {
+    const copy = emptyStateCopy("no_repos");
+    emptyState = (
+      <List.EmptyView
+        icon={copy.icon}
+        title={copy.title}
+        description={copy.body}
+      />
+    );
+  } else if (loaded && tabs.length === 0) {
+    emptyState = (
+      <List.EmptyView
+        icon={{ source: Icon.Link, tintColor: Color.SecondaryText }}
+        title={i18n._({
+          id: "pinTabNoTabs",
+          message: "No agent tabs to pin",
+        })}
+        description={i18n._({
+          id: "pinTabNoTabsHint",
+          message:
+            "Repositories are connected, but no browser agent tab is reporting yet — open an agent tab or pair the extension.",
+        })}
+      />
+    );
+  }
+
   return (
     <List
       isLoading={!loaded}
@@ -149,7 +201,8 @@ export default function Command() {
         message: "Filter agent tabs",
       })}
     >
-      {tabs.map(({ tab, repoName }) => {
+      {emptyState ??
+        tabs.map(({ tab, repoName }) => {
         const candidates = pinCandidates(tab, projects);
         const best = candidates[0];
         return (
