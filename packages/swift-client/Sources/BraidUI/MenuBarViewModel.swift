@@ -185,6 +185,13 @@ public final class MenuBarViewModel: ObservableObject {
         }
     }
 
+    /// M125 T1 (`docs/milestones/M125.md`): the disconnected menu bar's
+    /// primary remedy — the same restart the app shell drives, reachable
+    /// from the popover's honest disconnected section.
+    public func reconnect() async {
+        await restart()
+    }
+
     private func restart() async {
         guard let socketPath = activeSocketPath else { return }
         await stop()
