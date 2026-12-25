@@ -145,12 +145,17 @@ pub fn payload_targets_profile(
 /// transport never delivered alerts to browser hosts, and the delivery
 /// targets the subscribed v2 connection, REQ-036). M115 T1: the lifecycle
 /// withdrawal push (`notify_withdraw`) is excluded the same way — same
-/// channel, same gate.
+/// channel, same gate. M116 T1: the attention inbox's badge-count push
+/// (`inbox_changed`) rides the same authenticated channel too — its
+/// absence here leaked the raw push onto the v1 host wire (the M111
+/// acceptance regression the repair pins).
 #[must_use]
 pub fn payload_is_notify_delivery(payload: &str) -> bool {
     serde_json::from_str::<Value>(payload).is_ok_and(|v| {
         let kind = v.get("type").and_then(Value::as_str);
-        kind == Some("notify_deliver") || kind == Some("notify_withdraw")
+        kind == Some("notify_deliver")
+            || kind == Some("notify_withdraw")
+            || kind == Some("inbox_changed")
     })
 }
 
@@ -182,6 +187,21 @@ mod tests {
             "type": "notify_withdraw",
             "identifiers": ["session|s|1|needs_attention"],
             "reason": "focus",
+        })
+        .to_string();
+        assert!(super::payload_is_notify_delivery(&push));
+    }
+
+    /// M116 T1 + the M111 acceptance repair: the attention inbox's
+    /// badge-count push rides the same authenticated channel — a v1 host
+    /// subscription never sees the raw push (the regression leaked it
+    /// onto the host wire; pinned here and by
+    /// `notify_delivery::m111_t1_v1_host_subscriptions_never_receive_notify_deliver`).
+    #[test]
+    fn inbox_changed_payloads_are_recognized() {
+        let push = serde_json::json!({
+            "type": "inbox_changed",
+            "counts": {"needs_attention": 1},
         })
         .to_string();
         assert!(super::payload_is_notify_delivery(&push));
