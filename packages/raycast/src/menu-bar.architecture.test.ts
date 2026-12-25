@@ -56,3 +56,20 @@ describe("M107 T2 — the hide-when-native option", () => {
     expect(manifest).toContain("hideWhenNativeMenuBarActive");
   });
 });
+
+describe("M125 T1/A2 — the menu bar has no blank or silent states", () => {
+  const source = fs.readFileSync(MENU_BAR_TSX, "utf8");
+  const viewModel = fs.readFileSync(VIEW_MODEL, "utf8");
+
+  it("explains the live-but-zero-repos popover through the view-model", () => {
+    expect(source).toContain("zeroReposNote");
+    expect(viewModel).toContain("zeroReposNote");
+  });
+
+  it("routes action failures through the coded HUD line, never a swallow", () => {
+    expect(source).toContain("menuBarActionFailure");
+    expect(viewModel).toContain("menuBarActionFailure");
+    expect(source).not.toContain(".catch(() => undefined)");
+  });
+});
+
