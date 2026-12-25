@@ -326,6 +326,8 @@ export function renderSwiftTokens(tokens) {
   out.push(`    static let listNavigationBudgetMs = ${tokens.motion.latencyBudgets.listNavigationP95Ms}`);
   out.push("    /// The action p95 budget (input → paint, M124 A1).");
   out.push(`    static let actionBudgetMs = ${tokens.motion.latencyBudgets.actionP95Ms}`);
+  out.push("    /// The cheat-sheet open p95 budget (M127 A1).");
+  out.push(`    static let cheatSheetBudgetMs = ${tokens.motion.latencyBudgets.cheatSheetOpenP95Ms ?? 100}`);
   out.push("");
   out.push("    // MARK: The M120 scripted-audit RGB twins (arithmetic over exactly");
   out.push("    // what renders; `AccessibilityPresentationTests` walks these).");
