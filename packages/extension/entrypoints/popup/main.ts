@@ -15,6 +15,9 @@ type MessageKey =
   | 'popupTitle'
   | 'popupStateConnected'
   | 'popupStateReconnecting'
+  | 'popupStateUnreachable'
+  | 'popupUnreachableHint'
+  | 'popupActionFailed'
   | 'popupExtensionId'
   | 'popupCopyExtensionId'
   | 'popupCopyHint'
@@ -27,6 +30,7 @@ type MessageKey =
   | 'popupNoBinding'
   | 'popupPinToRepo'
   | 'popupPlatformToggle'
+  | 'popupPlatformUnknown'
   | 'popupAutoDownload'
   | 'popupLogsTitle'
   | 'popupNoLogs'
@@ -96,7 +100,28 @@ async function main(): Promise<void> {
   const state = (await browser.runtime
     .sendMessage({ type: 'GET_POPUP_STATE', tabId })
     .catch(() => null)) as PopupStateReply | null;
-  if (!state) return;
+  const notice = document.querySelector<HTMLElement>('#notice');
+  if (!state) {
+    // M125 A2 (`docs/milestones/M125.md`): a background that does not
+    // answer never renders a blank popup — the honest unreachable state
+    // explains the absence and names the remedy.
+    const connection = document.querySelector<HTMLElement>('#connection');
+    if (connection) {
+      connection.textContent = localized('popupStateUnreachable');
+      connection.dataset.state = 'unreachable';
+    }
+    if (notice) {
+      notice.textContent = localized('popupUnreachableHint');
+      notice.hidden = false;
+    }
+    return;
+  }
+  const showActionFailed = (): void => {
+    if (notice) {
+      notice.textContent = localized('popupActionFailed');
+      notice.hidden = false;
+    }
+  };
 
   const connection = document.querySelector<HTMLElement>('#connection');
   const localize = (key: string): string => localized(key as MessageKey);
@@ -157,7 +182,7 @@ async function main(): Promise<void> {
       pinButton.addEventListener('click', () => {
         void browser.runtime
           .sendMessage({ type: 'REPO_PIN', repoPath: pinButton.dataset.repoPath })
-          .catch(() => {});
+          .catch(showActionFailed);
       });
     }
   }
@@ -171,6 +196,13 @@ async function main(): Promise<void> {
     platformRow.hidden = false;
     const label = document.querySelector<HTMLLabelElement>('#platform-label');
     if (label) label.textContent = `${localized('popupPlatformToggle')} (${model.platformId})`;
+    // M125 A2/INV-15: an unknown enabled-state is never presented as off —
+    // the toggle stays disabled with its own explanation until the worker
+    // reports the real value.
+    if (model.platformUnknown) {
+      platformToggle.disabled = true;
+      if (label) label.title = localized('popupPlatformUnknown');
+    }
     platformToggle.checked = model.platformEnabled === true;
     platformToggle.addEventListener('change', () => {
       void browser.runtime
@@ -179,7 +211,7 @@ async function main(): Promise<void> {
           platformId: model.platformId,
           enabled: platformToggle.checked,
         })
-        .catch(() => {});
+        .catch(showActionFailed);
     });
   }
 
@@ -189,7 +221,7 @@ async function main(): Promise<void> {
     autoToggle.addEventListener('change', () => {
       void browser.runtime
         .sendMessage({ type: 'UPDATE_AUTODOWNLOAD', value: autoToggle.checked })
-        .catch(() => {});
+        .catch(showActionFailed);
     });
   }
 
@@ -219,8 +251,10 @@ async function main(): Promise<void> {
           void copyText(text).then((ok) => {
             if (ok) flashCopied('#copy-diagnostics');
           });
+        } else {
+          showActionFailed();
         }
-      }, () => {});
+      }, showActionFailed);
     });
 }
 
