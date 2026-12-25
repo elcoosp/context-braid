@@ -122,7 +122,7 @@ public struct SessionDetailCICard: Equatable, Sendable {
 /// The notes section (T1's "notes"): honest absence until the M152 store
 /// lands — the derivation never fabricates note content (INV-15).
 public struct SessionDetailNotesSection: Equatable, Sendable {
-    /// The honest copy ("Session notes arrive with the M152 store").
+    /// The honest copy ("Notes are served by the M152 store — read them with `braid notes list --session <id>` until the detail section consumes note.list").
     public let placeholder: String
 }
 
@@ -423,7 +423,7 @@ public enum SessionDetailDerivation {
     }
 
     /// The honest notes placeholder (M152 owns the store).
-    public static let notesPlaceholder = "Session notes arrive with the M152 store"
+    public static let notesPlaceholder = "Notes are served by the M152 store — read them with `braid notes list --session <id>` until the detail section consumes note.list"
 
     /// INV-05: truncate to `limit` characters with an ellipsis.
     static func truncate(_ text: String, to limit: Int) -> String {

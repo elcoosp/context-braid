@@ -597,6 +597,15 @@ async fn route_method(
         | "artifact.export" => {
             crate::artifacts_wire::route_artifacts(v, id, method, raw_params).await
         }
+        // M152 (`docs/milestones/M152.md`): the session-notes family —
+        // the honest reads over the store (`note.list`/`note.search`,
+        // Read scope) and the user actions (`note.put`/`note.delete`/
+        // `note.export`/`bookmark.put`/`bookmark.delete`, Act scope).
+        // Routed in one place like the other catalogue groups.
+        "note.list" | "note.put" | "note.delete" | "note.search" | "note.export"
+        | "bookmark.put" | "bookmark.delete" => {
+            crate::notes_wire::route_notes(v, id, method, raw_params).await
+        }
         // M57 T1/T2 (`docs/milestones/M57.md`): raise the tab/pane hosting a
         // detected session through the configured terminal's driver — the
         // daemon degrades honestly (A2) and answers with the focus report.

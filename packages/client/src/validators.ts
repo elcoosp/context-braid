@@ -1043,7 +1043,126 @@ export const worktreeCreateResultSchema = z.object({
   worktree: worktreeEntrySchema,
 });
 
+
+// M152 (`docs/milestones/M152.md`): the session-notes family validators —
+// the mirror of the M152 schema projection (the drift gate pins this set
+// to `Object.keys(schema.types)`).
+
+export const noteLinkKindSchema = z.enum(["commit", "pull_request"]);
+
+export const bookmarkKindSchema = z.enum(["conversation_url", "turn_marker"]);
+
+const noteLinkSchema = z.object({
+  kind: noteLinkKindSchema,
+  sha: z.string().nullish(),
+  repo: z.string().nullish(),
+  number: z.number().int().nullish(),
+});
+
+export const sessionNoteSchema = z.object({
+  id: z.string(),
+  session_id: z.string().nullish(),
+  repo: z.string().nullish(),
+  body: z.string(),
+  links: z.array(noteLinkSchema),
+  created_ms: z.number().int(),
+  updated_ms: z.number().int(),
+});
+
+export const sessionBookmarkSchema = z.object({
+  id: z.string(),
+  session_id: z.string(),
+  kind: bookmarkKindSchema,
+  target: z.string(),
+  label: z.string().nullish(),
+  created_ms: z.number().int(),
+  updated_ms: z.number().int(),
+});
+
+export const noteListParamsSchema = z.object({
+  session_id: z.string().nullish(),
+  repo: z.string().nullish(),
+  limit: z.number().int().nullish(),
+});
+
+export const noteListResultSchema = z.object({
+  notes: z.array(sessionNoteSchema),
+  bookmarks: z.array(sessionBookmarkSchema),
+});
+
+export const notePutParamsSchema = z.object({
+  id: z.string().nullish(),
+  session_id: z.string().nullish(),
+  repo: z.string().nullish(),
+  body: z.string(),
+});
+
+export const notePutResultSchema = z.object({
+  note: sessionNoteSchema,
+  created: z.boolean(),
+});
+
+export const noteDeleteParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const noteDeleteResultSchema = z.object({
+  deleted: z.boolean(),
+});
+
+export const noteSearchParamsSchema = z.object({
+  query: z.string(),
+  limit: z.number().int().nullish(),
+});
+
+export const noteSearchResultSchema = z.object({
+  notes: z.array(sessionNoteSchema),
+});
+
+export const noteExportParamsSchema = z.object({
+  session_id: z.string(),
+});
+
+export const noteExportResultSchema = z.object({
+  path: z.string(),
+});
+
+export const bookmarkPutParamsSchema = z.object({
+  session_id: z.string(),
+  kind: z.enum(["conversation_url", "turn_marker"]),
+  target: z.string(),
+  label: z.string().nullish(),
+});
+
+export const bookmarkPutResultSchema = z.object({
+  bookmark: sessionBookmarkSchema,
+  created: z.boolean(),
+});
+
+export const bookmarkDeleteParamsSchema = z.object({
+  id: z.string(),
+});
+
+export const bookmarkDeleteResultSchema = z.object({
+  deleted: z.boolean(),
+});
+
 export const VALIDATORS = {
+  // M152 (`docs/milestones/M152.md`): the session-notes family.
+  NoteListParams: noteListParamsSchema,
+  NoteListResult: noteListResultSchema,
+  NotePutParams: notePutParamsSchema,
+  NotePutResult: notePutResultSchema,
+  NoteDeleteParams: noteDeleteParamsSchema,
+  NoteDeleteResult: noteDeleteResultSchema,
+  NoteSearchParams: noteSearchParamsSchema,
+  NoteSearchResult: noteSearchResultSchema,
+  NoteExportParams: noteExportParamsSchema,
+  NoteExportResult: noteExportResultSchema,
+  BookmarkPutParams: bookmarkPutParamsSchema,
+  BookmarkPutResult: bookmarkPutResultSchema,
+  BookmarkDeleteParams: bookmarkDeleteParamsSchema,
+  BookmarkDeleteResult: bookmarkDeleteResultSchema,
 AgentCatalogEntry: agentCatalogEntrySchema,
   ArtifactApplyParams: artifactApplyParamsSchema,
   ArtifactApplyPlanEntry: artifactApplyPlanEntrySchema,

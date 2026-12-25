@@ -5,8 +5,8 @@ use crate::store::{
     BindingKey, BraidStore, ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, RepoBinding,
     StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredAttentionItem,
     StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification,
-    StoredProjectGroup, StoredPromptIndex, StoredProvenance, StoredSessionRecord, StoredSyncDevice,
-    StoredSyncRecord, WriteOp,
+    StoredProjectGroup, StoredPromptIndex, StoredProvenance, StoredSessionBookmark,
+    StoredSessionNote, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
 };
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
@@ -40,6 +40,10 @@ struct MemoryState {
     /// `(artifact_id, patch_id)` identity (INV-14 upserts).
     provenance: BTreeMap<(String, String), StoredProvenance>,
     handoff_links: Vec<StoredHandoffLink>,
+    /// M152 T1: the session notes (the `session_notes` table's mirror).
+    notes: Vec<StoredSessionNote>,
+    /// M152 T1: the session bookmarks (the `session_bookmarks` mirror).
+    bookmarks: Vec<StoredSessionBookmark>,
     /// M149 T1: the prompt-library index mirror (the folder is the
     /// source of truth; the rows carry metadata only).
     prompt_index: Vec<StoredPromptIndex>,
@@ -592,6 +596,107 @@ impl BraidStore for InMemoryStore {
         Ok(rows)
     }
 
+    /// M152 T1 (upsert note by id; the caller owns the stamps).
+    fn upsert_note(&self, note: &StoredSessionNote) -> Result<bool> {
+        let mut state = self.lock()?;
+        if let Some(existing) = state.notes.iter_mut().find(|row| row.id == note.id) {
+            *existing = note.clone();
+            return Ok(false);
+        }
+        state.notes.push(note.clone());
+        Ok(true)
+    }
+
+    /// M152 T3 (read one note by id; `None` when unknown — INV-15).
+    fn note(&self, id: &str) -> Result<Option<StoredSessionNote>> {
+        let state = self.lock()?;
+        Ok(state.notes.iter().find(|row| row.id == id).cloned())
+    }
+
+    /// M152 T3 (delete note by id).
+    fn delete_note(&self, id: &str) -> Result<bool> {
+        let mut state = self.lock()?;
+        let before = state.notes.len();
+        state.notes.retain(|row| row.id != id);
+        Ok(state.notes.len() < before)
+    }
+
+    /// M152 T1 (per-session note page, newest first).
+    fn notes_for_session(&self, session_id: &str, limit: usize) -> Result<Vec<StoredSessionNote>> {
+        Ok(notes_page(
+            &self.lock()?.notes,
+            |row| row.session_id.as_deref() == Some(session_id),
+            limit,
+        ))
+    }
+
+    /// M152 T1 (per-workspace note page, newest first).
+    fn notes_for_repo(&self, repo: &str, limit: usize) -> Result<Vec<StoredSessionNote>> {
+        Ok(notes_page(
+            &self.lock()?.notes,
+            |row| row.repo.as_deref() == Some(repo),
+            limit,
+        ))
+    }
+
+    /// M152 A1 (bounded case-insensitive substring search over the note
+    /// bodies; the query is data — no wildcard semantics beyond the SQL
+    /// LIKE's literalized form).
+    fn search_notes(&self, query: &str, limit: usize) -> Result<Vec<StoredSessionNote>> {
+        let needle = query.to_lowercase();
+        Ok(notes_page(
+            &self.lock()?.notes,
+            |row| row.body.to_lowercase().contains(&needle),
+            limit,
+        ))
+    }
+
+    /// M152 T1 (upsert bookmark on the `(session, kind, target)` triple;
+    /// INV-14 — a re-bookmark rewrites the row, never duplicates).
+    fn upsert_bookmark(&self, bookmark: &StoredSessionBookmark) -> Result<bool> {
+        let mut state = self.lock()?;
+        if let Some(existing) = state.bookmarks.iter_mut().find(|row| {
+            row.session_id == bookmark.session_id
+                && row.kind == bookmark.kind
+                && row.target == bookmark.target
+        }) {
+            *existing = bookmark.clone();
+            return Ok(false);
+        }
+        state.bookmarks.push(bookmark.clone());
+        Ok(true)
+    }
+
+    /// M152 T1 (delete bookmark by id).
+    fn delete_bookmark(&self, id: &str) -> Result<bool> {
+        let mut state = self.lock()?;
+        let before = state.bookmarks.len();
+        state.bookmarks.retain(|row| row.id != id);
+        Ok(state.bookmarks.len() < before)
+    }
+
+    /// M152 T1 (per-session bookmark page, newest first).
+    fn bookmarks_for_session(
+        &self,
+        session_id: &str,
+        limit: usize,
+    ) -> Result<Vec<StoredSessionBookmark>> {
+        let state = self.lock()?;
+        let mut rows: Vec<StoredSessionBookmark> = state
+            .bookmarks
+            .iter()
+            .filter(|row| row.session_id == session_id)
+            .cloned()
+            .collect();
+        rows.sort_by(|a, b| {
+            b.updated_ms
+                .cmp(&a.updated_ms)
+                .then_with(|| a.id.cmp(&b.id))
+        });
+        rows.truncate(limit);
+        Ok(rows)
+    }
+
     /// M149 T1 (mirror the scan: upsert by name, prune stale rows;
     /// idempotent — INV-14). Returns the live row count.
     fn sync_prompt_index(&self, rows: &[StoredPromptIndex]) -> Result<usize> {
@@ -681,4 +786,24 @@ impl BraidStore for InMemoryStore {
         toggles.sort();
         Ok(toggles)
     }
+}
+
+/// The shared newest-first note page (M152 T1/A1): filters, sorts by
+/// `updated_ms DESC` with the id tiebreak and truncates to `limit` — the
+/// exact order the SQLite arms' `ORDER BY` produces, so both backends
+/// answer identically (the M12 T3 interchange rule).
+fn notes_page(
+    rows: &[StoredSessionNote],
+    keep: impl Fn(&StoredSessionNote) -> bool,
+    limit: usize,
+) -> Vec<StoredSessionNote> {
+    let mut matched: Vec<StoredSessionNote> =
+        rows.iter().filter(|row| keep(row)).cloned().collect();
+    matched.sort_by(|a, b| {
+        b.updated_ms
+            .cmp(&a.updated_ms)
+            .then_with(|| a.id.cmp(&b.id))
+    });
+    matched.truncate(limit);
+    matched
 }

@@ -202,6 +202,9 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::Handoff { args } => {
             delegated(crate::cli_handoff::run_handoff_command, args)?;
         }
+        Command::Notes { args } => {
+            delegated(crate::cli_notes::run_notes_command, args)?;
+        }
         Command::Standup { args } => {
             delegated(crate::cli_standup::run_standup_command, args)?;
         }

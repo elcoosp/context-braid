@@ -24,7 +24,7 @@ use std::fmt::Write as _;
 /// The protocol.v2.json types the Swift projection starts from (the
 /// session/dashboard/config surface M90 T2's client and the M90 A1 debug
 /// view speak). Discovery order does not matter: the emitter sorts names.
-pub const ROOT_TYPES: [&str; 69] = [
+pub const ROOT_TYPES: [&str; 83] = [
     "CompatibilityStatus",
     "CompatibilityVerdict",
     "ClientRole",
@@ -129,6 +129,24 @@ pub const ROOT_TYPES: [&str; 69] = [
     "NotificationsFocusParams",
     "NotificationsFocusResult",
     "FocusStateView",
+    // M152 (`docs/milestones/M152.md`): the session-notes family joins
+    // the Swift projection — the note/bookmark verbs the session-detail
+    // notes section consumes (the empty `NoteDeleteResult`-class results
+    // stay in: they carry the honest `deleted` flag the UI renders).
+    "NoteListParams",
+    "NoteListResult",
+    "NotePutParams",
+    "NotePutResult",
+    "NoteDeleteParams",
+    "NoteDeleteResult",
+    "NoteSearchParams",
+    "NoteSearchResult",
+    "NoteExportParams",
+    "NoteExportResult",
+    "BookmarkPutParams",
+    "BookmarkPutResult",
+    "BookmarkDeleteParams",
+    "BookmarkDeleteResult",
 ];
 
 /// The `$ref`s outside `schema/protocol.v2.json` the closure is allowed to
@@ -143,11 +161,19 @@ pub const ROOT_TYPES: [&str; 69] = [
 /// stay outside this contract. Codegen fails when the closure hits
 /// anything else (a new domain payload → extend the mirror) and when one
 /// of these stops being referenced (a stale mirror → prune it).
-pub const EXPECTED_EXTERNAL_TYPES: [&str; 4] = [
+pub const EXPECTED_EXTERNAL_TYPES: [&str; 6] = [
     "EditorCatalogEntry",
     "ProjectWorkspace",
     "SessionKind",
     "SessionStatus",
+    // M152 (`docs/milestones/M152.md`): the note/bookmark documents stay
+    // hand-mirrored Swift-side (the M1 crate boundary — the domain graph
+    // lives in braid-model, the client mirrors it); their nested
+    // `NoteLink`/`NoteLinkKind`/`BookmarkKind` shapes are structurally
+    // inlined inside these two documents, so only the roots join the
+    // external contract.
+    "SessionNote",
+    "SessionBookmark",
 ];
 
 /// One rendered Swift property: `swift_type` is the base type expression,

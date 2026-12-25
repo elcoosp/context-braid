@@ -54,6 +54,10 @@ pub mod cli_git;
 /// the agent hand-off pack builder's CLI surface; shared by the binary
 /// dispatch.
 pub mod cli_handoff;
+/// The `braid notes` command (M152, `docs/milestones/M152.md`) — the
+/// session-notes CLI over the private run-dir store; shared by the
+/// binary dispatch.
+pub mod cli_notes;
 /// The `braid pack` builder command (M145 T3, `docs/milestones/M145.md`)
 /// — shared by the binary dispatch.
 pub mod cli_pack;

@@ -31,6 +31,10 @@ pub mod v2_ci_loop;
 /// budget, re-exported through `v2`.
 pub mod v2_compat;
 pub mod v2_learning;
+/// The M152 `note.*` / `bookmark.*` catalogue methods
+/// (`docs/milestones/M152.md`; re-exported through `v2`, own file for the
+/// M1 A3 source budget).
+pub mod v2_notes;
 /// The M95 `pack.build` method (`docs/milestones/M95.md`; re-exported
 /// through `v2`, own file for the M1 A3 source budget).
 pub mod v2_pack;

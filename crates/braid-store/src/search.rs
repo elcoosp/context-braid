@@ -47,7 +47,9 @@ const DEFAULT_INDEX_CAP: u64 = 200_000;
 
 /// One searchable source kind (T1: "session metadata, notes, artifact
 /// manifests and commits"). The index never carries raw conversation text
-/// (T3) — only these metadata/manifest/subject documents.
+/// (T3) — only these metadata/manifest/subject documents. The `note`
+/// source is the M152 sanctioned path: a document the user authored
+/// themselves, the one conversation-adjacent text T3 allows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SearchSource {
@@ -57,6 +59,9 @@ pub enum SearchSource {
     Artifact,
     /// A commit-subject document (T1).
     Commit,
+    /// A user-authored session note (M152 T3: "unless the user saved it
+    /// as notes" — the sanctioned text source).
+    Note,
 }
 
 impl SearchSource {
@@ -67,6 +72,7 @@ impl SearchSource {
             Self::Session => "session",
             Self::Artifact => "artifact",
             Self::Commit => "commit",
+            Self::Note => "note",
         }
     }
 
@@ -81,6 +87,7 @@ impl SearchSource {
             "session" => Ok(Self::Session),
             "artifact" => Ok(Self::Artifact),
             "commit" => Ok(Self::Commit),
+            "note" => Ok(Self::Note),
             other => Err(SearchError::InvalidSource(other.to_string())),
         }
     }

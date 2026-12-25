@@ -1228,6 +1228,154 @@
       "title": "AspState",
       "type": "string"
     },
+    "BookmarkDeleteParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`bookmark.delete` params (M152 T1): the bookmark id to remove.",
+      "properties": {
+        "id": {
+          "description": "The stable bookmark id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "BookmarkDeleteParams",
+      "type": "object"
+    },
+    "BookmarkDeleteResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`bookmark.delete` result (M152 T1): `true` when a row was removed.",
+      "properties": {
+        "deleted": {
+          "description": "`true` exactly when a row was removed.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "deleted"
+      ],
+      "title": "BookmarkDeleteResult",
+      "type": "object"
+    },
+    "BookmarkPutParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`bookmark.put` params (M152 T1): record one metadata-only address —\na conversation URL or a turn marker. The `(session, kind, target)`\ntriple is the store's primary key, so a re-bookmark updates in place\n(INV-14).",
+      "properties": {
+        "kind": {
+          "description": "The kind wire token (`conversation_url`/`turn_marker`).",
+          "type": "string"
+        },
+        "label": {
+          "description": "The optional user label.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "session_id": {
+          "description": "The session the bookmark belongs to.",
+          "type": "string"
+        },
+        "target": {
+          "description": "The addressed conversation URL or turn id (metadata only, INV-11:\nstored as an address, never fetched).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id",
+        "kind",
+        "target"
+      ],
+      "title": "BookmarkPutParams",
+      "type": "object"
+    },
+    "BookmarkPutResult": {
+      "$defs": {
+        "BookmarkKind": {
+          "description": "What a bookmark addresses (T1). Metadata only — a conversation URL or a\nturn id is an address the UI can jump to, never content (INV-11).",
+          "oneOf": [
+            {
+              "const": "conversation_url",
+              "description": "A link to the conversation itself (the agent tab's URL).",
+              "type": "string"
+            },
+            {
+              "const": "turn_marker",
+              "description": "A marker pinned to one turn of the conversation (the M40/M95 turn\nid).",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionBookmark": {
+          "description": "One session bookmark (T1): a metadata-only address (conversation URL or\nturn marker) the user pinned for quick return.",
+          "properties": {
+            "created_ms": {
+              "description": "When the bookmark was first recorded (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "description": "The stable bookmark id (`bm-<8 hex>` of `(session, kind, target)`).",
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/BookmarkKind",
+              "description": "What the bookmark addresses (T1)."
+            },
+            "label": {
+              "description": "The optional user label rendered by the surfaces.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "session_id": {
+              "description": "The session the bookmark belongs to (T1: bookmarks are\nsession-scoped).",
+              "type": "string"
+            },
+            "target": {
+              "description": "The addressed conversation URL or turn id (metadata only, INV-11).",
+              "type": "string"
+            },
+            "updated_ms": {
+              "description": "When the bookmark last changed (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "session_id",
+            "kind",
+            "target",
+            "created_ms",
+            "updated_ms"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`bookmark.put` result (M152 T1): the recorded bookmark and the honest\ncreation report (INV-14).",
+      "properties": {
+        "bookmark": {
+          "$ref": "#/$defs/SessionBookmark",
+          "description": "The recorded bookmark."
+        },
+        "created": {
+          "description": "`true` exactly when this call created the row (a re-bookmark\nreports `false`).",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "bookmark",
+        "created"
+      ],
+      "title": "BookmarkPutResult",
+      "type": "object"
+    },
     "BrowserCatalogEntry": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "One browser row of `platforms.catalogue`: the registry identity plus the\ninstalled probe the editor catalogue already answers (M59 T2).",
@@ -6795,6 +6943,606 @@
         "safe_mode"
       ],
       "title": "MetricsGetResult",
+      "type": "object"
+    },
+    "NoteDeleteParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`note.delete` params (M152 T3): the note id to remove.",
+      "properties": {
+        "id": {
+          "description": "The stable note id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "NoteDeleteParams",
+      "type": "object"
+    },
+    "NoteDeleteResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`note.delete` result (M152 T3): `true` when a row was removed,\n`false` when the id was unknown — the honest report (INV-15).",
+      "properties": {
+        "deleted": {
+          "description": "`true` exactly when a row was removed.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "deleted"
+      ],
+      "title": "NoteDeleteResult",
+      "type": "object"
+    },
+    "NoteExportParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`note.export` params (M152 T2): export one session's notes and\nbookmarks. The destination is the daemon's Downloads directory — the\npeer never names a path (INV-10/INV-12, the `artifact.export`\nconvention).",
+      "properties": {
+        "session_id": {
+          "description": "The session whose annotations export.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "session_id"
+      ],
+      "title": "NoteExportParams",
+      "type": "object"
+    },
+    "NoteExportResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`note.export` result (M152 T2): the exported Markdown file's path.",
+      "properties": {
+        "path": {
+          "description": "The exported file path (inside the daemon's Downloads directory).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "NoteExportResult",
+      "type": "object"
+    },
+    "NoteListParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`note.list` params (M152 T1): one bounded page over one anchor's\nnotes — exactly one of `session_id` / `repo` must be present (the\nstore refuses to guess the anchor), newest first.",
+      "properties": {
+        "limit": {
+          "description": "The page size (INV-13 bound; defaults to\n[`DEFAULT_NOTE_LIST_LIMIT`]).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "repo": {
+          "description": "The workspace anchor (`None` for a session read).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "session_id": {
+          "description": "The session anchor (`None` for a workspace read).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "title": "NoteListParams",
+      "type": "object"
+    },
+    "NoteListResult": {
+      "$defs": {
+        "BookmarkKind": {
+          "description": "What a bookmark addresses (T1). Metadata only — a conversation URL or a\nturn id is an address the UI can jump to, never content (INV-11).",
+          "oneOf": [
+            {
+              "const": "conversation_url",
+              "description": "A link to the conversation itself (the agent tab's URL).",
+              "type": "string"
+            },
+            {
+              "const": "turn_marker",
+              "description": "A marker pinned to one turn of the conversation (the M40/M95 turn\nid).",
+              "type": "string"
+            }
+          ]
+        },
+        "NoteLink": {
+          "description": "One derived link (T2): metadata ids only — the note text is never\nrewritten and the reference is never resolved or fetched (INV-11).\nThe flat option shape keeps the schema projection plain (the\n`ArtifactSource` shape, not a tagged enum).",
+          "properties": {
+            "kind": {
+              "$ref": "#/$defs/NoteLinkKind",
+              "description": "What the reference points at (`commit` | `pull_request`)."
+            },
+            "number": {
+              "description": "The PR number (`kind: pull_request`).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "repo": {
+              "description": "The `owner/repo` label for a PR reference (`None` = same-repo `#n`).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sha": {
+              "description": "The commit sha (`kind: commit`), abbreviated or full.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        "NoteLinkKind": {
+          "description": "What a derived link points at (T2). A string enum — the wire and schema\nvocabulary stays flat (the M131 `ArtifactKind` shape).",
+          "oneOf": [
+            {
+              "const": "commit",
+              "description": "A commit sha the note references (T2).",
+              "type": "string"
+            },
+            {
+              "const": "pull_request",
+              "description": "A pull request the note references (T2).",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionBookmark": {
+          "description": "One session bookmark (T1): a metadata-only address (conversation URL or\nturn marker) the user pinned for quick return.",
+          "properties": {
+            "created_ms": {
+              "description": "When the bookmark was first recorded (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "description": "The stable bookmark id (`bm-<8 hex>` of `(session, kind, target)`).",
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/BookmarkKind",
+              "description": "What the bookmark addresses (T1)."
+            },
+            "label": {
+              "description": "The optional user label rendered by the surfaces.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "session_id": {
+              "description": "The session the bookmark belongs to (T1: bookmarks are\nsession-scoped).",
+              "type": "string"
+            },
+            "target": {
+              "description": "The addressed conversation URL or turn id (metadata only, INV-11).",
+              "type": "string"
+            },
+            "updated_ms": {
+              "description": "When the bookmark last changed (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "session_id",
+            "kind",
+            "target",
+            "created_ms",
+            "updated_ms"
+          ],
+          "type": "object"
+        },
+        "SessionNote": {
+          "description": "One session note (T1): the user's Markdown annotation anchored to a\nsession or a workspace, with the derived link metadata (T2).",
+          "properties": {
+            "body": {
+              "description": "The Markdown body (the user's content — T3: stays local).",
+              "type": "string"
+            },
+            "created_ms": {
+              "description": "When the note was created (epoch ms; edits keep the stamp).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "description": "The stable note id (`note-<12 hex>` — server-composed on first\nsave, supplied on edit).",
+              "type": "string"
+            },
+            "links": {
+              "description": "The derived commit/PR metadata (T2 auto-link; ids only).",
+              "items": {
+                "$ref": "#/$defs/NoteLink"
+              },
+              "type": "array"
+            },
+            "repo": {
+              "description": "The anchored workspace label (`None` for a session note).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "session_id": {
+              "description": "The anchored session id (`None` for a workspace note).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "updated_ms": {
+              "description": "When the note last changed (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "body",
+            "links",
+            "created_ms",
+            "updated_ms"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`note.list` result (M152 T1): the anchor's notes (newest first) with\nthe derived T2 link metadata, plus the session's bookmarks (the T1\nmetadata-only addresses — conversation URLs and turn markers).",
+      "properties": {
+        "bookmarks": {
+          "description": "The session's bookmarks (session reads only; empty for a\nworkspace read — bookmarks are session-scoped, T1).",
+          "items": {
+            "$ref": "#/$defs/SessionBookmark"
+          },
+          "type": "array"
+        },
+        "notes": {
+          "description": "The notes on this page (newest first, the store's order).",
+          "items": {
+            "$ref": "#/$defs/SessionNote"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "notes",
+        "bookmarks"
+      ],
+      "title": "NoteListResult",
+      "type": "object"
+    },
+    "NotePutParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`note.put` params (M152 T1): save one note — create with `id: None`,\nedit through the existing id. Exactly one anchor must be present (the\nsame rule the store enforces).",
+      "properties": {
+        "body": {
+          "description": "The Markdown body (INV-13 budget: [`MAX_NOTE_BODY_BYTES`]).",
+          "type": "string"
+        },
+        "id": {
+          "description": "The note id to edit; `None` composes a fresh id (INV-14: the\ncomposed id is a pure function of the anchor and body, so a\nclient retry without an id updates nothing twice).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "repo": {
+          "description": "The workspace anchor.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "session_id": {
+          "description": "The session anchor.",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "body"
+      ],
+      "title": "NotePutParams",
+      "type": "object"
+    },
+    "NotePutResult": {
+      "$defs": {
+        "NoteLink": {
+          "description": "One derived link (T2): metadata ids only — the note text is never\nrewritten and the reference is never resolved or fetched (INV-11).\nThe flat option shape keeps the schema projection plain (the\n`ArtifactSource` shape, not a tagged enum).",
+          "properties": {
+            "kind": {
+              "$ref": "#/$defs/NoteLinkKind",
+              "description": "What the reference points at (`commit` | `pull_request`)."
+            },
+            "number": {
+              "description": "The PR number (`kind: pull_request`).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "repo": {
+              "description": "The `owner/repo` label for a PR reference (`None` = same-repo `#n`).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sha": {
+              "description": "The commit sha (`kind: commit`), abbreviated or full.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        "NoteLinkKind": {
+          "description": "What a derived link points at (T2). A string enum — the wire and schema\nvocabulary stays flat (the M131 `ArtifactKind` shape).",
+          "oneOf": [
+            {
+              "const": "commit",
+              "description": "A commit sha the note references (T2).",
+              "type": "string"
+            },
+            {
+              "const": "pull_request",
+              "description": "A pull request the note references (T2).",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionNote": {
+          "description": "One session note (T1): the user's Markdown annotation anchored to a\nsession or a workspace, with the derived link metadata (T2).",
+          "properties": {
+            "body": {
+              "description": "The Markdown body (the user's content — T3: stays local).",
+              "type": "string"
+            },
+            "created_ms": {
+              "description": "When the note was created (epoch ms; edits keep the stamp).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "description": "The stable note id (`note-<12 hex>` — server-composed on first\nsave, supplied on edit).",
+              "type": "string"
+            },
+            "links": {
+              "description": "The derived commit/PR metadata (T2 auto-link; ids only).",
+              "items": {
+                "$ref": "#/$defs/NoteLink"
+              },
+              "type": "array"
+            },
+            "repo": {
+              "description": "The anchored workspace label (`None` for a session note).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "session_id": {
+              "description": "The anchored session id (`None` for a workspace note).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "updated_ms": {
+              "description": "When the note last changed (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "body",
+            "links",
+            "created_ms",
+            "updated_ms"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`note.put` result (M152 T1): the saved document (with the derived T2\nlinks) and the honest creation report (INV-14).",
+      "properties": {
+        "created": {
+          "description": "`true` exactly when this call created the row (an edit reports\n`false`).",
+          "type": "boolean"
+        },
+        "note": {
+          "$ref": "#/$defs/SessionNote",
+          "description": "The saved note."
+        }
+      },
+      "required": [
+        "note",
+        "created"
+      ],
+      "title": "NotePutResult",
+      "type": "object"
+    },
+    "NoteSearchParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`note.search` params (M152 A1): the bounded substring search over the\nnote bodies. The raw query is data (INV-11) — `%`/`_` are literalized\nby the store, never wildcards.",
+      "properties": {
+        "limit": {
+          "description": "The maximum hits (INV-13 bound; defaults to the list default).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "query": {
+          "description": "The query text (A1; empty is the coded validation error).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "title": "NoteSearchParams",
+      "type": "object"
+    },
+    "NoteSearchResult": {
+      "$defs": {
+        "NoteLink": {
+          "description": "One derived link (T2): metadata ids only — the note text is never\nrewritten and the reference is never resolved or fetched (INV-11).\nThe flat option shape keeps the schema projection plain (the\n`ArtifactSource` shape, not a tagged enum).",
+          "properties": {
+            "kind": {
+              "$ref": "#/$defs/NoteLinkKind",
+              "description": "What the reference points at (`commit` | `pull_request`)."
+            },
+            "number": {
+              "description": "The PR number (`kind: pull_request`).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "repo": {
+              "description": "The `owner/repo` label for a PR reference (`None` = same-repo `#n`).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "sha": {
+              "description": "The commit sha (`kind: commit`), abbreviated or full.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "kind"
+          ],
+          "type": "object"
+        },
+        "NoteLinkKind": {
+          "description": "What a derived link points at (T2). A string enum — the wire and schema\nvocabulary stays flat (the M131 `ArtifactKind` shape).",
+          "oneOf": [
+            {
+              "const": "commit",
+              "description": "A commit sha the note references (T2).",
+              "type": "string"
+            },
+            {
+              "const": "pull_request",
+              "description": "A pull request the note references (T2).",
+              "type": "string"
+            }
+          ]
+        },
+        "SessionNote": {
+          "description": "One session note (T1): the user's Markdown annotation anchored to a\nsession or a workspace, with the derived link metadata (T2).",
+          "properties": {
+            "body": {
+              "description": "The Markdown body (the user's content — T3: stays local).",
+              "type": "string"
+            },
+            "created_ms": {
+              "description": "When the note was created (epoch ms; edits keep the stamp).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "description": "The stable note id (`note-<12 hex>` — server-composed on first\nsave, supplied on edit).",
+              "type": "string"
+            },
+            "links": {
+              "description": "The derived commit/PR metadata (T2 auto-link; ids only).",
+              "items": {
+                "$ref": "#/$defs/NoteLink"
+              },
+              "type": "array"
+            },
+            "repo": {
+              "description": "The anchored workspace label (`None` for a session note).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "session_id": {
+              "description": "The anchored session id (`None` for a workspace note).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "updated_ms": {
+              "description": "When the note last changed (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "id",
+            "body",
+            "links",
+            "created_ms",
+            "updated_ms"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`note.search` result (M152 A1): the matched notes, newest first,\nwith their derived link metadata.",
+      "properties": {
+        "notes": {
+          "description": "The matched notes (newest first, the store's order).",
+          "items": {
+            "$ref": "#/$defs/SessionNote"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "notes"
+      ],
+      "title": "NoteSearchResult",
       "type": "object"
     },
     "NotificationPoliciesResult": {

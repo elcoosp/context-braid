@@ -998,3 +998,50 @@ public struct InboxAckResult: Codable, Sendable, Equatable {
         self.resolved = resolved
     }
 }
+
+
+// M152 (`docs/milestones/M152.md`): the session-notes domain payloads —
+// the hand mirror of `braid_model::notes` (the EXPECTED_EXTERNAL_TYPES
+// contract; the store and the note.* wire verbs carry these documents).
+
+/// What a derived note link points at (T2).
+public enum NoteLinkKind: String, Codable, Sendable {
+    case commit
+    case pullRequest = "pull_request"
+}
+
+/// One derived link (T2): metadata ids only — never resolved.
+public struct NoteLink: Codable, Hashable, Sendable {
+    public let kind: NoteLinkKind
+    public let sha: String?
+    public let repo: String?
+    public let number: Int64?
+}
+
+/// What a bookmark addresses (T1). Metadata only — never fetched.
+public enum BookmarkKind: String, Codable, Sendable {
+    case conversationUrl = "conversation_url"
+    case turnMarker = "turn_marker"
+}
+
+/// One session note (T1): the user's Markdown annotation.
+public struct SessionNote: Codable, Hashable, Sendable {
+    public let id: String
+    public let session_id: String?
+    public let repo: String?
+    public let body: String
+    public let links: [NoteLink]
+    public let created_ms: Int64
+    public let updated_ms: Int64
+}
+
+/// One session bookmark (T1): a metadata-only address.
+public struct SessionBookmark: Codable, Hashable, Sendable {
+    public let id: String
+    public let session_id: String
+    public let kind: BookmarkKind
+    public let target: String
+    public let label: String?
+    public let created_ms: Int64
+    public let updated_ms: Int64
+}

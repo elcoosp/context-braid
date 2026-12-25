@@ -12,6 +12,10 @@ use crate::sqlite_artifacts::{
     record_artifact, record_artifact_apply, record_artifact_review, record_handoff_link,
     record_ledger_entry, record_provenance, relink_provenance, set_artifact_state,
 };
+use crate::sqlite_notes::{
+    bookmarks_for_session, delete_bookmark, delete_note, note_by_id, notes_for_repo,
+    notes_for_session, search_notes, upsert_bookmark, upsert_note,
+};
 use crate::sqlite_ops::{
     apply_binding_upsert, apply_op, attention_items, prompt_index, prune_attention,
     sync_prompt_index,
@@ -21,8 +25,8 @@ use crate::store::{
     BindingKey, BraidStore, ProvenancePatchId, ProvenanceQuery, ProvenanceRelink, RepoBinding,
     StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredAttentionItem,
     StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification,
-    StoredProjectGroup, StoredPromptIndex, StoredProvenance, StoredSessionRecord, StoredSyncDevice,
-    StoredSyncRecord, WriteOp,
+    StoredProjectGroup, StoredPromptIndex, StoredProvenance, StoredSessionBookmark,
+    StoredSessionNote, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
 };
 use anyhow::{Context, Result};
 
@@ -529,6 +533,59 @@ impl BraidStore for SqliteStore {
     /// endpoints), newest first.
     fn handoff_links_for_session(&self, session_id: &str) -> Result<Vec<StoredHandoffLink>> {
         self.read(|conn| handoff_links_for_session(conn, session_id))
+    }
+
+    /// Upserts one session note (M152 T1); the id is the primary key, so
+    /// an edit rewrites the row in place.
+    fn upsert_note(&self, note: &StoredSessionNote) -> Result<bool> {
+        self.write(|tx| upsert_note(tx, note))
+    }
+
+    /// Reads one session note by id (M152 T3's honest single-document
+    /// read); `None` when the id is unknown.
+    fn note(&self, id: &str) -> Result<Option<StoredSessionNote>> {
+        self.read(|conn| note_by_id(conn, id))
+    }
+
+    /// Deletes one session note (M152 T3); `false` when the id is unknown.
+    fn delete_note(&self, id: &str) -> Result<bool> {
+        self.write(|tx| delete_note(tx, id))
+    }
+
+    /// Lists the notes anchored to one session (M152 T1), newest first.
+    fn notes_for_session(&self, session_id: &str, limit: usize) -> Result<Vec<StoredSessionNote>> {
+        self.read(|conn| notes_for_session(conn, session_id, limit))
+    }
+
+    /// Lists the notes anchored to one workspace label (M152 T1), newest
+    /// first.
+    fn notes_for_repo(&self, repo: &str, limit: usize) -> Result<Vec<StoredSessionNote>> {
+        self.read(|conn| notes_for_repo(conn, repo, limit))
+    }
+
+    /// Searches the note bodies (M152 A1), newest first, bounded.
+    fn search_notes(&self, query: &str, limit: usize) -> Result<Vec<StoredSessionNote>> {
+        self.read(|conn| search_notes(conn, query, limit))
+    }
+
+    /// Upserts one session bookmark (M152 T1); the
+    /// `(session, kind, target)` triple is the primary key (INV-14).
+    fn upsert_bookmark(&self, bookmark: &StoredSessionBookmark) -> Result<bool> {
+        self.write(|tx| upsert_bookmark(tx, bookmark))
+    }
+
+    /// Deletes one session bookmark (the un-bookmark action).
+    fn delete_bookmark(&self, id: &str) -> Result<bool> {
+        self.write(|tx| delete_bookmark(tx, id))
+    }
+
+    /// Lists the bookmarks of one session (M152 T1), newest first.
+    fn bookmarks_for_session(
+        &self,
+        session_id: &str,
+        limit: usize,
+    ) -> Result<Vec<StoredSessionBookmark>> {
+        self.read(|conn| bookmarks_for_session(conn, session_id, limit))
     }
 
     /// Mirrors one prompt-library scan into the index (M149 T1): upsert

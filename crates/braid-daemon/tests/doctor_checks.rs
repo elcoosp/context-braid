@@ -20,10 +20,13 @@ use braid_daemon::doctor::{
 use braid_model::BraidConfig;
 use braid_platform::secrets::MemorySecretStore as FakeSecretStore;
 use braid_platform::{FakeAxProbe, FakePermissionProbe, PlatformHandles};
+use braid_store::notes::{NoteService, SaveNoteRequest};
+use braid_store::{BraidStore, SqliteStore};
 use std::fs;
 use std::os::unix::fs::PermissionsExt;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
+use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 /// Everything the doctor needs, pinned to a scratch tree — no process env.
@@ -486,6 +489,92 @@ fn bundle_contains_no_secrets_queries_prompts_or_home_paths() -> anyhow::Result<
     assert!(
         archive.len() >= 4,
         "bundle carries versions/config/logs/topology"
+    );
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
+}
+
+#[test]
+fn bundle_excludes_session_notes() -> anyhow::Result<()> {
+    // M152 A2: "Notes are excluded by the redaction scanner tests for
+    // bundles." The run-dir store carries a note with exactly the content
+    // the M16 A2 scanner refuses (a token, a URL with a query, prompt
+    // text and an absolute home path); the bundle is built with the same
+    // scratch root and every entry is scanned — the note text appears in
+    // none of them, and no notes entry exists at all.
+    let scratch = Scratch::new("bundle-notes")?;
+    let run_dir = scratch.root.join("run");
+    fs::create_dir_all(&run_dir)?;
+    let db_path = run_dir.join("braid.db");
+    let note_body = "session note with ghp_supersecret and https://chat.example/x?token=abc123                      plus the payroll prompt review under /home/someone/secret-dir";
+    {
+        let (store, _notice) = SqliteStore::open(&db_path)?;
+        let service =
+            NoteService::new(Arc::new(Mutex::new(Box::new(store) as Box<dyn BraidStore>)));
+        service
+            .save(&SaveNoteRequest {
+                id: None,
+                session_id: Some("sess-doctor".to_string()),
+                repo: None,
+                body: note_body.to_string(),
+                now_ms: 1_000,
+            })
+            .expect("the seeded note saves");
+    }
+    // The store really holds the note (the exclusion is proven, not
+    // assumed: the content exists on disk when the bundle is written).
+    let (store, _notice) = SqliteStore::open(&db_path)?;
+    let service = NoteService::new(Arc::new(Mutex::new(Box::new(store) as Box<dyn BraidStore>)));
+    assert_eq!(
+        service.list(Some("sess-doctor"), None, 10).expect("list")[0].body,
+        note_body,
+        "the seeded note is in the store"
+    );
+    drop(service);
+
+    let socket = run_dir.join("braid.sock");
+    let repos = scratch.root.join("repos");
+    fs::create_dir_all(repos.join("demo/.git"))?;
+    let mut context = scratch.context(&config_with_socket(&socket, &repos));
+    context.home_dir = PathBuf::from("/home/someone");
+    context.secrets_to_scrub = vec!["ghp_supersecret".to_string()];
+    let bundle_path = scratch.root.join("bundle-notes.zip");
+    let options = DoctorOptions {
+        bundle: true,
+        bundle_path: Some(bundle_path.clone()),
+        ..DoctorOptions::default()
+    };
+    let results = run_doctor(&context, &options)?;
+    assert!(bundle_path.exists(), "bundle written: {results:?}");
+
+    let file = fs::File::open(&bundle_path)?;
+    let mut archive = zip::ZipArchive::new(file)?;
+    let mut contents = String::new();
+    let mut names = Vec::new();
+    for index in 0..archive.len() {
+        let mut entry = archive.by_index(index)?;
+        names.push(entry.name().to_string());
+        std::io::Read::read_to_string(&mut entry, &mut contents)?;
+    }
+    assert!(
+        !contents.contains("payroll"),
+        "M152 A2: the note body leaked into the bundle"
+    );
+    assert!(
+        !contents.contains("ghp_supersecret"),
+        "M152 A2: the note's token leaked"
+    );
+    assert!(
+        !contents.contains("token=abc123"),
+        "M152 A2: the note's URL query leaked"
+    );
+    assert!(
+        !contents.contains("/home/someone/secret-dir"),
+        "M152 A2: the note's home path leaked"
+    );
+    assert!(
+        !names.iter().any(|name| name.contains("note")),
+        "M152 A2: no notes entry rides the bundle: {names:?}"
     );
     fs::remove_dir_all(&scratch.root)?;
     Ok(())

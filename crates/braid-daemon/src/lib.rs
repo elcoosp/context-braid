@@ -101,6 +101,11 @@ pub mod editor_agents;
 /// durable cursor replay over the `braid_store::BraidStore` event log.
 pub mod event_bus;
 pub mod insights;
+/// The M152 `note.*` / `bookmark.*` wire methods
+/// (`docs/milestones/M152.md`): the protocol surface for the session-notes
+/// store — the honest reads and the user actions over the
+/// `braid_store::NoteService`, served off the private run dir (INV-01).
+pub mod notes_wire;
 /// The M95 `pack.build` wire method (`docs/milestones/M95.md`; the
 /// artifacts_wire shape: public handler, injectable nowhere — the M145
 /// builder is the in-process seam).

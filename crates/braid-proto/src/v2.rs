@@ -769,3 +769,14 @@ pub use crate::v2_artifacts::{
     DEFAULT_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_PREVIEW_ENTRIES,
     MAX_ARTIFACT_PREVIEW_TEXT_BYTES, MAX_ARTIFACT_WIRE_FIELD_LEN,
 };
+
+// M152 (`docs/milestones/M152.md`): the `note.*` / `bookmark.*` catalogue
+// methods — own file for the M1 A3 source budget, re-exported here like
+// the other catalogue groups so the wire stays one namespace.
+pub use crate::v2_notes::{
+    BookmarkDeleteParams, BookmarkDeleteResult, BookmarkPutParams, BookmarkPutResult,
+    DEFAULT_NOTE_LIST_LIMIT, MAX_BOOKMARK_LABEL_LEN, MAX_BOOKMARK_TARGET_LEN, MAX_NOTE_BODY_BYTES,
+    MAX_NOTE_FIELD_LEN, MAX_NOTE_LIST_LIMIT, NoteDeleteParams, NoteDeleteResult, NoteExportParams,
+    NoteExportResult, NoteListParams, NoteListResult, NotePutParams, NotePutResult,
+    NoteSearchParams, NoteSearchResult,
+};

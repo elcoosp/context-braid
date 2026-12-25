@@ -71,6 +71,11 @@ pub mod match_embedding;
 pub mod match_signals;
 pub mod match_v2;
 pub mod matching;
+/// The M152 session-notes model (`docs/milestones/M152.md` T1/T2): the
+/// Markdown note and bookmark documents, the bookmark-kind vocabulary
+/// and the deterministic T2 auto-linker that derives commit/PR link
+/// metadata from a note body.
+pub mod notes;
 /// The M110 notification policy engine (`docs/milestones/M110.md` T1/T2):
 /// the policy scopes, kinds, conditions and actions, the decision type
 /// with its recorded reasons and the pure `evaluate` function the

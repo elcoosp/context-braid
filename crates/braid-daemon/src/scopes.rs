@@ -140,6 +140,10 @@ fn required_capability(method: &str) -> Option<Capability> {
         // payload and the stored-path read (copy/drag-out) are reads too —
         // neither mutates anything (the file actions below are the Act).
         | "artifact.list" | "artifact.get" | "artifact.preview" | "artifact.path"
+        // M152 (`docs/milestones/M152.md`): the session-notes reads — the
+        // anchored list plus the A1 search (the put/delete/export and the
+        // bookmark actions below are the user actions).
+        | "note.list" | "note.search"
         // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings panes'
         // catalogue reads — the M35 platform registry (`platforms.catalogue`)
         // and the M110 policy preview (`notifications.policies`) join the
@@ -200,7 +204,14 @@ fn required_capability(method: &str) -> Option<Capability> {
         | "learning.correct" | "learning.unpin" | "learning.alias_remove"
         | "learning.reset" | "learning.import" | "artifact.discard"
         | "artifact.apply" | "artifact.open" | "artifact.reveal"
-        | "artifact.export" => Some(Capability::Act),
+        | "artifact.export"
+        // M152 (`docs/milestones/M152.md`): the session-notes user
+        // actions — the save/edit and removal, the T2 session export
+        // (the daemon's Downloads directory, never a peer path) and the
+        // T1 bookmark bookkeeping (the list/search reads above stay
+        // reads).
+        | "note.put" | "note.delete" | "note.export"
+        | "bookmark.put" | "bookmark.delete" => Some(Capability::Act),
         "config.root_options.set" | "config.set" | "config.import" | "config.reset"
         | "shortcuts.set" => {
             Some(Capability::Configure)
@@ -391,6 +402,16 @@ mod tests {
             "artifact.reveal",
             "artifact.export",
             "pack.build",
+            // M152 (`docs/milestones/M152.md`): the session-notes family
+            // joins the matrix — the list/search reads and the
+            // save/delete/export + bookmark actions.
+            "note.list",
+            "note.search",
+            "note.put",
+            "note.delete",
+            "note.export",
+            "bookmark.put",
+            "bookmark.delete",
             // M96 T2 slice 2 (`docs/milestones/M96.md`): the settings
             // window's slice-2 seams join the matrix. M96 slice 3: the
             // document write seam and restore-defaults join too.
@@ -460,6 +481,16 @@ mod tests {
             "inbox.list",
             "inbox.ack",
             "inbox.snooze",
+            // M152: the session notes are the user's own data — the
+            // extension (sensing only) never reads, writes or searches
+            // them.
+            "note.list",
+            "note.search",
+            "note.put",
+            "note.delete",
+            "note.export",
+            "bookmark.put",
+            "bookmark.delete",
         ] {
             assert!(
                 !role_allows(Some(ClientRole::Extension), method),

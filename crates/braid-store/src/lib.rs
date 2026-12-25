@@ -32,6 +32,11 @@ pub mod handoff;
 pub mod inspection;
 pub mod memory;
 pub mod migrations;
+/// The M152 session-notes service (`docs/milestones/M152.md` T1/T2/T3):
+/// validation, the derived T2 link metadata, events and the M189 index
+/// join over any [`BraidStore`] — the in-process surface the `note.*` /
+/// `bookmark.*` wire methods and the `braid notes` verb drive.
+pub mod notes;
 /// The M145 context-pack builder (`docs/milestones/M145.md`): budgeted,
 /// deterministic, secret-scrubbed repo context in Markdown/XML/archive.
 pub mod pack;
@@ -59,6 +64,10 @@ pub mod sqlite_admin;
 /// source-file budget.
 pub mod sqlite_artifacts;
 pub mod sqlite_impl;
+/// The M152 note/bookmark SQL arms of the SQLite [`BraidStore`] impl
+/// (`docs/milestones/M152.md`) — the `session_notes` /
+/// `session_bookmarks` tables, own module for the M1 A3 source budget.
+pub mod sqlite_notes;
 pub mod sqlite_ops;
 /// The M207 sync-table SQL arms of the SQLite [`BraidStore`] impl
 /// (`docs/milestones/M207.md`) — split out of `sqlite_impl.rs` for the

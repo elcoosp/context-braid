@@ -106,3 +106,7 @@ harness = false
 [[bench]]
 name = "prompt_library_criterion"
 harness = false
+
+[[bench]]
+name = "notes_criterion"
+harness = false

@@ -72,6 +72,11 @@ use braid_proto::v2::{
     ArtifactPathResult, ArtifactPreviewEntry, ArtifactPreviewParams, ArtifactPreviewResult,
     ArtifactRevealParams, ArtifactRevealResult,
 };
+use braid_proto::v2::{
+    BookmarkDeleteParams, BookmarkDeleteResult, BookmarkPutParams, BookmarkPutResult,
+    NoteDeleteParams, NoteDeleteResult, NoteExportParams, NoteExportResult, NoteListParams,
+    NoteListResult, NotePutParams, NotePutResult, NoteSearchParams, NoteSearchResult,
+};
 use braid_proto::v2::{PackBuildParams, PackBuildResult};
 // M96 T1: the provenance types live in `braid-model` (the proto embeds
 // them); the schema projection lists them like any other root.
@@ -318,6 +323,24 @@ fn schema_body() -> Result<String> {
         ArtifactRevealResult,
         ArtifactExportParams,
         ArtifactExportResult,
+        // M152 (`docs/milestones/M152.md`): the session-notes family joins
+        // the schema-first projection — the note/bookmark verbs over the
+        // M152 store (the SessionNote/SessionBookmark documents inline
+        // into each carrier's $defs, the Artifact shape).
+        NoteListParams,
+        NoteListResult,
+        NotePutParams,
+        NotePutResult,
+        NoteDeleteParams,
+        NoteDeleteResult,
+        NoteSearchParams,
+        NoteSearchResult,
+        NoteExportParams,
+        NoteExportResult,
+        BookmarkPutParams,
+        BookmarkPutResult,
+        BookmarkDeleteParams,
+        BookmarkDeleteResult,
     );
 
     let meta = serde_json::json!({

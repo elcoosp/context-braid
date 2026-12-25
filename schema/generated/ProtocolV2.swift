@@ -383,6 +383,78 @@ public struct ArtifactRevealResult: Codable, Sendable, Equatable {
   }
 }
 
+/// `bookmark.delete` params (M152 T1): the bookmark id to remove.
+public struct BookmarkDeleteParams: Codable, Sendable, Equatable {
+/// The stable bookmark id.
+  public var id: String
+
+  public init(id: String) {
+    self.id = id
+  }
+  private enum CodingKeys: String, CodingKey {
+    case id
+  }
+}
+
+/// `bookmark.delete` result (M152 T1): `true` when a row was removed.
+public struct BookmarkDeleteResult: Codable, Sendable, Equatable {
+/// `true` exactly when a row was removed.
+  public var deleted: Bool
+
+  public init(deleted: Bool) {
+    self.deleted = deleted
+  }
+  private enum CodingKeys: String, CodingKey {
+    case deleted
+  }
+}
+
+/// `bookmark.put` params (M152 T1): record one metadata-only address — a conversation URL or a turn marker. The `(session, kind, target)` triple is the store's primary key, so a re-bookmark updates in place (INV-14).
+public struct BookmarkPutParams: Codable, Sendable, Equatable {
+/// The kind wire token (`conversation_url`/`turn_marker`).
+  public var kind: String
+
+/// The optional user label.
+  public var label: String?
+
+/// The session the bookmark belongs to.
+  public var session_id: String
+
+/// The addressed conversation URL or turn id (metadata only, INV-11: stored as an address, never fetched).
+  public var target: String
+
+  public init(kind: String, label: String?, session_id: String, target: String) {
+    self.kind = kind
+    self.label = label
+    self.session_id = session_id
+    self.target = target
+  }
+  private enum CodingKeys: String, CodingKey {
+    case kind
+    case label
+    case session_id
+    case target
+  }
+}
+
+/// `bookmark.put` result (M152 T1): the recorded bookmark and the honest creation report (INV-14).
+public struct BookmarkPutResult: Codable, Sendable, Equatable {
+/// The recorded bookmark.
+  public var bookmark: SessionBookmark
+
+/// `true` exactly when this call created the row (a re-bookmark reports `false`).
+  public var created: Bool
+
+  public init(bookmark: SessionBookmark, created: Bool) {
+    self.bookmark = bookmark
+    self.created = created
+  }
+  private enum CodingKeys: String, CodingKey {
+    case bookmark
+    case created
+  }
+}
+
 /// One browser row of `platforms.catalogue`: the registry identity plus the installed probe the editor catalogue already answers (M59 T2).
 public struct BrowserCatalogEntry: Codable, Sendable, Equatable {
 /// Stable registry id.
@@ -868,6 +940,176 @@ public struct FocusStateView: Codable, Sendable, Equatable {
   private enum CodingKeys: String, CodingKey {
     case mode
     case preset
+  }
+}
+
+/// `note.delete` params (M152 T3): the note id to remove.
+public struct NoteDeleteParams: Codable, Sendable, Equatable {
+/// The stable note id.
+  public var id: String
+
+  public init(id: String) {
+    self.id = id
+  }
+  private enum CodingKeys: String, CodingKey {
+    case id
+  }
+}
+
+/// `note.delete` result (M152 T3): `true` when a row was removed, `false` when the id was unknown — the honest report (INV-15).
+public struct NoteDeleteResult: Codable, Sendable, Equatable {
+/// `true` exactly when a row was removed.
+  public var deleted: Bool
+
+  public init(deleted: Bool) {
+    self.deleted = deleted
+  }
+  private enum CodingKeys: String, CodingKey {
+    case deleted
+  }
+}
+
+/// `note.export` params (M152 T2): export one session's notes and bookmarks. The destination is the daemon's Downloads directory — the peer never names a path (INV-10/INV-12, the `artifact.export` convention).
+public struct NoteExportParams: Codable, Sendable, Equatable {
+/// The session whose annotations export.
+  public var session_id: String
+
+  public init(session_id: String) {
+    self.session_id = session_id
+  }
+  private enum CodingKeys: String, CodingKey {
+    case session_id
+  }
+}
+
+/// `note.export` result (M152 T2): the exported Markdown file's path.
+public struct NoteExportResult: Codable, Sendable, Equatable {
+/// The exported file path (inside the daemon's Downloads directory).
+  public var path: String
+
+  public init(path: String) {
+    self.path = path
+  }
+  private enum CodingKeys: String, CodingKey {
+    case path
+  }
+}
+
+/// `note.list` params (M152 T1): one bounded page over one anchor's notes — exactly one of `session_id` / `repo` must be present (the store refuses to guess the anchor), newest first.
+public struct NoteListParams: Codable, Sendable, Equatable {
+/// The page size (INV-13 bound; defaults to [`DEFAULT_NOTE_LIST_LIMIT`]).
+  public var limit: UInt32?
+
+/// The workspace anchor (`None` for a session read).
+  public var repo: String?
+
+/// The session anchor (`None` for a workspace read).
+  public var session_id: String?
+
+  public init(limit: UInt32?, repo: String?, session_id: String?) {
+    self.limit = limit
+    self.repo = repo
+    self.session_id = session_id
+  }
+  private enum CodingKeys: String, CodingKey {
+    case limit
+    case repo
+    case session_id
+  }
+}
+
+/// `note.list` result (M152 T1): the anchor's notes (newest first) with the derived T2 link metadata, plus the session's bookmarks (the T1 metadata-only addresses — conversation URLs and turn markers).
+public struct NoteListResult: Codable, Sendable, Equatable {
+/// The session's bookmarks (session reads only; empty for a workspace read — bookmarks are session-scoped, T1).
+  public var bookmarks: [SessionBookmark]
+
+/// The notes on this page (newest first, the store's order).
+  public var notes: [SessionNote]
+
+  public init(bookmarks: [SessionBookmark], notes: [SessionNote]) {
+    self.bookmarks = bookmarks
+    self.notes = notes
+  }
+  private enum CodingKeys: String, CodingKey {
+    case bookmarks
+    case notes
+  }
+}
+
+/// `note.put` params (M152 T1): save one note — create with `id: None`, edit through the existing id. Exactly one anchor must be present (the same rule the store enforces).
+public struct NotePutParams: Codable, Sendable, Equatable {
+/// The Markdown body (INV-13 budget: [`MAX_NOTE_BODY_BYTES`]).
+  public var body: String
+
+/// The note id to edit; `None` composes a fresh id (INV-14: the composed id is a pure function of the anchor and body, so a client retry without an id updates nothing twice).
+  public var id: String?
+
+/// The workspace anchor.
+  public var repo: String?
+
+/// The session anchor.
+  public var session_id: String?
+
+  public init(body: String, id: String?, repo: String?, session_id: String?) {
+    self.body = body
+    self.id = id
+    self.repo = repo
+    self.session_id = session_id
+  }
+  private enum CodingKeys: String, CodingKey {
+    case body
+    case id
+    case repo
+    case session_id
+  }
+}
+
+/// `note.put` result (M152 T1): the saved document (with the derived T2 links) and the honest creation report (INV-14).
+public struct NotePutResult: Codable, Sendable, Equatable {
+/// `true` exactly when this call created the row (an edit reports `false`).
+  public var created: Bool
+
+/// The saved note.
+  public var note: SessionNote
+
+  public init(created: Bool, note: SessionNote) {
+    self.created = created
+    self.note = note
+  }
+  private enum CodingKeys: String, CodingKey {
+    case created
+    case note
+  }
+}
+
+/// `note.search` params (M152 A1): the bounded substring search over the note bodies. The raw query is data (INV-11) — `%`/`_` are literalized by the store, never wildcards.
+public struct NoteSearchParams: Codable, Sendable, Equatable {
+/// The maximum hits (INV-13 bound; defaults to the list default).
+  public var limit: UInt32?
+
+/// The query text (A1; empty is the coded validation error).
+  public var query: String
+
+  public init(limit: UInt32?, query: String) {
+    self.limit = limit
+    self.query = query
+  }
+  private enum CodingKeys: String, CodingKey {
+    case limit
+    case query
+  }
+}
+
+/// `note.search` result (M152 A1): the matched notes, newest first, with their derived link metadata.
+public struct NoteSearchResult: Codable, Sendable, Equatable {
+/// The matched notes (newest first, the store's order).
+  public var notes: [SessionNote]
+
+  public init(notes: [SessionNote]) {
+    self.notes = notes
+  }
+  private enum CodingKeys: String, CodingKey {
+    case notes
   }
 }
 

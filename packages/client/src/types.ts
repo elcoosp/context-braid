@@ -660,3 +660,145 @@ export interface ZipFetchResult {
   /** Present exactly when `accepted` is `true`. */
   receipt?: ZipFetchReceipt | null;
 }
+
+// M152 (`docs/milestones/M152.md`): the session-notes family — the
+// note/bookmark documents and the verbs the store serves on the wire.
+
+/** What a derived note link points at (T2). */
+export type NoteLinkKind = "commit" | "pull_request";
+
+/** One derived link (T2): metadata ids only — never resolved. */
+export interface NoteLink {
+  /** What the reference points at (`commit` | `pull_request`). */
+  kind: NoteLinkKind;
+  /** The commit sha (`kind: commit`). */
+  sha?: string | null;
+  /** The `owner/repo` label for a PR reference (`null` = same-repo `#n`). */
+  repo?: string | null;
+  /** The PR number (`kind: pull_request`). */
+  number?: number | null;
+}
+
+/** What a bookmark addresses (T1). Metadata only — never fetched. */
+export type BookmarkKind = "conversation_url" | "turn_marker";
+
+/** One session note (T1): the user's Markdown annotation. */
+export interface SessionNote {
+  /** The stable note id. */
+  id: string;
+  /** The anchored session id (`None` for a workspace note). */
+  session_id?: string | null;
+  /** The anchored workspace label (`None` for a session note). */
+  repo?: string | null;
+  /** The Markdown body (T3: stays local). */
+  body: string;
+  /** The derived commit/PR metadata (T2). */
+  links: NoteLink[];
+  /** When the note was created (epoch ms). */
+  created_ms: number;
+  /** When the note last changed (epoch ms). */
+  updated_ms: number;
+}
+
+/** One session bookmark (T1): a metadata-only address. */
+export interface SessionBookmark {
+  /** The stable bookmark id. */
+  id: string;
+  /** The session the bookmark belongs to. */
+  session_id: string;
+  /** What the bookmark addresses (T1). */
+  kind: BookmarkKind;
+  /** The addressed conversation URL or turn id. */
+  target: string;
+  /** The optional user label. */
+  label?: string | null;
+  /** When the bookmark was first recorded (epoch ms). */
+  created_ms: number;
+  /** When the bookmark last changed (epoch ms). */
+  updated_ms: number;
+}
+
+/** `note.list` params (M152 T1): exactly one anchor. */
+export interface NoteListParams {
+  session_id?: string | null;
+  repo?: string | null;
+  limit?: number | null;
+}
+
+/** `note.list` result (M152 T1). */
+export interface NoteListResult {
+  /** The notes (newest first). */
+  notes: SessionNote[];
+  /** The session's bookmarks (session reads only). */
+  bookmarks: SessionBookmark[];
+}
+
+/** `note.put` params (M152 T1): create with `id: null`, edit with an id. */
+export interface NotePutParams {
+  id?: string | null;
+  session_id?: string | null;
+  repo?: string | null;
+  /** The Markdown body (max 64 KiB). */
+  body: string;
+}
+
+/** `note.put` result (M152 T1): the saved note + the honest creation report. */
+export interface NotePutResult {
+  note: SessionNote;
+  created: boolean;
+}
+
+/** `note.delete` params (M152 T3). */
+export interface NoteDeleteParams {
+  id: string;
+}
+
+/** `note.delete` result (M152 T3): `false` = the id was unknown (INV-15). */
+export interface NoteDeleteResult {
+  deleted: boolean;
+}
+
+/** `note.search` params (M152 A1): the bounded substring search. */
+export interface NoteSearchParams {
+  query: string;
+  limit?: number | null;
+}
+
+/** `note.search` result (M152 A1). */
+export interface NoteSearchResult {
+  notes: SessionNote[];
+}
+
+/** `note.export` params (M152 T2): the destination is daemon-side (INV-10). */
+export interface NoteExportParams {
+  session_id: string;
+}
+
+/** `note.export` result (M152 T2): the exported Markdown file path. */
+export interface NoteExportResult {
+  path: string;
+}
+
+/** `bookmark.put` params (M152 T1): the metadata-only address. */
+export interface BookmarkPutParams {
+  session_id: string;
+  kind: BookmarkKind;
+  target: string;
+  label?: string | null;
+}
+
+/** `bookmark.put` result (M152 T1): the recorded bookmark + creation report. */
+export interface BookmarkPutResult {
+  bookmark: SessionBookmark;
+  created: boolean;
+}
+
+/** `bookmark.delete` params (M152 T1). */
+export interface BookmarkDeleteParams {
+  id: string;
+}
+
+/** `bookmark.delete` result (M152 T1). */
+export interface BookmarkDeleteResult {
+  deleted: boolean;
+}

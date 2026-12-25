@@ -106,6 +106,52 @@ pub struct StoredArtifact {
     pub updated_ms: u64,
 }
 
+/// One persisted session note (M152 T1, `docs/milestones/M152.md`): the
+/// user's Markdown annotation anchored to a session or a workspace. The
+/// `links_json` column carries the serialized
+/// [`braid_model::notes::NoteLink`] metadata the T2 auto-linker derived —
+/// the store stays model-agnostic (the `StoredHandoffLink` seam shape),
+/// `braid_store::notes::{to_row, from_row}` own the mapping.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredSessionNote {
+    /// The stable note id (the primary key).
+    pub id: String,
+    /// The anchored session id (`None` for a workspace note).
+    pub session_id: Option<String>,
+    /// The anchored workspace label (`None` for a session note).
+    pub repo: Option<String>,
+    /// The Markdown body.
+    pub body: String,
+    /// The serialized derived-link metadata (JSON array).
+    pub links_json: String,
+    /// When the note was created (epoch ms; edits keep the stamp).
+    pub created_ms: u64,
+    /// When the note last changed (epoch ms — the retention stamp).
+    pub updated_ms: u64,
+}
+
+/// One persisted session bookmark (M152 T1): the metadata-only address
+/// (conversation URL or turn marker) keyed by the
+/// `(session, kind, target)` triple — the primary key, so re-bookmarking
+/// the same target upserts in place (INV-14 exactly-once).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct StoredSessionBookmark {
+    /// The stable bookmark id (`bm-<8 hex>` of the triple).
+    pub id: String,
+    /// The session the bookmark belongs to.
+    pub session_id: String,
+    /// The bookmark-kind wire token (`conversation_url`/`turn_marker`).
+    pub kind: String,
+    /// The addressed conversation URL or turn id (metadata only, INV-11).
+    pub target: String,
+    /// The optional user label.
+    pub label: Option<String>,
+    /// When the bookmark was first recorded (epoch ms).
+    pub created_ms: u64,
+    /// When the bookmark last changed (epoch ms).
+    pub updated_ms: u64,
+}
+
 /// One persisted hand-off link (M150 T3, `docs/milestones/M150.md`): the
 /// provenance edge between a source session and a target session, anchored
 /// to the hand-off artifact's id and SHA-256. Listed from either endpoint
@@ -842,6 +888,89 @@ pub trait BraidStore: Send + Sync {
     ///
     /// Returns an error when the underlying storage fails.
     fn handoff_links_for_session(&self, session_id: &str) -> Result<Vec<StoredHandoffLink>>;
+
+    /// Upserts one session note (M152 T1; the id is the primary key, so an
+    /// edit through the same id rewrites the row — the created stamp and
+    /// the anchor stay caller-owned). Returns whether a new row was
+    /// created.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn upsert_note(&self, note: &StoredSessionNote) -> Result<bool>;
+
+    /// Reads one session note by id (M152 T3's honest single-document
+    /// read); `None` when the id is unknown.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn note(&self, id: &str) -> Result<Option<StoredSessionNote>>;
+
+    /// Deletes one session note by id (M152 T3's removal path). Returns
+    /// whether a row was removed.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn delete_note(&self, id: &str) -> Result<bool>;
+
+    /// Lists up to `limit` notes anchored to `session_id`, newest first
+    /// (M152 T1's per-session read; INV-13 bounded page).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn notes_for_session(&self, session_id: &str, limit: usize) -> Result<Vec<StoredSessionNote>>;
+
+    /// Lists up to `limit` notes anchored to the workspace label `repo`,
+    /// newest first (M152 T1's per-workspace read; INV-13 bounded page).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn notes_for_repo(&self, repo: &str, limit: usize) -> Result<Vec<StoredSessionNote>>;
+
+    /// Searches the note bodies for `query` (M152 A1 "searchable"): a
+    /// bounded substring match over the Markdown text, newest first. The
+    /// caller supplies the limit (INV-13) and pre-validates the query is
+    /// non-empty.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn search_notes(&self, query: &str, limit: usize) -> Result<Vec<StoredSessionNote>>;
+
+    /// Upserts one session bookmark (M152 T1): the
+    /// `(session, kind, target)` triple is the primary key, so
+    /// re-bookmarking the same target rewrites the row's label/stamps and
+    /// never duplicates (INV-14 exactly-once). Returns whether a new row
+    /// was created.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn upsert_bookmark(&self, bookmark: &StoredSessionBookmark) -> Result<bool>;
+
+    /// Deletes one session bookmark by id (the un-bookmark action). Returns
+    /// whether a row was removed.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn delete_bookmark(&self, id: &str) -> Result<bool>;
+
+    /// Lists up to `limit` bookmarks of `session_id`, newest first (M152
+    /// T1's per-session bookmark read; INV-13 bounded page).
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails.
+    fn bookmarks_for_session(
+        &self,
+        session_id: &str,
+        limit: usize,
+    ) -> Result<Vec<StoredSessionBookmark>>;
 
     /// Mirrors one prompt-library scan into the index (M149 T1:
     /// "indexed in the store"): upserts every row by `name` and prunes

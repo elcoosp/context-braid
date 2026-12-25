@@ -327,6 +327,40 @@ pub static MIGRATIONS: &[Migration] = &[
               CREATE INDEX attention_items_state ON attention_items(state, since_ms);
               CREATE INDEX attention_items_age ON attention_items(updated_ms);",
     },
+    // M152 T1 (`docs/milestones/M152.md`): the session notes and
+    // bookmarks. Notes are the user's Markdown annotations anchored to
+    // exactly one thing — a session id or a workspace (repo) label (A1:
+    // they persist across restarts, so the rows are durable, never
+    // memory-only); `links_json` carries the derived T2 commit/PR
+    // metadata. Bookmarks are the T1 metadata-only addresses keyed by the
+    // `(session, kind, target)` triple so re-bookmarking the same target
+    // upserts in place (INV-14 exactly-once).
+    Migration {
+        version: 15,
+        sql: "CREATE TABLE session_notes (
+                id          TEXT    PRIMARY KEY,
+                session_id  TEXT,
+                repo        TEXT,
+                body        TEXT    NOT NULL,
+                links_json  TEXT    NOT NULL,
+                created_ms  INTEGER NOT NULL,
+                updated_ms  INTEGER NOT NULL
+              );
+              CREATE INDEX notes_session ON session_notes(session_id, updated_ms);
+              CREATE INDEX notes_repo ON session_notes(repo, updated_ms);
+              CREATE INDEX notes_age ON session_notes(updated_ms);
+              CREATE TABLE session_bookmarks (
+                id          TEXT    NOT NULL UNIQUE,
+                session_id  TEXT    NOT NULL,
+                kind        TEXT    NOT NULL,
+                target      TEXT    NOT NULL,
+                label       TEXT,
+                created_ms  INTEGER NOT NULL,
+                updated_ms  INTEGER NOT NULL,
+                PRIMARY KEY (session_id, kind, target)
+              );
+              CREATE INDEX bookmarks_session ON session_bookmarks(session_id, updated_ms);",
+    },
 ];
 
 /// The newest schema version this build understands.

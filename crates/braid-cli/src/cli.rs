@@ -236,6 +236,13 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// Manage the session notes and bookmarks (put|list|show|search|
+    /// delete|bookmark|export) over the private run-dir store (M152).
+    Notes {
+        /// Arguments passed through to the notes manager.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
     /// Generate the standup summary and changelog draft from the local
     /// store (M194 T2/T3) — Markdown, Slack-style or a release-notes draft.
     Standup {
