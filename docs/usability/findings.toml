@@ -1,0 +1,66 @@
+# M129 usability findings ledger (docs/milestones/M129.md T2/A2).
+#
+# The rows below are the output of the fix pass' expert heuristic
+# evaluation (docs/usability/protocol.md §method): each finding names the
+# surface, the heuristic id, the M0 severity vocabulary, the evidence
+# pointer (path[:line], the file the review observed the issue in — the
+# fix moves the line), the status (`fixed` | `scheduled` | `open`) and the
+# owning milestone. Machine-checked by
+# `braid research findings --ledger docs/usability/findings.toml --root .`
+# and pinned by crates/braid-cli/tests/research_cli.rs (A2: "Top issues
+# are tracked and closed or scheduled").
+
+[[finding]]
+id = "U-001"
+surface = "extension-popup"
+heuristic = "error-recovery"
+severity = "S3"
+title = "Copy actions fail silently"
+detail = "Both copy buttons (extension ID, diagnostics) drop the failure branch of the clipboard write — a rejected `navigator.clipboard.writeText` shows nothing, so the user cannot tell whether the ID reached the clipboard (M125 A2's honest-state rule applied to the copy actions). Fixed by routing the result through the shared notice line (`copyFeedback`, tests/unit/m129_popup_feedback.test.ts)."
+evidence = "packages/extension/entrypoints/popup/main.ts:152"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-002"
+surface = "extension-popup"
+heuristic = "status-visibility"
+severity = "S2"
+title = "Quick toggles lie about the applied setting on failure"
+detail = "The platform and auto-download toggles flip optimistically; a rejected `SET_PLATFORM_ENABLED`/`UPDATE_AUTODOWNLOAD` send left the switch in the flipped position while the setting never applied (an INV-15 honest-state violation — the toggle presented a state that was not real). Fixed by reverting to the pre-change value and showing the failure notice (`toggleOutcome`, tests/unit/m129_popup_feedback.test.ts)."
+evidence = "packages/extension/entrypoints/popup/main.ts:207"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-003"
+surface = "extension-popup"
+heuristic = "status-visibility"
+severity = "S3"
+title = "Pin to repo gives no acknowledgement"
+detail = "The `REPO_PIN_QUEUED` reply was dropped on the floor — the user tapped 'Pin to repo…' and nothing visibly changed, so the tap may as well not have registered. Fixed by acknowledging the queued send on the button itself (the honest 'Pin request sent' wording — the daemon still has to answer — and a disabled state so the action cannot double-fire)."
+evidence = "packages/extension/entrypoints/popup/main.ts:182"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-004"
+surface = "cli"
+heuristic = "consistency"
+severity = "S4"
+title = "The daemon-only --socket flag renders on local-only subcommands"
+detail = "`braid research --help` lists the global `--socket <PATH>` daemon override although the research instrument never talks to the daemon — the flag row is noise on a non-daemon surface and suggests a daemon dependency that does not exist. Needs a clap-level per-surface flag policy; recorded here for the owning gate rather than patched in this pass (a per-subcommand hide risks the M19 completions contract)."
+evidence = "crates/braid-cli/src/cli_args.rs:389"
+status = "open"
+owner = "M130"
+
+[[finding]]
+id = "U-005"
+surface = "onboarding"
+heuristic = "help-docs"
+severity = "S3"
+title = "The <5-minute first-notification stopwatch run is still a manual step"
+detail = "M119 A1 deferred the '<5 min to first notification' stopwatch usability run to a manual study (M129 T1) — the deterministic proxy asserts ≤8 taps, but nobody has timed a real first-run with the instrument. The protocol's T3 task script (docs/usability/protocol.md) now carries the stopwatch measurement; the run itself needs human participants and stays scheduled until the moderated sessions happen."
+evidence = "docs/milestones/M119.md"
+status = "scheduled"
+owner = "M130"
