@@ -173,5 +173,9 @@
   "optionsLogReadFailed": {
     "message": "Could not read the activity log — reload the options page to retry.",
     "description": "M125 popup/options honest states"
+  },
+  "popupPinQueued": {
+    "message": "Pin request sent",
+    "description": "M129 popup — honest queued acknowledgement (INV-15)"
   }
 }
