@@ -72,6 +72,7 @@ cli.integrate.opencode.preview: "%{path}에 opencode 플러그인을 작성합�
 cli.integrate.opencode.uninstalled: "%{path}의 opencode 플러그인을 제거했습니다 (백업 복원: %{restored})"
 cli.plugin.about: "플러그인 미션 컨트롤: 스캐폴드 생성(new), 적합성 게이트 실행(dev), 적합성 테스트 + 보안 검사, 배포 아카이브 패키징"
 cli.registry.about: "서명된 어댑터/플러그인 레지스트리를 검증하고 계획하고 가져옵니다 (verify|plan|fetch)"
+cli.research.about: "사용성 연구 도구를 채점합니다: SUS 응답(sus), 작업 기록(tasks), 조사 대장(findings)"
 cli.prompts.about: "재사용 가능한 프롬프트 라이브러리: 스타터 초기화, 목록, 검색, 변수 렌더링, 가져오기/내보내기 (M149)"
 cli.integrate.shell.about: "zsh/fish/bash 프롬프트 훅 통합을 설치·미리보기·제거합니다 (M184)"
 cli.integrate.shell.installed: "%{path} 에 셸 프롬프트 훅을 통합했습니다 (백업: %{backup})"
@@ -89,3 +90,10 @@ standup.pulls: "개 풀 리퀘스트"
 standup.other: "일반 작업"
 standup.empty: "이 기간에 활동이 없습니다."
 standup.release_notes: "릴리스 노트 초안"
+
+# M129 (docs/milestones/M129.md): the usability-study instrument's frame copy (INV-07).
+research.sus.title: "SUS 점수"
+research.sus.mean: "평균"
+research.tasks.title: "작업 성공률"
+research.findings.title: "조사 대장"
+research.findings.ok: "대장이 유효합니다"
