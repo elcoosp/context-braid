@@ -5,7 +5,11 @@ import type {
 } from "@context-braid/client";
 import { i18n } from "../i18n";
 import { toCodedFailure } from "../lib/actionErrors";
-import { MENU_BAR_GLYPHS, SESSION_GLYPHS, sessionGlyph } from "../designTokens.gen";
+import {
+  MENU_BAR_GLYPHS,
+  SESSION_GLYPHS,
+  sessionGlyph,
+} from "../designTokens.gen";
 import { platformForUrl } from "../registry.gen";
 import { vendorSuffixPattern } from "./titles";
 
@@ -88,10 +92,16 @@ export function getProjectIcon(proj: ProjectWorkspace): {
     };
   }
   if (hasWorking) {
-    return { source: SESSION_GLYPHS.working.icon, tintColor: SESSION_GLYPHS.working.tintColor };
+    return {
+      source: SESSION_GLYPHS.working.icon,
+      tintColor: SESSION_GLYPHS.working.tintColor,
+    };
   }
   if (hasReady) {
-    return { source: SESSION_GLYPHS.completed.icon, tintColor: SESSION_GLYPHS.completed.tintColor };
+    return {
+      source: SESSION_GLYPHS.completed.icon,
+      tintColor: SESSION_GLYPHS.completed.tintColor,
+    };
   }
   if (proj.dirty_files > 0) {
     // The dirty pencil keeps its chrome shape with the tokens' warning amber
@@ -147,13 +157,25 @@ export function menuBarChrome(
   // M123 A2: the summarizing icon states ride the generated menu-bar
   // table (the native menu bar renders the same shapes and tints).
   const icon: Image.ImageLike = isOffline
-    ? { source: MENU_BAR_GLYPHS.disconnected.icon, tintColor: MENU_BAR_GLYPHS.disconnected.tintColor }
+    ? {
+        source: MENU_BAR_GLYPHS.disconnected.icon,
+        tintColor: MENU_BAR_GLYPHS.disconnected.tintColor,
+      }
     : alertCount > 0
-      ? { source: MENU_BAR_GLYPHS.needsAttention.icon, tintColor: MENU_BAR_GLYPHS.needsAttention.tintColor }
+      ? {
+          source: MENU_BAR_GLYPHS.needsAttention.icon,
+          tintColor: MENU_BAR_GLYPHS.needsAttention.tintColor,
+        }
       : workingCount > 0
-        ? { source: MENU_BAR_GLYPHS.working.icon, tintColor: MENU_BAR_GLYPHS.working.tintColor }
+        ? {
+            source: MENU_BAR_GLYPHS.working.icon,
+            tintColor: MENU_BAR_GLYPHS.working.tintColor,
+          }
         : completedCount > 0
-          ? { source: MENU_BAR_GLYPHS.completed.icon, tintColor: MENU_BAR_GLYPHS.completed.tintColor }
+          ? {
+              source: MENU_BAR_GLYPHS.completed.icon,
+              tintColor: MENU_BAR_GLYPHS.completed.tintColor,
+            }
           : { source: "command-icon.png" };
 
   return { title, icon, alertCount };
@@ -230,5 +252,8 @@ export function menuBarActionFailure(err: unknown): {
   message: string;
 } {
   const failure = toCodedFailure(err);
-  return { title: `${failure.codeId} · ${failure.title}`, message: failure.remedy };
+  return {
+    title: `${failure.codeId} · ${failure.title}`,
+    message: failure.remedy,
+  };
 }
