@@ -1,0 +1,186 @@
+{
+  "meta": {
+    "schema": 1,
+    "name": "ContextBraid keyboard shortcut map",
+    "source": "docs/milestones/M127.md (T1: one map file generates the Swift/TS constants, the conflict catalogue and the docs table)",
+    "generated": [
+      "packages/swift-client/Sources/BraidUI/ShortcutMapData.gen.swift",
+      "packages/raycast/src/shortcutMap.gen.ts",
+      "docs/keyboard.md (the marked section)"
+    ],
+    "generator": "scripts/shortcuts/sync.mjs",
+    "policy": {
+      "contexts": "A context is one rendered surface: an app window, one Raycast command's action panel, or the global (config-owned) hotkey vocabulary. M127 A2 judges collisions per context — two actions in different windows may share a key; two actions in one context may not.",
+      "accelerators": "App entries carry the canonical accelerator text (`Cmd+M`) the BraidUI conflict scan compares; `null` marks modifier-less keys (arrows, Return, type-to-scope prefixes) that can never be global-hotkey candidates.",
+      "alignment": "`aligns` names the app entry (`<context>.<id>`) a Raycast shortcut mirrors; `scripts/shortcuts/check.mjs` fails when the target is missing or the keys disagree. Raycast-only actions carry `aligns: null` and an honest note.",
+      "global": "The M98 global hotkeys are user-configured: the map documents the action vocabulary, never a fixed key (the daemon's `shortcuts.describe` serves the live bindings)."
+    }
+  },
+  "contexts": [
+    {
+      "id": "cockpit",
+      "surface": "app",
+      "window": "Cockpit window (M93)",
+      "entries": [
+        { "id": "moveUp", "title": "Move selection up", "glyph": "↑", "accelerator": null },
+        { "id": "moveDown", "title": "Move selection down", "glyph": "↓", "accelerator": null },
+        { "id": "focus", "title": "Focus session / open repository", "glyph": "⏎", "accelerator": null },
+        { "id": "openEditor", "title": "Open repository in editor", "glyph": "⌘O", "accelerator": "Cmd+O" },
+        { "id": "openTerminal", "title": "Open repository in terminal", "glyph": "⌘T", "accelerator": "Cmd+T" },
+        { "id": "mute", "title": "Mute repository for 8 hours", "glyph": "⌘M", "accelerator": "Cmd+M" },
+        { "id": "pin", "title": "Pin session to repository", "glyph": "⌘P", "accelerator": "Cmd+P" },
+        { "id": "cheatSheet", "title": "Show keyboard shortcuts", "glyph": "⌘/", "accelerator": "Cmd+/" }
+      ]
+    },
+    {
+      "id": "palette",
+      "surface": "app",
+      "window": "Command palette (M94)",
+      "entries": [
+        { "id": "moveUp", "title": "Move the selection up", "glyph": "↑", "accelerator": null },
+        { "id": "moveDown", "title": "Move the selection down", "glyph": "↓", "accelerator": null },
+        { "id": "runDefault", "title": "Run the selected result", "glyph": "⏎", "accelerator": null },
+        { "id": "quickToggle", "title": "Toggle to the previous workspace (editor, browser and terminal)", "glyph": "⌥⇥", "accelerator": "Alt+Tab" },
+        { "id": "actionsScope", "title": "Scope to actions", "glyph": ">", "accelerator": null },
+        { "id": "sessionsScope", "title": "Scope to sessions", "glyph": "@", "accelerator": null },
+        { "id": "reposScope", "title": "Scope to repositories", "glyph": "#", "accelerator": null },
+        { "id": "clearQuery", "title": "Clear the query", "glyph": "esc", "accelerator": null },
+        { "id": "cheatSheet", "title": "Show keyboard shortcuts", "glyph": "⌘/", "accelerator": "Cmd+/" }
+      ]
+    },
+    {
+      "id": "sessionDetail",
+      "surface": "app",
+      "window": "Session detail window (M95)",
+      "entries": [
+        {
+          "id": "cheatSheet",
+          "title": "Show keyboard shortcuts",
+          "glyph": "⌘/",
+          "accelerator": "Cmd+/",
+          "note": "The detail window's actions are button-owned today (M95); every new binding lands in this map first so the cheat sheet can never drift."
+        }
+      ]
+    },
+    {
+      "id": "settings",
+      "surface": "app",
+      "window": "Settings window (M96)",
+      "entries": [
+        { "id": "cheatSheet", "title": "Show keyboard shortcuts", "glyph": "⌘/", "accelerator": "Cmd+/" },
+        {
+          "id": "permissionsRefresh",
+          "title": "Re-check permission statuses (permissions pane)",
+          "glyph": "⌘R",
+          "accelerator": "Cmd+R"
+        }
+      ]
+    },
+    {
+      "id": "raycastCockpit",
+      "surface": "raycast",
+      "window": "Open Project Cockpit command (index + actions panel)",
+      "entries": [
+        {
+          "id": "openPreferences",
+          "title": "Open Extension Preferences",
+          "glyph": "⌘⇧,",
+          "raycast": { "modifiers": ["cmd", "shift"], "key": "," },
+          "aligns": null,
+          "note": "Raycast's standard preferences binding."
+        },
+        {
+          "id": "cycleProject",
+          "title": "Cycle Project Windows",
+          "glyph": "⌥⇥",
+          "raycast": { "modifiers": ["opt"], "key": "tab" },
+          "aligns": "palette.quickToggle"
+        },
+        {
+          "id": "jumpAlert",
+          "title": "Jump to Next Agent Alert",
+          "glyph": "⌥A",
+          "raycast": { "modifiers": ["opt"], "key": "a" },
+          "aligns": null,
+          "note": "The app twin is the configurable global jump action (M98), not a fixed in-app key."
+        },
+        { "id": "openLatestPR", "title": "Open Latest PR", "glyph": "⌘G", "raycast": { "modifiers": ["cmd"], "key": "g" }, "aligns": null, "note": "Raycast-only: the app cockpit surfaces PRs as badges, not a browser open." },
+        { "id": "openRepoGitHub", "title": "Open Repository on GitHub", "glyph": "⌘⇧G", "raycast": { "modifiers": ["cmd", "shift"], "key": "g" }, "aligns": null },
+        { "id": "copyHeadSha", "title": "Copy HEAD Commit SHA", "glyph": "⌘⇧H", "raycast": { "modifiers": ["cmd", "shift"], "key": "h" }, "aligns": null },
+        {
+          "id": "openInEditor",
+          "title": "Open in Editor",
+          "glyph": "⌘O",
+          "raycast": { "modifiers": ["cmd"], "key": "o" },
+          "aligns": "cockpit.openEditor",
+          "note": "M127 alignment: was Raycast's Common.Edit (⌘E); now mirrors the cockpit's ⌘O."
+        },
+        { "id": "toggleMute", "title": "Mute Repo Alerts", "glyph": "⌘M", "raycast": { "modifiers": ["cmd"], "key": "m" }, "aligns": "cockpit.mute" },
+        { "id": "openTerminal", "title": "Open in Terminal", "glyph": "⌘T", "raycast": { "modifiers": ["cmd"], "key": "t" }, "aligns": "cockpit.openTerminal" },
+        { "id": "toggleDetail", "title": "Show Detail Pane", "glyph": "⌘I", "raycast": { "modifiers": ["cmd"], "key": "i" }, "aligns": null },
+        { "id": "copyDropPrompt", "title": "Copy Agent ZIP Drop Prompt", "glyph": "⌘U", "raycast": { "modifiers": ["cmd"], "key": "u" }, "aligns": null, "note": "Raycast-only: the drop prompt is the Raycast/extension flow (M98 T3 hints the global action separately)." },
+        { "id": "copyRepoPath", "title": "Copy Repository Path", "glyph": "⌘C", "raycast": { "modifiers": ["cmd"], "key": "c" }, "aligns": null, "note": "Raycast's standard copy binding (Common.Copy)." }
+      ]
+    },
+    {
+      "id": "raycastCockpitEmpty",
+      "surface": "raycast",
+      "window": "Open Project Cockpit empty state (setup actions)",
+      "entries": [
+        {
+          "id": "copySetupCommand",
+          "title": "Copy the setup command (repos add / doctor)",
+          "glyph": "⌘C",
+          "raycast": { "modifiers": ["cmd"], "key": "c" },
+          "aligns": null,
+          "note": "One copy action per empty state — the branches are mutually exclusive, and the empty panel replaces the cockpit panel rather than stacking on it."
+        }
+      ]
+    },
+    {
+      "id": "raycastAgentInbox",
+      "surface": "raycast",
+      "window": "Agent Inbox command (M116)",
+      "entries": [
+        { "id": "acknowledge", "title": "Acknowledge", "glyph": "E", "raycast": { "modifiers": [], "key": "e" }, "aligns": null },
+        { "id": "snooze", "title": "Snooze 10m", "glyph": "S", "raycast": { "modifiers": [], "key": "s" }, "aligns": null },
+        {
+          "id": "jumpAlert",
+          "title": "Jump next alert",
+          "glyph": "⌥A",
+          "raycast": { "modifiers": ["opt"], "key": "a" },
+          "aligns": "raycastCockpit.jumpAlert",
+          "note": "M127 alignment: was ⌘J; the same product action now carries one key across both Raycast contexts."
+        }
+      ]
+    },
+    {
+      "id": "raycastMenuBar",
+      "surface": "raycast",
+      "window": "Menu Bar extra (M92/M107)",
+      "entries": [
+        {
+          "id": "openDashboard",
+          "title": "Open the dashboard window",
+          "glyph": "⌘O",
+          "raycast": { "modifiers": ["cmd"], "key": "o" },
+          "aligns": null,
+          "note": "Raycast's standard Open binding (Keyboard.Shortcut.Common.Open); it opens the menu bar's dashboard, not an editor."
+        }
+      ]
+    },
+    {
+      "id": "global",
+      "surface": "global",
+      "window": "System-wide hotkeys (M98, user-configured)",
+      "entries": [
+        { "id": "openCockpit", "title": "Open Project Cockpit", "glyph": "—", "accelerator": null, "configurable": true, "note": "The binding is user-configured (Settings → Shortcuts, `shortcuts.set`); the map documents the vocabulary, the daemon serves the live keys." },
+        { "id": "openPalette", "title": "Open Command Palette", "glyph": "—", "accelerator": null, "configurable": true, "note": "User-configured (M98)." },
+        { "id": "cycleProject", "title": "Cycle Active Project Windows", "glyph": "—", "accelerator": null, "configurable": true, "note": "User-configured (M98); Raycast ships the ⌥⇥ twin." },
+        { "id": "jumpAlert", "title": "Jump to Next Agent Alert", "glyph": "—", "accelerator": null, "configurable": true, "note": "User-configured (M98); Raycast ships the ⌥A twin." },
+        { "id": "toggleMute", "title": "Mute the first active workspace", "glyph": "—", "accelerator": null, "configurable": true, "note": "User-configured (M98)." },
+        { "id": "togglePause", "title": "Pause notifications", "glyph": "—", "accelerator": null, "configurable": true, "note": "User-configured (M98)." }
+      ]
+    }
+  ]
+}
