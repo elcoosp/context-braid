@@ -153,5 +153,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "Sistema"
+  },
+  "popupStateUnreachable": {
+    "message": "El fondo de la extensión no responde",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "Recarga la extensión y comprueba el daemon con `braid doctor` — la ventana emergente se reconecta al volver a abrirla.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "La última acción falló — comprueba la conexión con el daemon e inténtalo de nuevo.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "Estado desconocido — el worker aún no ha informado del ajuste de esta plataforma.",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "No se pudo leer el registro de actividad — recarga la página de opciones para reintentarlo.",
+    "description": "M125 popup/options honest states"
   }
 }
