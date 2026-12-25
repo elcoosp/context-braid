@@ -48,6 +48,10 @@
 		CB000000000000000000011B /* BraidWidgets in Frameworks */ = {isa = PBXBuildFile; productRef = CB0000000000000000000134 /* BraidWidgets */; };
 		CB000000000000000000011C /* BraidIntents in Frameworks */ = {isa = PBXBuildFile; productRef = CB0000000000000000000135 /* BraidIntents */; };
 		CB000000000000000000011D /* WidgetSnapshotPublisher.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB000000000000000000010A /* WidgetSnapshotPublisher.swift */; };
+		CB0000000000000000000158 /* BraidAppPerfTests.swift in Sources (ContextBraidPerfTests) */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000157 /* BraidAppPerfTests.swift */; };
+		CB0000000000000000000160 /* XCTest.framework in Frameworks (ContextBraidPerfTests) */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000161 /* XCTest.framework */; };
+		CB0000000000000000000162 /* BraidClient in Frameworks (ContextBraidPerfTests) */ = {isa = PBXBuildFile; productRef = CB0000000000000000000163 /* BraidClient */; };
+		CB0000000000000000000164 /* BraidUI in Frameworks (ContextBraidPerfTests) */ = {isa = PBXBuildFile; productRef = CB0000000000000000000165 /* BraidUI */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -88,7 +92,18 @@
 		CB0000000000000000000108 /* ContextBraidWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = ContextBraidWidgets.entitlements; sourceTree = "<group>"; };
 		CB0000000000000000000109 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		CB000000000000000000010A /* WidgetSnapshotPublisher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotPublisher.swift; sourceTree = "<group>"; };
+		CB0000000000000000000157 /* BraidAppPerfTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BraidAppPerfTests.swift; sourceTree = "<group>"; };
+		CB0000000000000000000159 /* ContextBraidPerfTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = ContextBraidPerfTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		CB0000000000000000000161 /* XCTest.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = XCTest.framework; path = System/Library/Frameworks/XCTest.framework; sourceTree = SDKROOT; };
 		CB0000000000000000000101 /* Widgets */ = {isa = PBXGroup; children = (CB0000000000000000000102 /* BraidWidgetBundle.swift */, CB0000000000000000000103 /* BraidTimelineProvider.swift */, CB0000000000000000000104 /* BraidWidgetViews.swift */, CB0000000000000000000105 /* BraidGlanceWidget.swift */, CB0000000000000000000106 /* BraidPauseControl.swift */, CB0000000000000000000109 /* Localizable.xcstrings */, CB0000000000000000000107 /* Info.plist */, CB0000000000000000000108 /* ContextBraidWidgets.entitlements */); path = Widgets; sourceTree = "<group>"; };
+		CB0000000000000000000156 /* PerfTests */ = {
+			isa = PBXGroup;
+			children = (
+				CB0000000000000000000157 /* BraidAppPerfTests.swift */,
+			);
+			path = PerfTests;
+			sourceTree = "<group>";
+		};
 /* End PBXFileReference section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -142,6 +157,16 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		CB0000000000000000000155 /* Frameworks (ContextBraidPerfTests) */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB0000000000000000000160 /* XCTest.framework in Frameworks (ContextBraidPerfTests) */,
+				CB0000000000000000000162 /* BraidClient in Frameworks (ContextBraidPerfTests) */,
+				CB0000000000000000000164 /* BraidUI in Frameworks (ContextBraidPerfTests) */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -151,6 +176,7 @@
 				CB0000000000000000000051 /* ContextBraid */,
 				CB00000000000000000000B5 /* ArtifactQL */,
 				CB0000000000000000000101 /* Widgets */,
+				CB0000000000000000000156 /* PerfTests */,
 				CB00000000000000000000D1 /* swift-client */,
 				CB0000000000000000000008 /* Products */,
 			);
@@ -191,6 +217,7 @@
 				CB0000000000000000000040 /* ContextBraid.app */,
 				CB00000000000000000000B4 /* ArtifactQL.appex */,
 				CB0000000000000000000100 /* ContextBraidWidgets.appex */,
+				CB0000000000000000000159 /* ContextBraidPerfTests.xctest */,
 			);
 			name = "Products";
 			sourceTree = "<group>";
@@ -267,6 +294,27 @@
 			productReference = CB0000000000000000000100 /* ContextBraidWidgets.appex */;
 			productType = "com.apple.product-type.app-extension";
 		};
+		CB0000000000000000000150 /* ContextBraidPerfTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CB0000000000000000000151 /* Build configuration list for PBXNativeTarget "ContextBraidPerfTests" */;
+			buildPhases = (
+				CB0000000000000000000154 /* Sources (ContextBraidPerfTests) */,
+				CB0000000000000000000155 /* Frameworks (ContextBraidPerfTests) */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				CB0000000000000000000153 /* PBXTargetDependency */,
+			);
+			name = ContextBraidPerfTests;
+			packageProductDependencies = (
+				CB0000000000000000000163 /* BraidClient */,
+				CB0000000000000000000165 /* BraidUI */,
+			);
+			productName = ContextBraidPerfTests;
+			productReference = CB0000000000000000000159 /* ContextBraidPerfTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -285,6 +333,10 @@
 					};
 					CB0000000000000000000123 = {
 						CreatedOnToolsVersion = 16.0;
+					};
+					CB0000000000000000000150 = {
+						CreatedOnToolsVersion = 16.0;
+						TestTargetID = CB0000000000000000000005;
 					};
 				};
 			};
@@ -320,6 +372,7 @@
 				CB0000000000000000000005 /* ContextBraid */,
 				CB00000000000000000000B8 /* ArtifactQL */,
 				CB0000000000000000000123 /* ContextBraidWidgets */,
+				CB0000000000000000000150 /* ContextBraidPerfTests */,
 			);
 		};
 /* End PBXProject section */
@@ -352,6 +405,13 @@
 			remoteGlobalIDString = CB0000000000000000000123;
 			remoteInfo = ContextBraidWidgets;
 		};
+		CB0000000000000000000152 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = CB0000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = CB0000000000000000000005;
+			remoteInfo = ContextBraid;
+		};
 /* Begin PBXTargetDependency section */
 		CB0000000000000000000128 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -362,6 +422,11 @@
 			isa = PBXTargetDependency;
 			target = CB00000000000000000000B8 /* ArtifactQL */;
 			targetProxy = CB00000000000000000000BD /* PBXContainerItemProxy */;
+		};
+		CB0000000000000000000153 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = CB0000000000000000000005 /* ContextBraid */;
+			targetProxy = CB0000000000000000000152 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -374,6 +439,14 @@
 				CB0000000000000000000112 /* BraidWidgetViews.swift in Sources */,
 				CB0000000000000000000113 /* BraidGlanceWidget.swift in Sources */,
 				CB0000000000000000000114 /* BraidPauseControl.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		CB0000000000000000000154 /* Sources (ContextBraidPerfTests) */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CB0000000000000000000158 /* BraidAppPerfTests.swift in Sources (ContextBraidPerfTests) */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -594,6 +667,48 @@
 			};
 			name = Release;
 		};
+		CB0000000000000000000166 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.contextbraid.app.perftests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ContextBraid.app/Contents/MacOS/ContextBraid";
+			};
+			name = Debug;
+		};
+		CB0000000000000000000167 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@loader_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.contextbraid.app.perftests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_EMIT_LOC_STRINGS = NO;
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ContextBraid.app/Contents/MacOS/ContextBraid";
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -628,6 +743,15 @@
 			buildConfigurations = (
 				CB0000000000000000000125 /* Debug */,
 				CB0000000000000000000126 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		CB0000000000000000000151 /* Build configuration list for PBXNativeTarget "ContextBraidPerfTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB0000000000000000000166 /* Debug */,
+				CB0000000000000000000167 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
@@ -681,6 +805,14 @@
 		CB0000000000000000000135 /* BraidIntents */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = BraidIntents;
+		};
+		CB0000000000000000000163 /* BraidClient */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BraidClient;
+		};
+		CB0000000000000000000165 /* BraidUI */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = BraidUI;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
