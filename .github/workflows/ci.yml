@@ -16,6 +16,10 @@
 #   swift-client (M90 T3): `swift test` over `packages/swift-client`
 #         (BraidClient golden + AF_UNIX integration) and an unsigned
 #         `xcodebuild` build of the `apps/ContextBraid` app scaffold.
+#   app-budgets (M128 T1/A1): the `ContextBraidPerfTests` XCTest metrics
+#         bundle samples the real app process on a pinned `macos-15`
+#         runner and the `budgets --check-app` gate enforces the app rows
+#         of `perf/budgets.toml` against the report.
 #   supply-chain (M4): cargo-deny, cargo-audit, pnpm audit --prod gate and
 #         gitleaks secret scanning.
 #
@@ -256,6 +260,48 @@ jobs:
           -target 'ContextBraidWidgets'
           -destination 'platform=macOS'
           CODE_SIGNING_ALLOWED=NO CODE_SIGN_IDENTITY="" -quiet build
+
+  # M128 T1/A1 (`docs/milestones/M128.md`): the app's performance and
+  # resource budgets — the `ContextBraidPerfTests` XCTest metrics bundle
+  # loads into the real app process (TEST_HOST), samples launch-to-usable
+  # (the app's own `BraidLaunchMetrics` record), RSS and idle CPU
+  # (`proc_pidinfo(PROC_PIDTASKINFO)`), runs the plan's `measure(metrics:)`
+  # passes over the launch-path workload, and writes
+  # `perf/last-appmetrics.json`; the xtask app-budgets gate then enforces
+  # `perf/budgets.toml` against it. Pinned `macos-15` runner — budgets are
+  # per runner class (M27 T3). Ad-hoc signing (`CODE_SIGN_IDENTITY="-"`):
+  # the host app must actually launch and Apple Silicon kills unsigned
+  # binaries, so this leg cannot use the build-only
+  # `CODE_SIGNING_ALLOWED=NO` spelling the other macOS legs use.
+  app-budgets:
+    name: app-budgets (M128 T1 xcodebuild metrics + gate)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11
+        with:
+          toolchain: stable
+      - name: Cache cargo
+        uses: Swatinem/rust-cache@f13886b937689c021905a6b90929199931d60db1 # v2.8.1
+      - name: xcodebuild test (ContextBraidPerfTests samples the app process)
+        env:
+          BRAID_APPMETRICS_OUT: ${{ github.workspace }}/perf/last-appmetrics.json
+        run: >-
+          xcodebuild -project apps/ContextBraid/ContextBraid.xcodeproj
+          -scheme 'ContextBraid'
+          -destination 'platform=macOS'
+          -only-testing:ContextBraidPerfTests
+          CODE_SIGN_IDENTITY="-" -quiet test
+      - name: app budget gate (M128 A1)
+        run: cargo run -p xtask -- budgets --check-app --metrics perf/last-appmetrics.json
+      - name: upload the app metrics report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: app-metrics-report
+          path: perf/last-appmetrics.json
+          if-no-files-found: ignore
 
   supply-chain:
     name: supply-chain (deny, audit, npm audit, secrets)
