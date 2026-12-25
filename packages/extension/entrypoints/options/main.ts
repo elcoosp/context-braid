@@ -263,7 +263,15 @@ async function renderActivityLog(): Promise<void> {
     if (Array.isArray(data?.cb_autodownload_logs)) {
       logs = data.cb_autodownload_logs as LogEntry[];
     }
-  } catch {}
+  } catch {
+    // M125 A2: a failed read is honest failure — the notice explains it;
+    // the "no logs" empty state stays reserved for a genuine absence.
+    const notice = document.querySelector<HTMLElement>('#options-notice');
+    if (notice) {
+      notice.textContent = localized('optionsLogReadFailed' as MessageKey);
+      notice.style.display = 'block';
+    }
+  }
   list.replaceChildren();
   for (const entry of logs.slice(-20)) {
     const item = document.createElement('li');
