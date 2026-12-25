@@ -21,6 +21,8 @@ struct SessionDetailView: View {
     @ObservedObject var model: SessionDetailViewModel
     /// The system contrast setting the alert text resolves through (M123 A1).
     @Environment(\.colorSchemeContrast) private var colorSchemeContrast
+    /// M127 T1: the ⌘/ overlay's presentation state.
+    @State private var cheatSheetPresented = false
 
     var body: some View {
         NavigationStack {
@@ -30,6 +32,19 @@ struct SessionDetailView: View {
         }
         .frame(minWidth: 560, minHeight: 520)
         .background(BraidDesign.background)
+        // M127: ⌘/ opens the shared cheat sheet (the window's own context;
+        // its actions are button-owned today — M95 — so the map lists the
+        // overlay only).
+        .background {
+            Button("Show keyboard shortcuts") { cheatSheetPresented = true }
+                .keyboardShortcut("/", modifiers: .command)
+                .opacity(0)
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
+        }
+        .sheet(isPresented: $cheatSheetPresented) {
+            ShortcutCheatSheetView(context: .sessionDetail) { cheatSheetPresented = false }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityLabel(model.state.accessibilityLabel)
     }
