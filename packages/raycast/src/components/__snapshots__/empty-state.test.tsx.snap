@@ -3,6 +3,7 @@
 exports[`M102 T3 — EmptyState rendering > renders the daemon_missing state snapshot 1`] = `
 <div>
   <div
+    data-description="Press Enter to automatically install and start the local background service."
     data-testid="raycast-list-empty"
     data-title="ContextBraid local engine is not running"
   >
@@ -26,6 +27,7 @@ exports[`M102 T3 — EmptyState rendering > renders the daemon_missing state sna
 exports[`M102 T3 — EmptyState rendering > renders the daemon_stopped state snapshot 1`] = `
 <div>
   <div
+    data-description="The local engine stopped responding — retry now or wait for the automatic reconnect."
     data-testid="raycast-list-empty"
     data-title="Connection lost"
   >
@@ -49,6 +51,7 @@ exports[`M102 T3 — EmptyState rendering > renders the daemon_stopped state sna
 exports[`M102 T3 — EmptyState rendering > renders the no_repos state snapshot 1`] = `
 <div>
   <div
+    data-description="The engine discovered no repositories. Add one with \`braid repos add /path/to/repo\`."
     data-testid="raycast-list-empty"
     data-title="No repositories yet"
   >
@@ -72,6 +75,7 @@ exports[`M102 T3 — EmptyState rendering > renders the no_repos state snapshot 
 exports[`M102 T3 — EmptyState rendering > renders the no_sessions state snapshot 1`] = `
 <div>
   <div
+    data-description="Repositories are connected, but no AI agent tabs are linked yet."
     data-testid="raycast-list-empty"
     data-title="No AI agent sessions yet"
   >
@@ -96,6 +100,7 @@ exports[`M102 T3 — EmptyState rendering > renders the no_sessions state snapsh
 exports[`M102 T3 — EmptyState rendering > renders the permissions_missing state snapshot 1`] = `
 <div>
   <div
+    data-description="The engine refused this client's role or credentials. Run \`braid doctor\` to diagnose."
     data-testid="raycast-list-empty"
     data-title="Permission denied"
   >
@@ -119,6 +124,7 @@ exports[`M102 T3 — EmptyState rendering > renders the permissions_missing stat
 exports[`M102 T3 — EmptyState rendering > renders the recovering state snapshot 1`] = `
 <div>
   <div
+    data-description="The subscription resynced after missed updates — the view is rebuilding."
     data-testid="raycast-list-empty"
     data-title="Catching up…"
   >
