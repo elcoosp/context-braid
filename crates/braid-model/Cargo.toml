@@ -93,3 +93,9 @@ harness = false
 [[bench]]
 name = "shortcuts_bench"
 harness = false
+
+# M129 (`docs/milestones/M129.md`): the research scorer's hot path — the
+# whole SUS roster folds in one `score_sus` call (`braid research sus`).
+[[bench]]
+name = "research_criterion"
+harness = false
