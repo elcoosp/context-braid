@@ -173,5 +173,9 @@
   "optionsLogReadFailed": {
     "message": "Impossible de lire le journal d'activité — rechargez la page des options pour réessayer.",
     "description": "M125 popup/options honest states"
+  },
+  "popupPinQueued": {
+    "message": "Demande d'épinglage envoyée",
+    "description": "M129 popup — accusé d'envoi honnête (INV-15)"
   }
 }
