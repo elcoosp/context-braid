@@ -72,4 +72,3 @@ describe("M125 T1/A2 — the menu bar has no blank or silent states", () => {
     expect(source).not.toContain(".catch(() => undefined)");
   });
 });
-
