@@ -12,6 +12,7 @@
 // truncated by the derivation and the full text rides the tooltip and
 // VoiceOver labels (A2).
 
+import AppKit
 import BraidClient
 import BraidDesign
 import BraidUI
@@ -104,6 +105,35 @@ struct CockpitView: View {
         .accessibilityLabel("ContextBraid cockpit")
     }
 
+    // MARK: M125 T1 — the honest-state remedies
+
+    /// The `.disconnected` remedy: the same start call the app shell makes,
+    /// re-run on demand (the honest retry — not a navigation trick).
+    private func reconnect() {
+        Task {
+            await model.start(
+                clientVersion: ContextBraidApp.clientVersion,
+                socketPath: BraidClient.defaultSocketPath()
+            )
+        }
+    }
+
+    /// The `.noRepos` remedy: the command the detail text names, on the
+    /// clipboard (M102's copy-remedy, on the native side).
+    private func copyReposAddCommand() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("braid repos add /path/to/repo", forType: .string)
+    }
+
+    /// The `.noMatches` remedy: clear the search text and untoggle every
+    /// active filter chip (the two knobs the state derivation reads).
+    private func clearSearchAndFilters() {
+        model.searchText = ""
+        for filter in model.activeFilters {
+            model.toggleFilter(filter)
+        }
+    }
+
     // MARK: T1 — the outline column
 
     private var outlineColumn: some View {
@@ -124,7 +154,9 @@ struct CockpitView: View {
                     glyph: "⌁",
                     headline: "Disconnected",
                     guidance: reason ?? "The daemon session is down.",
-                    detail: "Start the daemon (`braid daemon start`) and reopen the cockpit."
+                    detail: "Start the daemon (`braid daemon start`) and reopen the cockpit.",
+                    primaryTitle: "Reconnect",
+                    primaryAction: { reconnect() }
                 )
             case .noRepos:
                 CockpitEmptyStateView(
@@ -132,7 +164,9 @@ struct CockpitView: View {
                     headline: "No repositories yet",
                     guidance: "ContextBraid has not discovered any workspace on this machine.",
                     detail:
-                        "Add one with `braid repo add <path>`, or browse a workspace with the browser extension installed."
+                        "Add one with `braid repo add <path>`, or browse a workspace with the browser extension installed.",
+                    primaryTitle: "Copy `braid repos add` Command",
+                    primaryAction: { copyReposAddCommand() }
                 )
             case .noSessions:
                 CockpitEmptyStateView(
@@ -157,7 +191,9 @@ struct CockpitView: View {
                     glyph: "⌕",
                     headline: "No rows match",
                     guidance: "The current search and filters hide every row.",
-                    detail: "Clear the search field or toggle the filter chips off."
+                    detail: "Clear the search field or toggle the filter chips off.",
+                    primaryTitle: "Clear Search & Filters",
+                    primaryAction: { clearSearchAndFilters() }
                 )
             }
             if let lastError = model.lastError {
@@ -499,29 +535,44 @@ struct CockpitEmptyStateView: View {
     let headline: String
     let guidance: String
     let detail: String
+    // M125 T1: the primary remedy the state layer derives (the view maps
+    // it to the real view-model calls); every state also links to the
+    // states-catalogue matrix (A1) — a state is never a dead end (A2).
+    var primaryTitle: String? = nil
+    var primaryAction: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: BraidDesign.spacing) {
-            Text(glyph)
-                .font(.system(size: 34, weight: .light))
-                .foregroundStyle(BraidDesign.secondaryText)
-                .accessibilityHidden(true)
-            Text(headline)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(Color.white)
-            Text(guidance)
-                .font(.system(size: 12))
-                .foregroundStyle(Color.white)
-            Text(detail)
-                .font(.system(size: 11))
-                .foregroundStyle(BraidDesign.secondaryText)
-                .fixedSize(horizontal: false, vertical: true)
+            VStack(alignment: .leading, spacing: BraidDesign.spacing) {
+                Text(glyph)
+                    .font(.system(size: 34, weight: .light))
+                    .foregroundStyle(BraidDesign.secondaryText)
+                    .accessibilityHidden(true)
+                Text(headline)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Color.white)
+                Text(guidance)
+                    .font(.system(size: 12))
+                    .foregroundStyle(Color.white)
+                Text(detail)
+                    .font(.system(size: 11))
+                    .foregroundStyle(BraidDesign.secondaryText)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("\(headline). \(guidance) \(detail)")
+            if let primaryTitle, let primaryAction {
+                Button(primaryTitle, action: primaryAction)
+                    .accessibilityLabel(primaryTitle)
+            }
+            Button("Open the states catalogue") {
+                StatesCatalogue.open()
+            }
+            .accessibilityLabel("Open the states catalogue document")
             Spacer(minLength: 0)
         }
         .padding(.top, BraidDesign.spacing * 4)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("\(headline). \(guidance) \(detail)")
     }
 }
 
