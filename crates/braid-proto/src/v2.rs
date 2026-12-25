@@ -780,3 +780,13 @@ pub use crate::v2_notes::{
     NoteExportResult, NoteListParams, NoteListResult, NotePutParams, NotePutResult,
     NoteSearchParams, NoteSearchResult,
 };
+
+// M156 (`docs/milestones/M156.md`): the `storage.*` catalogue methods —
+// own file for the M1 A3 source budget, re-exported here like the other
+// catalogue groups so the wire stays one namespace.
+pub use crate::v2_storage::{
+    MAX_STORAGE_FACTS, MAX_STORAGE_TOKEN_LEN, PendingCleanup, StorageCleanupApplyParams,
+    StorageCleanupApplyResult, StorageCleanupPreviewParams, StorageCleanupPreviewResult,
+    StorageExportParams, StorageExportResult, StorageUndoParams, StorageUndoResult,
+    StorageUsageParams, StorageUsageResult,
+};
