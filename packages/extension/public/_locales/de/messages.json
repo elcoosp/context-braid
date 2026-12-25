@@ -173,5 +173,9 @@
   "optionsLogReadFailed": {
     "message": "Das Aktivitätsprotokoll konnte nicht gelesen werden — laden Sie die Optionsseite neu, um es erneut zu versuchen.",
     "description": "M125 popup/options honest states"
+  },
+  "popupPinQueued": {
+    "message": "Pin-Anfrage gesendet",
+    "description": "M129 Popup — ehrliche Empfangsbestätigung (INV-15)"
   }
 }
