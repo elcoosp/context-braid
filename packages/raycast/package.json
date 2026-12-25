@@ -19,6 +19,7 @@
     "test:unit": "lingui compile --typescript && vitest run",
     "test:coverage": "lingui compile --typescript && vitest run --coverage",
     "example:live-dashboard": "tsx examples/live-dashboard.mts",
+    "example:shortcut-map": "tsx examples/shortcut-map.mts",
     "example:setup-wizard": "tsx examples/setup-wizard.mts",
     "example:agent-inbox": "tsx examples/agent-inbox.mts",
     "example:menu-bar": "tsx --tsconfig ./tsconfig.bench.json examples/menu-bar-refresh.mts",
