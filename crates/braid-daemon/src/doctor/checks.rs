@@ -41,6 +41,10 @@ pub fn run_all(context: &DoctorContext) -> Vec<CheckResult> {
         tool(context, "tools.git", "git"),
         tool(context, "tools.gh", "gh"),
         disk_space(context),
+        // M156 T3 (`docs/milestones/M156.md`): "Low-disk warnings tied to
+        // doctor" — the artifact store's share of the same filesystem, so
+        // the remedy names the cleanup that frees it.
+        storage_low_disk(context),
         clock_skew(context),
         crate::crash::doctor_check(context),
         forge_credentials(context),
@@ -460,6 +464,60 @@ fn tool(context: &DoctorContext, id: &str, name: &str) -> CheckResult {
             format!("{name} at {}", path.display()),
         ),
         None => result(id, CheckStatus::Warn, format!("{name} not found on PATH")),
+    }
+}
+
+/// M156 T3: low disk tied to the storage view — the artifact CAS usage
+/// against the same filesystem `disk.space` probes. Warns when the free
+/// space is under the comfort margin *and* the store holds reclaimable
+/// bytes, so the remedy is the honest one: run the cleanup
+/// (`storage.cleanup.apply` / `braid storage --apply`), not just "free
+/// space". A store still inside its budget answers `Pass` — the generic
+/// `disk.space` warning stays the other check's.
+fn storage_low_disk(context: &DoctorContext) -> CheckResult {
+    let socket = PathBuf::from(&context.config.daemon.socket_path);
+    let probe_dir = socket
+        .parent()
+        .map_or(context.log_dir.clone(), Path::to_path_buf);
+    let cas_root = braid_store::artifacts::ArtifactService::default_root();
+    let usage = std::fs::read_dir(&cas_root)
+        .map(|entries| {
+            entries
+                .flatten()
+                .filter_map(|entry| entry.metadata().ok())
+                .filter(|meta| meta.is_file())
+                .map(|meta| meta.len())
+                .sum::<u64>()
+        })
+        .unwrap_or(0);
+    let Some(free) = unix::available_bytes(&probe_dir) else {
+        return result(
+            "storage.low_disk",
+            CheckStatus::Skipped,
+            format!(
+                "filesystem for {} could not be queried (store usage {usage} bytes)",
+                probe_dir.display()
+            ),
+        );
+    };
+    if free < DISK_WARN_BYTES && usage > 0 {
+        result(
+            "storage.low_disk",
+            CheckStatus::Warn,
+            format!(
+                "{free} bytes free on {} with {usage} bytes in the artifact store —                  the cleanup can reclaim the discarded share",
+                probe_dir.display()
+            ),
+        )
+    } else {
+        result(
+            "storage.low_disk",
+            CheckStatus::Pass,
+            format!(
+                "{free} bytes free, {usage} bytes in the artifact store ({})",
+                probe_dir.display()
+            ),
+        )
     }
 }
 
