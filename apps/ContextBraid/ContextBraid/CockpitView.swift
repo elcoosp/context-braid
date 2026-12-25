@@ -88,6 +88,13 @@ struct CockpitView: View {
                     Task { await model.pinSelection() }
                 }
                 shortcut("Keyboard shortcuts", key: "/", modifiers: .command) {
+                    // M127 A1: the open span is dispatch → the sheet's
+                    // rows derived (the same input → applied-state shape
+                    // the M124 harness measures; the sheet renders the
+                    // derived rows synchronously).
+                    model.latency.begin(.cheatSheet)
+                    _ = ShortcutMap.rows(in: .cockpit)
+                    model.latency.end(.cheatSheet)
                     cheatSheetPresented = true
                 }
                 shortcut("Move selection up", key: .upArrow, modifiers: []) {
@@ -339,33 +346,12 @@ struct CockpitView: View {
 
     // MARK: T2 — the cheat sheet (⌘/)
 
+    /// M127: the shared app-wide overlay — the rows render from the
+    /// generated map (`design/shortcuts.json`), never a per-view list
+    /// that can drift; `ShortcutMapTests.cockpitMatchesBindingEnum` pins
+    /// this enum's ids and glyphs to the map either way.
     private var cheatSheet: some View {
-        VStack(alignment: .leading, spacing: BraidDesign.spacing) {
-            Text("Keyboard shortcuts")
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(Color.white)
-            ForEach(CockpitBinding.allCases, id: \.self) { binding in
-                HStack(spacing: BraidDesign.spacing / 2) {
-                    Text(binding.key)
-                        .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                        .frame(width: 44, alignment: .leading)
-                        .foregroundStyle(BraidDesign.accentColor(increasedContrast: increasedContrast))
-                    Text(binding.title)
-                        .font(.system(size: 12))
-                        .foregroundStyle(Color.white)
-                    Spacer(minLength: 0)
-                }
-                .accessibilityElement(children: .combine)
-                .accessibilityLabel(binding.accessibilityLabel)
-            }
-            HStack {
-                Spacer(minLength: 0)
-                Button("Done") { cheatSheetPresented = false }
-            }
-        }
-        .padding(BraidDesign.spacing * 2)
-        .frame(width: 360)
-        .background(BraidDesign.background)
+        ShortcutCheatSheetView(context: .cockpit) { cheatSheetPresented = false }
     }
 
     /// One keyboard shortcut bound to a hidden, focusable button (A2: the
