@@ -51,7 +51,14 @@ describe("M123 A2 — Raycast status glyphs resolve through the generated token 
 
   it("every canonical menu-bar state is present in the generated table", () => {
     expect([...CANONICAL_MENU_BAR_STATES].sort()).toEqual(
-      ["idle", "working", "needsAttention", "completed", "paused", "disconnected"].sort(),
+      [
+        "idle",
+        "working",
+        "needsAttention",
+        "completed",
+        "paused",
+        "disconnected",
+      ].sort(),
     );
   });
 
@@ -59,25 +66,38 @@ describe("M123 A2 — Raycast status glyphs resolve through the generated token 
     // The tab wire (`AgentStatus`) carries the four core statuses; the
     // extended vocabulary (live/stale/blind/…) rides the session, CI and
     // adapter surfaces pinned below.
-    for (const status of ["needs_attention", "working", "completed", "idle"] as const) {
+    for (const status of [
+      "needs_attention",
+      "working",
+      "completed",
+      "idle",
+    ] as const) {
       expect(getTabStatusIcon(makeTab({ status }))).toEqual({
         source: SESSION_GLYPHS[status].icon,
         tintColor: SESSION_GLYPHS[status].tintColor,
       });
     }
     // INV-15: an out-of-vocabulary status is honest chrome, never a fake idle.
-    expect(getTabStatusIcon(makeTab({ status: "mystery" as AgentStatus }))).toEqual({
+    expect(
+      getTabStatusIcon(makeTab({ status: "mystery" as AgentStatus })),
+    ).toEqual({
       source: Icon.Globe,
       tintColor: Color.SecondaryText,
     });
   });
 
   it("the canonical glyph wins over the focused chrome eye; unknown+focused keeps the eye", () => {
-    expect(getTabStatusIcon(makeTab({ status: "idle", is_focused: true }))).toEqual({
+    expect(
+      getTabStatusIcon(makeTab({ status: "idle", is_focused: true })),
+    ).toEqual({
       source: SESSION_GLYPHS.idle.icon,
       tintColor: SESSION_GLYPHS.idle.tintColor,
     });
-    expect(getTabStatusIcon(makeTab({ status: "mystery" as AgentStatus, is_focused: true }))).toEqual({
+    expect(
+      getTabStatusIcon(
+        makeTab({ status: "mystery" as AgentStatus, is_focused: true }),
+      ),
+    ).toEqual({
       source: Icon.Eye,
       tintColor: Color.SecondaryText,
     });
