@@ -72,6 +72,7 @@ cli.integrate.opencode.preview: "%{path} に opencode プラグインを書き�
 cli.integrate.opencode.uninstalled: "%{path} の opencode プラグインを削除しました (バックアップ復元: %{restored})"
 cli.plugin.about: "プラグインのミッションコントロール：雛形生成（new）、適合性ゲートの実行（dev）、適合性テスト + セキュリティ検査、配布アーカイブの作成"
 cli.registry.about: "署名済みアダプター/プラグインレジストリの検証・計画・取得 (verify|plan|fetch)"
+cli.research.about: "ユースビリティ調査インストゥルメントを採点します：SUS 用紙（sus）、タスク記録（tasks）、所見台帳（findings）"
 cli.prompts.about: "再利用可能なプロンプトライブラリ: スターター初期化、一覧、検索、変数付きレンダリング、インポート/エクスポート (M149)"
 cli.integrate.shell.about: "zsh/fish/bash のプロンプトフック統合をインストール・表示・削除します (M184)"
 cli.integrate.shell.installed: "%{path} にシェルプロンプトフックを統合しました (バックアップ: %{backup})"
@@ -89,3 +90,10 @@ standup.pulls: "件のプルリクエスト"
 standup.other: "その他の作業"
 standup.empty: "この期間内の活動はありません。"
 standup.release_notes: "リリースノートの下書き"
+
+# M129 (docs/milestones/M129.md): the usability-study instrument's frame copy (INV-07).
+research.sus.title: "SUS スコア"
+research.sus.mean: "平均"
+research.tasks.title: "タスク成功率"
+research.findings.title: "所見台帳"
+research.findings.ok: "台帳は有効です"
