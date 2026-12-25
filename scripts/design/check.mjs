@@ -76,8 +76,14 @@ const RAYCAST_SRC = path.join(ROOT, "packages", "raycast", "src");
 const tsAllowlist = {
   // Chrome components: per-empty-state/error icons are UI chrome, not the
   // session status vocabulary; they adopt the tokens with M124's surface
-  // polish pass (the M123 completion notes track this).
-  chromeFiles: ["components/EmptyState.tsx", "components/DetailPane.tsx"],
+  // polish pass (the M123 completion notes track this). FailureState
+  // joined in M127's micro-debt pass — M125 landed it after the M123
+  // allowlist was written and never ran the gate.
+  chromeFiles: [
+    "components/EmptyState.tsx",
+    "components/DetailPane.tsx",
+    "components/FailureState.tsx",
+  ],
   // Command surfaces whose Icon.* members are action affordances (open
   // settings, mute toggle, setup checklist), not status rendering; the
   // color lint below still applies to them.
