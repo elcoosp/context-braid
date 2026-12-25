@@ -37,7 +37,10 @@ describe("view-model/repoHeader (M104 T1/T3)", () => {
     );
     expect(header.ci).toEqual({
       label: "CI passing",
-      icon: { source: SESSION_GLYPHS.completed.icon, tintColor: SESSION_GLYPHS.completed.tintColor },
+      icon: {
+        source: SESSION_GLYPHS.completed.icon,
+        tintColor: SESSION_GLYPHS.completed.tintColor,
+      },
     });
     expect(header.pr?.label).toBe("PR #42");
     expect(header.pr?.tooltip).toBe("#42 Add the matching engine");
