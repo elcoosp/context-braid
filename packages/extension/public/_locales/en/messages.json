@@ -153,5 +153,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "System"
+  },
+  "popupStateUnreachable": {
+    "message": "The extension background is unreachable",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "Reload the extension, then check the daemon with `braid doctor` — the popup reconnects on the next open.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "The last action failed — check the daemon connection and try again.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "State unknown — the worker has not reported this platform's setting yet.",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "Could not read the activity log — reload the options page to retry.",
+    "description": "M125 popup/options honest states"
   }
 }
