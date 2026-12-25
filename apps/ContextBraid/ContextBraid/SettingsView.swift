@@ -111,32 +111,49 @@ struct SettingsView: View {
     /// The selected pane's content, over the daemon's describe.
     @ViewBuilder
     private var paneDetail: some View {
-        switch model.connection {
-        case .connecting:
-            // M125 A2/INV-15: the connecting window is its own honest
-            // state — never the "not connected" copy, never a blank pane.
-            SettingsConnectingState()
-        case .idle, .failed:
-            SettingsEmptyState(
-                headline: "Not connected",
-                guidance: "The settings window could not reach the daemon.",
-                detail: model.lastError ?? "Start the daemon (`braid daemon start`) and reopen the window.",
-                primaryTitle: "Reconnect",
-                primaryAction: { reconnect() }
-            )
-        case .degraded, .live:
-            switch model.pane {
-            case .general: generalPane
-            case .repositories: repositoriesPane
-            case .agentsSites: agentsSitesPane
-            case .browsers: browsersPane
-            case .editorsTerminals: editorsTerminalsPane
-            case .notifications: notificationsPane
-            case .shortcuts: ShortcutsPane(model: shortcuts)
-            case .privacy: privacyPane
-            case .advanced: advancedPane
+        if model.pane == .feedback {
+            // M126 A2 (`docs/milestones/M126.md`): the feedback flow is
+            // daemon-independent (the doctor is the CLI's machine
+            // inspection) — it renders in every connection state instead
+            // of hiding behind the live gate.
+            feedbackPane
+        } else {
+            switch model.connection {
+            case .connecting:
+                // M125 A2/INV-15: the connecting window is its own honest
+                // state — never the "not connected" copy, never a blank pane.
+                SettingsConnectingState()
+            case .idle, .failed:
+                SettingsEmptyState(
+                    headline: "Not connected",
+                    guidance: "The settings window could not reach the daemon.",
+                    detail: model.lastError ?? "Start the daemon (`braid daemon start`) and reopen the window.",
+                    primaryTitle: "Reconnect",
+                    primaryAction: { reconnect() }
+                )
+            case .degraded, .live:
+                switch model.pane {
+                case .general: generalPane
+                case .repositories: repositoriesPane
+                case .agentsSites: agentsSitesPane
+                case .browsers: browsersPane
+                case .editorsTerminals: editorsTerminalsPane
+                case .notifications: notificationsPane
+                case .shortcuts: ShortcutsPane(model: shortcuts)
+                case .privacy: privacyPane
+                case .advanced: advancedPane
+                case .feedback: feedbackPane
+                }
             }
         }
+    }
+
+    /// M126: the feedback pane's pipeline — daemon-independent, so the
+    /// daemon version rides honestly unanswered (`braid --version` prints
+    /// the exact pair; no settings model retains the handshake
+    /// capabilities, INV-15).
+    private var feedbackPane: some View {
+        FeedbackPane(daemonVersion: nil)
     }
 
     // MARK: General — the pause gate, the login item, the favorite editor
@@ -727,6 +744,7 @@ struct SettingsView: View {
         case .shortcuts: "command"
         case .privacy: "hand.raised"
         case .advanced: "wrench.and.screwdriver"
+        case .feedback: "envelope"
         }
     }
 
