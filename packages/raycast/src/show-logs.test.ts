@@ -25,12 +25,14 @@ describe("show-logs command (M24 T2)", () => {
     expect(__recorded().toasts).toEqual([]);
   });
 
-  it("surfaces opener failures as an error toast, never a /tmp log (H-055)", async () => {
+  it("surfaces opener failures as a coded error toast, never a /tmp log (H-055, M125 T1)", async () => {
     __resetRaycastMock({ openShouldFail: true });
     await expect(Command()).rejects.toThrow("open failed in the mock");
     const toast = __recorded().toasts[0];
     expect(toast?.style).toBe("failure");
     expect(toast?.title).toBe("Could not open logs");
+    expect(toast?.message).toContain("E1005 · Daemon socket unavailable");
+    expect(toast?.message).toContain("open failed in the mock");
     expect(__recorded().huds).toEqual([]);
   });
 });
