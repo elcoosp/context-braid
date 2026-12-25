@@ -91,10 +91,12 @@ public extension BraidDesign {
     static let skeletonPulseCurve = "easeInOut"
     /// Non-blocking toasts auto-dismiss after this many milliseconds.
     static let toastDismissAfterMs = 4000
-    /// M124 A1: p95 < 50 ms list navigation, < 100 ms actions — the list-navigation p95 budget.
+    /// M124 A1: p95 < 50 ms list navigation, < 100 ms actions; M127 A1: the cheat sheet opens in < 100 ms — the list-navigation p95 budget.
     static let listNavigationBudgetMs = 50
     /// The action p95 budget (input → paint, M124 A1).
     static let actionBudgetMs = 100
+    /// The cheat-sheet open p95 budget (M127 A1).
+    static let cheatSheetBudgetMs = 100
 
     // MARK: The M120 scripted-audit RGB twins (arithmetic over exactly
     // what renders; `AccessibilityPresentationTests` walks these).
