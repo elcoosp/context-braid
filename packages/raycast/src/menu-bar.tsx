@@ -1,6 +1,5 @@
 import {
   Clipboard,
-  Color,
   Icon,
   Keyboard,
   LaunchType,
