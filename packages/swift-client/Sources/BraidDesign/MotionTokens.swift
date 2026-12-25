@@ -101,4 +101,11 @@ public enum BraidMotion {
     public static var actionBudgetMs: Int {
         BraidDesign.actionBudgetMs
     }
+
+    /// The M127 A1 cheat-sheet open budget in milliseconds
+    /// ("Cheat sheet lists all context-relevant shortcuts and opens
+    /// in < 100 ms").
+    public static var cheatSheetBudgetMs: Int {
+        BraidDesign.cheatSheetBudgetMs
+    }
 }
