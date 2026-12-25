@@ -13,6 +13,9 @@
       <!-- M52 T1: the connection state surface (published by the M51 link
            layer into storage.session; honest states, INV-15). -->
       <p id="connection" role="status" aria-live="polite" data-state="unknown"></p>
+      <!-- M125 A2: the shared notice line — the unreachable-background
+           remedy and action-failure feedback (never a blank popup). -->
+      <p id="notice" class="notice" role="alert" hidden></p>
 
       <!-- M52 T2: pairing — the extension ID with a copy button; the
            auto-pair daemon flow stays out of scope (M52 "where possible"). -->
