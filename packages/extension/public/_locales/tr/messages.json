@@ -133,5 +133,25 @@
   },
   "uiLocaleSystemOption": {
     "message": "Sistem"
+  },
+  "popupStateUnreachable": {
+    "message": "Uzantının arka planı erişilemez durumda",
+    "description": "M125 popup/options honest states"
+  },
+  "popupUnreachableHint": {
+    "message": "Uzantıyı yeniden yükleyin ve daemon'ı `braid doctor` ile kontrol edin — popup bir sonraki açılışta yeniden bağlanır.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupActionFailed": {
+    "message": "Son eylem başarısız oldu — daemon bağlantısını kontrol edip yeniden deneyin.",
+    "description": "M125 popup/options honest states"
+  },
+  "popupPlatformUnknown": {
+    "message": "Durum bilinmiyor — worker bu platformun ayarını henüz bildirmedi.",
+    "description": "M125 popup/options honest states"
+  },
+  "optionsLogReadFailed": {
+    "message": "Etkinlik günlüğü okunamadı — yeniden denemek için seçenekler sayfasını yeniden yükleyin.",
+    "description": "M125 popup/options honest states"
   }
 }
