@@ -72,6 +72,7 @@ cli.integrate.opencode.preview: "Se escribiría el plugin de opencode en %{path}
 cli.integrate.opencode.uninstalled: "Eliminado el plugin de opencode en %{path} (backup restaurado: %{restored})"
 cli.plugin.about: "Centro de control de plugins: crear el andamio (new), ejecutar la puerta de conformidad (dev), prueba de conformidad + análisis de seguridad, empaquetar el archivo distribuido"
 cli.registry.about: "Verificar, planificar y obtener el registro firmado de adaptadores y plugins (verify|plan|fetch)"
+cli.research.about: "Puntúa el instrumento del estudio de usabilidad: formularios SUS (sus), registros de tareas (tasks) y el libro de hallazgos (findings)"
 cli.prompts.about: "La biblioteca de prompts reutilizables: iniciar plantillas, listar, buscar, renderizar con variables, importar/exportar (M149)"
 cli.integrate.shell.about: "Instala, muestra o elimina la integración de hooks de prompt de zsh/fish/bash (M184)"
 cli.integrate.shell.installed: "Hooks de prompt integrados en %{path} (copia: %{backup})"
@@ -89,3 +90,10 @@ standup.pulls: "pull requests"
 standup.other: "Trabajo general"
 standup.empty: "No hay actividad en esta ventana."
 standup.release_notes: "Borrador de notas de versión"
+
+# M129 (docs/milestones/M129.md): the usability-study instrument's frame copy (INV-07).
+research.sus.title: "Puntuaciones SUS"
+research.sus.mean: "media"
+research.tasks.title: "Éxito de tareas"
+research.findings.title: "Libro de hallazgos"
+research.findings.ok: "el libro es válido"
