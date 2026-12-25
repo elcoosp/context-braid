@@ -27,12 +27,18 @@ public enum CockpitInteractionKind: String, CaseIterable, Sendable {
     case listNavigation
     /// The T2 actions (focus, open, terminal, mute, pin).
     case action
+    /// The ⌘/ cheat sheet opening (M127 A1: "opens in < 100 ms") — the
+    /// span covers the button dispatch through the overlay's rows being
+    /// derived (the same input → applied-state shape the other kinds
+    /// measure; the sheet renders the derived rows synchronously).
+    case cheatSheet
 
     /// The A1 budget this interaction is judged against (ms).
     public var budgetMs: Int {
         switch self {
         case .listNavigation: BraidMotion.listNavigationBudgetMs
         case .action: BraidMotion.actionBudgetMs
+        case .cheatSheet: BraidMotion.cheatSheetBudgetMs
         }
     }
 
@@ -41,6 +47,7 @@ public enum CockpitInteractionKind: String, CaseIterable, Sendable {
         switch self {
         case .listNavigation: "list navigation"
         case .action: "action"
+        case .cheatSheet: "cheat sheet"
         }
     }
 }
