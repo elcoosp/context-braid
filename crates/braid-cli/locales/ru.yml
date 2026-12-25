@@ -71,6 +71,7 @@ cli.integrate.opencode.preview: "Запишет плагин opencode в %{path}
 cli.integrate.opencode.uninstalled: "Плагин opencode удалён из %{path} (резервная копия восстановлена: %{restored})"
 cli.plugin.about: "Центр управления плагинами: скаффолдинг (new), запуск проверки соответствия (dev), тест соответствия + проверка безопасности, упаковка распространяемого архива"
 cli.registry.about: "Проверить, спланировать и получить подписанный реестр адаптеров/плагинов (verify|plan|fetch)"
+cli.research.about: "Оценивает инструмент исследования удобства: формы SUS (sus), журналы задач (tasks) и реестр замечаний (findings)"
 cli.prompts.about: "Библиотека переиспользуемых промптов: инициализация стартеров, список, поиск, рендеринг с переменными, импорт/экспорт (M149)"
 cli.integrate.shell.about: "Установить, показать или удалить интеграцию prompt-hook zsh/fish/bash (M184)"
 cli.integrate.shell.installed: "Интеграция prompt-hook оболочки установлена в %{path} (резервная копия: %{backup})"
@@ -88,3 +89,10 @@ standup.pulls: "пулл-реквестов"
 standup.other: "Общая работа"
 standup.empty: "За этот период активности нет."
 standup.release_notes: "Черновик заметок о релизе"
+
+# M129 (docs/milestones/M129.md): the usability-study instrument's frame copy (INV-07).
+research.sus.title: "Баллы SUS"
+research.sus.mean: "среднее"
+research.tasks.title: "Успешность задач"
+research.findings.title: "Реестр замечаний"
+research.findings.ok: "реестр корректен"
