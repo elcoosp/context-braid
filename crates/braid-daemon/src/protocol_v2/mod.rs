@@ -606,6 +606,15 @@ async fn route_method(
         | "bookmark.put" | "bookmark.delete" => {
             crate::notes_wire::route_notes(v, id, method, raw_params).await
         }
+        // M156 (`docs/milestones/M156.md`): the retention/cleanup family —
+        // the storage view's usage read and the cleanup preview (Read
+        // scope) and the apply/undo/export user actions (Act scope; the
+        // apply carries A1's consent flag, re-checked fail-closed).
+        "storage.usage"
+        | "storage.cleanup.preview"
+        | "storage.cleanup.apply"
+        | "storage.undo"
+        | "storage.export" => crate::storage_wire::route_storage(v, id, method, raw_params).await,
         // M57 T1/T2 (`docs/milestones/M57.md`): raise the tab/pane hosting a
         // detected session through the configured terminal's driver — the
         // daemon degrades honestly (A2) and answers with the focus report.
