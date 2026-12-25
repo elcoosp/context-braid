@@ -590,7 +590,11 @@ async fn route_method(
         // the honest reads over the M131 store (`artifact.list`/`get`,
         // Read scope) and the user-action lifecycle move (`artifact.discard`,
         // Act scope). Routed in one place like the other catalogue groups.
-        "artifact.list" | "artifact.get" | "artifact.apply" | "artifact.discard" => {
+        // M139: the inbox UI's preview/path reads and the file actions
+        // (open/reveal/export, Act) join the same routed arm.
+        "artifact.list" | "artifact.get" | "artifact.apply" | "artifact.discard"
+        | "artifact.preview" | "artifact.path" | "artifact.open" | "artifact.reveal"
+        | "artifact.export" => {
             crate::artifacts_wire::route_artifacts(v, id, method, raw_params).await
         }
         // M57 T1/T2 (`docs/milestones/M57.md`): raise the tab/pane hosting a
