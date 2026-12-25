@@ -173,5 +173,9 @@
   "optionsLogReadFailed": {
     "message": "无法读取活动日志 — 请重新加载设置页以重试。",
     "description": "M125 popup/options honest states"
+  },
+  "popupPinQueued": {
+    "message": "固定请求已发送",
+    "description": "M129 弹窗 — 如实的发送确认 (INV-15)"
   }
 }
