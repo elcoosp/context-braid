@@ -273,11 +273,11 @@ pub fn compose_note_id(session_id: Option<&str>, repo: Option<&str>, body: &str)
     hasher.update(b"|");
     hasher.update(body.as_bytes());
     let digest = hasher.finalize();
-    let short: String = digest
-        .iter()
-        .take(6)
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let mut short = String::with_capacity(12);
+    for byte in digest.iter().take(6) {
+        use std::fmt::Write as _;
+        write!(short, "{byte:02x}").ok();
+    }
     format!("note-{short}")
 }
 
@@ -293,11 +293,11 @@ pub fn compose_bookmark_id(session_id: &str, kind: &str, target: &str) -> String
     hasher.update(b"|");
     hasher.update(target.as_bytes());
     let digest = hasher.finalize();
-    let short: String = digest
-        .iter()
-        .take(4)
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let mut short = String::with_capacity(8);
+    for byte in digest.iter().take(4) {
+        use std::fmt::Write as _;
+        write!(short, "{byte:02x}").ok();
+    }
     format!("bm-{short}")
 }
 
