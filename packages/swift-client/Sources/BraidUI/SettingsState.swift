@@ -17,8 +17,10 @@ import Foundation
 /// Browsers, Editors & Terminals and Notifications panes over their owning
 /// seams (`platforms.catalogue`, `notifications.policies`); M98 adds the
 /// Shortcuts pane over its owning seam (`shortcuts.describe` /
-/// `shortcuts.set`) — the pane list never pretends a surface exists
-/// before its seam does (INV-15).
+/// `shortcuts.set`); M126 adds the Feedback pane — the in-app flow is
+/// daemon-independent (the doctor is the CLI's machine inspection), so it
+/// renders in every connection state (A2). The pane list never pretends a
+/// surface exists before its seam does (INV-15).
 public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case general
     case repositories
@@ -29,6 +31,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case shortcuts
     case privacy
     case advanced
+    case feedback
 
     public var id: String { rawValue }
 
@@ -45,6 +48,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
         case .shortcuts: "Shortcuts"
         case .privacy: "Privacy"
         case .advanced: "Advanced"
+        case .feedback: "Feedback"
         }
     }
 }
@@ -302,6 +306,9 @@ public enum SettingsSearchDerivation {
         for section in describe.sections {
             rows.append((.advanced, section.section, "layer: \(section.layer.rawValue)"))
         }
+        // M126: the feedback flows are the pane's own surface (local
+        // state, not a daemon answer — the row is static and honest).
+        rows.append((.feedback, "Report a problem", "feedback"))
 
         return rows.compactMap { row in
             let title = row.title.lowercased()
