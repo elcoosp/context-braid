@@ -151,3 +151,11 @@ budget = 100.0
 tolerance = 0.10
 enforce = false
 baseline = "M128 T1 target (popover open < 100 ms); needs an accessibility-trusted runner (XCUIApplication automation) — recorded until the M164 certification measures it"
+# M156 (`docs/milestones/M156.md`): the cleanup planner's decision pass
+# over a 1k-artifact snapshot. Recorded, not enforced yet — the same M27
+# note applies; `benches/storage_criterion.rs` is the measurement (INV-16).
+[budgets.storage_plan_1k_items_ms]
+budget = 50.0
+tolerance = 0.10
+enforce = false
+baseline = "M156 target (the janitor's per-pass decision folds a 1k-fact snapshot in < 50 ms); measured by storage_criterion"
