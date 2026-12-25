@@ -258,6 +258,10 @@ struct PaletteEmptyStateView: View {
     let headline: String
     let guidance: String
     let detail: String
+    // M125 T1: the primary remedy the state layer derives; every state
+    // also links to the states-catalogue matrix (A1).
+    var primaryTitle: String? = nil
+    var primaryAction: (() -> Void)? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: BraidDesign.spacing) {
@@ -276,6 +280,12 @@ struct PaletteEmptyStateView: View {
                 .foregroundStyle(BraidDesign.secondaryText)
                 .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 0)
+            if let primaryTitle, let primaryAction {
+                Button(primaryTitle, action: primaryAction)
+            }
+            Button("Open the states catalogue") {
+                StatesCatalogue.open()
+            }
         }
         .padding(BraidDesign.spacing)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
