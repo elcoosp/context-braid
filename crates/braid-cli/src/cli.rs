@@ -221,6 +221,12 @@ pub enum Command {
         #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
         args: Vec<String>,
     },
+    /// M156 (`docs/milestones/M156.md`): the retention/cleanup verb.
+    Storage {
+        /// Arguments passed through to the storage manager.
+        #[arg(allow_hyphen_values = true, trailing_var_arg = true)]
+        args: Vec<String>,
+    },
     /// Build a budgeted, secret-scrubbed context pack for a repository
     /// (Markdown/XML/archive; M145 T3).
     Pack {
@@ -553,6 +559,8 @@ mod tests {
             "cli.git.about",
             "cli.commit-msg.about",
             "cli.artifacts.about",
+            // M156: the storage verb's help rides the same INV-07 bar.
+            "cli.storage.about",
             "cli.handoff.about",
             "cli.standup.about",
             "cli.prompts.about",
