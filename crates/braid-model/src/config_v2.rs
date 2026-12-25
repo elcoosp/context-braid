@@ -471,6 +471,10 @@ pub struct ConfigV2 {
     /// snapshot.
     #[serde(default)]
     pub cli_capture: CliCaptureV2,
+    /// M156 T1 (`docs/milestones/M156.md`): the retention/cleanup
+    /// policies, the janitor cadence and the undo window (`[storage]`).
+    #[serde(default)]
+    pub storage: StorageV2,
 }
 
 fn default_daemon() -> crate::config::DaemonConfig {
@@ -501,6 +505,7 @@ impl Default for ConfigV2 {
             mcp: McpV2::default(),
             review: ReviewV2::default(),
             cli_capture: CliCaptureV2::default(),
+            storage: StorageV2::default(),
         }
     }
 }
@@ -528,3 +533,7 @@ pub use crate::config_layers::{
 // M96 T1: the per-section provenance the settings panes render ("effective
 // values and their source layer") rides the loader's own inputs.
 pub use crate::config_provenance::{ConfigSectionLayer, ConfigSectionProvenance};
+
+// M156 T1: the `[storage]` section lives in its own module (the M1 A3
+// budget-split convention); the public path stays on `config_v2`.
+pub use crate::config_storage::StorageV2;
