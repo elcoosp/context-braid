@@ -14,91 +14,121 @@ msgstr ""
 "Plural-Forms: \n"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:106
+#: src/menu-bar.tsx:105
 msgid "Action"
 msgstr "操作"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:108
+#: src/menu-bar.tsx:107
 msgid "Open in Editor"
 msgstr "在编辑器中打开"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:120
+#: src/menu-bar.tsx:119
 msgid "Open in Terminal"
 msgstr "在终端中打开"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:132
+#: src/menu-bar.tsx:131
 msgid "Open in Finder"
 msgstr "在访达中打开"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:138
+#: src/menu-bar.tsx:137
 msgid "Open Repository on GitHub"
 msgstr "在 GitHub 上打开仓库"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:145
+#: src/menu-bar.tsx:144
 msgid "Mute Repo Alerts (30m)"
 msgstr "静音仓库提醒（30 分钟）"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:178
+#: src/menu-bar.tsx:177
 msgid "ContextBraid Engine Offline"
 msgstr "ContextBraid 引擎离线"
 
 #. js-lingui-explicit-id
 #: src/components/FailureState.tsx:50
-#: src/menu-bar.tsx:180
-#: src/menu-bar.tsx:251
+#: src/menu-bar.tsx:179
+#: src/menu-bar.tsx:250
 msgid "Open Project Cockpit"
 msgstr "打开项目驾驶舱"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:195
+#: src/menu-bar.tsx:194
 msgid "Jump to Next Agent Alert"
 msgstr "跳转到下一个智能体提醒"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:229
+#: src/menu-bar.tsx:228
 msgid "Active"
 msgstr "活跃"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:234
+#: src/menu-bar.tsx:233
 msgid "Repositories"
 msgstr "仓库"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:240
+#: src/menu-bar.tsx:239
 msgid "Preferences"
 msgstr "偏好设置"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:244
+#: src/menu-bar.tsx:243
 msgid "Notifications: Always On"
 msgstr "通知：始终开启"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:245
+#: src/menu-bar.tsx:244
 msgid "Notifications: Focus-Aware"
 msgstr "通知：专注感知"
 
 #. js-lingui-explicit-id
-#: src/view-model/menuBar.ts:166
+#: src/view-model/menuBar.ts:188
 msgid "Clean"
 msgstr "干净"
 
 #. js-lingui-explicit-id
-#: src/view-model/menuBar.ts:176
+#: src/view-model/menuBar.ts:198
 msgid "Native menu bar recommended"
 msgstr "推荐使用原生菜单栏"
 
 #. js-lingui-explicit-id
-#: src/view-model/menuBar.ts:177
+#: src/view-model/menuBar.ts:199
 msgid "The native ContextBraid.app menu bar is the primary surface — keep this Raycast item as a fallback or hide it in preferences."
 msgstr "ContextBraid.app 的原生菜单栏是主界面——请将此 Raycast 项保留为备用，或在偏好设置中隐藏。"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:323
+#~ msgid "artifactActionCopyPath"
+#~ msgstr ""
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:351
+#~ msgid "artifactActionDiscard"
+#~ msgstr ""
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:344
+#~ msgid "artifactActionExport"
+#~ msgstr ""
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:330
+#~ msgid "artifactActionOpen"
+#~ msgstr ""
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:316
+#~ msgid "artifactActionPreview"
+#~ msgstr ""
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:337
+#~ msgid "artifactActionReveal"
+#~ msgstr ""
 
 #. js-lingui-explicit-id
 #. placeholder {0}: count
@@ -154,12 +184,12 @@ msgid "32-character Extension ID"
 msgstr "32 位扩展程序 ID"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:159
+#: src/agent-inbox.tsx:173
 msgid "inboxActionAck"
 msgstr "确认"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:86
+#: src/agent-inbox.tsx:96
 msgid "inboxAckedToast"
 msgstr "已确认 — 相同状态不再提醒"
 
@@ -174,7 +204,7 @@ msgstr "活跃"
 
 #. js-lingui-explicit-id
 #: src/components/DetailPane.tsx:81
-#: src/view-model/rows.ts:160
+#: src/view-model/rows.ts:165
 msgid "m37DegradedTooltip"
 msgstr "适配器已降级"
 
@@ -184,12 +214,12 @@ msgid "m37ReportSection"
 msgstr "适配器健康"
 
 #. js-lingui-explicit-id
-#: src/view-model/menuBar.ts:214
+#: src/view-model/menuBar.ts:236
 msgid "m125MenuBarNoReposTip"
 msgstr "用 `braid repos add /path/to/repo` 添加一个 — 它会出现在这里。"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:142
+#: src/agent-inbox.tsx:155
 msgid "inboxEmptyHint"
 msgstr "智能体提醒会出现在这里 — 可确认或稍后提醒"
 
@@ -199,7 +229,22 @@ msgid "Alerts unmuted for {0}"
 msgstr "已取消 {0} 的提醒静音"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:87
+#: src/components/ArtifactListPane.tsx:20
+msgid "artifactKindAll"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:29
+msgid "artifactStateAll"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:175
+msgid "artifactDiscardGone"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:100
 msgid "inboxAckGoneToast"
 msgstr "已处理"
 
@@ -210,7 +255,7 @@ msgid "m37BlindBadge"
 msgstr "无法读取页面"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:97
+#: src/components/EmptyState.tsx:104
 msgid "m102Recovering"
 msgstr "正在恢复…"
 
@@ -269,27 +314,27 @@ msgid "dropZipPromptConcealed"
 msgstr "隐藏副本 — {0}秒后自动清除"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:193
+#: src/components/EmptyState.tsx:200
 msgid "wmVzS_"
 msgstr "配置扩展 ID"
 
-#: src/components/ActionsPanel.tsx:266
-#: src/components/EmptyState.tsx:173
-#: src/index.tsx:250
+#: src/components/ActionsPanel.tsx:277
+#: src/components/EmptyState.tsx:180
+#: src/index.tsx:258
 msgid "Connect Browser Extension ID"
 msgstr "连接浏览器扩展 ID"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:107
+#: src/components/EmptyState.tsx:114
 msgid "m102Connecting"
 msgstr "正在连接本地引擎…"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:54
+#: src/components/EmptyState.tsx:61
 msgid "m102ConnLost"
 msgstr "连接已断开"
 
-#: src/index.tsx:85
+#: src/index.tsx:93
 msgid "ContextBraid engine active"
 msgstr "ContextBraid 引擎运行中"
 
@@ -298,7 +343,7 @@ msgstr "ContextBraid 引擎运行中"
 msgid "wizardTestToastTitle"
 msgstr "ContextBraid 正在关注你的智能体"
 
-#: src/components/EmptyState.tsx:41
+#: src/components/EmptyState.tsx:48
 msgid "ContextBraid local engine is not running"
 msgstr "ContextBraid 本地引擎未运行"
 
@@ -309,22 +354,22 @@ msgid "dropZipPromptCopied"
 msgstr "已复制 ZIP 投放提示词（{0}）"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:183
+#: src/components/EmptyState.tsx:190
 msgid "m102CopyDoctor"
 msgstr "复制 `braid doctor` 命令"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:218
+#: src/menu-bar.tsx:217
 msgid "m125MenuBarCopyReposAdd"
 msgstr "复制 `braid repos add` 命令"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:162
+#: src/components/EmptyState.tsx:169
 msgid "m102CopyReposAdd"
 msgstr "复制 `braid repos add` 命令"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:244
+#: src/components/ActionsPanel.tsx:255
 msgid "dropZipPromptCmd"
 msgstr "复制智能体 ZIP 投放提示词"
 
@@ -334,22 +379,22 @@ msgid "m37ReportAction"
 msgstr "复制损坏适配器报告"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:234
+#: src/pin-tab.tsx:240
 msgid "pinTabCopyLink"
 msgstr "复制会话链接"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: proj.last_commit_sha
-#: src/components/ActionsPanel.tsx:143
+#: src/components/ActionsPanel.tsx:157
 msgid "_EYfiL"
 msgstr "复制 HEAD 提交 SHA（{0}）"
 
-#: src/components/ActionsPanel.tsx:257
+#: src/components/ActionsPanel.tsx:268
 msgid "Copy Repository Path"
 msgstr "复制仓库路径"
 
 #. js-lingui-explicit-id
-#: src/search-sessions.tsx:174
+#: src/search-sessions.tsx:177
 msgid "sessionsCopyId"
 msgstr "复制会话 ID"
 
@@ -372,9 +417,14 @@ msgstr "当前步骤"
 msgid "cycleFailedToast"
 msgstr "轮换失败"
 
-#: src/components/ActionsPanel.tsx:80
+#: src/components/ActionsPanel.tsx:97
 msgid "Cycle Project Windows"
 msgstr "切换项目窗口"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:174
+msgid "artifactDiscarded"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/setup-wizard.tsx:173
@@ -450,6 +500,11 @@ msgstr "启用平台"
 msgid "Error"
 msgstr "错误"
 
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:160
+msgid "artifactExported"
+msgstr ""
+
 #: src/PairBrowserForm.tsx:40
 msgid "Extension registered! Click Reload (↻) in your browser."
 msgstr "扩展已注册！请在浏览器中点击重新加载 (↻)。"
@@ -460,11 +515,11 @@ msgid "doctorSummaryFailed"
 msgstr "项失败"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:199
+#: src/pin-tab.tsx:202
 msgid "pinTabSearchPlaceholder"
 msgstr "筛选智能体标签页"
 
-#: src/index.tsx:219
+#: src/index.tsx:227
 msgid "Filter by status"
 msgstr "按状态筛选"
 
@@ -479,9 +534,14 @@ msgid "wizardSearchPlaceholder"
 msgstr "筛选设置步骤"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:118
+#: src/agent-inbox.tsx:131
 msgid "inboxSearchPlaceholder"
 msgstr "筛选关注队列"
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:43
+msgid "artifactFilterTip"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:63
@@ -494,12 +554,12 @@ msgid "wizardActionFix"
 msgstr "修复问题（doctor --fix）"
 
 #. js-lingui-explicit-id
-#: src/switch-workspace.tsx:129
+#: src/switch-workspace.tsx:133
 msgid "switcherFocusAgent"
 msgstr "聚焦智能体标签页"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:108
+#: src/components/ActionsPanel.tsx:125
 msgid "UsyU-l"
 msgstr "Git 与 GitHub"
 
@@ -509,7 +569,7 @@ msgid "wizardStepPermissionsTitle"
 msgstr "授予权限"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:230
+#: src/components/ActionsPanel.tsx:241
 msgid "IJOMB_"
 msgstr "隐藏详情面板"
 
@@ -517,7 +577,7 @@ msgstr "隐藏详情面板"
 msgid "How to find it"
 msgstr "如何查找"
 
-#: src/index.tsx:236
+#: src/index.tsx:244
 msgid "Install / Start Engine"
 msgstr "安装 / 启动引擎"
 
@@ -526,11 +586,11 @@ msgstr "安装 / 启动引擎"
 msgid "wizardStepEngineTitle"
 msgstr "安装与更新引擎"
 
-#: src/components/EmptyState.tsx:148
+#: src/components/EmptyState.tsx:155
 msgid "Install and Start Now"
 msgstr "立即安装并启动"
 
-#: src/index.tsx:92
+#: src/index.tsx:100
 msgid "Installation error"
 msgstr "安装错误"
 
@@ -539,11 +599,11 @@ msgid "Invalid ID (32 lowercase letters expected)"
 msgstr "无效 ID（需要 32 个小写字母）"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:177
+#: src/agent-inbox.tsx:191
 msgid "inboxActionFocus"
 msgstr "跳转到下一个智能体提醒"
 
-#: src/components/ActionsPanel.tsx:93
+#: src/components/ActionsPanel.tsx:110
 msgid "Jump to Next Agent Alert"
 msgstr "跳转到下一个代理提醒"
 
@@ -562,7 +622,7 @@ msgid "just now"
 msgstr "刚刚"
 
 #. js-lingui-explicit-id
-#: src/view-model/rows.ts:133
+#: src/view-model/rows.ts:138
 msgid "4AKv0-"
 msgstr "最近活动"
 
@@ -572,18 +632,23 @@ msgid "wizardStepRepoRootsSubtitle"
 msgstr "列出在配置的根目录下发现的仓库"
 
 #. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:108
+msgid "artifactPreviewLoading"
+msgstr ""
+
+#. js-lingui-explicit-id
 #: src/view-model/commands.ts:45
 msgid "pinCandidateMatchedOn"
 msgstr "匹配于 {fields} · 分数 {score}"
 
 #. js-lingui-explicit-id
-#: src/components/ActionsPanel.tsx:198
+#: src/components/ActionsPanel.tsx:209
 msgid "6fzWH-"
 msgstr "静音仓库提醒（{muteMinutes}分钟）"
 
 #. placeholder {0}: proj.repo_name
 #: src/lib/daemonActions.ts:60
-#: src/menu-bar.tsx:154
+#: src/menu-bar.tsx:153
 msgid "Muted {0} for {muteMinutes}m"
 msgstr "已将 {0} 静音 {muteMinutes} 分钟"
 
@@ -591,7 +656,7 @@ msgstr "已将 {0} 静音 {muteMinutes} 分钟"
 msgid "Muted {mutedRemainingMin}m"
 msgstr "已静音 {mutedRemainingMin}分钟"
 
-#: src/components/ActionsPanel.tsx:62
+#: src/components/ActionsPanel.tsx:79
 msgid "Navigation"
 msgstr "导航"
 
@@ -615,14 +680,19 @@ msgid "m104NoSessions"
 msgstr "暂无已上报的智能体会话"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:183
+#: src/pin-tab.tsx:186
 msgid "pinTabNoTabs"
 msgstr "没有可固定的智能体标签页"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:74
+#: src/components/EmptyState.tsx:81
 msgid "m102NoSessions"
 msgstr "还没有 AI 智能体会话"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:219
+msgid "artifactEmptyTitle"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/view-model/commands.ts:40
@@ -635,12 +705,12 @@ msgid "wizardNoEvidence"
 msgstr "暂无证据 — 请运行该步骤"
 
 #. js-lingui-explicit-id
-#: src/search-sessions.tsx:116
+#: src/search-sessions.tsx:119
 msgid "sessionsNoMatch"
 msgstr "没有匹配的会话"
 
 #. js-lingui-explicit-id
-#: src/switch-workspace.tsx:106
+#: src/switch-workspace.tsx:109
 msgid "switcherNoMatch"
 msgstr "没有匹配的工作区"
 
@@ -650,14 +720,19 @@ msgid "wizardNoRepos"
 msgstr "尚未发现任何仓库"
 
 #. js-lingui-explicit-id
-#: src/view-model/menuBar.ts:210
+#: src/view-model/menuBar.ts:232
 msgid "m125MenuBarNoRepos"
 msgstr "还没有仓库"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:64
+#: src/components/EmptyState.tsx:71
 msgid "m102NoRepos"
 msgstr "还没有仓库"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:126
+msgid "artifactPathMissing"
+msgstr ""
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:125
@@ -665,49 +740,49 @@ msgid "wizardStatusPending"
 msgstr "尚未运行"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:141
+#: src/agent-inbox.tsx:154
 msgid "inboxEmpty"
 msgstr "没有需要你处理的事项"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:120
+#: src/components/EmptyState.tsx:127
 msgid "m102LiveUnexpected"
 msgstr "没有可显示的内容"
 
 #. js-lingui-explicit-id
-#: src/search-sessions.tsx:159
+#: src/search-sessions.tsx:162
 msgid "sessionsOpenRepo"
 msgstr "在编辑器中打开绑定的仓库"
 
-#: src/index.tsx:241
+#: src/index.tsx:249
 msgid "Open Extension Preferences"
 msgstr "打开扩展偏好设置"
 
 #. placeholder {0}: row.editorLabel
-#: src/components/ActionsPanel.tsx:166
+#: src/components/ActionsPanel.tsx:177
 msgid "Open in {0}"
 msgstr "在 {0} 中打开"
 
 #. js-lingui-explicit-id
-#: src/switch-workspace.tsx:148
+#: src/switch-workspace.tsx:152
 msgid "switcherOpenEditor"
 msgstr "在编辑器中打开"
 
 #. js-lingui-explicit-id
-#: src/switch-workspace.tsx:165
+#: src/switch-workspace.tsx:169
 msgid "switcherOpenTerminal"
 msgstr "在终端中打开"
 
-#: src/components/ActionsPanel.tsx:211
+#: src/components/ActionsPanel.tsx:222
 msgid "Open in Terminal"
 msgstr "在终端中打开"
 
 #. placeholder {0}: row.latestPr.number
-#: src/components/ActionsPanel.tsx:115
+#: src/components/ActionsPanel.tsx:132
 msgid "Open Latest PR (#{0})"
 msgstr "打开最新 PR (#{0})"
 
-#: src/components/ActionsPanel.tsx:129
+#: src/components/ActionsPanel.tsx:146
 msgid "Open Repository on GitHub"
 msgstr "在 GitHub 上打开仓库"
 
@@ -722,12 +797,12 @@ msgid "oW3vRk"
 msgstr "已打开 ContextBraid 日志"
 
 #. placeholder {0}: row.editorLabel
-#: src/components/ActionsPanel.tsx:180
+#: src/components/ActionsPanel.tsx:191
 msgid "Opened in {0}"
 msgstr "已在 {0} 中打开"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:111
+#: src/components/EmptyState.tsx:118
 msgid "m102ConnectingBody"
 msgstr "正在打开私有套接字并协商协议握手。"
 
@@ -742,12 +817,17 @@ msgid "doctorSummaryPassed"
 msgstr "项通过"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:87
+#: src/artifacts.tsx:120
+msgid "artifactPathCopied"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:94
 msgid "m102Permissions"
 msgstr "权限被拒绝"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:223
+#: src/pin-tab.tsx:226
 msgid "pinTabPinTo"
 msgstr "固定到仓库…"
 
@@ -766,11 +846,11 @@ msgstr "固定到此仓库"
 msgid "pinTabPinnedToast"
 msgstr "已固定 — 匹配器会学习（M70）"
 
-#: src/components/EmptyState.tsx:45
+#: src/components/EmptyState.tsx:52
 msgid "Press Enter to automatically install and start the local background service."
 msgstr "按回车键自动安装并启动本地后台服务。"
 
-#: src/view-model/rows.ts:145
+#: src/view-model/rows.ts:150
 msgid "Private window"
 msgstr "无痕窗口"
 
@@ -803,12 +883,12 @@ msgid "m37CopiedToast"
 msgstr "报告已复制——发送前请检查"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:78
+#: src/components/EmptyState.tsx:85
 msgid "m102NoSessionsBody"
 msgstr "仓库已连接，但还没有关联任何 AI 智能体标签页。"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:187
+#: src/pin-tab.tsx:190
 msgid "pinTabNoTabsHint"
 msgstr "仓库已连接，但还没有浏览器智能体标签页在报告 — 请打开一个智能体标签页或配对扩展。"
 
@@ -823,7 +903,7 @@ msgid "wizardActionReset"
 msgstr "重置向导"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:155
+#: src/components/EmptyState.tsx:162
 #: src/components/FailureState.tsx:45
 msgid "m102RetryNow"
 msgstr "立即重试"
@@ -847,17 +927,22 @@ msgstr "运行完整 doctor 并要求零失败"
 msgid "Save and Reconnect"
 msgstr "保存并重新连接"
 
-#: src/index.tsx:213
+#: src/index.tsx:221
 msgid "Search a repo, branch, AI agent, or editor..."
 msgstr "搜索仓库、分支、AI 代理或编辑器..."
 
 #. js-lingui-explicit-id
-#: src/search-sessions.tsx:108
+#: src/artifacts.tsx:198
+msgid "artifactSearchPlaceholder"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/search-sessions.tsx:111
 msgid "sessionsSearchPlaceholder"
 msgstr "按标题、智能体或仓库搜索会话"
 
 #. js-lingui-explicit-id
-#: src/switch-workspace.tsx:98
+#: src/switch-workspace.tsx:101
 msgid "switcherSearchPlaceholder"
 msgstr "按仓库、分支或智能体任务搜索工作区"
 
@@ -876,7 +961,7 @@ msgid "m104SessionsUnavailable"
 msgstr "会话历史不可用"
 
 #. js-lingui-explicit-id
-#: src/search-sessions.tsx:120
+#: src/search-sessions.tsx:123
 msgid "sessionsNoMatchHint"
 msgstr "智能体通过守护进程上报后会话即会显示"
 
@@ -895,7 +980,7 @@ msgstr "设置完成 — doctor 全部通过"
 msgid "wizardOverallAttention"
 msgstr "设置未完成 — 有步骤被跳过或待运行"
 
-#: src/components/ActionsPanel.tsx:234
+#: src/components/ActionsPanel.tsx:245
 msgid "Show Detail Pane"
 msgstr "显示详情面板"
 
@@ -925,16 +1010,16 @@ msgid "wizardSkipped"
 msgstr "用户已跳过"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:168
+#: src/agent-inbox.tsx:182
 msgid "inboxActionSnooze"
 msgstr "仓库稍后提醒 30 分钟（静音）"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:100
+#: src/agent-inbox.tsx:113
 msgid "inboxSnoozedToast"
 msgstr "仓库已静音 30 分钟"
 
-#: src/index.tsx:76
+#: src/index.tsx:84
 msgid "Starting ContextBraid engine..."
 msgstr "正在启动 ContextBraid 引擎..."
 
@@ -955,7 +1040,7 @@ msgstr "已跳过该步骤"
 
 #. placeholder {0}: proj.repo_name
 #. placeholder {1}: row.role.name
-#: src/components/ActionsPanel.tsx:68
+#: src/components/ActionsPanel.tsx:85
 msgid "Switch to {0} ({1})"
 msgstr "切换到 {0} ({1})"
 
@@ -965,37 +1050,47 @@ msgid "wizardTestNotified"
 msgstr "已显示测试通知"
 
 #. js-lingui-explicit-id
-#: src/switch-workspace.tsx:110
+#: src/switch-workspace.tsx:113
 msgid "switcherNoMatchHint"
 msgstr "驾驶舱会显示每个已关联仓库及其智能体标签页"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:186
+#: src/agent-inbox.tsx:203
 msgid "inboxJumpToast"
 msgstr "守护进程的跳转遵循此顺序"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:121
+#: src/components/EmptyState.tsx:128
 msgid "m102LiveUnexpectedBody"
 msgstr "仪表板已连接，但没有会话匹配当前筛选条件。"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:65
+#: src/components/EmptyState.tsx:72
 msgid "m102NoReposBody"
 msgstr "引擎尚未发现任何仓库。请使用 `braid repos add /path/to/repo` 添加一个。"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:88
+#: src/components/EmptyState.tsx:95
 msgid "m102PermissionsBody"
 msgstr "引擎拒绝了此客户端的角色或凭据。请运行 `braid doctor` 进行诊断。"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:55
+#: src/components/EmptyState.tsx:62
 msgid "m102ConnLostBody"
 msgstr "本地引擎已停止响应——请立即重试，或等待自动重连。"
 
 #. js-lingui-explicit-id
-#: src/components/EmptyState.tsx:98
+#: src/artifacts.tsx:69
+msgid "artifactPreviewUnavailable"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:223
+msgid "artifactEmptyBody"
+msgstr ""
+
+#. js-lingui-explicit-id
+#: src/components/EmptyState.tsx:105
 msgid "m102RecoveringBody"
 msgstr "订阅在错过更新后已重新同步——视图正在重建。"
 
@@ -1026,7 +1121,7 @@ msgstr "轮对话"
 msgid "sessionRepoUnknown"
 msgstr "未匹配"
 
-#: src/components/ActionsPanel.tsx:194
+#: src/components/ActionsPanel.tsx:205
 msgid "Unmute Repo Alerts"
 msgstr "取消仓库提醒静音"
 
@@ -1036,7 +1131,7 @@ msgid "wizardStepEngineSubtitle"
 msgstr "检查守护进程存活且更新自检通过"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:137
+#: src/agent-inbox.tsx:150
 msgid "inboxSectionTitle"
 msgstr "等待你处理"
 
@@ -1059,7 +1154,7 @@ msgstr "向导已重置"
 msgid "Working"
 msgstr "运行中"
 
-#: src/components/ActionsPanel.tsx:160
+#: src/components/ActionsPanel.tsx:171
 msgid "Workspace"
 msgstr "工作区"
 
