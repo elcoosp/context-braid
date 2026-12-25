@@ -163,7 +163,10 @@ export default function Command() {
         handlers={{
           onRetry: () => setReloadKey((key) => key + 1),
           onOpenCockpit: () =>
-            void launchCommand({ name: "index", type: LaunchType.UserInitiated }),
+            void launchCommand({
+              name: "index",
+              type: LaunchType.UserInitiated,
+            }),
         }}
       />
     );
@@ -203,49 +206,52 @@ export default function Command() {
     >
       {emptyState ??
         tabs.map(({ tab, repoName }) => {
-        const candidates = pinCandidates(tab, projects);
-        const best = candidates[0];
-        return (
-          <List.Item
-            key={`${tab.browser}:${tab.window_id}:${tab.tab_id}`}
-            title={tab.title.length > 0 ? tab.title : tab.url}
-            subtitle={browserLabel(tab.browser)}
-            accessoryTitle={repoName}
-            accessories={
-              best && best.matchedOn.length > 0
-                ? [{ tag: { value: `↔ ${best.repoName}`, color: "blue" } }]
-                : []
-            }
-            icon={Icon.Link}
-            actions={
-              <ActionPanel>
-                <Action.Push
-                  title={i18n._({ id: "pinTabPinTo", message: "Pin To Repo…" })}
-                  icon={Icon.Link}
-                  target={
-                    <PinCandidates
-                      tab={tab}
-                      projects={projects}
-                      gateway={gateway}
-                    />
-                  }
-                />
-                <Action
-                  title={i18n._({
-                    id: "pinTabCopyLink",
-                    message: "Copy Conversation Link",
-                  })}
-                  icon={Icon.Clipboard}
-                  onAction={async () => {
-                    const { Clipboard } = await import("@raycast/api");
-                    await Clipboard.copy(tab.url);
-                  }}
-                />
-              </ActionPanel>
-            }
-          />
-        );
-      })}
+          const candidates = pinCandidates(tab, projects);
+          const best = candidates[0];
+          return (
+            <List.Item
+              key={`${tab.browser}:${tab.window_id}:${tab.tab_id}`}
+              title={tab.title.length > 0 ? tab.title : tab.url}
+              subtitle={browserLabel(tab.browser)}
+              accessoryTitle={repoName}
+              accessories={
+                best && best.matchedOn.length > 0
+                  ? [{ tag: { value: `↔ ${best.repoName}`, color: "blue" } }]
+                  : []
+              }
+              icon={Icon.Link}
+              actions={
+                <ActionPanel>
+                  <Action.Push
+                    title={i18n._({
+                      id: "pinTabPinTo",
+                      message: "Pin To Repo…",
+                    })}
+                    icon={Icon.Link}
+                    target={
+                      <PinCandidates
+                        tab={tab}
+                        projects={projects}
+                        gateway={gateway}
+                      />
+                    }
+                  />
+                  <Action
+                    title={i18n._({
+                      id: "pinTabCopyLink",
+                      message: "Copy Conversation Link",
+                    })}
+                    icon={Icon.Clipboard}
+                    onAction={async () => {
+                      const { Clipboard } = await import("@raycast/api");
+                      await Clipboard.copy(tab.url);
+                    }}
+                  />
+                </ActionPanel>
+              }
+            />
+          );
+        })}
     </List>
   );
 }
