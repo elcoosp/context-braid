@@ -758,10 +758,14 @@ pub use crate::v2_pack::{PackBuildParams, PackBuildResult};
 
 // M132 (`docs/milestones/M132.md`): the `artifact.*` catalogue methods —
 // own file for the M1 A3 source budget, re-exported here like the other
-// catalogue groups so the wire stays one namespace.
+// catalogue groups so the wire stays one namespace. M139 extends the
+// group with the inbox UI's verbs (preview/path/open/reveal/export).
 pub use crate::v2_artifacts::{
     ArtifactApplyParams, ArtifactApplyPlanEntry, ArtifactApplyResult, ArtifactDiscardParams,
-    ArtifactDiscardResult, ArtifactGetParams, ArtifactGetResult, ArtifactListParams,
-    ArtifactListResult, DEFAULT_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_LIST_LIMIT,
-    MAX_ARTIFACT_WIRE_FIELD_LEN,
+    ArtifactDiscardResult, ArtifactExportParams, ArtifactExportResult, ArtifactGetParams,
+    ArtifactGetResult, ArtifactListParams, ArtifactListResult, ArtifactOpenParams,
+    ArtifactOpenResult, ArtifactPathParams, ArtifactPathResult, ArtifactPreviewEntry,
+    ArtifactPreviewParams, ArtifactPreviewResult, ArtifactRevealParams, ArtifactRevealResult,
+    DEFAULT_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_LIST_LIMIT, MAX_ARTIFACT_PREVIEW_ENTRIES,
+    MAX_ARTIFACT_PREVIEW_TEXT_BYTES, MAX_ARTIFACT_WIRE_FIELD_LEN,
 };
