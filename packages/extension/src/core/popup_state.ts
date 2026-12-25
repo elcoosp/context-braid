@@ -181,3 +181,41 @@ export function buildDiagnostics(input: PopupStateInput): string {
   }
   return lines.join('\n');
 }
+
+/** The feedback one copy action renders (M129 fix pass): a success
+ * flashes the shared "Copied" label; a failure names itself on the
+ * notice line — a rejected clipboard write is never silent (M125 A2's
+ * honest-state rule applied to the copy actions). */
+export interface CopyFeedback {
+  /** The flash label key, or null when the copy failed. */
+  flashKey: string | null;
+  /** The notice key, or null when the copy succeeded. */
+  noticeKey: string | null;
+}
+
+/** Decides the copy feedback from the clipboard result. */
+export function copyFeedback(ok: boolean): CopyFeedback {
+  return ok
+    ? { flashKey: 'popupDiagnosticsCopied', noticeKey: null }
+    : { flashKey: null, noticeKey: 'popupActionFailed' };
+}
+
+/** The feedback one quick toggle renders (M129 fix pass): a rejected
+ * `SET_PLATFORM_ENABLED`/`UPDATE_AUTODOWNLOAD` send reverts the switch
+ * to the pre-change value and names itself on the notice line — the
+ * toggle never lies about the applied setting (INV-15 honest state). */
+export interface ToggleOutcome {
+  /** The value the switch shows after the outcome. */
+  checked: boolean;
+  /** The notice key, or null when the send was accepted. */
+  noticeKey: string | null;
+}
+
+/** Decides the toggle outcome from the pre-change value and whether the
+ * send was accepted (`preChange` is the value before the user flipped
+ * the switch; a success keeps the flip, a failure restores it). */
+export function toggleOutcome(preChange: boolean, ok: boolean): ToggleOutcome {
+  return ok
+    ? { checked: !preChange, noticeKey: null }
+    : { checked: preChange, noticeKey: 'popupActionFailed' };
+}
