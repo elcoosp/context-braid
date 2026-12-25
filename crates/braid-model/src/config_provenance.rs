@@ -92,6 +92,7 @@ impl ConfigSectionProvenance {
         section!("repos", repos);
         section!("review", review);
         section!("shortcuts", shortcuts);
+        section!("storage", storage);
         section!("terminals", terminals);
         sections.sort_by(|a, b| a.section.cmp(&b.section));
         sections
