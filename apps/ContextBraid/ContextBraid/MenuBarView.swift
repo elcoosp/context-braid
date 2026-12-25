@@ -62,10 +62,35 @@ struct MenuBarView: View {
         .accessibilityLabel("ContextBraid menu bar")
     }
 
+    /// M125: the popover body mounts the honest disconnected section
+    /// between the status header and the feed sections.
+    private var statusWithRemedy: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            statusHeader
+            honestOverlay
+        }
+    }
+
     private var frameHeight: CGFloat {
         // The compact/detailed layouts differ (T4); the window keeps a
         // stable size so the popover never jumps between feed updates.
         model.state.density == .detailed ? 460 : 380
+    }
+
+    /// M125 T1/A2: the disconnected section — the popover never renders
+    /// controls only while the session is down; it names the absence and
+    /// carries the reconnect remedy (the state layer's `.reconnect`).
+    private var disconnectedSection: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("The daemon session is down — alerts and status are stale.")
+                .font(.caption)
+                .foregroundStyle(BraidDesign.alertColor(increasedContrast: increasedContrast))
+                .accessibilityLabel("The daemon session is down — alerts and status are stale")
+            Button("Reconnect") {
+                Task { await model.reconnect() }
+            }
+            .accessibilityLabel("Reconnect the daemon session")
+        }
     }
 
     /// The honest status sentence (INV-15) with the live counts.
@@ -107,6 +132,13 @@ struct MenuBarView: View {
     /// each row carrying the full text in its tooltip (INV-05). M120 T2:
     /// the alert tint rides the Increase Contrast palette; the shape (⚡/✗)
     /// and the full text carry the meaning without it.
+    @ViewBuilder
+    private var honestOverlay: some View {
+        if model.state.icon.remedy == .reconnect {
+            disconnectedSection
+        }
+    }
+
     private var attentionSection: some View {
         VStack(alignment: .leading, spacing: 6) {
             sectionTitle("Needs Attention")
