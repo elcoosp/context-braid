@@ -73,7 +73,10 @@ export async function inboxList(
   options: InboxRequestOptions = {},
 ): Promise<InboxListResult> {
   return withClient(options, async (client) =>
-    resultOf<InboxListResult>(await client.request("inbox.list", {}), "inbox.list"),
+    resultOf<InboxListResult>(
+      await client.request("inbox.list", {}),
+      "inbox.list",
+    ),
   );
 }
 
