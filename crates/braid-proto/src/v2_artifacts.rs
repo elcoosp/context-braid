@@ -171,6 +171,176 @@ pub struct ArtifactApplyResult {
     pub plan: Vec<ArtifactApplyPlanEntry>,
 }
 
+/// The entry-page budget for `artifact.preview` (INV-13): the tree page
+/// is bounded and honest (`total_entries` + `entries_truncated` carry the
+/// rest) — a 5 000-entry archive previews in one bounded answer.
+pub const MAX_ARTIFACT_PREVIEW_ENTRIES: usize = 1000;
+
+/// The text budget for `artifact.preview` (INV-13, the M100 manifest
+/// inflate precedent): text previews larger than this truncate with
+/// `text_truncated`.
+pub const MAX_ARTIFACT_PREVIEW_TEXT_BYTES: usize = 256 * 1024;
+
+/// `artifact.preview` params (M139 T1, `docs/milestones/M139.md`: "preview
+/// (tree, diff, markdown, text)"): the bounded preview payload for one
+/// artifact — the archive's central-directory tree, or the bounded text
+/// content for the text-flavored kinds.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactPreviewParams {
+    /// The stable artifact id to preview.
+    pub id: String,
+}
+
+impl ArtifactPreviewParams {
+    /// Whether the untrusted id respects the field budget (INV-10).
+    #[must_use]
+    pub fn fields_bounded(&self) -> bool {
+        self.id.len() <= MAX_ARTIFACT_WIRE_FIELD_LEN
+    }
+}
+
+/// One tree row of an `artifact.preview` answer (T1: "tree" — the M134
+/// `EntryInfo` projection: name + claimed uncompressed size + the
+/// directory flag).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactPreviewEntry {
+    /// The entry name (the inspector's bounded form).
+    pub name: String,
+    /// The claimed uncompressed size in bytes.
+    pub size: u64,
+    /// `true` for directory entries.
+    pub is_dir: bool,
+}
+
+/// `artifact.preview` result (M139 T1): the bounded preview payload. The
+/// `preview_kind` vocabulary is `tree` (archives, M134 central directory) /
+/// `diff` (patches) / `markdown` | `text` (text-flavored kinds) /
+/// `unsupported` (non-UTF-8 bytes — honest absence, INV-15). Exactly one
+/// payload field is populated per kind: `entries` for `tree`, `text` for
+/// the text kinds, neither for `unsupported`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactPreviewResult {
+    /// The previewed artifact id (echoed for correlation).
+    pub artifact_id: String,
+    /// The preview vocabulary (`tree` / `diff` / `markdown` / `text` /
+    /// `unsupported`).
+    pub preview_kind: String,
+    /// The bounded tree page (tree previews only; empty otherwise).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub entries: Vec<ArtifactPreviewEntry>,
+    /// The claimed entry count of the whole archive (the honest total
+    /// behind the page).
+    #[serde(default)]
+    pub total_entries: u64,
+    /// `true` when `entries` is a prefix of the full tree (INV-13).
+    #[serde(default)]
+    pub entries_truncated: bool,
+    /// The bounded text payload (text previews only; `None` otherwise).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text: Option<String>,
+    /// `true` when `text` truncates the artifact content (INV-13).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub text_truncated: bool,
+}
+
+/// `artifact.path` params (M139 T2 "Copy path"/drag-out): the stored file
+/// path of one artifact, resolved without side effects (Read scope).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactPathParams {
+    /// The stable artifact id.
+    pub id: String,
+}
+
+impl ArtifactPathParams {
+    /// Whether the untrusted id respects the field budget (INV-10).
+    #[must_use]
+    pub fn fields_bounded(&self) -> bool {
+        self.id.len() <= MAX_ARTIFACT_WIRE_FIELD_LEN
+    }
+}
+
+/// `artifact.path` result (M139 T2): the stored blob path, or an honest
+/// `null` when the id is unknown (INV-15, the `artifact.get` convention).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactPathResult {
+    /// The CAS landing path, when the artifact exists.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub path: Option<String>,
+}
+
+/// `artifact.open` params (M139 T2 "Open in editor"): opens one artifact's
+/// stored file with the platform default handler (Act scope, the daemon's
+/// opener seam).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactOpenParams {
+    /// The stable artifact id.
+    pub id: String,
+}
+
+impl ArtifactOpenParams {
+    /// Whether the untrusted id respects the field budget (INV-10).
+    #[must_use]
+    pub fn fields_bounded(&self) -> bool {
+        self.id.len() <= MAX_ARTIFACT_WIRE_FIELD_LEN
+    }
+}
+
+/// `artifact.open` result (M139 T2): the path that was handed to the
+/// platform opener (the UI's copy-path/status affordance rides it).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactOpenResult {
+    /// The stored path the opener received.
+    pub path: String,
+}
+
+/// `artifact.reveal` params (M139 T2 "Reveal"): reveals one artifact's
+/// stored file in the platform file manager (Act scope).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactRevealParams {
+    /// The stable artifact id.
+    pub id: String,
+}
+
+impl ArtifactRevealParams {
+    /// Whether the untrusted id respects the field budget (INV-10).
+    #[must_use]
+    pub fn fields_bounded(&self) -> bool {
+        self.id.len() <= MAX_ARTIFACT_WIRE_FIELD_LEN
+    }
+}
+
+/// `artifact.reveal` result (M139 T2): the revealed path.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactRevealResult {
+    /// The stored path that was revealed.
+    pub path: String,
+}
+
+/// `artifact.export` params (M139 T2 "Export"): copies one artifact's blob
+/// out of the CAS into the daemon's Downloads directory with its
+/// sanitized capture name (Act scope; the peer never names the
+/// destination — INV-10/INV-12: no arbitrary peer paths over the wire).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactExportParams {
+    /// The stable artifact id.
+    pub id: String,
+}
+
+impl ArtifactExportParams {
+    /// Whether the untrusted id respects the field budget (INV-10).
+    #[must_use]
+    pub fn fields_bounded(&self) -> bool {
+        self.id.len() <= MAX_ARTIFACT_WIRE_FIELD_LEN
+    }
+}
+
+/// `artifact.export` result (M139 T2): the exported file's path.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct ArtifactExportResult {
+    /// The exported file path (inside the daemon's Downloads directory).
+    pub path: String,
+}
+
 #[cfg(test)]
 mod tests {
     use super::{
@@ -209,5 +379,47 @@ mod tests {
         assert!(!oversized.fields_bounded());
         let discard = ArtifactDiscardParams { id: oversized.id };
         assert!(!discard.fields_bounded());
+    }
+
+    /// M139: the preview/path/open/reveal/export params share the same
+    /// INV-10 id budget (each surface validates before any store touch).
+    #[test]
+    fn m139_params_share_the_id_budget() {
+        let id = "art-0123456789ab";
+        assert!(super::ArtifactPreviewParams { id: id.into() }.fields_bounded());
+        assert!(super::ArtifactPathParams { id: id.into() }.fields_bounded());
+        assert!(super::ArtifactOpenParams { id: id.into() }.fields_bounded());
+        assert!(super::ArtifactRevealParams { id: id.into() }.fields_bounded());
+        assert!(super::ArtifactExportParams { id: id.into() }.fields_bounded());
+        let oversized = "a".repeat(MAX_ARTIFACT_WIRE_FIELD_LEN + 1);
+        assert!(
+            !super::ArtifactPreviewParams {
+                id: oversized.clone()
+            }
+            .fields_bounded()
+        );
+        assert!(
+            !super::ArtifactPathParams {
+                id: oversized.clone()
+            }
+            .fields_bounded()
+        );
+        assert!(
+            !super::ArtifactOpenParams {
+                id: oversized.clone()
+            }
+            .fields_bounded()
+        );
+        assert!(
+            !super::ArtifactRevealParams {
+                id: oversized.clone()
+            }
+            .fields_bounded()
+        );
+        assert!(!super::ArtifactExportParams { id: oversized }.fields_bounded());
+        // The INV-13 budgets are part of the wire contract (the handler
+        // pages/truncates against them; never silently clamps bounds).
+        assert_eq!(super::MAX_ARTIFACT_PREVIEW_ENTRIES, 1000);
+        assert_eq!(super::MAX_ARTIFACT_PREVIEW_TEXT_BYTES, 256 * 1024);
     }
 }
