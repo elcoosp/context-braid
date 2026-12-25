@@ -52,6 +52,8 @@ struct SettingsView: View {
     /// disk writes surface here; daemon errors ride `model.lastError`).
     @State private var transferNote: String?
     @State private var showingResetConfirmation = false
+    /// M127 T1: the ⌘/ overlay's presentation state.
+    @State private var cheatSheetPresented = false
 
     var body: some View {
         NavigationSplitView {
@@ -97,6 +99,18 @@ struct SettingsView: View {
         }
         .frame(minWidth: 640, minHeight: 420)
         .background(BraidDesign.background)
+        // M127: ⌘/ opens the shared cheat sheet (the settings context —
+        // the permissions pane's ⌘R included).
+        .background {
+            Button("Show keyboard shortcuts") { cheatSheetPresented = true }
+                .keyboardShortcut("/", modifiers: .command)
+                .opacity(0)
+                .frame(width: 0, height: 0)
+                .accessibilityHidden(true)
+        }
+        .sheet(isPresented: $cheatSheetPresented) {
+            ShortcutCheatSheetView(context: .settings) { cheatSheetPresented = false }
+        }
         .task { await refreshLoginItemState() }
         .accessibilityElement(children: .contain)
         .accessibilityLabel("ContextBraid settings")
