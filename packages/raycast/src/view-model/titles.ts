@@ -8,7 +8,6 @@ import { PLATFORMS } from "../registry.gen";
  * adapters carry structured titles (M38+).
  */
 
-
 /**
  * M112 T1/A1 (`docs/milestones/M112.md`): the vendor suffix cleanup is
  * registry-driven — the declared `titleSuffixes` of every platform
