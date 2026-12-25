@@ -85,7 +85,10 @@ export default function Command() {
         handlers={{
           onRetry: () => setReloadKey((key) => key + 1),
           onOpenCockpit: () =>
-            void launchCommand({ name: "index", type: LaunchType.UserInitiated }),
+            void launchCommand({
+              name: "index",
+              type: LaunchType.UserInitiated,
+            }),
         }}
       />
     );
@@ -123,67 +126,66 @@ export default function Command() {
             })}
           />
         ) : (
-        matches.map((match) => {
-          const repoPath = match.summary.repo
-            ? repoPaths.get(match.summary.repo)
-            : undefined;
-          return (
-            <List.Item
-              key={match.summary.id}
-              title={match.summary.title ?? match.summary.conversation_id}
-              subtitle={match.summary.agent_id}
-              accessoryTitle={sessionKindLabel(match.summary.kind)}
-              accessories={[
-                {
-                  tag: {
-                    value: match.summary.status,
-                    color:
-                      match.summary.status === "live"
-                        ? "green"
-                        : match.summary.status === "blind"
-                          ? "red"
-                          : "gray",
+          matches.map((match) => {
+            const repoPath = match.summary.repo
+              ? repoPaths.get(match.summary.repo)
+              : undefined;
+            return (
+              <List.Item
+                key={match.summary.id}
+                title={match.summary.title ?? match.summary.conversation_id}
+                subtitle={match.summary.agent_id}
+                accessoryTitle={sessionKindLabel(match.summary.kind)}
+                accessories={[
+                  {
+                    tag: {
+                      value: match.summary.status,
+                      color:
+                        match.summary.status === "live"
+                          ? "green"
+                          : match.summary.status === "blind"
+                            ? "red"
+                            : "gray",
+                    },
                   },
-                },
-              ]}
-              icon={Icon.SpeechBubble}
-              detail={
-                <List.Item.Detail
-                  markdown={sessionMetaLine(match.summary, Date.now())}
-                />
-              }
-              actions={
-                <ActionPanel>
-                  {repoPath ? (
-                    <Action
-                      title={i18n._({
-                        id: "sessionsOpenRepo",
-                        message: "Open Bound Repo in Editor",
-                      })}
-                      icon={Icon.Code}
-                      onAction={async () => {
-                        try {
-                          await gateway.openRepo(repoPath, "editor");
-                        } catch (err) {
-                          await showActionFailure(err);
-                        }
-                      }}
-                    />
-                  ) : null}
-                  <Action.CopyToClipboard
-                    title={i18n._({
-                      id: "sessionsCopyId",
-                      message: "Copy Session Id",
-                    })}
-                    content={match.summary.id}
+                ]}
+                icon={Icon.SpeechBubble}
+                detail={
+                  <List.Item.Detail
+                    markdown={sessionMetaLine(match.summary, Date.now())}
                   />
-                </ActionPanel>
-              }
-            />
-          );
-        })
-        ))
-      }
+                }
+                actions={
+                  <ActionPanel>
+                    {repoPath ? (
+                      <Action
+                        title={i18n._({
+                          id: "sessionsOpenRepo",
+                          message: "Open Bound Repo in Editor",
+                        })}
+                        icon={Icon.Code}
+                        onAction={async () => {
+                          try {
+                            await gateway.openRepo(repoPath, "editor");
+                          } catch (err) {
+                            await showActionFailure(err);
+                          }
+                        }}
+                      />
+                    ) : null}
+                    <Action.CopyToClipboard
+                      title={i18n._({
+                        id: "sessionsCopyId",
+                        message: "Copy Session Id",
+                      })}
+                      content={match.summary.id}
+                    />
+                  </ActionPanel>
+                }
+              />
+            );
+          })
+        ))}
     </List>
   );
 }
