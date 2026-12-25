@@ -40,6 +40,10 @@ name = "matching_bench"
 harness = false
 
 [[bench]]
+name = "storage_criterion"
+harness = false
+
+[[bench]]
 name = "config_bench"
 harness = false
 
