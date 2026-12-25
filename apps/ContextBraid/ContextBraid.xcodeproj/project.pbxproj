@@ -7,6 +7,8 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		CB00000000000000000000A0 /* ArtifactInboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000000A1 /* ArtifactInboxView.swift */; };
+
 		CB0000000000000000000081 /* ContextBraidApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000060 /* ContextBraidApp.swift */; };
 		CB0000000000000000000082 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000061 /* RootView.swift */; };
 		CB0000000000000000000083 /* MenuBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB0000000000000000000062 /* MenuBarView.swift */; };
@@ -62,6 +64,7 @@
 		CB0000000000000000000063 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SettingsView.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000065 /* CockpitView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "CockpitView.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000067 /* PaletteView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PaletteView.swift"; sourceTree = "<group>"; };
+		CB00000000000000000000A1 /* ArtifactInboxView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ArtifactInboxView.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000091 /* SessionDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "SessionDetailView.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000068 /* PermissionsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "PermissionsView.swift"; sourceTree = "<group>"; };
 		CB0000000000000000000069 /* HotKeyService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "HotKeyService.swift"; sourceTree = "<group>"; };
@@ -192,6 +195,7 @@
 				CB0000000000000000000065 /* CockpitView.swift */,
 				CB0000000000000000000067 /* PaletteView.swift */,
 				CB0000000000000000000091 /* SessionDetailView.swift */,
+			CB00000000000000000000A1 /* ArtifactInboxView.swift */,
 				CB0000000000000000000068 /* PermissionsView.swift */,
 				CB0000000000000000000069 /* HotKeyService.swift */,
 				CB0000000000000000000070 /* ShortcutsView.swift */,
@@ -484,6 +488,7 @@
 				CB0000000000000000000085 /* CockpitView.swift in Sources */,
 				CB0000000000000000000086 /* PaletteView.swift in Sources */,
 				CB0000000000000000000090 /* SessionDetailView.swift in Sources */,
+			CB00000000000000000000A0 /* ArtifactInboxView.swift in Sources */,
 				CB0000000000000000000087 /* PermissionsView.swift in Sources */,
 				CB00000000000000000000A2 /* HotKeyService.swift in Sources */,
 				CB00000000000000000000A3 /* ShortcutsView.swift in Sources */,
