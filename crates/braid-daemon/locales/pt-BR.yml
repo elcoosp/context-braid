@@ -14,6 +14,7 @@ remedy.repos.root: "Aponte a raiz dos repositórios para uma pasta existente (`b
 remedy.tools.git: "Instale o git (Xcode Command Line Tools: `xcode-select --install`) e garanta que está no PATH."
 remedy.tools.gh: "Instale a CLI do GitHub (`brew install gh`) e autentique com `gh auth login`."
 remedy.disk.space: "Libere espaço em disco; o ContextBraid precisa de espaço para o store, logs e artefatos ZIP."
+remedy.storage.low_disk: "Abra o painel de armazenamento nos ajustes e execute a limpeza (ou `braid storage --preview` e depois `--apply`); artefatos descartados liberam seus bytes após a janela de desfazer."
 remedy.clock.skew: "Corrija o relógio do sistema (ative data e hora automáticas); arquivos com data futura quebram o agendamento."
 remedy.crash.safe_mode: "O daemon entrou em modo de segurança após falhas repetidas. Inspecione `braid crash list` e reinicie com `braid daemon` (ou reinstale via `braid install`)."
 notify.safe_mode: "O daemon do ContextBraid entrou em modo de segurança após falhas repetidas — execute `braid doctor` para diagnóstico."
