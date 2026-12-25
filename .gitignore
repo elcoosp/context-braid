@@ -8,6 +8,9 @@ packages/extension/.wxt/
 # M28 soak artifacts are uploaded by CI, never committed
 perf/last-soak.json
 
+# M128 app-metrics reports are uploaded by CI, never committed
+perf/last-appmetrics.json
+
 packages/extension/.output/
 
 # Playwright failure reports are local artifacts, never committed
