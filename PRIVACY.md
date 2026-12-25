@@ -108,3 +108,32 @@ conversation content, artifact bytes or blob URLs are ever donated, and
 disabling the setting deletes every previously donated item from the
 index. The index itself is system-local storage on your machine; no
 network egress is involved (INV-08).
+
+## In-app feedback and diagnostics attachment (M126)
+
+Feedback is **always user-initiated** — ContextBraid runs no survey, no
+analytics and no telemetry (INV-08). The settings Feedback pane composes
+a report locally and shows you the exact text before anything opens:
+
+- **What is always in a report:** the ContextBraid version, your macOS
+  version and (when the flow could answer it) the daemon version. There
+  is no field that could carry repository paths, tab titles, prompts or
+  conversation content — the report body is the preview you see.
+- **Doctor summary (opt-in):** the one-line-per-check output of
+  `braid doctor --json` (the M16 installation checks) is included only
+  when you enable it for that report. The daemon already redacts the
+  evidence it prints.
+- **Diagnostics bundle (explicit consent):** the redacted support ZIP
+  (`braid doctor --bundle` — versions, settings with secrets redacted,
+  the last 200 log lines through the redactor, anonymised topology with
+  hashed repository names) is written **only** after the pane shows its
+  manifest preview, you pick the destination in a save panel, and the CLI
+  confirms the file. Nothing uploads itself; you attach the file to the
+  issue yourself.
+- **The send is yours:** the submit action opens the prefilled issue in
+  your browser (the GitHub issue tracker is the project's published
+  contact surface); the copy action puts the same text on your clipboard.
+  ContextBraid itself performs no network request for feedback.
+- **Drafts stay local:** the draft and the rate-limit ledger live in the
+  private (0700) `Application Support/ContextBraid/feedback` directory
+  and never leave the machine.
