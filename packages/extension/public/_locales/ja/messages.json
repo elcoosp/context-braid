@@ -173,5 +173,9 @@
   "optionsLogReadFailed": {
     "message": "アクティビティログを読み込めませんでした — 設定ページを再読み込みして再試行してください。",
     "description": "M125 popup/options honest states"
+  },
+  "popupPinQueued": {
+    "message": "ピン要求を送信しました",
+    "description": "M129 ポップアップ — 正直な送信確認 (INV-15)"
   }
 }
