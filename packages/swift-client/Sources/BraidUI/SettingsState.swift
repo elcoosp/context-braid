@@ -23,6 +23,9 @@ import Foundation
 /// surface exists before its seam does (INV-15).
 public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     case general
+    /// M156 T1: the retention/cleanup pane (sizes, ages, policies,
+    /// one-click cleanup with the undo window).
+    case storage
     case repositories
     case agentsSites
     case browsers
