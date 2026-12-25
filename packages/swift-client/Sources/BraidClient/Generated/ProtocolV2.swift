@@ -200,6 +200,189 @@ public struct ArtifactApplyResult: Codable, Sendable, Equatable {
   }
 }
 
+/// `artifact.export` params (M139 T2 "Export"): copies one artifact's blob out of the CAS into the daemon's Downloads directory with its sanitized capture name (Act scope; the peer never names the destination — INV-10/INV-12: no arbitrary pe…
+public struct ArtifactExportParams: Codable, Sendable, Equatable {
+/// The stable artifact id.
+  public var id: String
+
+  public init(id: String) {
+    self.id = id
+  }
+  private enum CodingKeys: String, CodingKey {
+    case id
+  }
+}
+
+/// `artifact.export` result (M139 T2): the exported file's path.
+public struct ArtifactExportResult: Codable, Sendable, Equatable {
+/// The exported file path (inside the daemon's Downloads directory).
+  public var path: String
+
+  public init(path: String) {
+    self.path = path
+  }
+  private enum CodingKeys: String, CodingKey {
+    case path
+  }
+}
+
+/// `artifact.open` params (M139 T2 "Open in editor"): opens one artifact's stored file with the platform default handler (Act scope, the daemon's opener seam).
+public struct ArtifactOpenParams: Codable, Sendable, Equatable {
+/// The stable artifact id.
+  public var id: String
+
+  public init(id: String) {
+    self.id = id
+  }
+  private enum CodingKeys: String, CodingKey {
+    case id
+  }
+}
+
+/// `artifact.open` result (M139 T2): the path that was handed to the platform opener (the UI's copy-path/status affordance rides it).
+public struct ArtifactOpenResult: Codable, Sendable, Equatable {
+/// The stored path the opener received.
+  public var path: String
+
+  public init(path: String) {
+    self.path = path
+  }
+  private enum CodingKeys: String, CodingKey {
+    case path
+  }
+}
+
+/// `artifact.path` params (M139 T2 "Copy path"/drag-out): the stored file path of one artifact, resolved without side effects (Read scope).
+public struct ArtifactPathParams: Codable, Sendable, Equatable {
+/// The stable artifact id.
+  public var id: String
+
+  public init(id: String) {
+    self.id = id
+  }
+  private enum CodingKeys: String, CodingKey {
+    case id
+  }
+}
+
+/// `artifact.path` result (M139 T2): the stored blob path, or an honest `null` when the id is unknown (INV-15, the `artifact.get` convention).
+public struct ArtifactPathResult: Codable, Sendable, Equatable {
+/// The CAS landing path, when the artifact exists.
+  public var path: String?
+
+  public init(path: String?) {
+    self.path = path
+  }
+  private enum CodingKeys: String, CodingKey {
+    case path
+  }
+}
+
+/// One tree row of an `artifact.preview` answer (T1: "tree" — the M134 `EntryInfo` projection: name + claimed uncompressed size + the directory flag).
+public struct ArtifactPreviewEntry: Codable, Sendable, Equatable {
+/// `true` for directory entries.
+  public var is_dir: Bool
+
+/// The entry name (the inspector's bounded form).
+  public var name: String
+
+/// The claimed uncompressed size in bytes.
+  public var size: UInt64
+
+  public init(is_dir: Bool, name: String, size: UInt64) {
+    self.is_dir = is_dir
+    self.name = name
+    self.size = size
+  }
+  private enum CodingKeys: String, CodingKey {
+    case is_dir
+    case name
+    case size
+  }
+}
+
+/// `artifact.preview` params (M139 T1, `docs/milestones/M139.md`: "preview (tree, diff, markdown, text)"): the bounded preview payload for one artifact — the archive's central-directory tree, or the bounded text content for the text-flavored…
+public struct ArtifactPreviewParams: Codable, Sendable, Equatable {
+/// The stable artifact id to preview.
+  public var id: String
+
+  public init(id: String) {
+    self.id = id
+  }
+  private enum CodingKeys: String, CodingKey {
+    case id
+  }
+}
+
+/// `artifact.preview` result (M139 T1): the bounded preview payload. The `preview_kind` vocabulary is `tree` (archives, M134 central directory) / `diff` (patches) / `markdown` | `text` (text-flavored kinds) / `unsupported` (non-UTF-8 bytes —…
+public struct ArtifactPreviewResult: Codable, Sendable, Equatable {
+/// The previewed artifact id (echoed for correlation).
+  public var artifact_id: String
+
+/// The bounded tree page (tree previews only; empty otherwise).
+  public var entries: [ArtifactPreviewEntry]?
+
+/// `true` when `entries` is a prefix of the full tree (INV-13).
+  public var entries_truncated: Bool?
+
+/// The preview vocabulary (`tree` / `diff` / `markdown` / `text` / `unsupported`).
+  public var preview_kind: String
+
+/// The bounded text payload (text previews only; `None` otherwise).
+  public var text: String?
+
+/// `true` when `text` truncates the artifact content (INV-13).
+  public var text_truncated: Bool?
+
+/// The claimed entry count of the whole archive (the honest total behind the page).
+  public var total_entries: UInt64?
+
+  public init(artifact_id: String, entries: [ArtifactPreviewEntry]?, entries_truncated: Bool?, preview_kind: String, text: String?, text_truncated: Bool?, total_entries: UInt64?) {
+    self.artifact_id = artifact_id
+    self.entries = entries
+    self.entries_truncated = entries_truncated
+    self.preview_kind = preview_kind
+    self.text = text
+    self.text_truncated = text_truncated
+    self.total_entries = total_entries
+  }
+  private enum CodingKeys: String, CodingKey {
+    case artifact_id
+    case entries
+    case entries_truncated
+    case preview_kind
+    case text
+    case text_truncated
+    case total_entries
+  }
+}
+
+/// `artifact.reveal` params (M139 T2 "Reveal"): reveals one artifact's stored file in the platform file manager (Act scope).
+public struct ArtifactRevealParams: Codable, Sendable, Equatable {
+/// The stable artifact id.
+  public var id: String
+
+  public init(id: String) {
+    self.id = id
+  }
+  private enum CodingKeys: String, CodingKey {
+    case id
+  }
+}
+
+/// `artifact.reveal` result (M139 T2): the revealed path.
+public struct ArtifactRevealResult: Codable, Sendable, Equatable {
+/// The stored path that was revealed.
+  public var path: String
+
+  public init(path: String) {
+    self.path = path
+  }
+  private enum CodingKeys: String, CodingKey {
+    case path
+  }
+}
+
 /// One browser row of `platforms.catalogue`: the registry identity plus the installed probe the editor catalogue already answers (M59 T2).
 public struct BrowserCatalogEntry: Codable, Sendable, Equatable {
 /// Stable registry id.
