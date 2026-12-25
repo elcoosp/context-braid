@@ -39,6 +39,21 @@ public enum MenuBarIconState: String, Equatable, Sendable, CaseIterable {
     case disconnected
 }
 
+public extension MenuBarIconState {
+    /// M125 T1 (`docs/milestones/M125.md`): the primary remedy this state
+    /// carries. The disconnected menu bar offers the honest reconnect (the
+    /// view maps it to the view-model's restart); every other state is
+    /// self-evident, so the states-catalogue link is the remedy.
+    var remedy: StateRemedy {
+        switch self {
+        case .disconnected:
+            return .reconnect
+        case .idle, .working, .needsAttention, .completed, .paused:
+            return .docsLinkOnly
+        }
+    }
+}
+
 /// The layout density (T4): compact shows the attention queue and the
 /// active workspaces; detailed additionally lists the recent repos and the
 /// workspace detail lines. The persistence switch belongs to the M96
