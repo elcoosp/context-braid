@@ -580,7 +580,8 @@ pub fn offer_digest(
 /// Renders the localized digest copy for one bucket (INV-07: no
 /// hard-coded language in user-visible strings). M112 T1: the count is
 /// pluralized per locale through the catalog's `_one`/`_few`/`_many`/
-/// `_other` key forms ([`braid_platform::locale::plural_key`]) and the
+/// `_other` key forms
+/// ([`braid_platform::locale::plural_key_with_availability`]) and the
 /// finalized copy is stamped onto the payload (`rendered`) so the app
 /// channel and the one-shot argv transport serve byte-identical copy; the
 /// digest rides the `Passive` interruption level (T3: a summary never
@@ -591,8 +592,17 @@ fn digest_payload(bucket: &DigestBucket) -> NotificationPayload {
         .ok()
         .filter(|value| !value.trim().is_empty())
         .unwrap_or_else(|| "en".to_string());
-    let key =
-        braid_platform::locale::plural_key("notify.digest.title", &locale, u64::from(bucket.count));
+    // The `notify.*` keys live in THIS crate's catalog (`locales/`), and
+    // rust-i18n embeds translations per crate — the availability check must
+    // run through this crate's own `t!`, not the platform catalog's (the
+    // audited digest-title bug: the platform-side check never saw the
+    // daemon keys, so the raw key leaked into every digest banner).
+    let key = braid_platform::locale::plural_key_with_availability(
+        "notify.digest.title",
+        &locale,
+        u64::from(bucket.count),
+        &|key, locale| rust_i18n::t!(key, locale = locale) != key,
+    );
     let body = rust_i18n::t!(
         key.as_str(),
         locale = locale.as_str(),
