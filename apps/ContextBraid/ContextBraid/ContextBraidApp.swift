@@ -95,6 +95,11 @@ struct ContextBraidApp: App {
     @Environment(\.openWindow) private var openWindow
 
     init() {
+        // M128 T1: the launch anchor — the earliest app-controlled code.
+        // The perf suite reads the recorded window back for the
+        // `app_cold_launch_ms` budget (the report documents the basis:
+        // `App.init` → menu-bar startup task complete).
+        BraidLaunchMetrics.markLaunchStart()
         // The real client: the daemon's run-dir socket (M0 H-003), the
         // `app` role (M9 role-scoped capabilities), the workspace version.
         // The cockpit runs its own session like the menu bar (many
@@ -327,6 +332,12 @@ struct ContextBraidApp: App {
                         clientVersion: Self.clientVersion,
                         socketPath: BraidClient.defaultSocketPath()
                     )
+                    // M128 T1: the launch-time surfaces are live — the
+                    // menu bar session, the hotkeys, the Spotlight
+                    // donations and the widget publisher all started;
+                    // this is the app's "usable" marker, the window the
+                    // `app_cold_launch_ms` budget measures.
+                    BraidLaunchMetrics.markUsable()
                 }
         } label: {
             Image(systemName: menuBar.state.iconState.symbolName)
