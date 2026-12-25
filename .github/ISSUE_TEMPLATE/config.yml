@@ -1,1 +1,11 @@
+# M126 T3 (`docs/milestones/M126.md`): the spam-safe template config —
+# blank issues stay disabled, and non-bug traffic is routed away from the
+# tracker so the templates stay the only entry points.
 blank_issues_enabled: false
+contact_links:
+  - name: "Is this already planned?"
+    url: https://github.com/elcoosp/context-braid/blob/main/ROADMAP.md
+    about: Check the milestone index (§9) first — planned work lives there; comment on the milestone row instead of opening a duplicate.
+  - name: Privacy questions
+    url: https://github.com/elcoosp/context-braid/blob/main/PRIVACY.md
+    about: What ContextBraid stores, shares and never sends — the document is the answer surface; open an issue only if the document contradicts the code.
