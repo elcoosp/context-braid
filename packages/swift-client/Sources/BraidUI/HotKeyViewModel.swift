@@ -113,6 +113,9 @@ public final class HotKeyViewModel: ObservableObject {
       return "This combination is used by \(owner) — pick another one."
     case let .duplicate(action):
       return "This combination is already bound to \(action)."
+    case let .inApp(entry):
+      return
+        "This combination shadows the in-app \(entry) binding — the window would never see its shortcut."
     case .invalid:
       return "Use Ctrl/Alt/Shift/Cmd + a letter, digit, F1–F19 or a named key."
     }
