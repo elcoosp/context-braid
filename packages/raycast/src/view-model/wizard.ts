@@ -1,5 +1,6 @@
 import { i18n } from "../i18n";
 import type { DoctorSummary } from "../lib/doctorReport";
+import { codedFailureDetail } from "../lib/actionErrors";
 import {
   WIZARD_STEP_IDS,
   overallStatus,
@@ -183,4 +184,13 @@ export function wizardStepViews(state: WizardState): WizardStepView[] {
 /** The next step to suggest running (the header's primary action). */
 export function nextPendingStep(state: WizardState): WizardStepId | undefined {
   return pendingSteps(state)[0];
+}
+
+/**
+ * M125 T1 (`docs/milestones/M125.md`): the coded step-failure detail —
+ * `E-code · title — remedy` from the M102 catalogue mapping, so the
+ * wizard's toasts and evidence line never render raw `String(err)` (A2).
+ */
+export function codedStepDetail(err: unknown): string {
+  return codedFailureDetail(err);
 }
