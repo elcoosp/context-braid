@@ -222,8 +222,10 @@ pub async fn handle_bus_event(
 }
 
 /// Converts one report into the store record and marks the artifact
-/// reviewed (T2: the status lands on the artifact).
-async fn record_report(
+/// reviewed (T2: the status lands on the artifact). `pub(crate)`: the
+/// M159 review-queue worker records its detached T-decision runs through
+/// the same conversion — one report shape, one store seam, no drift.
+pub(crate) async fn record_report(
     service: Arc<ArtifactService>,
     artifact_id: &str,
     report: &ReviewReport,
