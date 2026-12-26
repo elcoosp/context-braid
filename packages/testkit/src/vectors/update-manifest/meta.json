@@ -1,0 +1,6 @@
+{
+  "public_key_hex": "f921ee09f7052349296ceefc743c172c453c4a9d0f5432b8199b865bf96e991b",
+  "manifest_version": "1.1.0",
+  "seed_provenance": "crates/braid-cli/tests/update_support.rs keypair()",
+  "generated_by": "cargo test -p braid-cli --test update_manifest_vectors generate_vectors_when_braid_generate_env_is_set (BRAID_GENERATE_UPDATE_MANIFEST_VECTORS=<dir>)"
+}
