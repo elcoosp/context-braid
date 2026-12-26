@@ -7,9 +7,9 @@ use braid_model::artifact::{ArtifactKind, ArtifactOrigin};
 use braid_model::storage_policy::{
     ArtifactFact, CleanupReason, StorageCategory, StoragePolicy, UsageSnapshot, plan_cleanup,
 };
+use braid_store::StoredArtifactApply;
 use braid_store::artifacts::{ArtifactService, IngestRequest, NoopOpener};
 use braid_store::cleanup::{apply_cleanup, purge_expired, undo_staged};
-use braid_store::{InMemoryStore, StoredArtifactApply};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
@@ -54,7 +54,7 @@ fn main() -> anyhow::Result<()> {
     let shared = service.store();
     let now = braid_store::artifacts::now_ms();
     {
-        let mut store = shared.lock().expect("shared demo store mutex poisoned");
+        let store = shared.lock().expect("shared demo store mutex poisoned");
         let mut row = store.artifact(&settled.id)?.expect("artifact just stored");
         let mut document: braid_model::artifact::Artifact = serde_json::from_str(&row.document)?;
         let created = now - 90 * 24 * 3600 * 1000;
