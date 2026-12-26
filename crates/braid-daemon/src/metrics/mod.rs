@@ -64,6 +64,11 @@ pub const REJECTED: &str = "metrics.rejected";
 /// M37 T4: cumulative blind time per adapter (milliseconds), labeled
 /// `adapter` — how long an adapter's canaries say it cannot read the page.
 pub const ADAPTER_BLIND_TIME_MS: &str = "adapter.blind_time_ms";
+/// M159 T3 (`docs/milestones/M159.md`): the review queue's latency
+/// histogram, labeled `decision` — the queue wait one artifact spent from
+/// capture to an accepted terminal triage decision (the M186 insights
+/// input M186's completion notes deferred to this row).
+pub const REVIEW_DECISION_MS: &str = "review.decision_ms";
 
 /// Records one duration observation in milliseconds on the global registry.
 /// Unknown metric names or label keys outside the metric's allowlist are
