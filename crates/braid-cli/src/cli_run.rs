@@ -5,6 +5,7 @@
 
 use crate::cli::{
     AgentCommand, Cli, CliError, Command, CompletionShellArg, IntegrateCommand, ReposCommand,
+    SocketOverride,
 };
 use crate::completions;
 use crate::query::{self, Output};
@@ -126,52 +127,75 @@ fn run_integrate_command(command: &IntegrateCommand) -> Result<(), CliError> {
 ///
 /// Returns a [`CliError`] classifying the failure (operation vs usage).
 pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
-    let socket_override = || -> Result<PathBuf, CliError> {
-        cli.socket.clone().map_or_else(
-            || query::configured_socket_path().map_err(CliError::Operation),
-            Ok,
-        )
-    };
     let Some(command) = &cli.command else {
         // v0.2.0 compatibility: bare `braid` starts the daemon.
         return run_daemon(false);
     };
     match command {
-        Command::Status { json } => {
+        Command::Status { json, socket } => {
             print_read(
                 query::status,
-                cli,
+                &surface_socket(socket, cli.socket.as_ref())?,
                 if *json { Output::Json } else { Output::Human },
             )?;
         }
-        Command::Repos { json, command } => {
-            run_repos_command(cli, *json, command.as_ref(), &socket_override()?)?;
+        Command::Repos {
+            json,
+            command,
+            socket,
+        } => {
+            run_repos_command(
+                *json,
+                command.as_ref(),
+                &surface_socket(socket, cli.socket.as_ref())?,
+            )?;
         }
-        Command::Sessions { json } => {
+        Command::Sessions { json, socket } => {
             print_read(
                 query::sessions,
-                cli,
+                &surface_socket(socket, cli.socket.as_ref())?,
                 if *json { Output::Json } else { Output::Human },
             )?;
         }
-        Command::Focus { target } => {
-            query::focus(&socket_override()?, target)?;
+        Command::Focus { target, socket } => {
+            query::focus(&surface_socket(socket, cli.socket.as_ref())?, target)?;
         }
         Command::Open {
             repo,
             editor,
             terminal,
+            socket,
         } => {
-            query::open(&socket_override()?, repo, *editor, *terminal)?;
+            query::open(
+                &surface_socket(socket, cli.socket.as_ref())?,
+                repo,
+                *editor,
+                *terminal,
+            )?;
         }
-        Command::Mute { repo, duration_ms } => {
-            run_mute_command(&socket_override()?, repo, *duration_ms)?;
+        Command::Mute {
+            repo,
+            duration_ms,
+            socket,
+        } => {
+            run_mute_command(
+                &surface_socket(socket, cli.socket.as_ref())?,
+                repo,
+                *duration_ms,
+            )?;
         }
-        Command::Unmute { repo } => {
-            run_unmute_command(&socket_override()?, repo)?;
+        Command::Unmute { repo, socket } => {
+            run_unmute_command(&surface_socket(socket, cli.socket.as_ref())?, repo)?;
         }
-        Command::JumpAlert => query::jump_alert(&socket_override()?)?,
-        Command::Cycle { repo } => query::cycle(&socket_override()?, repo.as_deref())?,
+        Command::JumpAlert { socket } => {
+            query::jump_alert(&surface_socket(socket, cli.socket.as_ref())?)?;
+        }
+        Command::Cycle { repo, socket } => {
+            query::cycle(
+                &surface_socket(socket, cli.socket.as_ref())?,
+                repo.as_deref(),
+            )?;
+        }
         Command::Install {
             ext_ids,
             completions: completions_shell,
@@ -254,7 +278,9 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
         Command::Auth { command } => {
             crate::cli_auth::run_auth_command(command).map_err(CliError::Operation)?;
         }
-        Command::Agent { command } => run_agent_command(command, &socket_override()?)?,
+        Command::Agent { command, socket } => {
+            run_agent_command(command, &surface_socket(socket, cli.socket.as_ref())?)?;
+        }
         // M184 T1/T3: the prompt-hook report entry — best-effort, silent.
         Command::Report {
             phase,
@@ -263,6 +289,7 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
             duration,
             exit,
             focused,
+            socket,
         } => {
             let phase_str = match phase {
                 crate::cli_args::ShellPhaseArg::Preexec => "preexec",
@@ -276,12 +303,21 @@ pub fn dispatch(cli: &Cli) -> Result<(), CliError> {
                 exit.as_deref(),
                 focused.as_deref(),
             );
-            crate::cli_shell::run_shell_report(Some(&socket_override()?), &params)
+            let socket = surface_socket(socket, cli.socket.as_ref())?;
+            crate::cli_shell::run_shell_report(Some(&socket), &params)
                 .map_err(CliError::Operation)?;
         }
-        Command::Run { command, worktree } => {
-            let code = crate::cli_agents::run_wrapped(command, &socket_override()?, *worktree)
-                .map_err(CliError::Operation)?;
+        Command::Run {
+            command,
+            worktree,
+            socket,
+        } => {
+            let code = crate::cli_agents::run_wrapped(
+                command,
+                &surface_socket(socket, cli.socket.as_ref())?,
+                *worktree,
+            )
+            .map_err(CliError::Operation)?;
             if code != 0 {
                 return Err(CliError::ChildExit(code));
             }
@@ -348,12 +384,21 @@ fn run_host_command(args: &[String]) -> Result<(), CliError> {
     braid_host::run_host_with_args(&full).map_err(CliError::Operation)
 }
 
+/// Resolves the effective socket for a daemon-facing arm (M129 U-004): the
+/// surface's own `--socket` wins over the top-level pre-subcommand spelling,
+/// and with neither present the configured socket is used.
+fn surface_socket(surface: &SocketOverride, top: Option<&PathBuf>) -> Result<PathBuf, CliError> {
+    surface.path.as_ref().or(top).cloned().map_or_else(
+        || query::configured_socket_path().map_err(CliError::Operation),
+        Ok,
+    )
+}
+
 /// Runs one socket-backed read command with the resolved socket and prints
 /// its output (the `--json`/human split of M19 T2).
 /// The `braid repos [list|add|remove]` dispatch (M66 T3): the list arm
 /// keeps the `--json`/human split; the pin arms print the daemon's answer.
 fn run_repos_command(
-    cli: &Cli,
     json: bool,
     command: Option<&ReposCommand>,
     socket: &std::path::Path,
@@ -362,7 +407,7 @@ fn run_repos_command(
         None => {
             print_read(
                 query::repos,
-                cli,
+                socket,
                 if json { Output::Json } else { Output::Human },
             )?;
         }
@@ -406,14 +451,10 @@ pub fn repos_remove(socket: &std::path::Path, path: &str) -> Result<String, CliE
 
 fn print_read(
     command: impl Fn(&std::path::Path, Output) -> Result<String, CliError>,
-    cli: &Cli,
+    socket: &std::path::Path,
     output: Output,
 ) -> Result<(), CliError> {
-    let socket = cli.socket.clone().map_or_else(
-        || query::configured_socket_path().map_err(CliError::Operation),
-        Ok,
-    )?;
-    println!("{}", command(&socket, output)?);
+    println!("{}", command(socket, output)?);
     Ok(())
 }
 
