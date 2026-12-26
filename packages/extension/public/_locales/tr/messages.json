@@ -157,5 +157,13 @@
   "popupPinQueued": {
     "message": "Pin isteği gönderildi",
     "description": "M129 pop-up — dürüst gönderim onayı (INV-15)"
+  },
+  "optionsActionFailed": {
+    "message": "Son işlem başarısız oldu — ayar uygulanmadı.",
+    "description": "M129 seçenekler — dürüst durum bildirimleri (INV-15)"
+  },
+  "optionsPermissionDenied": {
+    "message": "İzin reddedildi — ayar uygulanmadı.",
+    "description": "M129 seçenekler — dürüst durum bildirimleri (INV-15)"
   }
 }
