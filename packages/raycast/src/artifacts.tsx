@@ -7,6 +7,7 @@ import {
   artifactExport,
   artifactList,
   artifactOpen,
+  artifactPath,
   artifactPreview,
   artifactReveal,
 } from "./lib/artifactStore";
