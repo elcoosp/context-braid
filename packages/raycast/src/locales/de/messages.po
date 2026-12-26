@@ -34,54 +34,54 @@ msgid "Open in Finder"
 msgstr "Im Finder öffnen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:137
+#: src/menu-bar.tsx:139
 msgid "Open Repository on GitHub"
 msgstr "Repository auf GitHub öffnen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:144
+#: src/menu-bar.tsx:150
 msgid "Mute Repo Alerts (30m)"
 msgstr "Repo-Benachrichtigungen stummschalten (30 Min.)"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:177
+#: src/menu-bar.tsx:183
 msgid "ContextBraid Engine Offline"
 msgstr "ContextBraid-Engine offline"
 
 #. js-lingui-explicit-id
 #: src/components/FailureState.tsx:50
-#: src/menu-bar.tsx:179
-#: src/menu-bar.tsx:250
+#: src/menu-bar.tsx:185
+#: src/menu-bar.tsx:261
 msgid "Open Project Cockpit"
 msgstr "Projekt-Cockpit öffnen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:194
+#: src/menu-bar.tsx:200
 msgid "Jump to Next Agent Alert"
 msgstr "Zur nächsten Agenten-Benachrichtigung springen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:228
+#: src/menu-bar.tsx:239
 msgid "Active"
 msgstr "Aktiv"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:233
+#: src/menu-bar.tsx:244
 msgid "Repositories"
 msgstr "Repositories"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:239
+#: src/menu-bar.tsx:250
 msgid "Preferences"
 msgstr "Einstellungen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:243
+#: src/menu-bar.tsx:254
 msgid "Notifications: Always On"
 msgstr "Benachrichtigungen: Immer aktiv"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:244
+#: src/menu-bar.tsx:255
 msgid "Notifications: Focus-Aware"
 msgstr "Benachrichtigungen: Fokusabhängig"
 
@@ -99,36 +99,6 @@ msgstr "Native Menüleiste empfohlen"
 #: src/view-model/menuBar.ts:199
 msgid "The native ContextBraid.app menu bar is the primary surface — keep this Raycast item as a fallback or hide it in preferences."
 msgstr "Die native ContextBraid.app-Menüleiste ist die primäre Oberfläche — behalte diesen Raycast-Eintrag als Fallback oder blende ihn in den Einstellungen aus."
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:323
-#~ msgid "artifactActionCopyPath"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:351
-#~ msgid "artifactActionDiscard"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:344
-#~ msgid "artifactActionExport"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:330
-#~ msgid "artifactActionOpen"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:316
-#~ msgid "artifactActionPreview"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:337
-#~ msgid "artifactActionReveal"
-#~ msgstr ""
 
 #. js-lingui-explicit-id
 #. placeholder {0}: count
@@ -184,17 +154,17 @@ msgid "32-character Extension ID"
 msgstr "32-stellige Erweiterungs-ID"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:173
+#: src/agent-inbox.tsx:171
 msgid "inboxActionAck"
 msgstr "Bestätigen"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:96
+#: src/agent-inbox.tsx:95
 msgid "inboxAckedToast"
 msgstr "Bestätigt — derselbe Zustand bleibt still"
 
 #. js-lingui-explicit-id
-#: src/lib/daemonActions.ts:23
+#: src/lib/daemonActions.ts:26
 msgid "actionFailed"
 msgstr "Aktion fehlgeschlagen"
 
@@ -219,32 +189,32 @@ msgid "m125MenuBarNoReposTip"
 msgstr "Fügen Sie einen mit `braid repos add /pfad/zum/repo` hinzu — er erscheint hier."
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:155
+#: src/agent-inbox.tsx:153
 msgid "inboxEmptyHint"
 msgstr "Agent-Warnungen erscheinen hier — bestätigen oder schlummern Sie sie"
 
 #. placeholder {0}: proj.repo_name
-#: src/lib/daemonActions.ts:55
+#: src/lib/daemonActions.ts:58
 msgid "Alerts unmuted for {0}"
 msgstr "Benachrichtigungen für {0} wieder aktiviert"
 
 #. js-lingui-explicit-id
 #: src/components/ArtifactListPane.tsx:20
 msgid "artifactKindAll"
-msgstr ""
+msgstr "Alle Arten"
 
 #. js-lingui-explicit-id
 #: src/components/ArtifactListPane.tsx:29
 msgid "artifactStateAll"
-msgstr ""
+msgstr "Alle Zustände"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:175
+#: src/artifacts.tsx:176
 msgid "artifactDiscardGone"
-msgstr ""
+msgstr "Bereits verworfen"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:100
+#: src/agent-inbox.tsx:99
 msgid "inboxAckGoneToast"
 msgstr "Bereits erledigt"
 
@@ -320,7 +290,7 @@ msgstr "Extension-ID konfigurieren"
 
 #: src/components/ActionsPanel.tsx:277
 #: src/components/EmptyState.tsx:180
-#: src/index.tsx:258
+#: src/index.tsx:269
 msgid "Connect Browser Extension ID"
 msgstr "Browser-Erweiterungs-ID verbinden"
 
@@ -334,7 +304,7 @@ msgstr "Verbindung zur lokalen Engine…"
 msgid "m102ConnLost"
 msgstr "Verbindung verloren"
 
-#: src/index.tsx:93
+#: src/index.tsx:102
 msgid "ContextBraid engine active"
 msgstr "ContextBraid-Engine aktiv"
 
@@ -348,6 +318,11 @@ msgid "ContextBraid local engine is not running"
 msgstr "Lokale ContextBraid-Engine läuft nicht"
 
 #. js-lingui-explicit-id
+#: src/lib/feedback.ts:29
+msgid "raycastCopied"
+msgstr "Kopiert"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: repoName
 #: src/lib/dropFlow.ts:164
 msgid "dropZipPromptCopied"
@@ -359,7 +334,7 @@ msgid "m102CopyDoctor"
 msgstr "Befehl `braid doctor` kopieren"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:217
+#: src/menu-bar.tsx:223
 msgid "m125MenuBarCopyReposAdd"
 msgstr "Befehl `braid repos add` kopieren"
 
@@ -379,9 +354,14 @@ msgid "m37ReportAction"
 msgstr "Bericht über defekten Adapter kopieren"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:240
+#: src/pin-tab.tsx:241
 msgid "pinTabCopyLink"
 msgstr "Konversationslink kopieren"
+
+#. js-lingui-explicit-id
+#: src/lib/feedback.ts:30
+msgid "raycastCopyFailed"
+msgstr "Kopieren fehlgeschlagen"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: proj.last_commit_sha
@@ -397,6 +377,11 @@ msgstr "Repository-Pfad kopieren"
 #: src/search-sessions.tsx:177
 msgid "sessionsCopyId"
 msgstr "Sitzungs-ID kopieren"
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:147
+msgid "artifactActionCopyPath"
+msgstr "Gespeicherten Pfad kopieren"
 
 #. js-lingui-explicit-id
 #: src/show-logs.ts:28
@@ -422,9 +407,14 @@ msgid "Cycle Project Windows"
 msgstr "Projektfenster durchschalten"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:174
+#: src/components/ArtifactListPane.tsx:165
+msgid "artifactActionDiscard"
+msgstr "Verwerfen"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:175
 msgid "artifactDiscarded"
-msgstr ""
+msgstr "Verworfen"
 
 #. js-lingui-explicit-id
 #: src/setup-wizard.tsx:173
@@ -501,9 +491,14 @@ msgid "Error"
 msgstr "Fehler"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:160
+#: src/components/ArtifactListPane.tsx:161
+msgid "artifactActionExport"
+msgstr "In Downloads exportieren"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:161
 msgid "artifactExported"
-msgstr ""
+msgstr "Exportiert"
 
 #: src/PairBrowserForm.tsx:40
 msgid "Extension registered! Click Reload (↻) in your browser."
@@ -515,16 +510,16 @@ msgid "doctorSummaryFailed"
 msgstr "Fehler"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:202
+#: src/pin-tab.tsx:203
 msgid "pinTabSearchPlaceholder"
 msgstr "Agent-Tabs filtern"
 
-#: src/index.tsx:227
+#: src/index.tsx:238
 msgid "Filter by status"
 msgstr "Nach Status filtern"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:70
+#: src/pin-tab.tsx:71
 msgid "pinTabCandidatesPlaceholder"
 msgstr "Kandidaten-Repos filtern"
 
@@ -534,14 +529,14 @@ msgid "wizardSearchPlaceholder"
 msgstr "Einrichtungsschritte filtern"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:131
+#: src/agent-inbox.tsx:129
 msgid "inboxSearchPlaceholder"
 msgstr "Warteschlange filtern"
 
 #. js-lingui-explicit-id
 #: src/components/ArtifactListPane.tsx:43
 msgid "artifactFilterTip"
-msgstr ""
+msgstr "Katalog filtern"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:63
@@ -577,7 +572,7 @@ msgstr "Detailbereich ausblenden"
 msgid "How to find it"
 msgstr "So findest du sie"
 
-#: src/index.tsx:244
+#: src/index.tsx:255
 msgid "Install / Start Engine"
 msgstr "Engine installieren / starten"
 
@@ -590,7 +585,7 @@ msgstr "Installation & Aktualisierung der Engine"
 msgid "Install and Start Now"
 msgstr "Jetzt installieren und starten"
 
-#: src/index.tsx:100
+#: src/index.tsx:109
 msgid "Installation error"
 msgstr "Installationsfehler"
 
@@ -599,7 +594,12 @@ msgid "Invalid ID (32 lowercase letters expected)"
 msgstr "Ungültige ID (32 Kleinbuchstaben erwartet)"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:191
+#: src/jump-alert.ts:20
+msgid "jumpAlertFailedToast"
+msgstr "Sprung fehlgeschlagen"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:189
 msgid "inboxActionFocus"
 msgstr "Nächste Warnung aufrufen"
 
@@ -607,9 +607,14 @@ msgstr "Nächste Warnung aufrufen"
 msgid "Jump to Next Agent Alert"
 msgstr "Zur nächsten Agenten-Meldung springen"
 
-#: src/jump-alert.ts:9
+#: src/jump-alert.ts:29
 msgid "Jumped to next agent alert"
 msgstr "Zur nächsten Agenten-Meldung gesprungen"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:204
+msgid "inboxJumpedToast"
+msgstr "Zum nächsten Agent-Alarm gesprungen"
 
 #. js-lingui-explicit-id
 #: src/view-model/commands.ts:78
@@ -632,9 +637,9 @@ msgid "wizardStepRepoRootsSubtitle"
 msgstr "Listet die unter Ihren Stammverzeichnissen gefundenen Repositories auf"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:108
+#: src/components/ArtifactListPane.tsx:107
 msgid "artifactPreviewLoading"
-msgstr ""
+msgstr "Begrenzte Vorschau wird geladen …"
 
 #. js-lingui-explicit-id
 #: src/view-model/commands.ts:45
@@ -647,8 +652,8 @@ msgid "6fzWH-"
 msgstr "Repo-Alarme stummschalten ({muteMinutes}m)"
 
 #. placeholder {0}: proj.repo_name
-#: src/lib/daemonActions.ts:60
-#: src/menu-bar.tsx:153
+#: src/lib/daemonActions.ts:63
+#: src/menu-bar.tsx:159
 msgid "Muted {0} for {muteMinutes}m"
 msgstr "{0} für {muteMinutes}m stummgeschaltet"
 
@@ -680,7 +685,7 @@ msgid "m104NoSessions"
 msgstr "Noch keine Agent-Sitzungen gemeldet"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:186
+#: src/pin-tab.tsx:187
 msgid "pinTabNoTabs"
 msgstr "Keine Agent-Tabs zum Anheften"
 
@@ -690,9 +695,9 @@ msgid "m102NoSessions"
 msgstr "Noch keine KI-Agent-Sitzungen"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:219
+#: src/artifacts.tsx:220
 msgid "artifactEmptyTitle"
-msgstr ""
+msgstr "Keine passenden Artefakte"
 
 #. js-lingui-explicit-id
 #: src/view-model/commands.ts:40
@@ -730,9 +735,9 @@ msgid "m102NoRepos"
 msgstr "Noch keine Repositorys"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:126
+#: src/artifacts.tsx:127
 msgid "artifactPathMissing"
-msgstr ""
+msgstr "Keine gespeicherte Datei für diese ID"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:125
@@ -740,7 +745,7 @@ msgid "wizardStatusPending"
 msgstr "Noch nicht ausgeführt"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:154
+#: src/agent-inbox.tsx:152
 msgid "inboxEmpty"
 msgstr "Nichts erfordert Sie"
 
@@ -754,7 +759,7 @@ msgstr "Nichts anzuzeigen"
 msgid "sessionsOpenRepo"
 msgstr "Zugeordnetes Repo im Editor öffnen"
 
-#: src/index.tsx:249
+#: src/index.tsx:260
 msgid "Open Extension Preferences"
 msgstr "Erweiterungseinstellungen öffnen"
 
@@ -762,6 +767,11 @@ msgstr "Erweiterungseinstellungen öffnen"
 #: src/components/ActionsPanel.tsx:177
 msgid "Open in {0}"
 msgstr "In {0} öffnen"
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:152
+msgid "artifactActionOpen"
+msgstr "Im Editor öffnen"
 
 #. js-lingui-explicit-id
 #: src/switch-workspace.tsx:152
@@ -817,9 +827,9 @@ msgid "doctorSummaryPassed"
 msgstr "bestanden"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:120
+#: src/artifacts.tsx:121
 msgid "artifactPathCopied"
-msgstr ""
+msgstr "Pfad kopiert"
 
 #. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:94
@@ -827,28 +837,33 @@ msgid "m102Permissions"
 msgstr "Zugriff verweigert"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:226
+#: src/pin-tab.tsx:227
 msgid "pinTabPinTo"
 msgstr "An Repo pinnen…"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:76
+#: src/pin-tab.tsx:77
 msgid "pinTabCandidatesTitle"
 msgstr "An Repository pinnen"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:90
+#: src/pin-tab.tsx:91
 msgid "pinTabPinAction"
 msgstr "An dieses Repo pinnen"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:44
+#: src/pin-tab.tsx:45
 msgid "pinTabPinnedToast"
 msgstr "Gepinnt — der Matcher lernt (M70)"
 
 #: src/components/EmptyState.tsx:52
 msgid "Press Enter to automatically install and start the local background service."
 msgstr "Drücke die Eingabetaste, um den lokalen Hintergrunddienst automatisch zu installieren und zu starten."
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:137
+msgid "artifactActionPreview"
+msgstr "Vorschau"
 
 #: src/view-model/rows.ts:150
 msgid "Private window"
@@ -888,7 +903,7 @@ msgid "m102NoSessionsBody"
 msgstr "Die Repositorys sind verbunden, aber es sind noch keine KI-Agent-Tabs verknüpft."
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:190
+#: src/pin-tab.tsx:191
 msgid "pinTabNoTabsHint"
 msgstr "Repositorys sind verbunden, aber noch kein Browser-Agent-Tab meldet sich — öffnen Sie einen Agent-Tab oder koppeln Sie die Erweiterung."
 
@@ -909,6 +924,11 @@ msgid "m102RetryNow"
 msgstr "Jetzt wiederholen"
 
 #. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:156
+msgid "artifactActionReveal"
+msgstr "Im Finder zeigen"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:92
 msgid "wizardStepEnablePlatformsSubtitle"
 msgstr "Prüft die mit dem Daemon synchronisierten Erkennungseinstellungen"
@@ -927,14 +947,14 @@ msgstr "Führt den vollständigen Doctor aus und verlangt null Fehler"
 msgid "Save and Reconnect"
 msgstr "Speichern und neu verbinden"
 
-#: src/index.tsx:221
+#: src/index.tsx:232
 msgid "Search a repo, branch, AI agent, or editor..."
 msgstr "Repository, Branch, KI-Agent oder Editor suchen..."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:198
+#: src/artifacts.tsx:199
 msgid "artifactSearchPlaceholder"
-msgstr ""
+msgstr "Artefakte nach Name, Repo oder Sitzung suchen"
 
 #. js-lingui-explicit-id
 #: src/search-sessions.tsx:111
@@ -1010,16 +1030,16 @@ msgid "wizardSkipped"
 msgstr "vom Benutzer übersprungen"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:182
+#: src/agent-inbox.tsx:180
 msgid "inboxActionSnooze"
 msgstr "Repo 30 Min. schlummern (stumm)"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:113
+#: src/agent-inbox.tsx:112
 msgid "inboxSnoozedToast"
 msgstr "Repository für 30 Minuten schlummert"
 
-#: src/index.tsx:84
+#: src/index.tsx:93
 msgid "Starting ContextBraid engine..."
 msgstr "ContextBraid-Engine wird gestartet..."
 
@@ -1055,11 +1075,6 @@ msgid "switcherNoMatchHint"
 msgstr "Das Cockpit zeigt jedes verbundene Repo mit seinen Agent-Tabs"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:203
-msgid "inboxJumpToast"
-msgstr "Der Daemon-Sprung folgt dieser Reihenfolge"
-
-#. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:128
 msgid "m102LiveUnexpectedBody"
 msgstr "Das Dashboard ist aktiv, aber keine Sitzung passt zu diesem Filter."
@@ -1080,14 +1095,14 @@ msgid "m102ConnLostBody"
 msgstr "Die lokale Engine antwortet nicht — jetzt wiederholen oder auf die automatische Wiederverbindung warten."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:69
+#: src/artifacts.tsx:70
 msgid "artifactPreviewUnavailable"
-msgstr ""
+msgstr "Die Vorschau ist nicht verfügbar — der Speicher antwortete mit einem Fehler."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:223
+#: src/artifacts.tsx:224
 msgid "artifactEmptyBody"
-msgstr ""
+msgstr "Die Speicherseite ist für diesen Filter leer — Aufnahmen treffen hier aus der Erweiterung, der Drop-Inbox und dem Daemon-Abzug ein."
 
 #. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:105
@@ -1131,7 +1146,7 @@ msgid "wizardStepEngineSubtitle"
 msgstr "Prüft, ob der Daemon lebt und die Update-Selbstprüfung besteht"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:150
+#: src/agent-inbox.tsx:148
 msgid "inboxSectionTitle"
 msgstr "Warten auf Sie"
 
