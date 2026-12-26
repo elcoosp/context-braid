@@ -34,54 +34,54 @@ msgid "Open in Finder"
 msgstr "Finder에서 열기"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:137
+#: src/menu-bar.tsx:139
 msgid "Open Repository on GitHub"
 msgstr "GitHub에서 저장소 열기"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:144
+#: src/menu-bar.tsx:150
 msgid "Mute Repo Alerts (30m)"
 msgstr "저장소 알림 음소거 (30분)"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:177
+#: src/menu-bar.tsx:183
 msgid "ContextBraid Engine Offline"
 msgstr "ContextBraid 엔진 오프라인"
 
 #. js-lingui-explicit-id
 #: src/components/FailureState.tsx:50
-#: src/menu-bar.tsx:179
-#: src/menu-bar.tsx:250
+#: src/menu-bar.tsx:185
+#: src/menu-bar.tsx:261
 msgid "Open Project Cockpit"
 msgstr "프로젝트 콕핏 열기"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:194
+#: src/menu-bar.tsx:200
 msgid "Jump to Next Agent Alert"
 msgstr "다음 에이전트 알림으로 이동"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:228
+#: src/menu-bar.tsx:239
 msgid "Active"
 msgstr "활성"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:233
+#: src/menu-bar.tsx:244
 msgid "Repositories"
 msgstr "저장소"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:239
+#: src/menu-bar.tsx:250
 msgid "Preferences"
 msgstr "환경설정"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:243
+#: src/menu-bar.tsx:254
 msgid "Notifications: Always On"
 msgstr "알림: 항상 켜짐"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:244
+#: src/menu-bar.tsx:255
 msgid "Notifications: Focus-Aware"
 msgstr "알림: 포커스 인식"
 
@@ -99,36 +99,6 @@ msgstr "네이티브 메뉴 막대 권장"
 #: src/view-model/menuBar.ts:199
 msgid "The native ContextBraid.app menu bar is the primary surface — keep this Raycast item as a fallback or hide it in preferences."
 msgstr "ContextBraid.app의 네이티브 메뉴 막대가 기본 화면입니다. 이 Raycast 항목은 대체 수단으로 유지하거나 환경설정에서 숨기세요."
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:323
-#~ msgid "artifactActionCopyPath"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:351
-#~ msgid "artifactActionDiscard"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:344
-#~ msgid "artifactActionExport"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:330
-#~ msgid "artifactActionOpen"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:316
-#~ msgid "artifactActionPreview"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:337
-#~ msgid "artifactActionReveal"
-#~ msgstr ""
 
 #. js-lingui-explicit-id
 #. placeholder {0}: count
@@ -184,17 +154,17 @@ msgid "32-character Extension ID"
 msgstr "32자 확장 프로그램 ID"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:173
+#: src/agent-inbox.tsx:171
 msgid "inboxActionAck"
 msgstr "확인"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:96
+#: src/agent-inbox.tsx:95
 msgid "inboxAckedToast"
 msgstr "확인됨 — 같은 상태는 조용히 유지됩니다"
 
 #. js-lingui-explicit-id
-#: src/lib/daemonActions.ts:23
+#: src/lib/daemonActions.ts:26
 msgid "actionFailed"
 msgstr "작업 실패"
 
@@ -219,32 +189,32 @@ msgid "m125MenuBarNoReposTip"
 msgstr "`braid repos add /path/to/repo` 로 추가하세요 — 여기에 표시됩니다."
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:155
+#: src/agent-inbox.tsx:153
 msgid "inboxEmptyHint"
 msgstr "에이전트 경고가 여기에 표시됩니다 — 확인하거나 스누즈하세요"
 
 #. placeholder {0}: proj.repo_name
-#: src/lib/daemonActions.ts:55
+#: src/lib/daemonActions.ts:58
 msgid "Alerts unmuted for {0}"
 msgstr "{0} 알림 음소거 해제됨"
 
 #. js-lingui-explicit-id
 #: src/components/ArtifactListPane.tsx:20
 msgid "artifactKindAll"
-msgstr ""
+msgstr "모든 종류"
 
 #. js-lingui-explicit-id
 #: src/components/ArtifactListPane.tsx:29
 msgid "artifactStateAll"
-msgstr ""
+msgstr "모든 상태"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:175
+#: src/artifacts.tsx:176
 msgid "artifactDiscardGone"
-msgstr ""
+msgstr "이미 버려짐"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:100
+#: src/agent-inbox.tsx:99
 msgid "inboxAckGoneToast"
 msgstr "이미 처리됨"
 
@@ -320,7 +290,7 @@ msgstr "확장 ID 설정"
 
 #: src/components/ActionsPanel.tsx:277
 #: src/components/EmptyState.tsx:180
-#: src/index.tsx:258
+#: src/index.tsx:269
 msgid "Connect Browser Extension ID"
 msgstr "브라우저 확장 프로그램 ID 연결"
 
@@ -334,7 +304,7 @@ msgstr "로컬 엔진에 연결 중…"
 msgid "m102ConnLost"
 msgstr "연결 끊김"
 
-#: src/index.tsx:93
+#: src/index.tsx:102
 msgid "ContextBraid engine active"
 msgstr "ContextBraid 엔진 활성"
 
@@ -348,6 +318,11 @@ msgid "ContextBraid local engine is not running"
 msgstr "ContextBraid 로컬 엔진이 실행되고 있지 않습니다"
 
 #. js-lingui-explicit-id
+#: src/lib/feedback.ts:29
+msgid "raycastCopied"
+msgstr "복사됨"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: repoName
 #: src/lib/dropFlow.ts:164
 msgid "dropZipPromptCopied"
@@ -359,7 +334,7 @@ msgid "m102CopyDoctor"
 msgstr "`braid doctor` 명령 복사"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:217
+#: src/menu-bar.tsx:223
 msgid "m125MenuBarCopyReposAdd"
 msgstr "`braid repos add` 명령 복사"
 
@@ -379,9 +354,14 @@ msgid "m37ReportAction"
 msgstr "깨진 어댑터 보고서 복사"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:240
+#: src/pin-tab.tsx:241
 msgid "pinTabCopyLink"
 msgstr "대화 링크 복사"
+
+#. js-lingui-explicit-id
+#: src/lib/feedback.ts:30
+msgid "raycastCopyFailed"
+msgstr "복사 실패"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: proj.last_commit_sha
@@ -397,6 +377,11 @@ msgstr "저장소 경로 복사"
 #: src/search-sessions.tsx:177
 msgid "sessionsCopyId"
 msgstr "세션 ID 복사"
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:147
+msgid "artifactActionCopyPath"
+msgstr "저장된 경로 복사"
 
 #. js-lingui-explicit-id
 #: src/show-logs.ts:28
@@ -422,9 +407,14 @@ msgid "Cycle Project Windows"
 msgstr "프로젝트 창 전환"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:174
+#: src/components/ArtifactListPane.tsx:165
+msgid "artifactActionDiscard"
+msgstr "버리기"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:175
 msgid "artifactDiscarded"
-msgstr ""
+msgstr "버려짐"
 
 #. js-lingui-explicit-id
 #: src/setup-wizard.tsx:173
@@ -501,9 +491,14 @@ msgid "Error"
 msgstr "오류"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:160
+#: src/components/ArtifactListPane.tsx:161
+msgid "artifactActionExport"
+msgstr "다운로드로 내보내기"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:161
 msgid "artifactExported"
-msgstr ""
+msgstr "내보냄"
 
 #: src/PairBrowserForm.tsx:40
 msgid "Extension registered! Click Reload (↻) in your browser."
@@ -515,16 +510,16 @@ msgid "doctorSummaryFailed"
 msgstr "실패"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:202
+#: src/pin-tab.tsx:203
 msgid "pinTabSearchPlaceholder"
 msgstr "에이전트 탭 필터링"
 
-#: src/index.tsx:227
+#: src/index.tsx:238
 msgid "Filter by status"
 msgstr "상태별 필터링"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:70
+#: src/pin-tab.tsx:71
 msgid "pinTabCandidatesPlaceholder"
 msgstr "후보 저장소 필터링"
 
@@ -534,14 +529,14 @@ msgid "wizardSearchPlaceholder"
 msgstr "설정 단계 필터링"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:131
+#: src/agent-inbox.tsx:129
 msgid "inboxSearchPlaceholder"
 msgstr "주의 대기열 필터링"
 
 #. js-lingui-explicit-id
 #: src/components/ArtifactListPane.tsx:43
 msgid "artifactFilterTip"
-msgstr ""
+msgstr "카탈로그 필터링"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:63
@@ -577,7 +572,7 @@ msgstr "상세 패널 숨기기"
 msgid "How to find it"
 msgstr "찾는 방법"
 
-#: src/index.tsx:244
+#: src/index.tsx:255
 msgid "Install / Start Engine"
 msgstr "엔진 설치 / 시작"
 
@@ -590,7 +585,7 @@ msgstr "설치 및 업데이트 엔진"
 msgid "Install and Start Now"
 msgstr "지금 설치 및 시작"
 
-#: src/index.tsx:100
+#: src/index.tsx:109
 msgid "Installation error"
 msgstr "설치 오류"
 
@@ -599,7 +594,12 @@ msgid "Invalid ID (32 lowercase letters expected)"
 msgstr "잘못된 ID입니다(소문자 32자 필요)"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:191
+#: src/jump-alert.ts:20
+msgid "jumpAlertFailedToast"
+msgstr "이동 실패"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:189
 msgid "inboxActionFocus"
 msgstr "다음 에이전트 알림으로 이동"
 
@@ -607,8 +607,13 @@ msgstr "다음 에이전트 알림으로 이동"
 msgid "Jump to Next Agent Alert"
 msgstr "다음 에이전트 알림으로 이동"
 
-#: src/jump-alert.ts:9
+#: src/jump-alert.ts:29
 msgid "Jumped to next agent alert"
+msgstr "다음 에이전트 알림으로 이동했습니다"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:204
+msgid "inboxJumpedToast"
 msgstr "다음 에이전트 알림으로 이동했습니다"
 
 #. js-lingui-explicit-id
@@ -632,9 +637,9 @@ msgid "wizardStepRepoRootsSubtitle"
 msgstr "구성한 루트 아래에서 발견된 저장소를 나열합니다"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:108
+#: src/components/ArtifactListPane.tsx:107
 msgid "artifactPreviewLoading"
-msgstr ""
+msgstr "제한된 미리보기를 불러오는 중…"
 
 #. js-lingui-explicit-id
 #: src/view-model/commands.ts:45
@@ -647,8 +652,8 @@ msgid "6fzWH-"
 msgstr "저장소 알림 음소거({muteMinutes}분)"
 
 #. placeholder {0}: proj.repo_name
-#: src/lib/daemonActions.ts:60
-#: src/menu-bar.tsx:153
+#: src/lib/daemonActions.ts:63
+#: src/menu-bar.tsx:159
 msgid "Muted {0} for {muteMinutes}m"
 msgstr "{0} 알림을 {muteMinutes}분 동안 음소거했습니다"
 
@@ -680,7 +685,7 @@ msgid "m104NoSessions"
 msgstr "아직 보고된 에이전트 세션이 없습니다"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:186
+#: src/pin-tab.tsx:187
 msgid "pinTabNoTabs"
 msgstr "고정할 에이전트 탭이 없습니다"
 
@@ -690,9 +695,9 @@ msgid "m102NoSessions"
 msgstr "아직 AI 에이전트 세션이 없습니다"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:219
+#: src/artifacts.tsx:220
 msgid "artifactEmptyTitle"
-msgstr ""
+msgstr "일치하는 아티팩트 없음"
 
 #. js-lingui-explicit-id
 #: src/view-model/commands.ts:40
@@ -730,9 +735,9 @@ msgid "m102NoRepos"
 msgstr "아직 저장소가 없습니다"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:126
+#: src/artifacts.tsx:127
 msgid "artifactPathMissing"
-msgstr ""
+msgstr "이 ID에 저장된 파일이 없습니다"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:125
@@ -740,7 +745,7 @@ msgid "wizardStatusPending"
 msgstr "아직 실행하지 않음"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:154
+#: src/agent-inbox.tsx:152
 msgid "inboxEmpty"
 msgstr "주의가 필요한 항목이 없습니다"
 
@@ -754,7 +759,7 @@ msgstr "표시할 내용이 없습니다"
 msgid "sessionsOpenRepo"
 msgstr "바인딩된 저장소를 에디터에서 열기"
 
-#: src/index.tsx:249
+#: src/index.tsx:260
 msgid "Open Extension Preferences"
 msgstr "확장 프로그램 환경설정 열기"
 
@@ -762,6 +767,11 @@ msgstr "확장 프로그램 환경설정 열기"
 #: src/components/ActionsPanel.tsx:177
 msgid "Open in {0}"
 msgstr "{0}에서 열기"
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:152
+msgid "artifactActionOpen"
+msgstr "편집기에서 열기"
 
 #. js-lingui-explicit-id
 #: src/switch-workspace.tsx:152
@@ -817,9 +827,9 @@ msgid "doctorSummaryPassed"
 msgstr "통과"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:120
+#: src/artifacts.tsx:121
 msgid "artifactPathCopied"
-msgstr ""
+msgstr "경로 복사됨"
 
 #. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:94
@@ -827,28 +837,33 @@ msgid "m102Permissions"
 msgstr "권한 거부됨"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:226
+#: src/pin-tab.tsx:227
 msgid "pinTabPinTo"
 msgstr "저장소에 고정…"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:76
+#: src/pin-tab.tsx:77
 msgid "pinTabCandidatesTitle"
 msgstr "저장소에 고정"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:90
+#: src/pin-tab.tsx:91
 msgid "pinTabPinAction"
 msgstr "이 저장소에 고정"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:44
+#: src/pin-tab.tsx:45
 msgid "pinTabPinnedToast"
 msgstr "고정됨 — 매처가 학습합니다 (M70)"
 
 #: src/components/EmptyState.tsx:52
 msgid "Press Enter to automatically install and start the local background service."
 msgstr "Enter 키를 눌러 로컬 백그라운드 서비스를 자동으로 설치하고 시작합니다."
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:137
+msgid "artifactActionPreview"
+msgstr "미리보기"
 
 #: src/view-model/rows.ts:150
 msgid "Private window"
@@ -888,7 +903,7 @@ msgid "m102NoSessionsBody"
 msgstr "저장소는 연결되었지만 아직 AI 에이전트 탭이 연결되지 않았습니다."
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:190
+#: src/pin-tab.tsx:191
 msgid "pinTabNoTabsHint"
 msgstr "저장소는 연결되어 있지만 아직 보고하는 브라우저 에이전트 탭이 없습니다 — 에이전트 탭을 열거나 확장 기능을 페어링하세요."
 
@@ -909,6 +924,11 @@ msgid "m102RetryNow"
 msgstr "지금 다시 시도"
 
 #. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:156
+msgid "artifactActionReveal"
+msgstr "파인더에서 보기"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:92
 msgid "wizardStepEnablePlatformsSubtitle"
 msgstr "데몬과 동기화되는 감지 설정을 검토합니다"
@@ -927,14 +947,14 @@ msgstr "전체 doctor를 실행하고 실패 0을 요구합니다"
 msgid "Save and Reconnect"
 msgstr "저장 및 다시 연결"
 
-#: src/index.tsx:221
+#: src/index.tsx:232
 msgid "Search a repo, branch, AI agent, or editor..."
 msgstr "저장소, 브랜치, AI 에이전트 또는 편집기 검색..."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:198
+#: src/artifacts.tsx:199
 msgid "artifactSearchPlaceholder"
-msgstr ""
+msgstr "이름, 저장소 또는 세션으로 아티팩트 검색"
 
 #. js-lingui-explicit-id
 #: src/search-sessions.tsx:111
@@ -1010,16 +1030,16 @@ msgid "wizardSkipped"
 msgstr "사용자가 건너뜀"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:182
+#: src/agent-inbox.tsx:180
 msgid "inboxActionSnooze"
 msgstr "저장소 30분 스누즈(음소거)"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:113
+#: src/agent-inbox.tsx:112
 msgid "inboxSnoozedToast"
 msgstr "저장소를 30분 스누즈했습니다"
 
-#: src/index.tsx:84
+#: src/index.tsx:93
 msgid "Starting ContextBraid engine..."
 msgstr "ContextBraid 엔진 시작 중..."
 
@@ -1055,11 +1075,6 @@ msgid "switcherNoMatchHint"
 msgstr "콕핏은 연결된 각 저장소와 에이전트 탭을 표시합니다"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:203
-msgid "inboxJumpToast"
-msgstr "데몬 전환은 이 순서를 따릅니다"
-
-#. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:128
 msgid "m102LiveUnexpectedBody"
 msgstr "대시보드는 활성 상태지만 이 필터와 일치하는 세션이 없습니다."
@@ -1080,14 +1095,14 @@ msgid "m102ConnLostBody"
 msgstr "로컬 엔진이 응답하지 않습니다. 지금 다시 시도하거나 자동 재연결을 기다리세요."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:69
+#: src/artifacts.tsx:70
 msgid "artifactPreviewUnavailable"
-msgstr ""
+msgstr "미리보기를 사용할 수 없습니다 — 저장소가 오류로 응답했습니다."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:223
+#: src/artifacts.tsx:224
 msgid "artifactEmptyBody"
-msgstr ""
+msgstr "이 필터에는 저장소 페이지가 비어 있습니다 — 캡처는 확장, 수신함, 데몬 가져오기에서 여기에 도착합니다."
 
 #. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:105
@@ -1131,7 +1146,7 @@ msgid "wizardStepEngineSubtitle"
 msgstr "데몬이 살아 있고 업데이트 자체 점검을 통과하는지 확인합니다"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:150
+#: src/agent-inbox.tsx:148
 msgid "inboxSectionTitle"
 msgstr "사용자 대기 중"
 
