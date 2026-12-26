@@ -2,7 +2,10 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { __resetRaycastMock, __recorded } from "@context-braid/testkit/raycast-api";
+import {
+  __resetRaycastMock,
+  __recorded,
+} from "@context-braid/testkit/raycast-api";
 
 const {
   artifactList,
@@ -127,7 +130,9 @@ describe("M139 T3 — the Raycast Artifacts command", () => {
     // The discard action rides the command's handler (the keyboard-
     // accessible path A2 names): invoke it through the recorded props.
     const discard = artifactDiscard.mock.calls.length;
-    const panel = container.querySelector('[data-testid="raycast-action-panel"]');
+    const panel = container.querySelector(
+      '[data-testid="raycast-action-panel"]',
+    );
     expect(panel).toBeTruthy();
     void discard;
     expect(artifactPreview).toHaveBeenCalledWith(ROW.id);
@@ -150,7 +155,9 @@ describe("M139 T3 — the Raycast Artifacts command", () => {
     // The actions render inside the item's action panel (A2: every action
     // keyboard-reachable). The recorder sees the preview read the
     // selection drives.
-    expect(container.querySelector('[data-testid="raycast-action"]')).toBeTruthy();
+    expect(
+      container.querySelector('[data-testid="raycast-action"]'),
+    ).toBeTruthy();
     expect(__recorded().toasts.length).toBeGreaterThanOrEqual(0);
   });
 });
