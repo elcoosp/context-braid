@@ -177,5 +177,13 @@
   "popupPinQueued": {
     "message": "Pin-Anfrage gesendet",
     "description": "M129 Popup — ehrliche Empfangsbestätigung (INV-15)"
+  },
+  "optionsActionFailed": {
+    "message": "Die letzte Aktion ist fehlgeschlagen — die Einstellung wurde nicht übernommen.",
+    "description": "M129 Optionen — Hinweise zum ehrlichen Zustand (INV-15)"
+  },
+  "optionsPermissionDenied": {
+    "message": "Berechtigung verweigert — die Einstellung wurde nicht übernommen.",
+    "description": "M129 Optionen — Hinweise zum ehrlichen Zustand (INV-15)"
   }
 }
