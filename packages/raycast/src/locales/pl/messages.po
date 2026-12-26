@@ -312,7 +312,7 @@ msgid "ContextBraid engine active"
 msgstr "Silnik ContextBraid aktywny"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:76
+#: src/setup-wizard.tsx:78
 msgid "wizardTestToastTitle"
 msgstr "ContextBraid obserwuje Twoich agentów"
 
@@ -420,7 +420,7 @@ msgid "artifactDiscarded"
 msgstr "Odrzucono"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:173
+#: src/setup-wizard.tsx:199
 msgid "wizardFixFailedToast"
 msgstr "Doctor --fix nie powiodło się"
 
@@ -435,7 +435,7 @@ msgid "doctorReportId"
 msgstr "sprawdzenie doctora nie ma swojego id"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:166
+#: src/setup-wizard.tsx:191
 msgid "wizardFixRerunToast"
 msgstr "Przebieg poprawek doctora ukończony — kroki z błędami ponownie uruchomiono"
 
@@ -527,7 +527,7 @@ msgid "pinTabCandidatesPlaceholder"
 msgstr "Filtruj kandydujące repozytoria"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:196
+#: src/setup-wizard.tsx:224
 msgid "wizardSearchPlaceholder"
 msgstr "Filtruj kroki konfiguracji"
 
@@ -547,7 +547,7 @@ msgid "wizardStepFinalHealthTitle"
 msgstr "Końcowe sprawdzenie kondycji"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:249
+#: src/setup-wizard.tsx:277
 msgid "wizardActionFix"
 msgstr "Napraw problemy (doctor --fix)"
 
@@ -708,7 +708,7 @@ msgid "pinCandidateNoMatch"
 msgstr "Brak automatycznych sygnałów — przypnij, aby nauczyć dopasowywacza"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:226
+#: src/setup-wizard.tsx:254
 msgid "wizardNoEvidence"
 msgstr "Brak dowodów — uruchom krok"
 
@@ -873,6 +873,11 @@ msgid "Private window"
 msgstr "Okno prywatne"
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:119
+msgid "wizardPersistFailedToast"
+msgstr "Nie zapisano postępu"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:154
 msgid "wizardActionRerunStep"
 msgstr "Uruchom krok ponownie"
@@ -916,7 +921,7 @@ msgid "wizardReposFound"
 msgstr "odkryto repozytoria"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:257
+#: src/setup-wizard.tsx:285
 msgid "wizardActionReset"
 msgstr "Wyzeruj kreatora"
 
@@ -1013,7 +1018,7 @@ msgid "wizardStepTestNotificationSubtitle"
 msgstr "Pokazuje alert testowy, abyś rozpoznał powiadomienia ContextBraid"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:241
+#: src/setup-wizard.tsx:269
 msgid "wizardActionSkipStep"
 msgstr "Pomiń krok"
 
@@ -1028,7 +1033,7 @@ msgid "wizardStatusSkip"
 msgstr "Pominięto"
 
 #. js-lingui-explicit-id
-#: src/lib/setupWizard.ts:252
+#: src/lib/setupWizard.ts:292
 msgid "wizardSkipped"
 msgstr "pominięto przez użytkownika"
 
@@ -1047,17 +1052,17 @@ msgid "Starting ContextBraid engine..."
 msgstr "Uruchamianie silnika ContextBraid..."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:146
+#: src/setup-wizard.tsx:170
 msgid "wizardStepCrashedToast"
 msgstr "Krok uległ awarii"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:123
+#: src/setup-wizard.tsx:147
 msgid "wizardStepFailedToast"
 msgstr "Krok wymaga uwagi"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:127
+#: src/setup-wizard.tsx:151
 msgid "wizardStepSkippedToast"
 msgstr "Krok pominięto"
 
@@ -1103,6 +1108,11 @@ msgid "artifactPreviewUnavailable"
 msgstr "Podgląd jest niedostępny — magazyn odpowiedział błędem."
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:123
+msgid "wizardPersistFailedDetail"
+msgstr "Krok został wykonany, ale kreator nie mógł zapisać postępu. Uruchom krok ponownie, aby spróbować jeszcze raz."
+
+#. js-lingui-explicit-id
 #: src/artifacts.tsx:224
 msgid "artifactEmptyBody"
 msgstr "Strona magazynu jest pusta dla tego filtra — przechwyty trafiają tutaj z rozszerzenia, skrzynki Drop i demona."
@@ -1113,7 +1123,7 @@ msgid "m102RecoveringBody"
 msgstr "Subskrypcja ponownie się zsynchronizowała po pominiętych aktualizacjach — widok jest odbudowywany."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:80
+#: src/setup-wizard.tsx:82
 msgid "wizardTestToastMessage"
 msgstr "Tak wygląda alert agenta"
 
@@ -1164,7 +1174,7 @@ msgid "sessionKindWeb"
 msgstr "Agent webowy"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:187
+#: src/setup-wizard.tsx:214
 msgid "wizardResetToast"
 msgstr "Kreator wyzerowany"
 
