@@ -4,10 +4,13 @@
 .SH NAME
 focus \- Focus an agent tab (repo name or browser:window:tab)
 .SH SYNOPSIS
-\fBfocus\fR [\fB\-h\fR|\fB\-\-help\fR] <\fITARGET\fR> 
+\fBfocus\fR [\fB\-\-socket\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fITARGET\fR> 
 .SH DESCRIPTION
 Focus an agent tab (repo name or browser:window:tab)
 .SH OPTIONS
+.TP
+\fB\-\-socket\fR \fI<PATH>\fR
+Override the daemon socket path (defaults to the configured socket)
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help
