@@ -83,13 +83,17 @@ export function filterArtifacts(
 /** The bounded preview payload as the detail pane's markdown (INV-13). */
 export function previewDetail(preview: ArtifactPreviewResult): string {
   if (preview.preview_kind === "tree") {
-    const lines = preview.entries.map((entry) =>
+    // The daemon's tree payload may omit the entries list (the typed
+    // optional the M129 round-3 typecheck gate surfaced): an absent list
+    // renders as the honest empty tree, never a crash (INV-15).
+    const entries = preview.entries ?? [];
+    const lines = entries.map((entry) =>
       entry.is_dir
         ? `- ${entry.name}`
         : `- ${entry.name} (${formatBytes(entry.size)})`,
     );
     const header = preview.entries_truncated
-      ? `Showing the first ${preview.entries.length} of ${preview.total_entries.toLocaleString(
+      ? `Showing the first ${entries.length} of ${preview.total_entries.toLocaleString(
           "en-US",
         )} entries`
       : `${preview.total_entries} entries`;
