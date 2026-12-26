@@ -21,7 +21,8 @@
     "test:coverage": "lingui compile --typescript && vitest run --coverage",
     "example:live-dashboard": "tsx examples/live-dashboard.mts",
     "example:shortcut-map": "tsx examples/shortcut-map.mts",
-    "example:setup-wizard": "tsx examples/setup-wizard.mts",
+    "example:setup-wizard": "tsx --tsconfig ./tsconfig.bench.json examples/setup-wizard.mts",
+    "example:wizard-persistence": "tsx --tsconfig ./tsconfig.bench.json examples/wizard-persistence.mts",
     "example:agent-inbox": "tsx examples/agent-inbox.mts",
     "example:menu-bar": "tsx --tsconfig ./tsconfig.bench.json examples/menu-bar-refresh.mts",
     "bench:setup-wizard": "tsx scripts/setup-wizard-bench.ts",
@@ -218,11 +219,11 @@
           "value": "en"
         },
         {
-          "title": "Español",
+          "title": "Espa\u00f1ol",
           "value": "es"
         },
         {
-          "title": "Français",
+          "title": "Fran\u00e7ais",
           "value": "fr"
         },
         {
@@ -238,31 +239,31 @@
           "value": "pl"
         },
         {
-          "title": "Português (Brasil)",
+          "title": "Portugu\u00eas (Brasil)",
           "value": "pt-BR"
         },
         {
-          "title": "Русский",
+          "title": "\u0420\u0443\u0441\u0441\u043a\u0438\u0439",
           "value": "ru"
         },
         {
-          "title": "Türkçe",
+          "title": "T\u00fcrk\u00e7e",
           "value": "tr"
         },
         {
-          "title": "日本語",
+          "title": "\u65e5\u672c\u8a9e",
           "value": "ja"
         },
         {
-          "title": "한국어",
+          "title": "\ud55c\uad6d\uc5b4",
           "value": "ko"
         },
         {
-          "title": "简体中文",
+          "title": "\u7b80\u4f53\u4e2d\u6587",
           "value": "zh-CN"
         },
         {
-          "title": "繁體中文",
+          "title": "\u7e41\u9ad4\u4e2d\u6587",
           "value": "zh-TW"
         }
       ]
