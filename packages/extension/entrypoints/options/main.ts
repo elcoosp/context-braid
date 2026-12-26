@@ -24,11 +24,12 @@ import {
 import { loadBundledAdaptersData } from '@context-braid/adapters/bundled-data';
 import { BROWSER_SUPPORT_MATRIX, type ZipCaptureMode } from '../../src/core/browser_capabilities';
 import { PLATFORMS } from '../../src/core/registry.gen';
-import { redactForDisplay, type LogEntry } from '../../src/core/popup_state';
+import { copyFeedback, redactForDisplay, toggleOutcome, type LogEntry } from '../../src/core/popup_state';
 import {
   SUPPORTED_UI_LOCALES,
   loadUiCatalog,
   loadUiLocale,
+  localeSwitchOutcome,
   saveUiLocale,
   type UiCatalog,
 } from '../../src/core/ui_locale';
@@ -63,7 +64,13 @@ type MessageKey =
   // M122 A2: the language override section.
   | 'uiLocaleTitle'
   | 'uiLocaleHint'
-  | 'uiLocaleSystemOption';
+  | 'uiLocaleSystemOption'
+  // M129 round 2: the options page's own honest-state notices — the
+  // shared failure wording and the permission-denied wording (the
+  // popup's `popupActionFailed` names a daemon check that does not
+  // apply to this surface).
+  | 'optionsActionFailed'
+  | 'optionsPermissionDenied';
 
 // M122 A2: when a language override is stored, every option-page string
 // renders from that locale's catalog instead of the browser-resolved one.
@@ -81,6 +88,28 @@ function systemMessage(key: string): string {
 
 function localized(key: MessageKey): string {
   return uiCatalog ? uiCatalog.get(key) : systemMessage(key);
+}
+
+/** The options page's own clipboard seam (the popup's `copyText`): the
+ * absent-API and rejected-write cases both resolve to `false`, so the
+ * caller always has an honest outcome to render (M129 round 2, U-007). */
+async function copyText(text: string): Promise<boolean> {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** M129 round 2: the notice line is the shared failure channel — every
+ * honest-state failure on this surface names itself here, never silently
+ * (the popup's `showNotice` convention, applied to the options page). */
+function showOptionsNotice(key: string | null): void {
+  const notice = document.querySelector<HTMLElement>('#options-notice');
+  if (!notice || !key) return;
+  notice.textContent = localized(key as MessageKey);
+  notice.style.display = 'block';
 }
 
 /**
@@ -106,7 +135,23 @@ async function renderPrivateApiToggles(): Promise<void> {
     box.dataset.privateApi = adapter.id;
     box.checked = await loadPrivateApiConsent(browser.storage.local, adapter.id);
     box.addEventListener('change', () => {
-      void savePrivateApiConsent(browser.storage.local, adapter.id, box.checked);
+      // M129 round 2 (U-010): the consent flip acknowledges storage
+      // failures — a rejected save reverts the checkbox through the
+      // shared `toggleOutcome` decision and names itself on the notice
+      // line, instead of optimistically keeping the flip (INV-15).
+      const preChange = !box.checked;
+      void (async () => {
+        let accepted = false;
+        try {
+          await savePrivateApiConsent(browser.storage.local, adapter.id, !preChange);
+          accepted = true;
+        } catch {
+          accepted = false;
+        }
+        const outcome = toggleOutcome(preChange, accepted, 'optionsActionFailed');
+        box.checked = outcome.checked;
+        showOptionsNotice(outcome.noticeKey);
+      })();
     });
     const text = document.createElement('span');
     text.textContent = `${localized('privateApiToggle')} — ${adapter.name}`;
@@ -138,14 +183,33 @@ async function reflect(): Promise<void> {
   status.textContent = granted ? status.dataset.on ?? '' : status.dataset.off ?? '';
 }
 
+/** M129 round 2 (U-008): the consent toggle acknowledges the permission
+ * outcome instead of snapping back silently. `enableGoogleAiMode`
+ * resolves `false` on a denied prompt (its own outcome, named by
+ * `optionsPermissionDenied`); a thrown failure reverts the flip through
+ * the shared `toggleOutcome` decision and names itself on the notice
+ * line; on success the granted state stays the source of truth via
+ * `reflect()` (INV-15). */
 async function apply(): Promise<void> {
   if (!toggle) return;
-  if (toggle.checked) {
-    await enableGoogleAiMode(browser);
-  } else {
-    await disableGoogleAiMode(browser);
+  const preChange = !toggle.checked;
+  let accepted = false;
+  let denied = false;
+  try {
+    if (toggle.checked) {
+      accepted = await enableGoogleAiMode(browser);
+      denied = !accepted;
+    } else {
+      await disableGoogleAiMode(browser);
+      accepted = true;
+    }
+  } catch {
+    accepted = false;
   }
-  await reflect();
+  const outcome = toggleOutcome(preChange, accepted, 'optionsActionFailed');
+  toggle.checked = outcome.checked;
+  showOptionsNotice(denied ? 'optionsPermissionDenied' : outcome.noticeKey);
+  if (accepted) await reflect();
 }
 
 async function main(): Promise<void> {
@@ -183,6 +247,35 @@ const UI_LOCALE_NAMES: Record<string, string> = {
   'zh-TW': '繁體中文',
 };
 
+/** M129 round 2 (U-009): the language override applies immediately —
+ * the page re-renders from the stored catalog — instead of persisting
+ * the choice and silently deferring it to a reload. The decision rides
+ * the shared `localeSwitchOutcome`: when the save did not take, the
+ * select reverts to what is actually stored and the notice explains, so
+ * the page never presents an unapplied choice as applied (INV-15). */
+async function applyUiLocaleChange(chosen: string): Promise<void> {
+  try {
+    await saveUiLocale(browser.storage.local, chosen);
+  } catch {
+    // fall through: the stored value below decides the outcome.
+  }
+  const stored = await loadUiLocale(browser.storage.local);
+  const plan = localeSwitchOutcome(chosen, stored);
+  uiCatalog = plan.applied
+    ? await loadUiCatalog(browser.storage.local, { systemMessage })
+    : uiCatalog;
+  const select = document.querySelector<HTMLSelectElement>('#ui-locale');
+  if (select) select.value = plan.selectValue;
+  if (!plan.applied) {
+    showOptionsNotice('optionsActionFailed');
+    return;
+  }
+  localizeStatic();
+  renderBrowserSupportMatrix();
+  await renderPrivateApiToggles();
+  await renderActivityLog();
+}
+
 /** M122 A2 (`docs/milestones/M122.md`): the language override — one select
  * persisting the choice under `uiLocale`; '' (System) follows the browser.
  * The popup and this page re-render from the chosen catalog on load. */
@@ -202,7 +295,7 @@ async function renderUiLocaleSelect(): Promise<void> {
   }
   select.value = await loadUiLocale(browser.storage.local);
   select.addEventListener('change', () => {
-    void saveUiLocale(browser.storage.local, select.value);
+    void applyUiLocaleChange(select.value);
   });
 }
 
@@ -294,12 +387,18 @@ async function renderActivityLog(): Promise<void> {
             .join(' '),
         );
       const text = ['linkState=see-popup', ...lines].join('\n');
-      void navigator.clipboard?.writeText(text).then(() => {
+      // M129 round 2 (U-007): the same honest copy feedback as the
+      // popup's U-001 fix — a rejected clipboard write routes through
+      // the shared `copyFeedback` decision and names itself on the
+      // notice line, never silently.
+      void copyText(text).then((ok) => {
+        const feedback = copyFeedback(ok, 'optionsActionFailed');
+        if (feedback.noticeKey) showOptionsNotice(feedback.noticeKey);
         const button = document.querySelector<HTMLButtonElement>(
           '#options-copy-diagnostics',
         );
-        if (button) {
-          button.textContent = localized('popupDiagnosticsCopied' as MessageKey);
+        if (button && feedback.flashKey) {
+          button.textContent = localized(feedback.flashKey as MessageKey);
           window.setTimeout(() => {
             button.textContent = localized('popupCopyDiagnostics' as MessageKey);
           }, 1200);
@@ -335,12 +434,32 @@ async function renderPlatformToggles(): Promise<void> {
     label.append(title, hint);
 
     input.addEventListener('change', () => {
-      void setPlatformEnabled(
-        browser.storage.local,
-        browser.permissions,
-        platform.id,
-        input.checked,
-      );
+      // M129 round 2 (U-006): the platform toggle never lies. The click
+      // flips the checkbox optimistically; `setPlatformEnabled` resolves
+      // `false` when the enable's permission request is denied (its own
+      // outcome, named by `optionsPermissionDenied`) and a thrown failure
+      // reverts the flip through the shared `toggleOutcome` decision with
+      // the failure notice — the same honest-state rule as the popup's
+      // U-002 fix, applied to the surface round 1 did not cover.
+      const preChange = !input.checked;
+      void (async () => {
+        let accepted = false;
+        let denied = false;
+        try {
+          accepted = await setPlatformEnabled(
+            browser.storage.local,
+            browser.permissions,
+            platform.id,
+            !preChange,
+          );
+          denied = !accepted;
+        } catch {
+          accepted = false;
+        }
+        const outcome = toggleOutcome(preChange, accepted, 'optionsActionFailed');
+        input.checked = outcome.checked;
+        showOptionsNotice(denied ? 'optionsPermissionDenied' : outcome.noticeKey);
+      })();
     });
 
     row.append(input, label);
