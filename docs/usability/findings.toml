@@ -64,3 +64,75 @@ detail = "M119 A1 deferred the '<5 min to first notification' stopwatch usabilit
 evidence = "docs/milestones/M119.md"
 status = "scheduled"
 owner = "M130"
+
+# The rows below are the output of the fix pass' SECOND heuristic-evaluation
+# round (M129 slice 2, still T2's fix leg): the same method over the surfaces
+# round 1 did not cover — the options page (the `settings` surface) and the
+# Raycast setup wizard (`raycast`). Every finding names its evidence pointer
+# and is fixed with tests or scheduled with an owner, as A2 requires.
+
+[[finding]]
+id = "U-006"
+surface = "settings"
+heuristic = "status-visibility"
+severity = "S2"
+title = "The per-platform toggles lie about the applied setting on failure"
+detail = "The options page's per-platform rows (M42 T3) flip the checkbox optimistically and fire `setPlatformEnabled` fire-and-forget — a denied permission request (the helper resolves `false`) or a thrown storage failure left the switch in the flipped position while the setting never applied and no permission was granted (an INV-15 honest-state violation; the same violation class as the popup's U-002, on the surface round 1 did not cover). Fixed by routing the outcome through the shared `toggleOutcome` decision — the switch reverts to the pre-change value and the failure names itself on the shared notice line (`optionsPermissionDenied` on a denial, `optionsActionFailed` otherwise; tests/unit/m129_settings_feedback.test.ts)."
+evidence = "packages/extension/entrypoints/options/main.ts:337"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-007"
+surface = "settings"
+heuristic = "error-recovery"
+severity = "S3"
+title = "Copy diagnostics fails silently on the options page"
+detail = "The options page's copy-diagnostics handler carried the exact U-001 class round 1 fixed on the popup: a rejected `navigator.clipboard.writeText` resolved nowhere — no flash, no notice — and with the clipboard API absent the `navigator.clipboard?.writeText(text).then(...)` chain itself threw (the optional chain stopped before `.then`). Fixed with the popup's `copyText` seam plus the shared `copyFeedback` decision with the options failure wording, so a rejected write names itself on the notice line and a success flashes the copied label (tests/unit/m129_settings_feedback.test.ts)."
+evidence = "packages/extension/entrypoints/options/main.ts:297"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-008"
+surface = "settings"
+heuristic = "status-visibility"
+severity = "S3"
+title = "The Google AI Mode toggle acknowledges neither a denied prompt nor a failure"
+detail = "The consent toggle (M44 T1) called `enableGoogleAiMode` and re-synced the checkbox from the granted state, so a denied permission prompt snapped the switch back with zero explanation — the natural reading is 'the page ignored me' — and a thrown failure (storage or script registration) propagated to `void apply()` as an unhandled rejection with the flip left presented as applied. Fixed in `apply()`: a denial names itself (`optionsPermissionDenied`), a thrown failure reverts the flip through the shared `toggleOutcome` decision with the failure notice, and on success the granted state stays the source of truth via `reflect()` (INV-15; tests/unit/m129_settings_feedback.test.ts)."
+evidence = "packages/extension/entrypoints/options/main.ts:141"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-009"
+surface = "settings"
+heuristic = "status-visibility"
+severity = "S3"
+title = "The language override applies nothing until a reload, silently"
+detail = "The language select (M122 A2) persisted the choice and re-rendered nothing: the page kept displaying the previous language with no feedback, so the select read as broken until the user discovered a reload applies it. Fixed by applying the choice immediately — `applyUiLocaleChange` re-renders the static strings and the dynamic sections from the freshly stored catalog — through the shared `localeSwitchOutcome` decision, which reverts the select to the actually stored override when the save did not take, so the page never presents an unapplied choice as applied (INV-15; tests/unit/m129_settings_feedback.test.ts)."
+evidence = "packages/extension/entrypoints/options/main.ts:204"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-010"
+surface = "settings"
+heuristic = "status-visibility"
+severity = "S4"
+title = "The private-API consent toggles swallow storage failures"
+detail = "The consent rows (M36 T3/A3) called `savePrivateApiConsent` fire-and-forget — a rejected storage write left the checkbox flipped while the consent flag never changed, with no notice. Fixed with the same shared `toggleOutcome` revert-and-notice path as the platform toggles (tests/unit/m129_settings_feedback.test.ts)."
+evidence = "packages/extension/entrypoints/options/main.ts:108"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-011"
+surface = "raycast"
+heuristic = "status-visibility"
+severity = "S4"
+title = "The setup wizard silently discards step progress when persistence fails"
+detail = "`persist` swallows `saveWizardState` failures (`void saveWizardState(...).catch(() => undefined)`): the step toast reports success, the in-session state shows the step done, and the persistence failure surfaces only as the wizard presenting every step as unrun on the next launch — silent state loss, the INV-15 violation class, on the Raycast surface. Needs a failure toast through the Raycast i18n pipeline (a per-locale string) plus a persistence-outcome decision with the same revert-and-notice shape as the extension fixes; recorded here for the owning gate rather than patched in this pass."
+evidence = "packages/raycast/src/setup-wizard.tsx:112"
+status = "scheduled"
+owner = "M130"
