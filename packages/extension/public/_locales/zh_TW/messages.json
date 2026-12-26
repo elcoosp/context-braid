@@ -157,5 +157,13 @@
   "popupPinQueued": {
     "message": "釘選請求已送出",
     "description": "M129 彈出視窗 — 如實的送出確認 (INV-15)"
+  },
+  "optionsActionFailed": {
+    "message": "上一次操作失敗 — 設定未生效。",
+    "description": "M129 選項頁 — 誠實狀態提示 (INV-15)"
+  },
+  "optionsPermissionDenied": {
+    "message": "權限遭拒 — 設定未生效。",
+    "description": "M129 選項頁 — 誠實狀態提示 (INV-15)"
   }
 }
