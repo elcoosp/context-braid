@@ -26,11 +26,11 @@ fn bench_save_and_search(c: &mut Criterion) {
             || 0_usize,
             |n| save_cycle(&service, n),
             criterion::BatchSize::SmallInput,
-        )
+        );
     });
     let search = &service;
     c.bench_function("notes_search_page", |b| {
-        b.iter(|| search.search("retry loop", 50).expect("bench search"))
+        b.iter(|| search.search("retry loop", 50).expect("bench search"));
     });
 }
 
