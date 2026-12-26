@@ -115,7 +115,11 @@ const TAB = {
   updated_at_ms: 1_760_000_000_000,
 };
 
-const PROJECT = { repo_name: "my-repo", repo_path: "/work/my-repo", tabs: [TAB] };
+const PROJECT = {
+  repo_name: "my-repo",
+  repo_path: "/work/my-repo",
+  tabs: [TAB],
+};
 
 const UNSUPPORTED_PREVIEW = {
   artifact_id: ROW.id,
@@ -162,7 +166,7 @@ describe("M129 round 3 — U-012 the artifacts row actions drive their seams", (
     store.artifactPath.mockResolvedValue({
       path: "/store/artifacts/cas/abc/build.zip",
     });
-    const container = await renderRows(<ArtifactsCommand />);
+    await renderRows(<ArtifactsCommand />);
     const press = pressAction("Copy stored path");
     expect(press).toBeDefined();
     await press?.();
@@ -181,7 +185,7 @@ describe("M129 round 3 — U-012 the artifacts row actions drive their seams", (
     store.artifactReveal.mockResolvedValue({
       path: "/store/artifacts/cas/abc/build.zip",
     });
-    const container = await renderRows(<ArtifactsCommand />);
+    await renderRows(<ArtifactsCommand />);
     const press = pressAction("Reveal in Finder");
     expect(press).toBeDefined();
     await press?.();
@@ -198,7 +202,7 @@ describe("M129 round 3 — U-013 the agent inbox jump posts the real seam", () =
       counts: { new: 1, seen: 0, snoozed: 0 },
     });
     queryDaemon.mockResolvedValue({ ok: true });
-    const container = await renderRows(<AgentInboxCommand />);
+    await renderRows(<AgentInboxCommand />);
     const press = pressAction("Jump next alert");
     expect(press).toBeDefined();
     await press?.();
@@ -214,7 +218,7 @@ describe("M129 round 3 — U-013 the agent inbox jump posts the real seam", () =
       counts: { new: 1, seen: 0, snoozed: 0 },
     });
     queryDaemon.mockRejectedValue(new Error("socket down"));
-    const container = await renderRows(<AgentInboxCommand />);
+    await renderRows(<AgentInboxCommand />);
     const press = pressAction("Jump next alert");
     await press?.();
     await vi.waitFor(() => {
@@ -248,7 +252,7 @@ describe("M129 round 3 — U-015 rejected clipboard writes name themselves", () 
   it("pin-tab's Copy Conversation Link reports a failed copy", async () => {
     __resetRaycastMock({ clipboardShouldFail: true });
     getDashboard.mockResolvedValue({ projects: [PROJECT] });
-    const container = await renderRows(<PinTabCommand />);
+    await renderRows(<PinTabCommand />);
     const press = pressAction("Copy Conversation Link");
     expect(press).toBeDefined();
     await press?.();
