@@ -193,11 +193,14 @@ export interface CopyFeedback {
   noticeKey: string | null;
 }
 
-/** Decides the copy feedback from the clipboard result. */
-export function copyFeedback(ok: boolean): CopyFeedback {
+/** Decides the copy feedback from the clipboard result. `failKey`
+ * overrides the failure notice for surfaces with their own shared notice
+ * wording (M129 round 2: the options page passes `optionsActionFailed`;
+ * the popup default is unchanged). */
+export function copyFeedback(ok: boolean, failKey = 'popupActionFailed'): CopyFeedback {
   return ok
     ? { flashKey: 'popupDiagnosticsCopied', noticeKey: null }
-    : { flashKey: null, noticeKey: 'popupActionFailed' };
+    : { flashKey: null, noticeKey: failKey };
 }
 
 /** The feedback one quick toggle renders (M129 fix pass): a rejected
@@ -213,9 +216,16 @@ export interface ToggleOutcome {
 
 /** Decides the toggle outcome from the pre-change value and whether the
  * send was accepted (`preChange` is the value before the user flipped
- * the switch; a success keeps the flip, a failure restores it). */
-export function toggleOutcome(preChange: boolean, ok: boolean): ToggleOutcome {
+ * the switch; a success keeps the flip, a failure restores it). `failKey`
+ * overrides the failure notice for surfaces with their own shared notice
+ * wording (M129 round 2: the options page passes `optionsActionFailed`;
+ * the popup default is unchanged). */
+export function toggleOutcome(
+  preChange: boolean,
+  ok: boolean,
+  failKey = 'popupActionFailed',
+): ToggleOutcome {
   return ok
     ? { checked: !preChange, noticeKey: null }
-    : { checked: preChange, noticeKey: 'popupActionFailed' };
+    : { checked: preChange, noticeKey: failKey };
 }
