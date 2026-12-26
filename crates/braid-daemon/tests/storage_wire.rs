@@ -35,7 +35,7 @@ use std::time::Duration;
 /// The janitor's policy cell is process-global (the A2 seam): the tests
 /// that publish policies serialize on this lock so parallel tests never
 /// race the shared cell.
-static POLICY_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+static POLICY_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// The plan lines this milestone pins (M156).
 const M156_GOAL: &str =
@@ -143,7 +143,7 @@ fn the_pinned_plan_lines_hold() -> anyhow::Result<()> {
 /// the policy echo rides the same answer.
 #[tokio::test]
 async fn usage_answers_the_per_category_view() -> anyhow::Result<()> {
-    let mut r = rig("usage")?;
+    let r = rig("usage")?;
     r.service
         .ingest(&ingest_request("build.zip", 1, Some("sess-1")))?;
     std::fs::create_dir_all(&r.paths.log_dir)?;
@@ -219,8 +219,8 @@ async fn usage_answers_the_per_category_view() -> anyhow::Result<()> {
 /// window restores.
 #[tokio::test]
 async fn a1_consent_gate_end_to_end() -> anyhow::Result<()> {
-    let _serial = POLICY_LOCK.lock().expect("the policy lock never poisons");
-    let mut r = rig("a1")?;
+    let _serial = POLICY_LOCK.lock().await;
+    let r = rig("a1")?;
     let active = r
         .service
         .ingest(&ingest_request("active.zip", 2, Some("sess-live")))?;
@@ -243,12 +243,12 @@ async fn a1_consent_gate_end_to_end() -> anyhow::Result<()> {
     planner.artifacts_applied_only = false;
     // Publish the horizon; the policy is the only lever (the artifact
     // never moves state).
-    storage_janitor::publish_policy(JanitorPolicy {
+    assert!(storage_janitor::publish_policy(&JanitorPolicy {
         enabled: true,
         interval: Duration::from_secs(3600),
         planner,
         undo_window_ms: 1_000_000,
-    });
+    }));
 
     let preview = handle_storage_cleanup_preview_with_paths(&r.service, &r.paths).await?;
     let item = preview
@@ -299,8 +299,8 @@ async fn a1_consent_gate_end_to_end() -> anyhow::Result<()> {
 /// policy change applies to the next pass without a restart (A2).
 #[tokio::test]
 async fn janitor_pass_honors_policy_and_a1() -> anyhow::Result<()> {
-    let _serial = POLICY_LOCK.lock().expect("the policy lock never poisons");
-    let mut r = rig("janitor")?;
+    let _serial = POLICY_LOCK.lock().await;
+    let r = rig("janitor")?;
     let settled = r.service.ingest(&ingest_request("settled.zip", 3, None))?;
     r.service.mark_applied(&braid_store::StoredArtifactApply {
         artifact_id: settled.id.clone(),
@@ -332,12 +332,12 @@ async fn janitor_pass_honors_policy_and_a1() -> anyhow::Result<()> {
     // active and unapplied ones are fresh.
     backdate(&r, &settled.id, 3)?;
     // A2: publishing the tightened policy lands without a restart.
-    storage_janitor::publish_policy(JanitorPolicy {
+    assert!(storage_janitor::publish_policy(&JanitorPolicy {
         enabled: true,
         interval: Duration::from_secs(3600),
         planner: small_policy(1),
         undo_window_ms: 10_000,
-    });
+    }));
     assert_eq!(storage_janitor::current_policy().planner, small_policy(1));
 
     let report = storage_janitor::run_pass(&r.service, &r.paths).await?;
@@ -400,6 +400,31 @@ fn doctor_low_disk_ties_to_the_storage_view() -> anyhow::Result<()> {
     Ok(())
 }
 
+async fn round_trip(
+    reader: &mut tokio::io::BufReader<tokio::net::UnixStream>,
+    id: &str,
+    method: &str,
+    params: serde_json::Value,
+) -> anyhow::Result<serde_json::Value> {
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
+    let line = serde_json::json!({
+        "v": 2,
+        "id": id,
+        "kind": "request",
+        "method": method,
+        "params": params,
+    });
+    let stream = reader.get_mut();
+    stream.write_all(format!("{line}\n").as_bytes()).await?;
+    stream.flush().await?;
+    let mut buf = Vec::new();
+    // One reply per id; the handshake-less session answers the scope
+    // gate before anything else runs.
+    let n = reader.read_until(b'\n', &mut buf).await?;
+    anyhow::ensure!(n > 0, "the connection closed");
+    Ok(serde_json::from_slice(&buf)?)
+}
+
 /// The INV-10 field budget and the M9 scope matrix over the REAL
 /// transport: the extension role is denied before any service builds, and
 /// an oversized token is the coded params error.
@@ -419,30 +444,6 @@ async fn transport_gates_fire_on_the_real_socket() -> anyhow::Result<()> {
     });
     let stream = tokio::net::UnixStream::connect(&sock).await?;
     let mut reader = tokio::io::BufReader::new(stream);
-    async fn round_trip(
-        reader: &mut tokio::io::BufReader<tokio::net::UnixStream>,
-        id: &str,
-        method: &str,
-        params: serde_json::Value,
-    ) -> anyhow::Result<serde_json::Value> {
-        use tokio::io::{AsyncBufReadExt, AsyncWriteExt};
-        let line = serde_json::json!({
-            "v": 2,
-            "id": id,
-            "kind": "request",
-            "method": method,
-            "params": params,
-        });
-        let stream = reader.get_mut();
-        stream.write_all(format!("{line}\n").as_bytes()).await?;
-        stream.flush().await?;
-        let mut buf = Vec::new();
-        // One reply per id; the handshake-less session answers the scope
-        // gate before anything else runs.
-        let n = reader.read_until(b'\n', &mut buf).await?;
-        anyhow::ensure!(n > 0, "the connection closed");
-        Ok(serde_json::from_slice(&buf)?)
-    }
     // The extension session opens first (the handshake gate); then the
     // M9 matrix denies the storage reads — the E2003 answers before any
     // service could exist.
