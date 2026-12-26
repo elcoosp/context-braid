@@ -4,13 +4,16 @@
 .SH NAME
 mute \- Arm the mute window for a repository
 .SH SYNOPSIS
-\fBmute\fR [\fB\-\-duration\-ms\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIREPO\fR> 
+\fBmute\fR [\fB\-\-duration\-ms\fR] [\fB\-\-socket\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIREPO\fR> 
 .SH DESCRIPTION
 Arm the mute window for a repository
 .SH OPTIONS
 .TP
 \fB\-\-duration\-ms\fR \fI<MS>\fR [default: 1800000]
 Mute duration in milliseconds
+.TP
+\fB\-\-socket\fR \fI<PATH>\fR
+Override the daemon socket path (defaults to the configured socket)
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help
