@@ -1,5 +1,5 @@
 import { i18n } from "../i18n";
-import { Action, ActionPanel, List } from "@raycast/api";
+import { Action, ActionPanel, Icon, List } from "@raycast/api";
 import type { Artifact } from "@context-braid/client";
 import {
   formatBytes,
@@ -91,7 +91,6 @@ export function ArtifactListItem(props: {
 }) {
   const { artifact } = props;
   const badge = safetyBadge(artifact);
-  const t = (id: string, message: string) => i18n._({ id, message });
   return (
     <List.Item
       title={artifact.name}
@@ -135,27 +134,35 @@ export function ArtifactListItem(props: {
       actions={
         <ActionPanel>
           <Action
-            title={t("artifactActionPreview", "Preview")}
+            title={i18n._({ id: "artifactActionPreview", message: "Preview" })}
             onAction={() => props.actions.onPreview(artifact)}
           />
-          <Action.CopyToClipboard
-            title={t("artifactActionCopyPath", "Copy stored path")}
+          {/* M129 round 3 (U-012): the stored path and the reveal target
+           * come from the daemon per id, so both actions ride plain
+           * `onAction` handlers — `Action.CopyToClipboard` has no
+           * `content` to copy at render time and `Action.ShowInFinder`
+           * has no `path` to reveal, and their `onAction` props never
+           * fire. */}
+          <Action
+            title={i18n._({ id: "artifactActionCopyPath", message: "Copy stored path" })}
+            icon={Icon.Clipboard}
             onAction={() => props.actions.onCopyPath(artifact)}
           />
           <Action
-            title={t("artifactActionOpen", "Open in editor")}
+            title={i18n._({ id: "artifactActionOpen", message: "Open in editor" })}
             onAction={() => props.actions.onOpen(artifact)}
           />
-          <Action.ShowInFinder
-            title={t("artifactActionReveal", "Reveal in Finder")}
+          <Action
+            title={i18n._({ id: "artifactActionReveal", message: "Reveal in Finder" })}
+            icon={Icon.Finder}
             onAction={() => props.actions.onReveal(artifact)}
           />
           <Action
-            title={t("artifactActionExport", "Export to Downloads")}
+            title={i18n._({ id: "artifactActionExport", message: "Export to Downloads" })}
             onAction={() => props.actions.onExport(artifact)}
           />
           <Action
-            title={t("artifactActionDiscard", "Discard")}
+            title={i18n._({ id: "artifactActionDiscard", message: "Discard" })}
             onAction={() => props.actions.onDiscard(artifact)}
           />
         </ActionPanel>
