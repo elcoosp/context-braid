@@ -17,7 +17,10 @@ import {
  */
 
 const KIND_OPTIONS: Array<{ value: ArtifactFilter["kind"]; title: string }> = [
-  { value: "all", title: i18n._({ id: "artifactKindAll", message: "All kinds" }) },
+  {
+    value: "all",
+    title: i18n._({ id: "artifactKindAll", message: "All kinds" }),
+  },
   { value: "archive", title: "Archives" },
   { value: "patch", title: "Patches" },
   { value: "file", title: "Files" },
@@ -25,13 +28,17 @@ const KIND_OPTIONS: Array<{ value: ArtifactFilter["kind"]; title: string }> = [
   { value: "context_pack", title: "Context packs" },
 ];
 
-const STATE_OPTIONS: Array<{ value: ArtifactFilter["state"]; title: string }> = [
-  { value: "all", title: i18n._({ id: "artifactStateAll", message: "All states" }) },
-  { value: "received", title: "Received" },
-  { value: "inspected", title: "Inspected" },
-  { value: "applied", title: "Applied" },
-  { value: "discarded", title: "Discarded" },
-];
+const STATE_OPTIONS: Array<{ value: ArtifactFilter["state"]; title: string }> =
+  [
+    {
+      value: "all",
+      title: i18n._({ id: "artifactStateAll", message: "All states" }),
+    },
+    { value: "received", title: "Received" },
+    { value: "inspected", title: "Inspected" },
+    { value: "applied", title: "Applied" },
+    { value: "discarded", title: "Discarded" },
+  ];
 
 /** The repo/kind/state catalogue filter (T1's dropdown). */
 export function ArtifactFilterDropdown(props: {
@@ -40,7 +47,10 @@ export function ArtifactFilterDropdown(props: {
 }) {
   return (
     <List.Dropdown
-      tooltip={i18n._({ id: "artifactFilterTip", message: "Filter the catalogue" })}
+      tooltip={i18n._({
+        id: "artifactFilterTip",
+        message: "Filter the catalogue",
+      })}
       onChange={(value) => {
         const [kindPart, statePart] = value.split("|");
         props.onChange({
@@ -144,21 +154,33 @@ export function ArtifactListItem(props: {
            * has no `path` to reveal, and their `onAction` props never
            * fire. */}
           <Action
-            title={i18n._({ id: "artifactActionCopyPath", message: "Copy stored path" })}
+            title={i18n._({
+              id: "artifactActionCopyPath",
+              message: "Copy stored path",
+            })}
             icon={Icon.Clipboard}
             onAction={() => props.actions.onCopyPath(artifact)}
           />
           <Action
-            title={i18n._({ id: "artifactActionOpen", message: "Open in editor" })}
+            title={i18n._({
+              id: "artifactActionOpen",
+              message: "Open in editor",
+            })}
             onAction={() => props.actions.onOpen(artifact)}
           />
           <Action
-            title={i18n._({ id: "artifactActionReveal", message: "Reveal in Finder" })}
+            title={i18n._({
+              id: "artifactActionReveal",
+              message: "Reveal in Finder",
+            })}
             icon={Icon.Finder}
             onAction={() => props.actions.onReveal(artifact)}
           />
           <Action
-            title={i18n._({ id: "artifactActionExport", message: "Export to Downloads" })}
+            title={i18n._({
+              id: "artifactActionExport",
+              message: "Export to Downloads",
+            })}
             onAction={() => props.actions.onExport(artifact)}
           />
           <Action
