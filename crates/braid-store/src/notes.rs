@@ -464,6 +464,8 @@ impl NoteService {
             title,
             body: note.body.clone(),
         };
+        // Best-effort index write: an FTS failure must not fail the note save;
+        // the next re-index repairs the catalogue (M29 T2 rationale).
         let _ = index.index_document(&document);
     }
 }
