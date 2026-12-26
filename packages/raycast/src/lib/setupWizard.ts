@@ -178,6 +178,46 @@ export async function saveWizardState(
   await store.set(WIZARD_STATE_KEY, serializeWizardState(state));
 }
 
+/** The honest persistence outcome (M129 U-011, `docs/usability/findings.toml`):
+ * the wizard never presents progress the store refused to keep. A refused
+ * save reverts the presentation to the last state actually stored, so the
+ * session view matches what the next launch will show (INV-15), and the
+ * command names the failure on its toast — the same revert-and-notice shape
+ * the extension fix pass gave its toggles (U-002/U-010). */
+export interface WizardPersistOutcome {
+  /** The state to present: `next` when stored, otherwise `previous`. */
+  state: WizardState;
+  /** Whether the store accepted the document. */
+  persisted: boolean;
+}
+
+/** Decides the post-save presentation: an accepted save keeps the new
+ * state, a refusal reverts to `previous`. Pure, so tests pin it
+ * deterministically (M24). */
+export function wizardPersistOutcome(
+  previous: WizardState,
+  next: WizardState,
+  persisted: boolean,
+): WizardPersistOutcome {
+  return persisted
+    ? { state: next, persisted: true }
+    : { state: previous, persisted: false };
+}
+
+/** Attempts the save and reports whether the store accepted it — never
+ * throws, because the decision (not the raw error) owns the presentation. */
+export async function trySaveWizardState(
+  store: KeyValueStore,
+  state: WizardState,
+): Promise<boolean> {
+  try {
+    await saveWizardState(store, state);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function loadWizardState(
   store: KeyValueStore,
 ): Promise<WizardState | null> {
