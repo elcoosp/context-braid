@@ -52,6 +52,8 @@ interface MockState extends RecordedCalls {
   launchShouldFail: boolean;
   /** M129 round 3: the next `Clipboard.copy` rejects (the U-001 class). */
   clipboardShouldFail: boolean;
+  /** M129 slice 4: every `LocalStorage` write rejects (the U-011 class). */
+  storageShouldFail: boolean;
 }
 
 const defaultEnvironment: MockEnvironment = {
@@ -78,6 +80,7 @@ const state: MockState = {
   openShouldFail: false,
   launchShouldFail: false,
   clipboardShouldFail: false,
+  storageShouldFail: false,
 };
 
 /** The `Toast.Style` members the commands use. */
@@ -121,6 +124,7 @@ export const Keyboard = {
 
 /** Recorded alert/confirm and clipboard effects. */
 const effectState = {
+  storageWrites: [] as Array<{ key: string; value: string }>,
   confirmAlerts: [] as { title: string; message?: string; answer: boolean }[],
   clipboardCopies: [] as { content: string; options?: unknown }[],
   confirmAnswer: true,
@@ -160,9 +164,10 @@ export const Alert = {
   },
 } as const;
 
-/** All recorded alert/clipboard effects since the last reset. */
+/** All recorded alert/clipboard/storage effects since the last reset. */
 export function __recordedEffects(): typeof effectState {
   return {
+    storageWrites: [...effectState.storageWrites],
     confirmAlerts: [...effectState.confirmAlerts],
     clipboardCopies: [...effectState.clipboardCopies],
     confirmAnswer: effectState.confirmAnswer,
@@ -262,6 +267,10 @@ const storage = new Map<string, string>();
 export const LocalStorage = {
   getItem: (key: string): string | undefined => storage.get(key),
   setItem: (key: string, value: string): void => {
+    effectState.storageWrites.push({ key, value });
+    if (state.storageShouldFail) {
+      throw new Error("mock storage write refused");
+    }
     storage.set(key, value);
   },
   removeItem: (key: string): void => {
@@ -288,6 +297,8 @@ export function __resetRaycastMock(
     };
     openShouldFail?: boolean;
     launchShouldFail?: boolean;
+    /** M129 slice 4 (U-011): every `LocalStorage` write rejects. */
+    storageShouldFail?: boolean;
     clipboardShouldFail?: boolean;
     confirmAnswer?: boolean;
   } = {},
@@ -307,6 +318,8 @@ export function __resetRaycastMock(
   state.openShouldFail = options.openShouldFail ?? false;
   state.launchShouldFail = options.launchShouldFail ?? false;
   state.clipboardShouldFail = options.clipboardShouldFail ?? false;
+  state.storageShouldFail = options.storageShouldFail ?? false;
+  effectState.storageWrites = [];
   effectState.confirmAlerts = [];
   effectState.clipboardCopies = [];
   effectState.confirmAnswer = options.confirmAnswer ?? true;
