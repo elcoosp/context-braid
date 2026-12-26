@@ -344,8 +344,7 @@ mod tests {
         let many: Vec<NoteLink> = extract_links(&format!(
             "{} tail",
             (0..MAX_NOTE_LINKS + 8)
-                .map(|n| format!("{n:07x} "))
-                .collect::<String>()
+                .fold(String::new(), |acc, n| format!("{acc}{n:07x} "))
         ));
         assert_eq!(many.len(), MAX_NOTE_LINKS, "the derived cap holds");
     }
