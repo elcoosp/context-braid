@@ -128,6 +128,13 @@ pub const CATALOGUE: &[MetricDef] = &[
         kind: MetricKind::Counter,
         labels: &["adapter"],
     },
+    MetricDef {
+        // M159 T3 (`docs/milestones/M159.md`): the review queue's wait
+        // histogram — the M186 insights input.
+        name: super::REVIEW_DECISION_MS,
+        kind: MetricKind::Histogram,
+        labels: &["decision"],
+    },
 ];
 
 fn definition(name: &str) -> Option<&'static MetricDef> {
