@@ -17,7 +17,7 @@ const CEILING: usize = 10_000;
 fn form(seed: usize) -> [u8; 10] {
     let mut answers = [0u8; 10];
     for (index, answer) in answers.iter_mut().enumerate() {
-        *answer = ((seed + index) % 5) as u8 + 1;
+        *answer = u8::try_from((seed + index) % 5).map_or(1, |v| v + 1);
     }
     answers
 }

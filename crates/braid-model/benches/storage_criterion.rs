@@ -16,7 +16,7 @@ fn snapshot(items: usize, now_ms: u64) -> UsageSnapshot {
             name: format!("capture-{index}.zip"),
             sha256: format!("{index:064x}"),
             size: 1024,
-            age_ms: (index % 90) * 24 * 3600 * 1000,
+            age_ms: ((index % 90) * 24 * 3600 * 1000) as u64,
             state: if index % 3 == 0 {
                 "applied".to_string()
             } else if index % 3 == 1 {

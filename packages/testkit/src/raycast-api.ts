@@ -50,6 +50,8 @@ interface MockState extends RecordedCalls {
   environment: MockEnvironment;
   openShouldFail: boolean;
   launchShouldFail: boolean;
+  /** M129 round 3: the next `Clipboard.copy` rejects (the U-001 class). */
+  clipboardShouldFail: boolean;
 }
 
 const defaultEnvironment: MockEnvironment = {
@@ -75,6 +77,7 @@ const state: MockState = {
   environment: { ...defaultEnvironment, variables: {} },
   openShouldFail: false,
   launchShouldFail: false,
+  clipboardShouldFail: false,
 };
 
 /** The `Toast.Style` members the commands use. */
@@ -138,6 +141,9 @@ export async function confirmAlert(options: {
 
 export const Clipboard = {
   copy: async (content: string, options?: unknown): Promise<void> => {
+    if (state.clipboardShouldFail) {
+      throw new Error("clipboard write failed in the mock");
+    }
     effectState.clipboardCopies.push({ content, options });
   },
 };
@@ -282,6 +288,7 @@ export function __resetRaycastMock(
     };
     openShouldFail?: boolean;
     launchShouldFail?: boolean;
+    clipboardShouldFail?: boolean;
     confirmAnswer?: boolean;
   } = {},
 ): void {
@@ -299,6 +306,7 @@ export function __resetRaycastMock(
   Object.assign(state.environment, overrides);
   state.openShouldFail = options.openShouldFail ?? false;
   state.launchShouldFail = options.launchShouldFail ?? false;
+  state.clipboardShouldFail = options.clipboardShouldFail ?? false;
   effectState.confirmAlerts = [];
   effectState.clipboardCopies = [];
   effectState.confirmAnswer = options.confirmAnswer ?? true;
@@ -320,9 +328,26 @@ import {
 
 const renderCounts = new Map<string, number>();
 
-/** Resets the per-component invocation counters. */
+/** Actions recorded on render (M129 round 3): the command-level suites
+ * press an action through this registry because the inert DOM stubs cannot
+ * dispatch events — `{ name, title, onAction }` per rendered action. */
+interface ActionRecord {
+  name: string;
+  title?: string;
+  onAction?: () => void;
+}
+
+const actionRegistry: ActionRecord[] = [];
+
+/** Resets the per-component invocation counters and the action registry. */
 export function __resetRenderCounts(): void {
   renderCounts.clear();
+  actionRegistry.length = 0;
+}
+
+/** Actions rendered since the last reset, in render order. */
+export function __recordedActions(): ActionRecord[] {
+  return [...actionRegistry];
 }
 
 /** Invocations per component name since the last reset. */
@@ -338,12 +363,30 @@ interface MockProps {
   [key: string]: unknown;
 }
 
+function stringifyAttr(value: unknown): string {
+  // The M129 round-3 cockpit render pushes element-typed props (the pushed
+  // pairing form, detail panes) whose React Fiber nodes are circular —
+  // stringify defensively instead of crashing the stub render.
+  try {
+    return JSON.stringify(value);
+  } catch {
+    return '[unserializable]';
+  }
+}
+
 function mockComponent(
   name: string,
   testId: string,
 ): FunctionComponent<MockProps> {
   const component: FunctionComponent<MockProps> = (props) => {
     renderCounts.set(name, (renderCounts.get(name) ?? 0) + 1);
+    if (typeof props.onAction === 'function') {
+      actionRegistry.push({
+        name,
+        title: props.title,
+        onAction: props.onAction as () => void,
+      });
+    }
     const subtitle =
       typeof props.subtitle === 'string'
         ? props.subtitle
@@ -370,7 +413,7 @@ function mockComponent(
       if (props[key] !== undefined && props[key] !== null) {
         attrs[`data-${key}`] =
           typeof props[key] === 'object'
-            ? JSON.stringify(props[key])
+            ? stringifyAttr(props[key])
             : String(props[key]);
       }
     }
