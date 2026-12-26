@@ -177,5 +177,13 @@
   "popupPinQueued": {
     "message": "핀 요청을 보냈습니다",
     "description": "M129 팝업 — 정직한 전송 확인 (INV-15)"
+  },
+  "optionsActionFailed": {
+    "message": "마지막 작업이 실패했습니다 — 설정이 적용되지 않았습니다.",
+    "description": "M129 옵션 — 정직한 상태 알림 (INV-15)"
+  },
+  "optionsPermissionDenied": {
+    "message": "권한이 거부되었습니다 — 설정이 적용되지 않았습니다.",
+    "description": "M129 옵션 — 정직한 상태 알림 (INV-15)"
   }
 }
