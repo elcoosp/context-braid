@@ -139,9 +139,7 @@ export default function WorkspaceMenuBar() {
             title={i18n._("Open Repository on GitHub")}
             icon={Icon.Globe}
             onAction={() =>
-              open(proj.repo_url!).catch((err: unknown) =>
-                showActionHud(err),
-              )
+              open(proj.repo_url!).catch((err: unknown) => showActionHud(err))
             }
           />
         )}
