@@ -136,3 +136,77 @@ detail = "`persist` swallows `saveWizardState` failures (`void saveWizardState(.
 evidence = "packages/raycast/src/setup-wizard.tsx:112"
 status = "scheduled"
 owner = "M130"
+
+# The rows below are the output of the fix pass' THIRD heuristic-evaluation
+# round (M129 slice 3, still T2's fix leg): the same method over the command
+# surfaces rounds 1-2 did not cover — the Raycast cockpit, menu bar, agent
+# inbox, artifacts command and the no-view commands (`raycast`). Every
+# finding names its evidence pointer and is fixed with tests through the
+# real rendered-command seam (packages/raycast/src/m129_raycast_*.test.tsx
+# pressing the recorded actions), as A2 requires.
+
+[[finding]]
+id = "U-012"
+surface = "raycast"
+heuristic = "consistency"
+severity = "S2"
+title = "The artifacts row actions are dead and the package sits outside every type gate"
+detail = "`ArtifactListPane` wired 'Copy stored path' and 'Reveal in Finder' through `onAction` props that `Action.CopyToClipboard`/`Action.ShowInFinder` drop (the handlers never fire; Copy Path also has no `content` to copy), and `artifacts.tsx`'s copy handler referenced `artifactPath` without importing it — a ReferenceError whenever the handler would run; `previewDetail` dereferenced the typed-optional `preview.entries` (a crash on an omitted list). Nothing caught the class locally because the raycast package had no `typecheck` script, so `pnpm -r typecheck` skipped it while CI's raw `tsc` step (never executed on this unmerged tree) would fail on all five defects. Fixed with plain-`Action` wiring riding the real `artifactPath`/`artifactReveal` seams, the import, the `entries` guard, a `typecheck` script (`lingui compile && tsc --noEmit`) and pressed-action tests (m129_raycast_commands.test.tsx)."
+evidence = "packages/raycast/src/components/ArtifactListPane.tsx:141"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-013"
+surface = "raycast"
+heuristic = "status-visibility"
+severity = "S2"
+title = "The agent inbox's 'Jump next alert' is a fake success"
+detail = "The inbox action performed no daemon call (`void index;` silenced the unused loop variable) and showed a hardcoded SUCCESS toast ('The daemon jump follows this order') — the user gets success feedback for an action that does nothing, the INV-15 violation class at its worst (a presented success that is not real). Fixed by driving the real v1 `jump_next_alert` seam the cockpit and menu bar already ride, with an honest success toast and the coded failure path; the dead `createWorkflowGateway()` + `void gateway` scaffolding removed (m129_raycast_commands.test.tsx)."
+evidence = "packages/raycast/src/agent-inbox.tsx:200"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-014"
+surface = "raycast"
+heuristic = "error-recovery"
+severity = "S3"
+title = "The jump-alert command crashes raw on a daemon failure"
+detail = "`jump-alert.ts` awaited `queryDaemon` with no failure handling — a daemon failure presented Raycast's generic error UI with no explanation, violating the H-055/M125-T1 coded-failure convention its no-view siblings (`cycle-project`, `show-logs`) implement. Fixed with the same localized failure title + coded catalogue body, the command still rejecting (m129_raycast_feedback.test.tsx)."
+evidence = "packages/raycast/src/jump-alert.ts:7"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-015"
+surface = "raycast"
+heuristic = "error-recovery"
+severity = "S3"
+title = "Rejected clipboard writes vanish on four command surfaces"
+detail = "The cockpit's empty-state setup copies (`void Clipboard.copy(...)` twice), the menu bar's 'Copy `braid repos add` Command', pin-tab's 'Copy Conversation Link' (plus two bare `open()` menu-bar sites) dropped the rejection branch — the exact U-001 class round 1 fixed on the popup, carried verbatim to the raycast surface. Fixed with the shared `copyWithFeedback`/`copyTitles` decision (lib/feedback.ts — the raycast twin of the extension's `copyFeedback` seam), wired at every site and pinned by failing-clipboard tests through the testkit's new `clipboardShouldFail` mock switch."
+evidence = "packages/raycast/src/index.tsx:208"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-016"
+surface = "raycast"
+heuristic = "status-visibility"
+severity = "S3"
+title = "The cockpit swallows config.set failures while presenting the preference as applied"
+detail = "The cockpit's preference sync ended in `.catch(() => undefined)`: a rejected `config.set` left the daemon running with the old settings while Raycast's preferences UI presented auto-download, favorite editor and notify-when-focused as chosen — the U-002/U-010 toggle-lies class on the cockpit. Fixed with the honest `syncDaemonPreferences` decision (lib/feedback.ts) that surfaces the coded failure toast (m129_raycast_commands.test.tsx)."
+evidence = "packages/raycast/src/index.tsx:171"
+status = "fixed"
+owner = "M129"
+
+[[finding]]
+id = "U-017"
+surface = "raycast"
+heuristic = "consistency"
+severity = "S4"
+title = "runDaemonAction's failure toast shows raw error text"
+detail = "The shared cockpit action wrapper rendered `message: String(err)` — raw error text on screen, violating the M125-T1/A2 'never raw String(err)' rule every other raycast surface already follows. Fixed with `codedFailureDetail` (the coded catalogue line as the body; pinned in m129_raycast_feedback.test.tsx)."
+evidence = "packages/raycast/src/lib/daemonActions.ts:24"
+status = "fixed"
+owner = "M129"
