@@ -177,5 +177,13 @@
   "popupPinQueued": {
     "message": "固定请求已发送",
     "description": "M129 弹窗 — 如实的发送确认 (INV-15)"
+  },
+  "optionsActionFailed": {
+    "message": "上一次操作失败 — 设置未生效。",
+    "description": "M129 选项页 — 诚实状态提示 (INV-15)"
+  },
+  "optionsPermissionDenied": {
+    "message": "权限被拒绝 — 设置未生效。",
+    "description": "M129 选项页 — 诚实状态提示 (INV-15)"
   }
 }
