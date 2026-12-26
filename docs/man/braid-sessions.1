@@ -4,13 +4,16 @@
 .SH NAME
 sessions \- List the tracked agent sessions
 .SH SYNOPSIS
-\fBsessions\fR [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBsessions\fR [\fB\-\-json\fR] [\fB\-\-socket\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 List the tracked agent sessions
 .SH OPTIONS
 .TP
 \fB\-\-json\fR
 Emit machine\-readable JSON instead of a human roster
+.TP
+\fB\-\-socket\fR \fI<PATH>\fR
+Override the daemon socket path (defaults to the configured socket)
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help
