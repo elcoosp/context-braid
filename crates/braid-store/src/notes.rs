@@ -523,25 +523,28 @@ pub fn render_export(
     notes: &[SessionNote],
     bookmarks: &[SessionBookmark],
 ) -> String {
+    use std::fmt::Write as _;
     let mut out = String::new();
     out.push_str("# Session notes — ");
-    use std::fmt::Write as _;
-    write!(out, "# Session notes — {session_id}\n\n").ok();
-    use std::fmt::Write as _;
-    write!(out, "Exported {} note(s).\n\n", notes.len()).ok();
+    writeln!(out, "# Session notes — {session_id}").ok();
+    out.push('\n');
+    writeln!(out, "Exported {} note(s).", notes.len()).ok();
+    out.push('\n');
     for note in notes {
-        use std::fmt::Write as _;
-        write!(out, "## Note {}\n\n", note.id).ok();
-        use std::fmt::Write as _;
-        write!(out, 
-            "_anchor {} — created {} ms, updated {} ms_\n\n",
+        writeln!(out, "## Note {}", note.id).ok();
+        out.push('\n');
+        writeln!(
+            out,
+            "_anchor {} — created {} ms, updated {} ms_",
             note.repo
                 .as_deref()
                 .or(note.session_id.as_deref())
                 .unwrap_or("unanchored"),
             note.created_ms,
             note.updated_ms,
-        ).ok();
+        )
+        .ok();
+        out.push('\n');
         out.push_str(&note.body);
         out.push_str("\n\n");
         if !note.links.is_empty() {
@@ -549,20 +552,16 @@ pub fn render_export(
             for link in &note.links {
                 match link.kind {
                     braid_model::notes::NoteLinkKind::Commit => {
-                        use std::fmt::Write as _;
-                        write!(out, 
-                            "- commit `{}`\n",
+                        writeln!(
+                            out,
+                            "- commit `{}`",
                             link.sha.as_deref().unwrap_or_default()
-                        ).ok();
+                        )
+                        .ok();
                     }
                     braid_model::notes::NoteLinkKind::PullRequest => {
                         let repo = link.repo.as_deref().unwrap_or("");
-                        use std::fmt::Write as _;
-                        write!(out, 
-                            "- pull request {}#{}\n",
-                            repo,
-                            link.number.unwrap_or(0)
-                        ).ok();
+                        writeln!(out, "- pull request {}#{}", repo, link.number.unwrap_or(0)).ok();
                     }
                 }
             }
@@ -573,12 +572,13 @@ pub fn render_export(
         out.push_str("## Bookmarks\n\n");
         for bookmark in bookmarks {
             let label = bookmark.label.as_deref().unwrap_or("");
-            use std::fmt::Write as _;
-            write!(out, 
-                "- {} `{}` ({label})\n",
+            writeln!(
+                out,
+                "- {} `{}` ({label})",
                 bookmark.kind.as_str(),
                 bookmark.target,
-            ).ok();
+            )
+            .ok();
         }
     }
     out
