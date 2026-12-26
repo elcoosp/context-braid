@@ -13,13 +13,14 @@
 
 Two methods, honestly labeled:
 
-1. **Expert heuristic evaluation (delivered in the M129 fix pass, two
+1. **Expert heuristic evaluation (delivered in the M129 fix pass, three
    rounds).** The codebase surfaces were reviewed against Nielsen's ten
    usability heuristics plus the repo's own honesty rules (INV-15 honest
    state, M125's states catalogue). Round 1 covered the popup, the CLI
-   surface and the onboarding seam; round 2 covered the surfaces round 1
-   left out — the options page (`settings`) and the Raycast setup wizard
-   (`raycast`). Every finding carries its evidence pointer and severity
+   surface and the onboarding seam; round 2 covered the options page
+   (`settings`) and the Raycast setup wizard (`raycast`); round 3 (slice 3)
+   covered the remaining raycast command surfaces — the cockpit, the menu
+   bar, the agent inbox, the artifacts command and the no-view commands. Every finding carries its evidence pointer and severity
    in [`findings.toml`](findings.toml). This method needs no
    participants, produces real fixes, and cannot measure SUS or task
    success — it is explicitly *not* a substitute for the user study.
