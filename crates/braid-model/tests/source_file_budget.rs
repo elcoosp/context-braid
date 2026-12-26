@@ -186,6 +186,18 @@ const GRANDFATHERED: &[(&str, &str)] = &[
     ("braid-daemon/src/artifacts_wire.rs", "M139"),
     ("braid-daemon/tests/doctor_checks.rs", "M152"),
     ("braid-daemon/tests/artifacts_wire.rs", "M139"),
+    // The M129 slice-4 delivery base audit (the same convention): the
+    // entries below were already at or above the budget on the pristine
+    // base commit ffaeb18a (668 and 615 lines respectively, verified with
+    // `git show HEAD:<path> | wc -l`) — delivered past the budget without
+    // a grandfather entry, the same M30 micro-debt pattern as the entries
+    // above; the gate runner script (ffaeb18a) made the drift visible.
+    // Splitting two delivered wire/server modules is exactly the drive-by
+    // refactor the budget's own header forbids; the splits belong to
+    // their owning milestones. The train's own growth (`cli.rs`) is split
+    // instead: the subcommand tree moved to `cli_command.rs`.
+    ("braid-daemon/src/storage_wire.rs", "M13"),
+    ("braid-daemon/src/server.rs", "M7"),
 ];
 
 fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
