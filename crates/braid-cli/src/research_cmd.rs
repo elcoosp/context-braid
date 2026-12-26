@@ -185,8 +185,9 @@ fn render_sus(report: &braid_model::research::SusReport) {
     out.push_str(&research_title("research.sus.title"));
     out.push('\n');
     for score in &report.participants {
-        let _ = writeln!(out, "  {} {:.1}", score.participant, score.score);
+        let _ = writeln!(out, "  {} {:.1}", score.participant, score.score); // in-memory String: infallible (M29 T2)
     }
+    // in-memory String: infallible (M29 T2).
     let _ = write!(
         out,
         "  {}: {:.1} (n = {})",
@@ -194,12 +195,14 @@ fn render_sus(report: &braid_model::research::SusReport) {
         report.mean,
         report.n
     );
+    // in-memory String: infallible (M29 T2).
     let _ = write!(
         out,
         "  SUS ≥ 80 (A1): {}",
         if report.meets_plan_bar { "yes" } else { "no" }
     );
     print!("{out}");
+    // A best-effort report print: a failed flush is not user-actionable (M29 T2).
     let _ = std::io::stdout().flush();
 }
 
@@ -210,6 +213,7 @@ fn render_tasks(report: &braid_model::research::TaskReport) {
     out.push_str(&research_title("research.tasks.title"));
     out.push('\n');
     for task in &report.tasks {
+        // in-memory String: infallible (M29 T2).
         let _ = write!(
             out,
             "  {}: {}/{} ({:.1}%)",
@@ -219,10 +223,11 @@ fn render_tasks(report: &braid_model::research::TaskReport) {
             task.completion_rate * 100.0
         );
         if let Some(seconds) = task.mean_seconds {
-            let _ = writeln!(out, ", mean {seconds:.0}s");
+            let _ = writeln!(out, ", mean {seconds:.0}s"); // in-memory String: infallible (M29 T2)
         }
-        let _ = writeln!(out, ", errors {:.1}", task.mean_errors);
+        let _ = writeln!(out, ", errors {:.1}", task.mean_errors); // in-memory String: infallible (M29 T2)
     }
+    // in-memory String: infallible (M29 T2).
     let _ = write!(
         out,
         "  overall: {:.1}% — task success ≥ 90 % (A1): {}",
@@ -230,6 +235,7 @@ fn render_tasks(report: &braid_model::research::TaskReport) {
         if report.meets_task_bar { "yes" } else { "no" }
     );
     print!("{out}");
+    // A best-effort report print: a failed flush is not user-actionable (M29 T2).
     let _ = std::io::stdout().flush();
 }
 
@@ -242,7 +248,7 @@ fn render_findings(rows: &[Finding], problems: &[braid_model::research::FindingP
     let statuses = ["fixed", "scheduled", "open"];
     for status in statuses {
         let count = rows.iter().filter(|row| row.status == status).count();
-        let _ = writeln!(out, "  {status}: {count}");
+        let _ = writeln!(out, "  {status}: {count}"); // in-memory String: infallible (M29 T2)
     }
     if problems.is_empty() {
         out.push_str("  ");
@@ -250,9 +256,10 @@ fn render_findings(rows: &[Finding], problems: &[braid_model::research::FindingP
         out.push('\n');
     } else {
         for problem in problems {
-            let _ = writeln!(out, "  {problem}");
+            let _ = writeln!(out, "  {problem}"); // in-memory String: infallible (M29 T2)
         }
     }
     print!("{out}");
+    // A best-effort report print: a failed flush is not user-actionable (M29 T2).
     let _ = std::io::stdout().flush();
 }
