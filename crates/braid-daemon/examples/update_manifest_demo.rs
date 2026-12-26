@@ -11,12 +11,13 @@
 use braid_daemon::update::{
     SigningKeyMaterial, UpdateChannel, UpdateManifest, sign_manifest, verify_manifest_signature,
 };
+use braid_model::plugins::hex_encode;
 use sha2::{Digest, Sha256};
 
 fn main() {
     let mut seed = [0_u8; 32];
     for (index, byte) in seed.iter_mut().enumerate() {
-        *byte = (index as u8) ^ 0x5a;
+        *byte = u8::try_from(index % 256).unwrap_or_default() ^ 0x5a;
     }
     let key = SigningKeyMaterial::from_seed(&seed);
     let public_key = key.public();
@@ -27,10 +28,7 @@ fn main() {
         artifact_url:
             "https://github.com/elcoosp/context-braid/releases/download/v1.1.0/braid-macos-universal"
                 .to_string(),
-        artifact_sha256: Sha256::digest(b"ContextBraid demo artifact bytes")
-            .iter()
-            .map(|byte| format!("{byte:02x}"))
-            .collect(),
+        artifact_sha256: hex_encode(&Sha256::digest(b"ContextBraid demo artifact bytes")),
         min_system_version: None,
         rollout_percent: None,
         notes: None,
@@ -47,10 +45,7 @@ fn main() {
     );
 
     let artifact = b"ContextBraid demo artifact bytes";
-    let digest: String = Sha256::digest(artifact)
-        .iter()
-        .map(|byte| format!("{byte:02x}"))
-        .collect();
+    let digest: String = hex_encode(&Sha256::digest(artifact));
     println!(
         "artifact pin {} (digest {})",
         if digest == manifest.artifact_sha256 {
