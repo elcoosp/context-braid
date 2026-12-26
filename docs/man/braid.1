@@ -1,6 +1,6 @@
 .ie \n(.g .ds Aq \(aq
 .el .ds Aq '
-.TH braid 1  "braid 0.2.0" 
+.TH braid 1  "braid 0.5.0-beta.1" 
 .SH NAME
 braid \- Mission control for your AI agent workspaces — query the daemon, focus tabs, open repos and manage mutes.
 .SH SYNOPSIS
@@ -10,7 +10,7 @@ Mission control for your AI agent workspaces — query the daemon, focus tabs, o
 .SH OPTIONS
 .TP
 \fB\-\-socket\fR \fI<PATH>\fR
-Override the daemon socket path (defaults to the configured socket)
+Override the daemon socket path for the daemon\-facing subcommand that follows (defaults to the configured socket). Declared here for the pre\-subcommand spelling and, via [`SocketOverride`], on those subcommands themselves — never as a `global`, so local\-only surfaces (`research`, `notes`, …) stop rendering a daemon flag they never touch (M129 U\-004, `docs/usability/findings.toml`)
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help
@@ -55,6 +55,51 @@ Read the rotating structured logs
 braid\-stats(1)
 Show the live daemon metrics
 .TP
+braid\-git(1)
+Safe git operations from the cockpit (fetch, pull, branch, stash, checkout) with confirmations, undo and the store audit log
+.TP
+braid\-commit\-msg(1)
+Draft a conventional commit message or PR description from the staged changes (offline, editable)
+.TP
+braid\-artifacts(1)
+Manage the local artifact store (list, ingest, get, discard, export, prune)
+.TP
+braid\-storage(1)
+Storage usage, cleanup policies and the artifact\-store transfer (usage, preview, apply, undo, export, import)
+.TP
+braid\-pack(1)
+Build a budgeted, secret\-scrubbed context pack for a repository (Markdown, XML or archive)
+.TP
+braid\-handoff(1)
+Build a structured agent hand\-off pack (goal, decisions, diff, open questions) and link sessions
+.TP
+braid\-notes(1)
+en.cli.notes.about
+.TP
+braid\-standup(1)
+Generate the standup summary and changelog draft from the local store (Markdown, Slack\-style or release notes; offline)
+.TP
+braid\-prompts(1)
+The reusable prompt library: initialize starters, list, search, render with variables, import/export (M149)
+.TP
+braid\-snapshot(1)
+Export a clean, deterministic repo snapshot archive with a manifest
+.TP
+braid\-mcp(1)
+Serve the cockpit as an MCP server (stdio or HTTP\-over\-UDS)
+.TP
+braid\-local\-api(1)
+Serve the stable local REST API over HTTP\-over\-UDS (or print the OpenAPI document / generated SDKs)
+.TP
+braid\-events(1)
+Replay or follow the durable event log (NDJSON or text) with cursor resume and kind filters
+.TP
+braid\-remote(1)
+Mint the braid remote install helper for an SSH\-forwarded agent host (M209 T1)
+.TP
+braid\-drop(1)
+Manage Drop Inbox upload sessions (list, revoke, relayed upload)
+.TP
 braid\-doctor(1)
 Run the installation checks and diagnostics
 .TP
@@ -64,11 +109,20 @@ Install the binary, manifests and app bundle
 braid\-uninstall(1)
 Remove the installed artifacts
 .TP
+braid\-update(1)
+Check, apply or skip updates over the signed manifest
+.TP
 braid\-db(1)
 Maintain the embedded SQLite store
 .TP
+braid\-auth(1)
+en.cli.auth.about
+.TP
 braid\-agent(1)
 Report agent state to the daemon (Agent Status Protocol)
+.TP
+braid\-report(1)
+The prompt\-hook report entry (preexec|precmd) — best\-effort, silent when the daemon is down (M184)
 .TP
 braid\-integrate(1)
 Install and remove tool integrations (M55)
@@ -95,8 +149,17 @@ braid\-notify(1)
 Post a local notification
 .TP
 braid\-notify\-agent(1)
-Run the notification agent app (macOS)
+Post one agent alert and exit (macOS; the headless fallback when the app is not running)
+.TP
+braid\-plugin(1)
+Mission control for plugins: scaffold (new), run the conformance gate (dev), test conformance + security linting, pack the distributable archive
+.TP
+braid\-registry(1)
+Verify, plan and fetch the signed adapter/plugin registry (verify|plan|fetch)
+.TP
+braid\-research(1)
+Score the usability\-study instrument: SUS forms (sus), task logs (tasks) and the findings ledger (findings)
 .SH EXTRA
 Exit codes: 0 success, 1 operation failed (daemon unreachable or coded error), 2 usage error. Colour is used only on a terminal and always honours NO_COLOR.
 .SH VERSION
-v0.2.0
+v0.5.0\-beta.1
