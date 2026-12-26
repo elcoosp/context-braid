@@ -157,5 +157,13 @@
   "popupPinQueued": {
     "message": "Pedido de fixação enviado",
     "description": "M129 popup — confirmação honesta de envio (INV-15)"
+  },
+  "optionsActionFailed": {
+    "message": "A última ação falhou — a configuração não foi aplicada.",
+    "description": "M129 opções — avisos de estado honesto (INV-15)"
+  },
+  "optionsPermissionDenied": {
+    "message": "Permissão negada — a configuração não foi aplicada.",
+    "description": "M129 opções — avisos de estado honesto (INV-15)"
   }
 }
