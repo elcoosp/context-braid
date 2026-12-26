@@ -139,7 +139,10 @@ async fn describe_serves_every_section_with_its_layer() -> anyhow::Result<()> {
         .iter()
         .filter_map(|s| s["section"].as_str())
         .collect();
-    assert_eq!(names.len(), 17, "one entry per ConfigV2 section: {names:?}");
+    // M129 slice-4 baseline repair: the count was pinned before the
+    // `cli_capture` section joined ConfigV2 (the loop below already
+    // expected it) — the catalogue is 18 sections now.
+    assert_eq!(names.len(), 18, "one entry per ConfigV2 section: {names:?}");
     for section in [
         "repos",
         "editors",
