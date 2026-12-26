@@ -103,7 +103,6 @@ export default function Command() {
     void refresh();
     // The catalogue loads once per launch; Retry and the row actions call
     // `refresh` explicitly (the M102 one-shot reads rule, INV-01).
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const visible = useMemo(
