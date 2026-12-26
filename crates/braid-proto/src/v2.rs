@@ -790,3 +790,13 @@ pub use crate::v2_storage::{
     StorageExportParams, StorageExportResult, StorageUndoParams, StorageUndoResult,
     StorageUsageParams, StorageUsageResult,
 };
+
+// M159 (`docs/milestones/M159.md`): the `queue.*` catalogue methods — the
+// review queue's triage surface (list/view/decide) — own file for the M1
+// A3 source budget, re-exported here like the other catalogue groups so
+// the wire stays one namespace.
+pub use crate::v2_review_queue::{
+    DEFAULT_QUEUE_LIST_LIMIT, MAX_QUEUE_BATCH, MAX_QUEUE_LIST_LIMIT, QueueCounts,
+    QueueDecideParams, QueueDecideResult, QueueDecisionOutcome, QueueDiffStats, QueueDiffSummary,
+    QueueListParams, QueueListResult, QueueReviewSummary, QueueViewParams, QueueViewResult,
+};
