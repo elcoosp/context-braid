@@ -354,10 +354,9 @@ pub async fn run_daemon_with_options(debug_unsafe: bool) -> Result<()> {
     // policy watch is published first so the wire handlers answer the
     // same policy this worker enforces (A2: reloads publish through
     // `config_watch`).
-    crate::storage_janitor::publish_policy(crate::storage_janitor::JanitorPolicy::from_config(
-        &storage,
-        logs.max_total_mb,
-    ));
+    let _policy_changed = crate::storage_janitor::publish_policy(
+        &crate::storage_janitor::JanitorPolicy::from_config(&storage, logs.max_total_mb),
+    );
     if storage.janitor_enabled {
         match crate::review_triggers::default_trigger_service().await {
             Ok(service) => {
