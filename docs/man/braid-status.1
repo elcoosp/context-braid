@@ -4,13 +4,16 @@
 .SH NAME
 status \- Show the alert\-sorted cockpit snapshot
 .SH SYNOPSIS
-\fBstatus\fR [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBstatus\fR [\fB\-\-json\fR] [\fB\-\-socket\fR] [\fB\-h\fR|\fB\-\-help\fR] 
 .SH DESCRIPTION
 Show the alert\-sorted cockpit snapshot
 .SH OPTIONS
 .TP
 \fB\-\-json\fR
 Emit the M6\-schema JSON instead of a human table
+.TP
+\fB\-\-socket\fR \fI<PATH>\fR
+Override the daemon socket path (defaults to the configured socket)
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help
