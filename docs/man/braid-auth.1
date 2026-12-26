@@ -1,0 +1,29 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH auth 1  "auth " 
+.SH NAME
+auth \- en.cli.auth.about
+.SH SYNOPSIS
+\fBauth\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+en.cli.auth.about
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.SH SUBCOMMANDS
+.TP
+auth\-connect(1)
+Sign in via the GitHub device flow: prints the one\-time code and the verification URL, then polls until the user finishes in the browser
+.TP
+auth\-disconnect(1)
+Remove the stored forge credential from the vault
+.TP
+auth\-status(1)
+Show the resolved credential\*(Aqs source, shape and scopes (redacted)
+.TP
+auth\-test(1)
+Verify the resolved credential against `GET /user` (network)
+.TP
+auth\-help(1)
+Print this message or the help of the given subcommand(s)
