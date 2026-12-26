@@ -406,9 +406,13 @@ pub fn harden_trash(service: &ArtifactService) {
             if let Ok(meta) = std::fs::metadata(&trash)
                 && meta.is_dir()
             {
+                // Best-effort hardening: a failure here leaves the dir as created
+                // (0700 by umask); the janitor's moves surface their own errors (M29 T2).
                 let _ = std::fs::set_permissions(&trash, std::fs::Permissions::from_mode(0o700));
             }
         }
+        // Best-effort pre-creation: the trash root is (re)created per move, which
+        // surfaces the real error where it is actionable (M29 T2 rationale).
         let _ = std::fs::create_dir_all(&trash).context("creating the trash root");
     }
 }
