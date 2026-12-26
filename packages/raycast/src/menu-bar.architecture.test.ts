@@ -71,4 +71,14 @@ describe("M125 T1/A2 — the menu bar has no blank or silent states", () => {
     expect(viewModel).toContain("menuBarActionFailure");
     expect(source).not.toContain(".catch(() => undefined)");
   });
+
+  it("leaves no silent-rejection copy or opener sites (M129 round 3, U-015)", () => {
+    // The copy actions ride the shared honest copy decision and the two
+    // `open` items carry the same coded HUD catch every other item has —
+    // a rejected write or opener is never an unhandled rejection.
+    expect(source).toContain("copyWithFeedback");
+    expect(source).not.toMatch(/onAction=\{\(\) => Clipboard\.copy\(/);
+    expect(source).not.toMatch(/onAction=\{\(\) => open\(/);
+    expect(source).not.toMatch(/\.then\(\(\) => open\(/);
+  });
 });
