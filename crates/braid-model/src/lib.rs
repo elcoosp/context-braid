@@ -106,6 +106,13 @@ pub mod remote_host;
 /// the findings-ledger model behind `braid research` — pure domain, the
 /// filesystem edges live in the CLI.
 pub mod research;
+/// The M159 review-queue model (`docs/milestones/M159.md`): the
+/// keyboard-driven triage queue for finished agent work — the
+/// [`review_queue::ReviewQueueItem`] row with its total ordering key
+/// (repo focus, CI status, age), the [`review_queue::QueueDecision`]
+/// vocabulary and the T2 time-box state machine — one wire shape for the
+/// daemon's `queue.*` methods and every client.
+pub mod review_queue;
 /// The M178 rules-engine model (`docs/milestones/M178.md` T1): the
 /// declarative trigger → condition → action DSL the daemon's rules
 /// engine evaluates against the M177 event catalogue.
