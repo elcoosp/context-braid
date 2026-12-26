@@ -177,5 +177,13 @@
   "popupPinQueued": {
     "message": "Demande d'épinglage envoyée",
     "description": "M129 popup — accusé d'envoi honnête (INV-15)"
+  },
+  "optionsActionFailed": {
+    "message": "La dernière action a échoué — le réglage n'a pas été appliqué.",
+    "description": "M129 options — avisons honnêtes (INV-15)"
+  },
+  "optionsPermissionDenied": {
+    "message": "Autorisation refusée — le réglage n'a pas été appliqué.",
+    "description": "M129 options — avisons honnêtes (INV-15)"
   }
 }
