@@ -75,7 +75,10 @@ describe("M129 round 3 — lib/feedback honest decisions", () => {
         throw new Error("scope denied");
       }),
     };
-    const applied = await syncDaemonPreferences(controller as never, FULL_PREFS);
+    const applied = await syncDaemonPreferences(
+      controller as never,
+      FULL_PREFS,
+    );
     expect(applied).toBe(false);
     const toast = __recorded().toasts[0];
     expect(toast?.style).toBe("failure");
@@ -84,7 +87,10 @@ describe("M129 round 3 — lib/feedback honest decisions", () => {
 
   it("syncDaemonPreferences applies silently on success", async () => {
     const controller = { requestAction: vi.fn(async () => ({})) };
-    const applied = await syncDaemonPreferences(controller as never, FULL_PREFS);
+    const applied = await syncDaemonPreferences(
+      controller as never,
+      FULL_PREFS,
+    );
     expect(applied).toBe(true);
     expect(controller.requestAction).toHaveBeenCalledWith(
       "config.set",
