@@ -445,18 +445,23 @@ fn print_bookmark_row(bookmark: &SessionBookmark) {
 #[cfg(test)]
 mod tests {
     use super::NotesArgs;
-    use clap::Parser;
+    use clap::CommandFactory;
 
     /// The verb surface parses (the M19 completions contract — clap
-    /// derives stay completion-safe).
+    /// derives stay completion-safe). The parse goes through the real
+    /// `Command` seam and asserts on the verb's own matches (the anchors
+    /// live on the subcommands, not the top level).
     #[test]
     fn the_notes_verbs_parse() {
-        let args =
-            NotesArgs::try_parse_from(["notes", "list", "--session", "s1"]).expect("list parses");
-        assert!(args.matches().contains_id("session"));
-        let put =
-            NotesArgs::try_parse_from(["notes", "put", "--session", "s1", "--body", "# hello"])
-                .expect("put parses");
-        assert!(put.matches().contains_id("body"));
+        let args = NotesArgs::command()
+            .try_get_matches_from(["notes", "list", "--session", "s1"])
+            .expect("list parses");
+        let list = args.subcommand_matches("list").expect("list subcommand");
+        assert!(list.contains_id("session"));
+        let put = NotesArgs::command()
+            .try_get_matches_from(["notes", "put", "--session", "s1", "--body", "# hello"])
+            .expect("put parses");
+        let put_matches = put.subcommand_matches("put").expect("put subcommand");
+        assert!(put_matches.contains_id("body"));
     }
 }
