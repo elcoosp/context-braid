@@ -4,10 +4,16 @@
 .SH NAME
 run \- Run a command and report working/completed/failed (Agent Status Protocol)
 .SH SYNOPSIS
-\fBrun\fR [\fB\-h\fR|\fB\-\-help\fR] [\fICOMMAND\fR] 
+\fBrun\fR [\fB\-\-worktree\fR] [\fB\-\-socket\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fICOMMAND\fR] 
 .SH DESCRIPTION
 Run a command and report working/completed/failed (Agent Status Protocol)
 .SH OPTIONS
+.TP
+\fB\-\-worktree\fR
+Run inside a disposable isolated worktree (M153 T2)
+.TP
+\fB\-\-socket\fR \fI<PATH>\fR
+Override the daemon socket path (defaults to the configured socket)
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help
