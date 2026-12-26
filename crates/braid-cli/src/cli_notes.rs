@@ -193,8 +193,14 @@ pub fn run_notes(args: &NotesArgs, service: &NoteService) -> Result<()> {
                 );
             } else {
                 let action = if saved.created { "saved" } else { "updated" };
+                let links = render_links(&saved.note);
+                let shown = if links.is_empty() {
+                    String::new()
+                } else {
+                    format!(": {}", links.join(", "))
+                };
                 println!(
-                    "{} {action} ({} anchor, {} link(s))",
+                    "{} {action} ({} anchor, {} link(s){shown})",
                     saved.note.id,
                     saved
                         .note
@@ -394,14 +400,10 @@ fn default_export_dir() -> PathBuf {
     dirs::download_dir().unwrap_or_else(|| std::env::current_dir().unwrap_or_default())
 }
 
-/// The human note row: id, anchor, stamps and the derived link metadata.
-fn print_note_row(note: &SessionNote) {
-    let anchor = note
-        .session_id
-        .as_deref()
-        .map(|s| format!("session {s}"))
-        .or(note.repo.as_deref().map(|r| format!("repo {r}")))
-        .unwrap_or_else(|| "unanchored".to_string());
+/// The derived T2 links in the human row order (commit sha, then PR) —
+/// shared by the put acknowledgement and the list rows so both surfaces
+/// show the same derivation.
+fn render_links(note: &SessionNote) -> Vec<String> {
     let mut links: Vec<String> = Vec::new();
     for link in &note.links {
         match link.kind {
@@ -420,6 +422,18 @@ fn print_note_row(note: &SessionNote) {
             }
         }
     }
+    links
+}
+
+/// The human note row: id, anchor, stamps and the derived link metadata.
+fn print_note_row(note: &SessionNote) {
+    let anchor = note
+        .session_id
+        .as_deref()
+        .map(|s| format!("session {s}"))
+        .or(note.repo.as_deref().map(|r| format!("repo {r}")))
+        .unwrap_or_else(|| "unanchored".to_string());
+    let links = render_links(note);
     let title = note.body.lines().next().unwrap_or_default();
     println!(
         "{}  {anchor}  {}  {} link(s)  {}",
