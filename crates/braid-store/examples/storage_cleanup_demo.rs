@@ -54,8 +54,8 @@ fn main() -> anyhow::Result<()> {
     let shared = service.store();
     let now = braid_store::artifacts::now_ms();
     {
-        let mut store = shared.lock().unwrap();
-        let mut row = store.artifact(&settled.id)?.unwrap();
+        let mut store = shared.lock().expect("shared demo store mutex poisoned");
+        let mut row = store.artifact(&settled.id)?.expect("artifact just stored");
         let mut document: braid_model::artifact::Artifact = serde_json::from_str(&row.document)?;
         let created = now - 90 * 24 * 3600 * 1000;
         document.created_at_ms = created;
