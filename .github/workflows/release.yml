@@ -61,6 +61,27 @@ jobs:
           chmod +x dist/braid-macos-universal
           shasum -a 256 dist/braid-macos-universal > dist/braid-macos-universal.sha256
 
+      # M22 T4 (`docs/milestones/M22.md`): publish the EdDSA-signed update
+      # manifest next to the artifact so the Raycast bootstrap
+      # (`packages/raycast/src/lib/updateManifest.ts`) and `braid update`
+      # verify the download against it. Fail closed: without the signing
+      # seed the manifest is NOT published and the bootstrap's verification
+      # refuses to install (the SIGNING_DISABLED dev path).
+      - name: Sign the update manifest (M22 T4)
+        env:
+          CONTEXTBRAID_UPDATE_SIGNING_KEY: ${{ secrets.CONTEXTBRAID_UPDATE_SIGNING_KEY }}
+        run: |
+          if [ -z "$CONTEXTBRAID_UPDATE_SIGNING_KEY" ]; then
+            echo "CONTEXTBRAID_UPDATE_SIGNING_KEY not set — no update manifest is published; the bootstrap download path fails closed (M22 T4)"
+            exit 0
+          fi
+          cargo run -p xtask -- update-manifest \
+            --version "${GITHUB_REF_NAME#v}" \
+            --channel stable \
+            --artifact dist/braid-macos-universal \
+            --url "https://github.com/elcoosp/context-braid/releases/download/${GITHUB_REF_NAME}/braid-macos-universal" \
+            --out dist
+
       - name: SBOM (Rust workspace, M4 T3)
         run: |
           cargo install --locked cargo-cyclonedx
