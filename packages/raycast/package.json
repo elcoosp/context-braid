@@ -69,7 +69,7 @@
     },
     {
       "name": "setup-wizard",
-      "title": "Set Up ContextBraid",
+      "title": "Set up ContextBraid",
       "description": "Guided setup: engine, repo roots, browsers, platforms, permissions, test alert and doctor health (resumable, M103)",
       "icon": "cockpit.png",
       "mode": "view"
