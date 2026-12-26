@@ -14,7 +14,7 @@ use criterion::{Criterion, criterion_group, criterion_main};
 fn fixture_key() -> SigningKeyMaterial {
     let mut seed = [0_u8; 32];
     for (index, byte) in seed.iter_mut().enumerate() {
-        *byte = (index as u8) ^ 0x5a;
+        *byte = u8::try_from(index % 256).unwrap_or_default() ^ 0x5a;
     }
     SigningKeyMaterial::from_seed(&seed)
 }
