@@ -48,6 +48,14 @@ pub const SUS_BAR: f64 = 80.0;
 /// form: `successes × 10 ≥ attempts × TASK_BAR_NUM`.
 const TASK_BAR_NUM: u64 = 9;
 
+/// The protocol's session-script task ids (`docs/usability/protocol.md`
+/// §session script): the three tasks every moderated session walks, in
+/// script order. A task log naming anything else is a moderator typo that
+/// would silently open a phantom task row and skew the ≥ 90 % fold, so
+/// [`score_tasks`] fails closed on it (the honest-data rule the
+/// instrument applies to its own intake).
+pub const PROTOCOL_TASKS: &[&str] = &["setup", "find-attention", "apply-result"];
+
 /// The surfaces a finding may name (the shipped UIs and the surfaces the
 /// dependency milestones own; `docs/usability/protocol.md` maps each to
 /// its scope).
@@ -118,6 +126,12 @@ pub enum ResearchError {
     DuplicateParticipant(String),
     /// The task log carried no records.
     EmptyRecords,
+    /// A task id outside the protocol's session-script vocabulary,
+    /// naming the offending id (the fold refuses to invent a task row).
+    UnknownTask {
+        /// The offending task id.
+        task: String,
+    },
 }
 
 impl fmt::Display for ResearchError {
@@ -136,6 +150,11 @@ impl fmt::Display for ResearchError {
                 write!(f, "participant {id} appears more than once")
             }
             Self::EmptyRecords => write!(f, "the task log carries no records"),
+            Self::UnknownTask { task } => write!(
+                f,
+                "unknown task id {task:?}; the protocol assigns {}",
+                PROTOCOL_TASKS.join(", ")
+            ),
         }
     }
 }
@@ -252,7 +271,7 @@ pub fn score_sus(responses: &[SusResponse]) -> Result<SusReport, ResearchError> 
 pub struct TaskRecord {
     /// The anonymized participant code.
     pub participant: String,
-    /// The task id the protocol assigns (e.g. `find-attention`).
+    /// The task id the protocol assigns (one of [`PROTOCOL_TASKS`]).
     pub task: String,
     /// Whether the participant completed the task unassisted.
     pub success: bool,
@@ -293,15 +312,26 @@ pub struct TaskReport {
 }
 
 /// Folds task records into per-task statistics (T1: "collect … task
-/// success"). Pure; deterministic; `Err` on an empty log.
+/// success"). Pure; deterministic; `Err` on an empty log or a task id
+/// outside the protocol's session-script vocabulary
+/// ([`PROTOCOL_TASKS`]).
 ///
 /// # Errors
 ///
-/// [`ResearchError::EmptyRecords`] on an empty log.
+/// [`ResearchError::EmptyRecords`] on an empty log and
+/// [`ResearchError::UnknownTask`] on a task id the protocol does not
+/// assign.
 #[must_use = "the folded report is the instrument's output"]
 pub fn score_tasks(records: &[TaskRecord]) -> Result<TaskReport, ResearchError> {
     if records.is_empty() {
         return Err(ResearchError::EmptyRecords);
+    }
+    for record in records {
+        if !PROTOCOL_TASKS.contains(&record.task.as_str()) {
+            return Err(ResearchError::UnknownTask {
+                task: record.task.clone(),
+            });
+        }
     }
     let mut ids: BTreeSet<&str> = BTreeSet::new();
     for record in records {
