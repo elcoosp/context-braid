@@ -91,9 +91,7 @@ describe("M129 slice 4 — U-011 a refused save reverts and names itself", () =>
     // stays in its pending form and never the re-run form.
     const titles = __recordedActions().map((a) => a.title);
     expect(titles).not.toContain("Re-run Step");
-    expect(
-      __recorded().toasts.some((t) => t.style === "success"),
-    ).toBe(false);
+    expect(__recorded().toasts.some((t) => t.style === "success")).toBe(false);
   });
 
   it("a refused reset keeps the stored state and skips the success toast", async () => {
@@ -140,9 +138,7 @@ describe("M129 slice 4 — U-011 the accepted path stays the happy path", () => 
     expect(__recordedEffects().storageWrites.map((w) => w.key)).toEqual([
       WIZARD_STATE_KEY,
     ]);
-    expect(
-      __recorded().toasts.some((t) => t.style === "failure"),
-    ).toBe(false);
+    expect(__recorded().toasts.some((t) => t.style === "failure")).toBe(false);
     const stored = JSON.parse(
       LocalStorage.getItem(WIZARD_STATE_KEY) ?? "{}",
     ) as WizardState;
