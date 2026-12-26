@@ -77,7 +77,10 @@ describe("install planning (M22 T4: verify against the signed manifest or defer)
   });
 
   it("defers to the app's updater when the app owns a stale engine", () => {
-    const app: BraidInstall = { kind: "app", path: "/Applications/ContextBraid.app" };
+    const app: BraidInstall = {
+      kind: "app",
+      path: "/Applications/ContextBraid.app",
+    };
     const plan = planInstall(app, true);
     expect(plan).toEqual({
       action: "defer-to-app-updater",
@@ -86,7 +89,10 @@ describe("install planning (M22 T4: verify against the signed manifest or defer)
   });
 
   it("registers through the app-owned CLI when it is current", () => {
-    const app: BraidInstall = { kind: "app", path: "/Applications/ContextBraid.app" };
+    const app: BraidInstall = {
+      kind: "app",
+      path: "/Applications/ContextBraid.app",
+    };
     const plan = planInstall(app, false);
     expect(plan.action).toBe("register-cli");
   });
@@ -98,7 +104,11 @@ describe("ensureBraidInstalledAndRunning wiring (M22 T4)", () => {
     path: "/Applications/ContextBraid.app",
   };
 
-  function fakeDeps(overrides: Partial<Parameters<typeof ensureBraidInstalledAndRunning>[1]> = {}) {
+  function fakeDeps(
+    overrides: Partial<
+      Parameters<typeof ensureBraidInstalledAndRunning>[1]
+    > = {},
+  ) {
     const calls: string[] = [];
     const deps = {
       detect: vi.fn(() => null),
@@ -116,9 +126,9 @@ describe("ensureBraidInstalledAndRunning wiring (M22 T4)", () => {
 
   it("never downloads when the app's updater owns the engine", async () => {
     const { deps, calls } = fakeDeps({ detect: vi.fn(() => appDetection) });
-    await expect(ensureBraidInstalledAndRunning(undefined, deps)).rejects.toThrow(
-      AppUpdaterOwnsUpdatesError,
-    );
+    await expect(
+      ensureBraidInstalledAndRunning(undefined, deps),
+    ).rejects.toThrow(AppUpdaterOwnsUpdatesError);
     expect(calls).not.toContain("download");
     expect(calls).not.toContain("register");
   });
@@ -140,7 +150,10 @@ describe("ensureBraidInstalledAndRunning wiring (M22 T4)", () => {
     });
     await ensureBraidInstalledAndRunning(undefined, deps);
     expect(calls.every((c) => c.startsWith("register"))).toBe(true);
-    expect(deps.register).toHaveBeenCalledWith("/usr/local/bin/braid", undefined);
+    expect(deps.register).toHaveBeenCalledWith(
+      "/usr/local/bin/braid",
+      undefined,
+    );
   });
 
   it("passes the extension id to the registration argv", async () => {
@@ -156,12 +169,17 @@ describe("manifest-verified download pipeline (M22 T4)", () => {
     "utf8",
   );
   const manifestSig = fs
-    .readFileSync(path.join(VECTOR_DIR, "braid-update-manifest.json.sig"), "utf8")
+    .readFileSync(
+      path.join(VECTOR_DIR, "braid-update-manifest.json.sig"),
+      "utf8",
+    )
     .trim();
   const artifact = fs.readFileSync(path.join(VECTOR_DIR, "artifact.bin"));
-  const fixturePubkey = (JSON.parse(
-    fs.readFileSync(path.join(VECTOR_DIR, "meta.json"), "utf8"),
-  ) as { public_key_hex: string }).public_key_hex;
+  const fixturePubkey = (
+    JSON.parse(fs.readFileSync(path.join(VECTOR_DIR, "meta.json"), "utf8")) as {
+      public_key_hex: string;
+    }
+  ).public_key_hex;
 
   it("rejects a signature-valid manifest whose artifact hash disagrees", async () => {
     // Sanity: the vector itself verifies.
@@ -172,10 +190,12 @@ describe("manifest-verified download pipeline (M22 T4)", () => {
     // (A1: tampered payload), even though the signature is valid.
     const flipped = new Uint8Array(artifact);
     flipped[0] ^= 0xff;
-    const manifestSha = (JSON.parse(manifestJson) as { artifact_sha256: string })
-      .artifact_sha256;
+    const manifestSha = (
+      JSON.parse(manifestJson) as { artifact_sha256: string }
+    ).artifact_sha256;
     const serve = (url: string): Response => {
-      if (url.endsWith(".sig")) return new Response(manifestSig, { status: 200 });
+      if (url.endsWith(".sig"))
+        return new Response(manifestSig, { status: 200 });
       if (url.endsWith("manifest.json")) {
         return new Response(manifestJson, { status: 200 });
       }
