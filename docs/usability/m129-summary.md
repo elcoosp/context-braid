@@ -2,21 +2,23 @@
 
 > The T3 deliverable of [M129](../milestones/M129.md): a short, honest
 > research summary. This is the **first pass** — the expert heuristic
-> evaluation and the fix it produced, plus the study kit the moderated
-> sessions will use. It is explicitly not the full study: no SUS scores
-> and no task-success numbers exist yet, because those numbers can only
-> come from real sessions (8–12 developers), and none have run.
+> evaluations and the fixes they produced, plus the study kit the
+> moderated sessions will use. It is explicitly not the full study: no
+> SUS scores and no task-success numbers exist yet, because those
+> numbers can only come from real sessions (8–12 developers), and none
+> have run.
 
 ## What ran, and by which method
 
 | Leg | Method | Status |
 |---|---|---|
-| Fix pass | Expert heuristic evaluation of the shipped surfaces against Nielsen's heuristics + the repo's honesty rules (INV-15, M125 catalogue) | **Done** — 5 findings in [`findings.toml`](findings.toml), 3 fixed with tests |
+| Fix pass, round 1 | Expert heuristic evaluation of the popup, the CLI surface and the onboarding seam against Nielsen's heuristics + the repo's honesty rules (INV-15, M125 catalogue) | **Done** — 5 findings in [`findings.toml`](findings.toml), 3 fixed with tests |
+| Fix pass, round 2 | The same method over the surfaces round 1 did not cover: the options page (`settings`) and the Raycast setup wizard (`raycast`) | **Done** — 6 more findings, 5 fixed with tests, 1 scheduled to the owning gate |
 | Instrument | SUS + task-success scoring engine, findings-ledger validator (`braid research sus|tasks|findings`) | **Done** — tests + bench pin the arithmetic; the CLI is the moderator's seam |
 | Moderated sessions | 8–12 developers, the protocol's three tasks, SUS + task success | **Not run** — needs participants; the protocol is ready |
 | Re-test against the plan bars (A1) | The moderated sessions' numbers | **Not run** — blocked by the leg above |
 
-## What the heuristic pass found
+## What the round-1 heuristic pass found
 
 The review focused on the surfaces the plan's dependency rows own —
 the popup (M52), the honest states (M125), the onboarding (M119), the
@@ -43,6 +45,47 @@ Two more findings are tracked, not fixed:
   stopwatch run (M119 A1's deferred manual leg) is now scripted in the
   protocol but needs its human run; owned by M130.
 
+## What the round-2 heuristic pass found
+
+Round 2 reviewed the surfaces round 1 left out, with the same evidence
+rules. The options page (the `settings` surface — M44, M42, M36, M122
+and M52 own its sections) carried the round-1 violation classes over
+almost unchanged, which is exactly the pattern a fix pass exists to
+stop:
+
+- **U-006 (S2)** — the per-platform toggles (M42 T3) flipped
+  optimistically and fired fire-and-forget: a denied permission request
+  or a thrown failure left the switch presented as applied with no
+  notice. Now the shared `toggleOutcome` decision reverts the flip and
+  the failure names itself (`optionsPermissionDenied` on a denial,
+  `optionsActionFailed` otherwise).
+- **U-007 (S3)** — "Copy diagnostics" was the U-001 class verbatim on
+  the sibling surface, and the handler threw outright when the clipboard
+  API was absent. Now it rides the popup's `copyText` + `copyFeedback`
+  seams, so a rejected write names itself on the notice line.
+- **U-008 (S3)** — the Google AI Mode consent toggle snapped back
+  silently on a denied prompt and leaked an unhandled rejection on a
+  thrown failure. Now a denial says so (`optionsPermissionDenied`), a
+  failure reverts with a notice, and success keeps the granted state as
+  the source of truth.
+- **U-009 (S3)** — the language override (M122 A2) persisted the choice
+  and re-rendered nothing: the page read as broken until a reload. Now
+  it applies immediately through the shared `localeSwitchOutcome`
+  decision, and a save that did not take reverts the select to the
+  stored override instead of presenting the choice as applied.
+- **U-010 (S4)** — the private-API consent toggles (M36 T3/A3) swallowed
+  storage failures. Same revert-and-notice path as the platform toggles.
+
+All five are pinned by
+`packages/extension/tests/unit/m129_settings_feedback.test.ts` — the
+decision helpers plus per-locale coverage for the two new strings
+(`optionsActionFailed`, `optionsPermissionDenied`) in all 14 locales.
+One finding on the Raycast surface is tracked, not fixed:
+
+- **U-011 (S4, raycast)** — the setup wizard swallows `saveWizardState`
+  failures, silently discarding step progress on the next launch; needs
+  a failure toast through the Raycast i18n pipeline, owned by M130.
+
 ## What the instrument guarantees
 
 The scoring engine implements the standard Brooke (1996) SUS arithmetic
@@ -57,9 +100,13 @@ the shipped ledger in CI through the real CLI binary).
 - No SUS score, no task-success rate, no "users found it easy" — the
   moderated sessions have not run, and inventing the numbers would be
   the one dishonest thing the instrument could do.
-- The heuristic evaluation is one expert reviewer's pass over the code
-  surfaces; it cannot see the friction only a first-run user hits. That
-  is what the protocol's sessions are for.
+- The heuristic evaluations are one expert reviewer's passes over the
+  code surfaces; they cannot see the friction only a first-run user
+  hits. That is what the protocol's sessions are for.
+- The "top 15 issues" bar in T2 is served by evidence, not by a quota:
+  eleven findings exist because eleven real, evidenced issues were
+  found across two evaluation rounds. Manufacturing findings to reach a
+  count would be the same dishonesty as manufacturing SUS scores.
 
 ## Next
 
