@@ -309,7 +309,7 @@ msgid "ContextBraid engine active"
 msgstr "ContextBraid エンジン稼働中"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:76
+#: src/setup-wizard.tsx:78
 msgid "wizardTestToastTitle"
 msgstr "ContextBraid がエージェントを監視しています"
 
@@ -417,7 +417,7 @@ msgid "artifactDiscarded"
 msgstr "破棄しました"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:173
+#: src/setup-wizard.tsx:199
 msgid "wizardFixFailedToast"
 msgstr "doctor --fix が失敗しました"
 
@@ -432,7 +432,7 @@ msgid "doctorReportId"
 msgstr "doctor のチェックに ID がありません"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:166
+#: src/setup-wizard.tsx:191
 msgid "wizardFixRerunToast"
 msgstr "doctor の修正パス完了 — 失敗したステップを再実行しました"
 
@@ -524,7 +524,7 @@ msgid "pinTabCandidatesPlaceholder"
 msgstr "候補リポジトリを絞り込み"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:196
+#: src/setup-wizard.tsx:224
 msgid "wizardSearchPlaceholder"
 msgstr "セットアップのステップを絞り込み"
 
@@ -544,7 +544,7 @@ msgid "wizardStepFinalHealthTitle"
 msgstr "最終ヘルスチェック"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:249
+#: src/setup-wizard.tsx:277
 msgid "wizardActionFix"
 msgstr "問題を修正 (doctor --fix)"
 
@@ -705,7 +705,7 @@ msgid "pinCandidateNoMatch"
 msgstr "自動シグナルなし — ピン留めしてマッチャーを学習させます"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:226
+#: src/setup-wizard.tsx:254
 msgid "wizardNoEvidence"
 msgstr "エビデンスなし — ステップを実行してください"
 
@@ -870,6 +870,11 @@ msgid "Private window"
 msgstr "プライベートウィンドウ"
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:119
+msgid "wizardPersistFailedToast"
+msgstr "進行状況を保存できませんでした"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:154
 msgid "wizardActionRerunStep"
 msgstr "ステップを再実行"
@@ -913,7 +918,7 @@ msgid "wizardReposFound"
 msgstr "リポジトリを検出しました"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:257
+#: src/setup-wizard.tsx:285
 msgid "wizardActionReset"
 msgstr "ウィザードをリセット"
 
@@ -1010,7 +1015,7 @@ msgid "wizardStepTestNotificationSubtitle"
 msgstr "ContextBraid の通知を認識できるようテストアラートを表示します"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:241
+#: src/setup-wizard.tsx:269
 msgid "wizardActionSkipStep"
 msgstr "ステップをスキップ"
 
@@ -1025,7 +1030,7 @@ msgid "wizardStatusSkip"
 msgstr "スキップ済み"
 
 #. js-lingui-explicit-id
-#: src/lib/setupWizard.ts:252
+#: src/lib/setupWizard.ts:292
 msgid "wizardSkipped"
 msgstr "ユーザーがスキップしました"
 
@@ -1044,17 +1049,17 @@ msgid "Starting ContextBraid engine..."
 msgstr "ContextBraid エンジンを起動中..."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:146
+#: src/setup-wizard.tsx:170
 msgid "wizardStepCrashedToast"
 msgstr "ステップがクラッシュしました"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:123
+#: src/setup-wizard.tsx:147
 msgid "wizardStepFailedToast"
 msgstr "ステップに対応が必要です"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:127
+#: src/setup-wizard.tsx:151
 msgid "wizardStepSkippedToast"
 msgstr "ステップをスキップしました"
 
@@ -1100,6 +1105,11 @@ msgid "artifactPreviewUnavailable"
 msgstr "プレビューを利用できません — ストアがエラーで応答しました。"
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:123
+msgid "wizardPersistFailedDetail"
+msgstr "ステップは実行されましたが、進行状況を保存できませんでした。ステップを再実行して再試行してください。"
+
+#. js-lingui-explicit-id
 #: src/artifacts.tsx:224
 msgid "artifactEmptyBody"
 msgstr "このフィルターではストアのページが空です。キャプチャは拡張機能、ドロップ受信箱、デーモンの取得からここに届きます。"
@@ -1110,7 +1120,7 @@ msgid "m102RecoveringBody"
 msgstr "サブスクリプションは取りこぼした更新の後に再同期しました。ビューを再構築しています。"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:80
+#: src/setup-wizard.tsx:82
 msgid "wizardTestToastMessage"
 msgstr "エージェントのアラートはこのように表示されます"
 
@@ -1161,7 +1171,7 @@ msgid "sessionKindWeb"
 msgstr "Web エージェント"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:187
+#: src/setup-wizard.tsx:214
 msgid "wizardResetToast"
 msgstr "ウィザードをリセットしました"
 
