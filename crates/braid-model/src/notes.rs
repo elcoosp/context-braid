@@ -343,8 +343,7 @@ mod tests {
         assert_eq!(links.len(), 1, "identical references dedup");
         let many: Vec<NoteLink> = extract_links(&format!(
             "{} tail",
-            (0..MAX_NOTE_LINKS + 8)
-                .fold(String::new(), |acc, n| format!("{acc}{n:07x} "))
+            (0..MAX_NOTE_LINKS + 8).fold(String::new(), |acc, n| format!("{acc}{n:07x} "))
         ));
         assert_eq!(many.len(), MAX_NOTE_LINKS, "the derived cap holds");
     }
