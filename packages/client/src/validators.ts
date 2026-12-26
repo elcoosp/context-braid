@@ -579,6 +579,76 @@ export const artifactSchema = z.object({
   provenance: provenanceSchema,
 });
 
+// M159 review queue (mirrored from `crates/braid-model/src/review_queue.rs`).
+export const ciSignalSchema = z.enum(["failing", "passing", "unknown"]);
+export const queueDecisionSchema = z.enum(["apply", "discard", "run_tests"]);
+export const timeboxStateSchema = z.enum(["on_track", "near_limit", "over_budget"]);
+export const safetyVerdictQueueSchema = z.enum(["pending", "clean", "suspicious", "blocked"]);
+export const reviewQueueItemSchema = z.object({
+  artifact_id: z.string(),
+  name: z.string(),
+  kind: artifactKindSchema,
+  state: artifactStateSchema,
+  repo: z.string().nullable(),
+  branch: z.string().nullable(),
+  review_status: z.string().nullable(),
+  safety_verdict: safetyVerdictQueueSchema,
+  created_at_ms: z.number().int().min(0),
+  focused: z.boolean(),
+  ci: ciSignalSchema,
+});
+export const queueCountsSchema = z.object({
+  queued: z.number().int().min(0),
+  focused: z.number().int().min(0),
+  failing: z.number().int().min(0),
+});
+export const queueListResultSchema = z.object({
+  items: z.array(reviewQueueItemSchema),
+  counts: queueCountsSchema,
+});
+export const queueReviewSummarySchema = z.object({
+  status: z.string(),
+  summary: z.string(),
+  first_failure: z.string().nullable().optional(),
+  duration_ms: z.number().int().min(0),
+  reviewed_ms: z.number().int().min(0),
+});
+export const queueDiffStatsSchema = z.object({
+  files_changed: z.number().int().min(0),
+  additions: z.number().int().min(0),
+  deletions: z.number().int().min(0),
+});
+export const queueDiffSummarySchema = z.object({
+  stats: queueDiffStatsSchema,
+  from_tree: z.string(),
+  to_tree: z.string(),
+});
+export const queueViewResultSchema = z.object({
+  item: reviewQueueItemSchema,
+  artifact: artifactSchema.nullable().optional(),
+  review: queueReviewSummarySchema.nullable().optional(),
+  diff: queueDiffSummarySchema.nullable().optional(),
+  timebox_budget_ms: z.number().int().min(0),
+});
+export const queueDecideParamsSchema = z.object({
+  ids: z.array(z.string()),
+  decision: queueDecisionSchema,
+  repo_path: z.string().optional(),
+  mode: z.string().optional(),
+  dry_run: z.boolean().optional(),
+  confirm_sensitive: z.boolean().default(false),
+  confirm_pipeline_critical: z.boolean().default(false),
+});
+export const queueDecisionOutcomeSchema = z.object({
+  id: z.string(),
+  decision: queueDecisionSchema,
+  accepted: z.boolean(),
+  detail: z.string().nullable().optional(),
+});
+export const queueDecideResultSchema = z.object({
+  results: z.array(queueDecisionOutcomeSchema),
+});
+
 export const artifactDiscardParamsSchema = z.object({
   id: z.string(),
 });
