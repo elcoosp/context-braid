@@ -10,6 +10,7 @@ import {
   runStep,
   saveWizardState,
   skipStep,
+  wizardPersistOutcome,
   type KeyValueStore,
   type WizardDeps,
   type WizardState,
@@ -236,5 +237,33 @@ describe("lib/setupWizard", () => {
       "braid",
       "guiwright",
     ]);
+  });
+});
+
+/**
+ * M129 slice 4 — U-011 (`docs/usability/findings.toml`): the wizard's
+ * `persist` swallowed `saveWizardState` failures, presenting step progress
+ * the store refused to keep. The decision is pinned here as a pure
+ * function — the revert-and-notice shape of the extension fix pass:
+ *
+ * > **U-011.** … the step toast reports success, the in-session state
+ * > shows the step done, and the persistence failure surfaces only as the
+ * > wizard presenting every step as unrun on the next launch.
+ */
+describe("M129 slice 4 — U-011 the persistence outcome decision", () => {
+  it("an accepted save keeps the new state", () => {
+    const previous = emptyWizardState(1_000);
+    const next = skipStep("engine", previous, 2_000);
+    const outcome = wizardPersistOutcome(previous, next, true);
+    expect(outcome.persisted).toBe(true);
+    expect(outcome.state).toBe(next);
+  });
+
+  it("a refused save reverts the presentation to the stored state", () => {
+    const previous = emptyWizardState(1_000);
+    const next = skipStep("engine", previous, 2_000);
+    const outcome = wizardPersistOutcome(previous, next, false);
+    expect(outcome.persisted).toBe(false);
+    expect(outcome.state).toBe(previous);
   });
 });
