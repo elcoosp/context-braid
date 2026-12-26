@@ -2,7 +2,7 @@ import { showToast, Toast } from "@raycast/api";
 import type { ProjectWorkspace } from "@context-braid/client";
 import { i18n } from "../i18n";
 import type { LiveDashboard } from "./live";
-import { showActionFailure } from "./actionErrors";
+import { codedFailureDetail, showActionFailure } from "./actionErrors";
 
 /**
  * H-055: every daemon action runs through this helper so failures surface as
@@ -18,10 +18,13 @@ export async function runDaemonAction(
     await action();
     await showToast({ style: Toast.Style.Success, title: label });
   } catch (err) {
+    // M129 round 3 (U-017): the body is the coded catalogue failure —
+    // never raw `String(err)` (M125 T1/A2, the rule every other surface
+    // already follows).
     await showToast({
       style: Toast.Style.Failure,
       title: i18n._({ id: "actionFailed", message: "Action failed" }),
-      message: String(err),
+      message: codedFailureDetail(err),
     });
   }
 }
