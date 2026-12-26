@@ -49,8 +49,9 @@ fn main() -> anyhow::Result<()> {
         Ok::<(), anyhow::Error>(())
     })?;
 
-    // Wait for the socket, then drive the session the way the ASP helpers
-    // (`examples/asp/report.sh`) do — one `braid agent report` per state.
+    // Wait for the socket, then drive the session the way the published
+    // reference helpers (`examples/asp/asp-report.sh`) do — one
+    // `braid agent report` per state.
     let mut deadline = 100;
     while !socket.exists() && deadline > 0 {
         deadline -= 1;
