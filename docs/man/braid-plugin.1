@@ -1,0 +1,29 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH plugin 1  "plugin " 
+.SH NAME
+plugin \- Mission control for plugins: scaffold (new), run the conformance gate (dev), test conformance + security linting, pack the distributable archive
+.SH SYNOPSIS
+\fBplugin\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+Mission control for plugins: scaffold (new), run the conformance gate (dev), test conformance + security linting, pack the distributable archive
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.SH SUBCOMMANDS
+.TP
+plugin\-new(1)
+Scaffold a plugin project from the embedded templates
+.TP
+plugin\-dev(1)
+Drive the plugin child through the conformance gate (re\-run on every source change with \-\-watch — the hot\-reload dev mode)
+.TP
+plugin\-test(1)
+Run the conformance suite and the security lint over a plugin directory (A2)
+.TP
+plugin\-pack(1)
+Pack the plugin directory into a distributable `.cbplugin` archive (with CONTENTS.sha256, optionally EdDSA\-signed)
+.TP
+plugin\-help(1)
+Print this message or the help of the given subcommand(s)
