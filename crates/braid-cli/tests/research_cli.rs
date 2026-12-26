@@ -323,3 +323,104 @@ fn daemon_surfaces_keep_the_socket_flag() -> Result<()> {
     }
     Ok(())
 }
+
+// ---------------------------------------------------------------------------
+// M129 slice 5 — the moderator's intake artifacts and the task-log
+// vocabulary (`docs/usability/protocol.md` §session script). The protocol
+// assigns exactly three task ids per session; the shipped intake templates
+// are the envelopes the moderator fills in.
+
+/// The SHIPPED intake templates fail closed through the real binary: an
+/// unfilled envelope can never be mistaken for a collected report (the
+/// honest-empty rule the protocol's "no synthetic scores" runs on).
+#[test]
+fn the_shipped_intake_templates_fail_closed_until_filled() -> Result<()> {
+    let roster = repo_root()
+        .join("docs")
+        .join("usability")
+        .join("sus-roster.template.json")
+        .to_string_lossy()
+        .into_owned();
+    let (code, _stdout, stderr) = run_research(&["research", "sus", "--responses", &roster])?;
+    assert_eq!(code, 1, "the unfilled SUS template is refused");
+    assert!(
+        stderr.contains("no participants"),
+        "the refusal names the empty roster: {stderr}"
+    );
+
+    let log = repo_root()
+        .join("docs")
+        .join("usability")
+        .join("task-log.template.json")
+        .to_string_lossy()
+        .into_owned();
+    let (code, _stdout, stderr) = run_research(&["research", "tasks", "--log", &log])?;
+    assert_eq!(code, 1, "the unfilled task-log template is refused");
+    assert!(
+        stderr.contains("no records"),
+        "the refusal names the empty log: {stderr}"
+    );
+    Ok(())
+}
+
+/// A task id outside the protocol's vocabulary fails closed through the
+/// binary, naming the offending id and the known ids — a moderator typo
+/// can never open a phantom task row and skew the ≥ 90 % fold.
+#[test]
+fn an_unknown_task_id_is_a_coded_error_through_the_binary() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let log = fixture(
+        &root,
+        "tasks.json",
+        r#"{"tasks": [
+            {"participant": "p1", "task": "find-attentoin", "success": true, "seconds": 90, "errors": 1}
+        ]}"#,
+    )?;
+    let path = log.to_string_lossy().into_owned();
+    let (code, _stdout, stderr) = run_research(&["research", "tasks", "--log", &path])?;
+    assert_eq!(code, 1, "a typo'd task id is an operation error");
+    assert!(
+        stderr.contains("find-attentoin"),
+        "the error names the offending id: {stderr}"
+    );
+    assert!(
+        stderr.contains("find-attention"),
+        "the error names the known ids: {stderr}"
+    );
+    Ok(())
+}
+
+/// The protocol's three task ids fold through the binary into per-task
+/// rows with the plan's ≥ 90 % verdict.
+#[test]
+fn the_protocol_task_ids_fold_through_the_real_binary() -> Result<()> {
+    let root = tempfile::tempdir()?;
+    let log = fixture(
+        &root,
+        "tasks.json",
+        r#"{"tasks": [
+            {"participant": "p1", "task": "setup", "success": true, "seconds": 150, "errors": 0},
+            {"participant": "p1", "task": "find-attention", "success": true, "seconds": 40, "errors": 0},
+            {"participant": "p1", "task": "apply-result", "success": true, "seconds": 60, "errors": 0},
+            {"participant": "p2", "task": "setup", "success": true, "seconds": 170, "errors": 1},
+            {"participant": "p2", "task": "find-attention", "success": false, "seconds": 300, "errors": 3},
+            {"participant": "p2", "task": "apply-result", "success": true, "seconds": 90, "errors": 0}
+        ]}"#,
+    )?;
+    let path = log.to_string_lossy().into_owned();
+    let (code, stdout, stderr) = run_research(&["research", "tasks", "--log", &path])?;
+    assert_eq!(code, 0, "the protocol ids fold: {stderr}");
+    assert!(
+        stdout.contains("setup: 2/2 (100.0%)"),
+        "the per-task rows render: {stdout}"
+    );
+    assert!(
+        stdout.contains("find-attention: 1/2 (50.0%)"),
+        "the per-task rows render: {stdout}"
+    );
+    assert!(
+        stdout.contains("overall: 83.3% — task success ≥ 90 % (A1): no"),
+        "the honest below-bar verdict renders: {stdout}"
+    );
+    Ok(())
+}
