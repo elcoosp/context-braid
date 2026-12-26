@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
+  Action,
+  Clipboard,
   Icon,
   Toast,
   __recorded,
+  __recordedActions,
+  __recordedEffects,
   __resetRaycastMock,
   environment,
   getPreferenceValues,
@@ -55,6 +59,33 @@ describe('raycast-api mock (M24 T2)', () => {
     __resetRaycastMock({ openShouldFail: true });
     await expect(open('/logs/ContextBraid')).rejects.toThrow('open failed in the mock');
     expect(__recorded().opened).toEqual([]);
+  });
+
+  it('can be made to fail, modelling a rejected clipboard write (M129 round 3)', async () => {
+    __resetRaycastMock({ clipboardShouldFail: true });
+    await expect(Clipboard.copy('braid repos add /path/to/repo')).rejects.toThrow(
+      'clipboard write failed in the mock',
+    );
+    expect(__recordedEffects().clipboardCopies).toEqual([]);
+  });
+
+  it('records the rendered actions so command suites can press them (M129 round 3)', () => {
+    __resetRaycastMock();
+    // The inert stubs are plain function components: invoking them directly
+    // records the action exactly as a React render would (no DOM needed).
+    Action({ title: 'Copy stored path', onAction: () => undefined });
+    Action.CopyToClipboard({
+      title: 'Copy Session Id',
+      content: 'sess-1',
+      onAction: () => undefined,
+    });
+    Action({ title: 'no handler' });
+    const actions = __recordedActions();
+    expect(actions).toHaveLength(2);
+    expect(actions[0]?.name).toBe('Action');
+    expect(actions[0]?.title).toBe('Copy stored path');
+    expect(typeof actions[0]?.onAction).toBe('function');
+    expect(actions[1]?.name).toBe('Action.CopyToClipboard');
   });
 
   it('records launchCommand payloads', async () => {
