@@ -203,10 +203,9 @@ pub async fn handle_note_list(
             braid_proto::v2::MAX_NOTE_LIST_LIMIT
         ));
     }
-    let limit = p.limit.map_or(
-        usize::try_from(DEFAULT_NOTE_LIST_LIMIT).unwrap_or(50),
-        |value| usize::try_from(value).unwrap_or(50),
-    );
+    let limit = p.limit.map_or(DEFAULT_NOTE_LIST_LIMIT, |value| {
+        usize::try_from(value).unwrap_or(50)
+    });
     let session_id = p.session_id.clone();
     let repo = p.repo.clone();
     let service = Arc::clone(service);
@@ -296,10 +295,9 @@ pub async fn handle_note_search(
     }
     let limit = p
         .limit
-        .map_or(
-            usize::try_from(DEFAULT_NOTE_LIST_LIMIT).unwrap_or(50),
-            |value| usize::try_from(value).unwrap_or(50),
-        )
+        .map_or(DEFAULT_NOTE_LIST_LIMIT, |value| {
+            usize::try_from(value).unwrap_or(50)
+        })
         .min(MAX_NOTE_LIST_LIMIT);
     let query = p.query.clone();
     let service = Arc::clone(service);
