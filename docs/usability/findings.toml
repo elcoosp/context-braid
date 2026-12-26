@@ -49,10 +49,10 @@ surface = "cli"
 heuristic = "consistency"
 severity = "S4"
 title = "The daemon-only --socket flag renders on local-only subcommands"
-detail = "`braid research --help` lists the global `--socket <PATH>` daemon override although the research instrument never talks to the daemon — the flag row is noise on a non-daemon surface and suggests a daemon dependency that does not exist. Needs a clap-level per-surface flag policy; recorded here for the owning gate rather than patched in this pass (a per-subcommand hide risks the M19 completions contract)."
+detail = "`braid research --help` lists the global `--socket <PATH>` daemon override although the research instrument never talks to the daemon — the flag row is noise on a non-daemon surface and suggests a daemon dependency that does not exist. Fixed by M129 slice 4's clap-level per-surface policy: the flag is no longer `global` — it stays on the top level (the pre-subcommand spelling) and is flattened into the twelve daemon-facing subcommands that consume it (`crates/braid-cli/src/cli.rs` `SocketOverride`), so local-only help texts and completions (derived from the same definition) stop advertising it and passing it there is a usage error (exit 2) instead of a silent no-op; the M19 completions contract is unaffected because generation still derives from the one `build_cli` definition (tests/unit: crates/braid-cli/tests/research_cli.rs)."
 evidence = "crates/braid-cli/src/cli_args.rs:389"
-status = "open"
-owner = "M130"
+status = "fixed"
+owner = "M129"
 
 [[finding]]
 id = "U-005"
@@ -132,10 +132,15 @@ surface = "raycast"
 heuristic = "status-visibility"
 severity = "S4"
 title = "The setup wizard silently discards step progress when persistence fails"
-detail = "`persist` swallows `saveWizardState` failures (`void saveWizardState(...).catch(() => undefined)`): the step toast reports success, the in-session state shows the step done, and the persistence failure surfaces only as the wizard presenting every step as unrun on the next launch — silent state loss, the INV-15 violation class, on the Raycast surface. Needs a failure toast through the Raycast i18n pipeline (a per-locale string) plus a persistence-outcome decision with the same revert-and-notice shape as the extension fixes; recorded here for the owning gate rather than patched in this pass."
+detail = "`persist` swallowed `saveWizardState` failures (`void saveWizardState(...).catch(() => undefined)`): the step toast reported success, the in-session state showed the step done, and the persistence failure surfaced only as the wizard presenting every step as unrun on the next launch — silent state loss, the INV-15 violation class, on the Raycast surface. Fixed in M129 slice 4 with exactly the prescribed shape: the pure `wizardPersistOutcome` decision (packages/raycast/src/lib/setupWizard.ts — accepted keeps the new state, a refusal reverts the presentation to the last stored one) driven by `trySaveWizardState` (never throws; the decision owns the presentation), the command awaits the save before presenting and gates its success toasts on the outcome, and the refusal names itself through the localized failure toast (`wizardPersistFailedToast`/`wizardPersistFailedDetail` in all 14 locales). Pinned by m129_wizard_persistence.test.tsx through the real rendered command with the testkit's new `storageShouldFail` switch."
 evidence = "packages/raycast/src/setup-wizard.tsx:112"
-status = "scheduled"
-owner = "M130"
+status = "fixed"
+owner = "M129"
+
+# Slice 4 (this round) closed the two machine-fixable findings the earlier
+# rounds had to schedule: U-004 (the CLI flag policy) and U-011 (the wizard
+# persistence decision + its 14-locale toast). U-005 stays `scheduled` to
+# M130 — its remaining leg is the human stopwatch run (M129 T1), not code.
 
 # The rows below are the output of the fix pass' THIRD heuristic-evaluation
 # round (M129 slice 3, still T2's fix leg): the same method over the command
