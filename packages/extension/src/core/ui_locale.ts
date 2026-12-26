@@ -107,6 +107,27 @@ export async function saveUiLocale(
   await storage.set({ [UI_LOCALE_STORAGE_KEY]: locale });
 }
 
+/** The outcome one language-switch renders (M129 round 2, U-009): the
+ * choice applies immediately — the page re-renders from the stored
+ * catalog — or the select reverts to what is actually stored, because a
+ * save that did not take must not present the chosen locale as applied
+ * (INV-15 honest state). */
+export interface LocaleSwitchOutcome {
+  /** True when the stored override now equals the choice. */
+  applied: boolean;
+  /** The value the select shows after the outcome. */
+  selectValue: string;
+}
+
+/** Decides the language-switch outcome from the chosen value and the
+ * override actually stored after the save (`storedAfterSave` comes from
+ * re-reading storage, so a failed save compares against the old value). */
+export function localeSwitchOutcome(chosen: string, storedAfterSave: string): LocaleSwitchOutcome {
+  return chosen === storedAfterSave
+    ? { applied: true, selectValue: chosen }
+    : { applied: false, selectValue: storedAfterSave };
+}
+
 /** The override-aware message surface the popup and options pages render with. */
 export interface UiCatalog {
   /** The message for `key`: the override catalog first, then the
