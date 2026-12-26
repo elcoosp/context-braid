@@ -4,7 +4,7 @@
 .SH NAME
 daemon \- Run the daemon
 .SH SYNOPSIS
-\fBdaemon\fR [\fB\-\-debug\-unsafe\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBdaemon\fR [\fB\-\-debug\-unsafe\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIsubcommands\fR]
 .SH DESCRIPTION
 Run the daemon
 .SH OPTIONS
@@ -14,3 +14,10 @@ Redact nothing (M15 T2: the explicit log\-redaction bypass)
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help
+.SH SUBCOMMANDS
+.TP
+daemon\-quit(1)
+Ask the running daemon to drain gracefully (the "Quit completely" half; unregistering the login item is the app\*(Aqs `BraidLaunch` job)
+.TP
+daemon\-help(1)
+Print this message or the help of the given subcommand(s)
