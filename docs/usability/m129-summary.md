@@ -15,8 +15,10 @@
 | Fix pass, round 1 | Expert heuristic evaluation of the popup, the CLI surface and the onboarding seam against Nielsen's heuristics + the repo's honesty rules (INV-15, M125 catalogue) | **Done** — 5 findings in [`findings.toml`](findings.toml), 3 fixed with tests |
 | Fix pass, round 2 | The same method over the surfaces round 1 did not cover: the options page (`settings`) and the Raycast setup wizard (`raycast`) | **Done** — 6 more findings, 5 fixed with tests, 1 scheduled to the owning gate |
 | Fix pass, round 3 (slice 3) | The same method over the raycast command surfaces: the cockpit, the menu bar, the agent inbox, the artifacts command, the no-view commands | **Done** — 6 more findings (U-012…U-017), all fixed with tests through the real rendered-command seam |
+| Fix-pass close-out (slice 4) | The two machine-fixable scheduled rows (U-004, U-011) fixed with tests; the man pages regenerated | **Done** — the ledger stands at sixteen fixed, one scheduled |
 | Instrument | SUS + task-success scoring engine, findings-ledger validator (`braid research sus|tasks|findings`) | **Done** — tests + bench pin the arithmetic; the CLI is the moderator's seam |
-| Moderated sessions | 8–12 developers, the protocol's three tasks, SUS + task success | **Not run** — needs participants; the protocol is ready |
+| Moderator kit executable (slice 5) | The seed step (`scripts/usability/seed-session-state.sh`), the published ASP reference helpers (`examples/asp/` — the M54 T1/T2 nouns that were still missing), the intake templates and the task-id vocabulary | **Done** — the protocol's §runbook is now executable end-to-end and pinned by tests through the real binary and a real daemon |
+| Moderated sessions | 8–12 developers, the protocol's three tasks, SUS + task success | **Not run** — needs participants; the protocol is ready and its start states are machine-provisionable |
 | Re-test against the plan bars (A1) | The moderated sessions' numbers | **Not run** — blocked by the leg above |
 
 ## What the round-1 heuristic pass found
@@ -37,11 +39,11 @@ fixed in this pass, each pinned by tests
   dropped. Now the button honestly says the request was sent (the daemon
   still has to answer) and cannot double-fire.
 
-Two more findings are tracked, not fixed:
+Two more findings were tracked, not fixed (U-004 since closed — slice 4):
 
 - **U-004 (S4, CLI)** — the daemon-only `--socket` flag renders on
-  `braid research --help`; a per-surface flag policy is needed, owned by
-  M130.
+  `braid research --help`; the per-surface flag policy slice 4 shipped
+  closed it (the ledger row is `fixed`, owner M129).
 - **U-005 (S3, onboarding)** — the "<5 min to first notification"
   stopwatch run (M119 A1's deferred manual leg) is now scripted in the
   protocol but needs its human run; owned by M130.
@@ -81,11 +83,13 @@ All five are pinned by
 `packages/extension/tests/unit/m129_settings_feedback.test.ts` — the
 decision helpers plus per-locale coverage for the two new strings
 (`optionsActionFailed`, `optionsPermissionDenied`) in all 14 locales.
-One finding on the Raycast surface is tracked, not fixed:
+One finding on the Raycast surface was tracked, not fixed (since closed
+— slice 4):
 
-- **U-011 (S4, raycast)** — the setup wizard swallows `saveWizardState`
-  failures, silently discarding step progress on the next launch; needs
-  a failure toast through the Raycast i18n pipeline, owned by M130.
+- **U-011 (S4, raycast)** — the setup wizard swallowed `saveWizardState`
+  failures, silently discarding step progress on the next launch; slice 4
+  shipped the honest persistence decision with its localized failure
+  toast in all 14 locales (the ledger row is `fixed`, owner M129).
 
 ## What the round-3 heuristic pass found
 
@@ -154,11 +158,50 @@ wizard's `persist` now runs the honest persistence decision
 of swallowing `saveWizardState` rejections. The ledger stands at sixteen
 fixed, one scheduled (U-005, the human stopwatch run).
 
+## Slice 5 (the moderator kit made executable)
+
+The study kit's remaining machine-side gap: the protocol claimed "the
+recruiting screen, script and measures are ready", but the session
+script's start states had no provisioning step and the measures had no
+intake artifacts — a moderator would have had to invent both. Slice 5
+closes that gap through the real seams, everything pinned by tests
+through the real binary against a real daemon
+(`crates/braid-cli/tests/usability_seed.rs`, `…/asp_examples.rs`,
+`…/research_cli.rs`):
+
+- **The seed step** — `scripts/usability/seed-session-state.sh` provisions
+  the protocol's T2/T3 start states (three ASP sessions, exactly one
+  `needs_attention`; the study repo pinned) through `braid agent report`
+  and `braid repos add`, then verifies what the cockpit actually shows
+  before exiting 0 — and fails closed when the daemon is absent, unlike
+  the helpers' silent no-op.
+- **The published ASP reference helpers** — `examples/asp/asp-report.sh`,
+  `asp-report.py`, `asp-report.js` are the M54 T1/T2 nouns ("examples in
+  bash/Python/Node"; "shell helpers that become no-ops when the daemon is
+  absent") that `docs/asp.md` §6 always promised but the tree never
+  carried. The Python and Node twins speak protocol v2 natively (stdlib
+  only): `session.open` handshake, then `asp.report`.
+- **The intake artifacts** — `docs/usability/sus-roster.template.json` and
+  `docs/usability/task-log.template.json` are the moderator's envelopes;
+  as shipped they are honestly empty and the real binary refuses them
+  (`no participants` / `no records`), so an unfilled template can never be
+  mistaken for a report.
+- **The task-id vocabulary** — the protocol's session script assigns
+  exactly three task ids (`setup`, `find-attention`, `apply-result`);
+  `braid_model::research::PROTOCOL_TASKS` now pins them and
+  `braid research tasks` fails closed on anything else, so a moderator
+  typo can never open a phantom task row and skew the ≥ 90 % fold. The
+  task fold also gained its bench (`tasks/log-study`).
+- **The runbook** — `protocol.md` gained §"Running a session": seed,
+  report ad-hoc through the helpers, record into the envelopes, fold and
+  read the A1 verdict.
+
 ## Next
 
-1. Run the moderated sessions per [`protocol.md`](protocol.md) (8–12
-   developers; the recruiting screen, script and measures are ready) —
-   U-005's stopwatch measurement rides the same sessions.
+1. Run the moderated sessions per [`protocol.md`](protocol.md) §"Running
+   a session" (8–12 developers; the recruiting screen, script, measures
+   and start-state seeder are ready) — U-005's stopwatch measurement rides
+   the same sessions.
 2. Fold the results with `braid research sus` / `tasks`; update this
    summary with the measured numbers and the re-test verdict against the
    A1 bars.
