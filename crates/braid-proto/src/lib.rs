@@ -39,6 +39,10 @@ pub mod v2_notes;
 /// through `v2`, own file for the M1 A3 source budget).
 pub mod v2_pack;
 pub mod v2_receipts;
+/// The M159 `queue.*` catalogue methods (`docs/milestones/M159.md`; the
+/// review queue's triage surface — re-exported through `v2`, own file for
+/// the M1 A3 source budget).
+pub mod v2_review_queue;
 /// The M184 `shell.report` method (`docs/milestones/M184.md`; re-exported
 /// through `v2`, own file for the M1 A3 source budget).
 pub mod v2_shell;
