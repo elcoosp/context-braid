@@ -177,5 +177,13 @@
   "popupPinQueued": {
     "message": "Pin request sent",
     "description": "M129 popup — honest queued acknowledgement (INV-15)"
+  },
+  "optionsActionFailed": {
+    "message": "The last action failed — the setting was not applied.",
+    "description": "M129 options — honest-state notices (INV-15)"
+  },
+  "optionsPermissionDenied": {
+    "message": "Permission denied — the setting was not applied.",
+    "description": "M129 options — honest-state notices (INV-15)"
   }
 }
