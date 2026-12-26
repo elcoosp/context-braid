@@ -35,9 +35,11 @@ function readVector(name: string): string {
 /** The manifest bytes exactly as the Rust signer published them. */
 const MANIFEST_JSON = readVector("braid-update-manifest.json");
 const MANIFEST_SIG = readVector("braid-update-manifest.json.sig").trim();
-const FIXTURE_PUBKEY = (JSON.parse(readVector("meta.json")) as {
-  public_key_hex: string;
-}).public_key_hex;
+const FIXTURE_PUBKEY = (
+  JSON.parse(readVector("meta.json")) as {
+    public_key_hex: string;
+  }
+).public_key_hex;
 const ARTIFACT = fs.readFileSync(path.join(VECTOR_DIR, "artifact.bin"));
 
 describe("update manifest signature verification (M22 T4)", () => {
@@ -81,7 +83,11 @@ describe("update manifest signature verification (M22 T4)", () => {
       verifyManifestSignature(MANIFEST_JSON, MANIFEST_SIG, "zz"),
     ).toThrow(UpdateManifestError);
     expect(() =>
-      verifyManifestSignature(MANIFEST_JSON, MANIFEST_SIG, `${FIXTURE_PUBKEY}00`),
+      verifyManifestSignature(
+        MANIFEST_JSON,
+        MANIFEST_SIG,
+        `${FIXTURE_PUBKEY}00`,
+      ),
     ).toThrow(UpdateManifestError);
   });
 
@@ -101,21 +107,30 @@ describe("update manifest signature verification (M22 T4)", () => {
     const flipped = new Uint8Array(ARTIFACT);
     flipped[0] ^= 0xff;
     expect(() =>
-      assertManifestPinsArtifact(manifest, sha256Hex(flipped), manifest.version),
+      assertManifestPinsArtifact(
+        manifest,
+        sha256Hex(flipped),
+        manifest.version,
+      ),
     ).toThrow(UpdateManifestError);
 
     // The bootstrap only ever installs the version it was pinned to.
-    expect(() =>
-      assertManifestPinsArtifact(manifest, digest, "0.2.0"),
-    ).toThrow(UpdateManifestError);
+    expect(() => assertManifestPinsArtifact(manifest, digest, "0.2.0")).toThrow(
+      UpdateManifestError,
+    );
   });
 
   it("keeps the embedded release public key in sync with the Rust constant", () => {
     const rustSource = fs.readFileSync(
-      path.resolve(process.cwd(), "../../crates/braid-cli/src/installer/update.rs"),
+      path.resolve(
+        process.cwd(),
+        "../../crates/braid-cli/src/installer/update.rs",
+      ),
       "utf8",
     );
-    const match = rustSource.match(/UPDATE_PUBKEY_HEX: &str =\s*\n\s*"([0-9a-f]{64})"/);
+    const match = rustSource.match(
+      /UPDATE_PUBKEY_HEX: &str =\s*\n\s*"([0-9a-f]{64})"/,
+    );
     expect(match).not.toBeNull();
     // The mirror drifts only together with `docs/security/key-rotation.md`.
     expect(UPDATE_PUBKEY_HEX).toBe(match?.[1]);
