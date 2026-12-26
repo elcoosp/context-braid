@@ -44,10 +44,7 @@ export async function artifactList(
   options: ArtifactRequestOptions = {},
 ): Promise<{ artifacts: import("@context-braid/client").Artifact[] }> {
   return withClient(options, async (client) =>
-    resultOf(
-      await client.request("artifact.list", {}),
-      "artifact.list",
-    ),
+    resultOf(await client.request("artifact.list", {}), "artifact.list"),
   );
 }
 
@@ -90,7 +87,10 @@ export async function artifactReveal(
   options: ArtifactRequestOptions = {},
 ): Promise<{ path: string }> {
   return withClient(options, async (client) =>
-    resultOf(await client.request("artifact.reveal", { id }), "artifact.reveal"),
+    resultOf(
+      await client.request("artifact.reveal", { id }),
+      "artifact.reveal",
+    ),
   );
 }
 
@@ -100,7 +100,10 @@ export async function artifactExport(
   options: ArtifactRequestOptions = {},
 ): Promise<{ path: string }> {
   return withClient(options, async (client) =>
-    resultOf(await client.request("artifact.export", { id }), "artifact.export"),
+    resultOf(
+      await client.request("artifact.export", { id }),
+      "artifact.export",
+    ),
   );
 }
 
