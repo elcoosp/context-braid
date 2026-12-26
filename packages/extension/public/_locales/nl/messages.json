@@ -157,5 +157,13 @@
   "popupPinQueued": {
     "message": "Pin-verzoek verzonden",
     "description": "M129 popup — eerlijke verzendbevestiging (INV-15)"
+  },
+  "optionsActionFailed": {
+    "message": "De laatste actie is mislukt — de instelling is niet toegepast.",
+    "description": "M129 opties — eerlijke statusmeldingen (INV-15)"
+  },
+  "optionsPermissionDenied": {
+    "message": "Toestemming geweigerd — de instelling is niet toegepast.",
+    "description": "M129 opties — eerlijke statusmeldingen (INV-15)"
   }
 }
