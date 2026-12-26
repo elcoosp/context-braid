@@ -4,7 +4,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   getPreferenceValues,
   openExtensionPreferences,
-  Clipboard,
   showToast,
   Toast,
   Icon,
@@ -19,6 +18,12 @@ import { ProjectWorkspace, queryDaemon, TabContext } from "./socketClient";
 import { runDaemonAction, toggleRepoMute } from "./lib/daemonActions";
 import { showActionFailure } from "./lib/actionErrors";
 import { confirmThenCopyDropPrompt } from "./lib/dropFlow";
+import {
+  copyTitles,
+  copyWithFeedback,
+  syncDaemonPreferences,
+  type DaemonPreferences,
+} from "./lib/feedback";
 import { useLiveDashboard } from "./lib/liveReact";
 import { useRepoSessions } from "./lib/repoSessionsReact";
 import {
@@ -31,9 +36,7 @@ import { classifyCockpitState } from "./view-model/emptyStates";
 import { RepoSection } from "./components/RepoSection";
 import { EmptyState } from "./components/EmptyState";
 import type { SessionActions } from "./components/ActionsPanel";
-/** The M127 map accessor: the command surfaces render their shortcuts
- * from the generated map (`design/shortcuts.json`); `shortcutMap.test.ts`
- * pins the per-context A2 rule and the app alignments. */
+/** The M127 map accessor: shortcuts render from the generated map (`design/shortcuts.json`). */
 const cockpitAction = (id: string) =>
   SHORTCUT_MAP.find(
     (entry) => entry.context === "raycastCockpit" && entry.id === id,
@@ -55,6 +58,12 @@ type BraidPreferences = {
   favoriteEditor?: string;
   muteDurationMinutes?: string;
 };
+
+/** The honest setup-command copy (M129 round 3, U-015): shared by the
+ * empty-state handlers — a rejected clipboard write names itself on the
+ * failure toast instead of vanishing. */
+const copySetupCommand = (command: string) =>
+  void copyWithFeedback(command, copyTitles());
 
 export default function Command() {
   const prefs = getPreferenceValues<BraidPreferences>();
@@ -166,7 +175,7 @@ export default function Command() {
   }, [snapshot.projects, sessions]);
 
   useEffect(() => {
-    const params = {
+    const params: DaemonPreferences = {
       auto_download_zip:
         typeof prefs.autoDownloadZip === "boolean"
           ? prefs.autoDownloadZip
@@ -180,9 +189,10 @@ export default function Command() {
     const key = JSON.stringify(params);
     if (key !== syncedPrefsKey.current) {
       syncedPrefsKey.current = key;
-      void controller
-        .requestAction("config.set", params)
-        .catch(() => undefined);
+      // M129 round 3 (U-016): a rejected `config.set` means the daemon
+      // never learned the setting the preferences UI presents as chosen —
+      // the coded failure names itself instead of being swallowed.
+      void syncDaemonPreferences(controller, params);
     }
   }, [
     prefs.autoDownloadZip,
@@ -207,8 +217,9 @@ export default function Command() {
     onInstall: installEngine,
     onRetry: () => void controller.retryNow(),
     onPair: () => undefined,
-    onCopyReposAdd: () => void Clipboard.copy("braid repos add /path/to/repo"),
-    onCopyDoctor: () => void Clipboard.copy("braid doctor"),
+    // M129 round 3 (U-015): a rejected setup copy names itself (the U-001 class).
+    onCopyReposAdd: () => copySetupCommand("braid repos add /path/to/repo"),
+    onCopyDoctor: () => copySetupCommand("braid doctor"),
     pairFormTarget: (
       <PairBrowserForm onDone={() => void controller.retryNow()} />
     ),
