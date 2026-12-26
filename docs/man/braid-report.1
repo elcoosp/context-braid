@@ -1,0 +1,44 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH report 1  "report " 
+.SH NAME
+report \- The prompt\-hook report entry (preexec|precmd) — best\-effort, silent when the daemon is down (M184)
+.SH SYNOPSIS
+\fBreport\fR [\fB\-\-cwd\fR] [\fB\-\-branch\fR] [\fB\-\-duration\fR] [\fB\-\-exit\fR] [\fB\-\-focused\fR] [\fB\-\-socket\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIPHASE\fR> 
+.SH DESCRIPTION
+The prompt\-hook report entry (preexec|precmd) — best\-effort, silent when the daemon is down (M184)
+.SH OPTIONS
+.TP
+\fB\-\-cwd\fR \fI<CWD>\fR
+The working directory the command ran in
+.TP
+\fB\-\-branch\fR \fI<BRANCH>\fR
+The repository branch, best\-effort
+.TP
+\fB\-\-duration\fR \fI<DURATION>\fR
+The command duration in ms (precmd; lenient parse)
+.TP
+\fB\-\-exit\fR \fI<EXIT>\fR
+The command exit status (precmd; lenient parse)
+.TP
+\fB\-\-focused\fR \fI<FOCUSED>\fR
+Whether the terminal is focused (lenient boolean)
+.TP
+\fB\-\-socket\fR \fI<PATH>\fR
+Override the daemon socket path (defaults to the configured socket)
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help (see a summary with \*(Aq\-h\*(Aq)
+.TP
+<\fIPHASE\fR>
+The hook phase (preexec = a command started, precmd = the prompt redrawn with duration/exit)
+.br
+
+.br
+\fIPossible values:\fR
+.RS 14
+.IP \(bu 2
+preexec: A command just started (carries cwd/branch only — INV\-08)
+.IP \(bu 2
+precmd: The prompt redrawn (carries duration + exit status)
+.RE
