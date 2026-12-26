@@ -17,10 +17,12 @@ import {
   failedSteps,
   loadWizardState,
   runStep,
-  saveWizardState,
   skipStep,
+  trySaveWizardState,
+  wizardPersistOutcome,
   type KeyValueStore,
   type WizardDeps,
+  type WizardPersistOutcome,
   type WizardState,
   type WizardStepId,
 } from "./lib/setupWizard";
@@ -101,16 +103,38 @@ export default function Command() {
     };
   }, []);
 
-  const persist = (next: WizardState) => {
-    setState(next);
-    void saveWizardState(wizardStore, next).catch(() => undefined);
+  /** The honest persistence path (M129 U-011): the save is awaited against
+   * the store seam and the presentation follows the decision — a refusal
+   * reverts to the last stored state and names itself on the shared toast,
+   * so the wizard never presents unpersisted progress as applied (INV-15).
+   * Callers gate their success copy on `persisted` so a refused save never
+   * also reports success. */
+  const persist = async (next: WizardState): Promise<WizardPersistOutcome> => {
+    const persisted = await trySaveWizardState(wizardStore, next);
+    const outcome = wizardPersistOutcome(state, next, persisted);
+    setState(outcome.state);
+    if (!persisted) {
+      await showToast({
+        style: Toast.Style.Failure,
+        title: i18n._({
+          id: "wizardPersistFailedToast",
+          message: "Progress not saved",
+        }),
+        message: i18n._({
+          id: "wizardPersistFailedDetail",
+          message:
+            "The step ran, but the wizard could not store its progress. Re-run the step to retry.",
+        }),
+      });
+    }
+    return outcome;
   };
 
   const runOne = async (id: WizardStepId) => {
     setRunningStep(id);
     try {
       const next = await runStep(id, deps, state);
-      persist(next);
+      await persist(next);
       const outcome = next.outcomes[id];
       if (outcome && outcome.status !== "pass") {
         await showToast({
@@ -160,14 +184,16 @@ export default function Command() {
       for (const id of targets) {
         next = await runStep(id, deps, next);
       }
-      persist(next);
-      await showToast({
-        style: Toast.Style.Success,
-        title: i18n._({
-          id: "wizardFixRerunToast",
-          message: "Doctor fix pass done — failed steps re-run",
-        }),
-      });
+      const saved = await persist(next);
+      if (saved.persisted) {
+        await showToast({
+          style: Toast.Style.Success,
+          title: i18n._({
+            id: "wizardFixRerunToast",
+            message: "Doctor fix pass done — failed steps re-run",
+          }),
+        });
+      }
     } catch (err) {
       await showStepFailure(
         i18n._({ id: "wizardFixFailedToast", message: "Doctor --fix failed" }),
@@ -180,12 +206,14 @@ export default function Command() {
 
   const resetWizard = async () => {
     const fresh = emptyWizardState(Date.now());
-    persist(fresh);
-    setDoctorLine(null);
-    await showToast({
-      style: Toast.Style.Success,
-      title: i18n._({ id: "wizardResetToast", message: "Wizard reset" }),
-    });
+    const saved = await persist(fresh);
+    if (saved.persisted) {
+      setDoctorLine(null);
+      await showToast({
+        style: Toast.Style.Success,
+        title: i18n._({ id: "wizardResetToast", message: "Wizard reset" }),
+      });
+    }
   };
 
   const views = wizardStepViews(state);
@@ -243,7 +271,7 @@ export default function Command() {
                     message: "Skip Step",
                   })}
                   icon={Icon.Minus}
-                  onAction={() => persist(skipStep(view.id, state, Date.now()))}
+                  onAction={() => void persist(skipStep(view.id, state, Date.now()))}
                 />
                 <Action
                   title={i18n._({
