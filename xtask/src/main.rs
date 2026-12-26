@@ -78,6 +78,15 @@ use braid_proto::v2::{
     NoteListResult, NotePutParams, NotePutResult, NoteSearchParams, NoteSearchResult,
 };
 use braid_proto::v2::{PackBuildParams, PackBuildResult};
+use braid_proto::v2::{
+    QueueCounts, QueueDecideParams, QueueDecideResult, QueueDecisionOutcome, QueueDiffStats,
+    QueueDiffSummary, QueueListParams, QueueListResult, QueueReviewSummary, QueueViewParams,
+    QueueViewResult,
+};
+// M159: the review-queue row and decision vocabulary live in `braid-model`
+// (one type, no mirrors — the M116 attention precedent); the schema
+// projection lists them like any other root.
+use braid_model::review_queue::{CiSignal, QueueDecision, ReviewQueueItem, TimeboxState};
 // M96 T1: the provenance types live in `braid-model` (the proto embeds
 // them); the schema projection lists them like any other root.
 use braid_model::config_v2::{ConfigSectionLayer, ConfigSectionProvenance};
@@ -341,6 +350,25 @@ fn schema_body() -> Result<String> {
         BookmarkPutResult,
         BookmarkDeleteParams,
         BookmarkDeleteResult,
+        // M159 (`docs/milestones/M159.md`): the review queue joins the
+        // schema-first projection — the triage list, the time-boxed review
+        // payload and the batch decide verbs (the ReviewQueueItem row and
+        // the decision/CI vocabularies ride from braid-model).
+        QueueListParams,
+        QueueListResult,
+        QueueCounts,
+        QueueViewParams,
+        QueueViewResult,
+        QueueReviewSummary,
+        QueueDiffStats,
+        QueueDiffSummary,
+        QueueDecideParams,
+        QueueDecideResult,
+        QueueDecisionOutcome,
+        ReviewQueueItem,
+        QueueDecision,
+        CiSignal,
+        TimeboxState,
     );
 
     let meta = serde_json::json!({
