@@ -14,6 +14,7 @@
 |---|---|---|
 | Fix pass, round 1 | Expert heuristic evaluation of the popup, the CLI surface and the onboarding seam against Nielsen's heuristics + the repo's honesty rules (INV-15, M125 catalogue) | **Done** — 5 findings in [`findings.toml`](findings.toml), 3 fixed with tests |
 | Fix pass, round 2 | The same method over the surfaces round 1 did not cover: the options page (`settings`) and the Raycast setup wizard (`raycast`) | **Done** — 6 more findings, 5 fixed with tests, 1 scheduled to the owning gate |
+| Fix pass, round 3 (slice 3) | The same method over the raycast command surfaces: the cockpit, the menu bar, the agent inbox, the artifacts command, the no-view commands | **Done** — 6 more findings (U-012…U-017), all fixed with tests through the real rendered-command seam |
 | Instrument | SUS + task-success scoring engine, findings-ledger validator (`braid research sus|tasks|findings`) | **Done** — tests + bench pin the arithmetic; the CLI is the moderator's seam |
 | Moderated sessions | 8–12 developers, the protocol's three tasks, SUS + task success | **Not run** — needs participants; the protocol is ready |
 | Re-test against the plan bars (A1) | The moderated sessions' numbers | **Not run** — blocked by the leg above |
@@ -85,6 +86,38 @@ One finding on the Raycast surface is tracked, not fixed:
 - **U-011 (S4, raycast)** — the setup wizard swallows `saveWizardState`
   failures, silently discarding step progress on the next launch; needs
   a failure toast through the Raycast i18n pipeline, owned by M130.
+
+## What the round-3 heuristic pass found
+
+Round 3 reviewed the raycast command surfaces the earlier rounds did not
+cover, with the same evidence rules. The headline finding is structural:
+
+- **U-012 (S2)** — the artifacts command's 'Copy stored path' and 'Reveal
+  in Finder' actions were dead (`onAction` props the Raycast actions drop;
+  a handler referencing an unimported `artifactPath`), and the package had
+  no `typecheck` script, so `pnpm -r typecheck` skipped it while CI's raw
+  `tsc` step — never yet executed on this unmerged tree — would fail. Fixed
+  with the proper wiring, the import, an `entries` guard and the typecheck
+  script; the five hidden tsc errors are now visible and green.
+- **U-013 (S2)** — the agent inbox's jump action showed a hardcoded
+  SUCCESS toast while doing nothing (`void index;`). Now it drives the
+  real v1 `jump_next_alert` seam with honest feedback.
+- **U-014 (S3)** — `jump-alert` had no failure path (raw crash UI); now it
+  carries the coded failure toast its siblings have.
+- **U-015 (S3)** — rejected clipboard writes vanished on four sites
+  (cockpit empty states, menu bar, pin-tab); now they name themselves
+  through the shared `copyWithFeedback` decision, pinned by the testkit's
+  new failing-clipboard switch.
+- **U-016 (S3)** — the cockpit swallowed `config.set` failures while
+  Raycast's preferences UI presented the settings as chosen; now the coded
+  failure surfaces.
+- **U-017 (S4)** — `runDaemonAction`'s failure toast carried raw error
+  text; now the coded catalogue line.
+
+The round also backfilled the artifacts command's 19 UI strings into all
+14 locales (a pre-existing `check:sync` red: the M139 train shipped the
+English catalog only) and translated the four new round-3 strings, so the
+locale gate is green for the first time at this tree.
 
 ## What the instrument guarantees
 
