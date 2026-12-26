@@ -137,16 +137,30 @@ the shipped ledger in CI through the real CLI binary).
   code surfaces; they cannot see the friction only a first-run user
   hits. That is what the protocol's sessions are for.
 - The "top 15 issues" bar in T2 is served by evidence, not by a quota:
-  eleven findings exist because eleven real, evidenced issues were
-  found across two evaluation rounds. Manufacturing findings to reach a
+  seventeen findings exist because seventeen real, evidenced issues were
+  found across three evaluation rounds (plus slice 4 closing the two
+  machine-fixable scheduled rows). Manufacturing findings to reach a
   count would be the same dishonesty as manufacturing SUS scores.
+
+## Slice 4 (fix-pass close-out)
+
+The two machine-fixable rows the rounds had to schedule are fixed with
+tests: U-004 — the `braid` CLI's `--socket` override lost its `global`
+spread and is now declared exactly on the surfaces that talk to the
+daemon (the local-only help texts and completions stop advertising it,
+and passing it there is an honest exit 2); U-011 — the Raycast setup
+wizard's `persist` now runs the honest persistence decision
+(revert-to-stored + a localized failure toast in all 14 locales) instead
+of swallowing `saveWizardState` rejections. The ledger stands at sixteen
+fixed, one scheduled (U-005, the human stopwatch run).
 
 ## Next
 
 1. Run the moderated sessions per [`protocol.md`](protocol.md) (8–12
-   developers; the recruiting screen, script and measures are ready).
+   developers; the recruiting screen, script and measures are ready) —
+   U-005's stopwatch measurement rides the same sessions.
 2. Fold the results with `braid research sus` / `tasks`; update this
    summary with the measured numbers and the re-test verdict against the
    A1 bars.
-3. Close or re-schedule the ledger's open rows; feed the remaining
-   findings into M130's gate checklist.
+3. Close the ledger's last open row; feed the remaining findings into
+   M130's gate checklist.
