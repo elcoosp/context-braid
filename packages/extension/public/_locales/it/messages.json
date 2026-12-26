@@ -157,5 +157,13 @@
   "popupPinQueued": {
     "message": "Richiesta di pin inviata",
     "description": "M129 popup — conferma d'invio onesta (INV-15)"
+  },
+  "optionsActionFailed": {
+    "message": "L'ultima azione non è riuscita — l'impostazione non è stata applicata.",
+    "description": "M129 opzioni — avvisi di stato onesto (INV-15)"
+  },
+  "optionsPermissionDenied": {
+    "message": "Permesso negato — l'impostazione non è stata applicata.",
+    "description": "M129 opzioni — avvisi di stato onesto (INV-15)"
   }
 }
