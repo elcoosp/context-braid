@@ -20,6 +20,7 @@ import { toCodedFailure, type CodedActionFailure } from "./lib/actionErrors";
 import { FailureState } from "./components/FailureState";
 import { emptyStateCopy } from "./components/EmptyState";
 import { buildPinCorrection, pinCandidates } from "./lib/pinTab";
+import { copyTitles, copyWithFeedback } from "./lib/feedback";
 import { createWorkflowGateway } from "./lib/workflowGateway";
 import { browserLabel, pinCandidateSubtitle } from "./view-model/commands";
 
@@ -243,8 +244,10 @@ export default function Command() {
                     })}
                     icon={Icon.Clipboard}
                     onAction={async () => {
-                      const { Clipboard } = await import("@raycast/api");
-                      await Clipboard.copy(tab.url);
+                      // M129 round 3 (U-015): the copy rides the honest
+                      // decision — a rejected clipboard write names itself
+                      // on the failure toast instead of vanishing.
+                      await copyWithFeedback(tab.url, copyTitles());
                     }}
                   />
                 </ActionPanel>
