@@ -47,13 +47,69 @@ Exclude anyone on the ContextBraid team or its review chain. Schedule
 
 The three tasks mirror the plan's own flow (setup → find the agent
 needing attention → apply the result). Think aloud; the moderator
-interrupts only to unblock a terminal failure.
+interrupts only to unblock a terminal failure. The task ids below are the
+log ids the task recorder writes — the fold (`braid research tasks`)
+accepts exactly these three (`braid_model::research::PROTOCOL_TASKS`) and
+fails closed on anything else, so a moderator typo can never open a
+phantom task row and skew the ≥ 90 % bar.
 
-| # | Task | Start state | Success | Measured |
-|---|---|---|---|---|
-| T1 | Setup: install the extension, connect the daemon, get your first notification | Clean profile, installer + extension bundle on the desktop | The first notification fires | **Stopwatch from first click** (the M119 A1 run: target < 5 min); tap count |
-| T2 | Find the agent that needs attention: "One of your agents is stuck and needs you — find it and open it" | Daemon seeded with 3 tabs, one `needs_attention` | The attention tab is focused | Seconds, assistant prompts, wrong turns |
-| T3 | Apply the result: pin the matched repo from the popup and confirm the binding | The seeded repo visible in the cockpit | The repo pin is queued and the binding shows | Seconds, assistant prompts, wrong turns |
+| # | id | Task | Start state | Success | Measured |
+|---|---|---|---|---|---|
+| T1 | `setup` | Setup: install the extension, connect the daemon, get your first notification | Clean profile, installer + extension bundle on the desktop | The first notification fires | **Stopwatch from first click** (the M119 A1 run: target < 5 min); tap count |
+| T2 | `find-attention` | Find the agent that needs attention: "One of your agents is stuck and needs you — find it and open it" | Daemon seeded with 3 tabs, one `needs_attention` | The attention tab is focused | Seconds, assistant prompts, wrong turns |
+| T3 | `apply-result` | Apply the result: pin the matched repo from the popup and confirm the binding | The seeded repo visible in the cockpit | The repo pin is queued and the binding shows | Seconds, assistant prompts, wrong turns |
+
+## Running a session (the moderator's runbook, slice 5)
+
+The kit is executable end-to-end on a machine with the product installed
+(macOS) and `braid` on `PATH` — every step below rides a real shipped
+seam, and the whole loop is pinned by tests through the real binary
+(`crates/braid-cli/tests/usability_seed.rs`, `…/asp_examples.rs`,
+`…/research_cli.rs`).
+
+1. **Seed the start state** (T2/T3 above) with the operator seeder:
+
+   ```bash
+   scripts/usability/seed-session-state.sh --socket "$HOME/Library/Application Support/ContextBraid/run/braid.sock" --repo /path/to/study-repo
+   ```
+
+   The seeder reports the three ASP sessions through `braid agent report`
+   (two `working`, one `needs_attention` — the M54 wire), pins the study
+   repository through `braid repos add` (the M66 seam), and then verifies
+   what the cockpit actually shows before exiting 0. It fails closed when
+   the daemon is absent or the state never materialized (an operator
+   tool, unlike `examples/asp/`'s silent no-op helpers). Re-running is
+   idempotent: the stable session ids (`study-seed-1…3`) refresh the same
+   three sessions.
+
+2. **During the session**, ad-hoc state changes ride the published
+   reference helpers (`examples/asp/asp-report.sh|py|js` — `docs/asp.md`
+   §6; silent no-ops outside a running cockpit, so moderator scripts
+   never break).
+
+3. **Record**: copy the intake envelopes next to the session notes and
+   fill them in — [`sus-roster.template.json`](sus-roster.template.json)
+   (`{"participants": [{"participant": "pN", "answers": [ten 1–5 ints]}]}`)
+   and [`task-log.template.json`](task-log.template.json)
+   (`{"tasks": [{"participant", "task", "success", "seconds", "errors"}]}`,
+   `task` one of the three ids above). As shipped, the envelopes are
+   honestly empty and the instrument refuses them (`no participants` /
+   `no records`) — an unfilled template can never be mistaken for a
+   report. Anonymization stays `p1…p12` (§anonymization).
+
+4. **Fold and read the verdict** (A1):
+
+   ```bash
+   braid research sus   --responses sus-roster.json
+   braid research tasks --log task-log.json
+   braid research findings --ledger findings.toml --root .
+   ```
+
+   The SUS report prints per-participant scores, the roster mean and the
+   ≥ 80 verdict; the task report prints per-task completion, means and
+   the ≥ 90 % verdict — both decided by exact integer comparison, never
+   by float rounding. Update [`m129-summary.md`](m129-summary.md) with
+   the measured numbers and close the ledger's scheduled rows.
 
 Wrap-up (10 min): the ten standard SUS items (below), read verbatim;
 then the moderator asks "what almost went wrong?" and "what would you
@@ -79,11 +135,13 @@ Scoring is the standard Brooke (1996) arithmetic — odd items contribute
 `score − 1`, even items `5 − score`, sum × 2.5 — implemented in
 `braid_model::research::score_sus` and exposed as
 `braid research sus`. Responses are collected into the JSON shape
-`{"participants": [{"participant": "p1", "answers": [5, 1, …]}]}`; the
-report prints per-participant scores, the roster mean and the plan's
-≥ 80 verdict. The task log folds through `braid research tasks`; the
-plan's ≥ 90 % bar is decided by an exact integer comparison, never by
-float rounding.
+`{"participants": [{"participant": "p1", "answers": [5, 1, …]}]}` (the
+shipped envelope: [`sus-roster.template.json`](sus-roster.template.json));
+the report prints per-participant scores, the roster mean and the plan's
+≥ 80 verdict. The task log folds through `braid research tasks` (envelope:
+[`task-log.template.json`](task-log.template.json), task ids fixed to the
+protocol's three); the plan's ≥ 90 % bar is decided by an exact integer
+comparison, never by float rounding.
 
 ## The findings ledger
 
