@@ -154,7 +154,7 @@ fn task_records_fold_into_completion_rates_and_means() {
     assert!((task.completion_rate - 2.0 / 3.0).abs() < 1e-9);
     assert_eq!(
         task.mean_seconds,
-        Some((95.0 + 240.0) / 2.0),
+        Some(f64::midpoint(95.0, 240.0)),
         "the mean time skips the untimed attempt honestly"
     );
     assert_eq!(task.mean_errors, 5.0 / 3.0);
@@ -245,13 +245,13 @@ fn the_findings_ledger_validates_with_coded_problems() {
     let ids: Vec<&str> = problems
         .iter()
         .map(|problem| match problem {
-            FindingProblem::DuplicateId { id } => id.as_str(),
-            FindingProblem::UnknownSeverity { id, .. } => id.as_str(),
-            FindingProblem::UnknownStatus { id, .. } => id.as_str(),
-            FindingProblem::UnknownSurface { id, .. } => id.as_str(),
-            FindingProblem::UnknownHeuristic { id, .. } => id.as_str(),
-            FindingProblem::DeadEvidence { id, .. } => id.as_str(),
-            FindingProblem::UnknownOwner { id, .. } => id.as_str(),
+            FindingProblem::DuplicateId { id }
+            | FindingProblem::UnknownSeverity { id, .. }
+            | FindingProblem::UnknownStatus { id, .. }
+            | FindingProblem::UnknownSurface { id, .. }
+            | FindingProblem::UnknownHeuristic { id, .. }
+            | FindingProblem::DeadEvidence { id, .. }
+            | FindingProblem::UnknownOwner { id, .. } => id.as_str(),
         })
         .collect();
     assert_eq!(
