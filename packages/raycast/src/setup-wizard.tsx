@@ -35,12 +35,10 @@ import {
 } from "./view-model/wizard";
 import { summarizeDoctor } from "./lib/doctorReport";
 
-/**
- * The "Set Up ContextBraid" command (M103, `docs/milestones/M103.md`): a
+/** The "Set up ContextBraid" command (M103, `docs/milestones/M103.md`): a
  * guided, resume-able flow (T2) whose steps are individually re-runnable
  * (A2) and whose evidence comes from the existing M16 doctor and the
- * protocol v2 catalogue — no second diagnosis implementation (T1).
- */
+ * protocol v2 catalogue — no second diagnosis implementation (T1). */
 
 const wizardStore: KeyValueStore = {
   get: async (key) => (await LocalStorage.getItem<string>(key)) ?? null,
@@ -103,12 +101,11 @@ export default function Command() {
     };
   }, []);
 
-  /** The honest persistence path (M129 U-011): the save is awaited against
-   * the store seam and the presentation follows the decision — a refusal
-   * reverts to the last stored state and names itself on the shared toast,
-   * so the wizard never presents unpersisted progress as applied (INV-15).
-   * Callers gate their success copy on `persisted` so a refused save never
-   * also reports success. */
+  /** The honest persistence path (M129 U-011): the save is awaited against the
+   * store seam and the presentation follows the decision — a refusal reverts
+   * to the last stored state and names itself on the shared toast, so the
+   * wizard never presents unpersisted progress as applied (INV-15); success
+   * copy gates on `persisted` so a refused save never also reports success. */
   const persist = async (next: WizardState): Promise<WizardPersistOutcome> => {
     const persisted = await trySaveWizardState(wizardStore, next);
     const outcome = wizardPersistOutcome(state, next, persisted);
@@ -271,7 +268,9 @@ export default function Command() {
                     message: "Skip Step",
                   })}
                   icon={Icon.Minus}
-                  onAction={() => void persist(skipStep(view.id, state, Date.now()))}
+                  onAction={() =>
+                    void persist(skipStep(view.id, state, Date.now()))
+                  }
                 />
                 <Action
                   title={i18n._({
