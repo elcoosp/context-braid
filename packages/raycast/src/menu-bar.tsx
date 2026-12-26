@@ -1,5 +1,4 @@
 import {
-  Clipboard,
   Icon,
   Keyboard,
   LaunchType,
@@ -13,6 +12,7 @@ import {
 import { i18n, initI18n } from "./i18n";
 import { MENU_BAR_GLYPHS } from "./designTokens.gen";
 import { ProjectWorkspace, queryDaemon, TabContext } from "./socketClient";
+import { copyTitles, copyWithFeedback } from "./lib/feedback";
 import { useLiveDashboard } from "./lib/liveReact";
 import {
   formatSubmenuTitle,
@@ -130,13 +130,19 @@ export default function WorkspaceMenuBar() {
         <MenuBarExtra.Item
           title={i18n._("Open in Finder")}
           icon={Icon.Finder}
-          onAction={() => open(proj.repo_path)}
+          onAction={() =>
+            open(proj.repo_path).catch((err: unknown) => showActionHud(err))
+          }
         />
         {proj.repo_url && (
           <MenuBarExtra.Item
             title={i18n._("Open Repository on GitHub")}
             icon={Icon.Globe}
-            onAction={() => open(proj.repo_url!)}
+            onAction={() =>
+              open(proj.repo_url!).catch((err: unknown) =>
+                showActionHud(err),
+              )
+            }
           />
         )}
         {proj.has_alert && (
@@ -220,7 +226,12 @@ export default function WorkspaceMenuBar() {
                 })}
                 tooltip={zeroReposNote().tooltip}
                 icon={Icon.Terminal}
-                onAction={() => Clipboard.copy("braid repos add /path/to/repo")}
+                onAction={() =>
+                  void copyWithFeedback(
+                    "braid repos add /path/to/repo",
+                    copyTitles(),
+                  )
+                }
               />
             </MenuBarExtra.Section>
           )}
