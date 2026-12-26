@@ -266,8 +266,10 @@ pub fn apply_cleanup(
         // Best-effort rollback: anything already staged for THIS pass goes
         // back before the error surfaces (a refused/failed pass leaves no
         // side effects behind — INV-14's retries-never-regress).
+        // Deliberately discarded: the original error surfaces unchanged; a
+        // rollback failure only means trash remains for the next pass (M29 T2).
         let _ = restore_blobs(cas, &trash_dir, &staged_blobs);
-        let _ = std::fs::remove_dir_all(&trash_dir);
+        let _ = std::fs::remove_dir_all(&trash_dir); // trash is retried next pass (M29 T2)
         return Err(error);
     }
 
