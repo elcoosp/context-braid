@@ -175,7 +175,10 @@ async fn describe_carries_the_per_permission_catalogue() -> anyhow::Result<()> {
     let entries = reply["result"]["permissions"]
         .as_array()
         .expect("permissions array");
-    assert_eq!(entries.len(), 2, "both tracked kinds answer");
+    // M111 T3 (8e38b825) grew the catalogue by the notification-
+    // authorization row — the center is the "clear UI" half of the M111
+    // handling — so the M97 T1 pin covers all three tracked kinds.
+    assert_eq!(entries.len(), 3, "all tracked kinds answer");
     assert!(
         reply["result"]["checked_at_ms"].as_u64().unwrap_or(0) > 0,
         "the probe run is stamped"
@@ -209,6 +212,32 @@ async fn describe_carries_the_per_permission_catalogue() -> anyhow::Result<()> {
             .unwrap_or_default()
             .contains("Privacy_ScreenCapture"),
         "each kind deep-links its own TCC pane"
+    );
+
+    // M111 T3: the alert-delivery row carries the same per-permission
+    // catalogue fields as the two TCC kinds.
+    let notifications = described_entry(&mut reader, "notifications").await?;
+    assert!(
+        !notifications["why"].as_str().unwrap_or_default().is_empty(),
+        "the alert path says why it needs the authorization"
+    );
+    assert!(
+        !notifications["degrades"]
+            .as_array()
+            .unwrap_or(&vec![])
+            .is_empty(),
+        "A2: the reduced-mode behaviour is documented for the alert path"
+    );
+    assert_eq!(
+        notifications["guidance_key"],
+        json!("remedy.notifications.auth")
+    );
+    assert!(
+        notifications["deep_link"]
+            .as_str()
+            .unwrap_or_default()
+            .contains("preference.notifications"),
+        "the Grant button deep-links the notifications System Settings pane"
     );
     Ok(())
 }
