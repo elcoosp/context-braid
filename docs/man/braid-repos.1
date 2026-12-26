@@ -4,7 +4,7 @@
 .SH NAME
 repos \- List the discovered repositories
 .SH SYNOPSIS
-\fBrepos\fR [\fB\-\-json\fR] [\fB\-h\fR|\fB\-\-help\fR] 
+\fBrepos\fR [\fB\-\-json\fR] [\fB\-\-socket\fR] [\fB\-h\fR|\fB\-\-help\fR] [\fIsubcommands\fR]
 .SH DESCRIPTION
 List the discovered repositories
 .SH OPTIONS
@@ -12,5 +12,18 @@ List the discovered repositories
 \fB\-\-json\fR
 Emit the M6\-schema JSON instead of a human table
 .TP
+\fB\-\-socket\fR \fI<PATH>\fR
+Override the daemon socket path (defaults to the configured socket)
+.TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help
+.SH SUBCOMMANDS
+.TP
+repos\-add(1)
+Pin a repository path so it is listed even outside any root
+.TP
+repos\-remove(1)
+Unpin a previously added repository path
+.TP
+repos\-help(1)
+Print this message or the help of the given subcommand(s)
