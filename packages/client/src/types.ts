@@ -418,6 +418,86 @@ export interface ArtifactListParams {
 }
 
 /** `artifact.list` result (M132): metadata documents, no blob bytes (INV-11). */
+// M159 review queue (`docs/milestones/M159.md`; mirrored from
+// `crates/braid-model/src/review_queue.rs`).
+export type CiSignal = "failing" | "passing" | "unknown";
+export type QueueDecision = "apply" | "discard" | "run_tests";
+export type TimeboxState = "on_track" | "near_limit" | "over_budget";
+
+export interface ReviewQueueItem {
+  artifact_id: string;
+  name: string;
+  kind: ArtifactKind;
+  state: ArtifactState;
+  repo: string | null;
+  branch: string | null;
+  review_status: string | null;
+  safety_verdict: "pending" | "clean" | "suspicious" | "blocked";
+  created_at_ms: number;
+  focused: boolean;
+  ci: CiSignal;
+}
+
+export interface QueueCounts {
+  queued: number;
+  focused: number;
+  failing: number;
+}
+
+export interface QueueListResult {
+  items: ReviewQueueItem[];
+  counts: QueueCounts;
+}
+
+export interface QueueReviewSummary {
+  status: string;
+  summary: string;
+  first_failure?: string | null;
+  duration_ms: number;
+  reviewed_ms: number;
+}
+
+export interface QueueDiffStats {
+  files_changed: number;
+  additions: number;
+  deletions: number;
+}
+
+export interface QueueDiffSummary {
+  stats: QueueDiffStats;
+  from_tree: string;
+  to_tree: string;
+}
+
+export interface QueueViewResult {
+  item: ReviewQueueItem;
+  artifact: Artifact | null;
+  review?: QueueReviewSummary | null;
+  diff?: QueueDiffSummary | null;
+  timebox_budget_ms: number;
+}
+
+export interface QueueDecideParams {
+  ids: string[];
+  decision: QueueDecision;
+  repo_path?: string;
+  mode?: string;
+  dry_run?: boolean;
+  confirm_sensitive: boolean;
+  confirm_pipeline_critical: boolean;
+}
+
+export interface QueueDecisionOutcome {
+  id: string;
+  decision: QueueDecision;
+  accepted: boolean;
+  detail?: string | null;
+}
+
+export interface QueueDecideResult {
+  results: QueueDecisionOutcome[];
+}
+
 export interface ArtifactListResult {
   /** The artifacts on this page (newest first). */
   artifacts: Artifact[];
