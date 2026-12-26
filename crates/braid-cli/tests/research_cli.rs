@@ -229,3 +229,97 @@ owner = "M129"
     );
     Ok(())
 }
+
+// ---------------------------------------------------------------------------
+// U-004 (`docs/usability/findings.toml`): the per-surface `--socket` policy.
+//
+// > **U-004.** The daemon-only `--socket` flag renders on local-only
+// > subcommands — `braid research --help` lists the global `--socket <PATH>`
+// > daemon override although the research instrument never talks to the
+// > daemon — the flag row is noise on a non-daemon surface.
+//
+// The fix is a clap-level per-surface policy: the flag stays declared on the
+// top level (the pre-subcommand spelling) and on the daemon-facing
+// subcommands that consume it, and disappears from the local-only surfaces —
+// where passing it is a usage error (exit 2) instead of a silent no-op.
+
+/// Runs the real `braid` binary with any argv and returns (exit code,
+/// stdout, stderr).
+fn run_braid(args: &[&str]) -> Result<(i32, String, String)> {
+    run_research(args)
+}
+
+/// U-004: the local-only research surface stops rendering the daemon
+/// override — neither the verb group's help nor a verb's help lists it.
+#[test]
+fn research_help_omits_the_daemon_socket_flag() -> Result<()> {
+    for argv in [
+        vec!["research", "--help"],
+        vec!["research", "sus", "--help"],
+        vec!["research", "findings", "--help"],
+    ] {
+        let (code, stdout, stderr) = run_braid(&argv)?;
+        assert_eq!(code, 0, "help renders: {stderr}");
+        assert!(
+            !stdout.contains("--socket"),
+            "`braid {}` must not advertise the daemon-only --socket flag:\n{stdout}",
+            argv.join(" ")
+        );
+    }
+    Ok(())
+}
+
+/// U-004's honest-parse half: `--socket` passed to the local-only surface is
+/// a usage error (exit 2, clap's unknown-argument report) — the flag can no
+/// longer be swallowed as a silent no-op there.
+#[test]
+fn research_refuses_the_daemon_socket_flag() -> Result<()> {
+    // A real responses file keeps clap's required-argument check quiet, so
+    // the only complaint left is the unknown daemon flag.
+    let root = tempfile::tempdir()?;
+    let responses = fixture(&root, "sus.json", r#"{"participants": []}"#)?;
+    let path = responses.to_string_lossy().into_owned();
+    let (code, _stdout, stderr) = run_braid(&[
+        "research",
+        "--socket",
+        "/tmp/braid-never.sock",
+        "sus",
+        "--responses",
+        &path,
+    ])?;
+    assert_eq!(code, 2, "a usage error, not a silent parse: {stderr}");
+    assert!(
+        stderr.contains("unexpected argument"),
+        "clap names the unknown flag: {stderr}"
+    );
+    Ok(())
+}
+
+/// The daemon-facing surfaces keep the override in both accepted spellings:
+/// the subcommand's own flag and the top-level pre-subcommand form. Without
+/// a daemon the commands fail as operations (exit 1), never as parse errors.
+#[test]
+fn daemon_surfaces_keep_the_socket_flag() -> Result<()> {
+    let (code, stdout, _stderr) = run_braid(&["status", "--help"])?;
+    assert_eq!(code, 0);
+    assert!(
+        stdout.contains("--socket"),
+        "the daemon-facing help documents the override:\n{stdout}"
+    );
+    let bogus = "/tmp/braid-m129-absent.sock";
+    for argv in [
+        vec!["status", "--socket", bogus, "--json"],
+        vec!["--socket", bogus, "status", "--json"],
+    ] {
+        let (code, _stdout, stderr) = run_braid(&argv)?;
+        assert_eq!(
+            code, 1,
+            "a daemon-unreachable operation, not usage: {stderr}"
+        );
+        assert!(
+            !stderr.contains("unexpected argument"),
+            "the flag must still parse on the daemon surface: {stderr}"
+        );
+    }
+    Ok(())
+}
