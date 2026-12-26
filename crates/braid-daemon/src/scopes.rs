@@ -163,6 +163,11 @@ fn required_capability(method: &str) -> Option<Capability> {
         // is a read like the other catalogue reads (the ack/snooze below
         // are the user actions).
         | "permissions.describe" | "shortcuts.describe" | "inbox.list"
+        // M159 (`docs/milestones/M159.md`): the review queue's reads join
+        // the matrix — the triage list and the time-boxed review payload
+        // are reads like the other catalogue reads (the decide verbs
+        // below are the user actions).
+        | "queue.list" | "queue.view"
         // M156 (`docs/milestones/M156.md`): the storage view's read —
         // the per-category usage and the cleanup preview are reads like
         // the other describe surfaces (the apply/undo/export below are
@@ -225,7 +230,13 @@ fn required_capability(method: &str) -> Option<Capability> {
         // M182/M184 (`docs/milestones/M182.md`, `docs/milestones/M184.md`):
         // the CI-loop lifecycle actions mutate the automation queue —
         // user actions like the inbox triage above.
-        | "ci_loop.bind" | "ci_loop.confirm" | "ci_loop.stop" | "ci_loop.resume" => {
+        // M159 (`docs/milestones/M159.md`): the review queue's decide verbs
+        // are the one-key triage actions — apply (the M140 pipeline),
+        // discard (the M132 lifecycle move) and run tests (the M142 loop)
+        // mutate the artifact store (the list/view reads above stay
+        // reads; INV-12's confirm gates ride the apply params verbatim).
+        | "ci_loop.bind" | "ci_loop.confirm" | "ci_loop.stop" | "ci_loop.resume"
+        | "queue.decide" => {
             Some(Capability::Act)
         }
         "config.root_options.set" | "config.set" | "config.import" | "config.reset"
@@ -454,6 +465,11 @@ mod tests {
             "storage.cleanup.apply",
             "storage.undo",
             "storage.export",
+            // M159 (`docs/milestones/M159.md`): the review queue joins the
+            // matrix — the list/view reads and the batch decide action.
+            "queue.list",
+            "queue.view",
+            "queue.decide",
         ] {
             assert!(
                 required_capability(method).is_some(),
@@ -520,6 +536,12 @@ mod tests {
             "storage.cleanup.apply",
             "storage.undo",
             "storage.export",
+            // M159: the review queue is a cockpit surface — the extension
+            // (sensing only) never lists the triage queue, reads a review
+            // payload nor decides one.
+            "queue.list",
+            "queue.view",
+            "queue.decide",
         ] {
             assert!(
                 !role_allows(Some(ClientRole::Extension), method),
