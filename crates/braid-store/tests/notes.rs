@@ -20,7 +20,7 @@
 
 use braid_store::notes::{BookmarkRequest, NoteService, SaveNoteRequest};
 use braid_store::search::{SearchDocument, SearchIndex, SearchQuery, SearchSource};
-use braid_store::store::BraidStore;
+
 use braid_store::{InMemoryStore, SqliteStore};
 use std::sync::{Arc, Mutex};
 
