@@ -597,6 +597,15 @@ async fn route_method(
         | "artifact.export" => {
             crate::artifacts_wire::route_artifacts(v, id, method, raw_params).await
         }
+        // M159 (`docs/milestones/M159.md`): the review queue — the triage
+        // list and the time-boxed review payload (Read scope) plus the
+        // batch decide verbs (Act scope). Routed in one place like the
+        // other catalogue groups; the registry supplies the focus/CI
+        // snapshot the ordering joins.
+        "queue.list" | "queue.view" | "queue.decide" => {
+            crate::review_queue_wire::route_review_queue(v, id, method, raw_params, &conn.registry)
+                .await
+        }
         // M152 (`docs/milestones/M152.md`): the session-notes family —
         // the honest reads over the store (`note.list`/`note.search`,
         // Read scope) and the user actions (`note.put`/`note.delete`/
