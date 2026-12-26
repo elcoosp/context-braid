@@ -55,7 +55,7 @@ fn vector_manifest() -> UpdateManifest {
         artifact_url:
             "https://github.com/elcoosp/context-braid/releases/download/v1.1.0/braid-macos-universal"
                 .to_string(),
-        artifact_sha256: u8_to_hex(&Sha256::digest(&fixture_artifact())),
+        artifact_sha256: u8_to_hex(&Sha256::digest(fixture_artifact())),
         min_system_version: None,
         rollout_percent: None,
         notes: None,
