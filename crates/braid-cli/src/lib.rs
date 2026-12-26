@@ -37,6 +37,7 @@ pub mod cli_args;
 /// — shared by the binary dispatch.
 pub mod cli_artifacts;
 pub mod cli_auth;
+pub mod cli_command;
 /// The `braid commit-msg` drafter (M84 T3, `docs/milestones/M84.md`) —
 /// shared by the binary dispatch.
 pub mod cli_commit_msg;
