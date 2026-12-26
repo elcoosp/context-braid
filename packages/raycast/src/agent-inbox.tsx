@@ -1,7 +1,7 @@
 import "./i18n";
 import { i18n } from "./i18n";
 import { SHORTCUT_MAP } from "./shortcutMap.gen";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Action,
   ActionPanel,
@@ -19,7 +19,7 @@ import {
   type AttentionItem,
   type InboxListResult,
 } from "./lib/inboxDaemon";
-import { createWorkflowGateway } from "./lib/workflowGateway";
+import { queryDaemon } from "./socketClient";
 import { toCodedFailure, type CodedActionFailure } from "./lib/actionErrors";
 import { FailureState } from "./components/FailureState";
 import { browserLabel, inboxReasonLabel } from "./view-model/commands";
@@ -66,7 +66,6 @@ function stateTag(item: AttentionItem): {
 }
 
 export default function Command() {
-  const gateway = useMemo(() => createWorkflowGateway(), []);
   const [inbox, setInbox] = useState<InboxListResult | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [failure, setFailure] = useState<CodedActionFailure | null>(null);
@@ -122,7 +121,6 @@ export default function Command() {
     }
   };
 
-  void gateway;
   const counts = inbox?.counts ?? { new: 0, seen: 0, snoozed: 0 };
 
   return (
@@ -159,7 +157,7 @@ export default function Command() {
               })}
             />
           ) : (
-            (inbox?.items ?? []).map((item, index) => (
+            (inbox?.items ?? []).map((item) => (
               <List.Item
                 key={item.id}
                 title={item.title.length > 0 ? item.title : item.repo}
@@ -195,16 +193,22 @@ export default function Command() {
                       icon={Icon.ArrowRight}
                       shortcut={inboxAction("jumpAlert")}
                       onAction={async () => {
-                        // M116 T3: the jump follows the inbox order — the
-                        // item under the selection is the presented one.
-                        void index;
-                        await showToast({
-                          style: Toast.Style.Success,
-                          title: i18n._({
-                            id: "inboxJumpToast",
-                            message: "The daemon jump follows this order",
-                          }),
-                        });
+                        // M129 round 3 (U-013): the action drives the real
+                        // v1 jump seam — the same shim the cockpit and the
+                        // menu bar ride — instead of presenting a hardcoded
+                        // success toast for a no-op (INV-15).
+                        try {
+                          await queryDaemon({ type: "jump_next_alert" });
+                          await showToast({
+                            style: Toast.Style.Success,
+                            title: i18n._({
+                              id: "inboxJumpedToast",
+                              message: "Jumped to the next agent alert",
+                            }),
+                          });
+                        } catch (err) {
+                          await showActionFailure(err);
+                        }
                       }}
                     />
                   </ActionPanel>
