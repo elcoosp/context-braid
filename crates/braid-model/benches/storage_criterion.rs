@@ -7,7 +7,8 @@
 //! ```
 
 use braid_model::storage_policy::{ArtifactFact, StoragePolicy, UsageSnapshot, plan_cleanup};
-use criterion::{BatchSize, Criterion, black_box, criterion_group, criterion_main};
+use criterion::{BatchSize, Criterion, criterion_group, criterion_main};
+use std::hint::black_box;
 
 fn snapshot(items: usize, now_ms: u64) -> UsageSnapshot {
     let artifacts: Vec<ArtifactFact> = (0..items)
