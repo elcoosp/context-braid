@@ -157,5 +157,13 @@
   "popupPinQueued": {
     "message": "Żądanie przypnięcia wysłane",
     "description": "M129 popup — uczciwe potwierdzenie wysłania (INV-15)"
+  },
+  "optionsActionFailed": {
+    "message": "Ostatnia akcja nie powiodła się — ustawienie nie zostało zastosowane.",
+    "description": "M129 opcje — uczciwe powiadomienia o stanie (INV-15)"
+  },
+  "optionsPermissionDenied": {
+    "message": "Odmowa uprawnień — ustawienie nie zostało zastosowane.",
+    "description": "M129 opcje — uczciwe powiadomienia o stanie (INV-15)"
   }
 }
