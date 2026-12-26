@@ -506,10 +506,10 @@ pub fn scan_snapshot(
     let mut artifacts = Vec::with_capacity(documents.len());
     let mut worktree_dirs: std::collections::BTreeSet<String> = std::collections::BTreeSet::new();
     for document in &documents {
-        if let Some(worktree) = &document.location.worktree {
-            if worktree_dirs.len() < WORKTREE_DIR_CAP {
-                worktree_dirs.insert(worktree.clone());
-            }
+        if let Some(worktree) = &document.location.worktree
+            && worktree_dirs.len() < WORKTREE_DIR_CAP
+        {
+            worktree_dirs.insert(worktree.clone());
         }
         let referenced = document
             .source
