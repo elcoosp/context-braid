@@ -103,19 +103,16 @@ fn policy_cell() -> &'static watch::Sender<JanitorPolicy> {
 /// Publishes the janitor policy (the config reload path). Returns
 /// `true` when the policy changed — the reload path logs it like the
 /// other reload publishes.
-pub fn publish_policy(policy: JanitorPolicy) -> bool {
+#[must_use]
+pub fn publish_policy(policy: &JanitorPolicy) -> bool {
     let sender = policy_cell();
-    let mut changed = false;
     sender.send_if_modified(|current| {
-        if *current != policy {
-            *current = policy.clone();
-            changed = true;
-            true
-        } else {
-            false
+        if *current == *policy {
+            return false;
         }
-    });
-    changed
+        current.clone_from(policy);
+        true
+    })
 }
 
 /// The live policy (the wire handlers read the same source the janitor
@@ -153,7 +150,7 @@ pub fn spawn_storage_janitor(
                 // The disabled janitor still wakes on policy changes (the
                 // user can enable it without a restart, A2) but never
                 // ticks on its own.
-                Duration::from_secs(u64::try_from(u32::MAX).unwrap_or(u64::MAX))
+                Duration::from_secs(u64::from(u32::MAX))
             };
             let sleep = tokio::time::sleep(interval);
             tokio::select! {
@@ -309,9 +306,15 @@ pub fn prune_log_rolls(log_dir: &std::path::Path, cap_bytes: u64) -> Result<u64>
             continue;
         }
         // Only the rotation-managed logs (the `.log` family) are janitor
-        // domain — the crash bundle and foreign files stay.
+        // domain — the crash bundle and foreign files stay. The family
+        // check compares extensions case-insensitively (the pedantic
+        // gate's rule); the compound `.log.gz` suffix rides the name.
         let name = entry.file_name().to_string_lossy().into_owned();
-        if !(name.ends_with(".log") || name.ends_with(".log.gz")) {
+        if !(std::path::Path::new(&name)
+            .extension()
+            .is_some_and(|ext| ext.eq_ignore_ascii_case("log"))
+            || name.ends_with(".log.gz"))
+        {
             continue;
         }
         let modified = meta.modified().unwrap_or(std::time::UNIX_EPOCH);
@@ -321,7 +324,7 @@ pub fn prune_log_rolls(log_dir: &std::path::Path, cap_bytes: u64) -> Result<u64>
     if total <= cap_bytes {
         return Ok(0);
     }
-    files.sort_by(|a, b| a.0.cmp(&b.0)); // oldest first
+    files.sort_by_key(|file| file.0); // oldest first
     let mut over = total - cap_bytes;
     let mut reclaimed = 0_u64;
     for (_, path, size) in files {
@@ -373,7 +376,7 @@ pub fn evict_chart_cache(cache_dir: &std::path::Path, cap_bytes: u64) -> Result<
     if total <= cap_bytes {
         return Ok(0);
     }
-    files.sort_by(|a, b| a.0.cmp(&b.0)); // LRU: oldest first
+    files.sort_by_key(|file| file.0); // LRU: oldest first
     let mut over = total - cap_bytes;
     let mut reclaimed = 0_u64;
     for (_, path, size) in files {
