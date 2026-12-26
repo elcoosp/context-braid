@@ -312,7 +312,7 @@ msgid "ContextBraid engine active"
 msgstr "ContextBraid engine active"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:76
+#: src/setup-wizard.tsx:78
 msgid "wizardTestToastTitle"
 msgstr "ContextBraid is watching your agents"
 
@@ -420,7 +420,7 @@ msgid "artifactDiscarded"
 msgstr "Discarded"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:173
+#: src/setup-wizard.tsx:199
 msgid "wizardFixFailedToast"
 msgstr "Doctor --fix failed"
 
@@ -435,7 +435,7 @@ msgid "doctorReportId"
 msgstr "doctor check is missing its id"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:166
+#: src/setup-wizard.tsx:191
 msgid "wizardFixRerunToast"
 msgstr "Doctor fix pass done — failed steps re-run"
 
@@ -527,7 +527,7 @@ msgid "pinTabCandidatesPlaceholder"
 msgstr "Filter candidate repos"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:196
+#: src/setup-wizard.tsx:224
 msgid "wizardSearchPlaceholder"
 msgstr "Filter setup steps"
 
@@ -547,7 +547,7 @@ msgid "wizardStepFinalHealthTitle"
 msgstr "Final health check"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:249
+#: src/setup-wizard.tsx:277
 msgid "wizardActionFix"
 msgstr "Fix Problems (doctor --fix)"
 
@@ -708,7 +708,7 @@ msgid "pinCandidateNoMatch"
 msgstr "No automatic signals — pin to teach the matcher"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:226
+#: src/setup-wizard.tsx:254
 msgid "wizardNoEvidence"
 msgstr "No evidence yet — run the step"
 
@@ -873,6 +873,11 @@ msgid "Private window"
 msgstr "Private window"
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:119
+msgid "wizardPersistFailedToast"
+msgstr "Progress not saved"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:154
 msgid "wizardActionRerunStep"
 msgstr "Re-run Step"
@@ -916,7 +921,7 @@ msgid "wizardReposFound"
 msgstr "repositories discovered"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:257
+#: src/setup-wizard.tsx:285
 msgid "wizardActionReset"
 msgstr "Reset Wizard"
 
@@ -1013,7 +1018,7 @@ msgid "wizardStepTestNotificationSubtitle"
 msgstr "Shows a test alert so you recognize ContextBraid's notifications"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:241
+#: src/setup-wizard.tsx:269
 msgid "wizardActionSkipStep"
 msgstr "Skip Step"
 
@@ -1028,7 +1033,7 @@ msgid "wizardStatusSkip"
 msgstr "Skipped"
 
 #. js-lingui-explicit-id
-#: src/lib/setupWizard.ts:252
+#: src/lib/setupWizard.ts:292
 msgid "wizardSkipped"
 msgstr "skipped by the user"
 
@@ -1047,17 +1052,17 @@ msgid "Starting ContextBraid engine..."
 msgstr "Starting ContextBraid engine..."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:146
+#: src/setup-wizard.tsx:170
 msgid "wizardStepCrashedToast"
 msgstr "Step crashed"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:123
+#: src/setup-wizard.tsx:147
 msgid "wizardStepFailedToast"
 msgstr "Step needs attention"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:127
+#: src/setup-wizard.tsx:151
 msgid "wizardStepSkippedToast"
 msgstr "Step skipped"
 
@@ -1103,6 +1108,11 @@ msgid "artifactPreviewUnavailable"
 msgstr "The preview is unavailable — the store answered with an error."
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:123
+msgid "wizardPersistFailedDetail"
+msgstr "The step ran, but the wizard could not store its progress. Re-run the step to retry."
+
+#. js-lingui-explicit-id
 #: src/artifacts.tsx:224
 msgid "artifactEmptyBody"
 msgstr "The store page is empty for this filter — captures land here from the extension, the Drop Inbox and the daemon fetch."
@@ -1113,7 +1123,7 @@ msgid "m102RecoveringBody"
 msgstr "The subscription resynced after missed updates — the view is rebuilding."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:80
+#: src/setup-wizard.tsx:82
 msgid "wizardTestToastMessage"
 msgstr "This is what an agent alert looks like"
 
@@ -1164,7 +1174,7 @@ msgid "sessionKindWeb"
 msgstr "Web agent"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:187
+#: src/setup-wizard.tsx:214
 msgid "wizardResetToast"
 msgstr "Wizard reset"
 
