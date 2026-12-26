@@ -480,16 +480,14 @@ fn storage_low_disk(context: &DoctorContext) -> CheckResult {
         .parent()
         .map_or(context.log_dir.clone(), Path::to_path_buf);
     let cas_root = braid_store::artifacts::ArtifactService::default_root();
-    let usage = std::fs::read_dir(&cas_root)
-        .map(|entries| {
-            entries
-                .flatten()
-                .filter_map(|entry| entry.metadata().ok())
-                .filter(|meta| meta.is_file())
-                .map(|meta| meta.len())
-                .sum::<u64>()
-        })
-        .unwrap_or(0);
+    let usage = std::fs::read_dir(&cas_root).map_or(0, |entries| {
+        entries
+            .flatten()
+            .filter_map(|entry| entry.metadata().ok())
+            .filter(std::fs::Metadata::is_file)
+            .map(|meta| meta.len())
+            .sum::<u64>()
+    });
     let Some(free) = unix::available_bytes(&probe_dir) else {
         return result(
             "storage.low_disk",
