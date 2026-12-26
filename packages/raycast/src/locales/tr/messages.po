@@ -312,7 +312,7 @@ msgid "ContextBraid engine active"
 msgstr "ContextBraid motoru etkin"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:76
+#: src/setup-wizard.tsx:78
 msgid "wizardTestToastTitle"
 msgstr "ContextBraid ajanlarınızı izliyor"
 
@@ -420,7 +420,7 @@ msgid "artifactDiscarded"
 msgstr "Atıldı"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:173
+#: src/setup-wizard.tsx:199
 msgid "wizardFixFailedToast"
 msgstr "Doctor --fix başarısız"
 
@@ -435,7 +435,7 @@ msgid "doctorReportId"
 msgstr "bir doctor denetiminin id'si eksik"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:166
+#: src/setup-wizard.tsx:191
 msgid "wizardFixRerunToast"
 msgstr "Doctor düzeltme turu tamamlandı — başarısız adımlar yeniden çalıştırıldı"
 
@@ -527,7 +527,7 @@ msgid "pinTabCandidatesPlaceholder"
 msgstr "Aday depoları filtrele"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:196
+#: src/setup-wizard.tsx:224
 msgid "wizardSearchPlaceholder"
 msgstr "Kurulum adımlarını filtrele"
 
@@ -547,7 +547,7 @@ msgid "wizardStepFinalHealthTitle"
 msgstr "Son sağlık denetimi"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:249
+#: src/setup-wizard.tsx:277
 msgid "wizardActionFix"
 msgstr "Sorunları düzelt (doctor --fix)"
 
@@ -708,7 +708,7 @@ msgid "pinCandidateNoMatch"
 msgstr "Otomatik sinyal yok — eşleştiriciye öğretmek için sabitleyin"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:226
+#: src/setup-wizard.tsx:254
 msgid "wizardNoEvidence"
 msgstr "Henüz kanıt yok — adımı çalıştırın"
 
@@ -873,6 +873,11 @@ msgid "Private window"
 msgstr "Özel pencere"
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:119
+msgid "wizardPersistFailedToast"
+msgstr "İlerleme kaydedilmedi"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:154
 msgid "wizardActionRerunStep"
 msgstr "Adımı yeniden çalıştır"
@@ -916,7 +921,7 @@ msgid "wizardReposFound"
 msgstr "depolar keşfedildi"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:257
+#: src/setup-wizard.tsx:285
 msgid "wizardActionReset"
 msgstr "Sihirbazı sıfırla"
 
@@ -1013,7 +1018,7 @@ msgid "wizardStepTestNotificationSubtitle"
 msgstr "ContextBraid bildirimlerini tanımanız için bir test alarmı gösterir"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:241
+#: src/setup-wizard.tsx:269
 msgid "wizardActionSkipStep"
 msgstr "Adımı atla"
 
@@ -1028,7 +1033,7 @@ msgid "wizardStatusSkip"
 msgstr "Atlandı"
 
 #. js-lingui-explicit-id
-#: src/lib/setupWizard.ts:252
+#: src/lib/setupWizard.ts:292
 msgid "wizardSkipped"
 msgstr "kullanıcı tarafından atlandı"
 
@@ -1047,17 +1052,17 @@ msgid "Starting ContextBraid engine..."
 msgstr "ContextBraid motoru başlatılıyor..."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:146
+#: src/setup-wizard.tsx:170
 msgid "wizardStepCrashedToast"
 msgstr "Adım çöktü"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:123
+#: src/setup-wizard.tsx:147
 msgid "wizardStepFailedToast"
 msgstr "Adım ilgi gerektiriyor"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:127
+#: src/setup-wizard.tsx:151
 msgid "wizardStepSkippedToast"
 msgstr "Adım atlandı"
 
@@ -1103,6 +1108,11 @@ msgid "artifactPreviewUnavailable"
 msgstr "Önizleme kullanılamıyor — depo bir hatayla yanıt verdi."
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:123
+msgid "wizardPersistFailedDetail"
+msgstr "Adım çalıştırıldı ancak sihirbaz ilerlemeyi kaydedemedi. Yeniden denemek için adımı tekrar çalıştırın."
+
+#. js-lingui-explicit-id
 #: src/artifacts.tsx:224
 msgid "artifactEmptyBody"
 msgstr "Bu filtre için depo sayfası boş — yakalamalar uzantıdan, Drop gelen kutusundan ve daemon'dan buraya ulaşır."
@@ -1113,7 +1123,7 @@ msgid "m102RecoveringBody"
 msgstr "Abonelik, kaçırılan güncellemelerden sonra yeniden eşitlendi — görünüm yeniden inşa ediliyor."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:80
+#: src/setup-wizard.tsx:82
 msgid "wizardTestToastMessage"
 msgstr "Bir ajan alarmı böyle görünür"
 
@@ -1164,7 +1174,7 @@ msgid "sessionKindWeb"
 msgstr "Web ajanı"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:187
+#: src/setup-wizard.tsx:214
 msgid "wizardResetToast"
 msgstr "Sihirbazı sıfırlandı"
 
