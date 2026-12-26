@@ -26,7 +26,7 @@ use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 /// `CONTEXTBRAID_UPDATE_SIGNING_KEY` secret. Test fixtures carry their own
 /// keypairs.
 pub const UPDATE_PUBKEY_HEX: &str =
-    "1c9a2f0b8d2e6f37a1b4c5d6e7f8099aabbccddeeff0011223344556677889900";
+    "1c9a2f0b8d2e6f37a1b4c5d6e7f8099aabbccddeeff001122334455667788990";
 
 /// `<run dir>/update-prefs.json`.
 #[must_use]
