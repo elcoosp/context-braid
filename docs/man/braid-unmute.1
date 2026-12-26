@@ -4,10 +4,13 @@
 .SH NAME
 unmute \- Clear the mute window for a repository
 .SH SYNOPSIS
-\fBunmute\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIREPO\fR> 
+\fBunmute\fR [\fB\-\-socket\fR] [\fB\-h\fR|\fB\-\-help\fR] <\fIREPO\fR> 
 .SH DESCRIPTION
 Clear the mute window for a repository
 .SH OPTIONS
+.TP
+\fB\-\-socket\fR \fI<PATH>\fR
+Override the daemon socket path (defaults to the configured socket)
 .TP
 \fB\-h\fR, \fB\-\-help\fR
 Print help
