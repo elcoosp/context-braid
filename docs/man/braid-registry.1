@@ -1,0 +1,26 @@
+.ie \n(.g .ds Aq \(aq
+.el .ds Aq '
+.TH registry 1  "registry " 
+.SH NAME
+registry \- Verify, plan and fetch the signed adapter/plugin registry (verify|plan|fetch)
+.SH SYNOPSIS
+\fBregistry\fR [\fB\-h\fR|\fB\-\-help\fR] <\fIsubcommands\fR>
+.SH DESCRIPTION
+Verify, plan and fetch the signed adapter/plugin registry (verify|plan|fetch)
+.SH OPTIONS
+.TP
+\fB\-h\fR, \fB\-\-help\fR
+Print help
+.SH SUBCOMMANDS
+.TP
+registry\-verify(1)
+Verify a published registry index (offline; the signature, the epoch rollback protection, the transparency chain and the kill\-switch list all fail closed)
+.TP
+registry\-plan(1)
+Plan updates against the installed packs (adapters auto\-apply, plugins surface the permission diff until the exact version is approved)
+.TP
+registry\-fetch(1)
+Fetch the static index document from the registry URL (a bare GET: no query parameters, no cookies, no per\-user data — the A2 egress posture). The URL comes from the operator; nothing is fetched unless this command runs
+.TP
+registry\-help(1)
+Print this message or the help of the given subcommand(s)
