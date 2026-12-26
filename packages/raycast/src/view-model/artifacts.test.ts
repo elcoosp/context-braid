@@ -116,4 +116,18 @@ describe("view-model/artifacts (M139 T1)", () => {
     expect(text).toContain("--- a/main.rs");
     expect(text).toMatch(/truncated/i);
   });
+
+  it("renders an honest empty tree when the daemon omits the entries list (M129 U-012 class)", () => {
+    // A `tree` preview whose entries list is absent must not crash the
+    // detail pane (the strictness error the missing raycast typecheck gate
+    // hid) — it renders as an explained empty tree instead.
+    const tree = previewDetail({
+      artifact_id: "art-3",
+      preview_kind: "tree",
+      total_entries: 0,
+      entries_truncated: false,
+      text_truncated: false,
+    } as never);
+    expect(tree).toContain("0 entries");
+  });
 });
