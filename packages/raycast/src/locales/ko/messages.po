@@ -309,7 +309,7 @@ msgid "ContextBraid engine active"
 msgstr "ContextBraid 엔진 활성"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:76
+#: src/setup-wizard.tsx:78
 msgid "wizardTestToastTitle"
 msgstr "ContextBraid가 에이전트를 감시하고 있습니다"
 
@@ -417,7 +417,7 @@ msgid "artifactDiscarded"
 msgstr "버려짐"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:173
+#: src/setup-wizard.tsx:199
 msgid "wizardFixFailedToast"
 msgstr "doctor --fix가 실패했습니다"
 
@@ -432,7 +432,7 @@ msgid "doctorReportId"
 msgstr "doctor 검사에 식별자가 없습니다"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:166
+#: src/setup-wizard.tsx:191
 msgid "wizardFixRerunToast"
 msgstr "doctor 수정 완료 — 실패한 단계를 다시 실행했습니다"
 
@@ -524,7 +524,7 @@ msgid "pinTabCandidatesPlaceholder"
 msgstr "후보 저장소 필터링"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:196
+#: src/setup-wizard.tsx:224
 msgid "wizardSearchPlaceholder"
 msgstr "설정 단계 필터링"
 
@@ -544,7 +544,7 @@ msgid "wizardStepFinalHealthTitle"
 msgstr "최종 상태 점검"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:249
+#: src/setup-wizard.tsx:277
 msgid "wizardActionFix"
 msgstr "문제 수정 (doctor --fix)"
 
@@ -705,7 +705,7 @@ msgid "pinCandidateNoMatch"
 msgstr "자동 신호 없음 — 고정하여 매처를 학습시킵니다"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:226
+#: src/setup-wizard.tsx:254
 msgid "wizardNoEvidence"
 msgstr "증거 없음 — 단계를 실행하세요"
 
@@ -870,6 +870,11 @@ msgid "Private window"
 msgstr "시크릿 창"
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:119
+msgid "wizardPersistFailedToast"
+msgstr "진행 상태가 저장되지 않았습니다"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:154
 msgid "wizardActionRerunStep"
 msgstr "단계 재실행"
@@ -913,7 +918,7 @@ msgid "wizardReposFound"
 msgstr "저장소를 발견했습니다"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:257
+#: src/setup-wizard.tsx:285
 msgid "wizardActionReset"
 msgstr "마법사 초기화"
 
@@ -1010,7 +1015,7 @@ msgid "wizardStepTestNotificationSubtitle"
 msgstr "ContextBraid 알림을 알아볼 수 있도록 테스트 경고를 표시합니다"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:241
+#: src/setup-wizard.tsx:269
 msgid "wizardActionSkipStep"
 msgstr "단계 건너뛰기"
 
@@ -1025,7 +1030,7 @@ msgid "wizardStatusSkip"
 msgstr "건너뜀"
 
 #. js-lingui-explicit-id
-#: src/lib/setupWizard.ts:252
+#: src/lib/setupWizard.ts:292
 msgid "wizardSkipped"
 msgstr "사용자가 건너뜀"
 
@@ -1044,17 +1049,17 @@ msgid "Starting ContextBraid engine..."
 msgstr "ContextBraid 엔진 시작 중..."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:146
+#: src/setup-wizard.tsx:170
 msgid "wizardStepCrashedToast"
 msgstr "단계가 중단되었습니다"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:123
+#: src/setup-wizard.tsx:147
 msgid "wizardStepFailedToast"
 msgstr "단계에 주의가 필요합니다"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:127
+#: src/setup-wizard.tsx:151
 msgid "wizardStepSkippedToast"
 msgstr "단계를 건너뛰었습니다"
 
@@ -1100,6 +1105,11 @@ msgid "artifactPreviewUnavailable"
 msgstr "미리보기를 사용할 수 없습니다 — 저장소가 오류로 응답했습니다."
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:123
+msgid "wizardPersistFailedDetail"
+msgstr "단계는 실행되었지만 진행 상태를 저장하지 못했습니다. 단계를 다시 실행하여 재시도하세요."
+
+#. js-lingui-explicit-id
 #: src/artifacts.tsx:224
 msgid "artifactEmptyBody"
 msgstr "이 필터에는 저장소 페이지가 비어 있습니다 — 캡처는 확장, 수신함, 데몬 가져오기에서 여기에 도착합니다."
@@ -1110,7 +1120,7 @@ msgid "m102RecoveringBody"
 msgstr "구독이 누락된 업데이트 후 재동기화되었습니다. 뷰를 다시 만들고 있습니다."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:80
+#: src/setup-wizard.tsx:82
 msgid "wizardTestToastMessage"
 msgstr "에이전트 경고는 이렇게 표시됩니다"
 
@@ -1161,7 +1171,7 @@ msgid "sessionKindWeb"
 msgstr "웹 에이전트"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:187
+#: src/setup-wizard.tsx:214
 msgid "wizardResetToast"
 msgstr "마법사를 초기화했습니다"
 
