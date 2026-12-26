@@ -38,7 +38,7 @@ fn notes_round_trip_through_the_real_binary() -> Result<()> {
     let root = tempfile::tempdir()?;
     let run_dir = root.path().join("run");
     std::fs::create_dir_all(&run_dir)?;
-    let run = run_dir.to_string_lossy().into_owned();
+    let run = run_dir;
     let (code, stdout, stderr) = run_notes(
         &run,
         &[
