@@ -312,7 +312,7 @@ msgid "ContextBraid engine active"
 msgstr "ContextBraid 引擎運作中"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:76
+#: src/setup-wizard.tsx:78
 msgid "wizardTestToastTitle"
 msgstr "ContextBraid 正在關注您的代理"
 
@@ -420,7 +420,7 @@ msgid "artifactDiscarded"
 msgstr "已捨棄"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:173
+#: src/setup-wizard.tsx:199
 msgid "wizardFixFailedToast"
 msgstr "Doctor --fix 失敗"
 
@@ -435,7 +435,7 @@ msgid "doctorReportId"
 msgstr "doctor 檢查缺少其 id"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:166
+#: src/setup-wizard.tsx:191
 msgid "wizardFixRerunToast"
 msgstr "Doctor 修正流程完成 — 失敗的步驟已重新執行"
 
@@ -527,7 +527,7 @@ msgid "pinTabCandidatesPlaceholder"
 msgstr "篩選候選儲存庫"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:196
+#: src/setup-wizard.tsx:224
 msgid "wizardSearchPlaceholder"
 msgstr "篩選設定步驟"
 
@@ -547,7 +547,7 @@ msgid "wizardStepFinalHealthTitle"
 msgstr "最終健康檢查"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:249
+#: src/setup-wizard.tsx:277
 msgid "wizardActionFix"
 msgstr "修正問題（doctor --fix）"
 
@@ -708,7 +708,7 @@ msgid "pinCandidateNoMatch"
 msgstr "沒有自動訊號 — 釘選以教會比對器"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:226
+#: src/setup-wizard.tsx:254
 msgid "wizardNoEvidence"
 msgstr "尚無證據 — 請執行該步驟"
 
@@ -873,6 +873,11 @@ msgid "Private window"
 msgstr "私人視窗"
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:119
+msgid "wizardPersistFailedToast"
+msgstr "進度未儲存"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:154
 msgid "wizardActionRerunStep"
 msgstr "重新執行步驟"
@@ -916,7 +921,7 @@ msgid "wizardReposFound"
 msgstr "已探索到儲存庫"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:257
+#: src/setup-wizard.tsx:285
 msgid "wizardActionReset"
 msgstr "重設精靈"
 
@@ -1013,7 +1018,7 @@ msgid "wizardStepTestNotificationSubtitle"
 msgstr "顯示測試警報，讓您認得 ContextBraid 的通知"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:241
+#: src/setup-wizard.tsx:269
 msgid "wizardActionSkipStep"
 msgstr "略過步驟"
 
@@ -1028,7 +1033,7 @@ msgid "wizardStatusSkip"
 msgstr "已略過"
 
 #. js-lingui-explicit-id
-#: src/lib/setupWizard.ts:252
+#: src/lib/setupWizard.ts:292
 msgid "wizardSkipped"
 msgstr "由使用者略過"
 
@@ -1047,17 +1052,17 @@ msgid "Starting ContextBraid engine..."
 msgstr "正在啟動 ContextBraid 引擎…"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:146
+#: src/setup-wizard.tsx:170
 msgid "wizardStepCrashedToast"
 msgstr "步驟當機"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:123
+#: src/setup-wizard.tsx:147
 msgid "wizardStepFailedToast"
 msgstr "步驟需要留意"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:127
+#: src/setup-wizard.tsx:151
 msgid "wizardStepSkippedToast"
 msgstr "步驟已略過"
 
@@ -1103,6 +1108,11 @@ msgid "artifactPreviewUnavailable"
 msgstr "預覽不可用——儲存回傳了錯誤。"
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:123
+msgid "wizardPersistFailedDetail"
+msgstr "步驟已執行，但精靈未能儲存其進度。重新執行該步驟即可重試。"
+
+#. js-lingui-explicit-id
 #: src/artifacts.tsx:224
 msgid "artifactEmptyBody"
 msgstr "此篩選條件下的儲存頁面為空白——擷取內容會從擴充功能、投遞收件匣和常駐程式送達這裡。"
@@ -1113,7 +1123,7 @@ msgid "m102RecoveringBody"
 msgstr "訂閱在錯過更新後已重新同步 — 檢視正在重建。"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:80
+#: src/setup-wizard.tsx:82
 msgid "wizardTestToastMessage"
 msgstr "這就是代理警報的樣子"
 
@@ -1164,7 +1174,7 @@ msgid "sessionKindWeb"
 msgstr "網頁代理"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:187
+#: src/setup-wizard.tsx:214
 msgid "wizardResetToast"
 msgstr "精靈已重設"
 
