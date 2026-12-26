@@ -27,26 +27,21 @@ const RELEASE_HOST = "https://github.com/elcoosp/context-braid";
  * The release version the manifest, signature and artifact are pinned to
  * (M106 T2 / M22 T4). `packages/raycast/package.json` deliberately carries
  * no `version` field (the M32 version-parity set excludes Raycast), so the
- * pin is this constant and must move with the release train — the previous
- * 0.2.0 constant predated v0.5.0-beta.1 and would have made the T4 version
- * check reject every fresh release. `release.yml` derives the manifest's
- * version from the pushed tag; the two must correspond (M31 release train).
+ * pin is this constant and must move with the release train (M31); the
+ * 0.2.0 constant it replaced would have failed every fresh release's T4
+ * version check. `release.yml` derives the manifest's version from the tag.
  */
 const EXTENSION_VERSION = "0.5.0-beta.1";
 /**
  * M106 T2 (`docs/milestones/M106.md`): "If a bootstrap remains, verify
  * signature/checksum and version-pin to the extension." The URLs pin the
  * extension's own release tag — no floating `latest` fetch — and the
- * checksum-verified download survives only as the explicit, user-opted
- * fallback (`installEngine` tries detection first, `lib/appInstall`).
+ * checksum-verified download survives only as the explicit, user-opted fallback
+ * (detection first, via `installEngine` + `lib/appInstall`).
  *
- * M22 T4 (`docs/milestones/M22.md`): "Raycast bootstrap verifies the
- * artifact against the signed manifest or defers to the app's updater."
- * The manifest URLs pin the EdDSA-signed release manifest and its detached
- * signature to the same tag; the download path verifies the signature and
- * the manifest's artifact digest before anything is chmod'ed, renamed or
- * executed (`lib/updateManifest`, vectors: `packages/testkit/src/vectors/
- * update-manifest/`).
+ * M22 T4 (`docs/milestones/M22.md`): the bootstrap verifies the artifact
+ * against the EdDSA-signed manifest (the same tag; signature + digest
+ * checked before anything executes), or defers to the app's updater.
  */
 export function pinnedReleaseUrls(version: string = EXTENSION_VERSION): {
   asset: string;
