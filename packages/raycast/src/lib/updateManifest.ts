@@ -69,11 +69,7 @@ export class UpdateManifestError extends Error {
   }
 }
 
-function decodeHex(
-  hex: string,
-  expectedBytes: number,
-  label: string,
-): Buffer {
+function decodeHex(hex: string, expectedBytes: number, label: string): Buffer {
   if (!/^[0-9a-fA-F]+$/.test(hex) || hex.length % 2 !== 0) {
     throw new UpdateManifestError(
       "BadHexEncoding",
