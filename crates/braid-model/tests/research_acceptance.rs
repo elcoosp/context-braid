@@ -22,7 +22,8 @@
 //! "tracked and closed or scheduled" is machine-checkable, not prose.
 
 use braid_model::research::{
-    Finding, FindingProblem, SusResponse, TaskRecord, findings_problems, score_sus, score_tasks,
+    Finding, FindingProblem, PROTOCOL_TASKS, SusResponse, TaskRecord, findings_problems, score_sus,
+    score_tasks,
 };
 
 /// A uniform response lands mid-scale by construction: odd items
@@ -261,4 +262,59 @@ fn the_findings_ledger_validates_with_coded_problems() {
         ],
         "each violated rule is one coded problem naming its finding"
     );
+}
+
+// ---------------------------------------------------------------------------
+// M129 slice 5 — the task-log vocabulary (T1: "collect … task success").
+//
+// > **T1.** Recruit 8–12 developers …; run task-based sessions (setup,
+// > find agent needing attention, apply result); collect SUS and task
+// > success.
+//
+// The protocol's session script assigns exactly three task ids
+// (`docs/usability/protocol.md` §session script); a log that names
+// anything else is a moderator typo that would silently open a phantom
+// task row and skew the ≥ 90 % fold. The folder fails closed instead
+// (INV-15's honest-data rule applied to the instrument's own intake).
+
+/// The protocol's three task ids fold; every record lands in its task.
+#[test]
+fn the_protocol_task_ids_fold_into_their_tasks() {
+    let records: Vec<TaskRecord> = PROTOCOL_TASKS
+        .iter()
+        .map(|task| TaskRecord {
+            participant: "p1".into(),
+            task: (*task).into(),
+            success: true,
+            seconds: Some(60),
+            errors: 0,
+        })
+        .collect();
+    let report = score_tasks(&records).expect("protocol ids fold");
+    assert_eq!(report.tasks.len(), PROTOCOL_TASKS.len());
+    assert_eq!(report.overall_rate, 1.0);
+}
+
+/// A task id outside the protocol's vocabulary is a coded error naming
+/// the offending id and the known ids — never a phantom task row.
+#[test]
+fn an_unknown_task_id_fails_closed_naming_the_vocabulary() {
+    let records = [TaskRecord {
+        participant: "p1".into(),
+        task: "find-attentoin".into(), // the typo the fold must catch
+        success: true,
+        seconds: None,
+        errors: 0,
+    }];
+    let error = score_tasks(&records).expect_err("a typo is a coded error");
+    assert!(
+        error.to_string().contains("find-attentoin"),
+        "the error names the offending id: {error}"
+    );
+    for task in PROTOCOL_TASKS {
+        assert!(
+            error.to_string().contains(task),
+            "the error names the known id {task}: {error}"
+        );
+    }
 }
