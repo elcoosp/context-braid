@@ -312,7 +312,7 @@ msgid "ContextBraid engine active"
 msgstr "Motor ContextBraid ativo"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:76
+#: src/setup-wizard.tsx:78
 msgid "wizardTestToastTitle"
 msgstr "O ContextBraid está observando seus agentes"
 
@@ -420,7 +420,7 @@ msgid "artifactDiscarded"
 msgstr "Descartado"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:173
+#: src/setup-wizard.tsx:199
 msgid "wizardFixFailedToast"
 msgstr "Doctor --fix falhou"
 
@@ -435,7 +435,7 @@ msgid "doctorReportId"
 msgstr "uma verificação do doctor está sem o id dela"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:166
+#: src/setup-wizard.tsx:191
 msgid "wizardFixRerunToast"
 msgstr "Passada de correção do doctor concluída — etapas que falharam reexecutadas"
 
@@ -527,7 +527,7 @@ msgid "pinTabCandidatesPlaceholder"
 msgstr "Filtrar repositórios candidatos"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:196
+#: src/setup-wizard.tsx:224
 msgid "wizardSearchPlaceholder"
 msgstr "Filtrar etapas de configuração"
 
@@ -547,7 +547,7 @@ msgid "wizardStepFinalHealthTitle"
 msgstr "Verificação final de saúde"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:249
+#: src/setup-wizard.tsx:277
 msgid "wizardActionFix"
 msgstr "Corrigir problemas (doctor --fix)"
 
@@ -708,7 +708,7 @@ msgid "pinCandidateNoMatch"
 msgstr "Nenhum sinal automático — fixe para ensinar o casador"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:226
+#: src/setup-wizard.tsx:254
 msgid "wizardNoEvidence"
 msgstr "Nenhuma evidência ainda — execute a etapa"
 
@@ -873,6 +873,11 @@ msgid "Private window"
 msgstr "Janela privada"
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:119
+msgid "wizardPersistFailedToast"
+msgstr "Progresso não salvo"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:154
 msgid "wizardActionRerunStep"
 msgstr "Reexecutar etapa"
@@ -916,7 +921,7 @@ msgid "wizardReposFound"
 msgstr "repositórios descobertos"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:257
+#: src/setup-wizard.tsx:285
 msgid "wizardActionReset"
 msgstr "Redefinir assistente"
 
@@ -1013,7 +1018,7 @@ msgid "wizardStepTestNotificationSubtitle"
 msgstr "Mostra um alerta de teste para você reconhecer as notificações do ContextBraid"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:241
+#: src/setup-wizard.tsx:269
 msgid "wizardActionSkipStep"
 msgstr "Ignorar etapa"
 
@@ -1028,7 +1033,7 @@ msgid "wizardStatusSkip"
 msgstr "Ignorado"
 
 #. js-lingui-explicit-id
-#: src/lib/setupWizard.ts:252
+#: src/lib/setupWizard.ts:292
 msgid "wizardSkipped"
 msgstr "ignorado pelo usuário"
 
@@ -1047,17 +1052,17 @@ msgid "Starting ContextBraid engine..."
 msgstr "Iniciando o motor ContextBraid..."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:146
+#: src/setup-wizard.tsx:170
 msgid "wizardStepCrashedToast"
 msgstr "A etapa falhou"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:123
+#: src/setup-wizard.tsx:147
 msgid "wizardStepFailedToast"
 msgstr "A etapa precisa de atenção"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:127
+#: src/setup-wizard.tsx:151
 msgid "wizardStepSkippedToast"
 msgstr "Etapa ignorada"
 
@@ -1103,6 +1108,11 @@ msgid "artifactPreviewUnavailable"
 msgstr "A visualização está indisponível — o repositório respondeu com um erro."
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:123
+msgid "wizardPersistFailedDetail"
+msgstr "A etapa foi executada, mas o assistente não conseguiu salvar o progresso. Execute a etapa novamente para tentar de novo."
+
+#. js-lingui-explicit-id
 #: src/artifacts.tsx:224
 msgid "artifactEmptyBody"
 msgstr "A página do repositório está vazia para este filtro — as capturas chegam aqui pela extensão, pela caixa de entrada Drop e pelo daemon."
@@ -1113,7 +1123,7 @@ msgid "m102RecoveringBody"
 msgstr "A assinatura ressincronizou após atualizações perdidas — a visualização está sendo reconstruída."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:80
+#: src/setup-wizard.tsx:82
 msgid "wizardTestToastMessage"
 msgstr "É assim que um alerta de agente se parece"
 
@@ -1164,7 +1174,7 @@ msgid "sessionKindWeb"
 msgstr "Agente web"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:187
+#: src/setup-wizard.tsx:214
 msgid "wizardResetToast"
 msgstr "Assistente redefinido"
 
