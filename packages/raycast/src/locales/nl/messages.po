@@ -312,7 +312,7 @@ msgid "ContextBraid engine active"
 msgstr "ContextBraid-engine actief"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:76
+#: src/setup-wizard.tsx:78
 msgid "wizardTestToastTitle"
 msgstr "ContextBraid kijkt naar je agents"
 
@@ -420,7 +420,7 @@ msgid "artifactDiscarded"
 msgstr "Verworpen"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:173
+#: src/setup-wizard.tsx:199
 msgid "wizardFixFailedToast"
 msgstr "Doctor --fix mislukt"
 
@@ -435,7 +435,7 @@ msgid "doctorReportId"
 msgstr "een doctor-check mist zijn id"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:166
+#: src/setup-wizard.tsx:191
 msgid "wizardFixRerunToast"
 msgstr "Doctor-fixpass klaar — falende stappen opnieuw uitgevoerd"
 
@@ -527,7 +527,7 @@ msgid "pinTabCandidatesPlaceholder"
 msgstr "Filter kandidaat-repositories"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:196
+#: src/setup-wizard.tsx:224
 msgid "wizardSearchPlaceholder"
 msgstr "Filter instellingsstappen"
 
@@ -547,7 +547,7 @@ msgid "wizardStepFinalHealthTitle"
 msgstr "Eindgezondheidscontrole"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:249
+#: src/setup-wizard.tsx:277
 msgid "wizardActionFix"
 msgstr "Los problemen op (doctor --fix)"
 
@@ -708,7 +708,7 @@ msgid "pinCandidateNoMatch"
 msgstr "Geen automatische signalen — pin om de matcher te leren"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:226
+#: src/setup-wizard.tsx:254
 msgid "wizardNoEvidence"
 msgstr "Nog geen bewijs — voer de stap uit"
 
@@ -873,6 +873,11 @@ msgid "Private window"
 msgstr "Privévenster"
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:119
+msgid "wizardPersistFailedToast"
+msgstr "Voortgang niet opgeslagen"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:154
 msgid "wizardActionRerunStep"
 msgstr "Voer stap opnieuw uit"
@@ -916,7 +921,7 @@ msgid "wizardReposFound"
 msgstr "repositories ontdekt"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:257
+#: src/setup-wizard.tsx:285
 msgid "wizardActionReset"
 msgstr "Reset wizard"
 
@@ -1013,7 +1018,7 @@ msgid "wizardStepTestNotificationSubtitle"
 msgstr "Toont een testalert zodat je ContextBraid-meldingen herkent"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:241
+#: src/setup-wizard.tsx:269
 msgid "wizardActionSkipStep"
 msgstr "Stap overslaan"
 
@@ -1028,7 +1033,7 @@ msgid "wizardStatusSkip"
 msgstr "Overgeslagen"
 
 #. js-lingui-explicit-id
-#: src/lib/setupWizard.ts:252
+#: src/lib/setupWizard.ts:292
 msgid "wizardSkipped"
 msgstr "door de gebruiker overgeslagen"
 
@@ -1047,17 +1052,17 @@ msgid "Starting ContextBraid engine..."
 msgstr "ContextBraid-engine starten..."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:146
+#: src/setup-wizard.tsx:170
 msgid "wizardStepCrashedToast"
 msgstr "Stap gecrasht"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:123
+#: src/setup-wizard.tsx:147
 msgid "wizardStepFailedToast"
 msgstr "Stap vereist aandacht"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:127
+#: src/setup-wizard.tsx:151
 msgid "wizardStepSkippedToast"
 msgstr "Stap overgeslagen"
 
@@ -1103,6 +1108,11 @@ msgid "artifactPreviewUnavailable"
 msgstr "Het voorbeeld is niet beschikbaar — de opslag antwoordde met een fout."
 
 #. js-lingui-explicit-id
+#: src/setup-wizard.tsx:123
+msgid "wizardPersistFailedDetail"
+msgstr "De stap is uitgevoerd, maar de wizard kon de voortgang niet opslaan. Voer de stap opnieuw uit om het opnieuw te proberen."
+
+#. js-lingui-explicit-id
 #: src/artifacts.tsx:224
 msgid "artifactEmptyBody"
 msgstr "De opslagpagina is leeg voor dit filter — vastleggingen komen hier vanuit de extensie, de Drop-inbox en de daemon."
@@ -1113,7 +1123,7 @@ msgid "m102RecoveringBody"
 msgstr "Het abonnement is opnieuw gesynchroniseerd na gemiste updates — de weergave wordt herbouwd."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:80
+#: src/setup-wizard.tsx:82
 msgid "wizardTestToastMessage"
 msgstr "Dit is hoe een agentalert eruitziet"
 
@@ -1164,7 +1174,7 @@ msgid "sessionKindWeb"
 msgstr "Web-agent"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:187
+#: src/setup-wizard.tsx:214
 msgid "wizardResetToast"
 msgstr "Wizard gereset"
 
