@@ -16,6 +16,7 @@
     "i18n:extract": "lingui extract",
     "i18n:compile": "lingui compile --typescript",
     "i18n:check": "node scripts/check-i18n.mjs",
+    "typecheck": "lingui compile --typescript && tsc --noEmit",
     "test:unit": "lingui compile --typescript && vitest run",
     "test:coverage": "lingui compile --typescript && vitest run --coverage",
     "example:live-dashboard": "tsx examples/live-dashboard.mts",
