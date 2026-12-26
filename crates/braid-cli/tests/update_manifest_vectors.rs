@@ -44,7 +44,12 @@ pub fn fixture_artifact() -> Vec<u8> {
 }
 
 fn u8_to_hex(bytes: &[u8]) -> String {
-    bytes.iter().map(|byte| format!("{byte:02x}")).collect()
+    use std::fmt::Write as _;
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        let _ = write!(hex, "{byte:02x}"); // a String sink never fails
+    }
+    hex
 }
 
 /// The manifest the vectors carry (deterministic `to_json` field order).
