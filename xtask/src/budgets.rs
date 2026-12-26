@@ -91,7 +91,7 @@ fn parse_iso_date(raw: &str) -> Option<(i64, u32, u32)> {
 fn today_tuple() -> (i64, u32, u32) {
     let days = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
-        .map_or_else(|_| 0i64, |d| d.as_secs().cast_signed() / 86_400);
+        .map_or(0i64, |d| d.as_secs().cast_signed() / 86_400);
     // Howard Hinnant's civil-from-days algorithm (days since 1970-01-01).
     let z = days + 719_468;
     let era = if z >= 0 { z } else { z - 146_096 } / 146_097;
