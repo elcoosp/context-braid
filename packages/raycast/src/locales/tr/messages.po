@@ -34,54 +34,54 @@ msgid "Open in Finder"
 msgstr "Finder'da aç"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:137
+#: src/menu-bar.tsx:139
 msgid "Open Repository on GitHub"
 msgstr "Depoyu GitHub'da aç"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:144
+#: src/menu-bar.tsx:150
 msgid "Mute Repo Alerts (30m)"
 msgstr "Depo alarmlarını sessize al (30dk)"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:177
+#: src/menu-bar.tsx:183
 msgid "ContextBraid Engine Offline"
 msgstr "ContextBraid motoru çevrimdışı"
 
 #. js-lingui-explicit-id
 #: src/components/FailureState.tsx:50
-#: src/menu-bar.tsx:179
-#: src/menu-bar.tsx:250
+#: src/menu-bar.tsx:185
+#: src/menu-bar.tsx:261
 msgid "Open Project Cockpit"
 msgstr "Proje kokpitini aç"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:194
+#: src/menu-bar.tsx:200
 msgid "Jump to Next Agent Alert"
 msgstr "Sonraki ajan alarmına atla"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:228
+#: src/menu-bar.tsx:239
 msgid "Active"
 msgstr "Etkin"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:233
+#: src/menu-bar.tsx:244
 msgid "Repositories"
 msgstr "Depolar"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:239
+#: src/menu-bar.tsx:250
 msgid "Preferences"
 msgstr "Tercihler"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:243
+#: src/menu-bar.tsx:254
 msgid "Notifications: Always On"
 msgstr "Bildirimler: her zaman açık"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:244
+#: src/menu-bar.tsx:255
 msgid "Notifications: Focus-Aware"
 msgstr "Bildirimler: odak duyarlı"
 
@@ -99,36 +99,6 @@ msgstr "Yerel menü çubuğu önerilir"
 #: src/view-model/menuBar.ts:199
 msgid "The native ContextBraid.app menu bar is the primary surface — keep this Raycast item as a fallback or hide it in preferences."
 msgstr "Yerel ContextBraid.app menü çubuğu birincil yüzeydir — bu Raycast ögesini yedek olarak tutun veya tercihlerden gizleyin."
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:323
-#~ msgid "artifactActionCopyPath"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:351
-#~ msgid "artifactActionDiscard"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:344
-#~ msgid "artifactActionExport"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:330
-#~ msgid "artifactActionOpen"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:316
-#~ msgid "artifactActionPreview"
-#~ msgstr ""
-
-#. js-lingui-explicit-id
-#: src/artifacts.tsx:337
-#~ msgid "artifactActionReveal"
-#~ msgstr ""
 
 #. js-lingui-explicit-id
 #. placeholder {0}: count
@@ -187,17 +157,17 @@ msgid "32-character Extension ID"
 msgstr "32 karakterli uzantı kimliği"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:173
+#: src/agent-inbox.tsx:171
 msgid "inboxActionAck"
 msgstr "Onayla"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:96
+#: src/agent-inbox.tsx:95
 msgid "inboxAckedToast"
 msgstr "Onaylandı — aynı durum sessiz kalır"
 
 #. js-lingui-explicit-id
-#: src/lib/daemonActions.ts:23
+#: src/lib/daemonActions.ts:26
 msgid "actionFailed"
 msgstr "Eylem başarısız"
 
@@ -222,32 +192,32 @@ msgid "m125MenuBarNoReposTip"
 msgstr "Şu komutla ekleyin: `braid repos add /dizin/repo` — burada görünür."
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:155
+#: src/agent-inbox.tsx:153
 msgid "inboxEmptyHint"
 msgstr "Ajan alarmları buraya gelir — onaylayın veya erteleme koyun"
 
 #. placeholder {0}: proj.repo_name
-#: src/lib/daemonActions.ts:55
+#: src/lib/daemonActions.ts:58
 msgid "Alerts unmuted for {0}"
 msgstr "{0} için alarmlar sessizden çıkarıldı"
 
 #. js-lingui-explicit-id
 #: src/components/ArtifactListPane.tsx:20
 msgid "artifactKindAll"
-msgstr ""
+msgstr "Tüm türler"
 
 #. js-lingui-explicit-id
 #: src/components/ArtifactListPane.tsx:29
 msgid "artifactStateAll"
-msgstr ""
+msgstr "Tüm durumlar"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:175
+#: src/artifacts.tsx:176
 msgid "artifactDiscardGone"
-msgstr ""
+msgstr "Zaten atıldı"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:100
+#: src/agent-inbox.tsx:99
 msgid "inboxAckGoneToast"
 msgstr "Zaten ele alındı"
 
@@ -323,7 +293,7 @@ msgstr "Uzantı kimliğini yapılandır"
 
 #: src/components/ActionsPanel.tsx:277
 #: src/components/EmptyState.tsx:180
-#: src/index.tsx:258
+#: src/index.tsx:269
 msgid "Connect Browser Extension ID"
 msgstr "Tarayıcı uzantı kimliğini bağla"
 
@@ -337,7 +307,7 @@ msgstr "Yerel motora bağlanılıyor…"
 msgid "m102ConnLost"
 msgstr "Bağlantı kesildi"
 
-#: src/index.tsx:93
+#: src/index.tsx:102
 msgid "ContextBraid engine active"
 msgstr "ContextBraid motoru etkin"
 
@@ -351,6 +321,11 @@ msgid "ContextBraid local engine is not running"
 msgstr "ContextBraid yerel motoru çalışmıyor"
 
 #. js-lingui-explicit-id
+#: src/lib/feedback.ts:29
+msgid "raycastCopied"
+msgstr "Kopyalandı"
+
+#. js-lingui-explicit-id
 #. placeholder {0}: repoName
 #: src/lib/dropFlow.ts:164
 msgid "dropZipPromptCopied"
@@ -362,7 +337,7 @@ msgid "m102CopyDoctor"
 msgstr "`braid doctor` komutunu kopyala"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:217
+#: src/menu-bar.tsx:223
 msgid "m125MenuBarCopyReposAdd"
 msgstr "`braid repos add` komutunu kopyala"
 
@@ -382,9 +357,14 @@ msgid "m37ReportAction"
 msgstr "Bozuk adaptör raporunu kopyala"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:240
+#: src/pin-tab.tsx:241
 msgid "pinTabCopyLink"
 msgstr "Konuşma bağlantısını kopyala"
+
+#. js-lingui-explicit-id
+#: src/lib/feedback.ts:30
+msgid "raycastCopyFailed"
+msgstr "Kopyalama başarısız"
 
 #. js-lingui-explicit-id
 #. placeholder {0}: proj.last_commit_sha
@@ -400,6 +380,11 @@ msgstr "Depo yolunu kopyala"
 #: src/search-sessions.tsx:177
 msgid "sessionsCopyId"
 msgstr "Oturum id'sini kopyala"
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:147
+msgid "artifactActionCopyPath"
+msgstr "Kayıtlı yolu kopyala"
 
 #. js-lingui-explicit-id
 #: src/show-logs.ts:28
@@ -425,9 +410,14 @@ msgid "Cycle Project Windows"
 msgstr "Proje pencerelerini dolaş"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:174
+#: src/components/ArtifactListPane.tsx:165
+msgid "artifactActionDiscard"
+msgstr "At"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:175
 msgid "artifactDiscarded"
-msgstr ""
+msgstr "Atıldı"
 
 #. js-lingui-explicit-id
 #: src/setup-wizard.tsx:173
@@ -504,9 +494,14 @@ msgid "Error"
 msgstr "Hata"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:160
+#: src/components/ArtifactListPane.tsx:161
+msgid "artifactActionExport"
+msgstr "İndirilenlere aktar"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:161
 msgid "artifactExported"
-msgstr ""
+msgstr "Aktarıldı"
 
 #: src/PairBrowserForm.tsx:40
 msgid "Extension registered! Click Reload (↻) in your browser."
@@ -518,16 +513,16 @@ msgid "doctorSummaryFailed"
 msgstr "başarısızlık"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:202
+#: src/pin-tab.tsx:203
 msgid "pinTabSearchPlaceholder"
 msgstr "Ajan sekmelerini filtrele"
 
-#: src/index.tsx:227
+#: src/index.tsx:238
 msgid "Filter by status"
 msgstr "Duruma göre filtrele"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:70
+#: src/pin-tab.tsx:71
 msgid "pinTabCandidatesPlaceholder"
 msgstr "Aday depoları filtrele"
 
@@ -537,14 +532,14 @@ msgid "wizardSearchPlaceholder"
 msgstr "Kurulum adımlarını filtrele"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:131
+#: src/agent-inbox.tsx:129
 msgid "inboxSearchPlaceholder"
 msgstr "Dikkat kuyruğunu filtrele"
 
 #. js-lingui-explicit-id
 #: src/components/ArtifactListPane.tsx:43
 msgid "artifactFilterTip"
-msgstr ""
+msgstr "Kataloğu filtrele"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:63
@@ -580,7 +575,7 @@ msgstr "Ayrıntı bölmesini gizle"
 msgid "How to find it"
 msgstr "Nasıl bulunur"
 
-#: src/index.tsx:244
+#: src/index.tsx:255
 msgid "Install / Start Engine"
 msgstr "Motoru kur / başlat"
 
@@ -593,7 +588,7 @@ msgstr "Motoru kur ve güncelle"
 msgid "Install and Start Now"
 msgstr "Şimdi kur ve başlat"
 
-#: src/index.tsx:100
+#: src/index.tsx:109
 msgid "Installation error"
 msgstr "Kurulum hatası"
 
@@ -602,7 +597,12 @@ msgid "Invalid ID (32 lowercase letters expected)"
 msgstr "Geçersiz kimlik (32 küçük harf bekleniyor)"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:191
+#: src/jump-alert.ts:20
+msgid "jumpAlertFailedToast"
+msgstr "Atlama başarısız"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:189
 msgid "inboxActionFocus"
 msgstr "Sonraki uyarıya atla"
 
@@ -610,9 +610,14 @@ msgstr "Sonraki uyarıya atla"
 msgid "Jump to Next Agent Alert"
 msgstr "Sonraki ajan alarmına atla"
 
-#: src/jump-alert.ts:9
+#: src/jump-alert.ts:29
 msgid "Jumped to next agent alert"
 msgstr "Sonraki ajan alarmına atlandı"
+
+#. js-lingui-explicit-id
+#: src/agent-inbox.tsx:204
+msgid "inboxJumpedToast"
+msgstr "Sonraki ajan uyarısına atlandı"
 
 #. js-lingui-explicit-id
 #: src/view-model/commands.ts:78
@@ -635,9 +640,9 @@ msgid "wizardStepRepoRootsSubtitle"
 msgstr "Yapılandırdığınız kökler altında keşfedilen depoları listeler"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:108
+#: src/components/ArtifactListPane.tsx:107
 msgid "artifactPreviewLoading"
-msgstr ""
+msgstr "Sınırlı önizleme yükleniyor…"
 
 #. js-lingui-explicit-id
 #: src/view-model/commands.ts:45
@@ -650,8 +655,8 @@ msgid "6fzWH-"
 msgstr "Depo alarmlarını sessize al ({muteMinutes}dk)"
 
 #. placeholder {0}: proj.repo_name
-#: src/lib/daemonActions.ts:60
-#: src/menu-bar.tsx:153
+#: src/lib/daemonActions.ts:63
+#: src/menu-bar.tsx:159
 msgid "Muted {0} for {muteMinutes}m"
 msgstr "{0}, {muteMinutes}dk süreyle sessize alındı"
 
@@ -683,7 +688,7 @@ msgid "m104NoSessions"
 msgstr "Henüz ajan oturumu bildirilmedi"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:186
+#: src/pin-tab.tsx:187
 msgid "pinTabNoTabs"
 msgstr "Sabitlenecek ajan sekmesi yok"
 
@@ -693,9 +698,9 @@ msgid "m102NoSessions"
 msgstr "Henüz yapay zekâ ajan oturumu yok"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:219
+#: src/artifacts.tsx:220
 msgid "artifactEmptyTitle"
-msgstr ""
+msgstr "Eşleşen artefakt yok"
 
 #. js-lingui-explicit-id
 #: src/view-model/commands.ts:40
@@ -733,9 +738,9 @@ msgid "m102NoRepos"
 msgstr "Henüz depo yok"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:126
+#: src/artifacts.tsx:127
 msgid "artifactPathMissing"
-msgstr ""
+msgstr "Bu kimlik için kayıtlı dosya yok"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:125
@@ -743,7 +748,7 @@ msgid "wizardStatusPending"
 msgstr "Henüz çalıştırılmadı"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:154
+#: src/agent-inbox.tsx:152
 msgid "inboxEmpty"
 msgstr "Sizi bekleyen bir şey yok"
 
@@ -757,7 +762,7 @@ msgstr "Gösterilecek bir şey yok"
 msgid "sessionsOpenRepo"
 msgstr "Bağlı depoyu düzenleyicide aç"
 
-#: src/index.tsx:249
+#: src/index.tsx:260
 msgid "Open Extension Preferences"
 msgstr "Uzantı tercihlerini aç"
 
@@ -765,6 +770,11 @@ msgstr "Uzantı tercihlerini aç"
 #: src/components/ActionsPanel.tsx:177
 msgid "Open in {0}"
 msgstr "{0} içinde aç"
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:152
+msgid "artifactActionOpen"
+msgstr "Editörde aç"
 
 #. js-lingui-explicit-id
 #: src/switch-workspace.tsx:152
@@ -820,9 +830,9 @@ msgid "doctorSummaryPassed"
 msgstr "geçti"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:120
+#: src/artifacts.tsx:121
 msgid "artifactPathCopied"
-msgstr ""
+msgstr "Yol kopyalandı"
 
 #. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:94
@@ -830,28 +840,33 @@ msgid "m102Permissions"
 msgstr "İzin reddedildi"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:226
+#: src/pin-tab.tsx:227
 msgid "pinTabPinTo"
 msgstr "Depoya sabitle…"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:76
+#: src/pin-tab.tsx:77
 msgid "pinTabCandidatesTitle"
 msgstr "Depoya sabitle"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:90
+#: src/pin-tab.tsx:91
 msgid "pinTabPinAction"
 msgstr "Bu depoya sabitle"
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:44
+#: src/pin-tab.tsx:45
 msgid "pinTabPinnedToast"
 msgstr "Sekme sabitlendi — eşleştirici öğreniyor (M70)"
 
 #: src/components/EmptyState.tsx:52
 msgid "Press Enter to automatically install and start the local background service."
 msgstr "Yerel arka plan hizmetini otomatik olarak kurmak ve başlatmak için Enter'a basın."
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:137
+msgid "artifactActionPreview"
+msgstr "Önizleme"
 
 #: src/view-model/rows.ts:150
 msgid "Private window"
@@ -891,7 +906,7 @@ msgid "m102NoSessionsBody"
 msgstr "Depolar bağlı, ama henüz hiçbir yapay zekâ ajan sekmesi eşlenmedi."
 
 #. js-lingui-explicit-id
-#: src/pin-tab.tsx:190
+#: src/pin-tab.tsx:191
 msgid "pinTabNoTabsHint"
 msgstr "Depolar bağlı, ancak tarayıcıda henüz rapor veren bir ajan sekmesi yok — bir ajan sekmesi açın veya uzantıyı eşleştirin."
 
@@ -912,6 +927,11 @@ msgid "m102RetryNow"
 msgstr "Şimdi yeniden dene"
 
 #. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:156
+msgid "artifactActionReveal"
+msgstr "Finder'da göster"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:92
 msgid "wizardStepEnablePlatformsSubtitle"
 msgstr "Daemon'la eşitlenen algılama tercihlerini gözden geçirir"
@@ -930,14 +950,14 @@ msgstr "Tam doctor'u çalıştırır ve sıfır başarısızlık ister"
 msgid "Save and Reconnect"
 msgstr "Kaydet ve yeniden bağlan"
 
-#: src/index.tsx:221
+#: src/index.tsx:232
 msgid "Search a repo, branch, AI agent, or editor..."
 msgstr "Depo, dal, yapay zekâ ajanı veya düzenleyici arayın..."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:198
+#: src/artifacts.tsx:199
 msgid "artifactSearchPlaceholder"
-msgstr ""
+msgstr "Artefaktları ada, depoya veya oturuma göre ara"
 
 #. js-lingui-explicit-id
 #: src/search-sessions.tsx:111
@@ -1013,16 +1033,16 @@ msgid "wizardSkipped"
 msgstr "kullanıcı tarafından atlandı"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:182
+#: src/agent-inbox.tsx:180
 msgid "inboxActionSnooze"
 msgstr "Depoyu 30dk ertele (sessize al)"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:113
+#: src/agent-inbox.tsx:112
 msgid "inboxSnoozedToast"
 msgstr "Depo 30 dakika ertelendi"
 
-#: src/index.tsx:84
+#: src/index.tsx:93
 msgid "Starting ContextBraid engine..."
 msgstr "ContextBraid motoru başlatılıyor..."
 
@@ -1058,11 +1078,6 @@ msgid "switcherNoMatchHint"
 msgstr "Kokpit, her braided depoyu ajan sekmeleriyle birlikte gösterir"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:203
-msgid "inboxJumpToast"
-msgstr "Daemon atlaması bu sırayı izler"
-
-#. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:128
 msgid "m102LiveUnexpectedBody"
 msgstr "Pano canlı ama bu filtre için eşleşen oturum yok."
@@ -1083,14 +1098,14 @@ msgid "m102ConnLostBody"
 msgstr "Yerel motor yanıt vermeyi kesti — şimdi yeniden deneyin veya otomatik yeniden bağlanmayı bekleyin."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:69
+#: src/artifacts.tsx:70
 msgid "artifactPreviewUnavailable"
-msgstr ""
+msgstr "Önizleme kullanılamıyor — depo bir hatayla yanıt verdi."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:223
+#: src/artifacts.tsx:224
 msgid "artifactEmptyBody"
-msgstr ""
+msgstr "Bu filtre için depo sayfası boş — yakalamalar uzantıdan, Drop gelen kutusundan ve daemon'dan buraya ulaşır."
 
 #. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:105
@@ -1134,7 +1149,7 @@ msgid "wizardStepEngineSubtitle"
 msgstr "Daemon'ın canlı olduğunu ve güncelleme kendi kendine kontrolünün geçtiğini doğrular"
 
 #. js-lingui-explicit-id
-#: src/agent-inbox.tsx:150
+#: src/agent-inbox.tsx:148
 msgid "inboxSectionTitle"
 msgstr "Sizi bekliyor"
 
