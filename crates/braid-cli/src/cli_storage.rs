@@ -12,7 +12,7 @@
 use anyhow::{Context as _, Result};
 use braid_model::storage_policy::StorageCategory;
 use braid_store::artifacts::ArtifactService;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 /// The parsed `braid storage` arguments (clap-free, the artifacts-verb
@@ -246,7 +246,7 @@ fn run_undo(service: &ArtifactService, token: &str) -> Result<()> {
 }
 
 /// `--export <dir>`: the hash-verified whole-store transfer.
-fn run_export(service: &ArtifactService, dest: &PathBuf) -> Result<()> {
+fn run_export(service: &ArtifactService, dest: &Path) -> Result<()> {
     let report =
         braid_store::store_transfer::export_store(service, dest, braid_store::artifacts::now_ms())?;
     println!(
@@ -260,7 +260,7 @@ fn run_export(service: &ArtifactService, dest: &PathBuf) -> Result<()> {
 }
 
 /// `--import <dir>`: the idempotent restore from a transfer directory.
-fn run_import(service: &ArtifactService, src: &PathBuf) -> Result<()> {
+fn run_import(service: &ArtifactService, src: &Path) -> Result<()> {
     let report = braid_store::store_transfer::import_store(
         &ArtifactService::default_root(),
         &service.store(),
@@ -287,7 +287,7 @@ fn braid_daemon_storage_paths() -> Result<braid_daemon::storage_wire::ScanPaths>
 }
 
 /// The scan (sync — the CLI is a short-lived process; INV-01's
-/// spawn_blocking concern is the daemon's async runtime, not here).
+/// `spawn_blocking` concern is the daemon's async runtime, not here).
 fn braid_daemon_scan(
     service: &ArtifactService,
     paths: &braid_daemon::storage_wire::ScanPaths,
@@ -326,9 +326,25 @@ mod tests {
 
     /// The A1 gate at the CLI edge: a consent-gated item without
     /// `--consent` refuses before anything moves (the planner's split is
-    /// the decision; the CLI re-checks).
+    /// the decision; the CLI re-checks). The fixture mirrors the wire
+    /// rig (`crates/braid-daemon/tests/storage_wire.rs`): one old
+    /// active-session artifact — a live session row (the M72 liveness
+    /// probe), the creation stamp backdated past the horizon (the honest
+    /// stand-in for waiting; the M24 determinism rule forbids sleeps) and
+    /// the widened `applied_only = false` plan published through the
+    /// janitor's reload seam. Without all three the plan is empty and the
+    /// gate has nothing to refuse.
     #[test]
     fn apply_without_consent_refuses_consented_items() {
+        use braid_daemon::storage_janitor::{self, JanitorPolicy};
+        use braid_model::artifact::Artifact;
+        use braid_model::config_v2::StorageV2;
+        use braid_store::artifacts::now_ms;
+        use braid_store::{StoredSessionRecord, WriteOp};
+
+        static POLICY_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+        let _serial = POLICY_LOCK.lock().expect("the policy lock never poisons");
+
         let tmp = tempfile::tempdir().unwrap();
         let (db, _notice) = braid_store::SqliteStore::open(&tmp.path().join("t.db")).unwrap();
         let service = braid_store::artifacts::ArtifactService::new(
@@ -343,9 +359,6 @@ mod tests {
             consent: false,
             ..Default::default()
         };
-        // The fixture store holds one old active-session artifact → the
-        // live policy's plan gates it → the CLI refuses (no receipt, no
-        // side effect).
         let ingested = service
             .ingest(&braid_store::artifacts::IngestRequest {
                 name: "a.zip".to_string(),
@@ -359,6 +372,41 @@ mod tests {
                 origin: braid_model::artifact::ArtifactOrigin::Adapter,
             })
             .unwrap();
+        {
+            let shared = service.store();
+            let store = shared.lock().unwrap();
+            store
+                .write_batch(&[WriteOp::UpsertSession {
+                    record: StoredSessionRecord {
+                        id: "sess".to_string(),
+                        document: "{}".to_string(),
+                        last_activity_ms: now_ms(),
+                        archived: false,
+                    },
+                }])
+                .unwrap();
+            // Backdate past the default 30-day horizon; the row column and
+            // the serialized document agree (the M131 invariant).
+            let mut row = store.artifact(&ingested.id).unwrap().expect("row exists");
+            let mut document: Artifact = serde_json::from_str(&row.document).unwrap();
+            let created = now_ms().saturating_sub(40 * 24 * 3600 * 1000);
+            document.created_at_ms = created;
+            row.document = serde_json::to_string(&document).unwrap();
+            row.created_ms = created;
+            store.record_artifact(&row).unwrap();
+        }
+        // The widened plan: the default `applied_only = true` skips the
+        // unapplied artifact, so the fixture publishes the same default
+        // policy with the widening flag through the real reload seam.
+        let mut policy = JanitorPolicy::from_config(
+            &StorageV2::default(),
+            braid_model::config::LogsConfig::default().max_total_mb,
+        );
+        policy.planner.artifacts_applied_only = false;
+        assert!(
+            storage_janitor::publish_policy(&policy),
+            "the fixture widened the plan's candidate set"
+        );
         let error = run_storage(&args, &service).unwrap_err();
         assert!(
             error.to_string().contains("consent-gated"),
