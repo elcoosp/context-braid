@@ -221,7 +221,11 @@ fn required_capability(method: &str) -> Option<Capability> {
         // the whole-store export are user actions (INV-12: the apply is
         // previewable and undo-windowed; the export writes the daemon's
         // Downloads directory — the peer never names a path).
-        | "storage.cleanup.apply" | "storage.undo" | "storage.export" => {
+        | "storage.cleanup.apply" | "storage.undo" | "storage.export"
+        // M182/M184 (`docs/milestones/M182.md`, `docs/milestones/M184.md`):
+        // the CI-loop lifecycle actions mutate the automation queue —
+        // user actions like the inbox triage above.
+        | "ci_loop.bind" | "ci_loop.confirm" | "ci_loop.stop" | "ci_loop.resume" => {
             Some(Capability::Act)
         }
         "config.root_options.set" | "config.set" | "config.import" | "config.reset"
@@ -234,9 +238,6 @@ fn required_capability(method: &str) -> Option<Capability> {
         // hooks report through the same scope (the hook runs as the
         // `cli` role, which holds it).
         "asp.report" | "shell.report" => Some(Capability::Report),
-        "ci_loop.bind" | "ci_loop.confirm" | "ci_loop.stop" | "ci_loop.resume" => {
-            Some(Capability::Act)
-        }
         _ => None,
     }
 }
