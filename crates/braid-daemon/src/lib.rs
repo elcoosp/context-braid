@@ -110,6 +110,11 @@ pub mod notes_wire;
 /// artifacts_wire shape: public handler, injectable nowhere — the M145
 /// builder is the in-process seam).
 pub mod pack_wire;
+/// The M159 `queue.*` wire methods (`docs/milestones/M159.md`): the
+/// review queue's triage surface — the derived queue over the artifact
+/// store in the T1 order, the time-boxed review payload and the batch
+/// decide verbs, served off the private run dir (INV-01).
+pub mod review_queue_wire;
 /// The M142 T3 daemon-side review triggers (`docs/milestones/M142.md`):
 /// the opt-in worker over the M177 event bus — `artifact.applied` /
 /// `artifact.received` events start the review loop for artifacts that
