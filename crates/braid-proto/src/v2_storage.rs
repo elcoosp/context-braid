@@ -166,3 +166,35 @@ pub struct StorageExportResult {
     /// The bytes written.
     pub bytes: u64,
 }
+
+/// `storage.wipe` params (M163 T3): the destructive delete-all the
+/// Privacy pane drives. The explicit confirmation is mandatory — the
+/// method answers `E4002` without it (INV-12: irreversible actions are
+/// clearly flagged and confirmed).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct StorageWipeParams {
+    /// The user's explicit confirmation; `false` is always refused.
+    pub confirm: bool,
+}
+
+/// One wiped category's receipt row (the "what was deleted" answer).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct WipedCategory {
+    /// The category name (the data inventory's vocabulary,
+    /// `docs/privacy/data-inventory.md`).
+    pub category: String,
+    /// The rows or blobs removed.
+    pub items: u64,
+    /// The bytes reclaimed (files and blobs; 0 for row-only categories).
+    pub bytes: u64,
+}
+
+/// `storage.wipe` result (M163 T3): the per-category delete-all receipt.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
+pub struct StorageWipeResult {
+    /// One row per wiped category (metadata rows, CAS blobs, logs,
+    /// chart cache).
+    pub categories: Vec<WipedCategory>,
+    /// The bytes reclaimed across every category.
+    pub reclaimed_bytes: u64,
+}
