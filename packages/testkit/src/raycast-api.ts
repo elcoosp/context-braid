@@ -334,7 +334,9 @@ export function __resetRaycastMock(
 // ---------------------------------------------------------------------------
 
 import {
+  createContext,
   createElement,
+  useContext,
   type FunctionComponent,
   type ReactNode,
 } from 'react';
@@ -343,24 +345,61 @@ const renderCounts = new Map<string, number>();
 
 /** Actions recorded on render (M129 round 3): the command-level suites
  * press an action through this registry because the inert DOM stubs cannot
- * dispatch events — `{ name, title, onAction }` per rendered action. */
+ * dispatch events — `{ name, title, onAction }` per rendered action.
+ * `owner` (M159 slice 2) carries the owning component's title through a
+ * React context, so a multi-row list can press the SELECTED row's action
+ * deterministically instead of guessing a render-pass index. */
 interface ActionRecord {
   name: string;
   title?: string;
+  owner?: string;
   onAction?: () => void;
 }
 
 const actionRegistry: ActionRecord[] = [];
 
-/** Resets the per-component invocation counters and the action registry. */
+/** The owning component's title (the row's item name on a list), shared
+ * down through the mock's rendered element props. */
+const MockOwnerContext = createContext<string | undefined>(undefined);
+
+/** Reads the nearest titled ancestor. Outside a React render — the direct
+ * `Action({...})` invocation path the mock's own suite drives — there is
+ * no hooks dispatcher, and the honest owner is `undefined`. */
+function readOwner(): string | undefined {
+  try {
+    return useContext(MockOwnerContext);
+  } catch {
+    return undefined;
+  }
+}
+
+/** Selection handlers recorded on render (M159 slice 2): the command-level
+ * suites drive the queue's keyboard navigation through this registry —
+ * Raycast invokes `onSelectionChange(id)` when the arrow keys move the
+ * selection; the inert DOM stubs cannot dispatch it, so the command's
+ * handler is recorded here and the suites call it directly. */
+interface SelectionRecord {
+  name: string;
+  onSelectionChange: (id: string) => void;
+}
+
+const selectionRegistry: SelectionRecord[] = [];
+
+/** Resets the per-component invocation counters and both registries. */
 export function __resetRenderCounts(): void {
   renderCounts.clear();
   actionRegistry.length = 0;
+  selectionRegistry.length = 0;
 }
 
 /** Actions rendered since the last reset, in render order. */
 export function __recordedActions(): ActionRecord[] {
   return [...actionRegistry];
+}
+
+/** Selection handlers rendered since the last reset, in render order. */
+export function __recordedSelectionHandlers(): SelectionRecord[] {
+  return [...selectionRegistry];
 }
 
 /** Invocations per component name since the last reset. */
@@ -393,11 +432,19 @@ function mockComponent(
 ): FunctionComponent<MockProps> {
   const component: FunctionComponent<MockProps> = (props) => {
     renderCounts.set(name, (renderCounts.get(name) ?? 0) + 1);
+    const owner = readOwner();
     if (typeof props.onAction === 'function') {
       actionRegistry.push({
         name,
         title: props.title,
+        owner,
         onAction: props.onAction as () => void,
+      });
+    }
+    if (typeof props.onSelectionChange === 'function') {
+      selectionRegistry.push({
+        name,
+        onSelectionChange: props.onSelectionChange as (id: string) => void,
       });
     }
     const subtitle =
@@ -436,10 +483,21 @@ function mockComponent(
     const elementProps = ['detail', 'metadata', 'actions', 'searchBarAccessory']
       .map((key) => props[key] as ReactNode | undefined)
       .filter((el): el is ReactNode => Boolean(el));
+    const content =
+      elementProps.length > 0
+        ? [...elementProps, props.children]
+        : [props.children];
     return createElement(
       'div',
       attrs,
-      ...(elementProps.length > 0 ? [...elementProps, props.children] : [props.children]),
+      createElement(
+        MockOwnerContext.Provider,
+        // The nearest titled ancestor wins (the List.Item row); untitled
+        // wrappers (ActionPanel, sections) inherit so actions recorded
+        // under them still name their row.
+        { value: typeof props.title === 'string' ? props.title : owner },
+        ...content,
+      ),
     );
   };
   component.displayName = name;
