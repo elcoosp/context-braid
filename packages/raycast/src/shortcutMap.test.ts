@@ -77,6 +77,7 @@ describe("the M127 shortcut map (raycast side)", () => {
       "raycastCockpit",
       "raycastCockpitEmpty",
       "raycastAgentInbox",
+      "raycastReviewQueue",
       "raycastMenuBar",
       "global",
     ]);
