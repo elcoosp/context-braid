@@ -43,8 +43,10 @@ use braid_store::{InMemoryStore, StoredArtifactApply};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+use tokio::net::UnixStream;
 
-/// A bounded, inert capture body (the artifacts_wire convention — the
+/// A bounded, inert capture body (the `artifacts_wire` convention — the
 /// content stays in the CAS, INV-11).
 fn body(seed: u8) -> Vec<u8> {
     let mut bytes = vec![b'P', b'K', 0x03, 0x04];
@@ -66,7 +68,7 @@ fn ingest_request(name: &str, repo: Option<&str>, seed: u8) -> IngestRequest {
     }
 }
 
-/// One temp-rooted service over the in-memory store (the artifacts_wire
+/// One temp-rooted service over the in-memory store (the `artifacts_wire`
 /// convention; the tempdir outlives the test via `mem::forget`).
 fn memory_service(tag: &str) -> anyhow::Result<Arc<ArtifactService>> {
     let tmp = tempfile::tempdir()?;
@@ -634,16 +636,19 @@ async fn queue_run_tests_records_the_report_through_the_real_seam() -> anyhow::R
         "the acceptance names the detached run: {:?}",
         result.results[0].detail
     );
-    // The record lands asynchronously — a bounded poll, no sleep budget
-    // (the M24 rule: deterministic; the runner is scripted, so the loop
-    // exits on the first landed row).
+    // The record lands asynchronously on the blocking thread pool — the
+    // M142 deadline-bounded poll (tests/review_triggers.rs), not an
+    // unbounded spin: `yield_now` never parks, so a loaded machine can
+    // starve the `spawn_blocking` task past any spin bound. Bounded,
+    // deterministic semantics: the loop exits on the first landed row.
     let mut recorded = None;
-    for _ in 0..500 {
+    let deadline = tokio::time::Instant::now() + std::time::Duration::from_secs(3);
+    while tokio::time::Instant::now() < deadline {
         recorded = service.review_record(&artifact.id)?;
         if recorded.is_some() {
             break;
         }
-        tokio::task::yield_now().await;
+        tokio::time::sleep(std::time::Duration::from_millis(10)).await;
     }
     let record = recorded.expect("the detached run recorded the report");
     assert_eq!(record.status, "failed", "the injected verdict landed");
@@ -783,18 +788,41 @@ async fn queue_decisions_record_the_review_latency_metric() -> anyhow::Result<()
     Ok(())
 }
 
+/// One envelope per line over the socket (the v2 wire framing): the
+/// module-level helpers the routed-arm test speaks through (the
+/// items-after-statements pedantic rule keeps items out of statement
+/// blocks).
+async fn send(
+    reader: &mut BufReader<UnixStream>,
+    envelope: serde_json::Value,
+) -> anyhow::Result<()> {
+    reader
+        .get_mut()
+        .write_all(envelope.to_string().as_bytes())
+        .await?;
+    reader.get_mut().write_all(b"\n").await?;
+    reader.get_mut().flush().await?;
+    Ok(())
+}
+
+async fn read(reader: &mut BufReader<UnixStream>) -> anyhow::Result<serde_json::Value> {
+    let mut line = String::new();
+    reader.read_line(&mut line).await?;
+    anyhow::ensure!(!line.trim().is_empty(), "the connection closed early");
+    Ok(serde_json::from_str(line.trim())?)
+}
+
 /// The routed arm end-to-end (the production path): a live daemon over a
 /// real Unix socket answers `queue.list` for the raycast role — the
 /// session handshake, the scope check and the envelope contract ride the
 /// real server (the run dir is overridden so the default store stays
-/// untouched — the notes_cli.rs isolation).
+/// untouched — the `notes_cli.rs` isolation).
 #[tokio::test]
 async fn queue_list_rides_the_real_socket() -> anyhow::Result<()> {
     use braid_daemon::{Daemon, SessionConfig, server::serve_with_session_config};
     use braid_model::BraidConfig;
     use braid_platform::FakePlatform;
     use serde_json::json;
-    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
     use tokio::net::{UnixListener, UnixStream};
     use tokio::sync::broadcast;
 
@@ -820,30 +848,13 @@ async fn queue_list_rides_the_real_socket() -> anyhow::Result<()> {
     };
     let sock = run_dir.join("braid.sock");
     let listener = UnixListener::bind(&sock)?;
+
     tokio::spawn(async move {
         let _ = serve_with_session_config(listener, registry, SessionConfig::default()).await;
     });
 
     let stream = UnixStream::connect(&sock).await?;
     let mut reader = BufReader::new(stream);
-    async fn send(
-        reader: &mut BufReader<UnixStream>,
-        envelope: serde_json::Value,
-    ) -> anyhow::Result<()> {
-        reader
-            .get_mut()
-            .write_all(envelope.to_string().as_bytes())
-            .await?;
-        reader.get_mut().write_all(b"\n").await?;
-        reader.get_mut().flush().await?;
-        Ok(())
-    }
-    async fn read(reader: &mut BufReader<UnixStream>) -> anyhow::Result<serde_json::Value> {
-        let mut line = String::new();
-        reader.read_line(&mut line).await?;
-        anyhow::ensure!(!line.trim().is_empty(), "the connection closed early");
-        Ok(serde_json::from_str(line.trim())?)
-    }
 
     send(
         &mut reader,
