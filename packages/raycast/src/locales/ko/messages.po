@@ -142,6 +142,11 @@ msgstr "{mins}분 전"
 msgid "sessionAgeMinutes"
 msgstr "{minutes}분 전"
 
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:66
+msgid "aiToolPackBudgetTokens"
+msgstr "{tokens} 토큰(M145 제한 빌더)"
+
 #: src/PairBrowserForm.tsx:89
 msgid ""
 "1. Open chrome://extensions or brave://extensions\n"
@@ -198,6 +203,11 @@ msgstr "경과"
 msgid "inboxEmptyHint"
 msgstr "에이전트 경고가 여기에 표시됩니다 — 확인하거나 스누즈하세요"
 
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:52
+msgid "aiToolTargetTab"
+msgstr "{browser}의 에이전트 탭"
+
 #. placeholder {0}: proj.repo_name
 #: src/lib/daemonActions.ts:58
 msgid "Alerts unmuted for {0}"
@@ -247,6 +257,11 @@ msgstr "이 Artifact을 적용할까요?"
 #: src/components/ReviewQueuePane.tsx:112
 msgid "reviewQueueMetaBranch"
 msgstr "브랜치"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:52
+msgid "aiToolPackConfirm"
+msgstr "{repo}의 컨텍스트 팩을 만들어 AI와 공유할까요?"
 
 #. js-lingui-explicit-id
 #: src/components/DetailPane.tsx:77
@@ -338,6 +353,11 @@ msgstr "로컬 엔진에 연결 중…"
 #: src/components/EmptyState.tsx:61
 msgid "m102ConnLost"
 msgstr "연결 끊김"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:87
+msgid "aiToolPackDone"
+msgstr "{repo}의 컨텍스트 팩 — 파일 {files}개, 예산 제외 {excluded}건, sha256 {sha}:"
 
 #: src/index.tsx:102
 msgid "ContextBraid engine active"
@@ -638,6 +658,16 @@ msgstr "문제 수정 (doctor --fix)"
 #: src/switch-workspace.tsx:133
 msgid "switcherFocusAgent"
 msgstr "에이전트 탭 포커스"
+
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:71
+msgid "aiToolFocusConfirm"
+msgstr "{repo}의 에이전트 작업으로 전환할까요?"
+
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:93
+msgid "aiToolFocusDone"
+msgstr "{repo} 전환됨: {detail}"
 
 #. js-lingui-explicit-id
 #: src/components/ActionsPanel.tsx:125
@@ -944,6 +974,11 @@ msgid "reviewQueueTimeboxOverBudget"
 msgstr "예산 초과"
 
 #. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:63
+msgid "aiToolInfoPackBudget"
+msgstr "팩 예산"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:43
 msgid "wizardStepPairBrowsersTitle"
 msgstr "브라우저 페어링"
@@ -1053,6 +1088,12 @@ msgstr "저장소는 연결되어 있지만 아직 보고하는 브라우저 에
 #: src/lib/setupSteps.ts:99
 msgid "wizardReposFound"
 msgstr "저장소를 발견했습니다"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:59
+#: src/tools/focus-repo.ts:78
+msgid "aiToolInfoRepository"
+msgstr "리포지토리"
 
 #. js-lingui-explicit-id
 #: src/setup-wizard.tsx:284
@@ -1218,6 +1259,11 @@ msgid "Switch to {0} ({1})"
 msgstr "{0}({1})로 전환"
 
 #. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:82
+msgid "aiToolInfoTarget"
+msgstr "대상"
+
+#. js-lingui-explicit-id
 #: src/lib/setupSteps.ts:172
 msgid "wizardTestNotified"
 msgstr "테스트 알림을 표시했습니다"
@@ -1254,6 +1300,11 @@ msgid "reviewQueueNoDiffYet"
 msgstr "Diff 검사에서 변경 사항을 찾지 못했습니다"
 
 #. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:58
+msgid "aiToolTargetEditor"
+msgstr "에디터"
+
+#. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:72
 msgid "m102NoReposBody"
 msgstr "엔진이 저장소를 발견하지 못했습니다. `braid repos add /path/to/repo`로 추가하세요."
@@ -1267,6 +1318,11 @@ msgstr "엔진이 이 클라이언트의 역할 또는 자격 증명을 거부�
 #: src/components/EmptyState.tsx:62
 msgid "m102ConnLostBody"
 msgstr "로컬 엔진이 응답하지 않습니다. 지금 다시 시도하거나 자동 재연결을 기다리세요."
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:71
+msgid "aiToolPackBudgetDefault"
+msgstr "M145 기본값(3만 토큰, 제한됨)"
 
 #. js-lingui-explicit-id
 #: src/artifacts.tsx:70
