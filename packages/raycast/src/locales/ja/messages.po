@@ -39,49 +39,49 @@ msgid "Open Repository on GitHub"
 msgstr "GitHub でリポジトリを開く"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:150
+#: src/menu-bar.tsx:148
 msgid "Mute Repo Alerts (30m)"
 msgstr "リポジトリ通知をミュート（30分）"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:183
+#: src/menu-bar.tsx:181
 msgid "ContextBraid Engine Offline"
 msgstr "ContextBraid エンジンがオフラインです"
 
 #. js-lingui-explicit-id
 #: src/components/FailureState.tsx:50
-#: src/menu-bar.tsx:185
-#: src/menu-bar.tsx:261
+#: src/menu-bar.tsx:183
+#: src/menu-bar.tsx:259
 msgid "Open Project Cockpit"
 msgstr "プロジェクトコックピットを開く"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:200
+#: src/menu-bar.tsx:198
 msgid "Jump to Next Agent Alert"
 msgstr "次のエージェント通知へ移動"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:239
+#: src/menu-bar.tsx:237
 msgid "Active"
 msgstr "アクティブ"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:244
+#: src/menu-bar.tsx:242
 msgid "Repositories"
 msgstr "リポジトリ"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:250
+#: src/menu-bar.tsx:248
 msgid "Preferences"
 msgstr "環境設定"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:254
+#: src/menu-bar.tsx:252
 msgid "Notifications: Always On"
 msgstr "通知: 常時オン"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:255
+#: src/menu-bar.tsx:253
 msgid "Notifications: Focus-Aware"
 msgstr "通知: フォーカス連動"
 
@@ -189,6 +189,11 @@ msgid "m125MenuBarNoReposTip"
 msgstr "`braid repos add /path/to/repo` で追加しましょう — ここに表示されます。"
 
 #. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:138
+msgid "reviewQueueMetaAge"
+msgstr "経過"
+
+#. js-lingui-explicit-id
 #: src/agent-inbox.tsx:153
 msgid "inboxEmptyHint"
 msgstr "エージェントのアラートがここに届きます — 確認またはスヌーズしてください"
@@ -199,17 +204,17 @@ msgid "Alerts unmuted for {0}"
 msgstr "{0} の通知ミュートを解除しました"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:20
+#: src/components/ArtifactListPane.tsx:22
 msgid "artifactKindAll"
 msgstr "すべての種類"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:29
+#: src/components/ArtifactListPane.tsx:35
 msgid "artifactStateAll"
 msgstr "すべての状態"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:176
+#: src/artifacts.tsx:175
 msgid "artifactDiscardGone"
 msgstr "すでに破棄済み"
 
@@ -217,6 +222,31 @@ msgstr "すでに破棄済み"
 #: src/agent-inbox.tsx:99
 msgid "inboxAckGoneToast"
 msgstr "対応済みです"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:36
+msgid "reviewQueueAppliedToast"
+msgstr "適用しました"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:56
+msgid "reviewQueueConfirmApplyAction"
+msgstr "適用"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:158
+msgid "reviewQueueActionApply"
+msgstr "Artifact を適用"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:52
+msgid "reviewQueueConfirmApplyTitle"
+msgstr "この Artifact を適用しますか？"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:112
+msgid "reviewQueueMetaBranch"
+msgstr "ブランチ"
 
 #. js-lingui-explicit-id
 #: src/components/DetailPane.tsx:77
@@ -248,6 +278,11 @@ msgstr "プライベート実行ディレクトリと macOS の権限を確認�
 #: src/view-model/wizard.ts:38
 msgid "wizardStepRepoRootsTitle"
 msgstr "リポジトリのルートを選択"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:120
+msgid "reviewQueueMetaCI"
+msgstr "CI"
 
 #. js-lingui-explicit-id
 #: src/view-model/repoHeader.ts:110
@@ -309,7 +344,7 @@ msgid "ContextBraid engine active"
 msgstr "ContextBraid エンジン稼働中"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:78
+#: src/setup-wizard.tsx:76
 msgid "wizardTestToastTitle"
 msgstr "ContextBraid がエージェントを監視しています"
 
@@ -334,7 +369,7 @@ msgid "m102CopyDoctor"
 msgstr "`braid doctor` コマンドをコピー"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:223
+#: src/menu-bar.tsx:221
 msgid "m125MenuBarCopyReposAdd"
 msgstr "`braid repos add` コマンドをコピー"
 
@@ -379,7 +414,7 @@ msgid "sessionsCopyId"
 msgstr "セッション ID をコピー"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:147
+#: src/components/ArtifactListPane.tsx:157
 msgid "artifactActionCopyPath"
 msgstr "保存されたパスをコピー"
 
@@ -407,17 +442,58 @@ msgid "Cycle Project Windows"
 msgstr "プロジェクトウィンドウを切り替え"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:165
+#: src/components/ReviewQueuePane.tsx:52
+#: src/components/ReviewQueuePane.tsx:134
+msgid "reviewQueueMetaDiff"
+msgstr "差分"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:64
+msgid "reviewQueueConfirmDiscardAction"
+msgstr "破棄"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:167
+msgid "reviewQueueActionDiscard"
+msgstr "破棄"
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:187
 msgid "artifactActionDiscard"
 msgstr "破棄"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:175
+#: src/lib/reviewQueueLabels.ts:73
+msgid "reviewQueueConfirmBatchTitle"
+msgstr "失敗した {count} 件の Artifact を破棄しますか？"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:192
+msgid "reviewQueueActionBatchDiscard"
+msgstr "失敗分を破棄"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:60
+msgid "reviewQueueConfirmDiscardTitle"
+msgstr "この Artifact を破棄しますか？"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:174
 msgid "artifactDiscarded"
 msgstr "破棄しました"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:199
+#: src/lib/reviewQueueLabels.ts:40
+msgid "reviewQueueDiscardedToast"
+msgstr "破棄しました"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:48
+msgid "reviewQueueBatchDoneToast"
+msgstr "{count} 件を破棄"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:196
 msgid "wizardFixFailedToast"
 msgstr "doctor --fix が失敗しました"
 
@@ -432,7 +508,7 @@ msgid "doctorReportId"
 msgstr "doctor のチェックに ID がありません"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:191
+#: src/setup-wizard.tsx:188
 msgid "wizardFixRerunToast"
 msgstr "doctor の修正パス完了 — 失敗したステップを再実行しました"
 
@@ -491,12 +567,12 @@ msgid "Error"
 msgstr "エラー"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:161
+#: src/components/ArtifactListPane.tsx:180
 msgid "artifactActionExport"
 msgstr "ダウンロードへ書き出し"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:161
+#: src/artifacts.tsx:160
 msgid "artifactExported"
 msgstr "書き出しました"
 
@@ -524,7 +600,7 @@ msgid "pinTabCandidatesPlaceholder"
 msgstr "候補リポジトリを絞り込み"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:224
+#: src/setup-wizard.tsx:221
 msgid "wizardSearchPlaceholder"
 msgstr "セットアップのステップを絞り込み"
 
@@ -534,9 +610,14 @@ msgid "inboxSearchPlaceholder"
 msgstr "注意キューを絞り込み"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:43
+#: src/components/ArtifactListPane.tsx:50
 msgid "artifactFilterTip"
 msgstr "カタログを絞り込む"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:11
+msgid "reviewQueueSearchPlaceholder"
+msgstr "Artifact・リポジトリ・ブランチでキューを絞り込み"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:63
@@ -544,7 +625,12 @@ msgid "wizardStepFinalHealthTitle"
 msgstr "最終ヘルスチェック"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:277
+#: src/lib/reviewQueueLabels.ts:23
+msgid "reviewQueueEmptyBody"
+msgstr "完了した Agent の Artifact はここに届きます — キーボードだけで適用・テスト・破棄"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:276
 msgid "wizardActionFix"
 msgstr "問題を修正 (doctor --fix)"
 
@@ -637,7 +723,7 @@ msgid "wizardStepRepoRootsSubtitle"
 msgstr "設定したルート配下で検出されたリポジトリを一覧表示します"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:107
+#: src/components/ArtifactListPane.tsx:117
 msgid "artifactPreviewLoading"
 msgstr "制限付きプレビューを読み込み中…"
 
@@ -653,7 +739,7 @@ msgstr "リポジトリアラートをミュート（{muteMinutes}分）"
 
 #. placeholder {0}: proj.repo_name
 #: src/lib/daemonActions.ts:63
-#: src/menu-bar.tsx:159
+#: src/menu-bar.tsx:157
 msgid "Muted {0} for {muteMinutes}m"
 msgstr "{0} を {muteMinutes} 分間ミュートしました"
 
@@ -664,6 +750,11 @@ msgstr "ミュート中 {mutedRemainingMin}分"
 #: src/components/ActionsPanel.tsx:79
 msgid "Navigation"
 msgstr "ナビゲーション"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:70
+msgid "reviewQueueTimeboxNearLimit"
+msgstr "制限間近"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:121
@@ -695,7 +786,7 @@ msgid "m102NoSessions"
 msgstr "AI エージェントのセッションがまだありません"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:220
+#: src/artifacts.tsx:219
 msgid "artifactEmptyTitle"
 msgstr "一致するアーティファクトはありません"
 
@@ -705,9 +796,19 @@ msgid "pinCandidateNoMatch"
 msgstr "自動シグナルなし — ピン留めしてマッチャーを学習させます"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:254
+#: src/lib/reviewQueueLabels.ts:81
+msgid "reviewQueueNoDiffToast"
+msgstr "この Artifact の差分はまだ記録されていません"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:251
 msgid "wizardNoEvidence"
 msgstr "エビデンスなし — ステップを実行してください"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:85
+msgid "reviewQueueNoFailingToast"
+msgstr "破棄できる失敗行はありません"
 
 #. js-lingui-explicit-id
 #: src/search-sessions.tsx:119
@@ -735,9 +836,15 @@ msgid "m102NoRepos"
 msgstr "リポジトリがまだありません"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:127
+#: src/artifacts.tsx:126
 msgid "artifactPathMissing"
 msgstr "この ID の保存ファイルはありません"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:47
+#: src/components/ReviewQueuePane.tsx:127
+msgid "reviewQueueNoTestsYet"
+msgstr "テスト実行はまだ記録されていません"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:125
@@ -755,9 +862,24 @@ msgid "m102LiveUnexpected"
 msgstr "表示するものがありません"
 
 #. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:71
+msgid "reviewQueueTimeboxOnTrack"
+msgstr "順調"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:77
+msgid "reviewQueueConfirmBatchBody"
+msgstr "1 回の decide 呼び出しでまとめます。拒否されたものは理由を名乗ります。"
+
+#. js-lingui-explicit-id
 #: src/search-sessions.tsx:162
 msgid "sessionsOpenRepo"
 msgstr "割り当てられたリポジトリをエディタで開く"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:182
+msgid "reviewQueueActionOpenDiff"
+msgstr "差分を開く"
 
 #: src/index.tsx:260
 msgid "Open Extension Preferences"
@@ -769,7 +891,7 @@ msgid "Open in {0}"
 msgstr "{0} で開く"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:152
+#: src/components/ArtifactListPane.tsx:165
 msgid "artifactActionOpen"
 msgstr "エディターで開く"
 
@@ -817,6 +939,11 @@ msgid "m102ConnectingBody"
 msgstr "プライベートソケットを開き、プロトコルのハンドシェイクを交渉しています。"
 
 #. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:65
+msgid "reviewQueueTimeboxOverBudget"
+msgstr "予算超過"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:43
 msgid "wizardStepPairBrowsersTitle"
 msgstr "ブラウザをペアリング"
@@ -827,7 +954,7 @@ msgid "doctorSummaryPassed"
 msgstr "合格"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:121
+#: src/artifacts.tsx:120
 msgid "artifactPathCopied"
 msgstr "パスをコピーしました"
 
@@ -861,7 +988,7 @@ msgid "Press Enter to automatically install and start the local background servi
 msgstr "Enter キーを押してローカルバックグラウンドサービスを自動インストール・起動します。"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:137
+#: src/components/ArtifactListPane.tsx:147
 msgid "artifactActionPreview"
 msgstr "プレビュー"
 
@@ -870,7 +997,7 @@ msgid "Private window"
 msgstr "プライベートウィンドウ"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:119
+#: src/setup-wizard.tsx:116
 msgid "wizardPersistFailedToast"
 msgstr "進行状況を保存できませんでした"
 
@@ -883,6 +1010,11 @@ msgstr "ステップを再実行"
 msgid "Ready"
 msgstr "完了"
 
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:32
+msgid "reviewQueueBatchRefusedToast"
+msgstr "{total} 件中 {refused} 件が拒否"
+
 #: src/PairBrowserForm.tsx:58
 msgid "Register Local Browser Extension ID"
 msgstr "ローカルブラウザ拡張機能 ID を登録"
@@ -891,6 +1023,11 @@ msgstr "ローカルブラウザ拡張機能 ID を登録"
 #: src/PairBrowserForm.tsx:32
 msgid "Q_agIs"
 msgstr "拡張機能を登録中…"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:108
+msgid "reviewQueueMetaRepo"
+msgstr "リポジトリ"
 
 #. js-lingui-explicit-id
 #: src/view-model/commands.ts:19
@@ -918,7 +1055,7 @@ msgid "wizardReposFound"
 msgstr "リポジトリを検出しました"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:285
+#: src/setup-wizard.tsx:284
 msgid "wizardActionReset"
 msgstr "ウィザードをリセット"
 
@@ -929,7 +1066,7 @@ msgid "m102RetryNow"
 msgstr "今すぐ再試行"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:156
+#: src/components/ArtifactListPane.tsx:172
 msgid "artifactActionReveal"
 msgstr "ファインダーで表示"
 
@@ -944,9 +1081,20 @@ msgid "wizardActionRunStep"
 msgstr "ステップを実行"
 
 #. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:173
+msgid "reviewQueueActionRunTests"
+msgstr "テストを実行"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:108
 msgid "wizardStepFinalHealthSubtitle"
 msgstr "doctor の完全実行で失敗ゼロを要求します"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:57
+#: src/components/ReviewQueuePane.tsx:116
+msgid "reviewQueueMetaSafety"
+msgstr "安全性"
 
 #: src/PairBrowserForm.tsx:65
 msgid "Save and Reconnect"
@@ -957,7 +1105,7 @@ msgid "Search a repo, branch, AI agent, or editor..."
 msgstr "リポジトリ、ブランチ、AI エージェント、エディタを検索..."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:199
+#: src/artifacts.tsx:198
 msgid "artifactSearchPlaceholder"
 msgstr "名前・リポジトリ・セッションでアーティファクトを検索"
 
@@ -1015,7 +1163,7 @@ msgid "wizardStepTestNotificationSubtitle"
 msgstr "ContextBraid の通知を認識できるようテストアラートを表示します"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:269
+#: src/setup-wizard.tsx:266
 msgid "wizardActionSkipStep"
 msgstr "ステップをスキップ"
 
@@ -1049,17 +1197,17 @@ msgid "Starting ContextBraid engine..."
 msgstr "ContextBraid エンジンを起動中..."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:170
+#: src/setup-wizard.tsx:167
 msgid "wizardStepCrashedToast"
 msgstr "ステップがクラッシュしました"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:147
+#: src/setup-wizard.tsx:144
 msgid "wizardStepFailedToast"
 msgstr "ステップに対応が必要です"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:151
+#: src/setup-wizard.tsx:148
 msgid "wizardStepSkippedToast"
 msgstr "ステップをスキップしました"
 
@@ -1075,6 +1223,21 @@ msgid "wizardTestNotified"
 msgstr "テスト通知を表示しました"
 
 #. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:44
+msgid "reviewQueueTestsRecordedToast"
+msgstr "テスト実行を記録しました"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:124
+msgid "reviewQueueMetaTests"
+msgstr "テスト"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:68
+msgid "reviewQueueConfirmDiscardBody"
+msgstr "キャプチャはキューから外れ、保存ファイルは保持期間内は残ります。"
+
+#. js-lingui-explicit-id
 #: src/switch-workspace.tsx:113
 msgid "switcherNoMatchHint"
 msgstr "コックピットは接続中のリポジトリとそのエージェントタブを表示します"
@@ -1083,6 +1246,12 @@ msgstr "コックピットは接続中のリポジトリとそのエージェン
 #: src/components/EmptyState.tsx:128
 msgid "m102LiveUnexpectedBody"
 msgstr "ダッシュボードは稼働していますが、このフィルターに一致するセッションはありません。"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:53
+#: src/components/ReviewQueuePane.tsx:82
+msgid "reviewQueueNoDiffYet"
+msgstr "差分の走査で変更は見つかりませんでした"
 
 #. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:72
@@ -1105,12 +1274,22 @@ msgid "artifactPreviewUnavailable"
 msgstr "プレビューを利用できません — ストアがエラーで応答しました。"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:123
+#: src/lib/reviewQueueLabels.ts:19
+msgid "reviewQueueEmptyTitle"
+msgstr "キューは空です"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:28
+msgid "reviewQueueQueueRefusedTitle"
+msgstr "キューが拒否しました"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:120
 msgid "wizardPersistFailedDetail"
 msgstr "ステップは実行されましたが、進行状況を保存できませんでした。ステップを再実行して再試行してください。"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:224
+#: src/artifacts.tsx:223
 msgid "artifactEmptyBody"
 msgstr "このフィルターではストアのページが空です。キャプチャは拡張機能、ドロップ受信箱、デーモンの取得からここに届きます。"
 
@@ -1120,9 +1299,14 @@ msgid "m102RecoveringBody"
 msgstr "サブスクリプションは取りこぼした更新の後に再同期しました。ビューを再構築しています。"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:82
+#: src/setup-wizard.tsx:80
 msgid "wizardTestToastMessage"
 msgstr "エージェントのアラートはこのように表示されます"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:73
+msgid "reviewQueueMetaTimebox"
+msgstr "時間枠"
 
 #. js-lingui-explicit-id
 #: src/lib/dropFlow.ts:140
@@ -1156,6 +1340,11 @@ msgid "wizardStepEngineSubtitle"
 msgstr "デーモンの生存と更新セルフチェックの合格を確認します"
 
 #. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:15
+msgid "reviewQueueSectionTitle"
+msgstr "レビュー待ち"
+
+#. js-lingui-explicit-id
 #: src/agent-inbox.tsx:148
 msgid "inboxSectionTitle"
 msgstr "あなたの対応待ち"
@@ -1171,7 +1360,7 @@ msgid "sessionKindWeb"
 msgstr "Web エージェント"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:214
+#: src/setup-wizard.tsx:211
 msgid "wizardResetToast"
 msgstr "ウィザードをリセットしました"
 
