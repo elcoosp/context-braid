@@ -26,9 +26,11 @@ use crate::store::{
     StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredAttentionItem,
     StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification,
     StoredProjectGroup, StoredPromptIndex, StoredProvenance, StoredSessionBookmark,
-    StoredSessionNote, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
+    StoredSessionNote, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WipeCounts,
+    WriteOp,
 };
 use anyhow::{Context, Result};
+use rusqlite::Connection;
 
 impl BraidStore for SqliteStore {
     fn get_setting(&self, key: &str) -> Result<Option<String>> {
@@ -626,4 +628,132 @@ impl BraidStore for SqliteStore {
     fn sync_category_enableds(&self) -> Result<Vec<(String, bool)>> {
         self.read(sync_sql::sync_category_enableds)
     }
+
+    /// M163 T3 (the delete-all receipt): one transaction clears every
+    /// collected-data category; the configuration rows (settings, mutes,
+    /// repo bindings, project groups, sync devices/toggles) survive. The
+    /// CAS blobs and the log/chart files are the caller's wipe.
+    fn wipe_user_data(&self) -> Result<WipeCounts> {
+        self.write(wipe_user_data)
+    }
+}
+
+/// The one-transaction delete-all (M163 T3): every collected-data
+/// category is cleared and counted; the configuration rows (settings,
+/// mutes, repo bindings, project groups, sync devices/toggles) survive.
+/// The CAS blobs and the log/chart files are the caller's wipe.
+fn wipe_user_data(conn: &Connection) -> Result<WipeCounts> {
+    let mut counts = WipeCounts::default();
+    wipe(
+        conn,
+        &mut counts.events,
+        "DELETE FROM events",
+        "wiping events",
+    )?;
+    wipe(
+        conn,
+        &mut counts.notifications,
+        "DELETE FROM notifications",
+        "wiping notifications",
+    )?;
+    // The v1 `sessions` registry rows join the agent-session wipe.
+    let legacy_sessions = conn
+        .execute("DELETE FROM sessions", [])
+        .context("wiping sessions")?;
+    wipe(
+        conn,
+        &mut counts.sessions,
+        "DELETE FROM agent_sessions",
+        "wiping agent sessions",
+    )?;
+    counts.sessions = counts
+        .sessions
+        .saturating_add(u64::try_from(legacy_sessions).unwrap_or(u64::MAX));
+    wipe(
+        conn,
+        &mut counts.attention_items,
+        "DELETE FROM attention_items",
+        "wiping attention items",
+    )?;
+    wipe(
+        conn,
+        &mut counts.corrections,
+        "DELETE FROM match_corrections",
+        "wiping match corrections",
+    )?;
+    wipe(
+        conn,
+        &mut counts.aliases,
+        "DELETE FROM learned_aliases",
+        "wiping learned aliases",
+    )?;
+    wipe(
+        conn,
+        &mut counts.artifacts,
+        "DELETE FROM artifacts",
+        "wiping artifacts",
+    )?;
+    wipe(
+        conn,
+        &mut counts.artifact_applies,
+        "DELETE FROM artifact_applies",
+        "wiping artifact applies",
+    )?;
+    wipe(
+        conn,
+        &mut counts.artifact_reviews,
+        "DELETE FROM artifact_reviews",
+        "wiping artifact reviews",
+    )?;
+    wipe(
+        conn,
+        &mut counts.ledger_entries,
+        "DELETE FROM artifact_ledger",
+        "wiping the undo ledger",
+    )?;
+    wipe(
+        conn,
+        &mut counts.handoff_links,
+        "DELETE FROM handoff_links",
+        "wiping hand-off links",
+    )?;
+    wipe(
+        conn,
+        &mut counts.notes,
+        "DELETE FROM session_notes",
+        "wiping notes",
+    )?;
+    wipe(
+        conn,
+        &mut counts.bookmarks,
+        "DELETE FROM session_bookmarks",
+        "wiping bookmarks",
+    )?;
+    wipe(
+        conn,
+        &mut counts.prompt_index,
+        "DELETE FROM prompt_library",
+        "wiping the prompt-library index",
+    )?;
+    wipe(
+        conn,
+        &mut counts.sync_records,
+        "DELETE FROM sync_records",
+        "wiping sync records",
+    )?;
+    wipe(
+        conn,
+        &mut counts.provenance,
+        "DELETE FROM agent_provenance",
+        "wiping agent provenance",
+    )?;
+    Ok(counts)
+}
+
+/// Deletes every row of one static table and records the count (the
+/// delete-all receipt).
+fn wipe(conn: &Connection, count: &mut u64, sql: &'static str, what: &'static str) -> Result<()> {
+    let rows = conn.execute(sql, []).context(what)?;
+    *count = u64::try_from(rows).unwrap_or(u64::MAX);
+    Ok(())
 }
