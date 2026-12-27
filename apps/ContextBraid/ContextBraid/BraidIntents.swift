@@ -3,6 +3,18 @@
 // Repo, Get Agent Status, Open Artifact and Pause — the intents that
 // make ContextBraid scriptable from Shortcuts, Spotlight and Siri.
 //
+// M200 (`docs/milestones/M200.md` T2) tunes the entities/queries for the
+// intelligence surfaces and adds the privacy filters: the entity queries
+// run through `AssistantPrivacyFilter` (`BraidUI/AssistantAnswers.swift`),
+// so the daemon-owned `privacy.spotlight_indexing` gate (M100, defaults
+// off) governs the session titles the picker and Spotlight see — the gate
+// off serves the honest id-only placeholder instead of the conversation
+// title. `suggestedEntities()` feeds the Shortcuts argument picker, the
+// new `RepoStatusIntent` answers a per-repository "what is it doing?"
+// question from the M200 fixture rules (metadata-only counts, INV-15's
+// attention semantics), and the parameterized Siri phrase ("Status of
+// … in ContextBraid") lands the interpolation plumbing M99 deferred.
+//
 // ADR 0020 §5 (the app is a pure protocol client) holds here too: the
 // intents open their own short-lived daemon session per perform — a
 // Shortcuts invocation is user-initiated, so the connect cost is the
@@ -68,7 +80,8 @@ struct BraidRepoEntity: AppEntity, IndexedEntity {
 }
 
 /// The repository query: the fresh `repo.list` catalogue (M66 T3) —
-/// never a cached guess of the daemon's discovery state.
+/// never a cached guess of the daemon's discovery state. M200 T2: the
+/// Shortcuts picker's upfront suggestions ride the same live catalogue.
 struct BraidRepoEntityQuery: EntityQuery, EntityStringQuery, EnumerableEntityQuery {
     func entities(for identifiers: [String]) async throws -> [BraidRepoEntity] {
         try await Self.snapshot().filter { identifiers.contains($0.id) }
@@ -79,6 +92,13 @@ struct BraidRepoEntityQuery: EntityQuery, EntityStringQuery, EnumerableEntityQue
     }
 
     func allEntities() async throws -> [BraidRepoEntity] {
+        try await Self.snapshot()
+    }
+
+    /// M200 T2: the picker's upfront suggestions (the same fresh
+    /// catalogue — repository names and paths are the metadata M100
+    /// donates regardless of the title gate).
+    func suggestedEntities() async throws -> [BraidRepoEntity] {
         try await Self.snapshot()
     }
 
@@ -106,7 +126,11 @@ struct BraidSessionEntity: AppEntity, IndexedEntity {
 }
 
 /// The session query over the folded dashboard (metadata only — never
-/// conversation content, the M72 rule).
+/// conversation content, the M72 rule). M200 T2: the display titles run
+/// through the `AssistantPrivacyFilter`, so the daemon-owned
+/// `privacy.spotlight_indexing` gate (M100, defaults off) governs what
+/// the picker and the Spotlight donation see — gate off serves the
+/// honest id-only placeholder instead of the conversation title.
 struct BraidSessionEntityQuery: EntityQuery, EntityStringQuery, EnumerableEntityQuery {
     func entities(for identifiers: [String]) async throws -> [BraidSessionEntity] {
         try await Self.snapshot().filter { identifiers.contains($0.id) }
@@ -120,11 +144,27 @@ struct BraidSessionEntityQuery: EntityQuery, EntityStringQuery, EnumerableEntity
         try await Self.snapshot()
     }
 
+    /// M200 T2: the Shortcuts picker's upfront suggestions ride the same
+    /// gated snapshot — the picker never sees more than the gate allows.
+    func suggestedEntities() async throws -> [BraidSessionEntity] {
+        try await Self.snapshot()
+    }
+
     private static func snapshot() async throws -> [BraidSessionEntity] {
         try await BraidIntentDaemon.withSession { client in
             let payload = try await client.getDashboard()
+            // The gate is daemon-owned; an older daemon's absent value
+            // reads as off (never guess permission, INV-09).
+            let config = try? await client.getConfiguration()
+            let filter = AssistantPrivacyFilter(spotlightIndexing: config?.spotlight_indexing)
             return (payload.sessions ?? []).map { session in
-                BraidSessionEntity(id: session.id, title: session.title ?? session.conversation_id)
+                BraidSessionEntity(
+                    id: session.id,
+                    title: filter.entityDisplayTitle(
+                        sessionId: session.id,
+                        title: session.title ?? session.conversation_id
+                    )
+                )
             }
         }
     }
@@ -224,6 +264,57 @@ struct GetAgentStatusIntent: AppIntent {
     }
 }
 
+/// Repo Agent Status (M200 T2: "App Intents entities/queries tuned for
+/// Siri/Shortcuts/Spotlight intelligence"): the parameterized
+/// per-repository status question — "what is it doing in this repo?" —
+/// answered from the same fixture rules the Raycast AI tools use
+/// (`AssistantAnswers.repoAnswer`, M99's attention semantics). The dialog
+/// is metadata-only by construction (counts, branch, mute state — never
+/// tab titles or URLs, INV-11).
+struct RepoStatusIntent: AppIntent {
+    static let title: LocalizedStringResource = "Repo Agent Status"
+    static let description = IntentDescription(
+        "Answers what the agents are doing in one repository.",
+        categoryName: "ContextBraid",
+        supportsBackgroundExecution: true
+    )
+
+    @Parameter(title: "Repo")
+    var repo: BraidRepoEntity
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let answer = try await BraidIntentDaemon.withSession { client -> RepoStatusAnswer? in
+            let payload = try await client.getDashboard()
+            return AssistantAnswers.repoAnswer(
+                name: repo.id,
+                payload: payload,
+                nowMs: UInt64(Date().timeIntervalSince1970 * 1000)
+            )
+        }
+        guard let answer else {
+            return .result(
+                dialog: IntentDialog(
+                    verbatim: String(localized: "Untracked repository")
+                )
+            )
+        }
+        var lines = [
+            "\(String(localized: "Branch")): \(answer.branch)",
+            "\(String(localized: "Live agent sessions")): \(answer.liveSessions)",
+            "\(String(localized: "Working agents")): \(answer.workingAgents)",
+            "\(String(localized: "Needs attention")): \(answer.needsAttention ? 1 : 0)",
+            "\(String(localized: "Dirty files")): \(answer.dirtyFiles)",
+        ]
+        if answer.workingAgents == 0 && answer.attentionAgents == 0 {
+            lines.append(String(localized: "No live agents"))
+        }
+        if answer.muted {
+            lines.append(String(localized: "Muted for now"))
+        }
+        return .result(dialog: IntentDialog(verbatim: lines.joined(separator: "\n")))
+    }
+}
+
 /// Open Artifact (T2): opens the repository an artifact was captured
 /// from — the strongest "open" the app surfaces today (the dedicated
 /// artifact inbox is M139's row), the same resolution the
@@ -286,9 +377,11 @@ struct PauseContextBraidIntent: AppIntent {
 
 // MARK: - App Shortcuts (T3: the Siri phrases ride AppShortcuts.xcstrings)
 
-/// The parameterless Siri phrases Spotlight and Siri offer. The
-/// parameterized intents stay reachable through the Shortcuts app's
-/// own UI; the phrases here are the always-on entry points.
+/// The Siri phrases Spotlight and Siri offer. The M99 parameterless
+/// phrases stay the always-on entry points; M200 T2 adds the first
+/// parameterized phrase (the interpolation plumbing M99 deferred to this
+/// row): the repo parameter rides the phrase's `${repo}` slot and the
+/// phrase localizations live in `AppShortcuts.xcstrings` like the rest.
 struct ContextBraidShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -307,6 +400,15 @@ struct ContextBraidShortcuts: AppShortcutsProvider {
             intent: GetAgentStatusIntent(),
             phrases: ["ContextBraid status"],
             shortTitle: "Get Agent Status",
+            systemImageName: "antenna.radiowaves.left.and.right"
+        )
+        AppShortcut(
+            intent: RepoStatusIntent(),
+            phrases: [
+                "Status of \(\.$repo) in \(.applicationName)",
+                "What is \(\.$repo) doing in \(.applicationName)",
+            ],
+            shortTitle: "Repo Agent Status",
             systemImageName: "antenna.radiowaves.left.and.right"
         )
         AppShortcut(
