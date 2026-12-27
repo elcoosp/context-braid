@@ -95,7 +95,7 @@ use std::path::{Path, PathBuf};
 // `docs_lint` and `version_check` live in the `xtask` lib target (src/lib.rs)
 // so examples and benches share the CI gate's implementation; the bin re-uses
 // them here.
-use xtask::{docs_lint, version_check};
+use xtask::{audit_package, docs_lint, version_check};
 
 mod adapter_program;
 mod budgets;
@@ -706,6 +706,7 @@ fn api_diff(args: &[String]) -> Result<()> {
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     match args.first().map(String::as_str) {
+        Some("audit-package") => audit_package::run_audit_package_cli(&args[1..]),
         Some("ci-pin") => ci_pin(&args[1..]),
         // M35 T1/A1 (`docs/milestones/M35.md`): compile `registry/*.yaml` into
         // the Rust/TS/manifest/doc artifacts; `--check` gates drift + the A3
