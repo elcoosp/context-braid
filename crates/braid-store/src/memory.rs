@@ -6,7 +6,8 @@ use crate::store::{
     StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredAttentionItem,
     StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification,
     StoredProjectGroup, StoredPromptIndex, StoredProvenance, StoredSessionBookmark,
-    StoredSessionNote, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WriteOp,
+    StoredSessionNote, StoredSessionRecord, StoredSyncDevice, StoredSyncRecord, WipeCounts,
+    WriteOp,
 };
 use anyhow::Result;
 use std::collections::{BTreeMap, HashMap};
@@ -561,6 +562,48 @@ impl BraidStore for InMemoryStore {
             }
         }
         Ok(moved)
+    }
+
+    /// M163 T3 (the delete-all receipt): clears every collected-data
+    /// category, keeps the configuration rows, reports the counts.
+    fn wipe_user_data(&self) -> Result<WipeCounts> {
+        let mut state = self.lock()?;
+        let counts = WipeCounts {
+            events: u64::try_from(state.events.len()).unwrap_or(u64::MAX),
+            notifications: u64::try_from(state.notifications.len()).unwrap_or(u64::MAX),
+            sessions: u64::try_from(state.sessions.len()).unwrap_or(u64::MAX),
+            attention_items: u64::try_from(state.attention_items.len()).unwrap_or(u64::MAX),
+            corrections: u64::try_from(state.corrections.len()).unwrap_or(u64::MAX),
+            aliases: u64::try_from(state.aliases.len()).unwrap_or(u64::MAX),
+            artifacts: u64::try_from(state.artifacts.len()).unwrap_or(u64::MAX),
+            artifact_applies: u64::try_from(state.artifact_applies.len()).unwrap_or(u64::MAX),
+            artifact_reviews: u64::try_from(state.artifact_reviews.len()).unwrap_or(u64::MAX),
+            ledger_entries: u64::try_from(state.ledger.len()).unwrap_or(u64::MAX),
+            handoff_links: u64::try_from(state.handoff_links.len()).unwrap_or(u64::MAX),
+            notes: u64::try_from(state.notes.len()).unwrap_or(u64::MAX),
+            bookmarks: u64::try_from(state.bookmarks.len()).unwrap_or(u64::MAX),
+            prompt_index: u64::try_from(state.prompt_index.len()).unwrap_or(u64::MAX),
+            sync_records: u64::try_from(state.sync_records.len()).unwrap_or(u64::MAX),
+            provenance: u64::try_from(state.provenance.len()).unwrap_or(u64::MAX),
+        };
+        state.events.clear();
+        state.next_event_id = 0;
+        state.notifications.clear();
+        state.attention_items.clear();
+        state.sessions.clear();
+        state.corrections.clear();
+        state.aliases.clear();
+        state.artifacts.clear();
+        state.artifact_applies.clear();
+        state.artifact_reviews.clear();
+        state.ledger.clear();
+        state.handoff_links.clear();
+        state.notes.clear();
+        state.bookmarks.clear();
+        state.prompt_index.clear();
+        state.sync_records.clear();
+        state.provenance.clear();
+        Ok(counts)
     }
 
     /// M150 T3 (record link; idempotent on the source/target/sha triple,
