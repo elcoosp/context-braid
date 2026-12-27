@@ -1075,6 +1075,9 @@ public actor BraidClient: BraidSessionClient {
     func storageCleanupApply(consent: Bool) async throws -> StorageCleanupApplyAnswer
     /// M156: the undo window's restore, by receipt token.
     func storageUndo(token: String) async throws -> StorageUndoAnswer
+    /// M163 (`docs/milestones/M163.md`): the confirmed delete-all (the
+    /// Privacy pane's button; the daemon refuses without the flag).
+    func storageWipe(confirm: Bool) async throws -> StorageWipeAnswer
     public func exportConfiguration() async throws -> String {
         let envelope = try await request("config.export")
         guard let result = envelope.result else {
@@ -1131,6 +1134,20 @@ public actor BraidClient: BraidSessionClient {
             throw BraidClientError.transport("storage.undo answered without a result")
         }
         return try decode(result, as: StorageUndoAnswer.self, method: "storage.undo")
+    }
+
+    /// One `storage.wipe` round trip (M163 T3): the confirmed delete-all;
+    /// the refusal without the flag surfaces as the coded error the pane
+    /// renders (INV-12: the irreversible action is confirmed first).
+    public func storageWipe(confirm: Bool) async throws -> StorageWipeAnswer {
+        let envelope = try await request(
+            "storage.wipe",
+            params: JSONValue(["confirm": .bool(confirm)])
+        )
+        guard let result = envelope.result else {
+            throw BraidClientError.transport("storage.wipe answered without a result")
+        }
+        return try decode(result, as: StorageWipeAnswer.self, method: "storage.wipe")
     }
 
     /// One `config.import` round trip (M96 slice 3, T4): the generated
