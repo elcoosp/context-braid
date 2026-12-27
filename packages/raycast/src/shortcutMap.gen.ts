@@ -73,6 +73,12 @@ export const SHORTCUT_MAP: readonly ShortcutMapEntry[] = [
   { context: "raycastAgentInbox", id: "acknowledge", title: "Acknowledge", glyph: "E", accelerator: undefined, raycast: { modifiers: [], key: "e" }, aligns: undefined, note: undefined },
   { context: "raycastAgentInbox", id: "snooze", title: "Snooze 10m", glyph: "S", accelerator: undefined, raycast: { modifiers: [], key: "s" }, aligns: undefined, note: undefined },
   { context: "raycastAgentInbox", id: "jumpAlert", title: "Jump next alert", glyph: "⌥A", accelerator: "Alt+a", raycast: { modifiers: ["opt"], key: "a" }, aligns: "raycastCockpit.jumpAlert", note: "M127 alignment: was ⌘J; the same product action now carries one key across both Raycast contexts." },
+  // raycastReviewQueue — Review Queue command (M159)
+  { context: "raycastReviewQueue", id: "apply", title: "Apply artifact", glyph: "A", accelerator: undefined, raycast: { modifiers: [], key: "a" }, aligns: undefined, note: "M159 T1: one-key apply; the INV-12 confirm gate rides the keypress." },
+  { context: "raycastReviewQueue", id: "discard", title: "Discard", glyph: "D", accelerator: undefined, raycast: { modifiers: [], key: "d" }, aligns: undefined, note: undefined },
+  { context: "raycastReviewQueue", id: "runTests", title: "Run tests", glyph: "T", accelerator: undefined, raycast: { modifiers: [], key: "t" }, aligns: undefined, note: undefined },
+  { context: "raycastReviewQueue", id: "openDiff", title: "Open diff", glyph: "O", accelerator: undefined, raycast: { modifiers: [], key: "o" }, aligns: undefined, note: undefined },
+  { context: "raycastReviewQueue", id: "batchDiscardFailing", title: "Discard failing", glyph: "⌘D", accelerator: "Cmd+d", raycast: { modifiers: ["cmd"], key: "d" }, aligns: undefined, note: "T1's batch fold: the failing-CI rows in one decide call." },
   // raycastMenuBar — Menu Bar extra (M92/M107)
   { context: "raycastMenuBar", id: "openDashboard", title: "Open the dashboard window", glyph: "⌘O", accelerator: "Cmd+o", raycast: { modifiers: ["cmd"], key: "o" }, aligns: undefined, note: "Raycast's standard Open binding (Keyboard.Shortcut.Common.Open); it opens the menu bar's dashboard, not an editor." },
   // global — System-wide hotkeys (M98, user-configured)
@@ -93,6 +99,7 @@ export const SHORTCUT_CONTEXT_IDS = [
   "raycastCockpit",
   "raycastCockpitEmpty",
   "raycastAgentInbox",
+  "raycastReviewQueue",
   "raycastMenuBar",
   "global",
 ] as const;
