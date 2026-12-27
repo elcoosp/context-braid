@@ -28,6 +28,16 @@ storeListing:
   category: Developer Tools
   defaultLocale: en
   privacyPolicyUrl: https://github.com/elcoosp/context-braid/blob/main/PRIVACY.md
+  # M163 T3 (`docs/milestones/M163.md`): the store privacy answers, kept
+  # accurate to code (INV-08, A1/A2).
+  privacyAnswers:
+    dataNotCollected: true
+    dataTypesCollected: []
+    thirdPartyAnalytics: false
+    thirdPartyAdvertising: false
+    tracking: false
+    dataInventory: docs/privacy/data-inventory.md
+    egressProof: crates/braid-daemon/tests/egress.rs
   supportUrl: https://github.com/elcoosp/context-braid/issues
   homepageUrl: https://github.com/elcoosp/context-braid
   regions: all
