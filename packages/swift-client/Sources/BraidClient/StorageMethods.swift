@@ -132,3 +132,27 @@ public struct StorageUndoAnswer: Codable, Equatable, Sendable {
         case restoredArtifacts = "restored_artifacts"
     }
 }
+
+/// One wiped category's receipt row (M163 T3, `docs/milestones/M163.md`):
+/// the delete-all's "what was deleted" answer.
+public struct StorageWipedCategory: Codable, Equatable, Sendable {
+    public let category: String
+    public let items: UInt64
+    public let bytes: UInt64
+
+    enum CodingKeys: String, CodingKey {
+        case category, items, bytes
+    }
+}
+
+/// The `storage.wipe` answer (the lean twin): the per-category receipt and
+/// the total bytes the delete-all reclaimed.
+public struct StorageWipeAnswer: Codable, Equatable, Sendable {
+    public let categories: [StorageWipedCategory]
+    public let reclaimedBytes: UInt64
+
+    enum CodingKeys: String, CodingKey {
+        case categories
+        case reclaimedBytes = "reclaimed_bytes"
+    }
+}
