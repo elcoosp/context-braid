@@ -142,6 +142,11 @@ msgstr "{mins} 分鐘前"
 msgid "sessionAgeMinutes"
 msgstr "{minutes} 分鐘前"
 
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:66
+msgid "aiToolPackBudgetTokens"
+msgstr "{tokens} 個 token（M145 有界建構器）"
+
 #: src/PairBrowserForm.tsx:89
 msgid ""
 "1. Open chrome://extensions or brave://extensions\n"
@@ -201,6 +206,11 @@ msgstr "時長"
 msgid "inboxEmptyHint"
 msgstr "代理警報會送到這裡 — 請確認或延後"
 
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:52
+msgid "aiToolTargetTab"
+msgstr "{browser} 中的代理分頁"
+
 #. placeholder {0}: proj.repo_name
 #: src/lib/daemonActions.ts:58
 msgid "Alerts unmuted for {0}"
@@ -250,6 +260,11 @@ msgstr "套用此 Artifact？"
 #: src/components/ReviewQueuePane.tsx:112
 msgid "reviewQueueMetaBranch"
 msgstr "分支"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:52
+msgid "aiToolPackConfirm"
+msgstr "產生 {repo} 的上下文包並與 AI 共享嗎？"
 
 #. js-lingui-explicit-id
 #: src/components/DetailPane.tsx:77
@@ -341,6 +356,11 @@ msgstr "正在連線到本地引擎…"
 #: src/components/EmptyState.tsx:61
 msgid "m102ConnLost"
 msgstr "連線中斷"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:87
+msgid "aiToolPackDone"
+msgstr "{repo} 的上下文包 — {files} 個檔案，{excluded} 項預算排除，sha256 {sha}:"
 
 #: src/index.tsx:102
 msgid "ContextBraid engine active"
@@ -641,6 +661,16 @@ msgstr "修正問題（doctor --fix）"
 #: src/switch-workspace.tsx:133
 msgid "switcherFocusAgent"
 msgstr "聚焦代理分頁"
+
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:71
+msgid "aiToolFocusConfirm"
+msgstr "切換到 {repo} 的代理工作嗎？"
+
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:93
+msgid "aiToolFocusDone"
+msgstr "已切換到 {repo}：{detail}"
 
 #. js-lingui-explicit-id
 #: src/components/ActionsPanel.tsx:125
@@ -947,6 +977,11 @@ msgid "reviewQueueTimeboxOverBudget"
 msgstr "超出預算"
 
 #. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:63
+msgid "aiToolInfoPackBudget"
+msgstr "包預算"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:43
 msgid "wizardStepPairBrowsersTitle"
 msgstr "配對瀏覽器"
@@ -1056,6 +1091,12 @@ msgstr "儲存庫已連線，但還沒有瀏覽器代理標籤頁在回報 — �
 #: src/lib/setupSteps.ts:99
 msgid "wizardReposFound"
 msgstr "已探索到儲存庫"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:59
+#: src/tools/focus-repo.ts:78
+msgid "aiToolInfoRepository"
+msgstr "儲存庫"
 
 #. js-lingui-explicit-id
 #: src/setup-wizard.tsx:284
@@ -1221,6 +1262,11 @@ msgid "Switch to {0} ({1})"
 msgstr "切換到 {0}（{1}）"
 
 #. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:82
+msgid "aiToolInfoTarget"
+msgstr "目標"
+
+#. js-lingui-explicit-id
 #: src/lib/setupSteps.ts:172
 msgid "wizardTestNotified"
 msgstr "已顯示測試通知"
@@ -1257,6 +1303,11 @@ msgid "reviewQueueNoDiffYet"
 msgstr "差異掃描未發現變更"
 
 #. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:58
+msgid "aiToolTargetEditor"
+msgstr "編輯器"
+
+#. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:72
 msgid "m102NoReposBody"
 msgstr "引擎未探索到儲存庫。請以 `braid repos add /路徑/到/儲存庫` 新增。"
@@ -1270,6 +1321,11 @@ msgstr "引擎拒絕了此用戶端的角色或憑證。請執行 `braid doctor`
 #: src/components/EmptyState.tsx:62
 msgid "m102ConnLostBody"
 msgstr "本地引擎停止回應 — 請立即重試或等待自動重新連線。"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:71
+msgid "aiToolPackBudgetDefault"
+msgstr "M145 預設值（3 萬 token，有界）"
 
 #. js-lingui-explicit-id
 #: src/artifacts.tsx:70
