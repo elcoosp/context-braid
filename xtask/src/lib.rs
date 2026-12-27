@@ -8,3 +8,9 @@
 
 pub mod docs_lint;
 pub mod version_check;
+// M161 (`docs/milestones/M161.md`): the audit-package gate lives in the lib
+// target like `docs_lint` — the CI step (`audit-package --check`), the verb
+// in `main.rs` and the acceptance tests share one implementation.
+pub mod audit_package;
+#[cfg(test)]
+mod audit_package_tests;
