@@ -1084,4 +1084,57 @@ pub trait BraidStore: Send + Sync {
     ///
     /// Returns an error when the underlying storage fails.
     fn relink_provenance(&self, updates: &[ProvenanceRelink]) -> Result<usize>;
+
+    /// Removes every collected-data category in one call (M163 T3's
+    /// delete-all, `docs/milestones/M163.md`) and reports the per-category
+    /// row counts. The user-owned configuration rows (settings, mutes,
+    /// repo bindings, project groups, sync devices and toggles) are
+    /// deliberately kept so the daemon stays usable after the wipe; the
+    /// CAS blobs and the log/chart files are wiped by the caller — this
+    /// method only owns the metadata rows.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error when the underlying storage fails; the wipe is
+    /// transactional (either every category is cleared or none is).
+    fn wipe_user_data(&self) -> Result<WipeCounts>;
+}
+
+/// The per-category row counts one `wipe_user_data` removed (the M163
+/// delete-all receipt — the Privacy pane's "what was deleted" answer and
+/// the `storage.wipe` wire result's backing counts).
+#[derive(Debug, Default, Clone, PartialEq, Eq)]
+pub struct WipeCounts {
+    /// The bounded event-log rows.
+    pub events: u64,
+    /// The delivered-notification receipts.
+    pub notifications: u64,
+    /// The session records (agent sessions and the v1 registry rows).
+    pub sessions: u64,
+    /// The attention-inbox rows.
+    pub attention_items: u64,
+    /// The user's matching corrections.
+    pub corrections: u64,
+    /// The learned aliases.
+    pub aliases: u64,
+    /// The artifact metadata rows (the blobs are the CAS's own wipe).
+    pub artifacts: u64,
+    /// The artifact ↔ worktree ↔ branch apply mappings.
+    pub artifact_applies: u64,
+    /// The artifact review results.
+    pub artifact_reviews: u64,
+    /// The append-only undo-ledger rows.
+    pub ledger_entries: u64,
+    /// The hand-off links.
+    pub handoff_links: u64,
+    /// The session notes.
+    pub notes: u64,
+    /// The session bookmarks.
+    pub bookmarks: u64,
+    /// The prompt-library index rows.
+    pub prompt_index: u64,
+    /// The replicated sync records.
+    pub sync_records: u64,
+    /// The agent provenance rows.
+    pub provenance: u64,
 }
