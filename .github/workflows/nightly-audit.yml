@@ -1,0 +1,78 @@
+# M161 T3 (`docs/milestones/M161.md`): the internal pre-audit pass — the
+# static analyzers that are not the M4 supply-chain gates run nightly, so
+# their results are continuously current instead of one-shot at audit time:
+# cargo geiger (unsafe density), Semgrep (multi-language SAST canary) and
+# CodeQL (javascript-typescript).
+#
+# Report-only convention: Semgrep runs without `--error` on the first
+# trains (generated clients and schema projections are triaged first);
+# tightening to a gate is the recorded follow-up once the baseline is
+# clean. The Rust supply-chain legs (cargo-deny, cargo-audit, pnpm audit,
+# gitleaks) stay in the `ci.yml` `supply-chain` job (M4) and are not
+# duplicated here.
+
+name: nightly-audit
+
+on:
+  schedule:
+    - cron: "41 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  geiger:
+    name: cargo geiger (unsafe density)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11
+        with:
+          toolchain: stable
+      - name: Cache cargo
+        uses: actions/cache@5a3ec84eff6685457e7d8348538d05af03abc978 # v4.2.3
+        with:
+          path: |
+            ~/.cargo/bin/
+            ~/.cargo/registry/
+            ~/.cargo/git/db/
+            target/
+          key: nightly-audit-geiger-${{ runner.os }}
+      - name: Install cargo-geiger
+        run: cargo install --locked cargo-geiger
+      - name: Unsafe-density scan (M161 T3)
+        run: cargo geiger --all-targets
+
+  semgrep:
+    name: semgrep canary
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    container:
+      image: semgrep/semgrep
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Semgrep scan (M161 T3, report-only canary)
+        run: semgrep scan --config p/default --metrics=off --skip-unknown-extensions
+
+  codeql:
+    name: codeql (javascript-typescript)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc # v3
+        with:
+          languages: javascript-typescript
+      - name: Analyze
+        uses: github/codeql-action/analyze@6c5e0c29fc5fd9142d11e4ec66d615dd8aeeb0fc # v3
