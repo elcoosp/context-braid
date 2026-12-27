@@ -86,6 +86,8 @@ jobs:
       - name: local API OpenAPI drift check (M198 A2)
         run: cargo run -p xtask -- api-diff --check
       - name: tests (--all-features)
+      - name: egress audit (M163 INV-08 static gate)
+        run: cargo run -p xtask -- egress-audit && cargo run -p xtask -- egress-audit --inventory
         run: cargo test --workspace --all-features
       - name: benches
         run: cargo test --workspace --benches
