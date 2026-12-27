@@ -39,6 +39,13 @@ struct SettingsView: View {
     /// pane's toggle hands the write to its `refresh()` so the index
     /// resyncs against the daemon's answer (off wipes exactly once, A2).
     @ObservedObject var spotlight: SpotlightViewModel
+    /// M163 (`docs/milestones/M163.md`): the Privacy pane's "What's
+    /// stored" pipeline — the viewer rows and the confirmed delete-all
+    /// (its own client session, started on open like the storage read).
+    @ObservedObject var whatsStored: WhatsStoredViewModel
+    /// M163: the delete-all dialog's gate (INV-12: the irreversible
+    /// action renders a confirmation before the flag rides).
+    @State private var confirmWipe: Bool = false
     /// M97: the Privacy pane's entry point opens the permissions center
     /// window.
     @Environment(\.openWindow) private var openWindow
@@ -636,6 +643,57 @@ struct SettingsView: View {
                         .font(.caption)
                         .foregroundStyle(BraidDesign.secondaryText)
                         .textSelection(.enabled)
+                }
+            }
+            Section("What's stored") {
+                // M163 T3: the delete-all the data inventory's viewer
+                // drives — the rows are the daemon's storage.usage
+                // categories, the destructive action is confirmed first
+                // (INV-12) and the receipt is the honest answer.
+                switch whatsStored.state {
+                case .empty:
+                    Text("Storage usage appears once the daemon connection is live.")
+                        .font(.caption)
+                        .foregroundStyle(BraidDesign.secondaryText)
+                case .loaded(let rows), .wiped(_, let rows):
+                    ForEach(rows, id: \.category) { row in
+                        HStack {
+                            Text(row.category)
+                            Spacer()
+                            Text("\(row.items) item(s) · \(ByteCountFormatter.string(fromByteCount: Int64(row.bytes), countStyle: .file))")
+                                .font(.caption)
+                                .foregroundStyle(BraidDesign.secondaryText)
+                                .textSelection(.enabled)
+                        }
+                    }
+                    if case .wiped(let receipt, _) = whatsStored.state {
+                        Text("Deleted \(receipt.categories.count) category/categories, reclaimed \(ByteCountFormatter.string(fromByteCount: Int64(receipt.reclaimedBytes), countStyle: .file)). Settings, mutes and pairings are kept.")
+                            .font(.caption)
+                            .foregroundStyle(BraidDesign.secondaryText)
+                    }
+                    Button(role: .destructive) {
+                        confirmWipe = true
+                    } label: {
+                        Text("Delete all stored data…")
+                    }
+                    .disabled(rows.isEmpty || whatsStored.wipeInFlight)
+                    .confirmationDialog(
+                        "Delete all stored data?",
+                        isPresented: $confirmWipe,
+                        titleVisibility: .visible
+                    ) {
+                        Button("Delete everything (irreversible)", role: .destructive) {
+                            Task { await whatsStored.deleteAll() }
+                        }
+                        Button("Cancel", role: .cancel) {}
+                    } message: {
+                        Text("Removes sessions, events, notifications, corrections, artifacts, notes, bookmarks, hand-offs, provenance and the log/chart files. Your settings, mutes and paired devices are kept.")
+                    }
+                }
+                if let error = whatsStored.lastError {
+                    Text(error)
+                        .font(.caption)
+                        .foregroundStyle(BraidDesign.secondaryText)
                 }
             }
             // M97 (`docs/milestones/M97.md`): the permissions center is the
