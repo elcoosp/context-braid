@@ -39,49 +39,49 @@ msgid "Open Repository on GitHub"
 msgstr "GitHub에서 저장소 열기"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:150
+#: src/menu-bar.tsx:148
 msgid "Mute Repo Alerts (30m)"
 msgstr "저장소 알림 음소거 (30분)"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:183
+#: src/menu-bar.tsx:181
 msgid "ContextBraid Engine Offline"
 msgstr "ContextBraid 엔진 오프라인"
 
 #. js-lingui-explicit-id
 #: src/components/FailureState.tsx:50
-#: src/menu-bar.tsx:185
-#: src/menu-bar.tsx:261
+#: src/menu-bar.tsx:183
+#: src/menu-bar.tsx:259
 msgid "Open Project Cockpit"
 msgstr "프로젝트 콕핏 열기"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:200
+#: src/menu-bar.tsx:198
 msgid "Jump to Next Agent Alert"
 msgstr "다음 에이전트 알림으로 이동"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:239
+#: src/menu-bar.tsx:237
 msgid "Active"
 msgstr "활성"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:244
+#: src/menu-bar.tsx:242
 msgid "Repositories"
 msgstr "저장소"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:250
+#: src/menu-bar.tsx:248
 msgid "Preferences"
 msgstr "환경설정"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:254
+#: src/menu-bar.tsx:252
 msgid "Notifications: Always On"
 msgstr "알림: 항상 켜짐"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:255
+#: src/menu-bar.tsx:253
 msgid "Notifications: Focus-Aware"
 msgstr "알림: 포커스 인식"
 
@@ -189,6 +189,11 @@ msgid "m125MenuBarNoReposTip"
 msgstr "`braid repos add /path/to/repo` 로 추가하세요 — 여기에 표시됩니다."
 
 #. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:138
+msgid "reviewQueueMetaAge"
+msgstr "경과"
+
+#. js-lingui-explicit-id
 #: src/agent-inbox.tsx:153
 msgid "inboxEmptyHint"
 msgstr "에이전트 경고가 여기에 표시됩니다 — 확인하거나 스누즈하세요"
@@ -199,17 +204,17 @@ msgid "Alerts unmuted for {0}"
 msgstr "{0} 알림 음소거 해제됨"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:20
+#: src/components/ArtifactListPane.tsx:22
 msgid "artifactKindAll"
 msgstr "모든 종류"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:29
+#: src/components/ArtifactListPane.tsx:35
 msgid "artifactStateAll"
 msgstr "모든 상태"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:176
+#: src/artifacts.tsx:175
 msgid "artifactDiscardGone"
 msgstr "이미 버려짐"
 
@@ -217,6 +222,31 @@ msgstr "이미 버려짐"
 #: src/agent-inbox.tsx:99
 msgid "inboxAckGoneToast"
 msgstr "이미 처리됨"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:36
+msgid "reviewQueueAppliedToast"
+msgstr "적용됨"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:56
+msgid "reviewQueueConfirmApplyAction"
+msgstr "적용"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:158
+msgid "reviewQueueActionApply"
+msgstr "Artifact 적용"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:52
+msgid "reviewQueueConfirmApplyTitle"
+msgstr "이 Artifact을 적용할까요?"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:112
+msgid "reviewQueueMetaBranch"
+msgstr "브랜치"
 
 #. js-lingui-explicit-id
 #: src/components/DetailPane.tsx:77
@@ -248,6 +278,11 @@ msgstr "개인 실행 디렉터리와 macOS 권한을 확인합니다"
 #: src/view-model/wizard.ts:38
 msgid "wizardStepRepoRootsTitle"
 msgstr "저장소 루트 선택"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:120
+msgid "reviewQueueMetaCI"
+msgstr "CI"
 
 #. js-lingui-explicit-id
 #: src/view-model/repoHeader.ts:110
@@ -309,7 +344,7 @@ msgid "ContextBraid engine active"
 msgstr "ContextBraid 엔진 활성"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:78
+#: src/setup-wizard.tsx:76
 msgid "wizardTestToastTitle"
 msgstr "ContextBraid가 에이전트를 감시하고 있습니다"
 
@@ -334,7 +369,7 @@ msgid "m102CopyDoctor"
 msgstr "`braid doctor` 명령 복사"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:223
+#: src/menu-bar.tsx:221
 msgid "m125MenuBarCopyReposAdd"
 msgstr "`braid repos add` 명령 복사"
 
@@ -379,7 +414,7 @@ msgid "sessionsCopyId"
 msgstr "세션 ID 복사"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:147
+#: src/components/ArtifactListPane.tsx:157
 msgid "artifactActionCopyPath"
 msgstr "저장된 경로 복사"
 
@@ -407,17 +442,58 @@ msgid "Cycle Project Windows"
 msgstr "프로젝트 창 전환"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:165
+#: src/components/ReviewQueuePane.tsx:52
+#: src/components/ReviewQueuePane.tsx:134
+msgid "reviewQueueMetaDiff"
+msgstr "Diff"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:64
+msgid "reviewQueueConfirmDiscardAction"
+msgstr "버리기"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:167
+msgid "reviewQueueActionDiscard"
+msgstr "버리기"
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:187
 msgid "artifactActionDiscard"
 msgstr "버리기"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:175
+#: src/lib/reviewQueueLabels.ts:73
+msgid "reviewQueueConfirmBatchTitle"
+msgstr "실패한 {count}개 Artifact을 버릴까요?"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:192
+msgid "reviewQueueActionBatchDiscard"
+msgstr "실패분 버리기"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:60
+msgid "reviewQueueConfirmDiscardTitle"
+msgstr "이 Artifact을 버릴까요?"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:174
 msgid "artifactDiscarded"
 msgstr "버려짐"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:199
+#: src/lib/reviewQueueLabels.ts:40
+msgid "reviewQueueDiscardedToast"
+msgstr "버려짐"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:48
+msgid "reviewQueueBatchDoneToast"
+msgstr "{count}개 버림"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:196
 msgid "wizardFixFailedToast"
 msgstr "doctor --fix가 실패했습니다"
 
@@ -432,7 +508,7 @@ msgid "doctorReportId"
 msgstr "doctor 검사에 식별자가 없습니다"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:191
+#: src/setup-wizard.tsx:188
 msgid "wizardFixRerunToast"
 msgstr "doctor 수정 완료 — 실패한 단계를 다시 실행했습니다"
 
@@ -491,12 +567,12 @@ msgid "Error"
 msgstr "오류"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:161
+#: src/components/ArtifactListPane.tsx:180
 msgid "artifactActionExport"
 msgstr "다운로드로 내보내기"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:161
+#: src/artifacts.tsx:160
 msgid "artifactExported"
 msgstr "내보냄"
 
@@ -524,7 +600,7 @@ msgid "pinTabCandidatesPlaceholder"
 msgstr "후보 저장소 필터링"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:224
+#: src/setup-wizard.tsx:221
 msgid "wizardSearchPlaceholder"
 msgstr "설정 단계 필터링"
 
@@ -534,9 +610,14 @@ msgid "inboxSearchPlaceholder"
 msgstr "주의 대기열 필터링"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:43
+#: src/components/ArtifactListPane.tsx:50
 msgid "artifactFilterTip"
 msgstr "카탈로그 필터링"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:11
+msgid "reviewQueueSearchPlaceholder"
+msgstr "Artifact·저장소·브랜치로 대기열 필터"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:63
@@ -544,7 +625,12 @@ msgid "wizardStepFinalHealthTitle"
 msgstr "최종 상태 점검"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:277
+#: src/lib/reviewQueueLabels.ts:23
+msgid "reviewQueueEmptyBody"
+msgstr "완료된 에이전트 Artifact이 여기에 도착합니다 — 키보드만으로 적용·테스트·버리기"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:276
 msgid "wizardActionFix"
 msgstr "문제 수정 (doctor --fix)"
 
@@ -637,7 +723,7 @@ msgid "wizardStepRepoRootsSubtitle"
 msgstr "구성한 루트 아래에서 발견된 저장소를 나열합니다"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:107
+#: src/components/ArtifactListPane.tsx:117
 msgid "artifactPreviewLoading"
 msgstr "제한된 미리보기를 불러오는 중…"
 
@@ -653,7 +739,7 @@ msgstr "저장소 알림 음소거({muteMinutes}분)"
 
 #. placeholder {0}: proj.repo_name
 #: src/lib/daemonActions.ts:63
-#: src/menu-bar.tsx:159
+#: src/menu-bar.tsx:157
 msgid "Muted {0} for {muteMinutes}m"
 msgstr "{0} 알림을 {muteMinutes}분 동안 음소거했습니다"
 
@@ -664,6 +750,11 @@ msgstr "음소거 {mutedRemainingMin}분 남음"
 #: src/components/ActionsPanel.tsx:79
 msgid "Navigation"
 msgstr "탐색"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:70
+msgid "reviewQueueTimeboxNearLimit"
+msgstr "한계 임박"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:121
@@ -695,7 +786,7 @@ msgid "m102NoSessions"
 msgstr "아직 AI 에이전트 세션이 없습니다"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:220
+#: src/artifacts.tsx:219
 msgid "artifactEmptyTitle"
 msgstr "일치하는 아티팩트 없음"
 
@@ -705,9 +796,19 @@ msgid "pinCandidateNoMatch"
 msgstr "자동 신호 없음 — 고정하여 매처를 학습시킵니다"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:254
+#: src/lib/reviewQueueLabels.ts:81
+msgid "reviewQueueNoDiffToast"
+msgstr "이 Artifact의 Diff가 아직 기록되지 않았습니다"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:251
 msgid "wizardNoEvidence"
 msgstr "증거 없음 — 단계를 실행하세요"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:85
+msgid "reviewQueueNoFailingToast"
+msgstr "버릴 실패 행이 없습니다"
 
 #. js-lingui-explicit-id
 #: src/search-sessions.tsx:119
@@ -735,9 +836,15 @@ msgid "m102NoRepos"
 msgstr "아직 저장소가 없습니다"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:127
+#: src/artifacts.tsx:126
 msgid "artifactPathMissing"
 msgstr "이 ID에 저장된 파일이 없습니다"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:47
+#: src/components/ReviewQueuePane.tsx:127
+msgid "reviewQueueNoTestsYet"
+msgstr "기록된 테스트 실행이 없습니다"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:125
@@ -755,9 +862,24 @@ msgid "m102LiveUnexpected"
 msgstr "표시할 내용이 없습니다"
 
 #. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:71
+msgid "reviewQueueTimeboxOnTrack"
+msgstr "순조로움"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:77
+msgid "reviewQueueConfirmBatchBody"
+msgstr "한 번의 decide 호출로 묶습니다. 거절은 스스로 이유를 밝힙니다."
+
+#. js-lingui-explicit-id
 #: src/search-sessions.tsx:162
 msgid "sessionsOpenRepo"
 msgstr "바인딩된 저장소를 에디터에서 열기"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:182
+msgid "reviewQueueActionOpenDiff"
+msgstr "Diff 열기"
 
 #: src/index.tsx:260
 msgid "Open Extension Preferences"
@@ -769,7 +891,7 @@ msgid "Open in {0}"
 msgstr "{0}에서 열기"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:152
+#: src/components/ArtifactListPane.tsx:165
 msgid "artifactActionOpen"
 msgstr "편집기에서 열기"
 
@@ -817,6 +939,11 @@ msgid "m102ConnectingBody"
 msgstr "프라이빗 소켓을 열고 프로토콜 핸드셰이크를 협상하는 중입니다."
 
 #. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:65
+msgid "reviewQueueTimeboxOverBudget"
+msgstr "예산 초과"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:43
 msgid "wizardStepPairBrowsersTitle"
 msgstr "브라우저 페어링"
@@ -827,7 +954,7 @@ msgid "doctorSummaryPassed"
 msgstr "통과"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:121
+#: src/artifacts.tsx:120
 msgid "artifactPathCopied"
 msgstr "경로 복사됨"
 
@@ -861,7 +988,7 @@ msgid "Press Enter to automatically install and start the local background servi
 msgstr "Enter 키를 눌러 로컬 백그라운드 서비스를 자동으로 설치하고 시작합니다."
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:137
+#: src/components/ArtifactListPane.tsx:147
 msgid "artifactActionPreview"
 msgstr "미리보기"
 
@@ -870,7 +997,7 @@ msgid "Private window"
 msgstr "시크릿 창"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:119
+#: src/setup-wizard.tsx:116
 msgid "wizardPersistFailedToast"
 msgstr "진행 상태가 저장되지 않았습니다"
 
@@ -883,6 +1010,11 @@ msgstr "단계 재실행"
 msgid "Ready"
 msgstr "준비 완료"
 
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:32
+msgid "reviewQueueBatchRefusedToast"
+msgstr "{total}개 중 {refused}개 거절"
+
 #: src/PairBrowserForm.tsx:58
 msgid "Register Local Browser Extension ID"
 msgstr "로컬 브라우저 확장 프로그램 ID 등록"
@@ -891,6 +1023,11 @@ msgstr "로컬 브라우저 확장 프로그램 ID 등록"
 #: src/PairBrowserForm.tsx:32
 msgid "Q_agIs"
 msgstr "확장 등록 중…"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:108
+msgid "reviewQueueMetaRepo"
+msgstr "저장소"
 
 #. js-lingui-explicit-id
 #: src/view-model/commands.ts:19
@@ -918,7 +1055,7 @@ msgid "wizardReposFound"
 msgstr "저장소를 발견했습니다"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:285
+#: src/setup-wizard.tsx:284
 msgid "wizardActionReset"
 msgstr "마법사 초기화"
 
@@ -929,7 +1066,7 @@ msgid "m102RetryNow"
 msgstr "지금 다시 시도"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:156
+#: src/components/ArtifactListPane.tsx:172
 msgid "artifactActionReveal"
 msgstr "파인더에서 보기"
 
@@ -944,9 +1081,20 @@ msgid "wizardActionRunStep"
 msgstr "단계 실행"
 
 #. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:173
+msgid "reviewQueueActionRunTests"
+msgstr "테스트 실행"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:108
 msgid "wizardStepFinalHealthSubtitle"
 msgstr "전체 doctor를 실행하고 실패 0을 요구합니다"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:57
+#: src/components/ReviewQueuePane.tsx:116
+msgid "reviewQueueMetaSafety"
+msgstr "안전성"
 
 #: src/PairBrowserForm.tsx:65
 msgid "Save and Reconnect"
@@ -957,7 +1105,7 @@ msgid "Search a repo, branch, AI agent, or editor..."
 msgstr "저장소, 브랜치, AI 에이전트 또는 편집기 검색..."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:199
+#: src/artifacts.tsx:198
 msgid "artifactSearchPlaceholder"
 msgstr "이름, 저장소 또는 세션으로 아티팩트 검색"
 
@@ -1015,7 +1163,7 @@ msgid "wizardStepTestNotificationSubtitle"
 msgstr "ContextBraid 알림을 알아볼 수 있도록 테스트 경고를 표시합니다"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:269
+#: src/setup-wizard.tsx:266
 msgid "wizardActionSkipStep"
 msgstr "단계 건너뛰기"
 
@@ -1049,17 +1197,17 @@ msgid "Starting ContextBraid engine..."
 msgstr "ContextBraid 엔진 시작 중..."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:170
+#: src/setup-wizard.tsx:167
 msgid "wizardStepCrashedToast"
 msgstr "단계가 중단되었습니다"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:147
+#: src/setup-wizard.tsx:144
 msgid "wizardStepFailedToast"
 msgstr "단계에 주의가 필요합니다"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:151
+#: src/setup-wizard.tsx:148
 msgid "wizardStepSkippedToast"
 msgstr "단계를 건너뛰었습니다"
 
@@ -1075,6 +1223,21 @@ msgid "wizardTestNotified"
 msgstr "테스트 알림을 표시했습니다"
 
 #. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:44
+msgid "reviewQueueTestsRecordedToast"
+msgstr "테스트 실행이 기록되었습니다"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:124
+msgid "reviewQueueMetaTests"
+msgstr "테스트"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:68
+msgid "reviewQueueConfirmDiscardBody"
+msgstr "캡처는 대기열을 떠나고, 저장 파일은 보존 기간 동안 남습니다."
+
+#. js-lingui-explicit-id
 #: src/switch-workspace.tsx:113
 msgid "switcherNoMatchHint"
 msgstr "콕핏은 연결된 각 저장소와 에이전트 탭을 표시합니다"
@@ -1083,6 +1246,12 @@ msgstr "콕핏은 연결된 각 저장소와 에이전트 탭을 표시합니다
 #: src/components/EmptyState.tsx:128
 msgid "m102LiveUnexpectedBody"
 msgstr "대시보드는 활성 상태지만 이 필터와 일치하는 세션이 없습니다."
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:53
+#: src/components/ReviewQueuePane.tsx:82
+msgid "reviewQueueNoDiffYet"
+msgstr "Diff 검사에서 변경 사항을 찾지 못했습니다"
 
 #. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:72
@@ -1105,12 +1274,22 @@ msgid "artifactPreviewUnavailable"
 msgstr "미리보기를 사용할 수 없습니다 — 저장소가 오류로 응답했습니다."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:123
+#: src/lib/reviewQueueLabels.ts:19
+msgid "reviewQueueEmptyTitle"
+msgstr "대기열이 비었습니다"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:28
+msgid "reviewQueueQueueRefusedTitle"
+msgstr "대기열이 거절했습니다"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:120
 msgid "wizardPersistFailedDetail"
 msgstr "단계는 실행되었지만 진행 상태를 저장하지 못했습니다. 단계를 다시 실행하여 재시도하세요."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:224
+#: src/artifacts.tsx:223
 msgid "artifactEmptyBody"
 msgstr "이 필터에는 저장소 페이지가 비어 있습니다 — 캡처는 확장, 수신함, 데몬 가져오기에서 여기에 도착합니다."
 
@@ -1120,9 +1299,14 @@ msgid "m102RecoveringBody"
 msgstr "구독이 누락된 업데이트 후 재동기화되었습니다. 뷰를 다시 만들고 있습니다."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:82
+#: src/setup-wizard.tsx:80
 msgid "wizardTestToastMessage"
 msgstr "에이전트 경고는 이렇게 표시됩니다"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:73
+msgid "reviewQueueMetaTimebox"
+msgstr "시간 예산"
 
 #. js-lingui-explicit-id
 #: src/lib/dropFlow.ts:140
@@ -1156,6 +1340,11 @@ msgid "wizardStepEngineSubtitle"
 msgstr "데몬이 살아 있고 업데이트 자체 점검을 통과하는지 확인합니다"
 
 #. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:15
+msgid "reviewQueueSectionTitle"
+msgstr "검토 대기 중"
+
+#. js-lingui-explicit-id
 #: src/agent-inbox.tsx:148
 msgid "inboxSectionTitle"
 msgstr "사용자 대기 중"
@@ -1171,7 +1360,7 @@ msgid "sessionKindWeb"
 msgstr "웹 에이전트"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:214
+#: src/setup-wizard.tsx:211
 msgid "wizardResetToast"
 msgstr "마법사를 초기화했습니다"
 
