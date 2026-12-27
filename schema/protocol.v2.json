@@ -7830,6 +7830,49 @@
       "title": "PackBuildResult",
       "type": "object"
     },
+    "PendingCleanup": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One pending (un-purged) cleanup receipt, the wire's lean mirror of the\nexecutor's receipt.",
+      "properties": {
+        "deadline_ms": {
+          "description": "When the undo window closes (epoch ms).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "discarded_artifacts": {
+          "description": "The artifact rows the pass discarded.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reclaimed_bytes": {
+          "description": "The bytes the pass reclaimed (CAS only).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "staged_blobs": {
+          "description": "The staged blobs awaiting purge.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "token": {
+          "description": "The undo token (`storage.undo`'s argument).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "token",
+        "deadline_ms",
+        "staged_blobs",
+        "discarded_artifacts",
+        "reclaimed_bytes"
+      ],
+      "title": "PendingCleanup",
+      "type": "object"
+    },
     "PermissionEntry": {
       "$defs": {
         "PermissionKind": {
@@ -11121,6 +11164,769 @@
       "title": "SnoozeResult",
       "type": "object"
     },
+    "StorageCleanupApplyParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`storage.cleanup.apply` params (M156 T1): the consent flag is the\nuser's explicit confirmation for the consent-gated items (A1). A plan\ncarrying such items without the flag is refused wholesale.",
+      "properties": {
+        "consent": {
+          "default": false,
+          "description": "The user's explicit consent for the consent-gated items.",
+          "type": "boolean"
+        }
+      },
+      "title": "StorageCleanupApplyParams",
+      "type": "object"
+    },
+    "StorageCleanupApplyResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "The apply outcome, the wire's lean mirror of the executor's receipt.",
+      "properties": {
+        "deadline_ms": {
+          "description": "When the undo window closes (epoch ms).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "discarded_artifacts": {
+          "description": "How many artifact rows moved to `discarded`.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reclaimed_bytes": {
+          "description": "The bytes reclaimed from the CAS (restorable within the window).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "reclaimed_bytes_irreversible": {
+          "description": "The bytes reclaimed by the irreversible bulk items (log rolls,\ncache charts — flagged irreversible in the plan, INV-12).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "staged_blobs": {
+          "description": "How many blobs staged out of the CAS.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "token": {
+          "description": "The undo token (`storage.undo`'s argument).",
+          "type": "string"
+        }
+      },
+      "required": [
+        "token",
+        "deadline_ms",
+        "staged_blobs",
+        "discarded_artifacts",
+        "reclaimed_bytes",
+        "reclaimed_bytes_irreversible"
+      ],
+      "title": "StorageCleanupApplyResult",
+      "type": "object"
+    },
+    "StorageCleanupPreviewParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`storage.cleanup.preview` params (M156 T1): empty — the plan is the\nserver's own scan folded through the live policy (the client never\nsupplies facts).",
+      "title": "StorageCleanupPreviewParams",
+      "type": "object"
+    },
+    "StorageCleanupPreviewResult": {
+      "$defs": {
+        "CleanupItem": {
+          "description": "One planned cleanup action (T1: \"safe cleanup with preview and undo\nwindow\" — the preview is a list of these).",
+          "properties": {
+            "bytes": {
+              "description": "The bytes this item reclaims.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "category": {
+              "$ref": "#/$defs/StorageCategory",
+              "description": "The category the item belongs to."
+            },
+            "consent_required": {
+              "description": "A1: the item touches an artifact referenced by an active session or\nan unapplied one — the executor refuses it without the user's\nexplicit consent.",
+              "type": "boolean"
+            },
+            "name": {
+              "description": "The human-readable capture name (empty for bulk items).",
+              "type": "string"
+            },
+            "reason": {
+              "$ref": "#/$defs/CleanupReason",
+              "description": "Why the item is planned."
+            },
+            "reversible": {
+              "description": "INV-12: the item stages into the undo window's trash and can be\nrestored; `false` means the operation is irreversible and flagged\nas such (regenerable logs/caches — never user content).",
+              "type": "boolean"
+            },
+            "target": {
+              "description": "The target: the artifact id, the orphan hash, or the category-wide\neviction label for the bulk log/cache items.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "category",
+            "target",
+            "name",
+            "bytes",
+            "reason",
+            "consent_required",
+            "reversible"
+          ],
+          "type": "object"
+        },
+        "CleanupPlan": {
+          "description": "The plan the executor runs (the wire's `storage.cleanup.preview`\nanswer and the janitor's per-pass decision).",
+          "properties": {
+            "consent_required_bytes": {
+              "description": "The bytes the consent-gated items would reclaim.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "items": {
+              "description": "The planned items, oldest candidate first.",
+              "items": {
+                "$ref": "#/$defs/CleanupItem"
+              },
+              "type": "array"
+            },
+            "reclaimable_bytes": {
+              "description": "The bytes the executor reclaims without any consent (A1's safe set).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "items",
+            "reclaimable_bytes",
+            "consent_required_bytes"
+          ],
+          "type": "object"
+        },
+        "CleanupReason": {
+          "description": "Why an item is planned (the pane renders the reason; the executor\ndispatches on it).",
+          "oneOf": [
+            {
+              "description": "Past the artifact retention horizon (`keep N days`).",
+              "properties": {
+                "keep_days": {
+                  "description": "The policy horizon in whole days.",
+                  "format": "uint32",
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "kind": {
+                  "const": "retention_age",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind",
+                "keep_days"
+              ],
+              "type": "object"
+            },
+            {
+              "description": "The quota policy (`keep N GB`): reclaiming this item brings the\nstore back under the cap.",
+              "properties": {
+                "kind": {
+                  "const": "quota",
+                  "type": "string"
+                },
+                "max_bytes": {
+                  "description": "The configured cap in bytes.",
+                  "format": "uint64",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "kind",
+                "max_bytes"
+              ],
+              "type": "object"
+            },
+            {
+              "description": "The blob has no metadata row (a leak; M131 A3 repair).",
+              "properties": {
+                "kind": {
+                  "const": "orphaned_blob",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "type": "object"
+            },
+            {
+              "description": "The log directory is over `[logs].max_total_mb` — the oldest rolls\ngo first (the M15 cap convention).",
+              "properties": {
+                "kind": {
+                  "const": "log_cap",
+                  "type": "string"
+                },
+                "max_bytes": {
+                  "description": "The configured cap in bytes.",
+                  "format": "uint64",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "kind",
+                "max_bytes"
+              ],
+              "type": "object"
+            },
+            {
+              "description": "The chart cache is over the M109 cap — the LRU eviction runs.",
+              "properties": {
+                "kind": {
+                  "const": "cache_eviction",
+                  "type": "string"
+                },
+                "max_bytes": {
+                  "description": "The configured cap in bytes.",
+                  "format": "uint64",
+                  "minimum": 0,
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "kind",
+                "max_bytes"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "StorageCategory": {
+          "description": "The storage-view categories (T1: \"artifacts, worktrees, logs, caches,\nDB\"). The `snake_case` names are the stable wire vocabulary the Swift\npane renders verbatim.",
+          "oneOf": [
+            {
+              "const": "artifacts",
+              "description": "The artifact CAS + metadata rows (M131).",
+              "type": "string"
+            },
+            {
+              "const": "worktrees",
+              "description": "The M68 worktrees (report-only: removal is the M82 verb).",
+              "type": "string"
+            },
+            {
+              "const": "logs",
+              "description": "The M15 log directory (capped by `[logs].max_total_mb`).",
+              "type": "string"
+            },
+            {
+              "const": "caches",
+              "description": "The M109 chart cache (LRU-capped, per-repo stems, H-032).",
+              "type": "string"
+            },
+            {
+              "const": "database",
+              "description": "The M12 SQLite store (reclaimed by `braid db vacuum`).",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`storage.cleanup.preview` result: the plan with the A1 consent split.",
+      "properties": {
+        "plan": {
+          "$ref": "#/$defs/CleanupPlan",
+          "description": "The planned items (auto first, consent-gated flagged)."
+        }
+      },
+      "required": [
+        "plan"
+      ],
+      "title": "StorageCleanupPreviewResult",
+      "type": "object"
+    },
+    "StorageExportParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`storage.export` params (M156 T2): empty — the daemon picks the\ndestination (its Downloads directory, INV-10).",
+      "title": "StorageExportParams",
+      "type": "object"
+    },
+    "StorageExportResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`storage.export` result (M156 T2): the transfer metadata (the bytes\nnever ride the wire — the app reveals the path).",
+      "properties": {
+        "artifacts": {
+          "description": "The exported rows.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "blobs": {
+          "description": "The exported blobs.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "bytes": {
+          "description": "The bytes written.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "path": {
+          "description": "The transfer directory the daemon wrote.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "artifacts",
+        "blobs",
+        "bytes"
+      ],
+      "title": "StorageExportResult",
+      "type": "object"
+    },
+    "StorageUndoParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`storage.undo` params (M156): one staged pass by its token.",
+      "properties": {
+        "token": {
+          "description": "The undo token from the apply answer.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "token"
+      ],
+      "title": "StorageUndoParams",
+      "type": "object"
+    },
+    "StorageUndoResult": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`storage.undo` result (M156).",
+      "properties": {
+        "restored_artifacts": {
+          "description": "How many artifact rows moved back to their prior states.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "restored_blobs": {
+          "description": "How many blobs were restored into the CAS.",
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "restored_blobs",
+        "restored_artifacts"
+      ],
+      "title": "StorageUndoResult",
+      "type": "object"
+    },
+    "StorageUsageParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`storage.usage` params (M156 T1): the storage view's read.",
+      "properties": {
+        "limit": {
+          "description": "The artifact-fact page size (INV-13 bound; defaults to\n[`DEFAULT_STORAGE_FACTS`]).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "title": "StorageUsageParams",
+      "type": "object"
+    },
+    "StorageUsageResult": {
+      "$defs": {
+        "ArtifactFact": {
+          "description": "One artifact's facts the planner decides on (the scan's projection of\nthe M131 row + the M72 session liveness probe).",
+          "properties": {
+            "age_ms": {
+              "description": "Age relative to the snapshot's `now_ms` (`now - created`).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "description": "The stable artifact id.",
+              "type": "string"
+            },
+            "name": {
+              "description": "The capture name (the plan's human-readable label).",
+              "type": "string"
+            },
+            "referenced_by_active_session": {
+              "description": "Whether the artifact's source session is still live (M72: not\narchived and inside the activity window). A1's first gate.",
+              "type": "boolean"
+            },
+            "sha256": {
+              "description": "The content hash (the CAS blob name).",
+              "type": "string"
+            },
+            "size": {
+              "description": "The blob size in bytes.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "state": {
+              "description": "The lifecycle state (`received|inspected|applied|discarded`).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "name",
+            "sha256",
+            "size",
+            "age_ms",
+            "state",
+            "referenced_by_active_session"
+          ],
+          "type": "object"
+        },
+        "CategoryUsage": {
+          "description": "One category's usage line (T1: \"sizes, ages, and policies\").",
+          "properties": {
+            "bytes": {
+              "description": "Total bytes on disk.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "category": {
+              "$ref": "#/$defs/StorageCategory",
+              "description": "The category."
+            },
+            "items": {
+              "description": "The item count (blobs, rolls, charts, worktrees; `1` for the DB\nfile).",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "newest_age_ms": {
+              "description": "The newest item's age, when the category has dated items.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            },
+            "oldest_age_ms": {
+              "description": "The oldest item's age, when the category has dated items.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": [
+                "integer",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "category",
+            "bytes",
+            "items"
+          ],
+          "type": "object"
+        },
+        "OrphanBlob": {
+          "description": "One orphaned CAS blob (a leak: no metadata row references it — the\nM131 A3 no-orphan property found one). Cleaning a leak needs no\nconsent: nothing can trace it to a session.",
+          "properties": {
+            "age_ms": {
+              "description": "Age relative to the snapshot's `now_ms`.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "sha256": {
+              "description": "The blob hash.",
+              "type": "string"
+            },
+            "size": {
+              "description": "The blob size in bytes.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "sha256",
+            "size",
+            "age_ms"
+          ],
+          "type": "object"
+        },
+        "PendingCleanup": {
+          "description": "One pending (un-purged) cleanup receipt, the wire's lean mirror of the\nexecutor's receipt.",
+          "properties": {
+            "deadline_ms": {
+              "description": "When the undo window closes (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "discarded_artifacts": {
+              "description": "The artifact rows the pass discarded.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "reclaimed_bytes": {
+              "description": "The bytes the pass reclaimed (CAS only).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "staged_blobs": {
+              "description": "The staged blobs awaiting purge.",
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "token": {
+              "description": "The undo token (`storage.undo`'s argument).",
+              "type": "string"
+            }
+          },
+          "required": [
+            "token",
+            "deadline_ms",
+            "staged_blobs",
+            "discarded_artifacts",
+            "reclaimed_bytes"
+          ],
+          "type": "object"
+        },
+        "StorageCategory": {
+          "description": "The storage-view categories (T1: \"artifacts, worktrees, logs, caches,\nDB\"). The `snake_case` names are the stable wire vocabulary the Swift\npane renders verbatim.",
+          "oneOf": [
+            {
+              "const": "artifacts",
+              "description": "The artifact CAS + metadata rows (M131).",
+              "type": "string"
+            },
+            {
+              "const": "worktrees",
+              "description": "The M68 worktrees (report-only: removal is the M82 verb).",
+              "type": "string"
+            },
+            {
+              "const": "logs",
+              "description": "The M15 log directory (capped by `[logs].max_total_mb`).",
+              "type": "string"
+            },
+            {
+              "const": "caches",
+              "description": "The M109 chart cache (LRU-capped, per-repo stems, H-032).",
+              "type": "string"
+            },
+            {
+              "const": "database",
+              "description": "The M12 SQLite store (reclaimed by `braid db vacuum`).",
+              "type": "string"
+            }
+          ]
+        },
+        "StoragePolicy": {
+          "description": "The cleanup policies the planner folds (T1: \"keep N days / N GB /\napplied-only\"). The janitor's cadence and the undo window are\noperations, not decisions — they live in the `[storage]` config\nsection, not here.",
+          "properties": {
+            "artifacts_applied_only": {
+              "description": "Only settled artifacts (`applied`/`discarded`) join the plan when\n`true` (the default — the safest reading of \"applied-only\"); when\n`false`, unapplied artifacts join as consent-gated items. A1's\nconsent gate is independent of this flag either way.",
+              "type": "boolean"
+            },
+            "artifacts_keep_days": {
+              "description": "Auto-clean applied artifacts older than this many days; `0` keeps\neverything by age.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "artifacts_max_total_bytes": {
+              "description": "The artifact-store quota in bytes; `0` = unlimited.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "cache_cap_bytes": {
+              "description": "The chart-cache cap in bytes (the M109 cache cap); `0` = the cache\ncategory is not janitor-managed.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "logs_max_total_bytes": {
+              "description": "The log-directory cap in bytes (echoed from `[logs].max_total_mb`);\n`0` = the logs category is not janitor-managed.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "artifacts_keep_days",
+            "artifacts_max_total_bytes",
+            "artifacts_applied_only",
+            "logs_max_total_bytes",
+            "cache_cap_bytes"
+          ],
+          "type": "object"
+        },
+        "UsageSnapshot": {
+          "description": "The facts one planner run decides on: the per-category usage lines,\nthe artifact facts and the orphaned blobs. Produced by the daemon's\nscan (real fs/SQLite/git inputs) and by tests (M24 determinism).",
+          "properties": {
+            "artifacts": {
+              "description": "The artifact facts (the bounded page the scan walked).",
+              "items": {
+                "$ref": "#/$defs/ArtifactFact"
+              },
+              "type": "array"
+            },
+            "categories": {
+              "description": "The per-category usage lines (worktrees and the database included).",
+              "items": {
+                "$ref": "#/$defs/CategoryUsage"
+              },
+              "type": "array"
+            },
+            "now_ms": {
+              "description": "The scan's `now` (epoch ms) — ages are relative to it.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "orphan_blobs": {
+              "description": "The orphaned CAS blobs the scan found.",
+              "items": {
+                "$ref": "#/$defs/OrphanBlob"
+              },
+              "type": "array"
+            }
+          },
+          "required": [
+            "now_ms",
+            "categories",
+            "artifacts",
+            "orphan_blobs"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`storage.usage` result (M156 T1): the snapshot, the live policy echo,\nand the pending cleanups.",
+      "properties": {
+        "pending": {
+          "description": "The un-purged cleanup receipts (the view's \"pending cleanup\" rows).",
+          "items": {
+            "$ref": "#/$defs/PendingCleanup"
+          },
+          "type": "array"
+        },
+        "policy": {
+          "$ref": "#/$defs/StoragePolicy",
+          "description": "The live cleanup policy the janitor enforces (the view's policy\ncolumn; the echo, never a second source of truth)."
+        },
+        "snapshot": {
+          "$ref": "#/$defs/UsageSnapshot",
+          "description": "The usage snapshot (categories, artifact facts, orphan blobs)."
+        },
+        "undo_window_ms": {
+          "description": "The undo window the executor stages into (ms).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "snapshot",
+        "policy",
+        "undo_window_ms",
+        "pending"
+      ],
+      "title": "StorageUsageResult",
+      "type": "object"
+    },
+    "StorageWipeParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`storage.wipe` params (M163 T3): the destructive delete-all the\nPrivacy pane drives. The explicit confirmation is mandatory — the\nmethod answers `E4002` without it (INV-12: irreversible actions are\nclearly flagged and confirmed).",
+      "properties": {
+        "confirm": {
+          "description": "The user's explicit confirmation; `false` is always refused.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "confirm"
+      ],
+      "title": "StorageWipeParams",
+      "type": "object"
+    },
+    "StorageWipeResult": {
+      "$defs": {
+        "WipedCategory": {
+          "description": "One wiped category's receipt row (the \"what was deleted\" answer).",
+          "properties": {
+            "bytes": {
+              "description": "The bytes reclaimed (files and blobs; 0 for row-only categories).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "category": {
+              "description": "The category name (the data inventory's vocabulary,\n`docs/privacy/data-inventory.md`).",
+              "type": "string"
+            },
+            "items": {
+              "description": "The rows or blobs removed.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "category",
+            "items",
+            "bytes"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`storage.wipe` result (M163 T3): the per-category delete-all receipt.",
+      "properties": {
+        "categories": {
+          "description": "One row per wiped category (metadata rows, CAS blobs, logs,\nchart cache).",
+          "items": {
+            "$ref": "#/$defs/WipedCategory"
+          },
+          "type": "array"
+        },
+        "reclaimed_bytes": {
+          "description": "The bytes reclaimed across every category.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "categories",
+        "reclaimed_bytes"
+      ],
+      "title": "StorageWipeResult",
+      "type": "object"
+    },
     "TabFocusEvent": {
       "$defs": {
         "FocusCommand": {
@@ -11601,6 +12407,35 @@
         "status"
       ],
       "title": "TimelineTurnDto",
+      "type": "object"
+    },
+    "WipedCategory": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One wiped category's receipt row (the \"what was deleted\" answer).",
+      "properties": {
+        "bytes": {
+          "description": "The bytes reclaimed (files and blobs; 0 for row-only categories).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "category": {
+          "description": "The category name (the data inventory's vocabulary,\n`docs/privacy/data-inventory.md`).",
+          "type": "string"
+        },
+        "items": {
+          "description": "The rows or blobs removed.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "category",
+        "items",
+        "bytes"
+      ],
+      "title": "WipedCategory",
       "type": "object"
     },
     "WorktreeCreateParams": {
