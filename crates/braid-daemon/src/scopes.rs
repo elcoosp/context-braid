@@ -227,6 +227,11 @@ fn required_capability(method: &str) -> Option<Capability> {
         // previewable and undo-windowed; the export writes the daemon's
         // Downloads directory — the peer never names a path).
         | "storage.cleanup.apply" | "storage.undo" | "storage.export"
+        // M163 (`docs/milestones/M163.md`): the Privacy pane's delete-all
+        // is the most destructive user action the wire serves — Act, and
+        // only with the params' explicit `confirm` flag (the method
+        // refuses without it; the usage read above is the preview).
+        | "storage.wipe"
         // M182/M184 (`docs/milestones/M182.md`, `docs/milestones/M184.md`):
         // the CI-loop lifecycle actions mutate the automation queue —
         // user actions like the inbox triage above.
@@ -465,6 +470,9 @@ mod tests {
             "storage.cleanup.apply",
             "storage.undo",
             "storage.export",
+            // M163 (`docs/milestones/M163.md`): the delete-all joins the
+            // matrix with the other Act verbs.
+            "storage.wipe",
             // M159 (`docs/milestones/M159.md`): the review queue joins the
             // matrix — the list/view reads and the batch decide action.
             "queue.list",
