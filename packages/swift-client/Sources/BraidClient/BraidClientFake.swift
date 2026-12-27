@@ -22,6 +22,12 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     var _stagedCleanupApply: StorageCleanupApplyAnswer = StorageCleanupApplyAnswer(
         token: "cu-1-1", deadlineMs: 3_600_000, stagedBlobs: 0,
         discardedArtifacts: 0, reclaimedBytes: 0)
+    var _stagedWipe: StorageWipeAnswer = StorageWipeAnswer(
+        categories: [
+            StorageWipedCategory(category: "artifact blobs (CAS)", items: 1, bytes: 2_048),
+        ],
+        reclaimedBytes: 2_048
+    )
     var _stagedUndo: StorageUndoAnswer = StorageUndoAnswer(
         restoredBlobs: 0, restoredArtifacts: 0)
     private let lock = NSLock()
@@ -726,6 +732,15 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
         stagedUndo
     }
 
+    /// M163: the staged wipe receipt (the fake records the call; the
+    /// confirm flag rides verbatim like the wire's gate expects).
+    public func storageWipe(confirm: Bool) async throws -> StorageWipeAnswer {
+        lock.lock()
+        history.append("storage.wipe")
+        lock.unlock()
+        return stagedWipe
+    }
+
     /// Records the write and answers the staged changed keys (M96 slice 3);
     /// the document's live effect is the caller's staged describe.
     public func importConfiguration(_ document: String) async throws -> [String] {
@@ -1166,6 +1181,11 @@ extension BraidClientFake {
     public var stagedStorageUsage: StorageUsageAnswer {
         get { _stagedStorageUsage }
         set { _stagedStorageUsage = newValue }
+    }
+    /// M163: the staged delete-all receipt (the tests overwrite it).
+    public var stagedWipe: StorageWipeAnswer {
+        get { _stagedWipe }
+        set { _stagedWipe = newValue }
     }
     public var stagedCleanupApply: StorageCleanupApplyAnswer {
         get { _stagedCleanupApply }
