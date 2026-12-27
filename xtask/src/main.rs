@@ -63,14 +63,17 @@ use braid_proto::v2::{
     ShortcutsActionEntry, ShortcutsBinding, ShortcutsDescribeParams, ShortcutsDescribeResult,
     ShortcutsSetParams, ShortcutsSetResult, SnoozeParams, SnoozeResult, TabFocusEvent,
     TabFocusParams, TabSyncParams, TabSyncResult, TerminalCatalogEntry, TimelineTurnDto,
-    WorktreeCreateParams, WorktreeCreateResult, WorktreeEntry, ZipFetchDecline, ZipFetchParams,
-    ZipFetchReceipt, ZipFetchResult,
+    WipedCategory, WorktreeCreateParams, WorktreeCreateResult, WorktreeEntry, ZipFetchDecline,
+    ZipFetchParams, ZipFetchReceipt, ZipFetchResult,
 };
 use braid_proto::v2::{
     ArtifactApplyParams, ArtifactApplyPlanEntry, ArtifactApplyResult, ArtifactExportParams,
     ArtifactExportResult, ArtifactOpenParams, ArtifactOpenResult, ArtifactPathParams,
     ArtifactPathResult, ArtifactPreviewEntry, ArtifactPreviewParams, ArtifactPreviewResult,
-    ArtifactRevealParams, ArtifactRevealResult,
+    ArtifactRevealParams, ArtifactRevealResult, PendingCleanup, StorageCleanupApplyParams,
+    StorageCleanupApplyResult, StorageCleanupPreviewParams, StorageCleanupPreviewResult,
+    StorageExportParams, StorageExportResult, StorageUndoParams, StorageUndoResult,
+    StorageUsageParams, StorageUsageResult, StorageWipeParams, StorageWipeResult,
 };
 use braid_proto::v2::{
     BookmarkDeleteParams, BookmarkDeleteResult, BookmarkPutParams, BookmarkPutResult,
@@ -100,6 +103,7 @@ use xtask::{audit_package, docs_lint, version_check};
 mod adapter_program;
 mod budgets;
 mod divergent_defaults;
+mod egress_audit;
 mod error_codes_gen;
 mod error_lint;
 mod loadtest;
@@ -369,6 +373,27 @@ fn schema_body() -> Result<String> {
         QueueDecision,
         CiSignal,
         TimeboxState,
+        // M156 (`docs/milestones/M156.md`): the storage family joins the
+        // schema-first projection — the usage/preview/apply/undo/export
+        // surface the storage dashboard drives. (The M156 delivery missed
+        // this projection block; M163's schema regeneration closes the
+        // drift together with its own delete-all types.)
+        StorageUsageParams,
+        StorageUsageResult,
+        PendingCleanup,
+        StorageCleanupPreviewParams,
+        StorageCleanupPreviewResult,
+        StorageCleanupApplyParams,
+        StorageCleanupApplyResult,
+        StorageUndoParams,
+        StorageUndoResult,
+        StorageExportParams,
+        StorageExportResult,
+        // M163 (`docs/milestones/M163.md`): the delete-all the Privacy
+        // pane drives — the confirmed wipe and its per-category receipt.
+        StorageWipeParams,
+        StorageWipeResult,
+        WipedCategory,
     );
 
     let meta = serde_json::json!({
@@ -715,6 +740,7 @@ fn main() -> Result<()> {
         // M29 T2/A2: the error-handling hygiene gate (bare `catch {}` in TS,
         // uncommented `let _ =` in Rust).
         Some("error-lint") => error_lint::run_error_lint(),
+        Some("egress-audit") => egress_audit::run_egress_audit(&args[1..]),
         // M198 A2 (`docs/milestones/M198.md`): the local-API OpenAPI
         // drift gate — regenerate the document and compare it against
         // the committed snapshot; breaking changes fail the check.
