@@ -47,6 +47,24 @@ passes to `codesign --entitlements`):
 - **`com.apple.security.cs.disable-library-validation`** — not needed; all
   linked libraries are first-party or statically linked.
 
+
+## The App Group entitlement (native app + Safari container, M161)
+
+The M161 entitlement review (`cargo run -p xtask -- audit-package --check`,
+parser in `xtask/src/audit_package.rs`) joins every committed `.entitlements`
+plist against this document, so each key below is justified here — not only
+in the plist's own comment:
+
+| File | Key | Value | Justification |
+|---|---|---|---|
+| `apps/ContextBraid/ContextBraid/ContextBraid.entitlements` | `com.apple.security.application-groups` | `group.com.contextbraid` | The app publishes the M118 widget snapshot cache into the App Group (`WidgetSnapshotPublisher.swift`, the widget side is read-only) and is the M111 notification identity. INV-09: one row, re-argued at review. |
+| `safari-app/ContextBraid/ContextBraid.entitlements` | `com.apple.security.application-groups` | `group.com.contextbraid` | M48 T1: the App Group is the whole rendezvous contract — the container publishes the daemon's UDS rendezvous the extension reads. |
+| `safari-app/ContextBraidExtension/ContextBraidExtension.entitlements` | `com.apple.security.application-groups` | `group.com.contextbraid` | M48 T1: the same App Group as the containing app — the web extension consumes the rendezvous the container published. |
+
+The review fails closed on any committed plist key this document does not
+name; adding an entitlement without a row here breaks
+`audit-package --check` in CI.
+
 ## CI wiring
 
 `.github/workflows/release.yml` signs each artifact with
