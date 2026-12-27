@@ -1,8 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import {
   Action,
+  ActionPanel,
   Clipboard,
   Icon,
+  List,
   Toast,
   __recorded,
   __recordedActions,
@@ -91,6 +95,33 @@ describe('raycast-api mock (M24 T2)', () => {
   it('records launchCommand payloads', async () => {
     await launchCommand({ name: 'context-braid.show-logs' });
     expect(__recorded().launchedCommands).toEqual([{ name: 'context-braid.show-logs' }]);
+  });
+
+  it('records the owning row so multi-row suites press the selected action (M159 slice 2)', () => {
+    __resetRaycastMock();
+    // A titled List.Item renders its ActionPanel with an untitled wrapper:
+    // the action's owner is the nearest titled ancestor (the row's name).
+    // A real (static) render reconciles the element props, so the nested
+    // Action function actually runs — a direct invocation would not.
+    renderToStaticMarkup(
+      createElement(
+        List.Item,
+        {
+          title: 'demo--fix-7.zip',
+          actions: createElement(ActionPanel, undefined, createElement(Action, {
+            title: 'Discard',
+            onAction: () => undefined,
+          })),
+        },
+      ),
+    );
+    const actions = __recordedActions();
+    expect(actions).toHaveLength(1);
+    expect(actions[0]?.owner).toBe('demo--fix-7.zip');
+    // The direct-invocation path (no React render) has no owner — honest
+    // absence instead of a crash.
+    Action({ title: 'standalone', onAction: () => undefined });
+    expect(__recordedActions().at(-1)?.owner).toBeUndefined();
   });
 
   it('exposes an Icon catalogue whose members are stable tokens', () => {
