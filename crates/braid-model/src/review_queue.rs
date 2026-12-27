@@ -193,7 +193,7 @@ pub fn timebox_state(elapsed_ms: u64, budget_ms: u64) -> TimeboxState {
 #[cfg(test)]
 mod tests {
     use super::{CiSignal, QueueDecision, ReviewQueueItem, TimeboxState, timebox_state};
-    use crate::artifact::{ArtifactKind, ArtifactState, SafetyVerdict};
+    use crate::artifact::{ArtifactKind, ArtifactState};
 
     fn item(id: &str, created_ms: u64, focused: bool, ci: CiSignal) -> ReviewQueueItem {
         ReviewQueueItem {
