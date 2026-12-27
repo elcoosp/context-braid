@@ -155,6 +155,25 @@
       ]
     },
     {
+      "id": "raycastReviewQueue",
+      "surface": "raycast",
+      "window": "Review Queue command (M159)",
+      "entries": [
+        { "id": "apply", "title": "Apply artifact", "glyph": "A", "raycast": { "modifiers": [], "key": "a" }, "aligns": null, "note": "M159 T1: one-key apply; the INV-12 confirm gate rides the keypress." },
+        { "id": "discard", "title": "Discard", "glyph": "D", "raycast": { "modifiers": [], "key": "d" }, "aligns": null },
+        { "id": "runTests", "title": "Run tests", "glyph": "T", "raycast": { "modifiers": [], "key": "t" }, "aligns": null },
+        { "id": "openDiff", "title": "Open diff", "glyph": "O", "raycast": { "modifiers": [], "key": "o" }, "aligns": null },
+        {
+          "id": "batchDiscardFailing",
+          "title": "Discard failing",
+          "glyph": "⌘D",
+          "raycast": { "modifiers": ["cmd"], "key": "d" },
+          "aligns": null,
+          "note": "T1's batch fold: the failing-CI rows in one decide call."
+        }
+      ]
+    },
+    {
       "id": "raycastMenuBar",
       "surface": "raycast",
       "window": "Menu Bar extra (M92/M107)",
