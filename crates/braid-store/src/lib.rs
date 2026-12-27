@@ -115,7 +115,7 @@ pub use store::{
     StoredAlias, StoredArtifact, StoredArtifactApply, StoredArtifactReview, StoredAttentionItem,
     StoredCorrection, StoredEvent, StoredHandoffLink, StoredLedgerEntry, StoredNotification,
     StoredProjectGroup, StoredPromptIndex, StoredProvenance, StoredSessionRecord, StoredSyncDevice,
-    StoredSyncRecord, WriteOp,
+    StoredSyncRecord, WipeCounts, WriteOp,
 };
 pub use streaming::{
     CancelToken, DEFAULT_CHUNK_BYTES, DEFAULT_MAX_BYTES, StreamConfig, StreamError, StreamHash,
