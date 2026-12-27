@@ -79,6 +79,8 @@ jobs:
         run: cargo run -p xtask -- ci-pin --check
       - name: docs-accuracy gate (M30 A2/A3)
         run: cargo run -p xtask -- docs-lint
+      - name: audit-package gate (M161 A2)
+        run: cargo run -p xtask -- audit-package --check
       - name: version-parity gate (M31 A2)
         run: cargo run -p xtask -- version-check
       - name: local API OpenAPI drift check (M198 A2)
