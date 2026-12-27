@@ -198,6 +198,19 @@ const GRANDFATHERED: &[(&str, &str)] = &[
     // instead: the subcommand tree moved to `cli_command.rs`.
     ("braid-daemon/src/storage_wire.rs", "M13"),
     ("braid-daemon/src/server.rs", "M7"),
+    // The M160 gate delivery found the two M159 review-queue files above
+    // the budget (728 and 928 lines, verified with `wc -l`): the M159
+    // train's slice-1 notes recorded the ENOSPC-blocked regression legs,
+    // so the drift was never observed until this gate ran the suite.
+    // Splitting the delivered wire surface (the derived list join, the
+    // decide dispatch, the diff walk and the metrics seam in one
+    // reviewable unit) and its suite (13 wire tests over the real store
+    // seams — splitting would scatter the join/decision matrix) is the
+    // drive-by refactor the budget's own header forbids; the splits
+    // belong to their owning milestones (tracked in the M159 completion
+    // notes, M217 owns the technical-debt reset).
+    ("braid-daemon/src/review_queue_wire.rs", "M159"),
+    ("braid-daemon/tests/review_queue_wire.rs", "M159"),
 ];
 
 fn collect_rs_files(dir: &Path, out: &mut Vec<PathBuf>) {
