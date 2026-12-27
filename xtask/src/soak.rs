@@ -89,35 +89,53 @@ pub fn run_soak_cli(args: &[String]) -> Result<()> {
         .enable_all()
         .build()
         .context("build tokio runtime")?;
-    let violations = runtime.block_on(run_soak(minutes, tabs))?;
-    if violations.is_empty() {
-        println!("soak ok: {minutes} min with {tabs} synthetic tabs stayed inside the A1 budget");
-        return Ok(());
+    match runtime.block_on(run_soak(minutes, tabs))? {
+        braid_daemon::soak::SoakVerdict::WarmupNotReached => {
+            println!(
+                "soak smoke: {minutes} min with {tabs} synthetic tabs finished inside the \
+                 10-minute warm-up window — the rig exercised the harness and sampled the \
+                 gauges; the A1 growth verdict belongs to the nightly long form (M28 T1/A1)"
+            );
+            Ok(())
+        }
+        braid_daemon::soak::SoakVerdict::Green => {
+            println!(
+                "soak ok: {minutes} min with {tabs} synthetic tabs stayed inside the A1 budget"
+            );
+            Ok(())
+        }
+        braid_daemon::soak::SoakVerdict::Violations(violations) => {
+            eprintln!("soak: budget violations (M28 A1):");
+            for violation in &violations {
+                eprintln!(
+                    "  {}: {:.1}%/h (budget {:.1}%/h)",
+                    violation.metric,
+                    violation.growth_per_hour * 100.0,
+                    violation.budget * 100.0
+                );
+            }
+            std::process::exit(1);
+        }
     }
-    eprintln!("soak: budget violations (M28 A1):");
-    for violation in &violations {
-        eprintln!(
-            "  {}: {:.1}%/h (budget {:.1}%/h)",
-            violation.metric,
-            violation.growth_per_hour * 100.0,
-            violation.budget * 100.0
-        );
-    }
-    std::process::exit(1);
 }
 
-async fn run_soak(minutes: u64, tabs: usize) -> Result<Vec<braid_daemon::soak::SoakViolation>> {
+async fn run_soak(minutes: u64, tabs: usize) -> Result<braid_daemon::soak::SoakVerdict> {
     let harness = braid_daemon::chaos::ChaosHarness::start("xtask-soak").await?;
     let budget = SoakBudget::roadmap_default();
     let mut run = SoakRun::new();
     let deadline = std::time::Instant::now() + Duration::from_secs(minutes * 60);
+    // The sample clock is run-relative: `SoakBudget::warmup_ms` is a
+    // duration from run start, so feeding epoch milliseconds would defeat
+    // the warm-up window and read the startup allocator ramp as a leak
+    // (M28 A1 judges "growth > 5 %/h after warm-up").
+    let start_wall_ms = wall_millis();
     let sample_every = Duration::from_secs(15);
     let mut last_sample = std::time::Instant::now();
     let mut churn_cycles = 0u64;
     while std::time::Instant::now() < deadline {
         if last_sample.elapsed() >= sample_every {
             last_sample = std::time::Instant::now();
-            run.record(ProcessSample::capture(wall_millis()));
+            run.record(ProcessSample::capture(run_relative_ms(start_wall_ms)));
         }
         // Synthetic tabs/repos/editors (M28 T1): rotate a bounded tab fleet
         // through status updates so state churn stays representative without
@@ -138,14 +156,19 @@ async fn run_soak(minutes: u64, tabs: usize) -> Result<Vec<braid_daemon::soak::S
         churn_cycles += 1;
         tokio::time::sleep(Duration::from_millis(50)).await;
     }
-    run.record(ProcessSample::capture(wall_millis()));
-    let violations = run.evaluate(&budget);
+    run.record(ProcessSample::capture(run_relative_ms(start_wall_ms)));
     println!(
         "soak: {} samples, {churn_cycles} churn cycles over {minutes} min",
         run.samples().len()
     );
     harness.shutdown().await?;
-    Ok(violations)
+    Ok(run.verdict(&budget))
+}
+
+/// Milliseconds since the run started (the run-relative sample clock the
+/// [`SoakBudget::warmup_ms`] window compares against).
+fn run_relative_ms(start_wall_ms: u64) -> u64 {
+    wall_millis().saturating_sub(start_wall_ms)
 }
 
 fn wall_millis() -> u64 {
@@ -155,4 +178,26 @@ fn wall_millis() -> u64 {
             .map_or(0, |d| d.as_millis()),
     )
     .unwrap_or(0)
+}
+
+#[cfg(test)]
+mod tests {
+    /// The epoch-clock regression (the M28 rig's real caller): the sample
+    /// clock fed to `SoakRun`/`SoakBudget` is run-relative, never an epoch
+    /// instant — an epoch value defeats the warm-up window and judges the
+    /// startup allocator ramp as a leak (the daemon's
+    /// `epoch_scale_samples_defeat_the_warmup_and_violate` pins what that
+    /// mis-feeding produces; this pins the conversion the rig performs).
+    #[test]
+    fn sample_clock_is_run_relative_not_epoch() {
+        let start_wall_ms = super::wall_millis(); // the rig's real start capture
+        assert_eq!(super::run_relative_ms(start_wall_ms), 0);
+        std::thread::sleep(std::time::Duration::from_millis(15));
+        let relative = super::run_relative_ms(start_wall_ms);
+        assert!(
+            (15..600_000).contains(&relative),
+            "the sample clock stays a small run-relative duration ({relative} ms), \
+             never an epoch-scale instant that would defeat the warm-up window"
+        );
+    }
 }
