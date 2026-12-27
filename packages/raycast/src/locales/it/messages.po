@@ -142,6 +142,11 @@ msgstr "{mins}m fa"
 msgid "sessionAgeMinutes"
 msgstr "{minutes} min fa"
 
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:66
+msgid "aiToolPackBudgetTokens"
+msgstr "{tokens} token (builder M145 limitato)"
+
 #: src/PairBrowserForm.tsx:89
 msgid ""
 "1. Open chrome://extensions or brave://extensions\n"
@@ -201,6 +206,11 @@ msgstr "Età"
 msgid "inboxEmptyHint"
 msgstr "Gli avvisi degli agenti arrivano qui — confermali o rimandali"
 
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:52
+msgid "aiToolTargetTab"
+msgstr "scheda agente in {browser}"
+
 #. placeholder {0}: proj.repo_name
 #: src/lib/daemonActions.ts:58
 msgid "Alerts unmuted for {0}"
@@ -250,6 +260,11 @@ msgstr "Applicare questo artifact?"
 #: src/components/ReviewQueuePane.tsx:112
 msgid "reviewQueueMetaBranch"
 msgstr "Branch"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:52
+msgid "aiToolPackConfirm"
+msgstr "Costruire un pacchetto di contesto di {repo} e condividerlo con l’IA?"
 
 #. js-lingui-explicit-id
 #: src/components/DetailPane.tsx:77
@@ -341,6 +356,11 @@ msgstr "Connessione al motore locale…"
 #: src/components/EmptyState.tsx:61
 msgid "m102ConnLost"
 msgstr "Connessione persa"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:87
+msgid "aiToolPackDone"
+msgstr "Pacchetto di contesto per {repo} — {files} file, {excluded} esclusioni di budget, sha256 {sha}:"
 
 #: src/index.tsx:102
 msgid "ContextBraid engine active"
@@ -641,6 +661,16 @@ msgstr "Correggi i problemi (doctor --fix)"
 #: src/switch-workspace.tsx:133
 msgid "switcherFocusAgent"
 msgstr "Metti a fuoco la scheda dell'agente"
+
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:71
+msgid "aiToolFocusConfirm"
+msgstr "Portare in primo piano il lavoro degli agenti di {repo}?"
+
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:93
+msgid "aiToolFocusDone"
+msgstr "{repo} in primo piano: {detail}"
 
 #. js-lingui-explicit-id
 #: src/components/ActionsPanel.tsx:125
@@ -947,6 +977,11 @@ msgid "reviewQueueTimeboxOverBudget"
 msgstr "fuori budget"
 
 #. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:63
+msgid "aiToolInfoPackBudget"
+msgstr "Budget del pacchetto"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:43
 msgid "wizardStepPairBrowsersTitle"
 msgstr "Abbina i browser"
@@ -1056,6 +1091,12 @@ msgstr "I repository sono connessi, ma nessuna scheda agente del browser sta rip
 #: src/lib/setupSteps.ts:99
 msgid "wizardReposFound"
 msgstr "repository scoperti"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:59
+#: src/tools/focus-repo.ts:78
+msgid "aiToolInfoRepository"
+msgstr "Repository"
 
 #. js-lingui-explicit-id
 #: src/setup-wizard.tsx:284
@@ -1221,6 +1262,11 @@ msgid "Switch to {0} ({1})"
 msgstr "Passa a {0} ({1})"
 
 #. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:82
+msgid "aiToolInfoTarget"
+msgstr "Destinazione"
+
+#. js-lingui-explicit-id
 #: src/lib/setupSteps.ts:172
 msgid "wizardTestNotified"
 msgstr "notifica di prova mostrata"
@@ -1257,6 +1303,11 @@ msgid "reviewQueueNoDiffYet"
 msgstr "Il percorso del diff non ha trovato modifiche"
 
 #. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:58
+msgid "aiToolTargetEditor"
+msgstr "l’editor"
+
+#. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:72
 msgid "m102NoReposBody"
 msgstr "Il motore non ha scoperto repository. Aggiungine uno con `braid repos add /path/to/repo`."
@@ -1270,6 +1321,11 @@ msgstr "Il motore ha rifiutato il ruolo o le credenziali di questo client. Esegu
 #: src/components/EmptyState.tsx:62
 msgid "m102ConnLostBody"
 msgstr "Il motore locale ha smesso di rispondere — riprova ora o attendi la riconnessione automatica."
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:71
+msgid "aiToolPackBudgetDefault"
+msgstr "il predefinito M145 (30k token, limitato)"
 
 #. js-lingui-explicit-id
 #: src/artifacts.tsx:70
