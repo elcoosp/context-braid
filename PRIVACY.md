@@ -109,6 +109,29 @@ disabling the setting deletes every previously donated item from the
 index. The index itself is system-local storage on your machine; no
 network egress is involved (INV-08).
 
+## AI assistant surfaces (M200)
+
+The AI assistant surfaces — the Raycast AI tools and the Siri/Shortcuts
+App Intents — read the same local daemon data the cockpit reads, over the
+same local Unix socket, with no new network destination (INV-08).
+
+- **Raycast AI tools:** the `agent-status` tool is read-only and answers
+  with metadata only (repository names, branches, agent counts, honest
+  states). The `focus-repo` tool drives your windows and **confirms
+  before it acts**; the `build-context-pack` tool renders the bounded
+  M145 context pack of one repository and **confirms before any
+  repository content is shared with the AI host** — the confirmation
+  names the repository and the token budget, and cancelling it means
+  nothing is shared. The pack content itself is your repository's own
+  text, built locally by the daemon's M145 builder; the only hop is to
+  the AI host you invoked the tool from.
+- **Siri/Shortcuts answers:** intent dialogs are metadata-only by
+  construction (counts, branch, mute state). Session titles ride the
+  assistant surfaces only while `privacy.spotlight_indexing` is on (the
+  M100 gate, off by default); with the gate off the picker and Spotlight
+  see the honest `session <id>` placeholder instead of a title. An
+  absent gate value (an older daemon) reads as off.
+
 ## In-app feedback and diagnostics attachment (M126)
 
 Feedback is **always user-initiated** — ContextBraid runs no survey, no
