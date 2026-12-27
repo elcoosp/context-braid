@@ -32,7 +32,7 @@ use braid_proto::v2::{
     MAX_STORAGE_FACTS, PendingCleanup, StorageCleanupApplyParams, StorageCleanupApplyResult,
     StorageCleanupPreviewParams, StorageCleanupPreviewResult, StorageExportParams,
     StorageExportResult, StorageUndoParams, StorageUndoResult, StorageUsageParams,
-    StorageUsageResult,
+    StorageUsageResult, StorageWipeParams, StorageWipeResult, WipedCategory,
 };
 use braid_store::artifacts::ArtifactService;
 use braid_store::cleanup::{self, CleanupReceipt, pending_receipts};
@@ -133,6 +133,14 @@ where
             let p: StorageCleanupApplyParams = params(raw_params)?;
             let service = provider().await.map_err(V2Error::from)?;
             let result = handle_storage_cleanup_apply(&service, &p)
+                .await
+                .map_err(V2Error::from)?;
+            result_envelope(v, id, &result)
+        }
+        "storage.wipe" => {
+            let p: StorageWipeParams = params(raw_params)?;
+            let service = provider().await.map_err(V2Error::from)?;
+            let result = handle_storage_wipe(&service, &p)
                 .await
                 .map_err(V2Error::from)?;
             result_envelope(v, id, &result)
@@ -665,4 +673,157 @@ fn fs_age_ms(path: &Path, now_ms: u64) -> u64 {
         .map_or(0, |duration| {
             now_ms.saturating_sub(u64::try_from(duration.as_millis()).unwrap_or(u64::MAX))
         })
+}
+
+/// `storage.wipe` (M163 T3): the Privacy pane's delete-all. The explicit
+/// `confirm` flag is mandatory (the action is irreversible — INV-12's
+/// clearly-flagged clause; `E4002` without it) and the whole wipe runs
+/// off the async runtime (INV-01).
+///
+/// # Errors
+///
+/// See [`handle_storage_wipe_with_paths`].
+pub async fn handle_storage_wipe(
+    service: &Arc<ArtifactService>,
+    p: &StorageWipeParams,
+) -> Result<StorageWipeResult> {
+    let paths = ScanPaths::default_paths(crate::logging::default_log_dir());
+    handle_storage_wipe_with_paths(service, p, &paths).await
+}
+
+/// The paths-injected wipe seam (the test deterministic path; M24 — the
+/// wipe touches the rig's directories, never the production run dir).
+///
+/// # Errors
+///
+/// The coded `E4002` error without the confirmation flag;
+/// [`anyhow::Error`] for store/CAS/fs failures.
+pub async fn handle_storage_wipe_with_paths(
+    service: &Arc<ArtifactService>,
+    p: &StorageWipeParams,
+    paths: &ScanPaths,
+) -> Result<StorageWipeResult> {
+    if !p.confirm {
+        return Err(anyhow::Error::new(CodedError::new(
+            ErrorCode::StateConflict,
+            "storage.wipe requires the explicit confirm flag — the delete-all is irreversible (INV-12)",
+        )));
+    }
+    let service = Arc::clone(service);
+    let scan = paths.clone();
+    let receipt = tokio::task::spawn_blocking(move || wipe_everything(&service, &scan))
+        .await
+        .map_err(|err| anyhow!("storage.wipe task panicked: {err}"))??;
+    Ok(receipt)
+}
+
+/// The delete-all executor (M163 T3): the CAS blobs, every metadata
+/// category (the store's transactional receipt), the M15 log dir and the
+/// M109 chart cache. The file walks stay capped (INV-13). Sync by design:
+/// the daemon runs it inside `spawn_blocking` (INV-01), the `braid
+/// storage --wipe` verb calls it directly (a short-lived process).
+///
+/// # Errors
+///
+/// [`anyhow::Error`] for store/CAS/fs failures.
+pub fn wipe_everything(service: &ArtifactService, paths: &ScanPaths) -> Result<StorageWipeResult> {
+    let mut categories: Vec<WipedCategory> = Vec::new();
+    // 1. The content-addressed blobs (the usage before the removal —
+    // every blob goes, nothing is "referenced" once the rows are gone).
+    let cas_bytes = service.cas().usage()?;
+    let mut blobs = 0_u64;
+    for sha in service.cas().blobs()? {
+        if service.cas().remove(&sha)? {
+            blobs = blobs.saturating_add(1);
+        }
+    }
+    categories.push(WipedCategory {
+        category: "artifact blobs (CAS)".to_string(),
+        items: blobs,
+        bytes: cas_bytes,
+    });
+    // 2. The metadata rows (one transactional receipt from the store).
+    let store = service.store();
+    let counts = {
+        let guard = store.lock().map_err(|_| anyhow!("store lock poisoned"))?;
+        guard.wipe_user_data()?
+    };
+    let row_categories: [(&str, u64); 12] = [
+        ("sessions", counts.sessions),
+        ("events", counts.events),
+        ("notification receipts", counts.notifications),
+        ("attention items", counts.attention_items),
+        (
+            "matching corrections & aliases",
+            counts.corrections.saturating_add(counts.aliases),
+        ),
+        ("artifact records", counts.artifacts),
+        (
+            "apply/review/ledger rows",
+            counts
+                .artifact_applies
+                .saturating_add(counts.artifact_reviews)
+                .saturating_add(counts.ledger_entries),
+        ),
+        ("hand-off links", counts.handoff_links),
+        ("session notes", counts.notes),
+        ("session bookmarks", counts.bookmarks),
+        ("prompt-library index", counts.prompt_index),
+        ("sync records", counts.sync_records),
+    ];
+    let mut row_categories: Vec<(&str, u64)> = row_categories.into_iter().collect();
+    if counts.provenance > 0 {
+        row_categories.push(("agent provenance", counts.provenance));
+    }
+    for (category, items) in row_categories {
+        categories.push(WipedCategory {
+            category: category.to_string(),
+            items,
+            bytes: 0,
+        });
+    }
+    // 3. The braid-owned files on disk: the M15 logs and the M109 chart
+    // cache (the same dirs the usage scan walks).
+    let (log_files, log_bytes) = wipe_dir_files(&paths.log_dir)?;
+    categories.push(WipedCategory {
+        category: "log files".to_string(),
+        items: log_files,
+        bytes: log_bytes,
+    });
+    let (chart_files, chart_bytes) = wipe_dir_files(&paths.chart_cache_dir)?;
+    categories.push(WipedCategory {
+        category: "chart cache".to_string(),
+        items: chart_files,
+        bytes: chart_bytes,
+    });
+    let reclaimed_bytes = categories.iter().fold(0_u64, |total, category| {
+        total.saturating_add(category.bytes)
+    });
+    Ok(StorageWipeResult {
+        categories,
+        reclaimed_bytes,
+    })
+}
+
+/// Removes every file directly under `dir` (one level — the log rolls and
+/// the chart cache are flat), capped by [`DU_FILE_CAP`] (INV-13). Returns
+/// the (files, bytes) the wipe reclaimed.
+fn wipe_dir_files(dir: &Path) -> Result<(u64, u64)> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Ok((0, 0));
+    };
+    let mut files = 0_u64;
+    let mut bytes = 0_u64;
+    for entry in entries.flatten().take(DU_FILE_CAP) {
+        let Ok(meta) = entry.metadata() else { continue };
+        if !meta.is_file() {
+            continue;
+        }
+        let size = meta.len();
+        if std::fs::remove_file(entry.path()).is_ok() {
+            files = files.saturating_add(1);
+            bytes = bytes.saturating_add(size);
+        }
+    }
+    Ok((files, bytes))
 }
