@@ -125,6 +125,20 @@ registration swallows the combo the window would otherwise see.
 
 > `raycastAgentInbox.jumpAlert` — M127 alignment: was ⌘J; the same product action now carries one key across both Raycast contexts.
 
+### Review Queue command (M159)
+
+| Key | Action | id |
+|---|---|---|
+| `A` | Apply artifact | `raycastReviewQueue.apply` |
+| `D` | Discard | `raycastReviewQueue.discard` |
+| `T` | Run tests | `raycastReviewQueue.runTests` |
+| `O` | Open diff | `raycastReviewQueue.openDiff` |
+| `⌘D` | Discard failing | `raycastReviewQueue.batchDiscardFailing` |
+
+> `raycastReviewQueue.apply` — M159 T1: one-key apply; the INV-12 confirm gate rides the keypress.
+
+> `raycastReviewQueue.batchDiscardFailing` — T1's batch fold: the failing-CI rows in one decide call.
+
 ### Menu Bar extra (M92/M107)
 
 | Key | Action | id |
