@@ -96,6 +96,13 @@
       "mode": "view"
     },
     {
+      "name": "review-queue",
+      "title": "Review Queue",
+      "description": "Keyboard-driven triage of finished agent work: apply, test or discard (M159)",
+      "icon": "alert.png",
+      "mode": "view"
+    },
+    {
       "name": "pin-tab",
       "title": "Pin Tab to Repo",
       "description": "Pin an agent tab to a repository \u2014 corrections persist via the matcher (M105)",
