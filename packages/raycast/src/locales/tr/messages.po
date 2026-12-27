@@ -142,6 +142,11 @@ msgstr "{mins}dk önce"
 msgid "sessionAgeMinutes"
 msgstr "{minutes} dk önce"
 
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:66
+msgid "aiToolPackBudgetTokens"
+msgstr "{tokens} token (sınırlı M145 oluşturucu)"
+
 #: src/PairBrowserForm.tsx:89
 msgid ""
 "1. Open chrome://extensions or brave://extensions\n"
@@ -201,6 +206,11 @@ msgstr "Yaş"
 msgid "inboxEmptyHint"
 msgstr "Ajan alarmları buraya gelir — onaylayın veya erteleme koyun"
 
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:52
+msgid "aiToolTargetTab"
+msgstr "{browser} içindeki ajan sekmesi"
+
 #. placeholder {0}: proj.repo_name
 #: src/lib/daemonActions.ts:58
 msgid "Alerts unmuted for {0}"
@@ -250,6 +260,11 @@ msgstr "Bu artifact uygulansın mı?"
 #: src/components/ReviewQueuePane.tsx:112
 msgid "reviewQueueMetaBranch"
 msgstr "Dal"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:52
+msgid "aiToolPackConfirm"
+msgstr "{repo} için bir bağlam paketi oluşturup yapay zekâ ile paylaşayım mı?"
 
 #. js-lingui-explicit-id
 #: src/components/DetailPane.tsx:77
@@ -341,6 +356,11 @@ msgstr "Yerel motora bağlanılıyor…"
 #: src/components/EmptyState.tsx:61
 msgid "m102ConnLost"
 msgstr "Bağlantı kesildi"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:87
+msgid "aiToolPackDone"
+msgstr "{repo} için bağlam paketi — {files} dosya, {excluded} bütçe dışlaması, sha256 {sha}:"
 
 #: src/index.tsx:102
 msgid "ContextBraid engine active"
@@ -641,6 +661,16 @@ msgstr "Sorunları düzelt (doctor --fix)"
 #: src/switch-workspace.tsx:133
 msgid "switcherFocusAgent"
 msgstr "Ajan sekmesine odaklan"
+
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:71
+msgid "aiToolFocusConfirm"
+msgstr "{repo} için ajan çalışmasına odaklanılsın mı?"
+
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:93
+msgid "aiToolFocusDone"
+msgstr "{repo} odaklandı: {detail}"
 
 #. js-lingui-explicit-id
 #: src/components/ActionsPanel.tsx:125
@@ -947,6 +977,11 @@ msgid "reviewQueueTimeboxOverBudget"
 msgstr "bütçe aşımı"
 
 #. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:63
+msgid "aiToolInfoPackBudget"
+msgstr "Paket bütçesi"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:43
 msgid "wizardStepPairBrowsersTitle"
 msgstr "Tarayıcıları eşleştir"
@@ -1056,6 +1091,12 @@ msgstr "Depolar bağlı, ancak tarayıcıda henüz rapor veren bir ajan sekmesi 
 #: src/lib/setupSteps.ts:99
 msgid "wizardReposFound"
 msgstr "depolar keşfedildi"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:59
+#: src/tools/focus-repo.ts:78
+msgid "aiToolInfoRepository"
+msgstr "Depo"
 
 #. js-lingui-explicit-id
 #: src/setup-wizard.tsx:284
@@ -1221,6 +1262,11 @@ msgid "Switch to {0} ({1})"
 msgstr "{0} ({1}) öğesine geç"
 
 #. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:82
+msgid "aiToolInfoTarget"
+msgstr "Hedef"
+
+#. js-lingui-explicit-id
 #: src/lib/setupSteps.ts:172
 msgid "wizardTestNotified"
 msgstr "test bildirimi gösterildi"
@@ -1257,6 +1303,11 @@ msgid "reviewQueueNoDiffYet"
 msgstr "Diff taraması değişiklik bulamadı"
 
 #. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:58
+msgid "aiToolTargetEditor"
+msgstr "düzenleyici"
+
+#. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:72
 msgid "m102NoReposBody"
 msgstr "Motor hiçbir depo keşfetmedi. `braid repos add /dizin/depo` ile bir tane ekleyin."
@@ -1270,6 +1321,11 @@ msgstr "Motor bu istemcinin rolünü veya kimlik bilgilerini reddetti. Teşhis i
 #: src/components/EmptyState.tsx:62
 msgid "m102ConnLostBody"
 msgstr "Yerel motor yanıt vermeyi kesti — şimdi yeniden deneyin veya otomatik yeniden bağlanmayı bekleyin."
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:71
+msgid "aiToolPackBudgetDefault"
+msgstr "M145 varsayılanı (30 bin token, sınırlı)"
 
 #. js-lingui-explicit-id
 #: src/artifacts.tsx:70
