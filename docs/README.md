@@ -38,6 +38,10 @@ M30 T3: a single entry point for the `docs/` tree so contributors do not have to
 - [`keyboard.md`](keyboard.md) — the keyboard model: the generated
   shortcut map across app windows, Raycast and the global hotkeys, the
   ⌘/ cheat-sheet overlay and the conflict rules (M127).
+- [`ai-integrations.md`](ai-integrations.md) — the AI assistant surfaces:
+  the Raycast AI tools (status/focus/pack with confirmations), the tuned
+  Siri/Shortcuts App Intents and their privacy filters, and how both
+  relate to the M196 MCP server (M200).
 
 ## Drop Relay & transports
 
