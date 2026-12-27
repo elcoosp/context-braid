@@ -1,6 +1,6 @@
 {
   "name": "@context-braid/client",
-  "version": "0.9.0-beta.1",
+  "version": "0.95.0-beta.1",
   "private": true,
   "type": "module",
   "description": "Typed client for the ContextBraid IPC protocol v2 (schema-first from crates/braid-proto via xtask, M6)",
