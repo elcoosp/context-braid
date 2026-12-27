@@ -142,6 +142,11 @@ msgstr "{mins}分前"
 msgid "sessionAgeMinutes"
 msgstr "{minutes} 分前"
 
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:66
+msgid "aiToolPackBudgetTokens"
+msgstr "{tokens} トークン（M145 の制限付きビルダー）"
+
 #: src/PairBrowserForm.tsx:89
 msgid ""
 "1. Open chrome://extensions or brave://extensions\n"
@@ -198,6 +203,11 @@ msgstr "経過"
 msgid "inboxEmptyHint"
 msgstr "エージェントのアラートがここに届きます — 確認またはスヌーズしてください"
 
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:52
+msgid "aiToolTargetTab"
+msgstr "{browser} のエージェントタブ"
+
 #. placeholder {0}: proj.repo_name
 #: src/lib/daemonActions.ts:58
 msgid "Alerts unmuted for {0}"
@@ -247,6 +257,11 @@ msgstr "この Artifact を適用しますか？"
 #: src/components/ReviewQueuePane.tsx:112
 msgid "reviewQueueMetaBranch"
 msgstr "ブランチ"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:52
+msgid "aiToolPackConfirm"
+msgstr "{repo} のコンテキストパックを作成して AI と共有しますか？"
 
 #. js-lingui-explicit-id
 #: src/components/DetailPane.tsx:77
@@ -338,6 +353,11 @@ msgstr "ローカルエンジンに接続中…"
 #: src/components/EmptyState.tsx:61
 msgid "m102ConnLost"
 msgstr "接続が切断されました"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:87
+msgid "aiToolPackDone"
+msgstr "{repo} のコンテキストパック — {files} ファイル、予算除外 {excluded} 件、sha256 {sha}："
 
 #: src/index.tsx:102
 msgid "ContextBraid engine active"
@@ -638,6 +658,16 @@ msgstr "問題を修正 (doctor --fix)"
 #: src/switch-workspace.tsx:133
 msgid "switcherFocusAgent"
 msgstr "エージェントタブをフォーカス"
+
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:71
+msgid "aiToolFocusConfirm"
+msgstr "{repo} のエージェント作業に切り替えますか？"
+
+#. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:93
+msgid "aiToolFocusDone"
+msgstr "{repo} に切り替えました: {detail}"
 
 #. js-lingui-explicit-id
 #: src/components/ActionsPanel.tsx:125
@@ -944,6 +974,11 @@ msgid "reviewQueueTimeboxOverBudget"
 msgstr "予算超過"
 
 #. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:63
+msgid "aiToolInfoPackBudget"
+msgstr "パックの予算"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:43
 msgid "wizardStepPairBrowsersTitle"
 msgstr "ブラウザをペアリング"
@@ -1053,6 +1088,12 @@ msgstr "リポジトリは接続されていますが、まだ報告している
 #: src/lib/setupSteps.ts:99
 msgid "wizardReposFound"
 msgstr "リポジトリを検出しました"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:59
+#: src/tools/focus-repo.ts:78
+msgid "aiToolInfoRepository"
+msgstr "リポジトリ"
 
 #. js-lingui-explicit-id
 #: src/setup-wizard.tsx:284
@@ -1218,6 +1259,11 @@ msgid "Switch to {0} ({1})"
 msgstr "{0} ({1}) に切り替え"
 
 #. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:82
+msgid "aiToolInfoTarget"
+msgstr "切り替え先"
+
+#. js-lingui-explicit-id
 #: src/lib/setupSteps.ts:172
 msgid "wizardTestNotified"
 msgstr "テスト通知を表示しました"
@@ -1254,6 +1300,11 @@ msgid "reviewQueueNoDiffYet"
 msgstr "差分の走査で変更は見つかりませんでした"
 
 #. js-lingui-explicit-id
+#: src/tools/focus-repo.ts:58
+msgid "aiToolTargetEditor"
+msgstr "エディター"
+
+#. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:72
 msgid "m102NoReposBody"
 msgstr "エンジンはリポジトリを検出していません。`braid repos add /path/to/repo` で追加してください。"
@@ -1267,6 +1318,11 @@ msgstr "エンジンがこのクライアントのロールまたは資格情報
 #: src/components/EmptyState.tsx:62
 msgid "m102ConnLostBody"
 msgstr "ローカルエンジンが応答していません。今すぐ再試行するか、自動再接続をお待ちください。"
+
+#. js-lingui-explicit-id
+#: src/tools/build-context-pack.ts:71
+msgid "aiToolPackBudgetDefault"
+msgstr "M145 のデフォルト（3 万トークン、制限付き）"
 
 #. js-lingui-explicit-id
 #: src/artifacts.tsx:70
