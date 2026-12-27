@@ -8,7 +8,7 @@
  * `dashboard.unsubscribe`, `dashboard.get`, `repo.mute`, `tab.focus`,
  * `repo.open`, `config.set`, `config.get`, `repo.list`, `repo.add`,
  * `repo.set_root`, `session.list`, `learning.correct`, `learning.unpin`,
- * `learning.list` (the M103/M105 command surfaces consume these; the
+ * `learning.list`, `pack.build` (the M200 AI-tool suites consume these; the
  * learning store keeps its corrections for the fake's lifetime so the
  * M105 A2 "corrections persist" test reads them back over a fresh
  * connection). Unknown v2 requests answer `{ok: true}`; a scripted
@@ -26,6 +26,14 @@ export interface RecordedRequest {
   params: unknown;
 }
 
+/** The `pack.build` result shape the M200 tool suites fixture (`v2_pack.rs`). */
+export interface FakePackResult {
+  content: string;
+  sha256: string;
+  file_count: number;
+  excluded_count: number;
+}
+
 interface ScriptedFailure {
   method: string;
   code: number;
@@ -40,6 +48,8 @@ export class FakeBraidDaemon {
   private repos: unknown[] = [];
   private rootDir: string | null = null;
   private sessions: unknown[] = [];
+  /** The M200 `pack.build` fixtures: repo path → the result the daemon serves. */
+  private readonly packs = new Map<string, FakePackResult>();
   private config: Record<string, unknown> = {
     auto_download_zip: false,
     favorite_editor: "zed",
@@ -105,6 +115,11 @@ export class FakeBraidDaemon {
   /** Replaces the session summaries served by `session.list`. */
   setSessions(sessions: unknown[]): void {
     this.sessions = sessions;
+  }
+
+  /** Mounts the `pack.build` result served for one repository path (M200). */
+  setPack(repoPath: string, result: FakePackResult): void {
+    this.packs.set(repoPath, result);
   }
 
   /** Merges into the config served by `config.get` / patched by `config.set`. */
@@ -270,6 +285,22 @@ export class FakeBraidDaemon {
       case "session.list":
         this.reply(socket, req, { result: { sessions: this.sessions } });
         return;
+      case "pack.build": {
+        // The real daemon serves the M145 builder through the read scope
+        // (`repo_path` is any path `gix::discover` accepts); the fake
+        // serves the mounted fixture or the honest unknown-repo error.
+        const params = (req.params ?? {}) as { repo_path?: string };
+        const pack = this.packs.get(params.repo_path ?? "");
+        if (!pack) {
+          this.reply(socket, req, {
+            kind: "error",
+            error: { code: 3003, message: `no repository at ${params.repo_path ?? ""}` },
+          });
+          return;
+        }
+        this.reply(socket, req, { result: pack });
+        return;
+      }
       case "learning.correct": {
         const params = (req.params ?? {}) as {
           platform?: string;
