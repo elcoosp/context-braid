@@ -26,6 +26,9 @@ pub struct StorageArgs {
     pub undo: Option<String>,
     pub export: Option<String>,
     pub import: Option<String>,
+    /// M163 T3: the delete-all (`--wipe`), gated by `--confirm`.
+    pub wipe: bool,
+    pub confirm: bool,
 }
 
 /// Parses the verb's argv (`storage --usage` …).
@@ -48,6 +51,8 @@ pub fn parse_storage_args(args: &[String]) -> Result<StorageArgs> {
                 let value = args.get(index).context("--undo needs a token")?;
                 parsed.undo = Some(value.clone());
             }
+            "--wipe" => parsed.wipe = true,
+            "--confirm" => parsed.confirm = true,
             "--export" => {
                 index += 1;
                 let value = args.get(index).context("--export needs a destination")?;
@@ -79,11 +84,13 @@ pub fn run_storage_command(args: &[String]) -> Result<()> {
         + usize::from(parsed.apply)
         + usize::from(parsed.undo.is_some())
         + usize::from(parsed.export.is_some())
-        + usize::from(parsed.import.is_some());
+        + usize::from(parsed.import.is_some())
+        + usize::from(parsed.wipe);
     if action_count != 1 {
         anyhow::bail!(
             "braid storage takes exactly one action — \
-             --usage | --preview | --apply [--consent] | --undo <token> | --export <dir> | --import <dir>"
+             --usage | --preview | --apply [--consent] | --undo <token> | --export <dir> | \
+             --import <dir> | --wipe [--confirm]"
         );
     }
     let (db, _notice) = braid_store::SqliteStore::open(&braid_store::default_db_path())?;
@@ -113,6 +120,9 @@ pub fn run_storage(parsed: &StorageArgs, service: &ArtifactService) -> Result<()
     }
     if let Some(token) = &parsed.undo {
         return run_undo(service, token);
+    }
+    if parsed.wipe {
+        return run_wipe(service, parsed.confirm);
     }
     if let Some(dest) = &parsed.export {
         return run_export(service, &PathBuf::from(dest));
@@ -245,6 +255,32 @@ fn run_undo(service: &ArtifactService, token: &str) -> Result<()> {
     Ok(())
 }
 
+/// `--wipe [--confirm]`: the M163 delete-all. The refusal without
+/// `--confirm` mirrors the wire's `E4002` gate (INV-12: the action is
+/// irreversible, so it is confirmed first); the receipt prints the
+/// per-category counts the Privacy pane shows.
+fn run_wipe(service: &ArtifactService, confirm: bool) -> Result<()> {
+    if !confirm {
+        anyhow::bail!(
+            "storage wipe deletes every stored category and is irreversible — pass --confirm"
+        );
+    }
+    let paths = braid_daemon_storage_paths()?;
+    let receipt = braid_daemon::storage_wire::wipe_everything(service, &paths)?;
+    println!(
+        "wiped: {} category/categories, {} bytes reclaimed",
+        receipt.categories.len(),
+        receipt.reclaimed_bytes
+    );
+    for category in &receipt.categories {
+        println!(
+            "  {:<32} {:>8} item(s) {:>12} bytes",
+            category.category, category.items, category.bytes
+        );
+    }
+    Ok(())
+}
+
 /// `--export <dir>`: the hash-verified whole-store transfer.
 fn run_export(service: &ArtifactService, dest: &Path) -> Result<()> {
     let report =
@@ -317,6 +353,9 @@ mod tests {
         let parsed = parse_storage_args(&["--apply".to_string(), "--consent".to_string()])
             .expect("apply + consent parse");
         assert!(parsed.apply && parsed.consent);
+        let parsed = parse_storage_args(&["--wipe".to_string(), "--confirm".to_string()])
+            .expect("wipe + confirm parse");
+        assert!(parsed.wipe && parsed.confirm);
         assert!(parse_storage_args(&["--nonsense".to_string()]).is_err());
         assert!(
             parse_storage_args(&["--undo".to_string()]).is_err(),
