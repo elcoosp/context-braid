@@ -39,49 +39,49 @@ msgid "Open Repository on GitHub"
 msgstr "Repository auf GitHub öffnen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:150
+#: src/menu-bar.tsx:148
 msgid "Mute Repo Alerts (30m)"
 msgstr "Repo-Benachrichtigungen stummschalten (30 Min.)"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:183
+#: src/menu-bar.tsx:181
 msgid "ContextBraid Engine Offline"
 msgstr "ContextBraid-Engine offline"
 
 #. js-lingui-explicit-id
 #: src/components/FailureState.tsx:50
-#: src/menu-bar.tsx:185
-#: src/menu-bar.tsx:261
+#: src/menu-bar.tsx:183
+#: src/menu-bar.tsx:259
 msgid "Open Project Cockpit"
 msgstr "Projekt-Cockpit öffnen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:200
+#: src/menu-bar.tsx:198
 msgid "Jump to Next Agent Alert"
 msgstr "Zur nächsten Agenten-Benachrichtigung springen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:239
+#: src/menu-bar.tsx:237
 msgid "Active"
 msgstr "Aktiv"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:244
+#: src/menu-bar.tsx:242
 msgid "Repositories"
 msgstr "Repositories"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:250
+#: src/menu-bar.tsx:248
 msgid "Preferences"
 msgstr "Einstellungen"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:254
+#: src/menu-bar.tsx:252
 msgid "Notifications: Always On"
 msgstr "Benachrichtigungen: Immer aktiv"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:255
+#: src/menu-bar.tsx:253
 msgid "Notifications: Focus-Aware"
 msgstr "Benachrichtigungen: Fokusabhängig"
 
@@ -189,6 +189,11 @@ msgid "m125MenuBarNoReposTip"
 msgstr "Fügen Sie einen mit `braid repos add /pfad/zum/repo` hinzu — er erscheint hier."
 
 #. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:138
+msgid "reviewQueueMetaAge"
+msgstr "Alter"
+
+#. js-lingui-explicit-id
 #: src/agent-inbox.tsx:153
 msgid "inboxEmptyHint"
 msgstr "Agent-Warnungen erscheinen hier — bestätigen oder schlummern Sie sie"
@@ -199,17 +204,17 @@ msgid "Alerts unmuted for {0}"
 msgstr "Benachrichtigungen für {0} wieder aktiviert"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:20
+#: src/components/ArtifactListPane.tsx:22
 msgid "artifactKindAll"
 msgstr "Alle Arten"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:29
+#: src/components/ArtifactListPane.tsx:35
 msgid "artifactStateAll"
 msgstr "Alle Zustände"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:176
+#: src/artifacts.tsx:175
 msgid "artifactDiscardGone"
 msgstr "Bereits verworfen"
 
@@ -217,6 +222,31 @@ msgstr "Bereits verworfen"
 #: src/agent-inbox.tsx:99
 msgid "inboxAckGoneToast"
 msgstr "Bereits erledigt"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:36
+msgid "reviewQueueAppliedToast"
+msgstr "Angewendet"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:56
+msgid "reviewQueueConfirmApplyAction"
+msgstr "Anwenden"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:158
+msgid "reviewQueueActionApply"
+msgstr "Artifact anwenden"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:52
+msgid "reviewQueueConfirmApplyTitle"
+msgstr "Dieses Artifact anwenden?"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:112
+msgid "reviewQueueMetaBranch"
+msgstr "Branch"
 
 #. js-lingui-explicit-id
 #: src/components/DetailPane.tsx:77
@@ -248,6 +278,11 @@ msgstr "Prüft das private Laufzeitverzeichnis und die macOS-Berechtigungen"
 #: src/view-model/wizard.ts:38
 msgid "wizardStepRepoRootsTitle"
 msgstr "Repository-Stammverzeichnisse wählen"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:120
+msgid "reviewQueueMetaCI"
+msgstr "CI"
 
 #. js-lingui-explicit-id
 #: src/view-model/repoHeader.ts:110
@@ -309,7 +344,7 @@ msgid "ContextBraid engine active"
 msgstr "ContextBraid-Engine aktiv"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:78
+#: src/setup-wizard.tsx:76
 msgid "wizardTestToastTitle"
 msgstr "ContextBraid beobachtet Ihre Agents"
 
@@ -334,7 +369,7 @@ msgid "m102CopyDoctor"
 msgstr "Befehl `braid doctor` kopieren"
 
 #. js-lingui-explicit-id
-#: src/menu-bar.tsx:223
+#: src/menu-bar.tsx:221
 msgid "m125MenuBarCopyReposAdd"
 msgstr "Befehl `braid repos add` kopieren"
 
@@ -379,7 +414,7 @@ msgid "sessionsCopyId"
 msgstr "Sitzungs-ID kopieren"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:147
+#: src/components/ArtifactListPane.tsx:157
 msgid "artifactActionCopyPath"
 msgstr "Gespeicherten Pfad kopieren"
 
@@ -407,17 +442,58 @@ msgid "Cycle Project Windows"
 msgstr "Projektfenster durchschalten"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:165
+#: src/components/ReviewQueuePane.tsx:52
+#: src/components/ReviewQueuePane.tsx:134
+msgid "reviewQueueMetaDiff"
+msgstr "Diff"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:64
+msgid "reviewQueueConfirmDiscardAction"
+msgstr "Verwerfen"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:167
+msgid "reviewQueueActionDiscard"
+msgstr "Verwerfen"
+
+#. js-lingui-explicit-id
+#: src/components/ArtifactListPane.tsx:187
 msgid "artifactActionDiscard"
 msgstr "Verwerfen"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:175
+#: src/lib/reviewQueueLabels.ts:73
+msgid "reviewQueueConfirmBatchTitle"
+msgstr "{count} fehlgeschlagene Artifacts verwerfen?"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:192
+msgid "reviewQueueActionBatchDiscard"
+msgstr "Fehlgeschlagene verwerfen"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:60
+msgid "reviewQueueConfirmDiscardTitle"
+msgstr "Dieses Artifact verwerfen?"
+
+#. js-lingui-explicit-id
+#: src/artifacts.tsx:174
 msgid "artifactDiscarded"
 msgstr "Verworfen"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:199
+#: src/lib/reviewQueueLabels.ts:40
+msgid "reviewQueueDiscardedToast"
+msgstr "Verworfen"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:48
+msgid "reviewQueueBatchDoneToast"
+msgstr "{count} verworfen"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:196
 msgid "wizardFixFailedToast"
 msgstr "Doctor --fix fehlgeschlagen"
 
@@ -432,7 +508,7 @@ msgid "doctorReportId"
 msgstr "Doctor-Prüfung ohne Kennung"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:191
+#: src/setup-wizard.tsx:188
 msgid "wizardFixRerunToast"
 msgstr "Doctor-Korrekturdurchlauf fertig — fehlgeschlagene Schritte erneut ausgeführt"
 
@@ -491,12 +567,12 @@ msgid "Error"
 msgstr "Fehler"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:161
+#: src/components/ArtifactListPane.tsx:180
 msgid "artifactActionExport"
 msgstr "In Downloads exportieren"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:161
+#: src/artifacts.tsx:160
 msgid "artifactExported"
 msgstr "Exportiert"
 
@@ -524,7 +600,7 @@ msgid "pinTabCandidatesPlaceholder"
 msgstr "Kandidaten-Repos filtern"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:224
+#: src/setup-wizard.tsx:221
 msgid "wizardSearchPlaceholder"
 msgstr "Einrichtungsschritte filtern"
 
@@ -534,9 +610,14 @@ msgid "inboxSearchPlaceholder"
 msgstr "Warteschlange filtern"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:43
+#: src/components/ArtifactListPane.tsx:50
 msgid "artifactFilterTip"
 msgstr "Katalog filtern"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:11
+msgid "reviewQueueSearchPlaceholder"
+msgstr "Warteschlange nach Artifact, Repo oder Branch filtern"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:63
@@ -544,7 +625,12 @@ msgid "wizardStepFinalHealthTitle"
 msgstr "Abschließender Gesundheitscheck"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:277
+#: src/lib/reviewQueueLabels.ts:23
+msgid "reviewQueueEmptyBody"
+msgstr "Fertige Agent-Artifacts landen hier — anwenden, testen oder verwerfen, alles von der Tastatur"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:276
 msgid "wizardActionFix"
 msgstr "Probleme beheben (doctor --fix)"
 
@@ -637,7 +723,7 @@ msgid "wizardStepRepoRootsSubtitle"
 msgstr "Listet die unter Ihren Stammverzeichnissen gefundenen Repositories auf"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:107
+#: src/components/ArtifactListPane.tsx:117
 msgid "artifactPreviewLoading"
 msgstr "Begrenzte Vorschau wird geladen …"
 
@@ -653,7 +739,7 @@ msgstr "Repo-Alarme stummschalten ({muteMinutes}m)"
 
 #. placeholder {0}: proj.repo_name
 #: src/lib/daemonActions.ts:63
-#: src/menu-bar.tsx:159
+#: src/menu-bar.tsx:157
 msgid "Muted {0} for {muteMinutes}m"
 msgstr "{0} für {muteMinutes}m stummgeschaltet"
 
@@ -664,6 +750,11 @@ msgstr "Stumm {mutedRemainingMin} Min."
 #: src/components/ActionsPanel.tsx:79
 msgid "Navigation"
 msgstr "Navigation"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:70
+msgid "reviewQueueTimeboxNearLimit"
+msgstr "nahe am Limit"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:121
@@ -695,7 +786,7 @@ msgid "m102NoSessions"
 msgstr "Noch keine KI-Agent-Sitzungen"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:220
+#: src/artifacts.tsx:219
 msgid "artifactEmptyTitle"
 msgstr "Keine passenden Artefakte"
 
@@ -705,9 +796,19 @@ msgid "pinCandidateNoMatch"
 msgstr "Keine automatischen Signale — pinnen, um den Matcher zu lehren"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:254
+#: src/lib/reviewQueueLabels.ts:81
+msgid "reviewQueueNoDiffToast"
+msgstr "Für dieses Artifact wurde noch kein Diff aufgezeichnet"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:251
 msgid "wizardNoEvidence"
 msgstr "Noch keine Evidenz — Schritt ausführen"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:85
+msgid "reviewQueueNoFailingToast"
+msgstr "Keine fehlgeschlagenen Zeilen zum Verwerfen"
 
 #. js-lingui-explicit-id
 #: src/search-sessions.tsx:119
@@ -735,9 +836,15 @@ msgid "m102NoRepos"
 msgstr "Noch keine Repositorys"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:127
+#: src/artifacts.tsx:126
 msgid "artifactPathMissing"
 msgstr "Keine gespeicherte Datei für diese ID"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:47
+#: src/components/ReviewQueuePane.tsx:127
+msgid "reviewQueueNoTestsYet"
+msgstr "Noch kein Testlauf aufgezeichnet"
 
 #. js-lingui-explicit-id
 #: src/view-model/wizard.ts:125
@@ -755,9 +862,24 @@ msgid "m102LiveUnexpected"
 msgstr "Nichts anzuzeigen"
 
 #. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:71
+msgid "reviewQueueTimeboxOnTrack"
+msgstr "im Plan"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:77
+msgid "reviewQueueConfirmBatchBody"
+msgstr "Ein decide-Aufruf fasst sie zusammen; Ablehnungen nennen sich selbst."
+
+#. js-lingui-explicit-id
 #: src/search-sessions.tsx:162
 msgid "sessionsOpenRepo"
 msgstr "Zugeordnetes Repo im Editor öffnen"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:182
+msgid "reviewQueueActionOpenDiff"
+msgstr "Diff öffnen"
 
 #: src/index.tsx:260
 msgid "Open Extension Preferences"
@@ -769,7 +891,7 @@ msgid "Open in {0}"
 msgstr "In {0} öffnen"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:152
+#: src/components/ArtifactListPane.tsx:165
 msgid "artifactActionOpen"
 msgstr "Im Editor öffnen"
 
@@ -817,6 +939,11 @@ msgid "m102ConnectingBody"
 msgstr "Privater Socket wird geöffnet und der Protokoll-Handshake ausgehandelt."
 
 #. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:65
+msgid "reviewQueueTimeboxOverBudget"
+msgstr "über dem Budget"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:43
 msgid "wizardStepPairBrowsersTitle"
 msgstr "Browser koppeln"
@@ -827,7 +954,7 @@ msgid "doctorSummaryPassed"
 msgstr "bestanden"
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:121
+#: src/artifacts.tsx:120
 msgid "artifactPathCopied"
 msgstr "Pfad kopiert"
 
@@ -861,7 +988,7 @@ msgid "Press Enter to automatically install and start the local background servi
 msgstr "Drücke die Eingabetaste, um den lokalen Hintergrunddienst automatisch zu installieren und zu starten."
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:137
+#: src/components/ArtifactListPane.tsx:147
 msgid "artifactActionPreview"
 msgstr "Vorschau"
 
@@ -870,7 +997,7 @@ msgid "Private window"
 msgstr "Privates Fenster"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:119
+#: src/setup-wizard.tsx:116
 msgid "wizardPersistFailedToast"
 msgstr "Fortschritt nicht gespeichert"
 
@@ -883,6 +1010,11 @@ msgstr "Schritt erneut ausführen"
 msgid "Ready"
 msgstr "Bereit"
 
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:32
+msgid "reviewQueueBatchRefusedToast"
+msgstr "{refused} von {total} abgelehnt"
+
 #: src/PairBrowserForm.tsx:58
 msgid "Register Local Browser Extension ID"
 msgstr "Lokale Browser-Erweiterungs-ID registrieren"
@@ -891,6 +1023,11 @@ msgstr "Lokale Browser-Erweiterungs-ID registrieren"
 #: src/PairBrowserForm.tsx:32
 msgid "Q_agIs"
 msgstr "Extension wird registriert…"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:108
+msgid "reviewQueueMetaRepo"
+msgstr "Repo"
 
 #. js-lingui-explicit-id
 #: src/view-model/commands.ts:19
@@ -918,7 +1055,7 @@ msgid "wizardReposFound"
 msgstr "Repositories gefunden"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:285
+#: src/setup-wizard.tsx:284
 msgid "wizardActionReset"
 msgstr "Assistent zurücksetzen"
 
@@ -929,7 +1066,7 @@ msgid "m102RetryNow"
 msgstr "Jetzt wiederholen"
 
 #. js-lingui-explicit-id
-#: src/components/ArtifactListPane.tsx:156
+#: src/components/ArtifactListPane.tsx:172
 msgid "artifactActionReveal"
 msgstr "Im Finder zeigen"
 
@@ -944,9 +1081,20 @@ msgid "wizardActionRunStep"
 msgstr "Schritt ausführen"
 
 #. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:173
+msgid "reviewQueueActionRunTests"
+msgstr "Tests ausführen"
+
+#. js-lingui-explicit-id
 #: src/view-model/wizard.ts:108
 msgid "wizardStepFinalHealthSubtitle"
 msgstr "Führt den vollständigen Doctor aus und verlangt null Fehler"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:57
+#: src/components/ReviewQueuePane.tsx:116
+msgid "reviewQueueMetaSafety"
+msgstr "Sicherheit"
 
 #: src/PairBrowserForm.tsx:65
 msgid "Save and Reconnect"
@@ -957,7 +1105,7 @@ msgid "Search a repo, branch, AI agent, or editor..."
 msgstr "Repository, Branch, KI-Agent oder Editor suchen..."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:199
+#: src/artifacts.tsx:198
 msgid "artifactSearchPlaceholder"
 msgstr "Artefakte nach Name, Repo oder Sitzung suchen"
 
@@ -1015,7 +1163,7 @@ msgid "wizardStepTestNotificationSubtitle"
 msgstr "Zeigt eine Testwarnung, damit Sie ContextBraids Benachrichtigungen erkennen"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:269
+#: src/setup-wizard.tsx:266
 msgid "wizardActionSkipStep"
 msgstr "Schritt überspringen"
 
@@ -1049,17 +1197,17 @@ msgid "Starting ContextBraid engine..."
 msgstr "ContextBraid-Engine wird gestartet..."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:170
+#: src/setup-wizard.tsx:167
 msgid "wizardStepCrashedToast"
 msgstr "Schritt abgestürzt"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:147
+#: src/setup-wizard.tsx:144
 msgid "wizardStepFailedToast"
 msgstr "Schritt braucht Aufmerksamkeit"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:151
+#: src/setup-wizard.tsx:148
 msgid "wizardStepSkippedToast"
 msgstr "Schritt übersprungen"
 
@@ -1075,6 +1223,21 @@ msgid "wizardTestNotified"
 msgstr "Testbenachrichtigung angezeigt"
 
 #. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:44
+msgid "reviewQueueTestsRecordedToast"
+msgstr "Testlauf aufgezeichnet"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:124
+msgid "reviewQueueMetaTests"
+msgstr "Tests"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:68
+msgid "reviewQueueConfirmDiscardBody"
+msgstr "Der Capture verlässt die Warteschlange; die gespeicherte Datei bleibt im Aufbewahrungszeitraum."
+
+#. js-lingui-explicit-id
 #: src/switch-workspace.tsx:113
 msgid "switcherNoMatchHint"
 msgstr "Das Cockpit zeigt jedes verbundene Repo mit seinen Agent-Tabs"
@@ -1083,6 +1246,12 @@ msgstr "Das Cockpit zeigt jedes verbundene Repo mit seinen Agent-Tabs"
 #: src/components/EmptyState.tsx:128
 msgid "m102LiveUnexpectedBody"
 msgstr "Das Dashboard ist aktiv, aber keine Sitzung passt zu diesem Filter."
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:53
+#: src/components/ReviewQueuePane.tsx:82
+msgid "reviewQueueNoDiffYet"
+msgstr "Der Diff-Lauf fand keine Änderungen"
 
 #. js-lingui-explicit-id
 #: src/components/EmptyState.tsx:72
@@ -1105,12 +1274,22 @@ msgid "artifactPreviewUnavailable"
 msgstr "Die Vorschau ist nicht verfügbar — der Speicher antwortete mit einem Fehler."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:123
+#: src/lib/reviewQueueLabels.ts:19
+msgid "reviewQueueEmptyTitle"
+msgstr "Die Warteschlange ist leer"
+
+#. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:28
+msgid "reviewQueueQueueRefusedTitle"
+msgstr "Die Warteschlange hat abgelehnt"
+
+#. js-lingui-explicit-id
+#: src/setup-wizard.tsx:120
 msgid "wizardPersistFailedDetail"
 msgstr "Der Schritt wurde ausgeführt, aber der Fortschritt ließ sich nicht speichern. Führe den Schritt erneut aus, um es zu versuchen."
 
 #. js-lingui-explicit-id
-#: src/artifacts.tsx:224
+#: src/artifacts.tsx:223
 msgid "artifactEmptyBody"
 msgstr "Die Speicherseite ist für diesen Filter leer — Aufnahmen treffen hier aus der Erweiterung, der Drop-Inbox und dem Daemon-Abzug ein."
 
@@ -1120,9 +1299,14 @@ msgid "m102RecoveringBody"
 msgstr "Das Abonnement hat sich nach verpassten Updates resynchronisiert — die Ansicht wird neu aufgebaut."
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:82
+#: src/setup-wizard.tsx:80
 msgid "wizardTestToastMessage"
 msgstr "So sieht eine Agent-Warnung aus"
+
+#. js-lingui-explicit-id
+#: src/components/ReviewQueuePane.tsx:73
+msgid "reviewQueueMetaTimebox"
+msgstr "Zeitbudget"
 
 #. js-lingui-explicit-id
 #: src/lib/dropFlow.ts:140
@@ -1156,6 +1340,11 @@ msgid "wizardStepEngineSubtitle"
 msgstr "Prüft, ob der Daemon lebt und die Update-Selbstprüfung besteht"
 
 #. js-lingui-explicit-id
+#: src/lib/reviewQueueLabels.ts:15
+msgid "reviewQueueSectionTitle"
+msgstr "Warten auf Review"
+
+#. js-lingui-explicit-id
 #: src/agent-inbox.tsx:148
 msgid "inboxSectionTitle"
 msgstr "Warten auf Sie"
@@ -1171,7 +1360,7 @@ msgid "sessionKindWeb"
 msgstr "Web-Agent"
 
 #. js-lingui-explicit-id
-#: src/setup-wizard.tsx:214
+#: src/setup-wizard.tsx:211
 msgid "wizardResetToast"
 msgstr "Assistent zurückgesetzt"
 
