@@ -788,7 +788,7 @@ pub use crate::v2_storage::{
     MAX_STORAGE_FACTS, MAX_STORAGE_TOKEN_LEN, PendingCleanup, StorageCleanupApplyParams,
     StorageCleanupApplyResult, StorageCleanupPreviewParams, StorageCleanupPreviewResult,
     StorageExportParams, StorageExportResult, StorageUndoParams, StorageUndoResult,
-    StorageUsageParams, StorageUsageResult,
+    StorageUsageParams, StorageUsageResult, StorageWipeParams, StorageWipeResult, WipedCategory,
 };
 
 // M159 (`docs/milestones/M159.md`): the `queue.*` catalogue methods — the
