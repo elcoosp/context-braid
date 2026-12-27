@@ -88,6 +88,12 @@ public enum ShortcutMapData {
         ShortcutMapEntry(context: "raycastAgentInbox", id: "acknowledge", title: "Acknowledge", glyph: "E", accelerator: nil, aligns: nil, note: nil)
         ShortcutMapEntry(context: "raycastAgentInbox", id: "snooze", title: "Snooze 10m", glyph: "S", accelerator: nil, aligns: nil, note: nil)
         ShortcutMapEntry(context: "raycastAgentInbox", id: "jumpAlert", title: "Jump next alert", glyph: "⌥A", accelerator: "Alt+a", aligns: "raycastCockpit.jumpAlert", note: "M127 alignment: was ⌘J; the same product action now carries one key across both Raycast contexts.")
+        // raycastReviewQueue — Review Queue command (M159)
+        ShortcutMapEntry(context: "raycastReviewQueue", id: "apply", title: "Apply artifact", glyph: "A", accelerator: nil, aligns: nil, note: "M159 T1: one-key apply; the INV-12 confirm gate rides the keypress.")
+        ShortcutMapEntry(context: "raycastReviewQueue", id: "discard", title: "Discard", glyph: "D", accelerator: nil, aligns: nil, note: nil)
+        ShortcutMapEntry(context: "raycastReviewQueue", id: "runTests", title: "Run tests", glyph: "T", accelerator: nil, aligns: nil, note: nil)
+        ShortcutMapEntry(context: "raycastReviewQueue", id: "openDiff", title: "Open diff", glyph: "O", accelerator: nil, aligns: nil, note: nil)
+        ShortcutMapEntry(context: "raycastReviewQueue", id: "batchDiscardFailing", title: "Discard failing", glyph: "⌘D", accelerator: "Cmd+d", aligns: nil, note: "T1's batch fold: the failing-CI rows in one decide call.")
         // raycastMenuBar — Menu Bar extra (M92/M107)
         ShortcutMapEntry(context: "raycastMenuBar", id: "openDashboard", title: "Open the dashboard window", glyph: "⌘O", accelerator: "Cmd+o", aligns: nil, note: "Raycast's standard Open binding (Keyboard.Shortcut.Common.Open); it opens the menu bar's dashboard, not an editor.")
         // global — System-wide hotkeys (M98, user-configured)
@@ -108,6 +114,7 @@ public enum ShortcutMapData {
         "raycastCockpit",
         "raycastCockpitEmpty",
         "raycastAgentInbox",
+        "raycastReviewQueue",
         "raycastMenuBar",
         "global",
     ]
