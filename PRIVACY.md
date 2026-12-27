@@ -35,7 +35,26 @@ CLI agents and scripts can report their state to the local daemon through the Ag
 - **Where it lives:** in-memory only, expires 60 s after the last report of a session, and is visible solely through the local cockpit surfaces (`braid status` / Raycast / notifications). Nothing leaves the machine (INV-08).
 - **Who may report:** only processes running as your user, verified by the socket's peer-credential check; reporters are rate-limited and every payload field is size-bounded.
 
-## 4. Contact
+## 4. Data inventory and delete-all (M163)
+
+The complete, code-cited inventory of every stored field — purpose,
+location, retention and user control — lives in
+[`docs/privacy/data-inventory.md`](docs/privacy/data-inventory.md) and is
+drift-gated in CI (`cargo xtask egress-audit --inventory`).
+
+**Delete-all:** the Privacy pane's "What's stored" section (and
+`braid storage --wipe --confirm`) removes every content category in one
+confirmed action — sessions, events, notifications, corrections, artifacts
+(+ their blobs), notes, bookmarks, hand-offs, provenance, sync records,
+the log files and the chart cache — and reports the per-category receipt.
+Your settings, mutes, repo bindings, project groups and paired devices are
+kept so the daemon stays usable. The zero-egress proof
+(`crates/braid-daemon/tests/egress.rs`) runs in CI: with default settings
+the daemon contacts nothing outside your machine (INV-08), and the only
+outbound destinations are the forge/drop/registry/updater hosts you
+configure.
+
+## 5. Contact
 For questions or security reports, open an issue at https://github.com/elcoosp/context-braid/issues.
 
 ## Daemon-assisted artifact fetch (M48)
