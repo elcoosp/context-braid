@@ -1589,6 +1589,28 @@
       "title": "CiLoopStopParams",
       "type": "object"
     },
+    "CiSignal": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "The branch-CI signal a queue row carries (T1's \"CI status\" input),\nfolded from the workspace's M75 `branch_ci` payload — the daemon maps\nthe forge's free-form `state` token onto this three-word vocabulary.",
+      "oneOf": [
+        {
+          "const": "failing",
+          "description": "The repo's checked-out branch is failing CI — its artifacts are\ntriaged first (a fix lands on top of the failure, not under it).",
+          "type": "string"
+        },
+        {
+          "const": "passing",
+          "description": "The branch is green (or the forge reported any non-failing,\nnon-running state).",
+          "type": "string"
+        },
+        {
+          "const": "unknown",
+          "description": "No forge answer yet (honest absence, INV-15 — never guessed).",
+          "type": "string"
+        }
+      ],
+      "title": "CiSignal"
+    },
     "ClientRole": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "Client roles (REQ-012).",
@@ -8529,6 +8551,1146 @@
       "title": "ProtocolError",
       "type": "object"
     },
+    "QueueCounts": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "The badge counts of the triage queue (T1): the total, the rows of the\nfocused repo and the rows of a failing-CI repo — the three ordering\ndimensions the list ranks by, rendered as the section title.",
+      "properties": {
+        "failing": {
+          "description": "The rows of a failing-CI repo (rank 0 and 2).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "focused": {
+          "description": "The rows of the focused repo (rank 0–1).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "queued": {
+          "description": "The rows on this page (the queue depth the insights backlog reads).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "queued",
+        "focused",
+        "failing"
+      ],
+      "title": "QueueCounts",
+      "type": "object"
+    },
+    "QueueDecideParams": {
+      "$defs": {
+        "QueueDecision": {
+          "description": "The triage decision (T1's one-key actions that mutate the queue):\n`apply` runs the M140/M141 pipeline, `discard` moves the lifecycle\nstate, `run_tests` triggers the M142 review loop over the applied\nworktree. `open_diff` is a read (the `queue.view` payload already\ncarries the diff stats), not a state mutation, so it is deliberately\nnot a decision.",
+          "oneOf": [
+            {
+              "const": "apply",
+              "description": "A apply — apply the artifact into an isolated worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "discard",
+              "description": "D discard — the lifecycle move (M132; INV-12 reversible on the\nretention window).",
+              "type": "string"
+            },
+            {
+              "const": "run_tests",
+              "description": "T run tests — the M142 review loop over the applied worktree.",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`queue.decide` params (M159 T1): one triage decision over a batch of\nqueued artifacts — a single id is the one-key action, a list is the\nbatch operation.",
+      "properties": {
+        "confirm_pipeline_critical": {
+          "default": false,
+          "description": "Confirm the M158 pipeline-critical gate (INV-12).",
+          "type": "boolean"
+        },
+        "confirm_sensitive": {
+          "default": false,
+          "description": "Confirm the M141/M158 sensitive-path gate (INV-12).",
+          "type": "boolean"
+        },
+        "decision": {
+          "$ref": "#/$defs/QueueDecision",
+          "description": "The decision (A apply, D discard, T run tests)."
+        },
+        "dry_run": {
+          "description": "Preview the apply plan without writing (INV-12).",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "ids": {
+          "description": "The queued artifact ids to decide (bounded by [`MAX_QUEUE_BATCH`],\nINV-13; the batch order is the caller's list order).",
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "mode": {
+          "description": "The M140 deletion semantics for `apply` (`overlay` default).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "repo_path": {
+          "description": "The repository to apply into (`apply` only; the queue resolves the\nartifact's own repo label against the dashboard when omitted).",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "ids",
+        "decision"
+      ],
+      "title": "QueueDecideParams",
+      "type": "object"
+    },
+    "QueueDecideResult": {
+      "$defs": {
+        "QueueDecision": {
+          "description": "The triage decision (T1's one-key actions that mutate the queue):\n`apply` runs the M140/M141 pipeline, `discard` moves the lifecycle\nstate, `run_tests` triggers the M142 review loop over the applied\nworktree. `open_diff` is a read (the `queue.view` payload already\ncarries the diff stats), not a state mutation, so it is deliberately\nnot a decision.",
+          "oneOf": [
+            {
+              "const": "apply",
+              "description": "A apply — apply the artifact into an isolated worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "discard",
+              "description": "D discard — the lifecycle move (M132; INV-12 reversible on the\nretention window).",
+              "type": "string"
+            },
+            {
+              "const": "run_tests",
+              "description": "T run tests — the M142 review loop over the applied worktree.",
+              "type": "string"
+            }
+          ]
+        },
+        "QueueDecisionOutcome": {
+          "description": "One decision's outcome (T1): the honest per-id answer — `accepted`\nwith the landed facts (the applied branch/worktree, the discard, the\nstarted review) or the refusal reason (unknown id, already discarded,\nnothing to test). A batch never stops at the first refusal (INV-14:\neach id is decided exactly once, the failures ride their own rows).",
+          "properties": {
+            "accepted": {
+              "description": "Whether the decision landed.",
+              "type": "boolean"
+            },
+            "decision": {
+              "$ref": "#/$defs/QueueDecision",
+              "description": "The decision that was attempted."
+            },
+            "detail": {
+              "description": "The landed facts or the refusal reason (bounded line).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "id": {
+              "description": "The decided artifact id.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "decision",
+            "accepted"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`queue.decide` result (M159 T1): one outcome per requested id, in the\nrequest order.",
+      "properties": {
+        "results": {
+          "description": "The per-id outcomes (request order).",
+          "items": {
+            "$ref": "#/$defs/QueueDecisionOutcome"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "results"
+      ],
+      "title": "QueueDecideResult",
+      "type": "object"
+    },
+    "QueueDecision": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "The triage decision (T1's one-key actions that mutate the queue):\n`apply` runs the M140/M141 pipeline, `discard` moves the lifecycle\nstate, `run_tests` triggers the M142 review loop over the applied\nworktree. `open_diff` is a read (the `queue.view` payload already\ncarries the diff stats), not a state mutation, so it is deliberately\nnot a decision.",
+      "oneOf": [
+        {
+          "const": "apply",
+          "description": "A apply — apply the artifact into an isolated worktree (M140).",
+          "type": "string"
+        },
+        {
+          "const": "discard",
+          "description": "D discard — the lifecycle move (M132; INV-12 reversible on the\nretention window).",
+          "type": "string"
+        },
+        {
+          "const": "run_tests",
+          "description": "T run tests — the M142 review loop over the applied worktree.",
+          "type": "string"
+        }
+      ],
+      "title": "QueueDecision"
+    },
+    "QueueDecisionOutcome": {
+      "$defs": {
+        "QueueDecision": {
+          "description": "The triage decision (T1's one-key actions that mutate the queue):\n`apply` runs the M140/M141 pipeline, `discard` moves the lifecycle\nstate, `run_tests` triggers the M142 review loop over the applied\nworktree. `open_diff` is a read (the `queue.view` payload already\ncarries the diff stats), not a state mutation, so it is deliberately\nnot a decision.",
+          "oneOf": [
+            {
+              "const": "apply",
+              "description": "A apply — apply the artifact into an isolated worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "discard",
+              "description": "D discard — the lifecycle move (M132; INV-12 reversible on the\nretention window).",
+              "type": "string"
+            },
+            {
+              "const": "run_tests",
+              "description": "T run tests — the M142 review loop over the applied worktree.",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One decision's outcome (T1): the honest per-id answer — `accepted`\nwith the landed facts (the applied branch/worktree, the discard, the\nstarted review) or the refusal reason (unknown id, already discarded,\nnothing to test). A batch never stops at the first refusal (INV-14:\neach id is decided exactly once, the failures ride their own rows).",
+      "properties": {
+        "accepted": {
+          "description": "Whether the decision landed.",
+          "type": "boolean"
+        },
+        "decision": {
+          "$ref": "#/$defs/QueueDecision",
+          "description": "The decision that was attempted."
+        },
+        "detail": {
+          "description": "The landed facts or the refusal reason (bounded line).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "description": "The decided artifact id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "decision",
+        "accepted"
+      ],
+      "title": "QueueDecisionOutcome",
+      "type": "object"
+    },
+    "QueueDiffStats": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "The M83 diff stats' wire face (T2: the \"diff stats\" pane, content-free\n— the patch text stays on `diff.get`).",
+      "properties": {
+        "additions": {
+          "description": "Total lines added across the change set.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "deletions": {
+          "description": "Total lines deleted across the change set.",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "files_changed": {
+          "description": "Files changed (additions + modifications + deletions + rewrites).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "files_changed",
+        "additions",
+        "deletions"
+      ],
+      "title": "QueueDiffStats",
+      "type": "object"
+    },
+    "QueueDiffSummary": {
+      "$defs": {
+        "QueueDiffStats": {
+          "description": "The M83 diff stats' wire face (T2: the \"diff stats\" pane, content-free\n— the patch text stays on `diff.get`).",
+          "properties": {
+            "additions": {
+              "description": "Total lines added across the change set.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "deletions": {
+              "description": "Total lines deleted across the change set.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "files_changed": {
+              "description": "Files changed (additions + modifications + deletions + rewrites).",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "files_changed",
+            "additions",
+            "deletions"
+          ],
+          "type": "object"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "The applied artifact's diff summary (T2): the stats over the applied\nbranch's `base_sha..head_sha` pair.",
+      "properties": {
+        "from_tree": {
+          "description": "The base commit the branch split from.",
+          "type": "string"
+        },
+        "stats": {
+          "$ref": "#/$defs/QueueDiffStats",
+          "description": "The content-free totals."
+        },
+        "to_tree": {
+          "description": "The branch HEAD after the apply.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "stats",
+        "from_tree",
+        "to_tree"
+      ],
+      "title": "QueueDiffSummary",
+      "type": "object"
+    },
+    "QueueListParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`queue.list` params (M159 T1): one bounded page over the triage queue\nin the shared order.",
+      "properties": {
+        "limit": {
+          "description": "The page size (INV-13 bound; defaults to\n[`DEFAULT_QUEUE_LIST_LIMIT`]).",
+          "format": "uint32",
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "title": "QueueListParams",
+      "type": "object"
+    },
+    "QueueListResult": {
+      "$defs": {
+        "ArtifactKind": {
+          "description": "What the artifact is (T1 `kind`).",
+          "oneOf": [
+            {
+              "const": "archive",
+              "description": "A ZIP/archive the agent produced or the Drop Inbox received.",
+              "type": "string"
+            },
+            {
+              "const": "patch",
+              "description": "A patch or unified diff to apply in a worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "file",
+              "description": "A single file (source, config, asset).",
+              "type": "string"
+            },
+            {
+              "const": "code_block",
+              "description": "A code block extracted from a response (M141).",
+              "type": "string"
+            },
+            {
+              "const": "context_pack",
+              "description": "A budgeted context bundle (M145).",
+              "type": "string"
+            }
+          ]
+        },
+        "ArtifactState": {
+          "description": "The lifecycle state (T1: `received|inspected|applied|discarded`).",
+          "oneOf": [
+            {
+              "const": "received",
+              "description": "Ingested, not yet analyzed (the M134 inspection upgrades it).",
+              "type": "string"
+            },
+            {
+              "const": "inspected",
+              "description": "The archive inspection and safety analysis ran (M134).",
+              "type": "string"
+            },
+            {
+              "const": "applied",
+              "description": "Applied into an isolated worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "discarded",
+              "description": "The user discarded it; retention owns the delete (T2).",
+              "type": "string"
+            }
+          ]
+        },
+        "CiSignal": {
+          "description": "The branch-CI signal a queue row carries (T1's \"CI status\" input),\nfolded from the workspace's M75 `branch_ci` payload — the daemon maps\nthe forge's free-form `state` token onto this three-word vocabulary.",
+          "oneOf": [
+            {
+              "const": "failing",
+              "description": "The repo's checked-out branch is failing CI — its artifacts are\ntriaged first (a fix lands on top of the failure, not under it).",
+              "type": "string"
+            },
+            {
+              "const": "passing",
+              "description": "The branch is green (or the forge reported any non-failing,\nnon-running state).",
+              "type": "string"
+            },
+            {
+              "const": "unknown",
+              "description": "No forge answer yet (honest absence, INV-15 — never guessed).",
+              "type": "string"
+            }
+          ]
+        },
+        "QueueCounts": {
+          "description": "The badge counts of the triage queue (T1): the total, the rows of the\nfocused repo and the rows of a failing-CI repo — the three ordering\ndimensions the list ranks by, rendered as the section title.",
+          "properties": {
+            "failing": {
+              "description": "The rows of a failing-CI repo (rank 0 and 2).",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "focused": {
+              "description": "The rows of the focused repo (rank 0–1).",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "queued": {
+              "description": "The rows on this page (the queue depth the insights backlog reads).",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "queued",
+            "focused",
+            "failing"
+          ],
+          "type": "object"
+        },
+        "ReviewQueueItem": {
+          "description": "One row of the review queue (T1): the triage facts of one queued\nartifact, joined daemon-side from the artifact store, the apply\nmapping, the review record and the dashboard's focus/CI state. The\nordering inputs (`focused`, `ci`, `created_at_ms`) ride the row so the\nclient renders the rank's *why* instead of guessing it.",
+          "properties": {
+            "artifact_id": {
+              "description": "The queued artifact's stable id (the decide verbs' target).",
+              "type": "string"
+            },
+            "branch": {
+              "description": "The applied branch, when the M140 mapping exists (the T2 review\nmode shows it next to the diff stats).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ci": {
+              "$ref": "#/$defs/CiSignal",
+              "description": "The repo's folded CI signal (T1's \"CI status\" input)."
+            },
+            "created_at_ms": {
+              "description": "When the artifact entered the store (epoch ms — T1's age input).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "focused": {
+              "description": "Whether one of the repo's tabs is focused right now (T1's \"repo\nfocus\" input, from the dashboard snapshot).",
+              "type": "boolean"
+            },
+            "kind": {
+              "$ref": "#/$defs/ArtifactKind",
+              "description": "The artifact kind (the row's icon/verb gating — patches place, not\nextract)."
+            },
+            "name": {
+              "description": "The capture name (the row's display text).",
+              "type": "string"
+            },
+            "repo": {
+              "description": "The artifact's repo label, when the capture carried one.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "review_status": {
+              "description": "The M142 loop verdict, when the artifact was already reviewed\n(`passed`/`failed`/`no_commands`).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "safety_verdict": {
+              "$ref": "#/$defs/SafetyVerdict",
+              "description": "The M134 safety verdict (`pending`/`clean`/`suspicious`/\n`blocked`)."
+            },
+            "state": {
+              "$ref": "#/$defs/ArtifactState",
+              "description": "The lifecycle state (`received`/`inspected`/`applied` — discarded\nartifacts are never queued; applied rows carry the mapping facts)."
+            }
+          },
+          "required": [
+            "artifact_id",
+            "name",
+            "kind",
+            "state",
+            "safety_verdict",
+            "created_at_ms",
+            "focused",
+            "ci"
+          ],
+          "type": "object"
+        },
+        "SafetyVerdict": {
+          "description": "The safety verdict (the M134 seam: the real archive inspection fills\nit; ingestion always starts `pending`).",
+          "oneOf": [
+            {
+              "const": "pending",
+              "description": "Not yet analyzed (M134 T1).",
+              "type": "string"
+            },
+            {
+              "const": "clean",
+              "description": "The inspection found nothing actionable.",
+              "type": "string"
+            },
+            {
+              "const": "suspicious",
+              "description": "The inspection flagged findings for review.",
+              "type": "string"
+            },
+            {
+              "const": "blocked",
+              "description": "The inspection blocked the artifact (INV-11: never executed).",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`queue.list` result (M159 T1): the triage queue in the shared order\nplus the badge counts.",
+      "properties": {
+        "counts": {
+          "$ref": "#/$defs/QueueCounts",
+          "description": "The badge counts (T1)."
+        },
+        "items": {
+          "description": "The queued artifacts in the T1 order (focus, CI, age — one\nordering function for the list, the batch and the \"next\" flow).",
+          "items": {
+            "$ref": "#/$defs/ReviewQueueItem"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "items",
+        "counts"
+      ],
+      "title": "QueueListResult",
+      "type": "object"
+    },
+    "QueueReviewSummary": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "The M142 test record's wire face (T2: the \"tests\" pane): the loop\nverdict, the summary line, the first failure excerpt and the wall-clock\ncost — the bounded log stays off the wire (the CLI's `artifacts review`\nsurfaces it; INV-13 wire economy).",
+      "properties": {
+        "duration_ms": {
+          "description": "Total wall-clock cost of the loop.",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "first_failure": {
+          "description": "The first failure excerpt when the run failed.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "reviewed_ms": {
+          "description": "When the review was recorded (epoch ms).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "status": {
+          "description": "The loop verdict (`passed` / `failed` / `no_commands`).",
+          "type": "string"
+        },
+        "summary": {
+          "description": "The one-line summary the cockpit renders.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "status",
+        "summary",
+        "duration_ms",
+        "reviewed_ms"
+      ],
+      "title": "QueueReviewSummary",
+      "type": "object"
+    },
+    "QueueViewParams": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`queue.view` params (M159 T2): one queued artifact by its stable id.",
+      "properties": {
+        "id": {
+          "description": "The stable artifact id.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "QueueViewParams",
+      "type": "object"
+    },
+    "QueueViewResult": {
+      "$defs": {
+        "Artifact": {
+          "description": "One first-class artifact (T1): metadata only — the content lives in\nthe CAS under [`Artifact::sha256`].",
+          "properties": {
+            "created_at_ms": {
+              "description": "When it was ingested (epoch ms; upserts keep the first stamp).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "id": {
+              "description": "The stable id ([`compose_artifact_id`] of sha256 + name).",
+              "type": "string"
+            },
+            "kind": {
+              "$ref": "#/$defs/ArtifactKind",
+              "description": "What the artifact is."
+            },
+            "location": {
+              "$ref": "#/$defs/ArtifactLocation",
+              "description": "Where it belongs."
+            },
+            "name": {
+              "description": "The capture name (file name).",
+              "type": "string"
+            },
+            "provenance": {
+              "$ref": "#/$defs/Provenance",
+              "description": "The provenance record."
+            },
+            "safety_report": {
+              "$ref": "#/$defs/SafetyReport",
+              "description": "The safety report (M134 fills it)."
+            },
+            "sha256": {
+              "description": "The content hash (the CAS blob name).",
+              "type": "string"
+            },
+            "size": {
+              "description": "The content size in bytes (the CAS blob size).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "source": {
+              "$ref": "#/$defs/ArtifactSource",
+              "description": "Where it came from."
+            },
+            "state": {
+              "$ref": "#/$defs/ArtifactState",
+              "description": "The lifecycle state."
+            }
+          },
+          "required": [
+            "id",
+            "kind",
+            "sha256",
+            "size",
+            "name",
+            "source",
+            "location",
+            "created_at_ms",
+            "state",
+            "safety_report",
+            "provenance"
+          ],
+          "type": "object"
+        },
+        "ArtifactKind": {
+          "description": "What the artifact is (T1 `kind`).",
+          "oneOf": [
+            {
+              "const": "archive",
+              "description": "A ZIP/archive the agent produced or the Drop Inbox received.",
+              "type": "string"
+            },
+            {
+              "const": "patch",
+              "description": "A patch or unified diff to apply in a worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "file",
+              "description": "A single file (source, config, asset).",
+              "type": "string"
+            },
+            {
+              "const": "code_block",
+              "description": "A code block extracted from a response (M141).",
+              "type": "string"
+            },
+            {
+              "const": "context_pack",
+              "description": "A budgeted context bundle (M145).",
+              "type": "string"
+            }
+          ]
+        },
+        "ArtifactLocation": {
+          "description": "Where the artifact lives (T1 `repo/worktree`).",
+          "properties": {
+            "repo": {
+              "default": null,
+              "description": "The repository path the artifact belongs to; `None` = unassigned.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "worktree": {
+              "default": null,
+              "description": "The isolated worktree an apply step created (M140); `None` until\nthe artifact is applied.",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "ArtifactOrigin": {
+          "description": "How the artifact entered the store (T1 `provenance`).",
+          "oneOf": [
+            {
+              "const": "adapter",
+              "description": "A browser adapter captured it (M132).",
+              "type": "string"
+            },
+            {
+              "const": "drop_inbox",
+              "description": "The Drop Inbox received it (M133).",
+              "type": "string"
+            },
+            {
+              "const": "asp",
+              "description": "A CLI-agent artifact report carried it (M153).",
+              "type": "string"
+            },
+            {
+              "const": "cli_ingest",
+              "description": "The user ingested it explicitly (T4: existing Downloads ZIPs).",
+              "type": "string"
+            }
+          ]
+        },
+        "ArtifactSource": {
+          "description": "Where the artifact came from (T1 `source(session, platform, url?)`).",
+          "properties": {
+            "platform": {
+              "default": "",
+              "description": "The reporting platform id (`chrome`, `codex`, `drop-inbox`, …).",
+              "type": "string"
+            },
+            "session": {
+              "default": null,
+              "description": "The stable session id (M72) the capture belongs to; `None` when the\ncapture predates session tracking or arrived unattributed.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "url": {
+              "default": null,
+              "description": "The source URL when the capture rode a tab (browser captures).",
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "type": "object"
+        },
+        "ArtifactState": {
+          "description": "The lifecycle state (T1: `received|inspected|applied|discarded`).",
+          "oneOf": [
+            {
+              "const": "received",
+              "description": "Ingested, not yet analyzed (the M134 inspection upgrades it).",
+              "type": "string"
+            },
+            {
+              "const": "inspected",
+              "description": "The archive inspection and safety analysis ran (M134).",
+              "type": "string"
+            },
+            {
+              "const": "applied",
+              "description": "Applied into an isolated worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "discarded",
+              "description": "The user discarded it; retention owns the delete (T2).",
+              "type": "string"
+            }
+          ]
+        },
+        "CiSignal": {
+          "description": "The branch-CI signal a queue row carries (T1's \"CI status\" input),\nfolded from the workspace's M75 `branch_ci` payload — the daemon maps\nthe forge's free-form `state` token onto this three-word vocabulary.",
+          "oneOf": [
+            {
+              "const": "failing",
+              "description": "The repo's checked-out branch is failing CI — its artifacts are\ntriaged first (a fix lands on top of the failure, not under it).",
+              "type": "string"
+            },
+            {
+              "const": "passing",
+              "description": "The branch is green (or the forge reported any non-failing,\nnon-running state).",
+              "type": "string"
+            },
+            {
+              "const": "unknown",
+              "description": "No forge answer yet (honest absence, INV-15 — never guessed).",
+              "type": "string"
+            }
+          ]
+        },
+        "Provenance": {
+          "description": "The provenance record (T1 `provenance`).",
+          "properties": {
+            "captured_at_ms": {
+              "default": 0,
+              "description": "When the capture happened (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "detail": {
+              "default": null,
+              "description": "Bounded extra detail (the Drop Inbox's release asset id, the ASP\nreporter's name, …).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "origin": {
+              "$ref": "#/$defs/ArtifactOrigin",
+              "default": "adapter",
+              "description": "How it entered the store."
+            }
+          },
+          "type": "object"
+        },
+        "QueueDiffStats": {
+          "description": "The M83 diff stats' wire face (T2: the \"diff stats\" pane, content-free\n— the patch text stays on `diff.get`).",
+          "properties": {
+            "additions": {
+              "description": "Total lines added across the change set.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "deletions": {
+              "description": "Total lines deleted across the change set.",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "files_changed": {
+              "description": "Files changed (additions + modifications + deletions + rewrites).",
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "files_changed",
+            "additions",
+            "deletions"
+          ],
+          "type": "object"
+        },
+        "QueueDiffSummary": {
+          "description": "The applied artifact's diff summary (T2): the stats over the applied\nbranch's `base_sha..head_sha` pair.",
+          "properties": {
+            "from_tree": {
+              "description": "The base commit the branch split from.",
+              "type": "string"
+            },
+            "stats": {
+              "$ref": "#/$defs/QueueDiffStats",
+              "description": "The content-free totals."
+            },
+            "to_tree": {
+              "description": "The branch HEAD after the apply.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "stats",
+            "from_tree",
+            "to_tree"
+          ],
+          "type": "object"
+        },
+        "QueueReviewSummary": {
+          "description": "The M142 test record's wire face (T2: the \"tests\" pane): the loop\nverdict, the summary line, the first failure excerpt and the wall-clock\ncost — the bounded log stays off the wire (the CLI's `artifacts review`\nsurfaces it; INV-13 wire economy).",
+          "properties": {
+            "duration_ms": {
+              "description": "Total wall-clock cost of the loop.",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "first_failure": {
+              "description": "The first failure excerpt when the run failed.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "reviewed_ms": {
+              "description": "When the review was recorded (epoch ms).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "status": {
+              "description": "The loop verdict (`passed` / `failed` / `no_commands`).",
+              "type": "string"
+            },
+            "summary": {
+              "description": "The one-line summary the cockpit renders.",
+              "type": "string"
+            }
+          },
+          "required": [
+            "status",
+            "summary",
+            "duration_ms",
+            "reviewed_ms"
+          ],
+          "type": "object"
+        },
+        "ReviewQueueItem": {
+          "description": "One row of the review queue (T1): the triage facts of one queued\nartifact, joined daemon-side from the artifact store, the apply\nmapping, the review record and the dashboard's focus/CI state. The\nordering inputs (`focused`, `ci`, `created_at_ms`) ride the row so the\nclient renders the rank's *why* instead of guessing it.",
+          "properties": {
+            "artifact_id": {
+              "description": "The queued artifact's stable id (the decide verbs' target).",
+              "type": "string"
+            },
+            "branch": {
+              "description": "The applied branch, when the M140 mapping exists (the T2 review\nmode shows it next to the diff stats).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "ci": {
+              "$ref": "#/$defs/CiSignal",
+              "description": "The repo's folded CI signal (T1's \"CI status\" input)."
+            },
+            "created_at_ms": {
+              "description": "When the artifact entered the store (epoch ms — T1's age input).",
+              "format": "uint64",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "focused": {
+              "description": "Whether one of the repo's tabs is focused right now (T1's \"repo\nfocus\" input, from the dashboard snapshot).",
+              "type": "boolean"
+            },
+            "kind": {
+              "$ref": "#/$defs/ArtifactKind",
+              "description": "The artifact kind (the row's icon/verb gating — patches place, not\nextract)."
+            },
+            "name": {
+              "description": "The capture name (the row's display text).",
+              "type": "string"
+            },
+            "repo": {
+              "description": "The artifact's repo label, when the capture carried one.",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "review_status": {
+              "description": "The M142 loop verdict, when the artifact was already reviewed\n(`passed`/`failed`/`no_commands`).",
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "safety_verdict": {
+              "$ref": "#/$defs/SafetyVerdict",
+              "description": "The M134 safety verdict (`pending`/`clean`/`suspicious`/\n`blocked`)."
+            },
+            "state": {
+              "$ref": "#/$defs/ArtifactState",
+              "description": "The lifecycle state (`received`/`inspected`/`applied` — discarded\nartifacts are never queued; applied rows carry the mapping facts)."
+            }
+          },
+          "required": [
+            "artifact_id",
+            "name",
+            "kind",
+            "state",
+            "safety_verdict",
+            "created_at_ms",
+            "focused",
+            "ci"
+          ],
+          "type": "object"
+        },
+        "SafetyReport": {
+          "description": "The safety report the pipeline attaches (T1 `safety_report`; M134 owns\nthe analysis, the model owns the shape).",
+          "properties": {
+            "notes": {
+              "default": "",
+              "description": "The inspector's bounded notes (`None`/empty until M134 runs).",
+              "type": "string"
+            },
+            "verdict": {
+              "$ref": "#/$defs/SafetyVerdict",
+              "default": "pending",
+              "description": "The current verdict (ingestion starts [`SafetyVerdict::Pending`])."
+            }
+          },
+          "type": "object"
+        },
+        "SafetyVerdict": {
+          "description": "The safety verdict (the M134 seam: the real archive inspection fills\nit; ingestion always starts `pending`).",
+          "oneOf": [
+            {
+              "const": "pending",
+              "description": "Not yet analyzed (M134 T1).",
+              "type": "string"
+            },
+            {
+              "const": "clean",
+              "description": "The inspection found nothing actionable.",
+              "type": "string"
+            },
+            {
+              "const": "suspicious",
+              "description": "The inspection flagged findings for review.",
+              "type": "string"
+            },
+            {
+              "const": "blocked",
+              "description": "The inspection blocked the artifact (INV-11: never executed).",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "`queue.view` result (M159 T2): the time-boxed review payload — the row,\nthe full artifact document, the safety verdict it carries, the M142\ntest record and the M83 diff stats side by side, plus the review-mode\ntime box the client renders. Absent panes are honest `null`s (INV-15):\nno apply mapping → no diff; no M142 run yet → no review record.",
+      "properties": {
+        "artifact": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Artifact"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The full artifact document (the M134 safety report rides inside)."
+        },
+        "diff": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QueueDiffSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The applied branch's diff stats, when the M140 mapping exists."
+        },
+        "item": {
+          "$ref": "#/$defs/ReviewQueueItem",
+          "description": "The triage row (the ordering facts ride along)."
+        },
+        "review": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/QueueReviewSummary"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The M142 record, when the artifact was reviewed."
+        },
+        "timebox_budget_ms": {
+          "description": "The review-mode time box the client renders (T2; the\n[`braid_model::review_queue::REVIEW_TIMEBOX_BUDGET_MS`] default).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "item",
+        "timebox_budget_ms"
+      ],
+      "title": "QueueViewResult",
+      "type": "object"
+    },
     "ReceiptsSeenParams": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "`receipts.seen` params (M77 T3): the repository the user visited.",
@@ -8702,6 +9864,181 @@
         "root_dir"
       ],
       "title": "RepoSetRootParams",
+      "type": "object"
+    },
+    "ReviewQueueItem": {
+      "$defs": {
+        "ArtifactKind": {
+          "description": "What the artifact is (T1 `kind`).",
+          "oneOf": [
+            {
+              "const": "archive",
+              "description": "A ZIP/archive the agent produced or the Drop Inbox received.",
+              "type": "string"
+            },
+            {
+              "const": "patch",
+              "description": "A patch or unified diff to apply in a worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "file",
+              "description": "A single file (source, config, asset).",
+              "type": "string"
+            },
+            {
+              "const": "code_block",
+              "description": "A code block extracted from a response (M141).",
+              "type": "string"
+            },
+            {
+              "const": "context_pack",
+              "description": "A budgeted context bundle (M145).",
+              "type": "string"
+            }
+          ]
+        },
+        "ArtifactState": {
+          "description": "The lifecycle state (T1: `received|inspected|applied|discarded`).",
+          "oneOf": [
+            {
+              "const": "received",
+              "description": "Ingested, not yet analyzed (the M134 inspection upgrades it).",
+              "type": "string"
+            },
+            {
+              "const": "inspected",
+              "description": "The archive inspection and safety analysis ran (M134).",
+              "type": "string"
+            },
+            {
+              "const": "applied",
+              "description": "Applied into an isolated worktree (M140).",
+              "type": "string"
+            },
+            {
+              "const": "discarded",
+              "description": "The user discarded it; retention owns the delete (T2).",
+              "type": "string"
+            }
+          ]
+        },
+        "CiSignal": {
+          "description": "The branch-CI signal a queue row carries (T1's \"CI status\" input),\nfolded from the workspace's M75 `branch_ci` payload — the daemon maps\nthe forge's free-form `state` token onto this three-word vocabulary.",
+          "oneOf": [
+            {
+              "const": "failing",
+              "description": "The repo's checked-out branch is failing CI — its artifacts are\ntriaged first (a fix lands on top of the failure, not under it).",
+              "type": "string"
+            },
+            {
+              "const": "passing",
+              "description": "The branch is green (or the forge reported any non-failing,\nnon-running state).",
+              "type": "string"
+            },
+            {
+              "const": "unknown",
+              "description": "No forge answer yet (honest absence, INV-15 — never guessed).",
+              "type": "string"
+            }
+          ]
+        },
+        "SafetyVerdict": {
+          "description": "The safety verdict (the M134 seam: the real archive inspection fills\nit; ingestion always starts `pending`).",
+          "oneOf": [
+            {
+              "const": "pending",
+              "description": "Not yet analyzed (M134 T1).",
+              "type": "string"
+            },
+            {
+              "const": "clean",
+              "description": "The inspection found nothing actionable.",
+              "type": "string"
+            },
+            {
+              "const": "suspicious",
+              "description": "The inspection flagged findings for review.",
+              "type": "string"
+            },
+            {
+              "const": "blocked",
+              "description": "The inspection blocked the artifact (INV-11: never executed).",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "One row of the review queue (T1): the triage facts of one queued\nartifact, joined daemon-side from the artifact store, the apply\nmapping, the review record and the dashboard's focus/CI state. The\nordering inputs (`focused`, `ci`, `created_at_ms`) ride the row so the\nclient renders the rank's *why* instead of guessing it.",
+      "properties": {
+        "artifact_id": {
+          "description": "The queued artifact's stable id (the decide verbs' target).",
+          "type": "string"
+        },
+        "branch": {
+          "description": "The applied branch, when the M140 mapping exists (the T2 review\nmode shows it next to the diff stats).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ci": {
+          "$ref": "#/$defs/CiSignal",
+          "description": "The repo's folded CI signal (T1's \"CI status\" input)."
+        },
+        "created_at_ms": {
+          "description": "When the artifact entered the store (epoch ms — T1's age input).",
+          "format": "uint64",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "focused": {
+          "description": "Whether one of the repo's tabs is focused right now (T1's \"repo\nfocus\" input, from the dashboard snapshot).",
+          "type": "boolean"
+        },
+        "kind": {
+          "$ref": "#/$defs/ArtifactKind",
+          "description": "The artifact kind (the row's icon/verb gating — patches place, not\nextract)."
+        },
+        "name": {
+          "description": "The capture name (the row's display text).",
+          "type": "string"
+        },
+        "repo": {
+          "description": "The artifact's repo label, when the capture carried one.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "review_status": {
+          "description": "The M142 loop verdict, when the artifact was already reviewed\n(`passed`/`failed`/`no_commands`).",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "safety_verdict": {
+          "$ref": "#/$defs/SafetyVerdict",
+          "description": "The M134 safety verdict (`pending`/`clean`/`suspicious`/\n`blocked`)."
+        },
+        "state": {
+          "$ref": "#/$defs/ArtifactState",
+          "description": "The lifecycle state (`received`/`inspected`/`applied` — discarded\nartifacts are never queued; applied rows carry the mapping facts)."
+        }
+      },
+      "required": [
+        "artifact_id",
+        "name",
+        "kind",
+        "state",
+        "safety_verdict",
+        "created_at_ms",
+        "focused",
+        "ci"
+      ],
+      "title": "ReviewQueueItem",
       "type": "object"
     },
     "SessionArchiveParams": {
@@ -10208,6 +11545,28 @@
       "title": "TerminalCatalogEntry",
       "type": "object"
     },
+    "TimeboxState": {
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "description": "The time-box state of an open review (T2): on track inside 80 % of the\nbox, near limit from 80 %, over budget past 100 %.",
+      "oneOf": [
+        {
+          "const": "on_track",
+          "description": "Inside the first 80 % of the box.",
+          "type": "string"
+        },
+        {
+          "const": "near_limit",
+          "description": "From 80 % of the box up to the bound.",
+          "type": "string"
+        },
+        {
+          "const": "over_budget",
+          "description": "Past the bound — the reviewer is spending more than the box.",
+          "type": "string"
+        }
+      ],
+      "title": "TimeboxState"
+    },
     "TimelineTurnDto": {
       "$schema": "https://json-schema.org/draft/2020-12/schema",
       "description": "One timeline turn (M95 T1, `docs/milestones/M95.md`): the metadata-only\nentry the `session.timeline` method serves — identity, time, duration\nand the honest status word (`working` for the in-flight turn,\n`completed` for the ring), never conversation content (T4).",
@@ -10561,5 +11920,5 @@
       "type": "object"
     }
   },
-  "version": "0.9.0-beta.1"
+  "version": "0.95.0-beta.1"
 }
