@@ -21,6 +21,8 @@
     "test:coverage": "lingui compile --typescript && vitest run --coverage",
     "example:live-dashboard": "tsx examples/live-dashboard.mts",
     "example:shortcut-map": "tsx examples/shortcut-map.mts",
+    "example:ai-tools": "tsx --tsconfig ./tsconfig.bench.json examples/ai-tools.mts",
+    "bench:ai-tools": "tsx scripts/ai-tools-bench.ts",
     "example:setup-wizard": "tsx --tsconfig ./tsconfig.bench.json examples/setup-wizard.mts",
     "example:wizard-persistence": "tsx --tsconfig ./tsconfig.bench.json examples/wizard-persistence.mts",
     "example:agent-inbox": "tsx examples/agent-inbox.mts",
@@ -115,6 +117,23 @@
       "description": "Search every agent session by title, agent or repo (M105)",
       "icon": "cockpit.png",
       "mode": "view"
+    }
+  ],
+  "tools": [
+    {
+      "name": "agent-status",
+      "title": "Agent Status",
+      "description": "Answers agent-work status questions: live sessions, attention counts and per-repo state from the local daemon (read-only, metadata-only)."
+    },
+    {
+      "name": "focus-repo",
+      "title": "Focus Repository",
+      "description": "Focuses a repository's live agent tab or editor window. Confirmed before it acts (state-changing)."
+    },
+    {
+      "name": "build-context-pack",
+      "title": "Build Context Pack",
+      "description": "Builds the bounded M145 context pack of a repository for the AI to read. Confirmed before any repository content is shared (state-changing export)."
     }
   ],
   "dependencies": {
