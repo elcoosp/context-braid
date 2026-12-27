@@ -14,11 +14,15 @@ use braid_proto::v2::{QueueDecideParams, QueueListParams, QueueViewParams};
 use braid_store::artifacts::{ArtifactService, IngestRequest, NoopOpener};
 use braid_store::{BraidStore, InMemoryStore, StoredArtifactApply};
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::PathBuf;
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 
 fn main() -> anyhow::Result<()> {
+    let runtime = tokio::runtime::Runtime::new()?;
+    runtime.block_on(async_main())
+}
+
+async fn async_main() -> anyhow::Result<()> {
     let tmp = tempfile::tempdir()?;
     let cas_root = tmp.path().join("cas");
     let service = Arc::new(ArtifactService::new(
@@ -34,14 +38,15 @@ fn main() -> anyhow::Result<()> {
     let repo = tmp.path().join("repo");
     std::fs::create_dir_all(&repo)?;
     std::fs::write(repo.join("seed.txt"), "seed\n")?;
-    for args in [
-        ["init", "-b", "main"],
-        ["config", "user.email", "demo@contextbraid.dev"],
-        ["config", "user.name", "Demo"],
-        ["add", "."],
-        ["commit", "-m", "feat: seed"],
-    ] {
-        let status = Command::new("git").args(args).current_dir(&repo).status()?;
+    let steps: &[&[&str]] = &[
+        &["init", "-b", "main"],
+        &["config", "user.email", "demo@contextbraid.dev"],
+        &["config", "user.name", "Demo"],
+        &["add", "."],
+        &["commit", "-m", "feat: seed"],
+    ];
+    for args in steps {
+        let status = Command::new("git").args(*args).current_dir(&repo).status()?;
         anyhow::ensure!(status.success(), "git {args:?} failed");
     }
 
@@ -93,15 +98,12 @@ fn main() -> anyhow::Result<()> {
             confirm_pipeline_critical: false,
         },
         Arc::new(|id: &str, mapping: &StoredArtifactApply| {
+            println!("runner would review {id} on {}", mapping.branch);
             Ok(braid_git::review::ReviewReport {
                 status: braid_git::review::ReviewStatus::NoCommands,
                 steps: Vec::new(),
                 duration_ms: 0,
                 first_failure: None,
-            })
-            .map(|report| {
-                println!("runner would review {id} on {}", mapping.branch);
-                report
             })
         }),
     )
@@ -120,16 +122,12 @@ fn main() -> anyhow::Result<()> {
             confirm_sensitive: false,
             confirm_pipeline_critical: false,
         },
-        Arc::new(|_, mapping| {
+        Arc::new(|_id: &str, _mapping: &StoredArtifactApply| {
             Ok(braid_git::review::ReviewReport {
                 status: braid_git::review::ReviewStatus::NoCommands,
                 steps: Vec::new(),
                 duration_ms: 0,
                 first_failure: None,
-            })
-            .map(|report| {
-                let _ = mapping;
-                report
             })
         }),
     )
@@ -149,6 +147,5 @@ fn main() -> anyhow::Result<()> {
         "view: branch={:?} review={:?} diff={:?} timebox_budget_ms={}",
         view.item.branch, view.review, view.diff, view.timebox_budget_ms
     );
-    let _ = PathBuf::new();
     Ok(())
 }
