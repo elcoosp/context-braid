@@ -10,6 +10,7 @@ use braid_model::artifact::{ArtifactKind, ArtifactOrigin};
 use braid_model::review_queue::{CiSignal, ReviewQueueItem};
 use braid_store::artifacts::{ArtifactService, IngestRequest, NoopOpener};
 use braid_store::{BraidStore, InMemoryStore, StoredArtifactApply};
+use criterion::{criterion_group, criterion_main};
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
 
@@ -40,13 +41,13 @@ fn bench_ordering(c: &mut criterion::Criterion) {
             let mut queue = std::hint::black_box(items.clone());
             queue.sort_by_key(ReviewQueueItem::ordering_key);
             std::hint::black_box(queue.len())
-        })
+        });
     });
 }
 
 /// The derived list join at scale: 200 artifacts, applied rows included,
 /// the T1 order computed over the real store reads (INV-01: the handler
-/// already runs the join inside spawn_blocking).
+/// already runs the join inside `spawn_blocking`).
 fn bench_list(c: &mut criterion::Criterion) {
     let runtime = tokio::runtime::Builder::new_current_thread()
         .enable_all()
@@ -54,9 +55,9 @@ fn bench_list(c: &mut criterion::Criterion) {
     let mut group = c.benchmark_group("m159_queue_list");
     let run = |group: &mut criterion::BenchmarkGroup<_>| {
         let Ok(runtime) = runtime else { return };
-        let tmp = match tempfile::tempdir() {
-            Ok(tmp) => tmp,
-            Err(_) => return, // a bench never panics: skip on setup failure
+        // A bench never panics: skip on setup failure.
+        let Ok(tmp) = tempfile::tempdir() else {
+            return;
         };
         let cas_root = tmp.path().join("cas");
         let service = match ArtifactService::new(
@@ -107,8 +108,9 @@ fn bench_list(c: &mut criterion::Criterion) {
         group.bench_function("list_200_rows", |b| {
             b.iter(|| {
                 let listed = runtime.block_on(handle_queue_list(&service, &inputs, &params));
-                std::hint::black_box(listed.map(|result| result.items.len()))
-            })
+                let measured = std::hint::black_box(listed.map(|result| result.items.len()));
+                measured.is_ok()
+            });
         });
     };
     run(&mut group);
