@@ -71,6 +71,7 @@ struct ContextBraidApp: App {
     // donates titles/metadata only and wipes exactly once when the
     // daemon-owned gate is off, A2).
     @StateObject private var spotlight: SpotlightViewModel
+    @StateObject private var whatsStored: WhatsStoredViewModel
     // M118 T1 (`docs/milestones/M118.md`): the widget snapshot
     // publisher — the app-side half of the widgets seam (ADR 0020: the
     // app publishes the App Group snapshot cache the timelines read).
@@ -174,6 +175,12 @@ struct ContextBraidApp: App {
         _spotlight = StateObject(wrappedValue: SpotlightViewModel(
             client: BraidClient(transport: PosixSocketTransport()),
             engine: SpotlightIndexer(index: CoreSpotlightIndexer())
+        ))
+        // M163 (`docs/milestones/M163.md`): the Privacy pane's "What's
+        // stored" pipeline — its own session, same convention as the
+        // Spotlight engine above.
+        _whatsStored = StateObject(wrappedValue: WhatsStoredViewModel(
+            client: BraidClient(transport: PosixSocketTransport())
         ))
         actionClient = BraidClient(transport: PosixSocketTransport())
         // M119 T1: the onboarding model rides the real socket client with
@@ -366,7 +373,7 @@ struct ContextBraidApp: App {
         // the pane sidebar over the daemon's `config.describe` answer plus
         // the pause gate (the menu bar model's seam) and the login item.
         Settings {
-            SettingsView(model: settings, menuBar: menuBar, shortcuts: hotKeys, spotlight: spotlight)
+            SettingsView(model: settings, menuBar: menuBar, shortcuts: hotKeys, spotlight: spotlight, whatsStored: whatsStored)
                 .task {
                     await settings.start(
                         clientVersion: Self.clientVersion,
