@@ -46,7 +46,10 @@ async fn async_main() -> anyhow::Result<()> {
         &["commit", "-m", "feat: seed"],
     ];
     for args in steps {
-        let status = Command::new("git").args(*args).current_dir(&repo).status()?;
+        let status = Command::new("git")
+            .args(*args)
+            .current_dir(&repo)
+            .status()?;
         anyhow::ensure!(status.success(), "git {args:?} failed");
     }
 
