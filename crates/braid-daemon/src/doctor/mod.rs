@@ -101,9 +101,24 @@ pub struct DoctorOptions {
 /// Returns an error only when the fix phase or the bundle writer fails; the
 /// checks themselves are total (every class yields a `CheckResult`).
 pub fn run_doctor(context: &DoctorContext, options: &DoctorOptions) -> Result<Vec<CheckResult>> {
+    run_doctor_with_repairs(context, options).map(|(results, _)| results)
+}
+
+/// [`run_doctor`] that also returns the auto-repairs `--fix` applied (M165
+/// T2 "with user-visible logs": the CLI prints each one).
+///
+/// # Errors
+///
+/// Returns an error only when the fix phase or the bundle writer fails; the
+/// checks themselves are total (every class yields a `CheckResult`).
+pub fn run_doctor_with_repairs(
+    context: &DoctorContext,
+    options: &DoctorOptions,
+) -> Result<(Vec<CheckResult>, Vec<fix::Repair>)> {
     let mut results = checks::run_all(context);
+    let mut repairs = Vec::new();
     if options.fix {
-        fix::apply(context, &results)?;
+        repairs = fix::apply(context, &results)?;
         // A3: re-run so the reported state reflects the fixed installation.
         let fixed = checks::run_all(context);
         for result in fixed {
@@ -118,7 +133,7 @@ pub fn run_doctor(context: &DoctorContext, options: &DoctorOptions) -> Result<Ve
         let bundle_path = bundle_path_for(context, options);
         bundle::write_bundle(context, results.as_slice(), &bundle_path)?;
     }
-    Ok(results)
+    Ok((results, repairs))
 }
 
 /// Runs one `braid doctor …` command against the real installation: the
@@ -151,7 +166,14 @@ pub fn run_cli_command(args: &[String]) -> Result<()> {
     }
     options.bundle_path = out_path;
     let context = cli_context()?;
-    let results = run_doctor(&context, &options)?;
+    let (results, repairs) = run_doctor_with_repairs(&context, &options)?;
+    // M165 T2: every auto-repair is logged for the user (stdout and the
+    // rotating log) — a silent fix is indistinguishable from a no-op.
+    for repair in &repairs {
+        let line = format!("repaired {} — {}", repair.check_id, repair.detail);
+        println!("{line}");
+        tracing::info!(target: "doctor", "{line}");
+    }
     if options.json {
         use std::io::Write as _;
         let stdout = std::io::stdout();
