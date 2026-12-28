@@ -335,6 +335,6 @@ pub async fn run_scenario(scenario: &dyn ChaosScenario) -> Result<RecoveryOutcom
 /// The eight concrete T2 scenarios live in [`crate::chaos_scenarios`]; every
 /// public path is re-exported here so the M28 public API is unchanged.
 pub use crate::chaos_scenarios::{
-    ClockJump, ExtensionReload, FillDisk, KillDaemon, RemoveSocket, RestartBrowser,
+    ClockJump, ExtensionReload, FillDisk, KillDaemon, RemoveRunDir, RemoveSocket, RestartBrowser,
     RevokeAccessibility, SleepWake, all_scenarios,
 };
