@@ -95,6 +95,74 @@ impl ChaosScenario for RemoveSocket {
     }
 }
 
+/// M165 T3 (`docs/milestones/M165.md`) "remove run dir": the private run
+/// directory holding the socket vanishes mid-run — the T2 "re-create
+/// sockets/dirs" auto-repair is the recovery path. `doctor --fix` recreates
+/// the directory at 0700 and logs the repair; the listening socket itself
+/// is gone with its directory, so the daemon must be restarted to re-bind
+/// it (launchd's `KeepAlive` on macOS) — the doctor names that remedy. The
+/// scenario is green when the repair happened and the remedy is precise.
+pub struct RemoveRunDir;
+
+impl ChaosScenario for RemoveRunDir {
+    fn name(&self) -> &'static str {
+        "remove run dir"
+    }
+
+    fn run<'a>(
+        &'a self,
+        harness: &'a mut ChaosHarness,
+    ) -> Pin<Box<dyn Future<Output = Result<RecoveryOutcome>> + Send + 'a>> {
+        Box::pin(async move {
+            let run_dir = harness
+                .sock_path()
+                .parent()
+                .map_or_else(|| PathBuf::from("."), Path::to_path_buf);
+            std::fs::remove_dir_all(&run_dir)
+                .with_context(|| format!("removing {}", run_dir.display()))?;
+            anyhow::ensure!(!run_dir.exists(), "the run directory survived the fault");
+            let connect_err = UnixStream::connect(harness.sock_path()).await.is_err();
+            anyhow::ensure!(connect_err, "a connection succeeded to a removed run dir");
+            // The auto-repair: --fix over the same doctor context.
+            let repairs = crate::doctor::fix::apply(
+                &harness.doctor_context(),
+                &crate::doctor::checks::run_all(&harness.doctor_context()),
+            )?;
+            let recreated = repairs.iter().any(|repair| repair.action == "recreate_dir");
+            anyhow::ensure!(
+                recreated,
+                "doctor --fix did not recreate the run directory: {repairs:?}"
+            );
+            anyhow::ensure!(
+                run_dir.is_dir(),
+                "the run directory is still missing after --fix"
+            );
+            // Idempotent (M16 A3): a second --fix reports nothing new.
+            let again = crate::doctor::fix::apply(
+                &harness.doctor_context(),
+                &crate::doctor::checks::run_all(&harness.doctor_context()),
+            )?;
+            anyhow::ensure!(
+                !again.iter().any(|repair| repair.action == "recreate_dir"),
+                "a second --fix recreated the run dir again: {again:?}"
+            );
+            let remedy = harness.doctor_remedy().context("doctor run failed")?;
+            Ok(RecoveryOutcome {
+                recovered_within: None,
+                doctor_remedy: Some(remedy),
+                detail: format!(
+                    "run directory recreated by doctor --fix ({}); daemon restart re-binds the socket",
+                    repairs
+                        .iter()
+                        .map(|repair| repair.detail.as_str())
+                        .collect::<Vec<_>>()
+                        .join("; ")
+                ),
+            })
+        })
+    }
+}
+
 /// T2 "fill disk": the persistence seam fails (simulated as an unwritable
 /// config path — the ENOSPC-equivalent at the same seam; a real
 /// fill-the-disk run belongs to the dedicated runner). Recovery: the
@@ -422,5 +490,7 @@ pub fn all_scenarios() -> Vec<Box<dyn ChaosScenario>> {
         Box::new(ExtensionReload),
         Box::new(ClockJump),
         Box::new(SleepWake),
+        // M165 T3: the auto-repair path ("re-create sockets/dirs").
+        Box::new(RemoveRunDir),
     ]
 }
