@@ -73,6 +73,12 @@ M30 T3: a single entry point for the `docs/` tree so contributors do not have to
   artifacts-and-flow gate checklist (the e2e scenario legs, the upgrade
   leg, the published limits/platform matrix and the drift register).
 - [`security/`](security/) — threat model, audit notes.
+- [`security/findings.toml`](security/findings.toml) — the M162 security
+  findings register (SLA triage, A1).
+- [`security/audit-summary.md`](security/audit-summary.md) — the public
+  audit summary (M162 T3).
+- [`../SECURITY.md`](../SECURITY.md) — vulnerability reporting and the
+  severity SLAs (M162 A2).
 - [`../PRIVACY.md`](../PRIVACY.md) — the data inventory and zero-telemetry
   promise (INV-08).
 - [`releasing.md`](releasing.md) — the release train (M31).
