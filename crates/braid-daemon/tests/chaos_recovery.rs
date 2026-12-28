@@ -337,3 +337,36 @@ fn recovery_outcome_green_requires_healing_or_remedy() {
     };
     assert!(healed.is_green() && remedied.is_green() && !lost.is_green());
 }
+
+/// M165 T3 (`docs/milestones/M165.md`): "Chaos suite extended to all
+/// components; failure-injection in CI." The M28 registry grows by the
+/// auto-repair scenario — the run directory vanishes, `doctor --fix`
+/// recreates it at 0700 and the remedy is precise (A2: self-recovery or a
+/// precise remedy, within the bound).
+#[tokio::test]
+async fn m165_remove_run_dir_is_repaired_by_doctor_fix() -> anyhow::Result<()> {
+    let scenarios = all_scenarios();
+    assert!(
+        scenarios.len() >= 9,
+        "M165 T3 extends the eight M28 scenarios with the run-dir repair, found {}",
+        scenarios.len()
+    );
+    let outcome = run_scenario(&braid_daemon::chaos::RemoveRunDir).await?;
+    assert!(
+        outcome.is_green(),
+        "remove run dir must recover or name a remedy: {outcome:?}"
+    );
+    let remedy = outcome.doctor_remedy.as_deref().unwrap_or_default();
+    assert!(
+        remedy.contains("socket") || remedy.contains("daemon"),
+        "the remedy must name the restart path for the socket, got: {remedy}"
+    );
+    assert!(
+        outcome
+            .detail
+            .contains("recreated the private run directory"),
+        "the repair is part of the outcome detail: {}",
+        outcome.detail
+    );
+    Ok(())
+}
