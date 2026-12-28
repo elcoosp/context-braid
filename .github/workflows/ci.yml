@@ -83,6 +83,8 @@ jobs:
         run: cargo run -p xtask -- audit-package --check
       - name: security-findings triage gate (M162 T2/A1/A2)
         run: cargo run -p xtask -- security-findings --check
+      - name: performance certification gate (M164 T1/A1/A2)
+        run: cargo run -p xtask -- perf-certify --check
       - name: version-parity gate (M31 A2)
         run: cargo run -p xtask -- version-check
       - name: local API OpenAPI drift check (M198 A2)
