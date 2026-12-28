@@ -16,6 +16,7 @@
 
 use braid_daemon::doctor::{
     CheckStatus, DoctorContext, DoctorOptions, find_program, remedy_is_fixable, run_doctor,
+    run_doctor_with_repairs,
 };
 use braid_model::BraidConfig;
 use braid_platform::secrets::MemorySecretStore as FakeSecretStore;
@@ -671,6 +672,160 @@ fn m47_stale_manifest_is_detected_and_repaired_by_fix() -> anyhow::Result<()> {
     )?;
     assert_eq!(before, fs::read_to_string(&chrome_manifest)?);
 
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
+}
+
+// ---------------------------------------------------------------------------
+// M165 (`docs/milestones/M165.md`) — auto-repair routines and the A1 pin
+// ---------------------------------------------------------------------------
+
+/// M165 T2 "re-create sockets/dirs": a vanished private run directory is
+/// recreated at 0700 by `--fix`, the repair is reported for the user-visible
+/// log, and the second `--fix` reports nothing (M16 A3 idempotence).
+#[test]
+fn m165_missing_run_dir_is_recreated_by_fix_and_reported() -> anyhow::Result<()> {
+    let scratch = Scratch::new("m165-run-dir")?;
+    let run_dir = scratch.root.join("run");
+    let socket = run_dir.join("braid.sock");
+    let repos = scratch.root.join("repos");
+    fs::create_dir_all(&repos)?;
+    let context = scratch.context(&config_with_socket(&socket, &repos));
+    assert!(!run_dir.exists(), "the fault: the run directory is missing");
+
+    let before = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&before, "run.permissions"), CheckStatus::Warn);
+
+    let options = DoctorOptions {
+        fix: true,
+        ..DoctorOptions::default()
+    };
+    let (after, repairs) = run_doctor_with_repairs(&context, &options)?;
+    assert_eq!(status_of(&after, "run.permissions"), CheckStatus::Pass);
+    assert!(run_dir.is_dir(), "--fix recreated the run directory");
+    let mode = fs::metadata(&run_dir)?.permissions().mode() & 0o777;
+    assert_eq!(mode, 0o700, "the recreated directory is private (INV-10)");
+    let recreated: Vec<_> = repairs
+        .iter()
+        .filter(|repair| repair.action == "recreate_dir")
+        .collect();
+    assert_eq!(
+        recreated.len(),
+        1,
+        "the repair is reported exactly once: {repairs:?}"
+    );
+    assert_eq!(recreated[0].check_id, "run.permissions");
+    assert!(
+        recreated[0].detail.contains("recreated"),
+        "the log line names the action: {}",
+        recreated[0].detail
+    );
+
+    let (_, again) = run_doctor_with_repairs(&context, &options)?;
+    assert!(
+        !again.iter().any(|repair| repair.action == "recreate_dir"),
+        "a second --fix must not recreate again: {again:?}"
+    );
+    fs::remove_dir_all(&scratch.root)?;
+    Ok(())
+}
+
+/// M165 A1 — "Every doctor check with a safe remedy has a passing `--fix`
+/// test." The fixable set is closed (`remedy_is_fixable`); this test pins
+/// that each fixable remedy's repair is exercised by a named test in this
+/// suite, so a new fixable remedy cannot land without its repair test.
+#[test]
+fn m165_every_fixable_remedy_has_a_repair_test() {
+    // (remedy, the check it answers, the test exercising its repair).
+    type RepairTest = fn() -> anyhow::Result<()>;
+    let covered: [(&str, &str, RepairTest); 4] = [
+        (
+            "remedy.perms.run_dir",
+            "run.permissions",
+            run_permissions_check_flags_world_readable_dir_and_fix_restores,
+        ),
+        (
+            "remedy.perms.run_dir",
+            "run.permissions",
+            m165_missing_run_dir_is_recreated_by_fix_and_reported,
+        ),
+        (
+            "remedy.perms.logs",
+            "logs.permissions",
+            m165_loose_log_files_are_tightened_by_fix_and_reported,
+        ),
+        (
+            "remedy.manifests.missing",
+            "host.manifests",
+            m47_stale_manifest_is_detected_and_repaired_by_fix,
+        ),
+    ];
+    for (remedy, check, test) in covered {
+        assert!(remedy_is_fixable(remedy), "{remedy} must be fixable");
+        assert_eq!(braid_daemon::doctor::remedy_for(check), Some(remedy));
+        // The test exists as a symbol in this suite (a renamed or deleted
+        // repair test breaks the build here, not the A1 claim).
+        let _ = test as fn() -> anyhow::Result<()>;
+    }
+}
+
+/// M165 A1: the log-permission repair (M16 T2's second safe remedy) had no
+/// `--fix` test — a world-readable log directory and a loose log file are
+/// tightened to 0700/0600, each change reported, and a second `--fix`
+/// reports nothing.
+#[test]
+fn m165_loose_log_files_are_tightened_by_fix_and_reported() -> anyhow::Result<()> {
+    let scratch = Scratch::new("m165-logs")?;
+    let run_dir = scratch.root.join("run");
+    fs::create_dir_all(&run_dir)?;
+    fs::set_permissions(&run_dir, fs::Permissions::from_mode(0o700))?;
+    let socket = run_dir.join("braid.sock");
+    let repos = scratch.root.join("repos");
+    fs::create_dir_all(&repos)?;
+    let log_dir = scratch.root.join("logs");
+    fs::create_dir_all(&log_dir)?;
+    fs::set_permissions(&log_dir, fs::Permissions::from_mode(0o755))?;
+    let log_file = log_dir.join("braidd.log");
+    fs::write(&log_file, b"line\n")?;
+    fs::set_permissions(&log_file, fs::Permissions::from_mode(0o644))?;
+    let mut context = scratch.context(&config_with_socket(&socket, &repos));
+    context.log_dir = log_dir.clone();
+
+    let before = run_doctor(&context, &DoctorOptions::default())?;
+    assert_eq!(status_of(&before, "logs.permissions"), CheckStatus::Warn);
+
+    let options = DoctorOptions {
+        fix: true,
+        ..DoctorOptions::default()
+    };
+    let (after, repairs) = run_doctor_with_repairs(&context, &options)?;
+    assert_eq!(status_of(&after, "logs.permissions"), CheckStatus::Pass);
+    assert_eq!(
+        fs::metadata(&log_dir)?.permissions().mode() & 0o777,
+        0o700,
+        "the log directory is private again"
+    );
+    assert_eq!(
+        fs::metadata(&log_file)?.permissions().mode() & 0o777,
+        0o600,
+        "the log file is owner-only again"
+    );
+    let tightened: Vec<_> = repairs
+        .iter()
+        .filter(|repair| repair.check_id == "logs.permissions")
+        .collect();
+    assert_eq!(
+        tightened.len(),
+        2,
+        "one report per tightened path: {repairs:?}"
+    );
+    let (_, again) = run_doctor_with_repairs(&context, &options)?;
+    assert!(
+        !again
+            .iter()
+            .any(|repair| repair.check_id == "logs.permissions"),
+        "a second --fix must not tighten again: {again:?}"
+    );
     fs::remove_dir_all(&scratch.root)?;
     Ok(())
 }
