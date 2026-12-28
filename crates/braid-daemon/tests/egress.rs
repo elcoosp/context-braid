@@ -98,8 +98,7 @@ async fn outbound_probe() -> bool {
         TcpStream::connect(EGRESS_PROBE_ADDR),
     )
     .await
-    .map(|r| r.is_ok())
-    .unwrap_or(false)
+    .is_ok_and(|r| r.is_ok())
 }
 
 /// Fails the flow unless the namespace really denies outbound connects.
@@ -359,9 +358,8 @@ async fn sandboxed_user_configured_relay_is_the_only_contact() -> anyhow::Result
         "the fixture manifest must parse to an empty listing"
     );
 
-    use std::sync::atomic::Ordering;
     anyhow::ensure!(
-        hits.load(Ordering::SeqCst) == 1,
+        hits.load(std::sync::atomic::Ordering::SeqCst) == 1,
         "the user-configured endpoint must be contacted exactly once per read"
     );
     // Still no other destination was reachable during the exchange.
