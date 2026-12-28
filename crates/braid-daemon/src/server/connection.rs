@@ -357,8 +357,14 @@ async fn serve_v2(
         }
     }
     // REQ-036: closing the connection drops all its subscriptions.
+    let was_subscribed = !session.subs.lock().await.is_empty();
     for (_id, handle) in session.subs.lock().await.drain() {
         handle.abort();
+    }
+    // M165 T1: a persistent client losing its subscribed connection starts
+    // the reconnect clock; its next handshake records the duration.
+    if was_subscribed && let Some(role) = session.role {
+        crate::slo::RECONNECTS.note_drop(role, std::time::Instant::now());
     }
     // M111 T1: the notification-delivery subscription dies with the
     // connection (REQ-036) — the fallback accounting drops the subscriber so
