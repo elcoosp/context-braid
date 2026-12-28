@@ -16,6 +16,40 @@ use std::os::unix::net::UnixStream;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
+/// M165 T1: the reliability SLOs ride every text listing; `--slo` narrows
+/// the output to the SLO table alone (and `--slo --json` prints the fold).
+///
+/// # Errors
+///
+/// Returns an error for unknown flags.
+pub fn slo_section(socket: &Path, now_ms: i64) -> Result<Vec<crate::slo::SloStatus>> {
+    let metrics = fetch_metrics(socket)?;
+    let crash_report_ms = crate::crash::list_reports_for_cli().map_or_else(
+        |_| Vec::new(),
+        |(_, entries)| {
+            entries
+                .iter()
+                .filter_map(|entry| crash_report_ms(&entry.file))
+                .collect::<Vec<i64>>()
+        },
+    );
+    Ok(crate::slo::fold(&crate::slo::SloInputs {
+        metrics,
+        crash_report_ms,
+        now_ms,
+    }))
+}
+
+/// The epoch-millisecond stamp of an M18 crash report file name
+/// (`crash-<ms>-<pid>-<hash>.log`); `None` for anything else.
+#[must_use]
+pub fn crash_report_ms(file_name: &str) -> Option<i64> {
+    let log = file_name.strip_suffix(".log")?;
+    let rest = log.strip_prefix("crash-")?;
+    let (stamp, _) = rest.split_once('-')?;
+    stamp.parse().ok()
+}
+
 /// Default `--watch` refresh interval (the e2e-friendly cadence).
 pub const WATCH_INTERVAL_MS: u64 = 2_000;
 
@@ -31,6 +65,9 @@ pub struct StatsOptions {
     /// `--socket PATH`: socket override (defaults to the configured daemon
     /// socket).
     pub socket_path: Option<PathBuf>,
+    /// M165 T1: `--slo` — print only the reliability SLO table (`--slo
+    /// --json` prints the fold as JSON).
+    pub slo: bool,
 }
 
 impl Default for StatsOptions {
@@ -40,6 +77,7 @@ impl Default for StatsOptions {
             json: false,
             interval_ms: WATCH_INTERVAL_MS,
             socket_path: None,
+            slo: false,
         }
     }
 }
@@ -64,9 +102,10 @@ pub fn parse_options(args: &[String]) -> Result<StatsOptions> {
                 let value = iter.next().context("--socket requires a path")?;
                 options.socket_path = Some(PathBuf::from(value));
             }
+            "--slo" => options.slo = true,
             other => {
                 return Err(anyhow::anyhow!(
-                    "unknown flag {other:?} (usage: braid stats [--watch [--interval MS]] [--json] [--socket PATH])"
+                    "unknown flag {other:?} (usage: braid stats [--watch [--interval MS]] [--json] [--slo] [--socket PATH])"
                 ));
             }
         }
@@ -87,8 +126,20 @@ pub fn run_stats_command(args: &[String]) -> Result<()> {
         None => configured_socket_path()?,
     };
     loop {
+        if options.slo {
+            // The crash window is wall-clock: the daemon's M18 report
+            // directory names each report by its epoch-ms stamp.
+            let slos = slo_section(&socket, now_ms_wall())?;
+            print_slos(&slos, options.json)?;
+            if !options.watch {
+                return Ok(());
+            }
+            std::thread::sleep(Duration::from_millis(options.interval_ms.max(100)));
+            continue;
+        }
         let result = fetch_metrics(&socket)?;
         print_result(&result, options.json)?;
+        print_slos(&slo_section(&socket, now_ms_wall())?, false)?;
         if !options.watch {
             return Ok(());
         }
@@ -200,6 +251,65 @@ fn error_text(envelope: &Envelope) -> String {
     )
 }
 
+/// Wall-clock now as epoch milliseconds (0 when the clock is before the epoch).
+fn now_ms_wall() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |since| {
+            i64::try_from(since.as_millis()).unwrap_or(i64::MAX)
+        })
+}
+
+/// Prints the M165 T1 reliability SLO table — JSON for `--json`, one
+/// verdict line per objective otherwise.
+fn print_slos(slos: &[crate::slo::SloStatus], json: bool) -> Result<()> {
+    use std::io::Write as _;
+    let stdout = std::io::stdout();
+    let mut out = stdout.lock();
+    if json {
+        #[derive(serde::Serialize)]
+        struct SloRow<'a> {
+            id: &'a str,
+            target: &'a str,
+            measured: &'a str,
+            verdict: &'a str,
+            remedy: &'a str,
+        }
+        let rows: Vec<SloRow<'_>> = slos
+            .iter()
+            .map(|slo| SloRow {
+                id: slo.id,
+                target: slo.target,
+                measured: slo.measured.as_str(),
+                verdict: slo.verdict.as_str(),
+                remedy: slo.remedy,
+            })
+            .collect();
+        writeln!(out, "{}", serde_json::to_string_pretty(&rows)?)?;
+        return Ok(());
+    }
+    writeln!(out, "Reliability SLOs (M165, measured locally):")?;
+    for slo in slos {
+        let measured = if slo.measured.is_empty() {
+            "no data yet"
+        } else {
+            slo.measured.as_str()
+        };
+        writeln!(
+            out,
+            "  [{:^7}] {:<24} {:<44} {}",
+            slo.verdict.as_str(),
+            slo.id,
+            slo.target,
+            measured
+        )?;
+        if slo.verdict == crate::slo::SloVerdict::Missed {
+            writeln!(out, "           remedy: {}", slo.remedy)?;
+        }
+    }
+    Ok(())
+}
+
 /// Prints one snapshot: JSON for `--json`, a sorted table otherwise.
 fn print_result(result: &MetricsGetResult, json: bool) -> Result<()> {
     let stdout = std::io::stdout();
@@ -257,10 +367,26 @@ fn print_result(result: &MetricsGetResult, json: bool) -> Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::parse_options;
+    use super::{crash_report_ms, parse_options};
 
     /// Flag parsing covers the T2 surface and rejects unknown flags with the
     /// usage line (the doctor convention).
+    /// M165 T1: the crash window reads each M18 report's epoch-ms stamp
+    /// from its `crash-<ms>-<pid>-<hash>.log` name; anything else is not a
+    /// report.
+    #[test]
+    fn crash_report_stamps_parse_from_file_names() {
+        assert_eq!(
+            crash_report_ms("crash-1700000000000-4242-ab12cd34.log"),
+            Some(1_700_000_000_000)
+        );
+        assert_eq!(
+            crash_report_ms("crash-1700000000000-4242-ab12cd34.log.part"),
+            None
+        );
+        assert_eq!(crash_report_ms("braidd.log"), None);
+    }
+
     #[test]
     fn options_cover_the_t2_flags() -> anyhow::Result<()> {
         let args: Vec<String> = ["--watch", "--json", "--interval", "500"]
@@ -269,6 +395,15 @@ mod tests {
             .collect();
         let options = parse_options(&args)?;
         assert!(options.watch && options.json && options.interval_ms == 500);
+        assert!(!options.slo);
+        let slo: Vec<String> = ["--slo", "--json"]
+            .iter()
+            .map(|flag| (*flag).to_string())
+            .collect();
+        assert!(
+            parse_options(&slo)?.slo,
+            "M165 T1: --slo narrows to the SLO table"
+        );
         assert!(parse_options(&["--nope".to_string()]).is_err());
         Ok(())
     }
