@@ -98,10 +98,10 @@ use std::path::{Path, PathBuf};
 // `docs_lint` and `version_check` live in the `xtask` lib target (src/lib.rs)
 // so examples and benches share the CI gate's implementation; the bin re-uses
 // them here.
-use xtask::{audit_package, docs_lint, security_findings, version_check};
+use xtask::budgets;
+use xtask::{audit_package, docs_lint, perf_certification, security_findings, version_check};
 
 mod adapter_program;
-mod budgets;
 mod divergent_defaults;
 mod egress_audit;
 mod error_codes_gen;
@@ -735,6 +735,9 @@ fn main() -> Result<()> {
         // M162 T2/A1/A2 (`docs/milestones/M162.md`): the security-findings
         // SLA triage and the disclosure pins over the committed register.
         Some("security-findings") => security_findings::run_security_findings_cli(&args[1..]),
+        // M164 T1/A1/A2 (`docs/milestones/M164.md`): the reference-machine
+        // certification gate and the public performance page pin.
+        Some("perf-certify") => perf_certification::run_perf_certification_cli(&args[1..]),
         Some("ci-pin") => ci_pin(&args[1..]),
         // M35 T1/A1 (`docs/milestones/M35.md`): compile `registry/*.yaml` into
         // the Rust/TS/manifest/doc artifacts; `--check` gates drift + the A3
