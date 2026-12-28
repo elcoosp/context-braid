@@ -451,9 +451,18 @@ async fn route_method(
                     tab_id: p.tab_id,
                 }
             };
-            dispatch_ipc_message(legacy, &conn.registry)
-                .await
-                .map_err(V2Error::from)?;
+            let dispatched = dispatch_ipc_message(legacy, &conn.registry).await;
+            // M165 T1: the "successful focus" SLO counts every outcome of
+            // the real focus seam (the platform's answer, not the wire's).
+            if method == "tab.focus" {
+                let outcome = if dispatched.is_ok() {
+                    crate::slo::OUTCOME_SUCCEEDED
+                } else {
+                    crate::slo::OUTCOME_FAILED
+                };
+                crate::metrics::increment(crate::slo::FOCUS_OUTCOME, &[("outcome", outcome)], 1);
+            }
+            dispatched.map_err(V2Error::from)?;
             Ok(RouteOutcome::Reply(response_envelope(v, id, Value::Null)))
         }
         "repo.open" => {
