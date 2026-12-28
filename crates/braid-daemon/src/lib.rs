@@ -260,6 +260,9 @@ pub mod shell;
 /// instructions), the effective `[shortcuts]` bindings and the section's
 /// validation problems — the read the app's hotkey service feeds on.
 pub mod shortcuts_describe;
+/// M165 T1 (`docs/milestones/M165.md`): the reliability SLOs `braid stats`
+/// exposes and the reconnect tracker feeding them.
+pub mod slo;
 pub mod snapshot;
 pub mod soak;
 /// The M114 sound pipeline (`docs/milestones/M114.md`): the per-kind sound
