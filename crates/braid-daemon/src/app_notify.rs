@@ -105,6 +105,9 @@ impl Notifier for AppDeliveryNotifier {
                     }
                 }
                 Err(err) => {
+                    // M165 T1: an undeliverable alert is the delivery SLO's
+                    // failure count, never a silent drop.
+                    crate::metrics::increment(crate::slo::NOTIFY_DELIVERY_FAILED, &[], 1);
                     tracing::warn!("notify.deliver serialization failed: {err}");
                 }
             }
