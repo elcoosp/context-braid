@@ -12,7 +12,6 @@
 
 #![forbid(unsafe_code)]
 
-use braid_daemon::protocol_v2::codes;
 use braid_daemon::storage_wire::{ScanPaths, handle_storage_wipe_with_paths};
 use braid_proto::v2::{StorageUsageParams, StorageWipeParams};
 use braid_store::artifacts::{ArtifactService, IngestRequest, NoopOpener};
@@ -147,17 +146,21 @@ async fn confirmed_wipe_empties_every_category_with_a_receipt() -> anyhow::Resul
 
     // The store still answers (the schema survived the wipe) and the
     // second wipe finds nothing.
-    let store = r.shared.lock().map_err(|_| anyhow::anyhow!("poisoned"))?;
-    anyhow::ensure!(
-        store.list_artifacts(10)?.is_empty(),
-        "the artifact rows must be gone"
-    );
-    let again = store.wipe_user_data()?;
+    // The guard is scoped so it is released before the await below
+    // (clippy `await_holding_lock`): the store answers through a short
+    // synchronous block.
+    let again = {
+        let store = r.shared.lock().map_err(|_| anyhow::anyhow!("poisoned"))?;
+        anyhow::ensure!(
+            store.list_artifacts(10)?.is_empty(),
+            "the artifact rows must be gone"
+        );
+        store.wipe_user_data()?
+    };
     anyhow::ensure!(
         again.events == 0,
         "the second wipe finds nothing: {again:?}"
     );
-    drop(store);
     let second =
         handle_storage_wipe_with_paths(&r.service, &StorageWipeParams { confirm: true }, &r.paths)
             .await?;
