@@ -14,3 +14,8 @@ pub mod version_check;
 pub mod audit_package;
 #[cfg(test)]
 mod audit_package_tests;
+// M162 (`docs/milestones/M162.md`): the security-findings SLA triage gate
+// and the A1/A2 disclosure pins, wired like `audit_package`.
+pub mod security_findings;
+#[cfg(test)]
+mod security_findings_tests;
