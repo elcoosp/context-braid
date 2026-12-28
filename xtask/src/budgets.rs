@@ -148,7 +148,7 @@ fn default_true() -> bool {
 /// `Budgets.budgets` name the TOML table implies trips
 /// `clippy::struct_field_names` since the M128 exceptions table joined);
 /// the serde rename keeps the file contract `[budgets.*]` untouched.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Default, Deserialize)]
 pub struct Budgets {
     #[serde(rename = "budgets")]
     pub rows: std::collections::BTreeMap<String, Budget>,
