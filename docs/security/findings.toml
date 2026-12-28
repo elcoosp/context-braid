@@ -1,0 +1,76 @@
+# M162 security findings register (docs/milestones/M162.md T2/A1).
+#
+# One row per security finding, from the internal reviews and (once it
+# runs) the external assessment. Machine-checked by
+# `cargo run -p xtask -- security-findings --check` (CI) and pinned by
+# xtask/src/security_findings_tests.rs:
+#
+#   - A1: no `open`/`planned` critical or high row; every medium is
+#     mitigated, planned with a date no earlier than the triage day, or fixed.
+#   - T2: a `fixed` row carries `fixed` (the fix day); a fix past the
+#     severity window (critical 72 h, high 14 d) is recorded as a breach
+#     and fails the gate.
+#
+# `opened`/`fixed`/`plan_date` are `YYYY-MM-DD`. The public summary
+# (docs/security/audit-summary.md) carries every fixed/mitigated/accepted
+# id and never names an unresolved critical/high row.
+
+[[finding]]
+id = "SEC-001"
+title = "App Group entitlement rows undocumented in the entitlements review"
+severity = "medium"
+source = "M161 internal pre-audit (entitlement review)"
+status = "fixed"
+opened = "2026-12-27"
+fixed = "2026-12-27"
+regression_test = "xtask/src/audit_package_tests.rs"
+detail = "The three committed .entitlements plists carry com.apple.security.application-groups; docs/security/entitlements.md justified the key only inside the plists' own comments. Fixed by the documented justification section; the review parses the plists with comments stripped and fails closed on an undocumented key."
+
+[[finding]]
+id = "SEC-002"
+title = "Frame flood from a same-UID local process against the daemon accept loop"
+severity = "medium"
+source = "M161 internal pre-audit (threat model, daemon-ipc)"
+status = "accepted"
+opened = "2026-12-27"
+owner = "M10"
+mitigation = "A same-UID local process can always spend its own machine's resources; the connection and frame caps bound amplification (M10 actor supervision). Residual accepted."
+
+[[finding]]
+id = "SEC-003"
+title = "Daemon replacement by a rogue binary at the launchd plist path"
+severity = "medium"
+source = "M161 internal pre-audit (threat model, daemon-ipc)"
+status = "accepted"
+opened = "2026-12-27"
+owner = "M18"
+mitigation = "A same-UID attacker can rewrite the plist; the launchd agent runs from the signed, notarized install location (M21) and the doctor flags missing or permissive layouts (M18). Residual accepted."
+
+[[finding]]
+id = "SEC-004"
+title = "Relay abuse on a hostile LAN"
+severity = "medium"
+source = "M161 internal pre-audit (threat model, relay; HR-10)"
+status = "accepted"
+opened = "2026-12-27"
+owner = "M138"
+mitigation = "The self-hosted relay binds loopback by default, authenticates uploads with signed one-time grants (crates/braid-relay/src/server.rs) and is opt-in; TLS-on-LAN is a documented deployment choice (docs/drop-relay.md). Residual accepted."
+
+[[finding]]
+id = "SEC-005"
+title = "Prompt injection from untrusted page or tool output steering the product"
+severity = "medium"
+source = "M161 internal pre-audit (threat model, HR-6)"
+status = "mitigated"
+opened = "2026-12-27"
+mitigation = "Untrusted content is data everywhere (INV-11): parsed, rendered, never executed. The residual social-engineering risk against the human is documented in the store copy (owner: M158 security review keeps it listed)."
+
+[[finding]]
+id = "SEC-006"
+title = "macOS private-API probing widens the attack surface"
+severity = "low"
+source = "M161 internal pre-audit (threat model, HR-11)"
+status = "accepted"
+opened = "2026-12-27"
+owner = "M36"
+mitigation = "Opt-in and off by default (M36); the entitlement set stays minimal (docs/security/entitlements.md). Residual accepted."
