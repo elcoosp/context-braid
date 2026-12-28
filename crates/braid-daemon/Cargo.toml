@@ -77,6 +77,11 @@ workspace = true
 name = "review_queue_criterion"
 harness = false
 
+# M165 T1 (`docs/milestones/M165.md`): the SLO fold cost at the label-set cap.
+[[bench]]
+name = "slo_criterion"
+harness = false
+
 [[bench]]
 name = "artifact_preview_criterion"
 harness = false
