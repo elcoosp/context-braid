@@ -83,6 +83,17 @@ M30 T3: a single entry point for the `docs/` tree so contributors do not have to
   promise (INV-08).
 - [`releasing.md`](releasing.md) — the release train (M31).
 
+## Performance
+
+- [`../perf/budgets.toml`](../perf/budgets.toml) — the performance budgets
+  (ROADMAP §6 targets; INV-16, M27/M128), enforced by `xtask budgets`.
+- [`../perf/certification.toml`](../perf/certification.toml) — the M164
+  reference-machine certification ledger (one `[[run]]` per machine and
+  budget row; T1/A1).
+- [`performance.md`](performance.md) — the public performance page: every
+  budget against its reference-machine measurements, with the methodology
+  (M164 A2; rendered from the two files above).
+
 ## Operations
 
 - [`man/`](man/) — generated man pages (`cargo run -p xtask -- man-pages`, M19).
