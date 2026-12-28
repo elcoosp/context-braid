@@ -40,6 +40,11 @@ harness = false
 name = "version_check_bench"
 harness = false
 
+# M162 T2 (`docs/milestones/M162.md`): the security-findings SLA triage bench.
+[[bench]]
+name = "security_findings_bench"
+harness = false
+
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 renamed_and_removed_lints = "allow"
