@@ -43,6 +43,9 @@ cargo run -p xtask -- budgets --check-app   # app budgets (M128) vs perf/last-ap
                                             # the report the ContextBraidPerfTests XCTest bundle
                                             # writes from inside the app; CI runs it on the
                                             # pinned macOS leg (`app-budgets` job)
+cargo run -p xtask -- perf-certify --check   # M164 reference-machine certification ledger
+                                            # (perf/certification.toml) + the docs/performance.md
+                                            # drift pin; `--write-page` regenerates the page
 ```
 
 ### Raycast Extension (`packages/raycast`)
