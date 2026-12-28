@@ -45,6 +45,12 @@ harness = false
 name = "security_findings_bench"
 harness = false
 
+# M164 T1/A1 (`docs/milestones/M164.md`): the certification bench (parse +
+# certify at 3 reference machines × 1,000 budget rows).
+[[bench]]
+name = "perf_certification_bench"
+harness = false
+
 [lints.rust]
 unsafe_op_in_unsafe_fn = "deny"
 renamed_and_removed_lints = "allow"
