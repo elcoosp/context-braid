@@ -110,6 +110,8 @@ jobs:
         run: |
           cargo run --release -p xtask -- loadtest --clients 8 --ops 200
           cargo run -p xtask -- budgets --check
+      - name: chaos failure-injection gate (M165 T3/A2)
+        run: cargo run -p xtask -- chaos
       - name: bench results posted to the PR (M27 A2)
         if: github.event_name == 'pull_request'
         env:
