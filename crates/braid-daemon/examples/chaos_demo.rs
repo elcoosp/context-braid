@@ -1,6 +1,7 @@
 //! M28 example — the chaos rig demo (`docs/milestones/M28.md`).
 //!
-//! Runs all eight T2 chaos scenarios against live in-process daemons over
+//! Runs every registered chaos scenario (the eight M28 T2 faults plus the
+//! M165 run-dir auto-repair) against live in-process daemons over
 //! the platform fakes, prints the A2 recovery table, and exits non-zero if
 //! any scenario misses the recovery bound without surfacing a doctor
 //! remedy. This is the runnable wire-up of the same API the nightly soak
