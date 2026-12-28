@@ -16,6 +16,7 @@ use super::{
 use braid_proto::v2::SessionPingResult;
 use serde_json::Value;
 use std::sync::atomic::Ordering;
+use std::time::Instant;
 
 /// The `asp.report` arm (M54 T2): bounds → location hint → registry upsert,
 /// one session per peer-uid budget.
@@ -173,6 +174,9 @@ pub(crate) async fn route_session_open(
     };
     session.open = true;
     session.role = Some(p.role);
+    // M165 T1 (`docs/milestones/M165.md`): a persistent client's fresh
+    // handshake after a tracked drop is one reconnect observation.
+    crate::slo::RECONNECTS.note_reopen(p.role, Instant::now());
     result_envelope(
         v,
         id,
