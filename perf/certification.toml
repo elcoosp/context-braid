@@ -1,0 +1,51 @@
+# M164 performance certification ledger (docs/milestones/M164.md).
+#
+# T1: "Run benchmark/soak suites on M-series base, M-series Pro, and Intel
+# hardware; compare against targets." The `[budgets.*]` rows of
+# perf/budgets.toml are the targets; this ledger is where the numbers
+# measured on the reference machines are recorded, one `[[run]]` per
+# (machine, budget row). Machine-checked by
+# `cargo run -p xtask -- perf-certify --check` (CI) and pinned by
+# xtask/src/perf_certification_tests.rs:
+#
+#   - A1: every recorded run must be within its budget × (1 + tolerance)
+#     — a regression on any reference machine fails the gate, whether or
+#     not the ledger is certified. A `certified = true` ledger must also
+#     carry a run for every budget row on every reference machine and is
+#     the T1 sign-off; it fails closed on an unmeasured pair.
+#   - T1: the three reference classes (m-series-base, m-series-pro, intel)
+#     must each have at least one `[[machine]]`.
+#   - A2: docs/performance.md is rendered from this ledger and the budgets
+#     file (`cargo run -p xtask -- perf-certify --write-page`); the gate
+#     fails on a hand-edited page.
+#
+# Every budget row is certified, including the rows the PR gates only
+# record (`enforce = false`): the popover, notification and long-run rows
+# are proven here, on the hardware that can measure them.
+#
+# `measured_on` is `YYYY-MM-DD` and never in the future. Values are in the
+# row's unit (the budget-row suffix: `_ms`, `_mb`, `_percent`, …).
+#
+# The ledger is in collection: no reference machine has run yet (the
+# hardware legs are not-runnable in a Linux sandbox). The committed run
+# list is empty; `cargo run -p xtask -- perf-certify` reports the status.
+
+certified = false
+
+[[machine]]
+id = "mba-m-base"
+class = "m-series-base"
+model = "MacBook Air — Apple silicon, base CPU/GPU, base RAM"
+os = "current macOS major, release build"
+
+[[machine]]
+id = "mbp-m-pro"
+class = "m-series-pro"
+model = "MacBook Pro — Apple silicon, Pro CPU/GPU, 16 GB RAM or more"
+os = "current macOS major, release build"
+
+[[machine]]
+id = "mbp-intel"
+class = "intel"
+model = "MacBook Pro — Intel Core i5/i7, 16 GB RAM"
+os = "current macOS major, release build"
