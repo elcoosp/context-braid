@@ -135,6 +135,24 @@ pub const CATALOGUE: &[MetricDef] = &[
         kind: MetricKind::Histogram,
         labels: &["decision"],
     },
+    MetricDef {
+        // M165 T1 (`docs/milestones/M165.md`): the reliability SLO inputs —
+        // focus outcomes, undelivered notifications and client reconnect
+        // times (folded by `crate::slo`).
+        name: crate::slo::FOCUS_OUTCOME,
+        kind: MetricKind::Counter,
+        labels: &["outcome"],
+    },
+    MetricDef {
+        name: crate::slo::NOTIFY_DELIVERY_FAILED,
+        kind: MetricKind::Counter,
+        labels: &[],
+    },
+    MetricDef {
+        name: crate::slo::CLIENT_RECONNECT_MS,
+        kind: MetricKind::Histogram,
+        labels: &[],
+    },
 ];
 
 fn definition(name: &str) -> Option<&'static MetricDef> {
