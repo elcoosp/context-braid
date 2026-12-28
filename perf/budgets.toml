@@ -116,9 +116,10 @@ baseline = "M141 target (500-hunk patch parsed, placed and applied < 2 s); measu
 # `XCTCPUMetric`, `XCTClockMetric`) record the same workload into the
 # xcresult. XCUIApplication launch/popover automation needs an
 # Accessibility TCC grant hosted runners do not have, so the popover row
-# stays recorded-not-enforced until an accessibility-trusted runner (or
-# the M164 certification) measures it; energy stays the M128 T3
-# Instruments audit (A2), not a CI number.
+# stays recorded-not-enforced on the PR gate; the M164 reference-machine
+# certification (`perf/certification.toml`, measured by hand) is where it
+# is proven. Energy stays the M128 T3 Instruments audit (A2), not a CI
+# number.
 #
 # M128 T2: a row that must exceed its budget temporarily carries an
 # `[exceptions.<row>]` entry with `owner`, `reason` and an `until` date —
@@ -150,7 +151,7 @@ suite = "app"
 budget = 100.0
 tolerance = 0.10
 enforce = false
-baseline = "M128 T1 target (popover open < 100 ms); needs an accessibility-trusted runner (XCUIApplication automation) — recorded until the M164 certification measures it"
+baseline = "M128 T1 target (popover open < 100 ms); needs an accessibility-trusted runner (XCUIApplication automation) — recorded on the PR gate, certified by the M164 reference-machine run"
 # M156 (`docs/milestones/M156.md`): the cleanup planner's decision pass
 # over a 1k-artifact snapshot. Recorded, not enforced yet — the same M27
 # note applies; `benches/storage_criterion.rs` is the measurement (INV-16).
@@ -159,3 +160,16 @@ budget = 50.0
 tolerance = 0.10
 enforce = false
 baseline = "M156 target (the janitor's per-pass decision folds a 1k-fact snapshot in < 50 ms); measured by storage_criterion"
+
+# M164 (`docs/milestones/M164.md` T1): "notification latency p95 < 300 ms
+# from page state change" — the ROADMAP §6 "Page state change →
+# notification p95 < 300 ms (visible tab)" target, which had no budget row
+# before the certification named it. Recorded, not enforced on the PR
+# gate: no instrument measures it yet (the M28 rig samples growth, the M27
+# loadtest samples RPC latency); the certification measures it by hand on
+# the reference machines (`docs/performance.md`, methodology step 6).
+[budgets.notification_visible_tab_p95_ms]
+budget = 300.0
+tolerance = 0.10
+enforce = false
+baseline = "ROADMAP §6 target (< 300 ms, visible tab); measured by the M164 reference-machine run (perf/certification.toml)"
