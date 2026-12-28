@@ -7,6 +7,10 @@
 //! `cargo bench -p xtask` and exercise the same code the CI step does.
 
 pub mod docs_lint;
+// M27 (`docs/milestones/M27.md`): the budgets gate. It lives in the lib target
+// since M164 so the certification module reads the same `[budgets.*]` table
+// the PR gates enforce (`perf_certification` builds on `Budgets`).
+pub mod budgets;
 pub mod version_check;
 // M161 (`docs/milestones/M161.md`): the audit-package gate lives in the lib
 // target like `docs_lint` — the CI step (`audit-package --check`), the verb
@@ -19,3 +23,8 @@ mod audit_package_tests;
 pub mod security_findings;
 #[cfg(test)]
 mod security_findings_tests;
+// M164 (`docs/milestones/M164.md`): the reference-machine certification gate
+// and the A2 public performance page, wired like `security_findings`.
+pub mod perf_certification;
+#[cfg(test)]
+mod perf_certification_tests;
