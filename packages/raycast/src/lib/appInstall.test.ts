@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   APP_BUNDLE_PATH,
-  CASK_INSTALL_COMMAND,
+  INSTALL_COMMAND,
   detectBraidInstall,
   installGuidance,
   type AppInstallFs,
@@ -55,10 +55,10 @@ describe("lib/appInstall (M106 T1)", () => {
     expect(detectBraidInstall(fsWith([]))).toBeNull();
   });
 
-  it("guides an absent install to the cask, never a download", () => {
+  it("guides an absent install to the local installer, never a download", () => {
     const guidance = installGuidance(null);
     expect(guidance.headline).toBe("Install ContextBraid.app");
-    expect(guidance.command).toBe(CASK_INSTALL_COMMAND);
+    expect(guidance.command).toBe(INSTALL_COMMAND);
     // Store compliance (A1): no binary URL anywhere in the guidance.
     expect(guidance.command).not.toContain("http");
     expect(guidance.explanation.toLowerCase()).not.toContain("download");

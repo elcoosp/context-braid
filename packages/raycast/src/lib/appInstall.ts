@@ -29,8 +29,10 @@ export const HOMEBREW_CLI_PATHS = [
   "/usr/local/bin/braid",
 ];
 
-/** The cask install command the guidance surfaces (T1). */
-export const CASK_INSTALL_COMMAND = "brew install --cask context-braid";
+/** The install command the guidance surfaces (T1). The Homebrew cask is
+ * not published yet (`brew install --cask context-braid` 404s), so the
+ * guidance points at the CLI's own installer instead of a dead command. */
+export const INSTALL_COMMAND = "braid install";
 
 /** Detects the installed ContextBraid surfaces (app first, then CLI). */
 export function detectBraidInstall(
@@ -81,8 +83,8 @@ export function installGuidance(detection: BraidInstall | null): {
   }
   return {
     headline: "Install ContextBraid.app",
-    command: CASK_INSTALL_COMMAND,
+    command: INSTALL_COMMAND,
     explanation:
-      "Install the signed app bundle (Homebrew cask or DMG), then re-run setup.",
+      "Install the signed release bundle or CLI, run `braid install`, then re-run setup.",
   };
 }
