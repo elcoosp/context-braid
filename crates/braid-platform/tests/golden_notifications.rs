@@ -6,7 +6,7 @@
 //! Plan acceptance criterion context (M24 T1): "golden/snapshot testing
 //! (`insta`) for dashboards and notifications".
 
-use braid_platform::{AlertKind, NotificationPayload, render_notification_copy};
+use braid_platform::{AlertKind, NotificationPayload, render_notification_copy_in};
 use std::fmt::Write as _;
 
 fn payload(
@@ -31,13 +31,16 @@ fn payload(
 /// Renders the `(title, subtitle, body)` triple as a stable JSON projection
 /// for the snapshot files.
 fn triple_json(kind: AlertKind, raw_title: &str) -> String {
-    let (title, subtitle, body) = render_notification_copy(&payload(
-        kind,
-        "context-braid",
-        "chromium",
-        "https://gemini.google.com/app/abc123",
-        raw_title,
-    ));
+    let (title, subtitle, body) = render_notification_copy_in(
+        &payload(
+            kind,
+            "context-braid",
+            "chromium",
+            "https://gemini.google.com/app/abc123",
+            raw_title,
+        ),
+        "en",
+    );
     let mut out = String::from("{\n");
     let _ = writeln!(out, "  \"kind\": \"{kind:?}\",");
     let _ = writeln!(out, "  \"title\": {title:?},");
@@ -97,13 +100,16 @@ fn notification_fallback_copy_matches_the_golden() {
 fn long_titles_truncate_on_char_boundaries() {
     rust_i18n::set_locale("en");
     let long = "\u{e9}".repeat(150);
-    let (title, _subtitle, body) = render_notification_copy(&payload(
-        AlertKind::NeedsAttention,
-        "context-braid",
-        "chromium",
-        "https://gemini.google.com/app/abc123",
-        &long,
-    ));
+    let (title, _subtitle, body) = render_notification_copy_in(
+        &payload(
+            AlertKind::NeedsAttention,
+            "context-braid",
+            "chromium",
+            "https://gemini.google.com/app/abc123",
+            &long,
+        ),
+        "en",
+    );
     let mut out = String::from("{\n");
     let _ = writeln!(out, "  \"title_len\": {},", title.chars().count());
     let _ = writeln!(out, "  \"body_len\": {},", body.chars().count());
@@ -120,7 +126,7 @@ fn long_titles_truncate_on_char_boundaries() {
 
 use braid_platform::{
     AttachmentKind, InterruptionLevel, NotificationAttachment, RenderedCopy, detect_platform_entry,
-    interruption_for, render_notification_copy_in, stamp_rendered_copy, thread_identifier,
+    interruption_for, stamp_rendered_copy, thread_identifier,
 };
 
 /// A1: the copy renders in **all 14 locales** — one snapshot per locale

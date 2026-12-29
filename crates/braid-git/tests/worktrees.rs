@@ -224,7 +224,7 @@ fn classify_maps_worktree_to_parent_repo_and_branch() -> Result<()> {
     let parent = classify_worktree(&created.path)
         .ok_or_else(|| anyhow::anyhow!("a linked worktree maps to its parent"))?;
     ensure!(
-        parent.repo_path == repo,
+        parent.repo_path == repo.canonicalize()?,
         "the parent is the main repository: {parent:?}"
     );
     ensure!(

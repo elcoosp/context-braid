@@ -247,7 +247,14 @@ fn the_seed_script_provisions_the_protocol_start_state() -> Result<()> {
 
     // T3: "The seeded repo visible in the cockpit" — the pin seam landed.
     let repos = h.repos()?;
-    let repo_path = h.repo.to_string_lossy().into_owned();
+    // The daemon reports the canonical path (`/private/tmp/...` on macOS for
+    // a `/tmp/...` fixture).
+    let repo_path = h
+        .repo
+        .canonicalize()
+        .unwrap_or_else(|_| h.repo.clone())
+        .to_string_lossy()
+        .into_owned();
     let empty = Vec::new();
     let listed = repos.as_array().unwrap_or(&empty).iter().any(|project| {
         project.get("repo_path").and_then(serde_json::Value::as_str) == Some(repo_path.as_str())

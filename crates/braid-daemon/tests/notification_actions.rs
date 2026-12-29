@@ -225,6 +225,13 @@ async fn app_client(rig: &Rig) -> anyhow::Result<BufReader<UnixStream>> {
 /// brain", the M112 pattern extended to actions).
 #[tokio::test]
 async fn delivered_alert_stamps_actions_with_dynamic_labels() {
+    // The rendered labels follow CONTEXT_BRAID_LOCALE; pin it to English so
+    // the assertions do not depend on the host's system locale.
+    // SAFETY: tests in this binary run single-process; the locale is a
+    // process-global read of this env var at render time.
+    unsafe {
+        std::env::set_var("CONTEXT_BRAID_LOCALE", "en");
+    }
     let rig = rig("stamp").await.unwrap();
     let mut app = app_client(&rig).await.unwrap();
     send_json(&mut app, &request("n1", "notify.subscribe", &json!({})))

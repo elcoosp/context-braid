@@ -69,6 +69,12 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 REPO=${REPO:-$PWD}
+# The daemon pins the canonical repository path (`/private/tmp/...` on macOS
+# for a `/tmp/...` input): resolve once so the verification greps the path
+# the cockpit actually reports.
+if [ -d "$REPO" ]; then
+    REPO=$(cd "$REPO" && pwd -P)
+fi
 braid_bin=${BRAID_BIN:-braid}
 
 # Every daemon-facing call rides the top-level `--socket` spelling (the

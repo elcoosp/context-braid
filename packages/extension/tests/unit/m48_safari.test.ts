@@ -45,6 +45,7 @@ import {
 import { startMockAgentSites } from '@context-braid/testkit/mock-sites';
 
 const sites = await startMockAgentSites({ port: 0 });
+const realSetTimeout = globalThis.setTimeout.bind(globalThis);
 
 /** The artifact URLs are registry-hosted (`z.ai`, matching the bundled
  * adapter's `allowedDownloadHosts`) — the unit test only asserts the
@@ -74,9 +75,12 @@ async function settle(ms: number): Promise<void> {
 
 /** Polls until `cond` holds (port round-trips resolve on real I/O). */
 async function waitFor(cond: () => boolean, what: string): Promise<void> {
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 300; i++) {
     if (cond()) return;
     await settle(25);
+    // Yield a real event-loop turn: local mock-site I/O resolves on real
+    // time even under fake timers, so a loaded host must not starve it.
+    await new Promise((resolve) => realSetTimeout(resolve, 10));
   }
   throw new Error(`condition not met: ${what}`);
 }

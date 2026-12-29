@@ -1,6 +1,7 @@
 {
   "name": "context-braid-raycast",
   "title": "ContextBraid",
+  "version": "0.95.0-beta.1",
   "description": "Auto-pair your local Git repos, editor windows, and AI browser tabs.",
   "icon": "icon.png",
   "author": "elcoosp",
@@ -8,7 +9,7 @@
     "Developer Tools",
     "Productivity"
   ],
-  "license": "MIT",
+  "license": "MIT OR Apache-2.0",
   "scripts": {
     "build": "node scripts/build-raycast.mjs",
     "dev": "ray develop",

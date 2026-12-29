@@ -1,0 +1,6 @@
+# macOS `sockaddr_un.sun_path` is limited to 104 bytes. The default macOS
+# `TMPDIR` (`/var/folders/.../T/`) plus the per-test `braid-mNN-...` prefixes
+# overflows it inside the Unix-socket acceptance tests, so every cargo-run
+# process (tests included) gets the short `/tmp` base.
+[env]
+TMPDIR = { value = "/tmp", force = true }

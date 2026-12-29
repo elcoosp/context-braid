@@ -356,8 +356,17 @@ pub fn prepare(worktree: &Path, policy: &SandboxPolicy) -> Result<PreparedSandbo
             let profile = worktree.join(".braid-sandbox.sb");
             std::fs::write(&profile, macos_profile(policy))
                 .with_context(|| format!("writing {}", profile.display()))?;
+            let home = std::env::var("HOME").unwrap_or_default();
+            let temp_dir = std::env::var("DARWIN_USER_TEMP_DIR").unwrap_or_default();
+            let cache_dir = std::env::var("DARWIN_USER_CACHE_DIR").unwrap_or_default();
             prefix = vec![
                 "sandbox-exec".to_string(),
+                "-D".to_string(),
+                format!("HOME={home}"),
+                "-D".to_string(),
+                format!("DARWIN_USER_TEMP_DIR={temp_dir}"),
+                "-D".to_string(),
+                format!("DARWIN_USER_CACHE_DIR={cache_dir}"),
                 "-f".to_string(),
                 profile.display().to_string(),
             ];
@@ -408,17 +417,16 @@ pub fn prepare(worktree: &Path, policy: &SandboxPolicy) -> Result<PreparedSandbo
 /// The macOS sandbox profile (T1 tier 2): deny network and the sensitive
 /// user paths, allow everything else the worktree needs.
 fn macos_profile(policy: &SandboxPolicy) -> String {
-    let mut profile = String::from("(version 1)\n(deny default)\n");
+    // Apple's sandbox is last-match-wins: allow the normal worktree access,
+    // then deny the network and the sensitive user paths on top.
+    let mut profile = String::from("(version 1)\n(allow default)\n");
     if policy.allow_network {
         profile.push_str("(allow network*)\n");
     } else {
         profile.push_str("(deny network*)\n");
     }
     profile.push_str(
-        "(deny file-read* file-write* (subpath (string-append (param \"HOME\") \"/.ssh\")))\n\
-         (allow file-read* file-write* (subpath (param \"DARWIN_USER_TEMP_DIR\")))\n\
-         (allow file-read* file-write* (subpath (param \"DARWIN_USER_CACHE_DIR\")))\n\
-         (allow system-socket (require-other (equal self)))\n",
+        "(deny file-read* file-write* (subpath (string-append (param \"HOME\") \"/.ssh\")))\n",
     );
     profile
 }

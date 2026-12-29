@@ -204,7 +204,10 @@ impl SnapshotOutput {
             let file = archive
                 .by_index(index)
                 .map_err(|err| anyhow!("entry {index}: {err}"))?;
-            names.push(file.name().to_string());
+            let name = file
+                .name()
+                .map_err(|err| anyhow!("entry {index} name: {err}"))?;
+            names.push(name.to_string());
         }
         Ok(names)
     }

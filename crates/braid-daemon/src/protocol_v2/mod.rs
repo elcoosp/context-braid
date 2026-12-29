@@ -140,6 +140,11 @@ pub(crate) struct V2Conn {
     /// T3: the ASP rate budgets are keyed by it; `None` for the v1 shim's
     /// synthetic sessions, which never reach ASP methods).
     pub peer_uid: Option<u32>,
+    /// The admitted peer's executable path (M9 T2 audit), used to bind a
+    /// v2 client's declared role to its process identity when it is a known
+    /// binary (`braid-host` → extension, `ContextBraid` → app, `braid` →
+    /// cli, Raycast → raycast). `None` when the platform cannot report it.
+    pub peer_executable: Option<String>,
 }
 
 /// What the router wants the connection loop to do next.

@@ -13,6 +13,7 @@
 //! through [`RegistryHandle`] — no shared state lock anywhere in the serving
 //! path.
 
+use super::connection_pumps::{spawn_heartbeat, spawn_push_pump};
 use crate::actors::daemon::RegistryHandle;
 use crate::codec::{
     LineTooLong, payload_is_notify_delivery, payload_targets_profile, read_line_bounded,
@@ -63,6 +64,9 @@ pub(crate) async fn handle_client(
     let pid = braid_platform::unix::peer_pid(stream.as_raw_fd());
     let executable = braid_platform::unix::peer_executable_path(pid)
         .map(|path| path.to_string_lossy().into_owned());
+    // The role binding reads the invoked name: `braid-host` is a symlink to
+    // `braid`, so the resolved path alone would misclassify the host shim.
+    let peer_program = braid_platform::unix::peer_invoked_path(pid).or_else(|| executable.clone());
     let admitted = matches!(
         crate::scopes::decide_admission(peer_uid, braid_platform::unix::process_uid()),
         crate::scopes::Admission::Allow
@@ -71,7 +75,7 @@ pub(crate) async fn handle_client(
     registry.record_peer_audit(PeerAudit {
         pid,
         uid: peer_uid,
-        executable,
+        executable: executable.clone(),
         admitted,
         at_ms,
     });
@@ -104,15 +108,44 @@ pub(crate) async fn handle_client(
                 .config_view()
                 .await
                 .is_ok_and(|view| !view.protocol_v1_shim);
-            serve_v1_shim(Some(line), lines, writer, registry, shim_disabled, peer_uid).await
+            serve_v1_shim(
+                Some(line),
+                lines,
+                writer,
+                registry,
+                shim_disabled,
+                peer_uid,
+                peer_program.clone(),
+            )
+            .await
         }
-        Ok(Some(line)) => serve_v2(line, lines, writer, registry, session_config, peer_uid).await,
+        Ok(Some(line)) => {
+            serve_v2(
+                line,
+                lines,
+                writer,
+                registry,
+                session_config,
+                peer_uid,
+                peer_program.clone(),
+            )
+            .await
+        }
         Ok(None) => Ok(()),
         Err(LineTooLong { discarded }) => {
             warn!("dropped oversized IPC line ({discarded} bytes discarded)");
             let mut writer = writer;
             send_error_reply(&mut writer, 1001, "line exceeds the 1 MiB limit").await;
-            serve_v1_shim(None, lines, writer, registry, false, peer_uid).await
+            serve_v1_shim(
+                None,
+                lines,
+                writer,
+                registry,
+                false,
+                peer_uid,
+                peer_program.clone(),
+            )
+            .await
         }
     }
 }
@@ -129,6 +162,7 @@ async fn serve_v1_shim(
     registry: RegistryHandle,
     shim_disabled: bool,
     peer_uid: Option<u32>,
+    peer_executable: Option<String>,
 ) -> Result<()> {
     let mut conn = V2Conn {
         registry: registry.clone(),
@@ -143,6 +177,7 @@ async fn serve_v1_shim(
         clock: Arc::clone(&registry.clock),
         session: SessionConfig::default(),
         peer_uid,
+        peer_executable,
     };
     let mut pending = first;
     loop {
@@ -286,6 +321,7 @@ async fn serve_v2(
     registry: RegistryHandle,
     session_config: SessionConfig,
     peer_uid: Option<u32>,
+    peer_executable: Option<String>,
 ) -> Result<()> {
     let (out_tx, out_rx) = mpsc::channel::<Envelope>(128);
     let writer_task = tokio::spawn(write_envelope_stream(writer, out_rx));
@@ -297,6 +333,7 @@ async fn serve_v2(
         clock: Arc::clone(&registry.clock),
         session: session_config.clone(),
         peer_uid,
+        peer_executable,
     };
     let mut session = V2Session::default();
 
@@ -380,93 +417,6 @@ async fn serve_v2(
     drop(conn);
     let _ = writer_task.await;
     Ok(())
-}
-
-/// REQ-015: session heartbeats every `heartbeat_ms`; `session.ping` resets
-/// the miss counter. Two consecutive misses drop subscriptions (M8).
-fn spawn_heartbeat(
-    conn: &V2Conn,
-    out_tx: mpsc::Sender<Envelope>,
-    session_config: SessionConfig,
-) -> JoinHandle<()> {
-    // Read the knob before the move (the spawned task outlives the
-    // parameter; disjoint field capture would copy it, but the struct
-    // move below consumes the whole config).
-    let interval_ms = session_config.heartbeat_ms.max(1);
-    let hb_conn = V2Conn {
-        registry: conn.registry.clone(),
-        out_tx,
-        event_counter: Arc::clone(&conn.event_counter),
-        heartbeat_misses: Arc::clone(&conn.heartbeat_misses),
-        clock: Arc::clone(&conn.clock),
-        session: session_config,
-        peer_uid: conn.peer_uid,
-    };
-    tokio::spawn(async move {
-        let started = std::time::Instant::now();
-        let mut timer = tokio::time::interval(std::time::Duration::from_millis(interval_ms));
-        timer.tick().await; // the first tick completes immediately
-        loop {
-            timer.tick().await;
-            hb_conn.heartbeat_misses.fetch_add(1, Ordering::Relaxed);
-            let uptime_ms = u64::try_from(started.elapsed().as_millis()).unwrap_or(u64::MAX);
-            let env = protocol_v2::event_envelope(
-                &hb_conn,
-                "session.heartbeat",
-                serde_json::json!({"uptime_ms": uptime_ms}),
-            );
-            if hb_conn.out_tx.send(env).await.is_err() {
-                return;
-            }
-        }
-    })
-}
-
-/// §7 push pump: daemon broadcasts become `tab.focus` / `config.changed` /
-/// `notify.deliver` events for this connection, routed by the browser
-/// declared via `tab.sync` and the M111 app-channel flag (REQ-035, H-019).
-/// Lag is recovered, never fatal (REQ-034).
-fn spawn_push_pump(
-    conn: &V2Conn,
-    identity_guard: Arc<tokio::sync::Mutex<Option<PushIdentity>>>,
-    notify_delivery: Arc<std::sync::atomic::AtomicBool>,
-) -> JoinHandle<()> {
-    let push_rx = conn.registry.push_tx.subscribe();
-    let pump_conn = V2Conn {
-        registry: conn.registry.clone(),
-        out_tx: conn.out_tx.clone(),
-        event_counter: Arc::clone(&conn.event_counter),
-        heartbeat_misses: Arc::clone(&conn.heartbeat_misses),
-        clock: Arc::clone(&conn.clock),
-        session: conn.session.clone(),
-        peer_uid: conn.peer_uid,
-    };
-    tokio::spawn(async move {
-        let mut rx = push_rx;
-        loop {
-            match rx.recv().await {
-                Ok(payload) => {
-                    if let Some(env) = protocol_v2::push_payload_to_event(
-                        &payload,
-                        &identity_guard,
-                        &notify_delivery,
-                        &pump_conn,
-                    )
-                    .await
-                        && pump_conn.out_tx.send(env).await.is_err()
-                    {
-                        return;
-                    }
-                }
-                Err(broadcast::error::RecvError::Lagged(n)) => {
-                    protocol_v2::warn_push_lag(n);
-                }
-                Err(broadcast::error::RecvError::Closed) => {
-                    return;
-                }
-            }
-        }
-    })
 }
 
 /// Writer task: serializes envelopes to newline-delimited JSON (ADR 0003) in

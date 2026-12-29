@@ -281,7 +281,16 @@ pub fn write_atomic(path: &Path, body: &str) -> Result<()> {
         fs::create_dir_all(parent)
             .with_context(|| format!("creating config directory {}", parent.display()))?;
     }
-    let tmp = path.with_extension("toml.tmp");
+    // Unique temp name: the CLI and the daemon can persist the config at
+    // the same moment, and a shared `config.toml.tmp` let one rename win and
+    // the other fail with ENOENT.
+    static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let file_name = path.file_name().map_or_else(
+        || "config.toml".to_string(),
+        |name| name.to_string_lossy().into_owned(),
+    );
+    let tmp = path.with_file_name(format!(".{file_name}.{}.{seq}.tmp", std::process::id()));
     {
         use std::io::Write as _;
         let mut file = fs::File::create(&tmp)

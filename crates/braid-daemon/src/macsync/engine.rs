@@ -209,7 +209,7 @@ impl SyncEngine {
         wire.send(WireFrame::Hello {
             device_id: self.device_id().to_string(),
             pubkey: self.identity.pubkey().to_vec(),
-            signature: self.identity.sign(&message).to_vec(),
+            signature: self.identity.sign(&message).to_bytes().to_vec(),
         })
         .context("sending the sync handshake")
     }

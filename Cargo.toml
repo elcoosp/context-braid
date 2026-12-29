@@ -31,7 +31,7 @@ resolver = "2"
 [workspace.package]
 version = "0.95.0-beta.1"
 edition = "2024"
-license = "MIT"
+license = "MIT OR Apache-2.0"
 
 [workspace.dependencies]
 tokio = { version = "1.54", features = ["full"] }
@@ -58,7 +58,7 @@ num-traits = "0.2"
 schemars = "1.0"
 tempfile = "3.27"
 rusqlite = { version = "0.43", features = ["bundled"] }
-zip = { version = "2", default-features = false, features = ["deflate"] }
+zip = { version = "9", default-features = false, features = ["deflate"] }
 image = { version = "0.25", default-features = false, features = ["png"] }
 clap = { version = "4.5", features = ["derive"] }
 clap_complete = "4.5"
@@ -88,7 +88,7 @@ roxmltree = "0.20"
 hmac = "0.12"
 # M22 (docs/milestones/M22.md): the update manifests are EdDSA-signed
 # (Ed25519); clients verify fail-closed before any decision (A1).
-ed25519-dalek = "2"
+ed25519-dalek = "3"
 # M131 (docs/milestones/M131.md): the content-addressed artifact store
 # (CAS) names blobs by their SHA-256 (T1/T2).
 sha2 = "0.10"

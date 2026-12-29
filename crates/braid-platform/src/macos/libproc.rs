@@ -16,7 +16,7 @@ const PROC_ALL_PIDS: u32 = 1;
 /// `MAXPATHLEN` (sys/syslimits.h): the cwd/path buffer size.
 const MAXPATHLEN: usize = 1024;
 
-extern "C" {
+unsafe extern "C" {
     /// `libproc.h`: `char *devname(dev_t dev, mode_t type)` — translates a
     /// device number to `/dev/…` (static buffer; copied out immediately).
     fn devname(dev: libc::dev_t, dev_type: libc::mode_t) -> *mut libc::c_char;
@@ -28,7 +28,7 @@ fn tty_path_from_dev(tty_dev: u32) -> Option<String> {
     if tty_dev == 0 {
         return None;
     }
-    let dev = libc::dev_t::from(tty_dev);
+    let dev = libc::dev_t::try_from(tty_dev).ok()?;
     // S_IFCHR (character device) is the only device class a tty can be.
     const S_IFCHR: libc::mode_t = 0o020000;
     let ptr = unsafe { devname(dev, S_IFCHR) };
@@ -73,13 +73,13 @@ fn cwd_for_pid(pid: u32) -> Option<PathBuf> {
             libc::PROC_PIDVNODEPATHINFO,
             0,
             std::ptr::addr_of_mut!(info).cast::<libc::c_void>(),
-            u32::try_from(std::mem::size_of::<libc::proc_vnodepathinfo>()).ok()?,
+            libc::c_int::try_from(std::mem::size_of::<libc::proc_vnodepathinfo>()).ok()?,
         )
     };
     if written <= 0 {
         return None;
     }
-    let path = unsafe { CStr::from_ptr(info.pvi_cdir.vip_path.as_ptr()) }
+    let path = unsafe { CStr::from_ptr(info.pvi_cdir.vip_path.as_ptr().cast::<libc::c_char>()) }
         .to_string_lossy()
         .into_owned();
     if path.is_empty() {
@@ -98,7 +98,7 @@ fn bsd_info_for_pid(pid: u32) -> Option<(u32, u32, u32, u32)> {
             libc::PROC_PIDTBSDINFO,
             0,
             std::ptr::addr_of_mut!(info).cast::<libc::c_void>(),
-            u32::try_from(std::mem::size_of::<libc::proc_bsdinfo>()).ok()?,
+            libc::c_int::try_from(std::mem::size_of::<libc::proc_bsdinfo>()).ok()?,
         )
     };
     if written <= 0 {

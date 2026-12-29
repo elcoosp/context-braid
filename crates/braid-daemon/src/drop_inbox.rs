@@ -151,8 +151,21 @@ pub fn migrate_drop_token(raw: &str, store: &dyn SecretStore) -> MigrationOutcom
         if let Ok(json) = serde_json::to_string(&scrubbed)
             && let Some(path) = drop_config_path()
         {
+            // Create the rewritten document owner-only from the first byte.
             // fire-and-forget by contract: nothing to handle (M29 T2 hygiene).
-            let _ = fs::write(&path, json);
+            use std::io::Write as _;
+            use std::os::unix::fs::OpenOptionsExt as _;
+            if let Ok(mut file) = fs::OpenOptions::new()
+                .create(true)
+                .write(true)
+                .truncate(true)
+                .mode(0o600)
+                .open(&path)
+            {
+                // best-effort write; the next load re-migrates on failure.
+                let _ = file.write_all(json.as_bytes());
+            }
+            harden_drop_config_permissions(&path);
         }
     }
     MigrationOutcome {
@@ -170,6 +183,24 @@ pub fn migrate_drop_token(raw: &str, store: &dyn SecretStore) -> MigrationOutcom
 #[must_use]
 pub fn drop_config_path() -> Option<PathBuf> {
     dirs::data_dir().map(|dir| dir.join("ContextBraid").join("drop.json"))
+}
+
+/// Forces the owner-only mode (0600) on `drop.json` — the document can
+/// carry a plaintext S3 secret, relay read key or legacy token, so it must
+/// never stay group/world readable (best-effort: a read-only file stays
+/// as-is and the doctor check reports it).
+pub fn harden_drop_config_permissions(path: &std::path::Path) {
+    use std::os::unix::fs::PermissionsExt;
+    let Ok(meta) = fs::metadata(path) else {
+        return;
+    };
+    if meta.permissions().mode() & 0o777 == 0o600 {
+        return;
+    }
+    let mut perms = meta.permissions();
+    perms.set_mode(0o600);
+    // best-effort filesystem hygiene; failure is non-fatal (M29 rationale).
+    let _ = fs::set_permissions(path, perms);
 }
 
 /// M25 (`docs/milestones/M25.md` T1): public so the fuzz target and the

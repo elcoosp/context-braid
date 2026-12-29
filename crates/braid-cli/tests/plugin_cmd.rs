@@ -173,6 +173,7 @@ fn a1_scaffold_build_conform_dev_pack_round_trip() -> anyhow::Result<()> {
                 .by_index(i)
                 .expect("entry")
                 .name()
+                .expect("entry name")
                 .to_string()
         })
         .collect();

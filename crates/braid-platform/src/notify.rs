@@ -1069,10 +1069,19 @@ pub fn one_shot_launch_plan(bundle: &std::path::Path, payload_json: &str) -> Age
 /// logs; the M111 doctor check tells the user how to restore delivery).
 #[must_use]
 pub fn agent_alert_plan(payload_json: &str) -> Option<AgentLaunchPlan> {
-    app_bundle_candidates()
-        .into_iter()
+    agent_alert_plan_with(&app_bundle_candidates(), payload_json)
+}
+
+/// The candidate-list seam of [`agent_alert_plan`] (the unit test checks
+/// the honest `None` verdict against a list that cannot exist on any host).
+fn agent_alert_plan_with(
+    candidates: &[std::path::PathBuf],
+    payload_json: &str,
+) -> Option<AgentLaunchPlan> {
+    candidates
+        .iter()
         .find(|bundle| bundle.exists())
-        .map(|bundle| one_shot_launch_plan(&bundle, payload_json))
+        .map(|bundle| one_shot_launch_plan(bundle, payload_json))
 }
 
 #[cfg(test)]
@@ -1259,8 +1268,11 @@ mod tests {
         );
         // No bundle exists in the test sandbox: the plan resolves to None
         // (the doctor check surfaces the degraded state to the user).
+        let absent = [std::path::PathBuf::from(
+            "/nonexistent-contextbraid-tests/ContextBraid.app",
+        )];
         assert!(
-            agent_alert_plan("{}").is_none(),
+            agent_alert_plan_with(&absent, "{}").is_none(),
             "no bundle installed → honest None, no osascript fallback"
         );
     }

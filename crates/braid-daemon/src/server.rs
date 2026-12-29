@@ -20,6 +20,7 @@ use tokio::sync::{broadcast, watch};
 use tracing::{debug, error, info, warn};
 
 pub mod connection;
+mod connection_pumps;
 
 use connection::handle_client;
 

@@ -72,7 +72,10 @@ pub fn extract_archive(bytes: &[u8], limits: &ApplyLimits) -> Result<Vec<Planned
         let entry = archive
             .by_index(index)
             .context("E3004: archive entry is unreadable")?;
-        let name = entry.name().to_string();
+        let name = entry
+            .name()
+            .map_err(|err| anyhow::anyhow!("E3004: archive entry name is unreadable: {err}"))?
+            .to_string();
         if name.ends_with('/') {
             continue;
         }

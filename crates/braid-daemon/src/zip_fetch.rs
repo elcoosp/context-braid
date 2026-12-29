@@ -218,7 +218,12 @@ impl<S: HttpSource> ZipFetchService<S> {
                 })
             }
             ZipFetchGate::Allowed(plan) => {
-                if let Some(receipt) = self.ledger.lock().expect("ledger lock").get(&plan.key) {
+                if let Some(receipt) = self
+                    .ledger
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .get(&plan.key)
+                {
                     return Ok(ZipFetchResult {
                         accepted: false,
                         declined: Some(ZipFetchDecline::AlreadyFetched),
@@ -242,7 +247,7 @@ impl<S: HttpSource> ZipFetchService<S> {
                 };
                 self.ledger
                     .lock()
-                    .expect("ledger lock")
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .record(&plan.key, landed.clone());
                 info!(
                     target: "zip_fetch",

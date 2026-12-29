@@ -49,7 +49,14 @@ fn payload(status: Status, is_focused: bool, at: u64) -> TabContextPayload {
 
 fn daemon(fake: &FakePlatform) -> DaemonState {
     let (tx, _) = broadcast::channel(64);
-    DaemonState::new(BraidConfig::default(), tx, fake.handles())
+    // Empty repository root: pure state-machine tests must not scan the
+    // host's real repositories on every sync pass.
+    let mut config = BraidConfig::default();
+    let empty =
+        std::env::temp_dir().join(format!("braid-props-empty-repos-{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&empty);
+    config.repos.root_dir = empty.to_string_lossy().into_owned();
+    DaemonState::new(config, tx, fake.handles())
 }
 
 proptest! {

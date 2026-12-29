@@ -109,7 +109,7 @@ pub fn migrate_legacy_agent(
         {
             report.bootout_attempted = true;
             let bootout = std::process::Command::new("launchctl")
-                .args(["bootout", &format!("gui/{uid()}/{DAEMON_LABEL}")])
+                .args(["bootout", &format!("gui/{}/{DAEMON_LABEL}", uid())])
                 .output();
             if let Ok(out) = bootout {
                 tracing::debug!(

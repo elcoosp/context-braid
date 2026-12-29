@@ -50,7 +50,7 @@ pub struct MacNotifier {
 
 impl crate::traits::Notifier for MacNotifier {
     fn notify(&self, payload: &NotificationPayload) {
-        self.sound.play_alert_sound(payload.kind);
+        self.sound.play_alert_sound(payload.kind, &payload.sound);
         notify::deliver_agent_alert(payload);
     }
 

@@ -40,7 +40,7 @@ pub fn available_bytes(path: &Path) -> Option<u64> {
     if rc != 0 {
         return None;
     }
-    Some(stat.f_bavail.saturating_mul(stat.f_frsize))
+    Some(u64::from(stat.f_bavail).saturating_mul(stat.f_frsize))
 }
 
 /// The effective user id of this process (M0 H-003 peer-credential check).
@@ -116,6 +116,75 @@ pub fn peer_pid(_fd: std::os::fd::RawFd) -> Option<u32> {
     None
 }
 
+/// The invoked program name (argv[0] basename) of a peer process — on macOS
+/// `proc_pidpath` resolves symlinks, so the shipped `braid-host` symlink
+/// reports `braid`; `KERN_PROCARGS2` preserves the invoked name. Only
+/// `argv[0]` is read; the remaining arguments are never inspected (privacy,
+/// M53 A2). `None` when unavailable (Linux uses the resolved executable).
+#[must_use]
+pub fn peer_invoked_path(pid: Option<u32>) -> Option<String> {
+    #[cfg(target_os = "macos")]
+    {
+        let pid = pid?;
+        let mut mib = [
+            libc::CTL_KERN,
+            libc::KERN_PROCARGS2,
+            libc::c_int::try_from(pid).ok()?,
+        ];
+        let mut size: libc::size_t = 0;
+        let rc = unsafe {
+            libc::sysctl(
+                mib.as_mut_ptr(),
+                3,
+                std::ptr::null_mut(),
+                &raw mut size,
+                std::ptr::null_mut(),
+                0,
+            )
+        };
+        if rc != 0 || size == 0 || size > 64 * 1024 {
+            return None;
+        }
+        let mut buf = vec![0_u8; size];
+        let rc = unsafe {
+            libc::sysctl(
+                mib.as_mut_ptr(),
+                3,
+                buf.as_mut_ptr().cast::<libc::c_void>(),
+                &raw mut size,
+                std::ptr::null_mut(),
+                0,
+            )
+        };
+        if rc != 0 || size < 4 {
+            return None;
+        }
+        // Layout: i32 argc, NUL-terminated exec path, NUL padding, argv[0].
+        let mut index = 4_usize;
+        let end = usize::try_from(size).ok()?;
+        while index < end && buf[index] != 0 {
+            index += 1;
+        }
+        while index < end && buf[index] == 0 {
+            index += 1;
+        }
+        let start = index;
+        while index < end && buf[index] != 0 {
+            index += 1;
+        }
+        if index <= start {
+            return None;
+        }
+        let argv0 = String::from_utf8_lossy(&buf[start..index]).into_owned();
+        Some(argv0)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = pid;
+        None
+    }
+}
+
 /// Best-effort executable path of a peer process (M9 T2 audit): Linux
 /// resolves the `/proc/<pid>/exe` symlink; macOS queries `proc_pidpath`.
 /// `None` when the path cannot be resolved (exited peer, permissions,
@@ -135,7 +204,7 @@ pub fn peer_executable_path(pid: Option<u32>) -> Option<PathBuf> {
         let written = unsafe {
             libc::proc_pidpath(
                 libc::pid_t::try_from(pid).ok()?,
-                buf.as_mut_ptr(),
+                buf.as_mut_ptr().cast::<libc::c_void>(),
                 PATH_BUF_LEN_C,
             )
         };
@@ -215,5 +284,64 @@ mod tests {
         let third = try_singleton_lock(&path)?;
         assert!(third.is_some(), "lock is free again after release");
         Ok(())
+    }
+}
+
+/// Binds a Unix listener owner-only from creation: the process umask is
+/// narrowed to `0o177` around the bind (process-global, serialized by a
+/// mutex) and the socket is then chmod'd `0600` as a belt-and-braces check.
+///
+/// # Errors
+///
+/// Returns the OS error when the socket path cannot be bound or chmod'd.
+pub fn bind_unix_listener_owner_only(
+    path: &std::path::Path,
+) -> std::io::Result<std::os::unix::net::UnixListener> {
+    use std::os::unix::fs::PermissionsExt as _;
+    use std::sync::{Mutex, OnceLock};
+
+    static UMASK_LOCK: OnceLock<Mutex<()>> = OnceLock::new();
+    let _guard = UMASK_LOCK
+        .get_or_init(|| Mutex::new(()))
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    // SAFETY: umask is a pure process-global syscall; the mutex serializes
+    // the window and the previous value is always restored.
+    let previous = unsafe { libc::umask(0o177) };
+    let bound = std::os::unix::net::UnixListener::bind(path);
+    // SAFETY: restores the process umask captured above.
+    unsafe { libc::umask(previous) };
+    let listener = bound?;
+    std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600))?;
+    Ok(listener)
+}
+
+/// Sets the macOS quarantine xattr (`com.apple.quarantine`) on a downloaded
+/// file, best effort. Off macOS (and on any failure) this is a no-op: the
+/// archive stays fully validated by the inspection gate.
+pub fn set_quarantine_xattr(path: &std::path::Path) {
+    #[cfg(target_os = "macos")]
+    {
+        use std::ffi::CString;
+        let Ok(c_path) = CString::new(path.to_string_lossy().into_owned()) else {
+            return;
+        };
+        const QUARANTINE: &[u8] = b"0083;67000000;ContextBraid;|134678";
+        // SAFETY: valid NUL-terminated path, static attribute name and
+        // buffer; the return code is intentionally ignored (best effort).
+        let _ = unsafe {
+            libc::setxattr(
+                c_path.as_ptr(),
+                c"com.apple.quarantine".as_ptr(),
+                QUARANTINE.as_ptr().cast(),
+                QUARANTINE.len(),
+                0,
+                0,
+            )
+        };
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = path;
     }
 }

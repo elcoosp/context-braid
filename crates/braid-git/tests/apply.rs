@@ -267,7 +267,11 @@ fn re_apply_reuses_the_branch_and_stays_idempotent() -> Result<()> {
     ensure!(second.reused, "the second apply must reuse the worktree");
     ensure!(
         second.worktree_path == first.worktree_path && second.branch == first.branch,
-        "the same (session, short) must resolve to the same worktree"
+        "the same (session, short) must resolve to the same worktree: first={:?}/{:?} second={:?}/{:?}",
+        first.worktree_path,
+        first.branch,
+        second.worktree_path,
+        second.branch
     );
     ensure!(
         second.head_sha == first.head_sha,

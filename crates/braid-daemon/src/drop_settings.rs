@@ -152,6 +152,7 @@ pub fn migrate_drop_settings(raw: &str, store: &dyn SecretStore) -> SettingsMigr
 #[must_use]
 pub fn load_settings_with_store(store: &dyn SecretStore) -> Option<(DropSettings, Option<String>)> {
     let path = drop_config_path()?;
+    crate::drop_inbox::harden_drop_config_permissions(&path);
     let raw = fs::read_to_string(path).ok()?;
     resolve_settings(&raw, store)
 }

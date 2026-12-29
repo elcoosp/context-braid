@@ -63,7 +63,12 @@ pub fn validate_repo_path(
         &config.resolved_pinned(),
         &[],
     )?;
-    if repos.iter().any(|(_, path)| path == &canonical) {
+    // Discovery may return a non-canonical path on macOS (`/var/...` vs the
+    // `/private/var/...` the canonicalized request resolves to): compare the
+    // canonical forms of both sides.
+    if repos.iter().any(|(_, path)| {
+        path == &canonical || path.canonicalize().is_ok_and(|path| path == canonical)
+    }) {
         return Ok(canonical);
     }
     Err(anyhow::Error::new(

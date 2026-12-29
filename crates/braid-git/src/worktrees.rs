@@ -219,6 +219,9 @@ pub fn list_worktrees(repo_path: &Path) -> Result<Vec<WorktreeInfo>> {
         .parent()
         .map_or_else(|| repo_path.to_path_buf(), Path::to_path_buf);
     let (branch, sha, detached) = read_head(&repo, &common);
+    let main_path = main_path
+        .canonicalize()
+        .unwrap_or_else(|_| main_path.clone());
     let mut out = vec![WorktreeInfo {
         name: main_path
             .file_name()
@@ -256,6 +259,7 @@ pub fn list_worktrees(repo_path: &Path) -> Result<Vec<WorktreeInfo>> {
         let Some(wt_path) = wt_git_file.parent().map(Path::to_path_buf) else {
             continue;
         };
+        let wt_path = wt_path.canonicalize().unwrap_or(wt_path);
         let (branch, sha, detached) = read_head(&repo, &private_dir);
         linked.push(WorktreeInfo {
             name: wt_path.file_name().map_or_else(
@@ -339,6 +343,7 @@ pub fn create_worktree(
         None => bail!("created worktree did not register its metadata"),
     };
     let sha = branch_sha(&repo, &wt_branch);
+    let target = target.canonicalize().unwrap_or(target);
     Ok(WorktreeInfo {
         name,
         path: target,

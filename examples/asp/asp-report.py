@@ -35,8 +35,12 @@ import json
 import os
 import socket
 import sys
-import tomllib
 from pathlib import Path
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python < 3.11 lacks the stdlib TOML parser
+    tomllib = None  # type: ignore[assignment]
 
 STATES = ("working", "needs_attention", "completed", "idle")
 REQUEST_TIMEOUT = 5.0
@@ -68,15 +72,35 @@ def resolve_socket() -> Path:
         config_file = str(Path(os.environ.get("XDG_CONFIG_HOME") or Path.home() / ".config") / "contextbraid" / "config.toml")
     path = Path(config_file)
     if path.is_file():
+        configured = configured_socket_path(path)
+        if configured.strip():
+            return Path(configured)
+    return platform_data_dir() / "ContextBraid" / "run" / "braid.sock"
+
+
+def configured_socket_path(path: Path) -> str:
+    """Reads `daemon.socket_path` from the config; "" on any failure."""
+    if tomllib is not None:
         try:
             with path.open("rb") as handle:
                 document = tomllib.load(handle)
-            configured = document.get("daemon", {}).get("socket_path", "")
-            if configured.strip():
-                return Path(configured)
+            return str(document.get("daemon", {}).get("socket_path", ""))
         except (OSError, tomllib.TOMLDecodeError):
-            pass  # a broken config falls through to the platform default
-    return platform_data_dir() / "ContextBraid" / "run" / "braid.sock"
+            return ""  # a broken config falls through to the platform default
+    try:
+        text = path.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+    section = ""
+    for raw_line in text.splitlines():
+        line = raw_line.split("#", 1)[0].strip()
+        if line.startswith("[") and line.endswith("]"):
+            section = line.strip("[]").strip()
+        elif section == "daemon" and "=" in line:
+            key, value = line.split("=", 1)
+            if key.strip() == "socket_path":
+                return value.strip().strip('"').strip("'")
+    return ""
 
 
 def exchange(socket_path: Path, request: dict[str, object]) -> dict[str, object]:

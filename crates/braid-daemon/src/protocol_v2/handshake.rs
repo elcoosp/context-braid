@@ -173,10 +173,11 @@ pub(crate) async fn route_session_open(
         }
     };
     session.open = true;
-    session.role = Some(p.role);
+    let role = crate::role_binding::bound_role_for_peer(p.role, conn.peer_executable.as_deref());
+    session.role = Some(role);
     // M165 T1 (`docs/milestones/M165.md`): a persistent client's fresh
     // handshake after a tracked drop is one reconnect observation.
-    crate::slo::RECONNECTS.note_reopen(p.role, Instant::now());
+    crate::slo::RECONNECTS.note_reopen(role, Instant::now());
     result_envelope(
         v,
         id,

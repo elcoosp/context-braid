@@ -62,6 +62,11 @@ const targets = [
     replacement: `"version": "${targetVersion}"`,
   },
   {
+    file: "packages/raycast/package.json",
+    regex: /"version":\s*"[^"]+"/,
+    replacement: `"version": "${targetVersion}"`,
+  },
+  {
     file: "packages/extension/wxt.config.ts",
     regex: /version:\s*'[^']+'/,
     replacement: `version: '${targetVersion}'`,

@@ -357,7 +357,10 @@ fn verify_staged_bundle(staged: &Path) -> Result<()> {
     // not inside, the bundle) and is materialised from the pinned plist
     // before codesign consumes it.
     let entitlements = staged.with_file_name("contextbraid.entitlements.plist");
-    let sign_args = release_sign_args(&identity, &entitlements);
+    let mut sign_args = release_sign_args(&identity, &entitlements);
+    // codesign needs the bundle path to sign: the probe args carry the
+    // identity and flags only (pinned by the release-signing tests).
+    sign_args.push(staged.to_string_lossy().into_owned());
     let needs_entitlements = sign_args.iter().any(|arg| arg == "--entitlements");
     if needs_entitlements {
         fs::write(&entitlements, entitlements_plist())
@@ -502,9 +505,12 @@ fn install_launch_agent(_layout: &InstallLayout, app_exec: &Path) -> Result<()> 
     let _ = app_exec; // off-macOS the step degrades to a no-op (no launchctl)
     #[cfg(target_os = "macos")]
     {
+        // `app_exec` is `<bundle>/Contents/MacOS/braid`: two ancestors up is
+        // `Contents`, three is the `.app` root the embedded plist path hangs
+        // off.
         let bundle = app_exec
             .ancestors()
-            .nth(2)
+            .nth(3)
             .context("resolving the bundle root from the executable path")?;
         let embedded = crate::installer::login_item::embedded_agent_plist_path(bundle);
         anyhow::ensure!(

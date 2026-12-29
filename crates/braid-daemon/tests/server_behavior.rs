@@ -301,7 +301,13 @@ async fn sync_tabs_latency_stays_low_while_dashboard_scans_slowly() -> anyhow::R
 async fn pruning_keeps_maps_bounded() -> anyhow::Result<()> {
     let fake = FakePlatform::new();
     let (push_tx, _) = broadcast::channel(4);
-    let mut st = DaemonState::new(BraidConfig::default(), push_tx, fake.handles());
+    // Empty repository root: this is a pure state-machine bound check and
+    // must not scan the host's real repositories on every sync.
+    let mut config = BraidConfig::default();
+    let empty = std::env::temp_dir().join(format!("braid-h021-empty-repos-{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&empty);
+    config.repos.root_dir = empty.to_string_lossy().into_owned();
+    let mut st = DaemonState::new(config, push_tx, fake.handles());
     fake.clock.set_millis(1_000_000);
 
     for cycle in 0..10_000u64 {

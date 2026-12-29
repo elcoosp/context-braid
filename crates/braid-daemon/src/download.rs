@@ -739,28 +739,8 @@ fn sanitize_basename(raw: &str) -> Option<String> {
 /// internet-origin files. The xattr write is macOS-only (`com.apple.
 /// quarantine`); on the other platforms this is a documented no-op and the
 /// milestone's `xattr` acceptance check runs on macOS CI.
-fn apply_quarantine(_path: &Path) {
-    #[cfg(target_os = "macos")]
-    {
-        use std::ffi::CString;
-        let c_path = match CString::new(_path.to_string_lossy().into_owned()) {
-            Ok(c_path) => c_path,
-            Err(_) => return,
-        };
-        const QUARANTINE: &[u8] = b"0083;67000000;ContextBraid;|134678";
-        // Best effort by definition: a failed xattr never fails the download
-        // (the archive stays fully validated by the inspection gate).
-        let _ = unsafe {
-            libc::setxattr(
-                c_path.as_ptr(),
-                c"com.apple.quarantine".as_ptr(),
-                QUARANTINE.as_ptr().cast(),
-                QUARANTINE.len(),
-                0,
-                0,
-            )
-        };
-    }
+fn apply_quarantine(path: &Path) {
+    braid_platform::unix::set_quarantine_xattr(path);
 }
 
 #[cfg(test)]

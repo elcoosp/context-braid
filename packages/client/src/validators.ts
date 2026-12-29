@@ -589,9 +589,9 @@ export const reviewQueueItemSchema = z.object({
   name: z.string(),
   kind: artifactKindSchema,
   state: artifactStateSchema,
-  repo: z.string().nullable(),
-  branch: z.string().nullable(),
-  review_status: z.string().nullable(),
+  repo: z.string().nullable().optional(),
+  branch: z.string().nullable().optional(),
+  review_status: z.string().nullable().optional(),
   safety_verdict: safetyVerdictQueueSchema,
   created_at_ms: z.number().int().min(0),
   focused: z.boolean(),
@@ -647,6 +647,138 @@ export const queueDecisionOutcomeSchema = z.object({
 });
 export const queueDecideResultSchema = z.object({
   results: z.array(queueDecisionOutcomeSchema),
+});
+export const queueListParamsSchema = z.object({
+  limit: z.number().int().min(0).nullable().optional(),
+});
+export const queueViewParamsSchema = z.object({
+  id: z.string(),
+});
+
+// M156 storage view (mirrored from `crates/braid-model/src/storage.rs`).
+export const pendingCleanupSchema = z.object({
+  token: z.string(),
+  deadline_ms: z.number().int().min(0),
+  staged_blobs: z.number().int().min(0),
+  discarded_artifacts: z.number().int().min(0),
+  reclaimed_bytes: z.number().int().min(0),
+});
+
+export const storageCategorySchema = z.enum([
+  "artifacts",
+  "worktrees",
+  "logs",
+  "caches",
+  "database",
+]);
+
+export const cleanupReasonSchema = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("retention_age"), keep_days: z.number().int().min(0) }),
+  z.object({ kind: z.literal("quota"), max_bytes: z.number().int().min(0) }),
+  z.object({ kind: z.literal("orphaned_blob") }),
+  z.object({ kind: z.literal("log_cap"), max_bytes: z.number().int().min(0) }),
+  z.object({ kind: z.literal("cache_eviction"), max_bytes: z.number().int().min(0) }),
+]);
+
+export const cleanupItemSchema = z.object({
+  category: storageCategorySchema,
+  target: z.string(),
+  name: z.string(),
+  bytes: z.number().int().min(0),
+  reason: cleanupReasonSchema,
+  consent_required: z.boolean(),
+  reversible: z.boolean(),
+});
+
+export const cleanupPlanSchema = z.object({
+  items: z.array(cleanupItemSchema),
+  reclaimable_bytes: z.number().int().min(0),
+  consent_required_bytes: z.number().int().min(0),
+});
+
+export const storageCleanupPreviewParamsSchema = z.object({});
+export const storageCleanupPreviewResultSchema = z.object({
+  plan: cleanupPlanSchema,
+});
+export const storageCleanupApplyParamsSchema = z.object({
+  consent: z.boolean().default(false),
+});
+export const storageCleanupApplyResultSchema = z.object({
+  token: z.string(),
+  deadline_ms: z.number().int().min(0),
+  staged_blobs: z.number().int().min(0),
+  discarded_artifacts: z.number().int().min(0),
+  reclaimed_bytes: z.number().int().min(0),
+  reclaimed_bytes_irreversible: z.number().int().min(0),
+});
+export const storageExportParamsSchema = z.object({});
+export const storageExportResultSchema = z.object({
+  path: z.string(),
+  artifacts: z.number().int().min(0),
+  blobs: z.number().int().min(0),
+  bytes: z.number().int().min(0),
+});
+export const storageUndoParamsSchema = z.object({
+  token: z.string(),
+});
+export const storageUndoResultSchema = z.object({
+  restored_blobs: z.number().int().min(0),
+  restored_artifacts: z.number().int().min(0),
+});
+export const storageUsageParamsSchema = z.object({
+  limit: z.number().int().min(0).nullable().optional(),
+});
+export const artifactFactSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  sha256: z.string(),
+  size: z.number().int().min(0),
+  age_ms: z.number().int().min(0),
+  state: z.string(),
+  referenced_by_active_session: z.boolean(),
+});
+export const categoryUsageSchema = z.object({
+  category: storageCategorySchema,
+  bytes: z.number().int().min(0),
+  items: z.number().int().min(0),
+  newest_age_ms: z.number().int().min(0).nullable().optional(),
+  oldest_age_ms: z.number().int().min(0).nullable().optional(),
+});
+export const orphanBlobSchema = z.object({
+  sha256: z.string(),
+  size: z.number().int().min(0),
+  age_ms: z.number().int().min(0),
+});
+export const usageSnapshotSchema = z.object({
+  now_ms: z.number().int().min(0),
+  categories: z.array(categoryUsageSchema),
+  artifacts: z.array(artifactFactSchema),
+  orphan_blobs: z.array(orphanBlobSchema),
+});
+export const storagePolicySchema = z.object({
+  artifacts_keep_days: z.number().int().min(0),
+  artifacts_max_total_bytes: z.number().int().min(0),
+  artifacts_applied_only: z.boolean(),
+  logs_max_total_bytes: z.number().int().min(0),
+  cache_cap_bytes: z.number().int().min(0),
+});
+export const storageUsageResultSchema = z.object({
+  snapshot: usageSnapshotSchema,
+  policy: storagePolicySchema,
+  undo_window_ms: z.number().int().min(0),
+  pending: z.array(pendingCleanupSchema),
+});
+export const storageWipeParamsSchema = z.object({
+  confirm: z.boolean(),
+});
+export const wipedCategorySchema = z.object({
+  category: z.string(),
+  items: z.number().int().min(0),
+  bytes: z.number().int().min(0),
+});
+export const storageWipeResultSchema = z.object({
+  categories: z.array(wipedCategorySchema),
+  reclaimed_bytes: z.number().int().min(0),
 });
 
 export const artifactDiscardParamsSchema = z.object({
@@ -1374,4 +1506,33 @@ AgentCatalogEntry: agentCatalogEntrySchema,
   ZipFetchParams: zipFetchParamsSchema,
   ZipFetchReceipt: zipFetchReceiptSchema,
   ZipFetchResult: zipFetchResultSchema,
+  CiSignal: ciSignalSchema,
+  PendingCleanup: pendingCleanupSchema,
+  QueueCounts: queueCountsSchema,
+  QueueDecideParams: queueDecideParamsSchema,
+  QueueDecideResult: queueDecideResultSchema,
+  QueueDecision: queueDecisionSchema,
+  QueueDecisionOutcome: queueDecisionOutcomeSchema,
+  QueueDiffStats: queueDiffStatsSchema,
+  QueueDiffSummary: queueDiffSummarySchema,
+  QueueListParams: queueListParamsSchema,
+  QueueListResult: queueListResultSchema,
+  QueueReviewSummary: queueReviewSummarySchema,
+  QueueViewParams: queueViewParamsSchema,
+  QueueViewResult: queueViewResultSchema,
+  ReviewQueueItem: reviewQueueItemSchema,
+  StorageCleanupApplyParams: storageCleanupApplyParamsSchema,
+  StorageCleanupApplyResult: storageCleanupApplyResultSchema,
+  StorageCleanupPreviewParams: storageCleanupPreviewParamsSchema,
+  StorageCleanupPreviewResult: storageCleanupPreviewResultSchema,
+  StorageExportParams: storageExportParamsSchema,
+  StorageExportResult: storageExportResultSchema,
+  StorageUndoParams: storageUndoParamsSchema,
+  StorageUndoResult: storageUndoResultSchema,
+  StorageUsageParams: storageUsageParamsSchema,
+  StorageUsageResult: storageUsageResultSchema,
+  StorageWipeParams: storageWipeParamsSchema,
+  StorageWipeResult: storageWipeResultSchema,
+  TimeboxState: timeboxStateSchema,
+  WipedCategory: wipedCategorySchema,
 } as const;

@@ -554,7 +554,7 @@ fn bundle_excludes_session_notes() -> anyhow::Result<()> {
     let mut names = Vec::new();
     for index in 0..archive.len() {
         let mut entry = archive.by_index(index)?;
-        names.push(entry.name().to_string());
+        names.push(entry.name()?.to_string());
         std::io::Read::read_to_string(&mut entry, &mut contents)?;
     }
     assert!(
@@ -605,7 +605,9 @@ fn m47_stale_manifest_is_detected_and_repaired_by_fix() -> anyhow::Result<()> {
 
     let scratch = Scratch::new("m47")?;
     let home = scratch.root.join("home");
-    let app_support = home.join(".local/share");
+    // The platform's real app-support root (`~/Library/Application Support`
+    // on macOS, `~/.local/share` on Linux) — the doctor reads the same one.
+    let app_support = nm::app_support_root(&home);
     let host = nm::host_link(&app_support);
     fs::create_dir_all(&host)?;
 

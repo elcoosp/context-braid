@@ -1321,8 +1321,20 @@ pub fn run_local_api_command(args: &[String]) -> anyhow::Result<()> {
     let server = LocalApiServer::new(crate::mcp_server::DaemonMcpBackend::connect(socket), config);
     // best-effort cleanup: a stale socket path is not an error (M29 rationale)
     let _ = std::fs::remove_file(path);
-    let listener = std::os::unix::net::UnixListener::bind(path)
+    let listener = braid_platform::unix::bind_unix_listener_owner_only(path)
         .map_err(|err| anyhow::anyhow!("binding the local API socket {}: {err}", path.display()))?;
+    // The REST surface carries workspaces, sessions and events: keep the
+    // socket owner-only (0600) regardless of the process umask, like the
+    // daemon socket (server.rs).
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o600)).map_err(|err| {
+            anyhow::anyhow!(
+                "setting 0600 on the local API socket {}: {err}",
+                path.display()
+            )
+        })?;
+    }
     tracing::info!(
         path = %path.display(),
         "braid local-api: serving the stable REST surface (see docs/local-api.md)"

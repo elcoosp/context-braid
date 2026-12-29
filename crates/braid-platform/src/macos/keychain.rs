@@ -62,8 +62,8 @@ unsafe fn new_dictionary() -> *const c_void {
         CFDictionaryCreateMutable(
             std::ptr::null(),
             0,
-            std::ptr::from_ref::<c_void>(&raw const kCFTypeDictionaryKeyCallBacks),
-            std::ptr::from_ref::<c_void>(&raw const kCFTypeDictionaryValueCallBacks),
+            (&raw const kCFTypeDictionaryKeyCallBacks).cast::<c_void>(),
+            (&raw const kCFTypeDictionaryValueCallBacks).cast::<c_void>(),
         )
     }
 }
@@ -119,9 +119,14 @@ impl SecretStore for KeychainStore {
             } else {
                 let len = CFDataGetLength(data);
                 let bytes = CFDataGetBytePtr(data);
-                Ok(Some(
-                    std::slice::from_raw_parts(bytes, len.max(0) as usize).to_vec(),
-                ))
+                // Empty items return a null pointer: never hand it to
+                // `from_raw_parts` (the debug UB check aborts the process).
+                let payload = if len <= 0 || bytes.is_null() {
+                    Vec::new()
+                } else {
+                    std::slice::from_raw_parts(bytes, len as usize).to_vec()
+                };
+                Ok(Some(payload))
             };
             CFRelease(query);
             if !data.is_null() {

@@ -50,6 +50,7 @@ pub(super) async fn route_subscription_method(
             clock: Arc::clone(&conn.clock),
             session: conn.session.clone(),
             peer_uid: conn.peer_uid,
+            peer_executable: conn.peer_executable.clone(),
         };
         let handle = tokio::spawn(crate::subscription::run_dashboard_subscription(
             task_conn,

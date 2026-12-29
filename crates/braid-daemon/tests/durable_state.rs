@@ -20,6 +20,19 @@ use braid_store::{BraidStore, InMemoryStore};
 use std::sync::Arc;
 use tokio::sync::broadcast;
 
+/// A config with an empty repository root: these are pure state-machine
+/// tests, so they must not scan the host's real repositories (on a machine
+/// with hundreds of repos each sync pass would open gix stores for all of
+/// them — seconds per cycle instead of microseconds).
+fn isolated_config() -> BraidConfig {
+    let mut config = BraidConfig::default();
+    let empty =
+        std::env::temp_dir().join(format!("braid-durable-empty-repos-{}", std::process::id()));
+    let _ = std::fs::create_dir_all(&empty);
+    config.repos.root_dir = empty.to_string_lossy().into_owned();
+    config
+}
+
 fn tab(
     browser: &str,
     window_id: i64,
@@ -60,7 +73,7 @@ async fn restart_preserves_mutes_and_suppresses_renotify() -> anyhow::Result<()>
     let fake1 = FakePlatform::new();
     fake1.clock.set_millis(1_000_000);
     let daemon1 = Daemon::start_with_store(
-        BraidConfig::default(),
+        isolated_config(),
         push_tx.clone(),
         fake1.handles(),
         Arc::clone(&store),
@@ -100,7 +113,7 @@ async fn restart_preserves_mutes_and_suppresses_renotify() -> anyhow::Result<()>
     let fake2 = FakePlatform::new();
     fake2.clock.set_millis(1_100_000);
     let daemon2 = Daemon::start_with_store(
-        BraidConfig::default(),
+        isolated_config(),
         push_tx,
         fake2.handles(),
         Arc::clone(&store),
@@ -151,7 +164,7 @@ async fn tab_id_reuse_after_restart_cannot_inherit_stale_binding() -> anyhow::Re
     let fake = FakePlatform::new();
     fake.clock.set_millis(1_000_000);
     let daemon = Daemon::start_with_store(
-        BraidConfig::default(),
+        isolated_config(),
         push_tx,
         fake.handles(),
         Arc::clone(&store),
@@ -205,7 +218,7 @@ async fn tab_id_reuse_after_restart_cannot_inherit_stale_binding() -> anyhow::Re
 async fn full_tab_replacement_bumps_session_epoch() {
     let fake = FakePlatform::new();
     let (push_tx, _) = broadcast::channel(4);
-    let mut st = DaemonState::new(BraidConfig::default(), push_tx, fake.handles());
+    let mut st = DaemonState::new(isolated_config(), push_tx, fake.handles());
     fake.clock.set_millis(1_000);
 
     process_sync_tabs(
@@ -246,7 +259,7 @@ async fn full_tab_replacement_bumps_session_epoch() {
 async fn churn_keeps_caches_bounded_and_flat() {
     let fake = FakePlatform::new();
     let (push_tx, _) = broadcast::channel(4);
-    let mut st = DaemonState::new(BraidConfig::default(), push_tx, fake.handles());
+    let mut st = DaemonState::new(isolated_config(), push_tx, fake.handles());
     st.store = Some(Arc::new(InMemoryStore::new()));
     fake.clock.set_millis(1_000_000);
 
@@ -311,7 +324,7 @@ async fn churn_keeps_caches_bounded_and_flat() {
 async fn property_random_event_sequences_respect_caps() {
     let fake = FakePlatform::new();
     let (push_tx, _) = broadcast::channel(4);
-    let mut st = DaemonState::new(BraidConfig::default(), push_tx, fake.handles());
+    let mut st = DaemonState::new(isolated_config(), push_tx, fake.handles());
     st.store = Some(Arc::new(InMemoryStore::new()));
 
     // xorshift64* — deterministic, dependency-free.

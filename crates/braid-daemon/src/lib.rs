@@ -217,6 +217,7 @@ pub mod receipts;
 pub mod remote_ingress;
 pub mod repo_alerts;
 pub mod repo_watch;
+mod role_binding;
 /// The M178 rules engine (`docs/milestones/M178.md`): a declarative
 /// trigger → condition → action engine with dry-run, audit and safe
 /// defaults, evaluated against the M177 event catalogue.

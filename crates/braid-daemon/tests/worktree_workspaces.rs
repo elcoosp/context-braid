@@ -168,10 +168,12 @@ fn tab(browser: &str, id: i64, url: &str, title: &str, status: AgentStatus) -> T
 
 /// Finds one workspace by repo path.
 fn workspace<'a>(projects: &'a [ProjectWorkspace], path: &Path) -> Option<&'a ProjectWorkspace> {
-    let needle = path.to_string_lossy().into_owned();
+    // The dashboard reports canonical repository paths (`/private/tmp/...`
+    // for a `/tmp/...` fixture on macOS).
+    let canonical = path.canonicalize().unwrap_or_else(|_| path.to_path_buf());
     projects
         .iter()
-        .find(|p| Path::new(&p.repo_path) == Path::new(&needle))
+        .find(|p| Path::new(&p.repo_path) == canonical.as_path() || Path::new(&p.repo_path) == path)
 }
 
 /// M68 A1 — "Two agents in two worktrees of one repo appear as two
@@ -214,7 +216,11 @@ async fn two_worktrees_appear_as_two_workspaces_with_separate_alerts() -> anyhow
     let (projects, _learned) =
         braid_daemon::state::assemble_dashboard(dashboard_inputs(&scanned, tabs))?;
 
-    let repo_path_text = repo.to_string_lossy().into_owned();
+    let repo_path_text = repo
+        .canonicalize()
+        .unwrap_or_else(|_| repo.clone())
+        .to_string_lossy()
+        .into_owned();
     let ws_one = workspace(&projects, &one.path)
         .ok_or_else(|| anyhow::anyhow!("worktree one is its own workspace: {projects:?}"))?;
     let ws_two = workspace(&projects, &two.path)

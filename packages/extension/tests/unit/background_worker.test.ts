@@ -22,6 +22,7 @@ import { FakeBrowser, FakeStorageBackend, type FakeNativePort } from '@context-b
 import { startMockAgentSites } from '@context-braid/testkit/mock-sites';
 
 const sites = await startMockAgentSites({ port: 0 });
+const realSetTimeout = globalThis.setTimeout.bind(globalThis);
 const ZIP_A = `${sites.url}/zip/report-a.zip`;
 const ZIP_B = `${sites.url}/zip/report-b.zip`;
 
@@ -39,9 +40,12 @@ async function settle(ms: number): Promise<void> {
  * resolve on real I/O even under fake timers, so download assertions wait
  * instead of racing. */
 async function waitFor(cond: () => boolean, what: string): Promise<void> {
-  for (let i = 0; i < 120; i++) {
+  for (let i = 0; i < 300; i++) {
     if (cond()) return;
     await settle(25);
+    // Yield a real event-loop turn: local mock-site I/O resolves on real
+    // time even under fake timers, so a loaded host must not starve it.
+    await new Promise((resolve) => realSetTimeout(resolve, 10));
   }
   throw new Error(`condition not met: ${what}`);
 }

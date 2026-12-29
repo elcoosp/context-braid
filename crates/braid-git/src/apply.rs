@@ -366,7 +366,10 @@ pub fn apply_artifact(
         (worktree.path, base, true)
     } else {
         let base = head_sha(repo_path)?;
-        let worktree = create_worktree_with(repo_path, &branch, options.parent_dir)?;
+        let created = create_worktree_with(repo_path, &branch, options.parent_dir)?;
+        // `list_worktrees` reports canonical paths on reuse; canonicalize the
+        // fresh creation so the returned path is stable across re-applies.
+        let worktree = created.canonicalize().unwrap_or(created);
         (worktree, base, false)
     };
 

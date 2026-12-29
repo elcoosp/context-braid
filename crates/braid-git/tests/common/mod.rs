@@ -108,7 +108,7 @@ async fn serve_one(
 /// A 200 JSON response with optional extra headers.
 pub fn ok_response(body: &str, extra_headers: &[&str]) -> Vec<u8> {
     let mut response = format!(
-        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\n",
+        "HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n",
         body.len()
     );
     for header in extra_headers {
@@ -124,7 +124,7 @@ pub fn ok_response(body: &str, extra_headers: &[&str]) -> Vec<u8> {
 pub fn error_response(status: &str, extra_headers: &[&str]) -> Vec<u8> {
     let body = "{\"message\":\"nope\"}";
     let mut response = format!(
-        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\n",
+        "HTTP/1.1 {status}\r\nContent-Type: application/json\r\nContent-Length: {}\r\nConnection: close\r\n",
         body.len()
     );
     for header in extra_headers {

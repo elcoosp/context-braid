@@ -66,19 +66,19 @@ fn handle_notification_click(
     window_id: i64,
     tab_id: i64,
     repo_name: &str,
-    actions: &[braid_platform::NotificationActionView],
+    actions: &[crate::NotificationActionView],
 ) {
     // M113 T1: the stamped action set is the routing table — the semantic
     // action (with its resolved durations/ids) rides the payload, so the
     // helper serves exactly what the label promised (A2). The legacy ids
     // keep the pre-M113 behavior for payloads that predate the stamp.
     for view in actions {
-        if braid_platform::action_identifier(&view.action) != action_id {
+        if crate::action_identifier(&view.action) != action_id {
             continue;
         }
         match &view.action {
-            braid_platform::NotificationAction::Focus => break,
-            braid_platform::NotificationAction::Mute { duration_ms } => {
+            crate::NotificationAction::Focus => break,
+            crate::NotificationAction::Mute { duration_ms } => {
                 if !repo_name.is_empty() {
                     send_snooze_or_mute(&braid_proto::IpcMessage::ToggleRepoMute {
                         repo_name: repo_name.to_string(),
@@ -87,22 +87,22 @@ fn handle_notification_click(
                 }
                 return;
             }
-            braid_platform::NotificationAction::Snooze { preset } => {
+            crate::NotificationAction::Snooze { preset } => {
                 if !repo_name.is_empty() {
                     send_snooze_v2(repo_name, *preset);
                 }
                 return;
             }
-            braid_platform::NotificationAction::OpenDiff => {
+            crate::NotificationAction::OpenDiff => {
                 send_repo_open_v2(repo_name);
                 return;
             }
-            braid_platform::NotificationAction::OpenPr { url }
-            | braid_platform::NotificationAction::OpenRun { url } => {
+            crate::NotificationAction::OpenPr { url }
+            | crate::NotificationAction::OpenRun { url } => {
                 open_guarded_url(url);
                 return;
             }
-            braid_platform::NotificationAction::ApplyArtifact { artifact_id } => {
+            crate::NotificationAction::ApplyArtifact { artifact_id } => {
                 // The risky action stays a user-visible confirmation: the
                 // app deep-links into its confirmed apply flow, the helper
                 // degrades to opening the alert URL (INV-12: never a
@@ -137,7 +137,7 @@ fn handle_notification_click(
 /// The https-guarded URL open for the deep-link actions (INV-11: the
 /// alert's page-derived URL is data — https only, else no-op).
 fn open_guarded_url(url: &str) {
-    let Some(url) = braid_platform::guarded_https_url(url) else {
+    let Some(url) = crate::guarded_https_url(url) else {
         return;
     };
     let mut cmd = std::process::Command::new("/usr/bin/open");
@@ -146,13 +146,13 @@ fn open_guarded_url(url: &str) {
 }
 
 /// The first stamped deep link (the apply fallback's target).
-fn actions_url(actions: &[braid_platform::NotificationActionView]) -> String {
+fn actions_url(actions: &[crate::NotificationActionView]) -> String {
     actions
         .iter()
         .filter_map(|view| view.action.carried_url())
         .next()
-        .cloned()
         .unwrap_or_default()
+        .to_string()
 }
 
 /// Sends one v1 IPC line to the daemon socket (the helper's legacy route).
@@ -162,7 +162,7 @@ fn send_snooze_or_mute(msg: &braid_proto::IpcMessage) {
 
 /// M113 T2: the snooze button routes through the `repo.snooze` v2 method —
 /// arm-or-extend semantics, the same seam the app's router calls.
-fn send_snooze_v2(repo_name: &str, preset: braid_platform::SnoozePreset) {
+fn send_snooze_v2(repo_name: &str, preset: crate::SnoozePreset) {
     let envelope = serde_json::json!({
         "v": 2,
         "id": format!("snooze-{repo_name}"),
@@ -276,11 +276,12 @@ pub fn notification_authorization_state() -> crate::permissions::PermissionState
     let status = Rc::new(Cell::new(UNAuthorizationStatus::NotDetermined));
     let done_c = Rc::clone(&done);
     let status_c = Rc::clone(&status);
-    let settings_block =
-        RcBlock::new(move |settings: std::ptr::NonNull<UNNotificationSettings>| {
+    let settings_block = RcBlock::new(
+        move |settings: std::ptr::NonNull<objc2_user_notifications::UNNotificationSettings>| {
             status_c.set(unsafe { settings.as_ref() }.authorizationStatus());
             done_c.set(true);
-        });
+        },
+    );
     center.getNotificationSettingsWithCompletionHandler(&settings_block);
 
     let run_loop = NSRunLoop::currentRunLoop();
@@ -333,7 +334,7 @@ objc2::define_class!(
             let repo_name = get_str("repo_name");
             // M113 T1: the stamped action set rides the userInfo — the
             // routing table for the click, with resolved durations/ids.
-            let actions: Vec<braid_platform::NotificationActionView> = get_str("actions_json")
+            let actions: Vec<crate::NotificationActionView> = get_str("actions_json")
                 .lines()
                 .flat_map(|json| serde_json::from_str::<Vec<_>>(json))
                 .next()
@@ -394,7 +395,9 @@ fn register_alert_categories(center: &objc2_user_notifications::UNUserNotificati
 /// the binding's non-null return honest: `soundNamed` only runs for a file
 /// verified to exist, so the documented nil-for-missing-file behavior can
 /// never surface as a failed `Retained` unwrap.
-fn named_notification_sound(name: &str) -> Option<objc2::rc::Retained<UNNotificationSound>> {
+fn named_notification_sound(
+    name: &str,
+) -> Option<objc2::rc::Retained<objc2_user_notifications::UNNotificationSound>> {
     use objc2_foundation::NSString;
     use objc2_user_notifications::UNNotificationSound;
 

@@ -186,6 +186,7 @@ impl VersionChecker {
             "packages/client/package.json",
             "packages/context-braid-vscode/package.json",
             "packages/extension/package.json",
+            "packages/raycast/package.json",
             "packages/testkit/package.json",
         ]
         .into_iter()

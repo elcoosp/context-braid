@@ -141,10 +141,19 @@ pub(crate) async fn handle_repo_remove(
     registry: &RegistryHandle,
     p: &RepoRemoveParams,
 ) -> Result<RepoRemoveResult, V2Error> {
-    let removed = registry
-        .unpin_repo(p.path.clone())
+    let raw = p.path.trim().to_string();
+    // Pins are stored canonicalized (`repo.add`), so a symlinked spelling
+    // (`/tmp` vs `/private/tmp` on macOS) must canonicalize before comparing.
+    let canonical = std::path::Path::new(&raw)
+        .canonicalize()
+        .map_or_else(|_| raw.clone(), |path| path.to_string_lossy().into_owned());
+    let mut removed = registry
+        .unpin_repo(canonical.clone())
         .await
         .map_err(V2Error::from)?;
+    if !removed && canonical != raw {
+        removed = registry.unpin_repo(raw).await.map_err(V2Error::from)?;
+    }
     Ok(RepoRemoveResult { removed })
 }
 

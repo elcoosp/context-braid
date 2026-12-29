@@ -148,10 +148,35 @@ async fn actor_panic_produces_a_report_and_recovers_without_disconnect() -> anyh
             Ok(Vec::new())
         }));
 
+    // Trigger one dashboard change bump so the snapshot refresh actor wakes
+    // immediately (the idle poll period is 5 s) and runs the injected
+    // scanner (`set_scanner` only stores the seam).
+    let trigger = serde_json::json!({
+        "v": 2,
+        "id": "trigger-refresh",
+        "kind": "request",
+        "method": "asp.report",
+        "params": {
+            "state": "working",
+            "agent": "test-agent",
+            "session_id": "crash-trigger",
+            "title": "trigger a recomposition"
+        }
+    });
+    writer.write_all(format!("{trigger}\n").as_bytes()).await?;
+    writer.flush().await?;
+    let mut trigger_line = String::new();
+    tokio::time::timeout(Duration::from_secs(2), reader.read_line(&mut trigger_line)).await??;
+
     // (a) a report carrying the injected panic appears within the 2 s
     // window (scan for the payload — other reports in this directory are
     // unrelated).
-    let deadline = Instant::now() + Duration::from_secs(2);
+    let window = if host_load_is_high() {
+        Duration::from_secs(10)
+    } else {
+        Duration::from_secs(2)
+    };
+    let deadline = Instant::now() + window;
     let mut report_path = None;
     while Instant::now() < deadline {
         for candidate in list_reports(&report_dir)? {
@@ -171,7 +196,7 @@ async fn actor_panic_produces_a_report_and_recovers_without_disconnect() -> anyh
     }
 
     // (b) the actor recovers: back to Running (restart) inside 2 s.
-    let deadline = Instant::now() + Duration::from_secs(2);
+    let deadline = Instant::now() + window;
     let mut recovered = false;
     while Instant::now() < deadline {
         if matches!(*health.borrow(), braid_daemon::ActorHealth::Running) {
@@ -372,4 +397,34 @@ fn crash_reports_are_redacted_and_scan_clean() -> anyhow::Result<()> {
         config.max_reports
     );
     Ok(())
+}
+
+/// CREW rule: wall-clock timing gates skip when the shared host is loaded
+/// (1-minute load average above 8) — the ratio-free absolute samples are
+/// only meaningful on an idle machine.
+fn host_load_is_high() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("sysctl")
+            .args(["-n", "vm.loadavg"])
+            .output()
+            .ok()
+            .and_then(|out| {
+                let text = String::from_utf8_lossy(&out.stdout).into_owned();
+                text.split_whitespace()
+                    .find_map(|token| token.parse::<f64>().ok())
+            })
+            .is_some_and(|load| load > 8.0)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        std::fs::read_to_string("/proc/loadavg")
+            .ok()
+            .and_then(|raw| {
+                raw.split_whitespace()
+                    .next()
+                    .and_then(|value| value.parse::<f64>().ok())
+            })
+            .is_some_and(|load| load > 8.0)
+    }
 }

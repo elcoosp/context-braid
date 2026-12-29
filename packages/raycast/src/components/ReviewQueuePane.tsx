@@ -1,6 +1,7 @@
 import "../i18n";
 import { i18n } from "../i18n";
 import { SHORTCUT_MAP } from "../shortcutMap.gen";
+import { SESSION_GLYPHS } from "../designTokens.gen";
 import { Action, ActionPanel, Icon, List } from "@raycast/api";
 import type { QueueViewResult, ReviewQueueItem } from "@context-braid/client";
 import {
@@ -193,7 +194,10 @@ export function ReviewQueueActions(props: {
             id: "reviewQueueActionBatchDiscard",
             message: "Discard failing",
           })}
-          icon={Icon.Warning}
+          icon={{
+            source: SESSION_GLYPHS.failing.icon,
+            tintColor: SESSION_GLYPHS.failing.tintColor,
+          }}
           shortcut={reviewQueueShortcut("batchDiscardFailing")}
           onAction={props.onDiscardFailing}
         />

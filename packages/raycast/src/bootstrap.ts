@@ -25,13 +25,11 @@ export const INSTALL_BIN = path.join(
 const RELEASE_HOST = "https://github.com/elcoosp/context-braid";
 /**
  * The release version the manifest, signature and artifact are pinned to
- * (M106 T2 / M22 T4). `packages/raycast/package.json` deliberately carries
- * no `version` field (the M32 version-parity set excludes Raycast), so the
- * pin is this constant and must move with the release train (M31); the
- * 0.2.0 constant it replaced would have failed every fresh release's T4
- * version check. `release.yml` derives the manifest's version from the tag.
+ * (M106 T2 / M22 T4). It must match the workspace version in
+ * `packages/raycast/package.json` and `Cargo.toml` (M31) and move with the
+ * release train; `release.yml` derives the manifest's version from the tag.
  */
-const EXTENSION_VERSION = "0.5.0-beta.1";
+const EXTENSION_VERSION = "0.95.0-beta.1";
 /**
  * M106 T2 (`docs/milestones/M106.md`): "If a bootstrap remains, verify
  * signature/checksum and version-pin to the extension." The URLs pin the
