@@ -38,26 +38,19 @@ ContextBraid is a local macOS workspace cockpit linking Git repositories, code e
 just check                # fmt + clippy (pedantic, denied) + tests + benches + the xtask gate set
 cargo test --workspace
 cargo build --release --package braid-cli
-cargo run -p xtask -- budgets --check       # daemon budgets (M27) vs perf/last-loadtest.json
-cargo run -p xtask -- budgets --check-app   # app budgets (M128) vs perf/last-appmetrics.json —
-                                            # the report the ContextBraidPerfTests XCTest bundle
-                                            # writes from inside the app; CI runs it on the
-                                            # pinned macOS leg (`app-budgets` job)
-cargo run -p xtask -- perf-certify --check   # M164 reference-machine certification ledger
-                                            # (perf/certification.toml) + the docs/performance.md
-                                            # drift pin; `--write-page` regenerates the page
+cargo test --workspace --all-features
+cargo fmt --all -- --check
 ```
 
 ### Raycast Extension (`packages/raycast`)
 > **Important:** `npx ray lint` automatically runs **ESLint**, **Prettier 3.10.1**, TypeScript checks, and Raycast Store metadata validation. Always run it before committing UI/i18n changes.
 ```bash
 cd packages/raycast
-pnpm run i18n:extract
 pnpm run i18n:check       # Must pass with 0 missing translations across all 14 locales
-pnpm run i18n:compile
-npx ray lint              # Must pass with 0 errors and 0 warnings
-pnpm build
+pnpm --filter context-braid-raycast test:unit
 ```
+
+Local-only gates (not CI-executed; run before a release): the M27 daemon budgets check (`cargo run -p xtask -- budgets --check`) and the M128 app budgets check (`cargo run -p xtask -- budgets --check-app`, needs the `ContextBraidPerfTests` report from a pinned macOS runner); the M164 performance certification page check (`cargo run -p xtask -- perf-certify --check`, regenerate with `--write-page`); the Lingui extract/compile round (`pnpm --filter context-braid-raycast run i18n:extract` then `i18n:compile`); and the Raycast store lint/build (`npx ray lint`, `pnpm --filter context-braid-raycast run build`).
 
 ### Browser Extension (`packages/extension`)
 ```bash
@@ -86,12 +79,12 @@ Whenever Rust code in `crates/` changes, redeploy locally with `./scripts/deploy
 
 1. **Non-blocking Tokio runtime (`crates/braid-platform/src/macos_impl.rs`):**
    - Never call `.output()` on fire-and-forget UI commands (`open -a Terminal`, `afplay`, `osascript`). Always use `.spawn()` so Tokio worker threads never block on GUI launches.
-2. **Deterministic PNG Sparkline Cache (`crates/braid-git/src/chart_png.rs`):**
+2. **Deterministic PNG Sparkline Cache (`crates/braid-git/src/graphics.rs`):**
    - Chart filenames are content-addressed. Keep the early `out_path.metadata().map(|m| m.len() > 0)` check before allocating the RGBA buffer to avoid redundant disk writes.
 3. **Single-Pass DOM Extraction & Background Auto-Download (`packages/extension/`):**
    - Keep `findZipDownloadTargets` as a single combined `querySelectorAll` sweep in `src/core/extractor.ts`.
    - `content/index.ts` captures a baseline of pre-existing `.zip` links on mount (`2.6s` after boot) so historical conversation artifacts are never re-downloaded.
-   - `FORCE_CONTEXT_PROBE` (triggered every 6s via `browser.alarms` and on `webRequest.onCompleted`) must always invoke `safeEvaluate(true)` so new ZIPs auto-download even when browser tabs are hidden or windows are minimized.
+   - `FORCE_CONTEXT_PROBE` (triggered every 30s via `browser.alarms` and on `webRequest.onCompleted`) must always invoke `safeEvaluate(true)` so new ZIPs auto-download even when browser tabs are hidden or windows are minimized.
    - Background telemetry (`cb_autodownload_logs` in `browser.storage.local`) is flushed in batches every `1500ms` in `entrypoints/background/index.ts` — never revert to synchronous per-event `storage.local.set`.
 4. **Reference-Stable Raycast Dashboard (`packages/raycast/src/lib/live.ts`):**
    - Since M102 the cockpit consumes `dashboard.subscribe` through the shared client (`LiveDashboard`) instead of polling every 1500 ms. Keep the composite snapshot reference-stable (INV-04): unchanged feed state keeps the previous array reference so idle React trees never re-render.
@@ -99,7 +92,7 @@ Whenever Rust code in `crates/` changes, redeploy locally with `./scripts/deploy
    - Always truncate tab titles (`<= 38 chars`) with full text in `tooltip` so long Google AI / search queries never stretch the macOS menu bar popover across the screen.
    - Note that `@raycast/api`'s `MenuBarExtra.Submenu` does **not** accept a `subtitle` prop; encode compact status badges (`●`, `⚡`, `✓`, `~dirty`) into `title`.
 
-6. **Agent ZIP Drop Inbox (`crates/braid-daemon/src/drop_inbox.rs` + `drop_transport.rs` + `drop_scheduler.rs`, M135):**
+6. **Agent ZIP Drop Inbox (`crates/braid-daemon/src/drop_inbox.rs` + `crates/braid-daemon/src/drop_transport/mod.rs` + `crates/braid-daemon/src/drop_scheduler.rs`, M135):**
    - `spawn_sync_drop_inbox()` runs whenever a tracked AI session transitions out of `Working` (`confirmed_working`, `sync.rs`), executing at most three polls per completed turn on the `PollWindows` schedule (`0s`, `12s`, `48s` — exponential, capped) with conditional requests; an unconfigured drop makes zero API calls (M135 A2). The transport (GitHub release / GitHub repo branch / local or iCloud Drive folder / S3-compatible bucket) is selected by the `transport` key in `~/Library/Application Support/ContextBraid/drop.json`; a legacy file without the key keeps working as the GitHub release transport (A3).
    - Every transport lands archives through the same download manager pipeline (`DownloadManager` over the routing source): stream to a `.part` file, the M134 inspection gate, atomic rename into `~/Downloads`, then delete the remote artifact (INV-06: never re-download; a failed delete marks the entry consumed for the session). The archive also ingests into the M131 artifact store (origin `drop_inbox`, best-effort).
    - Keep `-x "*.git*"` in the `⌘U` prompt template so downstream ship tools accept the archive cleanly.
@@ -152,7 +145,7 @@ test disappears or the citation drifts, so neither side can rot silently.
 
 ## 7. Icon Asset Single Source of Truth
 - `docs/logo.png` (1024x1024 transparent PNG) is the raw logo mark used in README/docs.
-- `docs/icons/{main,cockpit,cycle,alert}.png` (1024x1024 master artworks on `#0D1628`) are the single sources of truth for all macOS squircle icons (Raycast commands, Menu Bar, browser extension, Store listings, and `docs/icon-squircle.png` embedded in `crates/braid-cli/src/installer.rs` for `AppIcon.icns`).
+- `docs/icons/{main,cockpit,cycle,alert}.png` (1024x1024 master artworks on `#0D1628`) are the single sources of truth for all macOS squircle icons (Raycast commands, Menu Bar, browser extension, Store listings, and `docs/icon-squircle.png` embedded in `crates/braid-cli/src/installer/engine.rs` for `AppIcon.icns`).
 - Run `pnpm icons:sync` (or `just icons`) after any change to `docs/icons/*.png`.
 
 ---
