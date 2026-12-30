@@ -21,7 +21,10 @@ import { createAiGateway } from "./aiTools";
 import { composeStatusReply, type StatusReplyInput } from "./statusReply";
 import { fixtures } from "./aiTools.fixtures";
 
-import type { ProjectWorkspace, TabContextPayload } from "@context-braid/client";
+import type {
+  ProjectWorkspace,
+  TabContextPayload,
+} from "@context-braid/client";
 
 const NOW_MS = 1_700_000_040_000;
 
@@ -82,7 +85,10 @@ describe("createAiGateway (M200 T1: the real protocol-v2 seam)", () => {
     expect(outcome.target).toBe("editor");
     const openCall = daemon.getRequests().find((r) => r.method === "repo.open");
     expect(openCall).toBeDefined();
-    expect(openCall?.params).toEqual({ repo_path: project.repo_path, target: "editor" });
+    expect(openCall?.params).toEqual({
+      repo_path: project.repo_path,
+      target: "editor",
+    });
   });
 
   it("focusWorkspace throws the honest not-found for an unknown repo", async () => {
@@ -104,7 +110,9 @@ describe("createAiGateway (M200 T1: the real protocol-v2 seam)", () => {
 
     expect(pack.sha256).toBe(fixtures.packResult().sha256);
     expect(pack.file_count).toBe(12);
-    const packCall = daemon.getRequests().find((r) => r.method === "pack.build");
+    const packCall = daemon
+      .getRequests()
+      .find((r) => r.method === "pack.build");
     expect(packCall).toBeDefined();
     expect(packCall?.params).toEqual({ repo_path: project.repo_path });
   });
@@ -125,13 +133,19 @@ describe("composeStatusReply (M200 A1: correct status from fixtures)", () => {
     sessions: StatusReplyInput["sessions"],
     repo?: string,
   ): string {
-    return composeStatusReply({ dashboard: { projects }, sessions, nowMs: NOW_MS, repo });
+    return composeStatusReply({
+      dashboard: { projects },
+      sessions,
+      nowMs: NOW_MS,
+      repo,
+    });
   }
 
   it("answers the attention question with exactly the fixture's needs-attention repos", () => {
-    const text = reply([fixtures.attentionProject(), fixtures.quietProject()], [
-      fixtures.liveSession(),
-    ]);
+    const text = reply(
+      [fixtures.attentionProject(), fixtures.quietProject()],
+      [fixtures.liveSession()],
+    );
 
     expect(text).toContain("needs attention");
     // The fixture's only attention repo is named in the answer; the quiet
@@ -150,12 +164,15 @@ describe("composeStatusReply (M200 A1: correct status from fixtures)", () => {
   });
 
   it("keeps INV-15's honest states distinct (stale/unknown/blind named)", () => {
-    const text = reply([fixtures.attentionProject()], [
-      fixtures.liveSession(),
-      fixtures.staleSession(),
-      fixtures.unknownSession(),
-      fixtures.blindSession(),
-    ]);
+    const text = reply(
+      [fixtures.attentionProject()],
+      [
+        fixtures.liveSession(),
+        fixtures.staleSession(),
+        fixtures.unknownSession(),
+        fixtures.blindSession(),
+      ],
+    );
 
     expect(text).toMatch(/stale/i);
     expect(text).toMatch(/unknown/i);
@@ -163,9 +180,7 @@ describe("composeStatusReply (M200 A1: correct status from fixtures)", () => {
   });
 
   it("never leaks tab titles, URLs or snippets (metadata-only, INV-11)", () => {
-    const text = reply([fixtures.attentionProject()], [
-      fixtures.liveSession(),
-    ]);
+    const text = reply([fixtures.attentionProject()], [fixtures.liveSession()]);
 
     for (const leak of [
       fixtures.attentionProject().tabs[0]?.title as string,
@@ -200,11 +215,7 @@ describe("composeStatusReply (M200 A1: correct status from fixtures)", () => {
   });
 
   it("answers an unknown repo filter honestly", () => {
-    const text = reply(
-      [fixtures.attentionProject()],
-      [],
-      "no-such-repo",
-    );
+    const text = reply([fixtures.attentionProject()], [], "no-such-repo");
 
     expect(text).toMatch(/no tracked repository named/i);
   });
@@ -233,17 +244,27 @@ describe("tab resolution (the braid://focus semantics)", () => {
     // No attention tab anywhere: the focused tab (11) wins over the first.
     const focusedSecond = fixtures.multiTabProject();
     focusedSecond.tabs = focusedSecond.tabs.map((tab, index) =>
-      index === 2 ? { ...tab, status: "idle" as TabContextPayload["status"] } : { ...tab, is_focused: index === 1 },
+      index === 2
+        ? { ...tab, status: "idle" as TabContextPayload["status"] }
+        : { ...tab, is_focused: index === 1 },
     );
     daemon.setSnapshot([focusedSecond]);
-    const outcome2 = await createAiGateway({ socketPath }).focusWorkspace("multi-repo");
+    const outcome2 = await createAiGateway({ socketPath }).focusWorkspace(
+      "multi-repo",
+    );
     expect(outcome2.detail).toContain(`tab ${focusedSecond.tabs[1]?.tab_id}`);
 
     // Neither attention nor focus: the first bound tab answers.
     const plain = fixtures.multiTabProject();
-    plain.tabs = plain.tabs.map((tab) => ({ ...tab, status: "idle" as TabContextPayload["status"], is_focused: false }));
+    plain.tabs = plain.tabs.map((tab) => ({
+      ...tab,
+      status: "idle" as TabContextPayload["status"],
+      is_focused: false,
+    }));
     daemon.setSnapshot([plain]);
-    const outcome3 = await createAiGateway({ socketPath }).focusWorkspace("multi-repo");
+    const outcome3 = await createAiGateway({ socketPath }).focusWorkspace(
+      "multi-repo",
+    );
     expect(outcome3.detail).toContain(`tab ${plain.tabs[0]?.tab_id}`);
   });
 });

@@ -23,6 +23,7 @@
 // publisher stays idle and the widgets render their placeholder (INV-15).
 
 import BraidClient
+import BraidWidgets
 import Foundation
 import WidgetKit
 

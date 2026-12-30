@@ -85,10 +85,7 @@ struct ArtifactInboxRowView: View {
                     .foregroundStyle(.secondary)
             }
             Spacer()
-            SafetyBadgeView(badge: .init(verdict: row.artifact.safetyVerdict))
-            Text("\(row.artifact.size) B")
-                .font(.caption)
-                .foregroundStyle(.secondary)
+            SafetyBadgeView(badge: .init(verdict: row.artifact.verdict))
         }
         .contextMenu {
             Button("Preview") { Task { await model.select(row.id) } }

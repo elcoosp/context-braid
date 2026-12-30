@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// M125 A1 (`docs/milestones/M125.md`): the states-catalogue matrix — the

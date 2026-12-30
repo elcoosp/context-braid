@@ -38,10 +38,14 @@ export interface StatusReplyInput {
 }
 
 /** Derives the per-repository status lines (INV-15 attention semantics). */
-export function deriveRepoStatusLines(input: StatusReplyInput): RepoStatusLine[] {
+export function deriveRepoStatusLines(
+  input: StatusReplyInput,
+): RepoStatusLine[] {
   const nowMs = input.nowMs ?? Date.now();
   const projects = input.repo
-    ? input.dashboard.projects.filter((project) => project.repo_name === input.repo)
+    ? input.dashboard.projects.filter(
+        (project) => project.repo_name === input.repo,
+      )
     : input.dashboard.projects;
   // One pass over the session catalogue — the per-repo live counts are a
   // lookup from here on (the bench's 5,000-repo fleet keeps this linear).
@@ -86,7 +90,9 @@ export function deriveRepoStatusLines(input: StatusReplyInput): RepoStatusLine[]
 export function composeStatusReply(input: StatusReplyInput): string {
   const nowMs = input.nowMs ?? Date.now();
   const projects = input.repo
-    ? input.dashboard.projects.filter((project) => project.repo_name === input.repo)
+    ? input.dashboard.projects.filter(
+        (project) => project.repo_name === input.repo,
+      )
     : input.dashboard.projects;
 
   if (input.repo && projects.length === 0) {
@@ -101,7 +107,9 @@ export function composeStatusReply(input: StatusReplyInput): string {
     ? input.sessions.filter((session) => session.repo === input.repo)
     : input.sessions;
   const activeSessions = scopedSessions.filter((session) => !session.archived);
-  const liveCount = activeSessions.filter((session) => session.status === "live").length;
+  const liveCount = activeSessions.filter(
+    (session) => session.status === "live",
+  ).length;
   const attentionCount = projects.filter(
     (project) =>
       project.has_alert &&
@@ -124,7 +132,8 @@ export function composeStatusReply(input: StatusReplyInput): string {
     if (line.working > 0) agents.push(`${line.working} working`);
     if (line.attention > 0) agents.push(`${line.attention} needs attention`);
     if (line.idle > 0) agents.push(`${line.idle} idle`);
-    const agentPart = agents.length > 0 ? `${agents.join(", ")}` : "no live tabs";
+    const agentPart =
+      agents.length > 0 ? `${agents.join(", ")}` : "no live tabs";
     const flags: string[] = [];
     if (line.dirtyFiles > 0) flags.push(`${line.dirtyFiles} dirty files`);
     if (line.attentionAlert) flags.push("unrested alert");
@@ -144,7 +153,9 @@ export function composeStatusReply(input: StatusReplyInput): string {
   ];
   const honesty = stateNames
     .map(({ status, label }) => {
-      const count = activeSessions.filter((session) => session.status === status).length;
+      const count = activeSessions.filter(
+        (session) => session.status === status,
+      ).length;
       return count > 0 ? `${count} ${label}` : null;
     })
     .filter((entry) => entry !== null);

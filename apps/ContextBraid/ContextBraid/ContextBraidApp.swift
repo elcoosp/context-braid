@@ -360,14 +360,9 @@ struct ContextBraidApp: App {
                 .symbolRenderingMode(.hierarchical)
                 .foregroundStyle(menuBar.state.iconState.tint)
                 .accessibilityLabel(menuBar.state.accessibilityLabel)
+                .badge(Self.menuBarBadge(dashboard: menuBar.state.badgeCount ?? 0, inbox: menuBar.inboxCount))
         }
         .menuBarExtraStyle(.window)
-        // M117 T1: the menu-bar badge carries the attention-inbox pending
-        // count (the `inbox.changed` push keeps it fresh) when the queue
-        // holds anything, falling back to the dashboard attention badge
-        // (the M92 semantics) while the inbox surfaces never render an
-        // empty badge.
-        .badge(Self.menuBarBadge(dashboard: menuBar.state.badgeCount, inbox: menuBar.inboxCount))
 
         // M92 T2 opened this scene; M96 owns the full settings window —
         // the pane sidebar over the daemon's `config.describe` answer plus

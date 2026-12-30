@@ -27,3 +27,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         false
     }
 }
+
+@main
+enum ContextBraidHostMain {
+    static func main() {
+        let app = NSApplication.shared
+        let delegate = AppDelegate()
+        app.delegate = delegate
+        app.run()
+    }
+}

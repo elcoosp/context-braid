@@ -50,7 +50,10 @@ describe("build-context-pack tool (M200 A2)", () => {
   });
 
   it("the confirmation names the requested budget when the AI passes one", async () => {
-    const resolved = await packTool.confirmation?.({ repo: "braid-core", max_tokens: 8192 });
+    const resolved = await packTool.confirmation?.({
+      repo: "braid-core",
+      max_tokens: 8192,
+    });
     const info = Object.fromEntries(
       (resolved?.info ?? []).map((entry) => [entry.name, entry.value]),
     );
@@ -69,7 +72,9 @@ describe("build-context-pack tool (M200 A2)", () => {
   it("rides the read-scope pack.build seam with the resolved repo path", async () => {
     await packTool.default({ repo: "braid-core" });
 
-    const packCall = daemon.getRequests().find((r) => r.method === "pack.build");
+    const packCall = daemon
+      .getRequests()
+      .find((r) => r.method === "pack.build");
     expect(packCall).toBeDefined();
     expect(packCall?.params).toEqual({ repo_path: "/fixtures/braid-core" });
   });
@@ -77,16 +82,21 @@ describe("build-context-pack tool (M200 A2)", () => {
   it("forwards the budget knob the AI requested", async () => {
     await packTool.default({ repo: "braid-core", max_tokens: 8192 });
 
-    const packCall = daemon.getRequests().find((r) => r.method === "pack.build");
-    expect(packCall?.params).toEqual({ repo_path: "/fixtures/braid-core", max_tokens: 8192 });
+    const packCall = daemon
+      .getRequests()
+      .find((r) => r.method === "pack.build");
+    expect(packCall?.params).toEqual({
+      repo_path: "/fixtures/braid-core",
+      max_tokens: 8192,
+    });
   });
 
   it("an unknown repo fails honestly (the confirmation yields nothing to confirm)", async () => {
     await expect(packTool.default({ repo: "no-such-repo" })).rejects.toThrow(
       /no tracked repository named/i,
     );
-    await expect(packTool.confirmation?.({ repo: "no-such-repo" })).rejects.toThrow(
-      /no tracked repository named/i,
-    );
+    await expect(
+      packTool.confirmation?.({ repo: "no-such-repo" }),
+    ).rejects.toThrow(/no tracked repository named/i);
   });
 });

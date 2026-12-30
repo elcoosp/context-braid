@@ -42,7 +42,10 @@ describe("agent-status tool (M200 A1)", () => {
   });
 
   it("answers a per-repo status question from the same fixtures", async () => {
-    const reply = await statusTool.default({ repo: "braid-core" }, { socketPath });
+    const reply = await statusTool.default(
+      { repo: "braid-core" },
+      { socketPath },
+    );
 
     expect(reply).toContain("braid-core");
     expect(reply).toContain("working");
@@ -50,7 +53,9 @@ describe("agent-status tool (M200 A1)", () => {
   });
 
   it("declares no confirmation (read-only, A2's read-only class)", () => {
-    expect((statusTool as { confirmation?: unknown }).confirmation).toBeUndefined();
+    expect(
+      (statusTool as { confirmation?: unknown }).confirmation,
+    ).toBeUndefined();
   });
 
   it("touches only the read-scope methods (INV-08: no egress, no writes)", async () => {
@@ -58,7 +63,9 @@ describe("agent-status tool (M200 A1)", () => {
 
     const methods = daemon.getRequests().map((r) => r.method);
     for (const method of methods) {
-      expect(["session.open", "dashboard.get", "session.list"]).toContain(method);
+      expect(["session.open", "dashboard.get", "session.list"]).toContain(
+        method,
+      );
     }
   });
 });

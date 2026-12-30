@@ -98,8 +98,7 @@ final class BridgeService {
 /// The NSExtensionRequestHandling entry point (the converter's shape).
 class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
 
-    override func beginRequest(with context: NSExtensionContext) {
-        super.beginRequest(with: context)
+    func beginRequest(with context: NSExtensionContext) {
         let item = context.inputItems.first as? NSExtensionItem
         let message = item?.userInfo?[SFExtensionMessageKey] as? [String: Any]
 

@@ -60,13 +60,16 @@ describe("focus-repo tool (M200 A2: always confirm)", () => {
 
     expect(reply).toContain("Focused");
     expect(reply).toContain("braid-core");
-    const focusCall = daemon.getRequests().find((r) => r.method === "tab.focus");
+    const focusCall = daemon
+      .getRequests()
+      .find((r) => r.method === "tab.focus");
     expect(focusCall).toBeDefined();
   });
 
   it("the editor fallback confirms the editor target honestly", async () => {
     const resolved = await focusTool.confirmation?.({ repo: "quiet-repo" });
-    const target = resolved?.info?.find((entry) => entry.name === "Target")?.value ?? "";
+    const target =
+      resolved?.info?.find((entry) => entry.name === "Target")?.value ?? "";
     expect(target).toContain("editor");
   });
 
@@ -74,8 +77,8 @@ describe("focus-repo tool (M200 A2: always confirm)", () => {
     await expect(focusTool.default({ repo: "no-such-repo" })).rejects.toThrow(
       /no tracked repository named/i,
     );
-    await expect(focusTool.confirmation?.({ repo: "no-such-repo" })).rejects.toThrow(
-      /no tracked repository named/i,
-    );
+    await expect(
+      focusTool.confirmation?.({ repo: "no-such-repo" }),
+    ).rejects.toThrow(/no tracked repository named/i);
   });
 });

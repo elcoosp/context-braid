@@ -64,7 +64,7 @@ struct BraidTimelineProvider: TimelineProvider {
         )
         let entries = plan.entries.isEmpty
             ? [BraidWidgetEntry.placeholder(date: now)]
-            : plan.entries
+            : plan.entries.map { BraidWidgetEntry(date: $0.date, snapshot: $0.snapshot) }
         completion(Timeline(entries: entries, policy: .after(plan.reloadAfter)))
     }
 }

@@ -15,7 +15,11 @@
  * assistant privacy filter lives app-side (`AssistantAnswers.swift`).
  */
 import { BraidClient } from "@context-braid/client";
-import type { DashboardPayload, Envelope, ProjectWorkspace } from "@context-braid/client";
+import type {
+  DashboardPayload,
+  Envelope,
+  ProjectWorkspace,
+} from "@context-braid/client";
 
 import type { SessionSummary } from "./sessionsSearch";
 
@@ -104,8 +108,13 @@ function resultOf<T>(envelope: Envelope, method: string): T {
 }
 
 /** Resolves a dashboard project by repository name; honest otherwise. */
-function resolveProject(dashboard: DashboardPayload, repoName: string): ProjectWorkspace {
-  const project = dashboard.projects.find((candidate) => candidate.repo_name === repoName);
+function resolveProject(
+  dashboard: DashboardPayload,
+  repoName: string,
+): ProjectWorkspace {
+  const project = dashboard.projects.find(
+    (candidate) => candidate.repo_name === repoName,
+  );
   if (!project) {
     throw new Error(`no tracked repository named ${JSON.stringify(repoName)}`);
   }
@@ -131,7 +140,10 @@ export function createAiGateway(options: AiGatewayOptions = {}) {
           await client.request("session.list"),
           "session.list",
         );
-        return { dashboard, sessions: Array.isArray(listed.sessions) ? listed.sessions : [] };
+        return {
+          dashboard,
+          sessions: Array.isArray(listed.sessions) ? listed.sessions : [],
+        };
       });
     },
 
@@ -146,7 +158,9 @@ export function createAiGateway(options: AiGatewayOptions = {}) {
           "dashboard.get",
         );
         const project = resolveProject(dashboard, repoName);
-        const attention = project.tabs.find((tab) => tab.status === "needs_attention");
+        const attention = project.tabs.find(
+          (tab) => tab.status === "needs_attention",
+        );
         const focused = project.tabs.find((tab) => tab.is_focused);
         const target = attention ?? focused ?? project.tabs[0];
         if (target) {
@@ -164,7 +178,10 @@ export function createAiGateway(options: AiGatewayOptions = {}) {
           };
         }
         resultOf<Record<string, unknown>>(
-          await client.request("repo.open", { repo_path: project.repo_path, target: "editor" }),
+          await client.request("repo.open", {
+            repo_path: project.repo_path,
+            target: "editor",
+          }),
           "repo.open",
         );
         return {
@@ -175,7 +192,10 @@ export function createAiGateway(options: AiGatewayOptions = {}) {
     },
 
     /** Builds the bounded context pack through the read-scope `pack.build`. */
-    async buildPack(repoName: string, maxTokens?: number): Promise<PackOutcome> {
+    async buildPack(
+      repoName: string,
+      maxTokens?: number,
+    ): Promise<PackOutcome> {
       return withClient(merged, async (client) => {
         const dashboard = resultOf<DashboardPayload>(
           await client.request("dashboard.get"),
@@ -188,7 +208,10 @@ export function createAiGateway(options: AiGatewayOptions = {}) {
         if (maxTokens !== undefined) {
           params.max_tokens = maxTokens;
         }
-        return resultOf<PackOutcome>(await client.request("pack.build", params), "pack.build");
+        return resultOf<PackOutcome>(
+          await client.request("pack.build", params),
+          "pack.build",
+        );
       });
     },
   };

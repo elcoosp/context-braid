@@ -22,11 +22,13 @@ import BraidIntents
 import SwiftUI
 import WidgetKit
 
-@available(macOS 15.0, *)
+@available(macOS 26.0, *)
 struct BraidPauseControl: ControlWidget {
     var body: some ControlWidgetConfiguration {
-        StaticControlConfiguration(kind: "com.contextbraid.pause") {
-            ControlWidgetToggleButton(intent: BraidPauseToggleIntent()) {
+        StaticControlConfiguration(
+            kind: "com.contextbraid.pause", provider: BraidPauseControlValueProvider()
+        ) { isPaused in
+            ControlWidgetToggle(isOn: isPaused, action: BraidPauseToggleIntent()) {
                 Label("widget.control.pause.title", systemImage: "pause.fill")
             }
         }

@@ -27,7 +27,7 @@ import Foundation
 /// order). The raw values are stable registration ids — they are the
 /// `EventHotKeyID.id` the Carbon handler routes on, so they must never be
 /// reordered.
-enum HotKeyActionId: UInt32 {
+enum HotKeyActionId: UInt32, CaseIterable {
     case openCockpit = 1
     case openPalette = 2
     case cycleProject = 3

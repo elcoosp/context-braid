@@ -27,7 +27,7 @@ struct BraidGlanceView: View {
     /// The T2 fold: under the system's redaction the snapshot's display
     /// strings blank (counts and tokens stay).
     private var snapshot: WidgetSnapshot? {
-        redactionReasons.contains(.redacted)
+        redactionReasons.contains(.privacy)
             ? entry.snapshot?.redactedForPrivacy
             : entry.snapshot
     }
@@ -141,7 +141,7 @@ struct BraidMediumGlance: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(snapshot.inbox.prefix(2)) { item in
+                    ForEach(snapshot.inbox.prefix(2), id: \.id) { item in
                         HStack {
                             Image(systemName: BraidDesign.sessionGlyph(for: "needs_attention").symbol)
                                 .foregroundStyle(BraidDesign.sessionGlyph(for: "needs_attention").color)
@@ -190,7 +190,7 @@ struct BraidLargeGlance: View {
                         .foregroundStyle(.secondary)
                         .privacySensitive()
                 }
-                ForEach(snapshot.inbox.prefix(4)) { item in
+                ForEach(snapshot.inbox.prefix(4), id: \.id) { item in
                     HStack {
                         Image(systemName: BraidDesign.sessionGlyph(for: "needs_attention").symbol)
                             .foregroundStyle(BraidDesign.sessionGlyph(for: "needs_attention").color)
@@ -290,20 +290,20 @@ private extension WidgetSessionStateToken {
 
 // MARK: - T3 previews
 
-#Preview("small", widget: { BraidGlanceWidget() }, family: .systemSmall) {
-    BraidGlanceView(entry: BraidWidgetEntry(date: Date(), snapshot: BraidPreviewFixtures.snapshot))
+#Preview("small", as: .systemSmall, widget: { BraidGlanceWidget() }) {
+    BraidWidgetEntry(date: Date(), snapshot: BraidPreviewFixtures.snapshot)
 }
 
-#Preview("medium", widget: { BraidGlanceWidget() }, family: .systemMedium) {
-    BraidGlanceView(entry: BraidWidgetEntry(date: Date(), snapshot: BraidPreviewFixtures.snapshot))
+#Preview("medium", as: .systemMedium, widget: { BraidGlanceWidget() }) {
+    BraidWidgetEntry(date: Date(), snapshot: BraidPreviewFixtures.snapshot)
 }
 
-#Preview("large", widget: { BraidGlanceWidget() }, family: .systemLarge) {
-    BraidGlanceView(entry: BraidWidgetEntry(date: Date(), snapshot: BraidPreviewFixtures.snapshot))
+#Preview("large", as: .systemLarge, widget: { BraidGlanceWidget() }) {
+    BraidWidgetEntry(date: Date(), snapshot: BraidPreviewFixtures.snapshot)
 }
 
-#Preview("no data", widget: { BraidGlanceWidget() }, family: .systemMedium) {
-    BraidGlanceView(entry: BraidWidgetEntry(date: Date(), snapshot: nil))
+#Preview("no data", as: .systemMedium, widget: { BraidGlanceWidget() }) {
+    BraidWidgetEntry(date: Date(), snapshot: nil)
 }
 
 /// The preview fixture: the same shape the tests fold — three repos,

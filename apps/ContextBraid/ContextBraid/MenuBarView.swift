@@ -134,7 +134,7 @@ struct MenuBarView: View {
     /// and the full text carry the meaning without it.
     @ViewBuilder
     private var honestOverlay: some View {
-        if model.state.icon.remedy == .reconnect {
+        if model.state.iconState.remedy == .reconnect {
             disconnectedSection
         }
     }

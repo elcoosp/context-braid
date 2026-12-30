@@ -1,90 +1,90 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "ContextBraid status": {
+    "${applicationName} status": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid-Status"
+            "value": "${applicationName}-Status"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid status"
+            "value": "${applicationName} status"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Estado de ContextBraid"
+            "value": "Estado de ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "État de ContextBraid"
+            "value": "État de ${applicationName}"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stato di ContextBraid"
+            "value": "Stato di ${applicationName}"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid の状態"
+            "value": "${applicationName} の状態"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid 상태"
+            "value": "${applicationName} 상태"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid-status"
+            "value": "${applicationName}-status"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stan ContextBraid"
+            "value": "Stan ${applicationName}"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Status do ContextBraid"
+            "value": "Status do ${applicationName}"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Статус ContextBraid"
+            "value": "Статус ${applicationName}"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid durumu"
+            "value": "${applicationName} durumu"
           }
         },
         "zh-CN": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid 状态"
+            "value": "${applicationName} 状态"
           }
         },
         "zh-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid 狀態"
+            "value": "${applicationName} 狀態"
           }
         }
       }
@@ -177,90 +177,90 @@
         }
       }
     },
-    "Focus repo in ContextBraid": {
+    "Focus repo in ${applicationName}": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repository in ContextBraid fokussieren"
+            "value": "Repository in ${applicationName} fokussieren"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Focus repo in ContextBraid"
+            "value": "Focus repo in ${applicationName}"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enfocar repositorio en ContextBraid"
+            "value": "Enfocar repositorio en ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Concentrer le dépôt dans ContextBraid"
+            "value": "Concentrer le dépôt dans ${applicationName}"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metti a fuoco il repository in ContextBraid"
+            "value": "Metti a fuoco il repository in ${applicationName}"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid でリポジトリをフォーカス"
+            "value": "${applicationName} でリポジトリをフォーカス"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid에서 저장소 포커스"
+            "value": "${applicationName}에서 저장소 포커스"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Repository focussen in ContextBraid"
+            "value": "Repository focussen in ${applicationName}"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fokusuj repozytorium w ContextBraid"
+            "value": "Fokusuj repozytorium w ${applicationName}"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Focar repositório no ContextBraid"
+            "value": "Focar repositório no ${applicationName}"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Фокус на репозитории в ContextBraid"
+            "value": "Фокус на репозитории в ${applicationName}"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid'de depoya odaklan"
+            "value": "${applicationName}'de depoya odaklan"
           }
         },
         "zh-CN": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 ContextBraid 中聚焦仓库"
+            "value": "在 ${applicationName} 中聚焦仓库"
           }
         },
         "zh-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "在 ContextBraid 中聚焦儲存庫"
+            "value": "在 ${applicationName} 中聚焦儲存庫"
           }
         }
       }
@@ -441,178 +441,178 @@
         }
       }
     },
-    "Next agent alert in ContextBraid": {
+    "Next agent alert in ${applicationName}": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nächste Agenten-Warnung in ContextBraid"
+            "value": "Nächste Agenten-Warnung in ${applicationName}"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Next agent alert in ContextBraid"
+            "value": "Next agent alert in ${applicationName}"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Siguiente alerta de agente en ContextBraid"
+            "value": "Siguiente alerta de agente en ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prochaine alerte d'agent dans ContextBraid"
+            "value": "Prochaine alerte d'agent dans ${applicationName}"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Prossimo avviso agente in ContextBraid"
+            "value": "Prossimo avviso agente in ${applicationName}"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid で次のエージェントのアラート"
+            "value": "${applicationName} で次のエージェントのアラート"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid에서 다음 에이전트 알림"
+            "value": "${applicationName}에서 다음 에이전트 알림"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Volgende agentmelding in ContextBraid"
+            "value": "Volgende agentmelding in ${applicationName}"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Następny alert agenta w ContextBraid"
+            "value": "Następny alert agenta w ${applicationName}"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Próximo alerta de agente no ContextBraid"
+            "value": "Próximo alerta de agente no ${applicationName}"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Следующее оповещение агента в ContextBraid"
+            "value": "Следующее оповещение агента в ${applicationName}"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid'de sonraki ajan uyarısı"
+            "value": "${applicationName}'de sonraki ajan uyarısı"
           }
         },
         "zh-CN": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid 中的下一个智能体提醒"
+            "value": "${applicationName} 中的下一个智能体提醒"
           }
         },
         "zh-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid 中的下一個智慧代理提醒"
+            "value": "${applicationName} 中的下一個智慧代理提醒"
           }
         }
       }
     },
-    "Pause ContextBraid": {
+    "Pause ${applicationName}": {
       "localizations": {
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid pausieren"
+            "value": "${applicationName} pausieren"
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pause ContextBraid"
+            "value": "Pause ${applicationName}"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausar ContextBraid"
+            "value": "Pausar ${applicationName}"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pause ContextBraid"
+            "value": "Pause ${applicationName}"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausa ContextBraid"
+            "value": "Pausa ${applicationName}"
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid を一時停止"
+            "value": "${applicationName} を一時停止"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid 일시정지"
+            "value": "${applicationName} 일시정지"
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid pauzeren"
+            "value": "${applicationName} pauzeren"
           }
         },
         "pl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wstrzymaj ContextBraid"
+            "value": "Wstrzymaj ${applicationName}"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pausar ContextBraid"
+            "value": "Pausar ${applicationName}"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Пауза ContextBraid"
+            "value": "Пауза ${applicationName}"
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "ContextBraid'i Duraklat"
+            "value": "${applicationName}'i Duraklat"
           }
         },
         "zh-CN": {
           "stringUnit": {
             "state": "translated",
-            "value": "暂停 ContextBraid"
+            "value": "暂停 ${applicationName}"
           }
         },
         "zh-TW": {
           "stringUnit": {
             "state": "translated",
-            "value": "暫停 ContextBraid"
+            "value": "暫停 ${applicationName}"
           }
         }
       }

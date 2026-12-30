@@ -21,6 +21,7 @@
 // every literal goes through the strings table.
 
 import BraidClient
+import BraidDesign
 import BraidUI
 import SwiftUI
 

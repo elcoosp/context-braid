@@ -232,7 +232,7 @@ struct MuteRepoIntent: AppIntent {
         try await BraidIntentDaemon.withSession { client in
             _ = try await client.muteRepo(name: repo.id, durationMs: 8 * 60 * 60 * 1000)
         }
-        return .result(dialog: IntentDialog(verbatim: String(localized: "Notifications muted for 8 hours")))
+        return .result(dialog: IntentDialog(stringLiteral: String(localized: "Notifications muted for 8 hours")))
     }
 }
 
@@ -243,8 +243,7 @@ struct GetAgentStatusIntent: AppIntent {
     static let title: LocalizedStringResource = "Get Agent Status"
     static let description = IntentDescription(
         "Reads the live agent status summary.",
-        categoryName: "ContextBraid",
-        supportsBackgroundExecution: true
+        categoryName: "ContextBraid"
     )
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
@@ -260,7 +259,7 @@ struct GetAgentStatusIntent: AppIntent {
             "\(String(localized: "Tracked repositories")): \(summary.repoCount)",
             "\(String(localized: "Needs attention")): \(summary.attentionCount)",
         ]
-        return .result(dialog: IntentDialog(verbatim: lines.joined(separator: "\n")))
+        return .result(dialog: IntentDialog(stringLiteral: lines.joined(separator: "\n")))
     }
 }
 
@@ -275,8 +274,7 @@ struct RepoStatusIntent: AppIntent {
     static let title: LocalizedStringResource = "Repo Agent Status"
     static let description = IntentDescription(
         "Answers what the agents are doing in one repository.",
-        categoryName: "ContextBraid",
-        supportsBackgroundExecution: true
+        categoryName: "ContextBraid"
     )
 
     @Parameter(title: "Repo")
@@ -294,7 +292,7 @@ struct RepoStatusIntent: AppIntent {
         guard let answer else {
             return .result(
                 dialog: IntentDialog(
-                    verbatim: String(localized: "Untracked repository")
+                    stringLiteral: String(localized: "Untracked repository")
                 )
             )
         }
@@ -311,7 +309,7 @@ struct RepoStatusIntent: AppIntent {
         if answer.muted {
             lines.append(String(localized: "Muted for now"))
         }
-        return .result(dialog: IntentDialog(verbatim: lines.joined(separator: "\n")))
+        return .result(dialog: IntentDialog(stringLiteral: lines.joined(separator: "\n")))
     }
 }
 
@@ -332,7 +330,7 @@ struct OpenArtifactIntent: AppIntent {
     func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let artifact, !artifact.isEmpty else {
             return .result(
-                dialog: IntentDialog(verbatim: String(localized: "Name an artifact id to open"))
+                dialog: IntentDialog(stringLiteral: String(localized: "Name an artifact id to open"))
             )
         }
         try await BraidIntentDaemon.withSession { client in
@@ -344,7 +342,7 @@ struct OpenArtifactIntent: AppIntent {
             )
             try await client.perform(resolved, socketPath: BraidClient.defaultSocketPath())
         }
-        return .result(dialog: IntentDialog(verbatim: String(localized: "Artifact repository opened")))
+        return .result(dialog: IntentDialog(stringLiteral: String(localized: "Artifact repository opened")))
     }
 }
 
@@ -369,7 +367,7 @@ struct PauseContextBraidIntent: AppIntent {
         }
         return .result(
             dialog: IntentDialog(
-                verbatim: String(localized: nowPaused ? "Notifications are paused" : "Notifications are live")
+                stringLiteral: String(localized: nowPaused ? "Notifications are paused" : "Notifications are live")
             )
         )
     }
@@ -386,19 +384,19 @@ struct ContextBraidShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
             intent: FocusRepoIntent(),
-            phrases: ["Focus repo in ContextBraid"],
+            phrases: ["Focus repo in \(.applicationName)"],
             shortTitle: "Focus Repo",
             systemImageName: "arrow.up.forward.app"
         )
         AppShortcut(
             intent: JumpToNextAlertIntent(),
-            phrases: ["Next agent alert in ContextBraid"],
+            phrases: ["Next agent alert in \(.applicationName)"],
             shortTitle: "Jump to Next Alert",
             systemImageName: "exclamationmark.arrow.circlepath"
         )
         AppShortcut(
             intent: GetAgentStatusIntent(),
-            phrases: ["ContextBraid status"],
+            phrases: ["\(.applicationName) status"],
             shortTitle: "Get Agent Status",
             systemImageName: "antenna.radiowaves.left.and.right"
         )
@@ -413,7 +411,7 @@ struct ContextBraidShortcuts: AppShortcutsProvider {
         )
         AppShortcut(
             intent: PauseContextBraidIntent(),
-            phrases: ["Pause ContextBraid"],
+            phrases: ["Pause \(.applicationName)"],
             shortTitle: "Pause ContextBraid",
             systemImageName: "pause.circle"
         )

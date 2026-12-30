@@ -50,6 +50,10 @@ jobs:
         run: swift build --package-path packages/swift-client --build-tests
       - name: swift test
         run: swift test --package-path packages/swift-client
+      - name: xcodebuild ContextBraid app
+        run: xcodebuild -project apps/ContextBraid/ContextBraid.xcodeproj -scheme ContextBraid -configuration Debug -destination 'platform=macOS' -derivedDataPath .xcode-app CODE_SIGNING_ALLOWED=NO build
+      - name: xcodebuild Safari host app
+        run: xcodebuild -project safari-app/ContextBraid.xcodeproj -scheme ContextBraid -configuration Debug -destination 'platform=macOS' -derivedDataPath .xcode-safari CODE_SIGNING_ALLOWED=NO build
 
   js:
     name: js (client, extension, raycast, design:check, sync)
@@ -71,6 +75,8 @@ jobs:
         run: pnpm --filter @context-braid/extension test:unit
       - name: Raycast unit tests
         run: pnpm --filter context-braid-raycast test:unit
+      - name: Raycast lint
+        run: pnpm --filter context-braid-raycast exec ray lint --exit-on-error
       - name: design:check
         run: pnpm run design:check
       - name: locale + version sync

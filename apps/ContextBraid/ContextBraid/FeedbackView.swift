@@ -14,6 +14,7 @@
 // daemon-independent: it renders in every connection state.
 
 import AppKit
+import BraidDesign
 import BraidUI
 import SwiftUI
 

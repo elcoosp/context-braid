@@ -30,14 +30,23 @@ interface Input {
 }
 
 /** Resolves the pack without building (the confirmation's metadata read). */
-async function previewPack(input: Input): Promise<{ repoName: string; excludedHint: boolean }> {
+async function previewPack(
+  input: Input,
+): Promise<{ repoName: string; excludedHint: boolean }> {
   const gateway = createAiGateway(withDefaultContext());
   const { dashboard } = await gateway.getStatus();
-  const project = dashboard.projects.find((candidate) => candidate.repo_name === input.repo);
+  const project = dashboard.projects.find(
+    (candidate) => candidate.repo_name === input.repo,
+  );
   if (!project) {
-    throw new Error(`no tracked repository named ${JSON.stringify(input.repo)}`);
+    throw new Error(
+      `no tracked repository named ${JSON.stringify(input.repo)}`,
+    );
   }
-  return { repoName: project.repo_name, excludedHint: input.max_tokens !== undefined };
+  return {
+    repoName: project.repo_name,
+    excludedHint: input.max_tokens !== undefined,
+  };
 }
 
 /**
@@ -61,17 +70,16 @@ export const confirmation: Tool.Confirmation<Input> = async (input) => {
       },
       {
         name: i18n._({ id: "aiToolInfoPackBudget", message: "Pack budget" }),
-        value:
-          preview.excludedHint
-            ? i18n._({
-                id: "aiToolPackBudgetTokens",
-                message: "{tokens} tokens (bounded M145 builder)",
-                values: { tokens: String(input.max_tokens) },
-              })
-            : i18n._({
-                id: "aiToolPackBudgetDefault",
-                message: "the M145 default (30k tokens, bounded)",
-              }),
+        value: preview.excludedHint
+          ? i18n._({
+              id: "aiToolPackBudgetTokens",
+              message: "{tokens} tokens (bounded M145 builder)",
+              values: { tokens: String(input.max_tokens) },
+            })
+          : i18n._({
+              id: "aiToolPackBudgetDefault",
+              message: "the M145 default (30k tokens, bounded)",
+            }),
       },
     ],
   };
@@ -83,10 +91,14 @@ export default async function buildContextPack(
   context?: AiToolContext,
 ): Promise<string> {
   const gateway = createAiGateway(withDefaultContext(context));
-  const pack: PackOutcome = await gateway.buildPack(input.repo, input.max_tokens);
+  const pack: PackOutcome = await gateway.buildPack(
+    input.repo,
+    input.max_tokens,
+  );
   const header = i18n._({
     id: "aiToolPackDone",
-    message: "Context pack for {repo} — {files} files, {excluded} budget exclusions, sha256 {sha}:",
+    message:
+      "Context pack for {repo} — {files} files, {excluded} budget exclusions, sha256 {sha}:",
     values: {
       repo: input.repo,
       files: String(pack.file_count),

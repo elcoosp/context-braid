@@ -20,6 +20,8 @@ import WidgetKit
 struct BraidWidgetBundle: WidgetBundle {
     var body: some Widget {
         BraidGlanceWidget()
-        BraidPauseControl()
+        if #available(macOS 26.0, *) {
+            BraidPauseControl()
+        }
     }
 }

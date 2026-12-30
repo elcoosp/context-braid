@@ -104,9 +104,9 @@ final class NotificationDeliveryService: NSObject {
             let inLibrary = soundsDir.map {
                 FileManager.default.fileExists(atPath: $0.appendingPathComponent(name).path)
             } ?? false
-            let inBundle = Bundle.main.url(forResource: name as NSString, withExtension: nil) != nil
+            let inBundle = Bundle.main.url(forResource: name, withExtension: nil) != nil
             guard inLibrary || inBundle else { return nil }
-            return UNNotificationSound(named: UNNotificationSoundName(name as NSString))
+            return UNNotificationSound(named: UNNotificationSoundName(name))
         }
     }
 
@@ -222,7 +222,6 @@ final class NotificationDeliveryService: NSObject {
         let settings = await center.notificationSettings()
         guard settings.authorizationStatus == .authorized
             || settings.authorizationStatus == .provisional
-            || settings.authorizationStatus == .ephemeral
         else { return }
         let request = Self.request(for: delivery)
         try? await center.add(request)
@@ -347,7 +346,7 @@ enum NotificationActionRouter {
             case .snooze(let preset):
                 _ = try await client?.snoozeRepo(name: repoName, preset: preset)
             case .openDiff:
-                _ = try await client?.openRepo(path: repoName)
+                _ = try await client?.openRepo(path: repoName, target: .editor)
             case .openPr(let url), .openRun(let url):
                 openGuardedURL(url)
             case .applyArtifact(let artifact_id):

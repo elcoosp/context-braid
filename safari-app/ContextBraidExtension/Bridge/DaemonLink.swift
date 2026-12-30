@@ -183,7 +183,7 @@ struct DaemonSocket {
             if connected == 0 {
                 return sock
             }
-            close(sock)
+            Darwin.close(sock)
             return -2
         }
         fd = result
@@ -263,7 +263,7 @@ struct DaemonSocket {
     }
 
     private func pollWith(events: Int32, timeoutMs: Int32) -> Int32 {
-        var fds = pollfd(fd: fd, events: events, revents: 0)
+        var fds = pollfd(fd: fd, events: Int16(events), revents: 0)
         let result = Darwin.poll(&fds, 1, timeoutMs)
         if result < 0 && errno == EINTR {
             return pollWith(events: events, timeoutMs: timeoutMs)

@@ -9,7 +9,7 @@
     "Developer Tools",
     "Productivity"
   ],
-  "license": "MIT OR Apache-2.0",
+  "license": "MIT",
   "scripts": {
     "build": "node scripts/build-raycast.mjs",
     "dev": "ray develop",

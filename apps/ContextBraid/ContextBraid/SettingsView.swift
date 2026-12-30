@@ -150,11 +150,19 @@ struct SettingsView: View {
                     guidance: "The settings window could not reach the daemon.",
                     detail: model.lastError ?? "Start the daemon (`braid daemon start`) and reopen the window.",
                     primaryTitle: "Reconnect",
-                    primaryAction: { reconnect() }
+                    primaryAction: {
+                        Task {
+                            await model.start(
+                                clientVersion: ContextBraidApp.clientVersion,
+                                socketPath: BraidClient.defaultSocketPath()
+                            )
+                        }
+                    }
                 )
             case .degraded, .live:
                 switch model.pane {
                 case .general: generalPane
+                case .storage: storagePane
                 case .repositories: repositoriesPane
                 case .agentsSites: agentsSitesPane
                 case .browsers: browsersPane
@@ -175,6 +183,18 @@ struct SettingsView: View {
     /// capabilities, INV-15).
     private var feedbackPane: some View {
         FeedbackPane(daemonVersion: nil)
+    }
+
+    /// M156: the storage pane placeholder until its view model is wired.
+    private var storagePane: some View {
+        Form {
+            Section("Storage") {
+                Text("Storage usage appears once the daemon connection is live.")
+                    .font(.caption)
+                    .foregroundStyle(BraidDesign.secondaryText)
+            }
+        }
+        .formStyle(.grouped)
     }
 
     // MARK: General — the pause gate, the login item, the favorite editor
@@ -501,7 +521,7 @@ struct SettingsView: View {
 
     /// The terminal row's kind/focus-driver label (the M57 catalogue).
     private func kindLabel(_ terminal: TerminalCatalogEntry) -> String {
-        let driver = terminal.focusDriver ?? "none"
+        let driver = terminal.focus_driver ?? "none"
         return "\(terminal.kind) · focus: \(driver)"
     }
 
@@ -584,13 +604,13 @@ struct SettingsView: View {
             policy.actions.isEmpty ? "no actions" : policy.actions.joined(separator: ", ")
         )
         parts.append(
-            policy.kinds.isEmpty
+            (policy.kinds?.isEmpty ?? true)
                 ? "every kind"
-                : "kinds: \(policy.kinds.joined(separator: ", "))"
+                : "kinds: \((policy.kinds ?? []).joined(separator: ", "))"
         )
-        if policy.focusedHold { parts.append("holds on visible tab") }
+        if policy.focused_hold { parts.append("holds on visible tab") }
         if policy.digest { parts.append("digest") }
-        if policy.rateLimited { parts.append("rate-limited") }
+        if policy.rate_limited { parts.append("rate-limited") }
         if policy.escalates { parts.append("escalates") }
         return parts.joined(separator: " · ")
     }
@@ -808,6 +828,7 @@ struct SettingsView: View {
     private func icon(_ pane: SettingsPane) -> String {
         switch pane {
         case .general: "gearshape"
+        case .storage: "internaldrive"
         case .repositories: "externaldrive"
         case .agentsSites: "sparkles"
         case .browsers: "globe"
@@ -831,7 +852,7 @@ struct SettingsView: View {
         let panel = NSSavePanel()
         panel.nameFieldStringValue = "contextbraid-settings.toml"
         panel.canCreateDirectories = true
-        guard panel.runModal() == .ok, let url = panel.url else { return }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
         Task {
             guard let document = await model.exportConfiguration() else {
                 transferNote = "The export failed; the daemon's error is shown above."
@@ -854,7 +875,7 @@ struct SettingsView: View {
         panel.canChooseFiles = true
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        guard panel.runModal() == .ok, let url = panel.url else { return }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
         Task {
             do {
                 let document = try String(contentsOf: url, encoding: .utf8)

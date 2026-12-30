@@ -14,7 +14,9 @@ import type { SessionSummary } from "./sessionsSearch";
 
 const NOW_MS = 1_700_000_040_000;
 
-function tab(overrides: Partial<TabContextPayload> & { tab_id: number }): TabContextPayload {
+function tab(
+  overrides: Partial<TabContextPayload> & { tab_id: number },
+): TabContextPayload {
   return {
     browser: "chrome",
     window_id: 7,
@@ -32,7 +34,9 @@ function tab(overrides: Partial<TabContextPayload> & { tab_id: number }): TabCon
   };
 }
 
-function project(overrides: Partial<ProjectWorkspace> & { repo_name: string }): ProjectWorkspace {
+function project(
+  overrides: Partial<ProjectWorkspace> & { repo_name: string },
+): ProjectWorkspace {
   return {
     repo_path: `/fixtures/${overrides.repo_name}`,
     git_branch: "main",
@@ -53,7 +57,9 @@ function project(overrides: Partial<ProjectWorkspace> & { repo_name: string }): 
   };
 }
 
-function session(overrides: Partial<SessionSummary> & { id: string }): SessionSummary {
+function session(
+  overrides: Partial<SessionSummary> & { id: string },
+): SessionSummary {
   return {
     kind: "web",
     agent_id: "claude",
@@ -146,10 +152,16 @@ export const fixtures = {
   },
 
   /** The `pack.build` result fixture the fake daemon serves. */
-  packResult(): { content: string; sha256: string; file_count: number; excluded_count: number } {
+  packResult(): {
+    content: string;
+    sha256: string;
+    file_count: number;
+    excluded_count: number;
+  } {
     return {
       content: "# Context pack — braid-core\n\nBounded fixture pack body.\n",
-      sha256: "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      sha256:
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
       file_count: 12,
       excluded_count: 2,
     };

@@ -50,22 +50,42 @@ private func resolvedDialog(_ text: String) -> IntentDialog {
 /// target state, so the control never needs to read the gate to write it
 /// (the menu bar's read-back reflects the write, INV-15).
 @available(macOS 15.0, *)
-struct BraidPauseToggleIntent: SetValueIntent {
-    static var title: LocalizedStringResource = LocalizedStringResource("intent.toggle_pause.title")
-    static var description: IntentDescription = IntentDescription(
+public struct BraidPauseToggleIntent: SetValueIntent {
+    public static var title: LocalizedStringResource = LocalizedStringResource("intent.toggle_pause.title")
+    public static var description: IntentDescription = IntentDescription(
         LocalizedStringResource("intent.toggle_pause.description")
     )
 
     @Parameter(title: LocalizedStringResource("intent.toggle_pause.paused.title"))
-    var value: Bool
+    public var value: Bool
 
-    func perform() async throws -> some IntentResult {
+    public init() {}
+
+    public func perform() async throws -> some IntentResult {
         try await BraidIntentSession.withSession { client in
             try await client.setNotificationsPaused(
                 value, socketPath: BraidClient.defaultSocketPath()
             )
         }
         return .result()
+    }
+}
+
+// MARK: - The Control Center pause value
+
+/// The current pause value the `ControlWidgetToggle` renders, read from
+/// the daemon's config (INV-15: never a local guess).
+@available(macOS 26.0, *)
+public struct BraidPauseControlValueProvider: ControlValueProvider {
+    public init() {}
+
+    public var previewValue: Bool { false }
+
+    public func currentValue() async throws -> Bool {
+        try await BraidIntentSession.withSession { client in
+            let config = try await client.getConfiguration()
+            return config.paused ?? false
+        }
     }
 }
 
@@ -96,17 +116,20 @@ enum WidgetIntentSnapshot {
 /// rule from the snapshot) or opens the editor — the same resolution
 /// the `braid://focus/` route takes.
 @available(macOS 14.0, *)
-struct BraidWidgetFocusIntent: AppIntent {
-    static var title: LocalizedStringResource = "intent.widget_focus.title"
-    static var description: IntentDescription = IntentDescription(
+public struct BraidWidgetFocusIntent: AppIntent {
+    public static var title: LocalizedStringResource = "intent.widget_focus.title"
+    public static var description: IntentDescription = IntentDescription(
         "intent.widget_focus.description"
     )
 
     /// The repo to focus (the widget button passes the row's repo).
     @Parameter(title: "intent.widget_focus.repo.title")
-    var repo: String
+    public var repo: String
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    public init() {}
+    public init(repo: String) { self.repo = repo }
+
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
         guard let snapshot = WidgetIntentSnapshot.read() else {
             return .result(dialog: IntentDialog("intent.widget_focus.no_snapshot"))
         }
@@ -155,17 +178,20 @@ struct BraidWidgetFocusIntent: AppIntent {
 /// transition into the snapshot. `resolved: false` — an unknown or
 /// already-resolved id — reports the stale copy honestly (INV-15).
 @available(macOS 14.0, *)
-struct BraidWidgetAckIntent: AppIntent {
-    static var title: LocalizedStringResource = "intent.widget_ack.title"
-    static var description: IntentDescription = IntentDescription(
+public struct BraidWidgetAckIntent: AppIntent {
+    public static var title: LocalizedStringResource = "intent.widget_ack.title"
+    public static var description: IntentDescription = IntentDescription(
         "intent.widget_ack.description"
     )
 
     /// The item's stable id (the delivered alert's dedup id).
     @Parameter(title: "intent.widget_ack.item.title")
-    var itemId: String
+    public var itemId: String
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    public init() {}
+    public init(itemId: String) { self.itemId = itemId }
+
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
         let resolved = try await BraidIntentSession.withSession { client in
             try await client.ackInboxItem(id: itemId)
         }.resolved
@@ -182,17 +208,20 @@ struct BraidWidgetAckIntent: AppIntent {
 /// The widget's mute button: arms the M0 8-hour window through
 /// `repo.mute`, quotes the daemon's real bound, mirrors the flag.
 @available(macOS 14.0, *)
-struct BraidWidgetMuteIntent: AppIntent {
-    static var title: LocalizedStringResource = "intent.widget_mute.title"
-    static var description: IntentDescription = IntentDescription(
+public struct BraidWidgetMuteIntent: AppIntent {
+    public static var title: LocalizedStringResource = "intent.widget_mute.title"
+    public static var description: IntentDescription = IntentDescription(
         "intent.widget_mute.description"
     )
 
     /// The repo to mute (the widget button passes the row's repo).
     @Parameter(title: "intent.widget_mute.repo.title")
-    var repo: String
+    public var repo: String
 
-    func perform() async throws -> some IntentResult & ProvidesDialog {
+    public init() {}
+    public init(repo: String) { self.repo = repo }
+
+    public func perform() async throws -> some IntentResult & ProvidesDialog {
         let nowMs = UInt64(Date().timeIntervalSince1970 * 1000)
         let untilMs = try await BraidIntentSession.withSession { client in
             try await client.muteRepo(name: repo, durationMs: 8 * 3_600_000)

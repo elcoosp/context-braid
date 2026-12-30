@@ -14,7 +14,11 @@
 import type { Tool } from "@raycast/api";
 
 import { i18n } from "../i18n";
-import { createAiGateway, withDefaultContext, type AiToolContext } from "../lib/aiTools";
+import {
+  createAiGateway,
+  withDefaultContext,
+  type AiToolContext,
+} from "../lib/aiTools";
 
 /** The tool input: the repository to focus (as the picker offers it). */
 interface Input {
@@ -33,11 +37,17 @@ interface FocusPreview {
 async function previewFocus(input: Input): Promise<FocusPreview> {
   const gateway = createAiGateway(withDefaultContext());
   const { dashboard } = await gateway.getStatus();
-  const project = dashboard.projects.find((candidate) => candidate.repo_name === input.repo);
+  const project = dashboard.projects.find(
+    (candidate) => candidate.repo_name === input.repo,
+  );
   if (!project) {
-    throw new Error(`no tracked repository named ${JSON.stringify(input.repo)}`);
+    throw new Error(
+      `no tracked repository named ${JSON.stringify(input.repo)}`,
+    );
   }
-  const attention = project.tabs.find((tab) => tab.status === "needs_attention");
+  const attention = project.tabs.find(
+    (tab) => tab.status === "needs_attention",
+  );
   const focused = project.tabs.find((tab) => tab.is_focused);
   const tab = attention ?? focused ?? project.tabs[0];
   if (tab) {
@@ -87,7 +97,10 @@ export const confirmation: Tool.Confirmation<Input> = async (input) => {
 };
 
 /** The confirmed tool body: performs the focus through the real gateway. */
-export default async function focusRepo(input: Input, context?: AiToolContext): Promise<string> {
+export default async function focusRepo(
+  input: Input,
+  context?: AiToolContext,
+): Promise<string> {
   const gateway = createAiGateway(withDefaultContext(context));
   const outcome = await gateway.focusWorkspace(input.repo);
   return i18n._({
