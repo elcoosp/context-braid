@@ -84,6 +84,10 @@ pub struct DaemonState {
     pub platform: PlatformHandles,
     /// Injectable discovery used by dashboard builds (H-026/M66 seam).
     pub discovery: RepoDiscovery,
+    /// Bounded TTL memo over [`discovery`](Self::discovery) shared by the
+    /// dashboard builds and the sync-path label prefilter (a large repos
+    /// root made every fresh walk dominate).
+    pub discovery_cache: std::sync::Arc<crate::catalogue::DiscoveryCache>,
     /// Last-known repository catalogue (M66 T2): refreshed by `repo.list`,
     /// the pin mutations and the root watcher; mirrored into the store.
     pub catalogue: Vec<DiscoveredRepo>,
@@ -246,6 +250,7 @@ impl DaemonState {
             home: dirs::home_dir().unwrap_or_else(|| PathBuf::from(".")),
             platform,
             discovery: Arc::new(crate::catalogue::discover_pairs),
+            discovery_cache: Arc::new(crate::catalogue::DiscoveryCache::new()),
             catalogue: Vec::new(),
             tabs: HashMap::new(),
             sessions: TabSessionCache::new(),
@@ -588,6 +593,7 @@ impl DaemonState {
     /// and config is O(tabs) allocations, no OS, git or network work.
     #[must_use]
     pub fn dashboard_inputs(&self) -> DashboardInputs {
+        let now_ms = self.platform.clock.now_millis();
         DashboardInputs {
             config: self.config.clone(),
             repos_root: self.config.resolved_repos_root(),
@@ -596,7 +602,7 @@ impl DaemonState {
             // M69 T1: the decay bump ages against the same clock read the
             // snapshot used, so the assembly stays deterministic per pass.
             recency: RepoRecency {
-                now_ms: self.platform.clock.now_millis(),
+                now_ms,
                 last_activity_ms: self.bindings.repo_activity(),
             },
             editor_favorite: self.config.editor.favorite.clone(),
@@ -617,11 +623,11 @@ impl DaemonState {
             // failing branch-CI payloads propose the pack (T1); `None`
             // keeps the pre-M182 behaviour for tests and benches.
             ci_loop: Some(Arc::clone(&self.ci_loop)),
-            now_millis: self.platform.clock.now_millis(),
+            now_millis: now_ms,
             platform: self.platform.clone(),
             roots: crate::catalogue::config_roots(&self.config),
             pinned: self.config.resolved_pinned(),
-            discovery: Arc::clone(&self.discovery),
+            discovery: self.cached_discovery(now_ms),
             auto: crate::catalogue::auto_detect_inputs(&self.config, &self.home),
         }
     }

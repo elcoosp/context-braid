@@ -21,6 +21,7 @@ pub(crate) async fn apply_reloaded_config(
     let changed = st.config != config;
     if changed {
         st.config = config;
+        st.invalidate_discovery_cache();
         st.mark_dashboard_changed();
         // M51 T3 (`docs/milestones/M51.md`): `config.changed` is the
         // authoritative push; it carries the auto-download flag so

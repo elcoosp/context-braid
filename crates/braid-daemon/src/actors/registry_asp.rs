@@ -319,6 +319,7 @@ pub async fn process_admin_msg(
         }
         RegistryMsg::SetScanner { discovery } => {
             st.discovery = discovery;
+            st.invalidate_discovery_cache();
         }
         RegistryMsg::RecordPeerAudit { audit } => {
             st.record_peer_audit(audit);
@@ -482,6 +483,7 @@ async fn record_catalogue_arm(
     repos: Vec<braid_git::discovery::DiscoveredRepo>,
 ) -> bool {
     let changed = st.record_catalogue(repos);
+    st.invalidate_discovery_cache();
     if changed {
         st.mark_dashboard_changed();
         send_store_batch(st, effects, vec![st.catalogue_op()]).await;

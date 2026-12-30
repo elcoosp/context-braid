@@ -56,23 +56,29 @@ struct DecidedAlert<'a> {
 
 /// Resolves the repo label for one alert: the matcher over the burst's
 /// cached discovery result first (M43 task hints decide first, A2), the
-/// learned binding fallback, the workspace default last. The discovery
-/// runs at most once per burst through `cached_repos`.
+/// learned binding fallback, the workspace default last. The per-burst
+/// memo keeps one lookup per burst; the state's bounded TTL cache keeps
+/// one discovery pass across bursts instead of rescanning the host's repo
+/// roots on every alert.
 fn resolve_repo_label(
     st: &mut DaemonState,
     key: &TabKey,
     tab: &TabContextPayload,
     cached_repos: &mut Option<Vec<(String, std::path::PathBuf)>>,
+    now_ms: u64,
 ) -> String {
     let repos = cached_repos.get_or_insert_with(|| {
         // M66: the sync-path prefilter uses the same discovery engine
         // and roots as the dashboard assembly.
-        (st.discovery)(
-            &crate::catalogue::config_roots(&st.config),
-            &st.config.resolved_pinned(),
-            &[],
-        )
-        .unwrap_or_default()
+        st.discovery_cache
+            .lookup(
+                &st.discovery,
+                &crate::catalogue::config_roots(&st.config),
+                &st.config.resolved_pinned(),
+                &[],
+                now_ms,
+            )
+            .unwrap_or_default()
     });
     braid_model::match_tab_to_repo(tab, repos, &st.bindings.flat_map())
         .or_else(|| st.bindings.lookup(key).map(str::to_string))
@@ -322,8 +328,8 @@ pub(crate) fn deliver_status_alert(
     let first = st.alert_dedup.insert(dedup_id.clone(), now) && !is_first_seen;
     let (focused_visible, occluded) = focus_context(st, tab);
     let session_key = session_id.as_deref().unwrap_or("");
-    let repo_label = resolve_repo_label(st, key, tab, cached_repos);
     if first {
+        let repo_label = resolve_repo_label(st, key, tab, cached_repos, now);
         let active = st.notify_escalations.context(&dedup_id);
         let out = crate::notify_policy::decide(
             st,
@@ -365,6 +371,7 @@ pub(crate) fn deliver_status_alert(
             st.notify_escalations.note(&dedup_id, now);
         }
     } else if kind.is_critical() {
+        let repo_label = resolve_repo_label(st, key, tab, cached_repos, now);
         escalate_critical_alert(
             st,
             &EscalationCheck {
@@ -526,7 +533,7 @@ pub(crate) fn deliver_task_alert(
     if !first {
         return;
     }
-    let repo_label = resolve_repo_label(st, key, tab, cached_repos);
+    let repo_label = resolve_repo_label(st, key, tab, cached_repos, now);
     let (focused_visible, occluded) = focus_context(st, tab);
     let out = crate::notify_policy::decide(
         st,
