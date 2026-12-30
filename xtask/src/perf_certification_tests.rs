@@ -261,10 +261,18 @@ fn a2_a_stale_committed_page_fails_the_drift_pin() {
 
 // ── the real seam: the verb on the committed tree ──────────────────────
 
+/// The verb test writes a scratch line into the committed page and
+/// restores it, so it must not run while the freshness test reads the
+/// page: both take this lock.
+static PAGE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// The committed ledger names the three reference machines and the
 /// committed page is the one the ledger renders.
 #[test]
 fn the_committed_ledger_and_page_pass_the_gate() {
+    let _guard = PAGE_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     let root = repo_root();
     let budgets = load_budgets(&root).expect("perf/budgets.toml loads");
     let ledger = load_ledger(&root).unwrap_or_else(|err| panic!("{LEDGER} does not load: {err}"));
@@ -282,6 +290,9 @@ fn the_committed_ledger_and_page_pass_the_gate() {
 /// by CI gates"): it exits Ok on the committed tree and fails on drift.
 #[test]
 fn the_verb_runs_the_gate() {
+    let _guard = PAGE_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     run_perf_certification_cli(&["--check".to_owned()])
         .expect("the committed tree passes the gate");
 
