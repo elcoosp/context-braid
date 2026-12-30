@@ -48,10 +48,11 @@ private final class AppMetricsReport {
 
     /// Extra report fields documenting the measurement basis (the gate
     /// ignores unknown keys; the report stays honest about what it is).
-    private static let basis =
-        "app_cold_launch_ms: BraidLaunchMetrics (App.init → menu-bar startup task complete); \
-         app_rss_mb / app_idle_cpu_percent: proc_pidinfo(PROC_PIDTASKINFO) samples of the app process; \
-         XCTest metrics (XCTMemoryMetric/XCTCPUMetric/XCTClockMetric) recorded into the xcresult"
+    private static let basis = [
+        "app_cold_launch_ms: BraidLaunchMetrics (App.init → menu-bar startup task complete);",
+        "app_rss_mb / app_idle_cpu_percent: proc_pidinfo(PROC_PIDTASKINFO) samples of the app process;",
+        "XCTest metrics (XCTMemoryMetric/XCTCPUMetric/XCTClockMetric) recorded into the xcresult",
+    ].joined(separator: " ")
     private static let measuredBy = "ContextBraidPerfTests (hosted in ContextBraid.app, M128 T1)"
     private static let recordedFor = "M128 A1 (docs/milestones/M128.md): app budget gate report"
 
@@ -122,10 +123,16 @@ final class BraidAppPerfTests: XCTestCase {
     /// record: "cold start to usable (app) < 500 ms" (ROADMAP §6, M128
     /// T1). Sanity-bounded only; the gate enforces the real number.
     func testColdLaunchWindowIsRecordedForTheBudgetGate() throws {
+        // The hosted app's MenuBarExtra startup task marks usable
+        // asynchronously after the test bundle begins; wait for that
+        // marker instead of racing app launch.
+        let deadline = Date().addingTimeInterval(15)
+        while BraidLaunchMetrics.recordedLaunchToUsableSeconds == nil && Date() < deadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
         let seconds = try XCTUnwrap(
             BraidLaunchMetrics.recordedLaunchToUsableSeconds,
-            "the app did not record its launch-to-usable window — the menu bar \
-             startup task never completed (M128 T1 basis)"
+            "the app did not record its launch-to-usable window — the menu bar startup task never completed (M128 T1 basis)"
         )
         XCTAssertGreaterThan(seconds, 0, "a launch window is a positive duration")
         let ms = seconds * 1_000

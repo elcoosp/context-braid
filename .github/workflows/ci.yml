@@ -50,10 +50,12 @@ jobs:
         run: swift build --package-path packages/swift-client --build-tests
       - name: swift test
         run: swift test --package-path packages/swift-client
-      - name: xcodebuild ContextBraid app
-        run: xcodebuild -project apps/ContextBraid/ContextBraid.xcodeproj -scheme ContextBraid -configuration Debug -destination 'platform=macOS' -derivedDataPath .xcode-app CODE_SIGNING_ALLOWED=NO build
+      - name: xcodebuild ContextBraid app tests
+        run: xcodebuild -project apps/ContextBraid/ContextBraid.xcodeproj -scheme ContextBraid -configuration Debug -destination 'platform=macOS' -derivedDataPath .xcode-app CODE_SIGNING_ALLOWED=NO test
       - name: xcodebuild Safari host app
         run: xcodebuild -project safari-app/ContextBraid.xcodeproj -scheme ContextBraid -configuration Debug -destination 'platform=macOS' -derivedDataPath .xcode-safari CODE_SIGNING_ALLOWED=NO build
+      - name: xcodebuild Safari extension tests
+        run: xcodebuild -project safari-app/ContextBraid.xcodeproj -scheme ContextBraidExtension -configuration Debug -destination 'platform=macOS' -derivedDataPath .xcode-safari CODE_SIGNING_ALLOWED=NO test
 
   js:
     name: js (client, extension, raycast, design:check, sync)

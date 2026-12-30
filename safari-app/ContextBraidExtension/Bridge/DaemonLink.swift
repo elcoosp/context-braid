@@ -170,6 +170,11 @@ struct DaemonSocket {
             }
             let sock = socket(AF_UNIX, SOCK_STREAM, 0)
             if sock < 0 { return -2 }
+            var noSigPipe: Int32 = 1
+            setsockopt(
+                sock, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe,
+                socklen_t(MemoryLayout<Int32>.size)
+            )
             var addr = sockaddr_un()
             addr.sun_family = sa_family_t(AF_UNIX)
             withUnsafeMutableBytes(of: &addr.sun_path) { dest in

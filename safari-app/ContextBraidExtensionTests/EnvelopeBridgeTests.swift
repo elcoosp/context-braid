@@ -15,7 +15,6 @@
 //
 
 import XCTest
-@testable import ContextBraid_Extension
 
 final class EnvelopeBridgeTests: XCTestCase {
 
@@ -115,13 +114,17 @@ final class EnvelopeBridgeTests: XCTestCase {
 
     /// `envelope.rs` `wrap_request_maps_the_popup_actions_to_the_catalogue`.
     func testWrapMapsThePopupActionsToTheCatalogue() throws {
-        let pin = EnvelopeBridge.wrap(requestId: "h9", payload: ["type": "repo_add", "path": "/code/parser"]).get()
-        XCTAssertEqual(pin?.contains(#""method":"repo.add""#), true)
-        XCTAssertEqual(pin?.contains(#""path":"/code/parser""#), true)
+        let pin = try EnvelopeBridge.wrap(requestId: "h9", payload: ["type": "repo_add", "path": "/code/parser"]).get()
+        let pinEnvelope = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(pin.utf8)) as? [String: Any])
+        XCTAssertEqual(pinEnvelope["method"] as? String, "repo.add")
+        let pinParams = try XCTUnwrap(pinEnvelope["params"] as? [String: Any])
+        XCTAssertEqual(pinParams["path"] as? String, "/code/parser")
 
-        let toggle = EnvelopeBridge.wrap(requestId: "h10", payload: ["type": "update_config", "auto_download_zip": false]).get()
-        XCTAssertEqual(toggle?.contains(#""method":"config.set""#), true)
-        XCTAssertEqual(toggle?.contains(#""auto_download_zip":false"#), true)
+        let toggle = try EnvelopeBridge.wrap(requestId: "h10", payload: ["type": "update_config", "auto_download_zip": false]).get()
+        let toggleEnvelope = try XCTUnwrap(JSONSerialization.jsonObject(with: Data(toggle.utf8)) as? [String: Any])
+        XCTAssertEqual(toggleEnvelope["method"] as? String, "config.set")
+        let toggleParams = try XCTUnwrap(toggleEnvelope["params"] as? [String: Any])
+        XCTAssertEqual(toggleParams["auto_download_zip"] as? Bool, false)
     }
 
     /// An unknown type is the honest E3002 (M51 A2).
@@ -164,13 +167,12 @@ final class EnvelopeBridgeTests: XCTestCase {
     /// listening socket served by a test daemon echoing the M7
     /// conformance shapes.
     func testDaemonLinkExchangesThroughTheRendezvousAndSocket() throws {
-        let container = FileManager.default.temporaryDirectory
-            .appendingPathComponent("braid-m48-tests-\(UUID().uuidString)")
+        let container = URL(fileURLWithPath: "/tmp/braid-m48-tests-\(UUID().uuidString.prefix(8))")
         try FileManager.default.createDirectory(at: container, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: container) }
 
         let socketPath = container.appendingPathComponent("braid.sock").path
-        let endpoint = #"{"socket_path":"\#(socketPath)#","protocol":"v2","daemon_version":"0.5.0-beta.1"}"#
+        let endpoint = #"{"socket_path":"\#(socketPath)","protocol":"v2","daemon_version":"0.5.0-beta.1"}"#
         try endpoint.data(using: .utf8)!.write(to: container.appendingPathComponent(DaemonLink.endpointFileName))
 
         // The test daemon: one hello reply, one reply for the wrapped
@@ -234,11 +236,16 @@ final class TestSocketServer {
         self.path = path
         try? FileManager.default.removeItem(atPath: path)
         serverFD = socket(AF_UNIX, SOCK_STREAM, 0)
-        guard serverFD >= 0 else { throw POSIXError(.init(rawValue: errno) ?? .badMessage) }
+        guard serverFD >= 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+        var noSigPipe: Int32 = 1
+        setsockopt(
+            serverFD, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe,
+            socklen_t(MemoryLayout<Int32>.size)
+        )
         var addr = sockaddr_un()
         addr.sun_family = sa_family_t(AF_UNIX)
         let bytes = Array(path.utf8)
-        guard bytes.count <= 103 else { throw POSIXError(.badMessage) }
+        guard bytes.count <= 103 else { throw POSIXError(.EIO) }
         withUnsafeMutableBytes(of: &addr.sun_path) { dest in
             bytes.copyBytes(to: dest.assumingMemoryBound(to: UInt8.self), count: bytes.count)
             dest[bytes.count] = 0
@@ -248,8 +255,8 @@ final class TestSocketServer {
                 bind(serverFD, sa, socklen_t(MemoryLayout<sockaddr_un>.size))
             }
         }
-        guard bound == 0 else { throw POSIXError(.init(rawValue: errno) ?? .badMessage) }
-        guard listen(serverFD, 1) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .badMessage) }
+        guard bound == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
+        guard listen(serverFD, 1) == 0 else { throw POSIXError(.init(rawValue: errno) ?? .EIO) }
     }
 
     func enqueue(_ line: String) {
@@ -264,7 +271,14 @@ final class TestSocketServer {
         DispatchQueue.global().async {
             let client = accept(fd, nil, nil)
             guard client >= 0 else { return }
+            var noSigPipe: Int32 = 1
+            setsockopt(
+                client, SOL_SOCKET, SO_NOSIGPIPE, &noSigPipe,
+                socklen_t(MemoryLayout<Int32>.size)
+            )
             for line in lines {
+                var scratch = [UInt8](repeating: 0, count: 4096)
+                _ = Darwin.read(client, &scratch, scratch.count)
                 var payload = line.utf8.map { UInt8($0) } + [UInt8(ascii: "\n")]
                 var sent = 0
                 while sent < payload.count {

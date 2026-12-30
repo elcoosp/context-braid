@@ -37,6 +37,9 @@ enum BraidLaunchMetrics {
     /// re-created `App` struct never widens the window.
     static func markLaunchStart() {
         launchStart = CFAbsoluteTimeGetCurrent()
+        // A new launch invalidates the previous run's record: a stale
+        // value must never satisfy the hosted perf test or the budget gate.
+        UserDefaults.standard.removeObject(forKey: launchToUsableKey)
     }
 
     /// Records the launch-to-usable duration under `launchToUsableKey`.

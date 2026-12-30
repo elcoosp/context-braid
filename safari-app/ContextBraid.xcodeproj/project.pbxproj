@@ -12,6 +12,8 @@
 		AA0000000000000000000083 /* EnvelopeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000062 /* EnvelopeBridge.swift */; };
 		AA0000000000000000000084 /* DaemonLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000063 /* DaemonLink.swift */; };
 		AA0000000000000000000085 /* EnvelopeBridgeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000069 /* EnvelopeBridgeTests.swift */; };
+		AA0000000000000000000088 /* EnvelopeBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000062 /* EnvelopeBridge.swift */; };
+		AA0000000000000000000089 /* DaemonLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000063 /* DaemonLink.swift */; };
 		AA0000000000000000000086 /* www in Resources */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000068 /* www */; };
 		AA0000000000000000000087 /* ContextBraid Extension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = AA0000000000000000000041 /* ContextBraid Extension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
@@ -278,6 +280,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				AA0000000000000000000085 /* EnvelopeBridgeTests.swift in Sources */,
+				AA0000000000000000000088 /* EnvelopeBridge.swift in Sources */,
+				AA0000000000000000000089 /* DaemonLink.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -436,7 +440,6 @@
 		AA0000000000000000000031 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -446,14 +449,12 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ContextBraid Extension.appex/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ContextBraid Extension";
 			};
 			name = Debug;
 		};
 		AA0000000000000000000032 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
@@ -463,7 +464,6 @@
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/ContextBraid Extension.appex/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/ContextBraid Extension";
 			};
 			name = Release;
 		};

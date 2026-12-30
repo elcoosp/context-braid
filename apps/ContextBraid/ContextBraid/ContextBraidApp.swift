@@ -323,6 +323,12 @@ struct ContextBraidApp: App {
         // quick-action popover, fed by the folded dashboard subscription.
         MenuBarExtra {
             MenuBarView(model: menuBar)
+        } label: {
+            Image(systemName: menuBar.state.iconState.symbolName)
+                .symbolRenderingMode(.hierarchical)
+                .foregroundStyle(menuBar.state.iconState.tint)
+                .accessibilityLabel(menuBar.state.accessibilityLabel)
+                .badge(Self.menuBarBadge(dashboard: menuBar.state.badgeCount ?? 0, inbox: menuBar.inboxCount))
                 .task {
                     await menuBar.start(
                         clientVersion: Self.clientVersion,
@@ -355,12 +361,6 @@ struct ContextBraidApp: App {
                     // `app_cold_launch_ms` budget measures.
                     BraidLaunchMetrics.markUsable()
                 }
-        } label: {
-            Image(systemName: menuBar.state.iconState.symbolName)
-                .symbolRenderingMode(.hierarchical)
-                .foregroundStyle(menuBar.state.iconState.tint)
-                .accessibilityLabel(menuBar.state.accessibilityLabel)
-                .badge(Self.menuBarBadge(dashboard: menuBar.state.badgeCount ?? 0, inbox: menuBar.inboxCount))
         }
         .menuBarExtraStyle(.window)
 
