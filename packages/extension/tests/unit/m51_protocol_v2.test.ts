@@ -255,7 +255,6 @@ describe('background wiring (M51 T2/T3)', () => {
     await settle(200);
     expect(backend.session.peek('linkState')).toBe('connected');
     port.disconnect();
-    await settle(100);
     expect(backend.session.peek('linkState')).toBe('reconnecting');
   });
 });
