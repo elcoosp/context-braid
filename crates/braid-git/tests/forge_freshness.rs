@@ -339,10 +339,17 @@ fn retries_back_off_and_cap() -> Result<()> {
     Ok(())
 }
 
+/// The "work offline" gate is a process-global flag; the two tests that
+/// flip it take this lock so they never observe each other's toggle.
+static OFFLINE_TEST_LOCK: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
 /// T2: the "work offline" setting — the gate refuses every refresh while
 /// offline, whatever the backoff state, and the flag round-trips.
 #[test]
 fn work_offline_setting_gates_every_refresh() -> Result<()> {
+    let _guard = OFFLINE_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     set_forge_offline(false);
     ensure!(!forge_offline(), "the default is online");
     let tracker = tracker();
@@ -373,6 +380,9 @@ fn work_offline_setting_gates_every_refresh() -> Result<()> {
 /// consults so failures never turn into refresh storms (A1's "repeatedly").
 #[test]
 fn the_worker_gate_combines_offline_and_backoff() -> Result<()> {
+    let _guard = OFFLINE_TEST_LOCK
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     set_forge_offline(false);
     // The production tracker has plan-scale windows: an untouched key is
     // due while online, refused while offline.
