@@ -38,7 +38,7 @@ fn temp_root(tag: &str) -> anyhow::Result<PathBuf> {
 /// sandbox while CI's ext4 drained well inside it.
 fn wait_for(mut pred: impl FnMut() -> bool, what: &str) -> anyhow::Result<()> {
     // CREW rule: wall-clock ceilings stretch on a loaded shared host.
-    let ceiling = if host_load_is_high() { 6000 } else { 1500 };
+    let ceiling = if host_load_is_high() { 12000 } else { 1500 };
     for _ in 0..ceiling {
         if pred() {
             return Ok(());

@@ -71,6 +71,8 @@ jobs:
         run: pnpm install --frozen-lockfile=false
       - name: Protocol client tests (schema drift + round-trip)
         run: pnpm --filter @context-braid/client test
+      - name: Adapter schema tests
+        run: pnpm --filter @context-braid/adapters test
       - name: Extension unit tests
         run: pnpm --filter @context-braid/extension test:unit
       - name: Raycast unit tests

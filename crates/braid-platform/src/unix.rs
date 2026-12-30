@@ -180,6 +180,7 @@ pub fn peer_invoked_path(pid: Option<u32>) -> Option<String> {
     }
     #[cfg(not(target_os = "macos"))]
     {
+        // non-macOS stub: the pid is unused on this platform
         let _ = pid;
         None
     }
@@ -342,6 +343,7 @@ pub fn set_quarantine_xattr(path: &std::path::Path) {
     }
     #[cfg(not(target_os = "macos"))]
     {
+        // non-macOS stub: the path is unused on this platform
         let _ = path;
     }
 }

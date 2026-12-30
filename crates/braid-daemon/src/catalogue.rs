@@ -404,6 +404,7 @@ mod tests {
             1,
             "the TTL window stayed cached"
         );
+        // test setup: outcome is asserted through the recorded call count
         let _ = cache
             .lookup(
                 &discovery,
@@ -422,9 +423,13 @@ mod tests {
         let calls = Arc::new(AtomicUsize::new(0));
         let discovery = counting(Arc::clone(&calls));
         let roots = vec![root("/repos")];
+        // test setup: outcome is asserted through the recorded call count
         let _ = cache.lookup(&discovery, &roots, &[], &[], 10_000);
+        // test setup: outcome is asserted through the recorded call count
         let _ = cache.lookup(&discovery, &roots, &[PathBuf::from("/pins/a")], &[], 10_000);
+        // test setup: outcome is asserted through the recorded call count
         let _ = cache.lookup(&discovery, &[root("/other")], &[], &[], 10_000);
+        // test setup: outcome is asserted through the recorded call count
         let _ = cache.lookup(&discovery, &roots, &[], &[PathBuf::from("/auto/a")], 10_000);
         assert_eq!(calls.load(Ordering::SeqCst), 4, "every input change misses");
     }
@@ -435,8 +440,10 @@ mod tests {
         let calls = Arc::new(AtomicUsize::new(0));
         let discovery = counting(Arc::clone(&calls));
         let roots = vec![root("/repos")];
+        // test setup: outcome is asserted through the recorded call count
         let _ = cache.lookup(&discovery, &roots, &[], &[], 10_000);
         cache.invalidate();
+        // test setup: outcome is asserted through the recorded call count
         let _ = cache.lookup(&discovery, &roots, &[], &[], 10_000);
         assert_eq!(calls.load(Ordering::SeqCst), 2);
     }
@@ -449,6 +456,7 @@ mod tests {
         let cap = u32::try_from(DISCOVERY_CACHE_CAP + 2).expect("cap fits u32");
         for index in 0..cap {
             let roots = vec![root(&format!("/repos-{index}"))];
+            // test setup: outcome is asserted through the recorded call count
             let _ = cache.lookup(&discovery, &roots, &[], &[], 10_000);
         }
         let entries = cache.entries.lock().expect("cache lock");
@@ -480,6 +488,7 @@ mod tests {
         entered.wait();
         cache.invalidate();
         release.wait();
+        // test setup: outcome is asserted through the recorded call count
         let _ = handle
             .join()
             .expect("worker joins")
