@@ -37,13 +37,44 @@ fn temp_root(tag: &str) -> anyhow::Result<PathBuf> {
 /// socket unlink; the old 1 s budget flaked ~50% in the M93 authoring
 /// sandbox while CI's ext4 drained well inside it.
 fn wait_for(mut pred: impl FnMut() -> bool, what: &str) -> anyhow::Result<()> {
-    for _ in 0..1500 {
+    // CREW rule: wall-clock ceilings stretch on a loaded shared host.
+    let ceiling = if host_load_is_high() { 6000 } else { 1500 };
+    for _ in 0..ceiling {
         if pred() {
             return Ok(());
         }
         std::thread::sleep(Duration::from_millis(10));
     }
     anyhow::bail!("timeout waiting for {what}");
+}
+
+/// CREW rule: wall-clock timing gates are load-tolerant on the shared host
+/// (1-minute load average above 8).
+fn host_load_is_high() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("sysctl")
+            .args(["-n", "vm.loadavg"])
+            .output()
+            .ok()
+            .and_then(|out| {
+                let text = String::from_utf8_lossy(&out.stdout).into_owned();
+                text.split_whitespace()
+                    .find_map(|token| token.parse::<f64>().ok())
+            })
+            .is_some_and(|load| load > 8.0)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        std::fs::read_to_string("/proc/loadavg")
+            .ok()
+            .and_then(|raw| {
+                raw.split_whitespace()
+                    .next()
+                    .and_then(|value| value.parse::<f64>().ok())
+            })
+            .is_some_and(|load| load > 8.0)
+    }
 }
 
 /// One `quit_daemon` request → reply round trip over the line-delimited v1
