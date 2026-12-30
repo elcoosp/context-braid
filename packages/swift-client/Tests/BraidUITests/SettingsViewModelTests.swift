@@ -37,7 +37,11 @@ final class SettingsViewModelTests: XCTestCase {
                 favorite_editor: "zed",
                 min_working_ms: 2_000,
                 notify_when_focused: true,
-                paused: false
+                paused: false,
+                sound_default: nil,
+                sound_per_kind: nil,
+                sound_rate_limit_ms: nil,
+                spotlight_indexing: nil
             ),
             problems: [],
             schema_version: 2,
@@ -53,6 +57,11 @@ final class SettingsViewModelTests: XCTestCase {
                     layer: .default,
                     section: "privacy",
                     value: .object(["auto_download_zip": .bool(liveAutoDownload)])
+                ),
+                ConfigSectionProvenance(
+                    layer: .user,
+                    section: "terminals",
+                    value: .object(["default": .string("terminal-app")])
                 ),
             ],
             system_path: nil,
@@ -86,7 +95,7 @@ final class SettingsViewModelTests: XCTestCase {
             ],
             "start reads every surface the panes render"
         )
-        XCTAssertEqual(model.state.sections.map(\.section), ["repos", "privacy"])
+        XCTAssertEqual(model.state.sections.map(\.section), ["repos", "privacy", "terminals"])
         XCTAssertEqual(model.state.repos.map(\.name), ["alpha", "beta"], "the preview rides")
         XCTAssertEqual(model.state.userPath, "/Users/dev/.config/ContextBraid/config.toml")
 

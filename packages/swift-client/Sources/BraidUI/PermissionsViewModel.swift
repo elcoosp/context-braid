@@ -45,7 +45,9 @@ public final class PermissionsViewModel: ObservableObject {
             } else {
                 connection = .live
             }
-            try await refresh()
+            let described = try await client.describePermissions()
+            lastError = nil
+            state = PermissionsDerivation.derive(described)
         } catch {
             connection = .failed(PermissionsViewModel.describe(error))
             lastError = PermissionsViewModel.describe(error)

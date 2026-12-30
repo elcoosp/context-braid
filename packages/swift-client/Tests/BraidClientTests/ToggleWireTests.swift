@@ -100,19 +100,24 @@ final class ToggleWireTests: XCTestCase {
     /// bar renders the daemon's gate, never a local default (INV-15).
     func testConfigGetDecodesThePausedFlag() async throws {
         let transport = FakeDaemonTransport(handlers: [
-            "session.open": sessionOpenHandler(),
+            "session.open": Self.sessionOpenHandler(),
             "config.get": { _, _ in
                 JSONValue([
                     "auto_download_zip": .bool(false),
+                    "editors": .array([]),
                     "favorite_editor": .string("zed"),
                     "min_working_ms": .int(1200),
                     "notify_when_focused": .bool(false),
                     "paused": .bool(true),
+                    "sound_default": .null,
+                    "sound_per_kind": .null,
+                    "sound_rate_limit_ms": .null,
+                    "spotlight_indexing": .null,
                 ])
             },
         ])
         let client = BraidClient(transport: transport)
-        _ = try await client.openSession(role: .app, clientVersion: "0.5.0-beta.1")
+        _ = try await client.openSession(role: .app, component: "app", clientVersion: "0.5.0-beta.1")
         let config = try await client.getConfiguration()
         XCTAssertEqual(config.paused, true, "the honest paused flag rides the wire")
         XCTAssertEqual(config.favorite_editor, "zed")
@@ -123,13 +128,13 @@ final class ToggleWireTests: XCTestCase {
     /// the effective window the dashboard rows then evaluate against.
     func testRepoMuteCarriesParamsAndReturnsTheWindow() async throws {
         let transport = FakeDaemonTransport(handlers: [
-            "session.open": sessionOpenHandler(),
+            "session.open": Self.sessionOpenHandler(),
             "repo.mute": { _, _ in
                 JSONValue(["muted_until_ms": .int(1_766_000_123_000)])
             },
         ])
         let client = BraidClient(transport: transport)
-        _ = try await client.openSession(role: .app, clientVersion: "0.5.0-beta.1")
+        _ = try await client.openSession(role: .app, component: "app", clientVersion: "0.5.0-beta.1")
         let until = try await client.muteRepo(name: "alpha", durationMs: 8 * 60 * 60 * 1000)
         XCTAssertEqual(until, 1_766_000_123_000)
 
@@ -145,9 +150,9 @@ final class ToggleWireTests: XCTestCase {
             }
         )
         let envelope = try XCTUnwrap(try? JSONDecoder().decode(Envelope.self, from: muteFrame))
-        XCTAssertEqual(envelope.params?.objectValue?["repo_name"], .string("alpha"))
+        XCTAssertEqual(envelope.params?.objectValue?["repo_name"], JSONValue.string("alpha"))
         XCTAssertEqual(
-            envelope.params?.objectValue?["duration_ms"], .int(8 * 60 * 60 * 1000)
+            envelope.params?.objectValue?["duration_ms"], JSONValue.int(8 * 60 * 60 * 1000)
         )
         await client.close()
     }
@@ -158,13 +163,13 @@ final class ToggleWireTests: XCTestCase {
         let ack = Data("{\"type\":\"ack\"}".utf8)
         let sidecar = ScriptedLineTransport(reply: ack)
         let transport = FakeDaemonTransport(handlers: [
-            "session.open": sessionOpenHandler(),
+            "session.open": Self.sessionOpenHandler(),
         ])
         let client = BraidClient(
             transport: transport,
             v1TransportFactory: { sidecar }
         )
-        _ = try await client.openSession(role: .app, clientVersion: "0.5.0-beta.1")
+        _ = try await client.openSession(role: .app, component: "app", clientVersion: "0.5.0-beta.1")
         try await client.setNotificationsPaused(true, socketPath: "/tmp/braid-sidecar.sock")
 
         XCTAssertEqual(sidecar.connectPaths, ["/tmp/braid-sidecar.sock"], "one fresh connection")
@@ -186,13 +191,13 @@ final class ToggleWireTests: XCTestCase {
         )
         let sidecar = ScriptedLineTransport(reply: refusal)
         let transport = FakeDaemonTransport(handlers: [
-            "session.open": sessionOpenHandler(),
+            "session.open": Self.sessionOpenHandler(),
         ])
         let client = BraidClient(
             transport: transport,
             v1TransportFactory: { sidecar }
         )
-        _ = try await client.openSession(role: .app, clientVersion: "0.5.0-beta.1")
+        _ = try await client.openSession(role: .app, component: "app", clientVersion: "0.5.0-beta.1")
         do {
             try await client.setNotificationsPaused(false, socketPath: "/tmp/braid-sidecar.sock")
             XCTFail("the refusal must surface")

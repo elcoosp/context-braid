@@ -100,9 +100,9 @@ final class AccessibilityPresentationTests: XCTestCase {
     func testCockpitSessionRowsCarryTheVisibleStatusWord() {
         let payload = DashboardPayload(
             projects: [
-                project(name: "alpha", tabs: [tab(id: 1, status: .needsAttention)]),
-                project(name: "beta", tabs: [tab(id: 2, status: .working)]),
-                project(name: "gamma", tabs: [tab(id: 3, status: .idle, blind: true)]),
+                project("alpha", tabs: [tab(id: 1, status: .needsAttention)]),
+                project("beta", tabs: [tab(id: 2, status: .working)]),
+                project("gamma", tabs: [tab(id: 3, status: .idle, blind: true)]),
             ],
             sessions: nil
         )

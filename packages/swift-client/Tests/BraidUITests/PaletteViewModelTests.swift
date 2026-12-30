@@ -173,7 +173,9 @@ final class PaletteViewModelTests: XCTestCase {
 
         model.select("repo:alpha")
         await model.runAction(id: "mute")
-        XCTAssertEqual(fake.mutes["alpha"], 1_766_000_000_000 + 8 * 60 * 60 * 1000)
+        let now = UInt64(Date().timeIntervalSince1970 * 1000)
+        XCTAssertGreaterThanOrEqual(fake.mutes["alpha"] ?? 0, now + 8 * 60 * 60 * 1000 - 5_000)
+        XCTAssertLessThanOrEqual(fake.mutes["alpha"] ?? 0, now + 8 * 60 * 60 * 1000 + 5_000)
         XCTAssertTrue(fake.requests.contains("repo.mute"))
         XCTAssertTrue(fake.requests.contains("dashboard.get"), "the mute re-reads the daemon state")
 

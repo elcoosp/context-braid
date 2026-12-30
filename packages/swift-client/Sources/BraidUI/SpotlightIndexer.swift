@@ -82,7 +82,7 @@ public struct CoreSpotlightIndexer: SpotlightIndexing {
 
     private let index: CSSearchableIndex
 
-    public init(index: CSSearchableIndex = .defaultIndex()) {
+    public init(index: CSSearchableIndex = .default()) {
         self.index = index
     }
 

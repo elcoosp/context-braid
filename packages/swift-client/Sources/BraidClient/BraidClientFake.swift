@@ -313,8 +313,16 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
     public func getDashboard() async throws -> DashboardPayload {
         lock.lock()
         history.append("dashboard.get")
-        let staged = dashboard
+        var staged = dashboard
+        let windows = muteWindows
         lock.unlock()
+        staged.projects = staged.projects.map { project in
+            var project = project
+            if let until = windows[project.repo_name] {
+                project.muted_until_ms = until == 0 ? nil : until
+            }
+            return project
+        }
         return staged
     }
 
@@ -771,8 +779,9 @@ public final class BraidClientFake: BraidSessionClient, @unchecked Sendable {
             history.append("repo.mute")
             throw error
         }
-        let until: UInt64 = durationMs == 0 ? 0 : 1_766_000_000_000 + durationMs
+        let until: UInt64 = durationMs == 0 ? 0 : UInt64(Date().timeIntervalSince1970 * 1000) + durationMs
         muteWindows[name] = until
+        history.append("repo.mute")
         return until
     }
 

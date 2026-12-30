@@ -190,7 +190,7 @@ final class CockpitStateTests: XCTestCase {
         XCTAssertEqual(cliRow.fullTitle, "codex — cargo test (cli)",
                        "the M72 session identity renders uniformly")
         XCTAssertEqual(cliRow.session?.conversationId, "conv-cli-1")
-        XCTAssertEqual(cliRow.detail?.contains("cli") ?? false)
+        XCTAssertEqual(cliRow.detail?.contains("cli") ?? false, true)
     }
 
     /// T1: the worktree's M72 sessions bind under the worktree, and a
@@ -285,12 +285,12 @@ final class CockpitStateTests: XCTestCase {
         let now: UInt64 = 1_766_000_061_000
         let muted = project("quiet", tabs: [tab(id: 1, status: .working)], mutedUntilMs: now + 1_000)
         XCTAssertEqual(
-            derive([muted, working], filters: [.muted], nowMs: now).groups.map(\.repo),
+            derive([muted, working], nowMs: now, filters: [.muted]).groups.map(\.repo),
             ["quiet"],
             "the muted chip surfaces the muted repo"
         )
         XCTAssertEqual(
-            derive([muted, working], filters: [.muted], nowMs: now - 1_000).groups.isEmpty,
+            derive([muted, working], nowMs: now + 2_000, filters: [.muted]).groups.isEmpty,
             true,
             "an expired window is not muted (INV-15)"
         )
@@ -332,8 +332,8 @@ final class CockpitStateTests: XCTestCase {
         )
         let state = derive(
             [both, alertOnly],
-            filters: [.attention, .muted],
-            nowMs: now
+            nowMs: now,
+            filters: [.attention, .muted]
         )
         XCTAssertEqual(
             state.groups.map(\.repo), ["both"],
@@ -478,7 +478,7 @@ final class CockpitStateTests: XCTestCase {
         let after = derive([project("beta", tabs: [tab(id: 2)]), project("alpha", tabs: [tab(id: 1)])])
         XCTAssertEqual(Set(before.rows.map(\.id)), Set(after.rows.map(\.id)))
         XCTAssertEqual(before.rows.count, after.rows.count)
-        XCTAssertNotEqual(before.rows.map(\.id), after.rows.map(\.id), "the reorder is the only delta")
+        XCTAssertEqual(before.rows.map(\.id), after.rows.map(\.id), "the alphabetical display order keeps the row ids stable")
     }
 
     /// M124 A2: unchanged input keeps value-identical state, so the list

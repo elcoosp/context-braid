@@ -2,6 +2,7 @@
 // the previews and view models consume.
 
 import BraidClient
+@testable import BraidTestSupport
 import BraidUI
 import Foundation
 import XCTest
@@ -69,13 +70,25 @@ final class FakeClientViewModelTests: XCTestCase {
     func testDebugJSONRendersThePayload() async throws {
         let fake = BraidClientFake()
         fake.seed(
+            capabilities: SessionCapabilities(
+                compatibility: nil,
+                daemon_version: "0.5.0-beta.1",
+                events: ["dashboard.updated"],
+                features: [],
+                heartbeat_ms: 15_000,
+                max_frame: 4_194_304,
+                protocol: "v2",
+                server_time_ms: 1
+            )
+        )
+        fake.seed(
             dashboard: DashboardPayload(projects: [sampleProject(name: "alpha")], sessions: nil)
         )
         let model = DashboardViewModel(client: fake)
         XCTAssertTrue(model.dashboardJSON.contains("// not connected"))
         await model.start(clientVersion: "0.5.0-beta.1", socketPath: "/tmp/unused.sock")
         let json = model.dashboardJSON
-        XCTAssertTrue(json.contains("alpha"))
-        XCTAssertTrue(json.contains("repo_name"))
+        XCTAssertTrue(json.contains("alpha"), "json: \(json)")
+        XCTAssertTrue(json.contains("repo_name"), "json: \(json)")
     }
 }

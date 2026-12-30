@@ -20,6 +20,8 @@ final class FakeDaemonTransport: BraidTransport, @unchecked Sendable {
     /// When set, the next `connect` fails once with this error, then
     /// succeeds (the reconnect test drives it).
     var connectFailure: Error?
+    /// When set, every `connect` fails with this error (the give-up test).
+    var persistentConnectFailure: Error?
     private var connectCount = 0
 
     init(handlers: [String: Handler]) {
@@ -43,9 +45,13 @@ final class FakeDaemonTransport: BraidTransport, @unchecked Sendable {
         connectCount += 1
         let failure = connectFailure
         connectFailure = nil
+        let persistent = persistentConnectFailure
         lock.unlock()
         if let failure {
             throw failure
+        }
+        if let persistent {
+            throw persistent
         }
     }
 

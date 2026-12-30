@@ -709,6 +709,10 @@ public struct NotificationDelivery: Codable, Sendable, Equatable {
         // M114 T1: the daemon-resolved sound; unknown future forms degrade
         // to the system default, never a failed decode (INV-15).
         sound = (try? container.decode(NotificationSound.self, forKey: .sound)) ?? .system
+        // M115: the stable identifier and summary argument (pre-M115
+        // payloads omit both — the update-in-place identity is absent).
+        identifier = try container.decodeIfPresent(String.self, forKey: .identifier)
+        summary_argument = try container.decodeIfPresent(String.self, forKey: .summary_argument)
     }
 }
 

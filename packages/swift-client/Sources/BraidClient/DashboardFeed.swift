@@ -41,6 +41,9 @@ public final class DashboardFeed: Sendable {
     private let lock = NSLock()
     private var projects: [ProjectWorkspace]
     private var lastSeq: UInt64
+    /// The inline snapshot update the first `updates()` consumer receives
+    /// (seq 0, the seed the M8 clients render before any event lands).
+    private var seedUpdate: DashboardUpdate?
     private var updateContinuations: [UUID: AsyncStream<DashboardUpdate>.Continuation] = [:]
     private var consumeTask: Task<Void, Never>?
 
@@ -57,6 +60,7 @@ public final class DashboardFeed: Sendable {
         lock.lock()
         projects = snapshot.projects
         lastSeq = 0
+        seedUpdate = DashboardUpdate(seq: 0, recovery: false, payload: snapshot)
         lock.unlock()
     }
 
@@ -67,8 +71,13 @@ public final class DashboardFeed: Sendable {
             of: DashboardUpdate.self, bufferingPolicy: .unbounded
         )
         lock.lock()
+        let seed = seedUpdate
+        seedUpdate = nil
         updateContinuations[UUID()] = continuation
         lock.unlock()
+        if let seed {
+            continuation.yield(seed)
+        }
         return stream
     }
 

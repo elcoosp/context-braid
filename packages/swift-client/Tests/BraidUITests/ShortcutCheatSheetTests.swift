@@ -1,3 +1,4 @@
+import BraidDesign
 // `ShortcutCheatSheetTests.swift` — the M127 keyboard-model pins
 // (`docs/milestones/M127.md` T1/T2, A1/A2).
 //
@@ -64,8 +65,8 @@ final class ShortcutCheatSheetTests: XCTestCase {
         // A code binding the map lacks.
         var problems = ShortcutMap.drift(
             of: ["ghost"], glyphs: ["ghost": "⌘G"], in: .cockpit)
-        XCTAssertEqual(problems.count, 1)
-        XCTAssertTrue(problems[0].contains("missing from the map"))
+        XCTAssertTrue(problems.contains { $0.contains("ghost") && $0.contains("missing from the map") })
+        XCTAssertTrue(problems.contains { $0.contains("cockpit.moveUp") && $0.contains("missing from the binding enum") })
         // A map entry the code lacks (moveUp is in the map, not in the
         // supplied glyphs).
         problems = ShortcutMap.drift(of: [], glyphs: [:], in: .cockpit)

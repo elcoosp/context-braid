@@ -31,12 +31,12 @@ final class NotifyWithdrawalWireTests: XCTestCase {
                 ])
             },
         ])
-        transport.enqueueEvent(name: "notify.withdraw", payload: Self.withdrawalJSON())
         let client = BraidClient(transport: transport)
         _ = try await client.connect(
             component: "notifications", clientVersion: "test", socketPath: "/tmp/braid.sock"
         )
         let stream = try await client.subscribeWithdrawals()
+        transport.emitEvent(event: "notify.withdraw", data: Self.withdrawalJSON())
         var seen: [NotificationWithdrawal] = []
         for await withdrawal in stream {
             seen.append(withdrawal)
@@ -67,8 +67,12 @@ final class NotifyWithdrawalWireTests: XCTestCase {
         XCTAssertEqual(delivery.summary_argument, "Action required")
         // A pre-M115 payload carries neither field.
         var legacy = json
-        legacy.dict?.removeValue(forKey: "identifier")
-        legacy.dict?.removeValue(forKey: "summary_argument")
+        if case let .object(map) = legacy {
+            var updated = map
+            updated.removeValue(forKey: "identifier")
+            updated.removeValue(forKey: "summary_argument")
+            legacy = .object(updated)
+        }
         let legacyDelivery = try JSONDecoder().decode(
             NotificationDelivery.self, from: try JSONEncoder().encode(legacy)
         )

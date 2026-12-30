@@ -326,7 +326,7 @@ public struct FeedbackRateLimiter: Equatable, Sendable, Codable {
     public mutating func record(now: Date) {
         let windowStart = now.addingTimeInterval(-TimeInterval(windowSeconds))
         submissions.append(now)
-        submissions.removeAll({ $0 <= windowStart })
+        submissions.removeAll(where: { $0 <= windowStart })
         if submissions.count > limit {
             submissions.removeFirst(submissions.count - limit)
         }

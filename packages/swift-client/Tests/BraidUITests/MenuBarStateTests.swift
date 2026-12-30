@@ -33,7 +33,7 @@ private func project(
             TabContextPayload(
                 browser: "chrome",
                 window_id: 1,
-                tab_id: index,
+                tab_id: Int64(index),
                 url: "https://example.agent/chat/\(name)/\(index)",
                 title: "Working on \(name) tab \(index)",
                 context_snippet: "",

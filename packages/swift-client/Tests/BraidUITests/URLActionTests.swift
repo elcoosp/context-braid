@@ -160,6 +160,7 @@ final class URLActionTests: XCTestCase {
         let actions: [BraidURLAction] = [
             .focusRepo(name: "my repo"),
             .openRepo(path: "/Users/dev/My Repos/proj"),
+            .openRepo(path: "~/Repos/proj"),
             .muteRepo(name: "my-repo"),
             .jumpToAlert,
             .cycleProject,
@@ -329,7 +330,9 @@ final class URLActionTests: XCTestCase {
             ["brave|7|42"]
         )
         XCTAssertEqual(fake.openCalls.map(\.path), ["/Users/dev/Repos/alpha"])
-        XCTAssertEqual(fake.mutes["alpha"], 8 * 60 * 60 * 1000, "the mute window is 8 h")
+        let now = UInt64(Date().timeIntervalSince1970 * 1000)
+        XCTAssertGreaterThanOrEqual(fake.mutes["alpha"] ?? 0, now + 8 * 60 * 60 * 1000 - 5_000, "the mute window is 8 h")
+        XCTAssertLessThanOrEqual(fake.mutes["alpha"] ?? 0, now + 8 * 60 * 60 * 1000 + 5_000, "the mute window is 8 h")
     }
 
     func testPerformHonestFailuresThrow() async throws {

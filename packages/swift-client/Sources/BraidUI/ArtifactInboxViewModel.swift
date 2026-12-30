@@ -77,7 +77,7 @@ public final class ArtifactInboxViewModel: ObservableObject {
             state = .init(
                 emptyState: state.emptyState, rows: state.rows,
                 visibleRows: state.visibleRows, selectedId: state.selectedId,
-                preview: .loaded(kind: preview.previewKind, markdown: markdown, truncated: preview.textTruncated || preview.entriesTruncated),
+                preview: .loaded(kind: preview.preview_kind, markdown: markdown, truncated: (preview.text_truncated ?? false) || (preview.entries_truncated ?? false)),
                 lastActionReport: state.lastActionReport
             )
         } catch {
@@ -92,19 +92,21 @@ public final class ArtifactInboxViewModel: ObservableObject {
     /// The bounded payload's markdown shaping (mirrors the Raycast view
     /// model; the honest totals/truncation notes render verbatim).
     static func previewMarkdown(_ preview: ArtifactPreviewResult) -> String {
-        if preview.previewKind == "tree" {
-            let lines = preview.entries.map { entry in
-                entry.isDir ? "- \(entry.name)" : "- \(entry.name) (\(entry.size) B)"
+        if preview.preview_kind == "tree" {
+            let entries = preview.entries ?? []
+            let lines: [String] = entries.map { entry -> String in
+                entry.is_dir ? "- \(entry.name)" : "- \(entry.name) (\(entry.size) B)"
             }
-            let header = preview.entriesTruncated
-                ? "Showing the first \(preview.entries.count) of \(preview.totalEntries) entries"
-                : "\(preview.totalEntries) entries"
+            let total = preview.total_entries.map(String.init) ?? "0"
+            let header = (preview.entries_truncated ?? false)
+                ? "Showing the first \(entries.count) of \(total) entries"
+                : "\(total) entries"
             return ([header, ""] + lines).joined(separator: "\n")
         }
-        if preview.previewKind == "unsupported" {
+        if preview.preview_kind == "unsupported" {
             return "Binary content — the daemon serves no preview for this file."
         }
-        let note = preview.textTruncated ? "_Truncated at the preview budget._\n\n" : ""
+        let note = (preview.text_truncated ?? false) ? "_Truncated at the preview budget._\n\n" : ""
         return note + (preview.text ?? "")
     }
 

@@ -17,6 +17,7 @@
 // - The contrast palette swap rides `BraidDesign` (the token layer, M120
 //   T2); this core stays color-free on purpose.
 
+import BraidDesign
 import SwiftUI
 
 /// One status's non-color presentation: the shape and the word the row,

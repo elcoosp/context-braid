@@ -287,7 +287,7 @@ final class ArtifactPreviewTests: XCTestCase {
         // The zero-comment EOCD is the final 22 bytes; cutting 8 bytes
         // before it truncates the second central record while the EOCD's
         // claimed count still says two.
-        let cut = full.prefix(full.count - 22 - 8)
+        let cut = full.prefix(full.count - 22 - 8) + full.suffix(22)
         guard case let .archive(zip) = ArtifactPreview.outline(
             forData: Data(cut), suggestedName: nil
         ) else {

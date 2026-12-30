@@ -36,26 +36,36 @@ import BraidWidgets
 import Foundation
 import WidgetKit
 
+/// AppIntents' `IntentDialog` takes a `LocalizedStringResource`; the
+/// computed dialogs here are already-resolved strings, so wrap them
+/// through the literal initializer.
+private func resolvedDialog(_ text: String) -> IntentDialog {
+    IntentDialog(LocalizedStringResource(stringLiteral: text))
+}
+
 // MARK: - The Control Center pause toggle (M117 A2 → M118)
 
-/// The stateful Control Center control's toggle (macOS 15/iOS 18
-/// `ToggleIntent`): `activate` pauses, `deactivate` resumes — the mode
-/// IS the target state, so the control never needs to read the gate to
-/// write it (the menu bar's read-back reflects the write, INV-15).
+/// The stateful Control Center control's toggle (macOS 15
+/// `SetValueIntent` for `ControlWidgetToggle`): the boolean value IS the
+/// target state, so the control never needs to read the gate to write it
+/// (the menu bar's read-back reflects the write, INV-15).
 @available(macOS 15.0, *)
-struct BraidPauseToggleIntent: ToggleIntent {
-    static var title: LocalizedStringResource = "intent.toggle_pause.title"
+struct BraidPauseToggleIntent: SetValueIntent {
+    static var title: LocalizedStringResource = LocalizedStringResource("intent.toggle_pause.title")
     static var description: IntentDescription = IntentDescription(
-        "intent.toggle_pause.description"
+        LocalizedStringResource("intent.toggle_pause.description")
     )
 
-    func perform(mode: ToggleIntentMode) async throws {
-        let paused = mode == .activate
+    @Parameter(title: LocalizedStringResource("intent.toggle_pause.paused.title"))
+    var value: Bool
+
+    func perform() async throws -> some IntentResult {
         try await BraidIntentSession.withSession { client in
             try await client.setNotificationsPaused(
-                paused, socketPath: BraidClient.defaultSocketPath()
+                value, socketPath: BraidClient.defaultSocketPath()
             )
         }
+        return .result()
     }
 }
 
@@ -101,7 +111,7 @@ struct BraidWidgetFocusIntent: AppIntent {
             return .result(dialog: IntentDialog("intent.widget_focus.no_snapshot"))
         }
         guard let route = WidgetActionDecision.focusRoute(forRepo: repo, snapshot: snapshot) else {
-            return .result(dialog: IntentDialog(
+            return .result(dialog: resolvedDialog(
                 String.localizedStringWithFormat(
                     NSLocalizedString(
                         "intent.widget_focus.unknown_repo", comment: ""
@@ -134,7 +144,7 @@ struct BraidWidgetFocusIntent: AppIntent {
         } else {
             dialog = String.localizedStringWithFormat(format, repo)
         }
-        return .result(dialog: IntentDialog(dialog))
+        return .result(dialog: resolvedDialog(dialog))
     }
 }
 
@@ -163,7 +173,7 @@ struct BraidWidgetAckIntent: AppIntent {
             WidgetIntentSnapshot.write(snapshot.acknowledging(itemId: itemId))
         }
         let copy = WidgetActionDecision.ackCopy(resolved: resolved)
-        return .result(dialog: IntentDialog(NSLocalizedString(copy.key, comment: "")))
+        return .result(dialog: resolvedDialog(NSLocalizedString(copy.key, comment: "")))
     }
 }
 
@@ -193,7 +203,7 @@ struct BraidWidgetMuteIntent: AppIntent {
             )
         }
         let copy = WidgetActionDecision.muteCopy(untilMs: untilMs, nowMs: nowMs)
-        return .result(dialog: IntentDialog(
+        return .result(dialog: resolvedDialog(
             String.localizedStringWithFormat(
                 NSLocalizedString(copy.key, comment: ""),
                 repo,
@@ -215,6 +225,10 @@ struct BraidFocusFilter: SetFocusFilterIntent {
         "intent.focus_filter.description"
     )
 
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(title: LocalizedStringResource("ContextBraid Focus"))
+    }
+
     /// The filter's stable identity — one filter, every Focus maps its own
     /// mode name through the parameter.
     var id = UUID(uuidString: "4F6C1B7A-0E52-4A11-9B3D-8A21C6F0B117")!
@@ -232,7 +246,7 @@ struct BraidFocusFilter: SetFocusFilterIntent {
             try await client.applyFocusMode(mode, active: true)
         }
         if let preset = result.preset {
-            return .result(dialog: IntentDialog(
+            return .result(dialog: resolvedDialog(
                 String.localizedStringWithFormat(
                     NSLocalizedString(
                         "intent.focus_filter.applied", comment: ""
@@ -242,7 +256,7 @@ struct BraidFocusFilter: SetFocusFilterIntent {
             ))
         }
         // The honest no-op (A2): the mode is not in the settings map.
-        return .result(dialog: IntentDialog(
+        return .result(dialog: resolvedDialog(
             String.localizedStringWithFormat(
                 NSLocalizedString("intent.focus_filter.unmapped", comment: ""),
                 mode
@@ -281,7 +295,7 @@ struct TogglePauseIntent: AppIntent {
     var paused: Bool
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        try await BraidIntentSession.withSession { client in
+        let copy = try await BraidIntentSession.withSession { client in
             // The v1 shim write seam (the same line the menu bar toggle
             // sends), then the honest read-back decides the dialog.
             try await client.setNotificationsPaused(
@@ -291,9 +305,7 @@ struct TogglePauseIntent: AppIntent {
             let effective = config.paused ?? paused
             return WidgetActionDecision.pauseCopy(effective: effective)
         }
-        .map { copy in
-            .result(dialog: IntentDialog(NSLocalizedString(copy.key, comment: "")))
-        }
+        return .result(dialog: resolvedDialog(NSLocalizedString(copy.key, comment: "")))
     }
 }
 

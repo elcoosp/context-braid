@@ -116,10 +116,10 @@ public struct LoginItemService: Sendable {
         try registrar.unregister()
     }
 
-    /// Maps `SMAppService.AuthorizationState` onto [`LoginItemState`].
+    /// Maps `SMAppService.Status` onto [`LoginItemState`].
     /// Public so the production registrar shares one mapping with tests.
-    public static func map(_ authorization: SMAppService.AuthorizationState) -> LoginItemState {
-        switch authorization {
+    public static func map(_ status: SMAppService.Status) -> LoginItemState {
+        switch status {
         case .enabled: .enabled
         case .requiresApproval: .requiresApproval
         case .notRegistered: .notRegistered

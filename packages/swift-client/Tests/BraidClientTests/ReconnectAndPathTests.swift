@@ -42,7 +42,7 @@ final class ReconnectAndPathTests: XCTestCase {
     /// Exhausted attempts surface the last transport error honestly.
     func testConnectGivesUpAfterMaxAttempts() async {
         let transport = FakeDaemonTransport(handlers: [:])
-        transport.connectFailure = BraidClientError.transport("still down")
+        transport.persistentConnectFailure = BraidClientError.transport("still down")
         let client = BraidClient(transport: transport, sleep: { _ in })
         do {
             _ = try await client.connect(

@@ -67,7 +67,7 @@ final class MenuBarViewModelTests: XCTestCase {
         try await Task.sleep(nanoseconds: 50_000_000)
         XCTAssertEqual(model.state.iconState, .working, "the feed drives the icon")
         XCTAssertEqual(model.state.workingCount, 1)
-        XCTAssertEqual(fake.requests, ["session.open", "config.get", "dashboard.subscribe"])
+        XCTAssertEqual(fake.requests, ["session.open", "config.get", "dashboard.subscribe", "inbox.list", "notify.subscribe"])
 
         await model.stop()
         XCTAssertEqual(model.state.iconState, .disconnected, "stopping is honest")

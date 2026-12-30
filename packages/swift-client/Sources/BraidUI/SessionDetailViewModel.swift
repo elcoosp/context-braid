@@ -113,12 +113,16 @@ public final class SessionDetailViewModel: ObservableObject {
             }
             rederive()
             let updates = try await client.subscribeDashboard(includeSnapshot: true)
+            var iterator = updates.makeAsyncIterator()
+            if let first = await iterator.next() {
+                apply(update: first)
+            }
             feedTask = Task { [weak self] in
-                for await update in updates {
+                while let update = await iterator.next() {
                     self?.apply(update: update)
                 }
             }
-            reloadDetail()
+            await loadDetail()
         } catch {
             connection = .failed(SessionDetailViewModel.describe(error))
             lastError = SessionDetailViewModel.describe(error)
@@ -220,6 +224,8 @@ public final class SessionDetailViewModel: ObservableObject {
                 lastOutcomeNote = "the apply produced no branch"
             }
         } catch {
+            pendingApplyPlan = []
+            stashedApplyParams = nil
             lastError = SessionDetailViewModel.describe(error)
         }
     }
@@ -241,6 +247,15 @@ public final class SessionDetailViewModel: ObservableObject {
     /// The one-shot detail reads per selection: the timeline page and the
     /// artifact page (A1: load-on-open, no polling; failures stay honest).
     private func reloadDetail() {
+        detailTask?.cancel()
+        detailTask = Task { [weak self] in
+            await self?.loadDetail()
+        }
+    }
+
+    /// The one-shot detail reads (awaited by `start`, spawned on a
+    /// selection change).
+    private func loadDetail() async {
         let id = sessionId
         guard !id.isEmpty else {
             timeline = nil
@@ -248,34 +263,30 @@ public final class SessionDetailViewModel: ObservableObject {
             rederive()
             return
         }
-        detailTask?.cancel()
-        detailTask = Task { [weak self] in
-            guard let self else { return }
-            let timelineResult = try? await self.client.sessionTimeline(id: id, limit: nil)
-            let artifactPage = try? await self.client.listArtifacts(
-                limit: UInt32(SessionDetailDerivation.artifactPageLimit)
+        let timelineResult = try? await client.sessionTimeline(id: id, limit: nil)
+        let artifactPage = try? await client.listArtifacts(
+            limit: UInt32(SessionDetailDerivation.artifactPageLimit)
+        )
+        if Task.isCancelled { return }
+        if let timelineResult {
+            timeline = timelineResult
+        } else if timeline == nil {
+            timeline = SessionTimelineResult(
+                open_turn: nil, ring_cap: 0, turns: []
             )
-            if Task.isCancelled { return }
-            if let timelineResult {
-                self.timeline = timelineResult
-            } else if self.timeline == nil {
-                self.timeline = SessionTimelineResult(
-                    turns: [], open_turn: nil, ring_cap: 0
-                )
-            }
-            if let artifactPage {
-                // The honest join: the session's bound repository path
-                // (the M131 `location.repo` facts). Unbound sessions
-                // attribute nothing — the inbox owns those, never a guess.
-                let repoPath = self.currentSummary()?.repo.flatMap { repo in
-                    self.payload?.projects.first { $0.repo_name == repo }?.repo_path
-                }
-                self.artifacts = SessionDetailDerivation.artifactsFor(
-                    sessionId: id, repoPath: repoPath, page: artifactPage
-                )
-            }
-            self.rederive()
         }
+        if let artifactPage {
+            // The honest join: the session's bound repository path
+            // (the M131 `location.repo` facts). Unbound sessions
+            // attribute nothing — the inbox owns those, never a guess.
+            let repoPath = currentSummary()?.repo.flatMap { repo in
+                payload?.projects.first { $0.repo_name == repo }?.repo_path
+            }
+            artifacts = SessionDetailDerivation.artifactsFor(
+                sessionId: id, repoPath: repoPath, page: artifactPage
+            )
+        }
+        rederive()
     }
 
     /// The single derivation call every state change funnels through.
@@ -383,7 +394,7 @@ public final class SessionDetailViewModel: ObservableObject {
             return
         }
         stashedApplyParams = params
-        pendingApplyPlan = result.plan.map(\.path)
+        pendingApplyPlan = result.plan?.map { $0.path } ?? []
         lastOutcomeNote = nil
     }
 
@@ -402,8 +413,7 @@ public final class SessionDetailViewModel: ObservableObject {
     private func archiveSession(_ session: SessionSummary) async throws {
         let archived = try await client.archiveSession(id: session.id)
         if !archived {
-            lastError = "the session was not archived (unknown id)"
-            return
+            throw BraidClientError.transport("the session was not archived (unknown id)")
         }
         payload = try await client.getDashboard()
         rederive()
@@ -428,6 +438,7 @@ public final class SessionDetailViewModel: ObservableObject {
     /// One-line error description for the honest failure surfaces.
     private static func describe(_ error: Error) -> String {
         if let clientError = error as? BraidClientError {
+            if case let .transport(reason) = clientError { return reason }
             return clientError.description
         }
         return "\(error)"
@@ -503,21 +514,21 @@ public extension SessionDetailViewModel {
         )
         fake.seed(
             timeline: SessionTimelineResult(
-                turns: [
-                    TimelineTurnDto(at_ms: 3_000, duration_ms: 74_000, status: "completed", turn_id: "t-2"),
-                    TimelineTurnDto(at_ms: 2_000, duration_ms: 45_000, status: "completed", turn_id: "t-1"),
-                ],
                 open_turn: TimelineTurnDto(
                     at_ms: 5_000, duration_ms: nil, status: "working", turn_id: "t-3"
                 ),
-                ring_cap: 32
+                ring_cap: 32,
+                turns: [
+                    TimelineTurnDto(at_ms: 3_000, duration_ms: 74_000, status: "completed", turn_id: "t-2"),
+                    TimelineTurnDto(at_ms: 2_000, duration_ms: 45_000, status: "completed", turn_id: "t-1"),
+                ]
             )
         )
         fake.seed(
             applyResult: ArtifactApplyResult(
-                applied: false, branch: nil, worktree_path: nil, base_sha: nil,
-                head_sha: nil, diff_stat: nil,
-                plan: [ArtifactApplyPlanEntry(path: "src/core.ts")]
+                applied: false, base_sha: nil, branch: nil, diff_stat: nil,
+                head_sha: nil, plan: [ArtifactApplyPlanEntry(path: "src/core.ts")],
+                worktree_path: nil
             )
         )
         fake.seed(

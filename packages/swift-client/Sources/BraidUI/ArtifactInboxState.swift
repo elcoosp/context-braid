@@ -114,8 +114,10 @@ public struct ArtifactInboxState: Equatable, Sendable {
     // MARK: Derivation
 
     public static func repoLabel(of artifact: ArtifactSummary) -> String {
-        let prefix = artifact.name.split(separator: "--", maxSplits: 1).first.map(String.init) ?? ""
-        let trimmed = prefix.trimmingCharacters(in: .whitespaces)
+        guard artifact.name.contains("--"),
+            let prefix = artifact.name.split(separator: "--", maxSplits: 1).first
+        else { return "drop" }
+        let trimmed = String(prefix).trimmingCharacters(in: .whitespaces)
         return trimmed.isEmpty ? "drop" : trimmed
     }
 
@@ -125,18 +127,22 @@ public struct ArtifactInboxState: Equatable, Sendable {
 
     public static func filter(rows: [ArtifactInboxRow], filter: ArtifactInboxFilter) -> [ArtifactInboxRow] {
         let query = filter.query.trimmingCharacters(in: .whitespaces).lowercased()
-        return rows.filter { row in
-            if let kind = filter.kind.matches, row.artifact.kind != kind { return false }
-            if let state = filter.state.matches, row.artifact.state != state { return false }
-            if query.isEmpty { return true }
+        var visible: [ArtifactInboxRow] = []
+        for row in rows {
+            if let kind = filter.kind.matches, row.artifact.kind != kind { continue }
+            if let state = filter.state.matches, row.artifact.state != state { continue }
+            if query.isEmpty {
+                visible.append(row)
+                continue
+            }
             let haystack = [
                 row.artifact.name,
                 row.repoLabel,
-                row.artifact.session ?? "",
-                row.artifact.repo ?? "",
+                row.artifact.repoPath ?? "",
             ].joined(separator: " ").lowercased()
-            return haystack.contains(query)
+            if haystack.contains(query) { visible.append(row) }
         }
+        return visible
     }
 
     /// The one derivation entry point (the M95 pattern: pure, testable).
@@ -147,7 +153,7 @@ public struct ArtifactInboxState: Equatable, Sendable {
         preview: ArtifactPreviewState,
         lastActionReport: String?
     ) -> ArtifactInboxState {
-        let visible = filter(rows: rows, filter: filter)
+        let visible = Self.filter(rows: rows, filter: filter)
         let emptyState: ArtifactInboxEmptyState
         if rows.isEmpty {
             emptyState = .emptyPage

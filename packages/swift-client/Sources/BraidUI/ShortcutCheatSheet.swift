@@ -47,6 +47,10 @@ public enum ShortcutContext: String, CaseIterable, Sendable {
     case raycastCockpitEmpty
     /// The Raycast "Agent Inbox" command (M116).
     case raycastAgentInbox
+    /// The Raycast "Review Queue" command (M133).
+    case raycastReviewQueue
+    /// The Raycast menu-bar command.
+    case raycastMenuBar
     /// The global, user-configured hotkey vocabulary (M98).
     case global
 
@@ -54,7 +58,9 @@ public enum ShortcutContext: String, CaseIterable, Sendable {
     public var surface: Surface {
         switch self {
         case .cockpit, .palette, .sessionDetail, .settings: .app
-        case .raycastCockpit, .raycastCockpitEmpty, .raycastAgentInbox: .raycast
+        case .raycastCockpit, .raycastCockpitEmpty, .raycastAgentInbox, .raycastReviewQueue,
+             .raycastMenuBar:
+            .raycast
         case .global: .global
         }
     }
@@ -165,17 +171,25 @@ public enum ShortcutMap {
         of bindingIds: [String], glyphs: [String: String], in context: ShortcutContext
     ) -> [String] {
         let mapEntries = entries(in: context)
+        let bindingSet = Set(bindingIds)
         var problems: [String] = []
-        for entry in mapEntries where glyphs[entry.id] == nil {
-            problems.append("\(context.rawValue).\(entry.id) has no \(bindingIds.isEmpty ? "binding" : "glyph")")
+        for entry in mapEntries where !bindingSet.contains(entry.id) {
+            problems.append(
+                "\(context.rawValue).\(entry.id) is in the map but missing from the binding enum"
+            )
         }
-        for (id, glyph) in glyphs.sorted(by: { $0.key < $1.key }) {
-            let mapEntry = mapEntries.first { $0.id == id }
-            if mapEntry == nil {
+        for id in bindingIds {
+            guard let mapEntry = mapEntries.first(where: { $0.id == id }) else {
                 problems.append("\(context.rawValue).\(id) is bound in code but missing from the map")
-            } else if mapEntry?.glyph != glyph {
+                continue
+            }
+            guard let glyph = glyphs[id] else {
+                problems.append("\(context.rawValue).\(id) has no glyph but the map says \(mapEntry.glyph)")
+                continue
+            }
+            if glyph != mapEntry.glyph {
                 problems.append(
-                    "\(context.rawValue).\(id) renders \(glyph) but the map says \(mapEntry?.glyph ?? "nothing")"
+                    "\(context.rawValue).\(id) renders \(glyph) but the map says \(mapEntry.glyph)"
                 )
             }
         }

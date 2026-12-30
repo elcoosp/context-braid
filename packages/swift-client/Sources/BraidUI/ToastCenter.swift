@@ -10,6 +10,7 @@
 // §4) and tests sweep the queue deterministically with the injected
 // clock (M24's fake rule, no sleeps).
 
+import BraidDesign
 import Foundation
 
 /// One toast's outcome class. The word rides with the kind (M120: meaning

@@ -158,7 +158,9 @@ public final class OnboardingViewModel: ObservableObject {
                 layer: .default,
                 section: "repos",
                 value: .object(["pinned": .array([]), "roots": .array([])])
-            )]
+            )],
+            system_path: nil,
+            user_path: nil
         ))
         fake.seed(catalogue: PlatformCatalogueResult(
             agents: [
@@ -198,7 +200,7 @@ public final class OnboardingViewModel: ObservableObject {
             ]
         ))
         fake.seed(repos: [])
-        fake.seed(repoAdd: RepoAddResult(path: "/Users/demo/Projects/beam", pinned: true, repo_name: "beam"))
+        fake.seed(repoAdd: RepoAddResult(repo_name: "beam", path: "/Users/demo/Projects/beam", pinned: true))
         fake.seed(soundPreview: SoundPreviewResult(kind: "task_review", sound: .named("breeze")))
         let model = OnboardingViewModel(client: fake, store: InMemoryOnboardingStore())
         model.isDemo = true

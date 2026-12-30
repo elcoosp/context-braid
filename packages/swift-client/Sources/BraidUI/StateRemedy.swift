@@ -13,4 +13,6 @@ public enum StateRemedy: Equatable, Sendable {
     /// Re-query the daemon for the surface's describe (permissions,
     /// shortcuts, settings panes).
     case refresh
+    /// No in-surface fix exists; the surface links the documentation.
+    case docsLinkOnly
 }

@@ -59,12 +59,13 @@ public enum HotKeyKey: Equatable, Sendable {
       "HOME", "END", "PAGEUP", "PAGEDOWN", "LEFT", "RIGHT", "UP", "DOWN",
     ]
     guard named.contains(upper) else { return nil }
-    return .named(
-      upper == "ENTER" ? "Return"
-        : upper == "ESC" ? "Escape"
-        : upper == "DEL" ? "Delete"
-        : upper
-    )
+    let canonical: [String: String] = [
+      "SPACE": "Space", "TAB": "Tab", "RETURN": "Return", "ENTER": "Return",
+      "ESCAPE": "Escape", "ESC": "Escape", "DELETE": "Delete", "DEL": "Delete",
+      "HOME": "Home", "END": "End", "PAGEUP": "PageUp", "PAGEDOWN": "PageDown",
+      "LEFT": "Left", "RIGHT": "Right", "UP": "Up", "DOWN": "Down",
+    ]
+    return .named(canonical[upper] ?? upper)
   }
 }
 
@@ -313,14 +314,14 @@ public struct HotKeyState: Equatable, Sendable {
       let binding = bindings[entry.id]
       let conflictOwner: String?
       if let text = binding, let accelerator = Accelerator.parse(text) {
+        let inAppOwner = ShortcutMapData.allEntries
+          .first {
+            $0.context != ShortcutContext.global.rawValue && $0.accelerator != nil
+              && $0.accelerator.flatMap(Accelerator.parse) == accelerator
+          }
+          .map { "the in-app \($0.context).\($0.id) binding" }
         conflictOwner = SYSTEM_CONFLICTS.first(where: { $0.accelerator == accelerator })?
-          .owner
-          ?? ShortcutMapData.allEntries
-            .first {
-              $0.context != ShortcutContext.global.rawValue && $0.accelerator != nil
-                && $0.accelerator.flatMap(Accelerator.parse) == accelerator
-            }?
-            .map { "the in-app \($0.context).\($0.id) binding" }
+          .owner ?? inAppOwner
       } else {
         conflictOwner = nil
       }

@@ -46,63 +46,63 @@ public enum ShortcutMapData {
     /// and the cheat-sheet derivation both walk this list).
     public static let allEntries: [ShortcutMapEntry] = [
         // cockpit — Cockpit window (M93)
-        ShortcutMapEntry(context: "cockpit", id: "moveUp", title: "Move selection up", glyph: "↑", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "cockpit", id: "moveDown", title: "Move selection down", glyph: "↓", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "cockpit", id: "focus", title: "Focus session / open repository", glyph: "⏎", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "cockpit", id: "openEditor", title: "Open repository in editor", glyph: "⌘O", accelerator: "Cmd+O", aligns: nil, note: nil)
-        ShortcutMapEntry(context: "cockpit", id: "openTerminal", title: "Open repository in terminal", glyph: "⌘T", accelerator: "Cmd+T", aligns: nil, note: nil)
-        ShortcutMapEntry(context: "cockpit", id: "mute", title: "Mute repository for 8 hours", glyph: "⌘M", accelerator: "Cmd+M", aligns: nil, note: nil)
-        ShortcutMapEntry(context: "cockpit", id: "pin", title: "Pin session to repository", glyph: "⌘P", accelerator: "Cmd+P", aligns: nil, note: nil)
-        ShortcutMapEntry(context: "cockpit", id: "cheatSheet", title: "Show keyboard shortcuts", glyph: "⌘/", accelerator: "Cmd+/", aligns: nil, note: nil)
+        ShortcutMapEntry(context: "cockpit", id: "moveUp", title: "Move selection up", glyph: "↑", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "cockpit", id: "moveDown", title: "Move selection down", glyph: "↓", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "cockpit", id: "focus", title: "Focus session / open repository", glyph: "⏎", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "cockpit", id: "openEditor", title: "Open repository in editor", glyph: "⌘O", accelerator: "Cmd+O", aligns: nil, note: nil),
+        ShortcutMapEntry(context: "cockpit", id: "openTerminal", title: "Open repository in terminal", glyph: "⌘T", accelerator: "Cmd+T", aligns: nil, note: nil),
+        ShortcutMapEntry(context: "cockpit", id: "mute", title: "Mute repository for 8 hours", glyph: "⌘M", accelerator: "Cmd+M", aligns: nil, note: nil),
+        ShortcutMapEntry(context: "cockpit", id: "pin", title: "Pin session to repository", glyph: "⌘P", accelerator: "Cmd+P", aligns: nil, note: nil),
+        ShortcutMapEntry(context: "cockpit", id: "cheatSheet", title: "Show keyboard shortcuts", glyph: "⌘/", accelerator: "Cmd+/", aligns: nil, note: nil),
         // palette — Command palette (M94)
-        ShortcutMapEntry(context: "palette", id: "moveUp", title: "Move the selection up", glyph: "↑", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "palette", id: "moveDown", title: "Move the selection down", glyph: "↓", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "palette", id: "runDefault", title: "Run the selected result", glyph: "⏎", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "palette", id: "quickToggle", title: "Toggle to the previous workspace (editor, browser and terminal)", glyph: "⌥⇥", accelerator: "Alt+Tab", aligns: nil, note: nil)
-        ShortcutMapEntry(context: "palette", id: "actionsScope", title: "Scope to actions", glyph: ">", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "palette", id: "sessionsScope", title: "Scope to sessions", glyph: "@", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "palette", id: "reposScope", title: "Scope to repositories", glyph: "#", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "palette", id: "clearQuery", title: "Clear the query", glyph: "esc", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "palette", id: "cheatSheet", title: "Show keyboard shortcuts", glyph: "⌘/", accelerator: "Cmd+/", aligns: nil, note: nil)
+        ShortcutMapEntry(context: "palette", id: "moveUp", title: "Move the selection up", glyph: "↑", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "palette", id: "moveDown", title: "Move the selection down", glyph: "↓", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "palette", id: "runDefault", title: "Run the selected result", glyph: "⏎", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "palette", id: "quickToggle", title: "Toggle to the previous workspace (editor, browser and terminal)", glyph: "⌥⇥", accelerator: "Alt+Tab", aligns: nil, note: nil),
+        ShortcutMapEntry(context: "palette", id: "actionsScope", title: "Scope to actions", glyph: ">", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "palette", id: "sessionsScope", title: "Scope to sessions", glyph: "@", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "palette", id: "reposScope", title: "Scope to repositories", glyph: "#", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "palette", id: "clearQuery", title: "Clear the query", glyph: "esc", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "palette", id: "cheatSheet", title: "Show keyboard shortcuts", glyph: "⌘/", accelerator: "Cmd+/", aligns: nil, note: nil),
         // sessionDetail — Session detail window (M95)
-        ShortcutMapEntry(context: "sessionDetail", id: "cheatSheet", title: "Show keyboard shortcuts", glyph: "⌘/", accelerator: "Cmd+/", aligns: nil, note: "The detail window's actions are button-owned today (M95); every new binding lands in this map first so the cheat sheet can never drift.")
+        ShortcutMapEntry(context: "sessionDetail", id: "cheatSheet", title: "Show keyboard shortcuts", glyph: "⌘/", accelerator: "Cmd+/", aligns: nil, note: "The detail window's actions are button-owned today (M95); every new binding lands in this map first so the cheat sheet can never drift."),
         // settings — Settings window (M96)
-        ShortcutMapEntry(context: "settings", id: "cheatSheet", title: "Show keyboard shortcuts", glyph: "⌘/", accelerator: "Cmd+/", aligns: nil, note: nil)
-        ShortcutMapEntry(context: "settings", id: "permissionsRefresh", title: "Re-check permission statuses (permissions pane)", glyph: "⌘R", accelerator: "Cmd+R", aligns: nil, note: nil)
+        ShortcutMapEntry(context: "settings", id: "cheatSheet", title: "Show keyboard shortcuts", glyph: "⌘/", accelerator: "Cmd+/", aligns: nil, note: nil),
+        ShortcutMapEntry(context: "settings", id: "permissionsRefresh", title: "Re-check permission statuses (permissions pane)", glyph: "⌘R", accelerator: "Cmd+R", aligns: nil, note: nil),
         // raycastCockpit — Open Project Cockpit command (index + actions panel)
-        ShortcutMapEntry(context: "raycastCockpit", id: "openPreferences", title: "Open Extension Preferences", glyph: "⌘⇧,", accelerator: "Shift+Cmd+,", aligns: nil, note: "Raycast's standard preferences binding.")
-        ShortcutMapEntry(context: "raycastCockpit", id: "cycleProject", title: "Cycle Project Windows", glyph: "⌥⇥", accelerator: "Alt+tab", aligns: "palette.quickToggle", note: nil)
-        ShortcutMapEntry(context: "raycastCockpit", id: "jumpAlert", title: "Jump to Next Agent Alert", glyph: "⌥A", accelerator: "Alt+a", aligns: nil, note: "The app twin is the configurable global jump action (M98), not a fixed in-app key.")
-        ShortcutMapEntry(context: "raycastCockpit", id: "openLatestPR", title: "Open Latest PR", glyph: "⌘G", accelerator: "Cmd+g", aligns: nil, note: "Raycast-only: the app cockpit surfaces PRs as badges, not a browser open.")
-        ShortcutMapEntry(context: "raycastCockpit", id: "openRepoGitHub", title: "Open Repository on GitHub", glyph: "⌘⇧G", accelerator: "Shift+Cmd+g", aligns: nil, note: nil)
-        ShortcutMapEntry(context: "raycastCockpit", id: "copyHeadSha", title: "Copy HEAD Commit SHA", glyph: "⌘⇧H", accelerator: "Shift+Cmd+h", aligns: nil, note: nil)
-        ShortcutMapEntry(context: "raycastCockpit", id: "openInEditor", title: "Open in Editor", glyph: "⌘O", accelerator: "Cmd+o", aligns: "cockpit.openEditor", note: "M127 alignment: was Raycast's Common.Edit (⌘E); now mirrors the cockpit's ⌘O.")
-        ShortcutMapEntry(context: "raycastCockpit", id: "toggleMute", title: "Mute Repo Alerts", glyph: "⌘M", accelerator: "Cmd+m", aligns: "cockpit.mute", note: nil)
-        ShortcutMapEntry(context: "raycastCockpit", id: "openTerminal", title: "Open in Terminal", glyph: "⌘T", accelerator: "Cmd+t", aligns: "cockpit.openTerminal", note: nil)
-        ShortcutMapEntry(context: "raycastCockpit", id: "toggleDetail", title: "Show Detail Pane", glyph: "⌘I", accelerator: "Cmd+i", aligns: nil, note: nil)
-        ShortcutMapEntry(context: "raycastCockpit", id: "copyDropPrompt", title: "Copy Agent ZIP Drop Prompt", glyph: "⌘U", accelerator: "Cmd+u", aligns: nil, note: "Raycast-only: the drop prompt is the Raycast/extension flow (M98 T3 hints the global action separately).")
-        ShortcutMapEntry(context: "raycastCockpit", id: "copyRepoPath", title: "Copy Repository Path", glyph: "⌘C", accelerator: "Cmd+c", aligns: nil, note: "Raycast's standard copy binding (Common.Copy).")
+        ShortcutMapEntry(context: "raycastCockpit", id: "openPreferences", title: "Open Extension Preferences", glyph: "⌘⇧,", accelerator: "Shift+Cmd+,", aligns: nil, note: "Raycast's standard preferences binding."),
+        ShortcutMapEntry(context: "raycastCockpit", id: "cycleProject", title: "Cycle Project Windows", glyph: "⌥⇥", accelerator: "Alt+tab", aligns: "palette.quickToggle", note: nil),
+        ShortcutMapEntry(context: "raycastCockpit", id: "jumpAlert", title: "Jump to Next Agent Alert", glyph: "⌥A", accelerator: "Alt+a", aligns: nil, note: "The app twin is the configurable global jump action (M98), not a fixed in-app key."),
+        ShortcutMapEntry(context: "raycastCockpit", id: "openLatestPR", title: "Open Latest PR", glyph: "⌘G", accelerator: "Cmd+g", aligns: nil, note: "Raycast-only: the app cockpit surfaces PRs as badges, not a browser open."),
+        ShortcutMapEntry(context: "raycastCockpit", id: "openRepoGitHub", title: "Open Repository on GitHub", glyph: "⌘⇧G", accelerator: "Shift+Cmd+g", aligns: nil, note: nil),
+        ShortcutMapEntry(context: "raycastCockpit", id: "copyHeadSha", title: "Copy HEAD Commit SHA", glyph: "⌘⇧H", accelerator: "Shift+Cmd+h", aligns: nil, note: nil),
+        ShortcutMapEntry(context: "raycastCockpit", id: "openInEditor", title: "Open in Editor", glyph: "⌘O", accelerator: "Cmd+o", aligns: "cockpit.openEditor", note: "M127 alignment: was Raycast's Common.Edit (⌘E); now mirrors the cockpit's ⌘O."),
+        ShortcutMapEntry(context: "raycastCockpit", id: "toggleMute", title: "Mute Repo Alerts", glyph: "⌘M", accelerator: "Cmd+m", aligns: "cockpit.mute", note: nil),
+        ShortcutMapEntry(context: "raycastCockpit", id: "openTerminal", title: "Open in Terminal", glyph: "⌘T", accelerator: "Cmd+t", aligns: "cockpit.openTerminal", note: nil),
+        ShortcutMapEntry(context: "raycastCockpit", id: "toggleDetail", title: "Show Detail Pane", glyph: "⌘I", accelerator: "Cmd+i", aligns: nil, note: nil),
+        ShortcutMapEntry(context: "raycastCockpit", id: "copyDropPrompt", title: "Copy Agent ZIP Drop Prompt", glyph: "⌘U", accelerator: "Cmd+u", aligns: nil, note: "Raycast-only: the drop prompt is the Raycast/extension flow (M98 T3 hints the global action separately)."),
+        ShortcutMapEntry(context: "raycastCockpit", id: "copyRepoPath", title: "Copy Repository Path", glyph: "⌘C", accelerator: "Cmd+c", aligns: nil, note: "Raycast's standard copy binding (Common.Copy)."),
         // raycastCockpitEmpty — Open Project Cockpit empty state (setup actions)
-        ShortcutMapEntry(context: "raycastCockpitEmpty", id: "copySetupCommand", title: "Copy the setup command (repos add / doctor)", glyph: "⌘C", accelerator: "Cmd+c", aligns: nil, note: "One copy action per empty state — the branches are mutually exclusive, and the empty panel replaces the cockpit panel rather than stacking on it.")
+        ShortcutMapEntry(context: "raycastCockpitEmpty", id: "copySetupCommand", title: "Copy the setup command (repos add / doctor)", glyph: "⌘C", accelerator: "Cmd+c", aligns: nil, note: "One copy action per empty state — the branches are mutually exclusive, and the empty panel replaces the cockpit panel rather than stacking on it."),
         // raycastAgentInbox — Agent Inbox command (M116)
-        ShortcutMapEntry(context: "raycastAgentInbox", id: "acknowledge", title: "Acknowledge", glyph: "E", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "raycastAgentInbox", id: "snooze", title: "Snooze 10m", glyph: "S", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "raycastAgentInbox", id: "jumpAlert", title: "Jump next alert", glyph: "⌥A", accelerator: "Alt+a", aligns: "raycastCockpit.jumpAlert", note: "M127 alignment: was ⌘J; the same product action now carries one key across both Raycast contexts.")
+        ShortcutMapEntry(context: "raycastAgentInbox", id: "acknowledge", title: "Acknowledge", glyph: "E", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "raycastAgentInbox", id: "snooze", title: "Snooze 10m", glyph: "S", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "raycastAgentInbox", id: "jumpAlert", title: "Jump next alert", glyph: "⌥A", accelerator: "Alt+a", aligns: "raycastCockpit.jumpAlert", note: "M127 alignment: was ⌘J; the same product action now carries one key across both Raycast contexts."),
         // raycastReviewQueue — Review Queue command (M159)
-        ShortcutMapEntry(context: "raycastReviewQueue", id: "apply", title: "Apply artifact", glyph: "A", accelerator: nil, aligns: nil, note: "M159 T1: one-key apply; the INV-12 confirm gate rides the keypress.")
-        ShortcutMapEntry(context: "raycastReviewQueue", id: "discard", title: "Discard", glyph: "D", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "raycastReviewQueue", id: "runTests", title: "Run tests", glyph: "T", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "raycastReviewQueue", id: "openDiff", title: "Open diff", glyph: "O", accelerator: nil, aligns: nil, note: nil)
-        ShortcutMapEntry(context: "raycastReviewQueue", id: "batchDiscardFailing", title: "Discard failing", glyph: "⌘D", accelerator: "Cmd+d", aligns: nil, note: "T1's batch fold: the failing-CI rows in one decide call.")
+        ShortcutMapEntry(context: "raycastReviewQueue", id: "apply", title: "Apply artifact", glyph: "A", accelerator: nil, aligns: nil, note: "M159 T1: one-key apply; the INV-12 confirm gate rides the keypress."),
+        ShortcutMapEntry(context: "raycastReviewQueue", id: "discard", title: "Discard", glyph: "D", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "raycastReviewQueue", id: "runTests", title: "Run tests", glyph: "T", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "raycastReviewQueue", id: "openDiff", title: "Open diff", glyph: "O", accelerator: nil, aligns: nil, note: nil),
+        ShortcutMapEntry(context: "raycastReviewQueue", id: "batchDiscardFailing", title: "Discard failing", glyph: "⌘D", accelerator: "Cmd+d", aligns: nil, note: "T1's batch fold: the failing-CI rows in one decide call."),
         // raycastMenuBar — Menu Bar extra (M92/M107)
-        ShortcutMapEntry(context: "raycastMenuBar", id: "openDashboard", title: "Open the dashboard window", glyph: "⌘O", accelerator: "Cmd+o", aligns: nil, note: "Raycast's standard Open binding (Keyboard.Shortcut.Common.Open); it opens the menu bar's dashboard, not an editor.")
+        ShortcutMapEntry(context: "raycastMenuBar", id: "openDashboard", title: "Open the dashboard window", glyph: "⌘O", accelerator: "Cmd+o", aligns: nil, note: "Raycast's standard Open binding (Keyboard.Shortcut.Common.Open); it opens the menu bar's dashboard, not an editor."),
         // global — System-wide hotkeys (M98, user-configured)
-        ShortcutMapEntry(context: "global", id: "openCockpit", title: "Open Project Cockpit", glyph: "—", accelerator: nil, aligns: nil, note: "The binding is user-configured (Settings → Shortcuts, `shortcuts.set`); the map documents the vocabulary, the daemon serves the live keys.")
-        ShortcutMapEntry(context: "global", id: "openPalette", title: "Open Command Palette", glyph: "—", accelerator: nil, aligns: nil, note: "User-configured (M98).")
-        ShortcutMapEntry(context: "global", id: "cycleProject", title: "Cycle Active Project Windows", glyph: "—", accelerator: nil, aligns: nil, note: "User-configured (M98); Raycast ships the ⌥⇥ twin.")
-        ShortcutMapEntry(context: "global", id: "jumpAlert", title: "Jump to Next Agent Alert", glyph: "—", accelerator: nil, aligns: nil, note: "User-configured (M98); Raycast ships the ⌥A twin.")
-        ShortcutMapEntry(context: "global", id: "toggleMute", title: "Mute the first active workspace", glyph: "—", accelerator: nil, aligns: nil, note: "User-configured (M98).")
-        ShortcutMapEntry(context: "global", id: "togglePause", title: "Pause notifications", glyph: "—", accelerator: nil, aligns: nil, note: "User-configured (M98).")
+        ShortcutMapEntry(context: "global", id: "openCockpit", title: "Open Project Cockpit", glyph: "—", accelerator: nil, aligns: nil, note: "The binding is user-configured (Settings → Shortcuts, `shortcuts.set`); the map documents the vocabulary, the daemon serves the live keys."),
+        ShortcutMapEntry(context: "global", id: "openPalette", title: "Open Command Palette", glyph: "—", accelerator: nil, aligns: nil, note: "User-configured (M98)."),
+        ShortcutMapEntry(context: "global", id: "cycleProject", title: "Cycle Active Project Windows", glyph: "—", accelerator: nil, aligns: nil, note: "User-configured (M98); Raycast ships the ⌥⇥ twin."),
+        ShortcutMapEntry(context: "global", id: "jumpAlert", title: "Jump to Next Agent Alert", glyph: "—", accelerator: nil, aligns: nil, note: "User-configured (M98); Raycast ships the ⌥A twin."),
+        ShortcutMapEntry(context: "global", id: "toggleMute", title: "Mute the first active workspace", glyph: "—", accelerator: nil, aligns: nil, note: "User-configured (M98)."),
+        ShortcutMapEntry(context: "global", id: "togglePause", title: "Pause notifications", glyph: "—", accelerator: nil, aligns: nil, note: "User-configured (M98)."),
     ]
 
     /// The context ids in map order (`ShortcutContext` mirrors).

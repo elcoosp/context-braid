@@ -62,11 +62,15 @@ final class DashboardFeedTests: XCTestCase {
             event: "dashboard.updated",
             data: Self.updatedEvent(seq: 2, patches: [Self.removePatch("alpha")])
         )
-        try await Task.sleep(nanoseconds: 50_000_000)
+        let deadline = Date().addingTimeInterval(5)
+        while received.count < 3 && Date() < deadline {
+            try await Task.sleep(nanoseconds: 20_000_000)
+        }
         await client.close()
         collector.cancel()
 
         XCTAssertEqual(received.count, 3, "snapshot + two folded events")
+        guard received.count == 3 else { return }
         XCTAssertEqual(received[0].seq, 0, "the inline snapshot seeds seq 0")
         XCTAssertEqual(received[1].payload.projects.map(\.repo_name), ["alpha", "beta"])
         XCTAssertEqual(received[2].payload.projects.map(\.repo_name), ["beta"])

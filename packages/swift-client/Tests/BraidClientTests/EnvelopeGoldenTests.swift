@@ -67,6 +67,7 @@ final class EnvelopeGoldenTests: XCTestCase {
     /// code preserved — the UI renders the registry title/remedy from it.
     func testCodedErrorEnvelopeRejects() async throws {
         let transport = FakeDaemonTransport(handlers: [
+            "session.open": { _, _ in sampleCapabilitiesJSON() },
             "dashboard.get": { _, _ in
                 JSONValue([
                     "code": .int(3002),

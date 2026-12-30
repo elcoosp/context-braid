@@ -21,19 +21,12 @@ final class ArtifactInboxTests: XCTestCase {
     ) -> ArtifactSummary {
         ArtifactSummary(
             id: id,
-            kind: kind,
-            size: size,
             name: name,
-            sha256: String(repeating: "a", count: 64),
-            session: "sess-1",
-            platform: "zai",
-            url: nil,
-            repo: repo,
-            worktree: nil,
-            createdAtMs: 1_760_000_000_000,
+            kind: kind,
+            repoPath: repo,
             state: state,
-            safetyVerdict: verdict,
-            safetyNotes: ""
+            verdict: verdict,
+            createdAtMs: 1_760_000_000_000
         )
     }
 
@@ -72,28 +65,36 @@ final class ArtifactInboxTests: XCTestCase {
         XCTAssertEqual(ArtifactSafetyBadge(verdict: nil), .uninspected)
     }
 
+    @MainActor
     func testPreviewMarkdownShapesTheTreePageHonestly() {
         let markdown = ArtifactInboxViewModel.previewMarkdown(ArtifactPreviewResult(
-            artifactId: "art-1", previewKind: "tree",
+            artifact_id: "art-1",
             entries: [
-                ArtifactPreviewEntry(name: "src/main.rs", size: 12, isDir: false),
-                ArtifactPreviewEntry(name: "assets/", size: 0, isDir: true),
+                ArtifactPreviewEntry(is_dir: false, name: "src/main.rs", size: 12),
+                ArtifactPreviewEntry(is_dir: true, name: "assets/", size: 0),
             ],
-            totalEntries: 5200, entriesTruncated: true,
-            text: nil, textTruncated: false
+            entries_truncated: true,
+            preview_kind: "tree",
+            text: nil,
+            text_truncated: false,
+            total_entries: 5200
         ))
-        XCTAssertTrue(markdown.contains("Showing the first 2 of 5,200 entries"), markdown)
+        XCTAssertTrue(markdown.contains("Showing the first 2 of 5200 entries"), markdown)
     }
 
     @MainActor
     func testStartLoadsThePageAndDrivesTheDefaultPreview() async throws {
         let fake = ArtifactInboxClientFake()
         fake.previewAnswer = ArtifactPreviewResult(
-            artifactId: "art-1", previewKind: "tree",
-            entries: [ArtifactPreviewEntry(name: "a.txt", size: 1, isDir: false)],
-            totalEntries: 1, entriesTruncated: false, text: nil, textTruncated: false
+            artifact_id: "art-1",
+            entries: [ArtifactPreviewEntry(is_dir: false, name: "a.txt", size: 1)],
+            entries_truncated: false,
+            preview_kind: "tree",
+            text: nil,
+            text_truncated: false,
+            total_entries: 1
         )
-        let model = ArtifactInboxViewModel(client: fake, listPage: { [makeSummary()] })
+        let model = ArtifactInboxViewModel(client: fake, listPage: { [self.makeSummary()] })
         await model.start()
         XCTAssertEqual(model.state.rows.count, 1)
         XCTAssertEqual(model.state.selectedId, "art-1")
@@ -109,7 +110,7 @@ final class ArtifactInboxTests: XCTestCase {
     @MainActor
     func testCopyPathSurfacesTheHonestMissingAnswer() async throws {
         let fake = ArtifactInboxClientFake()
-        let model = ArtifactInboxViewModel(client: fake, listPage: { [makeSummary()] })
+        let model = ArtifactInboxViewModel(client: fake, listPage: { [self.makeSummary()] })
         await model.start()
         let path = await model.copyPath()
         XCTAssertNil(path, "the fake answers the honest null")

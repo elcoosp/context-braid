@@ -45,7 +45,7 @@ public enum ArtifactPreviewRows {
                 rows.append(Row(label: "Note", value: "The walk hit the entry or byte cap; findings may be incomplete."))
             }
             for entry in zip.entries.prefix(64) {
-                let size = entry.isDirectory ? "-" : ByteCountFormatStyle.format(entry.uncompressedSize)
+                let size = entry.isDirectory ? "-" : Self.format(entry.uncompressedSize)
                 rows.append(Row(label: entry.isDirectory ? "dir" : "file", value: "\(entry.name)  \(size)"))
             }
         case let .patch(outline):
@@ -82,10 +82,14 @@ public enum ArtifactPreviewRows {
         return rows
     }
 
-    struct Row: Equatable, Identifiable, Sendable {
-        let label: String
-        let value: String
-        var id: String { "\(label)|\(value)" }
+    public struct Row: Equatable, Identifiable, Sendable {
+        public let label: String
+        public let value: String
+        public var id: String { "\(label)|\(value)" }
+        public init(label: String, value: String) {
+            self.label = label
+            self.value = value
+        }
     }
 
     /// Human bytes ("1.2 MB") without Foundation formatters the appex

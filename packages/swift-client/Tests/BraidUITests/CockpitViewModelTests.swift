@@ -193,7 +193,9 @@ final class CockpitViewModelTests: XCTestCase {
         let model = await startedModel(fake)
 
         await model.toggleMuteSelection()
-        XCTAssertEqual(fake.mutes["alpha"], 8 * 60 * 60 * 1000 + 1_766_000_000_000)
+        let now = UInt64(Date().timeIntervalSince1970 * 1000)
+        XCTAssertGreaterThanOrEqual(fake.mutes["alpha"] ?? 0, now + 8 * 60 * 60 * 1000 - 5_000)
+        XCTAssertLessThanOrEqual(fake.mutes["alpha"] ?? 0, now + 8 * 60 * 60 * 1000 + 5_000)
         XCTAssertTrue(
             fake.requests.contains("dashboard.get"),
             "the honest read-back re-renders the daemon's mute state (INV-15)"

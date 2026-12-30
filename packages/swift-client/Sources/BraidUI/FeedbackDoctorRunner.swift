@@ -27,14 +27,14 @@ public enum FeedbackDoctorError: Error, Equatable, Sendable {
     /// plain English — the Lingui pipeline does not ride the native app).
     public var userMessage: String {
         switch self {
-        case .spawnFailed: "The braid CLI could not be launched."
+        case .spawnFailed: return "The braid CLI could not be launched."
         case let .nonZeroExit(code, detail):
             let tail = detail.trimmingCharacters(in: .whitespacesAndNewlines)
             return tail.isEmpty
                 ? "The braid doctor exited with code \(code)."
                 : "The braid doctor exited with code \(code): \(tail)"
-        case .bundleNotWritten: "The doctor reported success but no bundle file was written."
-        case .unreadableOutput: "The braid doctor output was not readable text."
+        case .bundleNotWritten: return "The doctor reported success but no bundle file was written."
+        case .unreadableOutput: return "The braid doctor output was not readable text."
         }
     }
 }

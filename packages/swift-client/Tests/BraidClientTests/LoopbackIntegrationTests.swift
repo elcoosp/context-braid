@@ -14,10 +14,11 @@ import XCTest
 /// the canonical frames. POSIX sockets + GCD, mirroring
 /// `crates/braid-daemon`'s framing (`serve_v2`, REQ-041).
 final class LoopbackDaemon {
-    private let path: String
+    let path: String
     private var serverFd: Int32 = -1
     private let queue = DispatchQueue(label: "com.contextbraid.braidclient.loopback")
     private var acceptTask: DispatchWorkItem?
+    private var buffer = Data()
 
     init(path: String) {
         self.path = path

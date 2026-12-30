@@ -55,7 +55,9 @@ final class OnboardingViewModelTests: XCTestCase {
                         "roots": .array(roots.map { .string($0) }),
                     ])
                 )
-            ]
+            ],
+            system_path: nil,
+            user_path: nil
         )
     }
 
@@ -131,10 +133,11 @@ final class OnboardingViewModelTests: XCTestCase {
         fake.seed(repos: [
             RepoEntry(name: "demo", path: "/tmp/demo", pinned: true),
         ])
-        fake.seed(repoAdd: RepoAddResult(path: "/tmp/demo", pinned: true, repo_name: "demo"))
+        fake.seed(repoAdd: RepoAddResult(repo_name: "demo", path: "/tmp/demo", pinned: true))
         let store = InMemoryOnboardingStore()
         let model = OnboardingViewModel(client: fake, store: store)
         await model.start(clientVersion: "0.5.0-beta.1", socketPath: "/tmp/braid.sock")
+        model.complete(.welcome)
 
         await model.addRepoRoot(path: "/tmp/demo")
 
@@ -149,7 +152,7 @@ final class OnboardingViewModelTests: XCTestCase {
         XCTAssertEqual(model.repos.map(\.name), ["demo"])
         XCTAssertEqual(model.state.record(for: .repoRoots)?.state, .completed)
         XCTAssertNotNil(store.snapshot, "progress persists for the resume")
-        XCTAssertEqual(model.currentStep, .browsers, "the flow advances to the first pending step")
+        XCTAssertEqual(model.currentStep, .privacy, "the flow advances to the first pending step")
     }
 
     /// T1: the notification-test step rides the real `sound.preview` verb

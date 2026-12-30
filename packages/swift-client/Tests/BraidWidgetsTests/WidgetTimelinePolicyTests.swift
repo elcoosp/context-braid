@@ -13,6 +13,7 @@
 // reload that fires on every publish (the store write), outside these
 // unit pins — the CI macOS leg exercises the WidgetKit glue.
 
+import BraidClient
 import Foundation
 import XCTest
 

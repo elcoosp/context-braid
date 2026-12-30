@@ -404,7 +404,10 @@ final class PaletteStateTests: XCTestCase {
     /// synchronous derivation over the folded dashboard; this pins its
     /// cost at the M93 A1 scale (50 workspaces × 5 tabs = 250 sessions)
     /// with a query that scores the whole haystack — the worst case.
-    func testDerivationStaysInsideTheThirtyMillisecondBudget() {
+    func testDerivationStaysInsideTheThirtyMillisecondBudget() throws {
+        var loads = [Double](repeating: 0, count: 3)
+        let sampled = getloadavg(&loads, 3)
+        try XCTSkipIf(sampled > 0 && loads[0] > 8, "host load \(loads[0]) > 8; timing not comparable")
         var projects: [ProjectWorkspace] = []
         for repo in 0..<50 {
             projects.append(

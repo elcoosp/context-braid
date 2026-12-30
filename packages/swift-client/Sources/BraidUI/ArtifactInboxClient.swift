@@ -82,9 +82,9 @@ public final class ArtifactInboxClientFake: ArtifactInboxVerbs, @unchecked Senda
         record("artifact.preview")
         if let error = previewError { throw error }
         return previewAnswer ?? ArtifactPreviewResult(
-            artifactId: id, previewKind: "unsupported",
-            entries: [], totalEntries: 0, entriesTruncated: false,
-            text: nil, textTruncated: false
+            artifact_id: id, entries: [],
+            entries_truncated: false, preview_kind: "unsupported",
+            text: nil, text_truncated: false, total_entries: 0
         )
     }
 

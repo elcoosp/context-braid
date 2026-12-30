@@ -457,10 +457,10 @@ public enum CockpitStateDerivation {
         let delta = nowMs > ms ? nowMs - ms : 0
         let seconds = delta / 1000
         switch seconds {
-        case 0..<60: "just now"
-        case 60..<3600: "\(seconds / 60)m ago"
-        case 3600..<86_400: "\(seconds / 3600)h ago"
-        default: "\(seconds / 86_400)d ago"
+        case 0..<60: return "just now"
+        case 60..<3600: return "\(seconds / 60)m ago"
+        case 3600..<86_400: return "\(seconds / 3600)h ago"
+        default: return "\(seconds / 86_400)d ago"
         }
     }
 
@@ -824,10 +824,10 @@ public enum CockpitStateDerivation {
             return "⚠"
         }
         switch tab.status {
-        case .needsAttention: "⚡"
-        case .working: "●"
-        case .completed: "✓"
-        case .idle: "~"
+        case .needsAttention: return "⚡"
+        case .working: return "●"
+        case .completed: return "✓"
+        case .idle: return "~"
         }
     }
 

@@ -76,7 +76,7 @@ let package = Package(
         ),
         .testTarget(
             name: "BraidClientTests",
-            dependencies: ["BraidClient", "BraidDesign", "BraidTestSupport"],
+            dependencies: ["BraidClient", "BraidDesign", "BraidUI", "BraidTestSupport"],
             swiftSettings: [.swiftLanguageMode(.v5)]
         ),
         // M92 T1–T4 (`docs/milestones/M92.md`): the menu-bar derivation and

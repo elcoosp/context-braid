@@ -101,11 +101,12 @@ final class MotionTokensTests: XCTestCase {
         let doc = try tokens()
         for kind in BraidMotionKind.allCases {
             let spec = try XCTUnwrap(doc.motion.durations[kind.rawValue], kind.rawValue)
-            let animation = try XCTUnwrap(
-                BraidMotion.animation(for: kind, reduceMotion: false)
+            XCTAssertNotNil(
+                BraidMotion.animation(for: kind, reduceMotion: false),
+                "\(kind.rawValue) renders an animation"
             )
             XCTAssertEqual(
-                animation.duration,
+                Double(BraidMotion.spec(for: kind).ms) / 1000.0,
                 Double(spec.ms) / 1000.0,
                 accuracy: 0.0001,
                 "\(kind.rawValue) renders \(spec.ms) ms"

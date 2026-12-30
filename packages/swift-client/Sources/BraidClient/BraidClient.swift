@@ -269,6 +269,24 @@ public protocol BraidSessionClient: Sendable {
     /// context pack the detail view's copy action places on the pasteboard.
     func buildPack(repoPath: String, maxTokens: UInt32?) async throws -> PackBuildResult
 
+    // MARK: Storage pane (M156/M163)
+
+    /// One `storage.usage` round trip.
+    func storageUsage() async throws -> StorageUsageAnswer
+    /// One `storage.cleanup.preview` round trip.
+    func storageCleanupPreview() async throws -> StorageCleanupPlanAnswer
+    /// One `storage.cleanup.apply` round trip (consent rides verbatim).
+    func storageCleanupApply(consent: Bool) async throws -> StorageCleanupApplyAnswer
+    /// One `storage.undo` round trip.
+    func storageUndo(token: String) async throws -> StorageUndoAnswer
+    /// One `storage.wipe` round trip.
+    func storageWipe(confirm: Bool) async throws -> StorageWipeAnswer
+
+    /// One v1 `jump_next_alert` line (the URL/Intent action).
+    func jumpToNextAlert(socketPath: String) async throws
+    /// One v1 `cycle_project` line (the URL/Intent action).
+    func cycleProject(socketPath: String) async throws
+
     /// Closes the session.
     func close() async
 }
@@ -1064,20 +1082,6 @@ public actor BraidClient: BraidSessionClient {
     /// One `config.export` round trip (M96 slice 3, T4): the generated
     /// `ConfigExportResult` twin decodes the effective document the panes
     /// render and the import accepts back.
-    /// M156 (`docs/milestones/M156.md`): the storage view's usage read —
-    /// the per-category sizes/ages, the policy echo and the pending
-    /// receipts (the pane's refresh source).
-    func storageUsage() async throws -> StorageUsageAnswer
-    /// M156: the cleanup preview (the A1 consent split, T1).
-    func storageCleanupPreview() async throws -> StorageCleanupPlanAnswer
-    /// M156: the one-click cleanup (A1's consent flag rides verbatim;
-    /// the daemon re-checks fail-closed).
-    func storageCleanupApply(consent: Bool) async throws -> StorageCleanupApplyAnswer
-    /// M156: the undo window's restore, by receipt token.
-    func storageUndo(token: String) async throws -> StorageUndoAnswer
-    /// M163 (`docs/milestones/M163.md`): the confirmed delete-all (the
-    /// Privacy pane's button; the daemon refuses without the flag).
-    func storageWipe(confirm: Bool) async throws -> StorageWipeAnswer
     public func exportConfiguration() async throws -> String {
         let envelope = try await request("config.export")
         guard let result = envelope.result else {
@@ -1548,7 +1552,7 @@ public actor BraidClient: BraidSessionClient {
         }
     }
 
-    private func decode<T: Decodable>(
+    public func decode<T: Decodable>(
         _ value: JSONValue, as type: T.Type, method: String
     ) throws -> T {
         let encoder = JSONEncoder()

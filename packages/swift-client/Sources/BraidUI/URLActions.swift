@@ -77,11 +77,17 @@ public enum BraidURLAction: Equatable, Sendable {
             guard validName(target) else { return nil }
             return .muteRepo(name: target)
         case "open":
-            // The canonical form carries one leading slash
-            // (`braid://open/<path>`); a URL that doubled it
-            // (`braid://open//<path>`) names the same absolute path.
+            // Absolute paths arrive with the URL's own leading slash plus
+            // the path's (`braid://open//<path>`); a `~`-rooted path keeps
+            // its single slash (`braid://open/~/<path>`).
             var openPath = url.path
-            while openPath.hasPrefix("//") { openPath.removeFirst() }
+            if openPath.hasPrefix("//") {
+                while openPath.hasPrefix("//") { openPath.removeFirst() }
+            } else if openPath.hasPrefix("/~") {
+                openPath.removeFirst()
+            } else {
+                return nil
+            }
             guard validPath(openPath) else { return nil }
             return .openRepo(path: openPath)
         case "artifact":
@@ -130,7 +136,7 @@ public enum BraidURLAction: Equatable, Sendable {
         case let .focusRepo(name):
             return Self.encoded("braid://focus/", target: name)
         case let .openRepo(path):
-            return "braid://open" + Self.encodePath(path)
+            return "braid://open/" + Self.encodePath(path)
         case let .muteRepo(name):
             return Self.encoded("braid://mute/", target: name)
         case .jumpToAlert:
@@ -342,7 +348,7 @@ public enum BraidURLActionResolver {
             // The focused tab wins, then the most recently updated —
             // the same honest "the tab the agent is working in" the
             // cockpit's outline shows.
-            let tab = workspace.tabs.first { $0.is_focused }
+            let tab = workspace.tabs.first { $0.is_focused == true }
                 ?? workspace.tabs.max { $0.updated_at_ms < $1.updated_at_ms }
             if let tab {
                 return .focusTab(browser: tab.browser, windowId: tab.window_id, tabId: tab.tab_id)

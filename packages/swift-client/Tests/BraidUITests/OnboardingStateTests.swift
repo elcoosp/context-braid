@@ -105,7 +105,7 @@ final class OnboardingStateTests: XCTestCase {
         state.complete(.welcome)
         state.skip(.privacy)
 
-        let restored = try OnboardingState(snapshot: state.snapshot())
+        let restored = OnboardingState(snapshot: state.snapshot)
 
         XCTAssertEqual(restored, state, "the persisted snapshot is the flow's state")
         XCTAssertEqual(restored.currentStep, .repoRoots, "the flow resumes where it stopped")

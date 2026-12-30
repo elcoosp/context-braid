@@ -215,22 +215,18 @@ public enum SessionDeepLink: Equatable, Sendable {
             url.host?.lowercased() == "session" else {
             return nil
         }
-        let path = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        // The id may also ride the host (`braid://session/web%3Abrave...`)
-        // when the app hands over a URL without a path component.
-        var id = path.isEmpty ? url.lastPathComponent : path
+        let id = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         if id.isEmpty {
             return nil
         }
-        id = id.removingPercentEncoding ?? id
-        return .session(id: id)
+        return .session(id: id.removingPercentEncoding ?? id)
     }
 
     /// Builds the canonical link for one session id.
     public static func make(id: String) -> String {
-        let encoded = id.addingPercentEncoding(
-            withAllowedCharacters: CharacterSet(charactersIn: "/#").inverted
-        ) ?? id
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-._~")
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: allowed) ?? id
         return "braid://session/\(encoded)"
     }
 }
@@ -311,7 +307,7 @@ public enum SessionDetailDerivation {
                 },
                 lastCommitLine: workspace.last_commit_msg.map { message in
                     let short = workspace.last_commit_sha.map {
-                        String($0.prefix(7)) + " "
+                        String($0.prefix(8)) + " "
                     } ?? ""
                     return short + message
                 },
@@ -354,8 +350,8 @@ public enum SessionDetailDerivation {
                 nowMs: nowMs
             )
         }
-        let allCompleted = (timeline?.turns ?? []).reversed()
-        let window = Array(allCompleted.prefix(SessionDetail.timelineWindow))
+        let allCompleted = (timeline?.turns ?? []).sorted { $0.at_ms > $1.at_ms }
+        let window = Array(allCompleted.prefix(SessionDetailState.timelineWindow))
         let timelineRows = window.map { turn in
             SessionDetailDerivation.turnRow(
                 turnId: turn.turn_id, atMs: turn.at_ms,
@@ -365,7 +361,7 @@ public enum SessionDetailDerivation {
         }
         let olderTurnCount = allCompleted.count - timelineRows.count
         let ringNote: String?
-        if let cap = timeline?.ring_cap, let served = timeline?.turns.count,
+        if let cap = timeline?.ring_cap, let served = timeline?.turns?.count,
             served >= Int(cap) {
             ringNote = "the oldest turns are pruned at the \(cap)-turn ring (INV-13)"
         } else {

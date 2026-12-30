@@ -25,7 +25,7 @@ final class SessionDetailStateTests: XCTestCase {
     ) -> SessionSummary {
         SessionSummary(
             agent_id: "claude-code",
-            archived: status != .archived,
+            archived: status == .archived,
             artifact_count: 1,
             conversation_id: "conv-77",
             id: id,
@@ -74,7 +74,7 @@ final class SessionDetailStateTests: XCTestCase {
     private func turn(
         id: String, atMs: UInt64, durationMs: UInt64?, status: String
     ) -> TimelineTurnDto {
-        TimelineTurnDto(at_ms: atMs, duration_ms: duration_ms, status: status, turn_id: id)
+        TimelineTurnDto(at_ms: atMs, duration_ms: durationMs, status: status, turn_id: id)
     }
 
     // MARK: T1 — the timeline renders durations and statuses
@@ -84,12 +84,12 @@ final class SessionDetailStateTests: XCTestCase {
     /// measured one, newest first.
     func testTimelineRendersDurationsAndStatuses() throws {
         let timeline = SessionTimelineResult(
+            open_turn: turn(id: "t-3", atMs: 5_000, durationMs: nil, status: "working"),
+            ring_cap: 32,
             turns: [
                 turn(id: "t-2", atMs: 3_000, durationMs: 74_000, status: "completed"),
                 turn(id: "t-1", atMs: 2_000, durationMs: 45_000, status: "completed"),
-            ],
-            open_turn: turn(id: "t-3", atMs: 5_000, durationMs: nil, status: "working"),
-            ring_cap: 32
+            ]
         )
         let state = SessionDetailDerivation.derive(
             sessionId: "cli:claude-code|conv-77",
@@ -117,7 +117,7 @@ final class SessionDetailStateTests: XCTestCase {
         let turns = (0..<32).map { index in
             turn(id: "t-\(index)", atMs: UInt64(index), durationMs: 1_000, status: "completed")
         }
-        let timeline = SessionTimelineResult(turns: turns, open_turn: nil, ring_cap: 32)
+        let timeline = SessionTimelineResult(open_turn: nil, ring_cap: 32, turns: turns)
         let state = SessionDetailDerivation.derive(
             sessionId: "s", session: session(), workspace: nil, artifacts: [],
             timeline: timeline, bindingReasons: [], nowMs: 10_000
@@ -137,7 +137,7 @@ final class SessionDetailStateTests: XCTestCase {
                 durationMs: UInt64(60_000 + index), status: "completed"
             )
         }
-        let timeline = SessionTimelineResult(turns: turns, open_turn: nil, ring_cap: 32)
+        let timeline = SessionTimelineResult(open_turn: nil, ring_cap: 32, turns: turns)
         let start = Date()
         let state = SessionDetailDerivation.derive(
             sessionId: "s", session: session(), workspace: nil, artifacts: [],
@@ -148,8 +148,8 @@ final class SessionDetailStateTests: XCTestCase {
             elapsed, 0.030,
             "A2: the derivation at 500 turns must stay under 30 ms (took \(elapsed)s)"
         )
-        XCTAssertEqual(state.timeline.count, SessionDetail.timelineWindow, "the window bounds the rows")
-        XCTAssertEqual(state.olderTurnCount, 500 - SessionDetail.timelineWindow)
+        XCTAssertEqual(state.timeline.count, SessionDetailState.timelineWindow, "the window bounds the rows")
+        XCTAssertEqual(state.olderTurnCount, 500 - SessionDetailState.timelineWindow)
     }
 
     // MARK: T1 — the cards ride the workspace facts (A1)

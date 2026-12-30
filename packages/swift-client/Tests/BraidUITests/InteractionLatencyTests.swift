@@ -166,7 +166,7 @@ final class InteractionLatencyTests: XCTestCase {
         }
 
         let samples = model.latency.samples(for: .listNavigation)
-        XCTAssertEqual(samples.count, 80, "every span was measured once")
+        XCTAssertEqual(samples.count, 32, "the rolling window caps the samples (INV-13)")
         let p95 = try XCTUnwrap(model.latency.p95Ms(for: .listNavigation))
         XCTAssertLessThanOrEqual(
             Int(p95), CockpitInteractionKind.listNavigation.budgetMs,

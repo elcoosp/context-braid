@@ -540,6 +540,8 @@ public enum PaletteBinding: String, CaseIterable, Sendable {
     case actionsScope, sessionsScope, reposScope
     /// Clear the query (esc).
     case clearQuery
+    /// The ⌘/ cheat-sheet overlay (the map's per-window entry).
+    case cheatSheet
 
     /// The binding's copy (stable English, M121 gap).
     public var title: String {
@@ -552,6 +554,7 @@ public enum PaletteBinding: String, CaseIterable, Sendable {
         case .sessionsScope: "Scope to sessions"
         case .reposScope: "Scope to repositories"
         case .clearQuery: "Clear the query"
+        case .cheatSheet: "Show keyboard shortcuts"
         }
     }
 
@@ -566,6 +569,7 @@ public enum PaletteBinding: String, CaseIterable, Sendable {
         case .sessionsScope: "@"
         case .reposScope: "#"
         case .clearQuery: "esc"
+        case .cheatSheet: "⌘/"
         }
     }
 

@@ -43,6 +43,7 @@ public enum SettingsPane: String, CaseIterable, Identifiable, Sendable {
     public var title: String {
         switch self {
         case .general: "General"
+        case .storage: "Storage"
         case .repositories: "Repositories"
         case .agentsSites: "Agents & Sites"
         case .browsers: "Browsers"
@@ -264,24 +265,19 @@ public enum SettingsSearchDerivation {
         var rows: [(pane: SettingsPane, title: String, detail: String)] = []
 
         // General: the live values the General pane edits.
-        if let live = describe.live {
-            rows.append((.general, "Favorite editor", live.favorite_editor))
-            rows.append((.general, "Pause ContextBraid", live.paused ? "paused" : "running"))
-        }
+        let live = describe.live
+        rows.append((.general, "Favorite editor", live.favorite_editor))
+        rows.append((.general, "Pause ContextBraid", (live.paused ?? false) ? "paused" : "running"))
         // Repositories: the described section's rows.
         if let repos = describe.sections.first(where: { $0.section == "repos" }) {
-            if case let .array(roots)? = repos.value.objectValue?["roots"] {
-                for root in roots {
-                    if case let .string(path)? = root {
-                        rows.append((.repositories, path, "repository root"))
-                    }
+            if let value = repos.value.objectValue?["roots"], case let .array(roots) = value {
+                for case let .string(path) in roots {
+                    rows.append((.repositories, path, "repository root"))
                 }
             }
-            if case let .array(pinned)? = repos.value.objectValue?["pinned"] {
-                for pin in pinned {
-                    if case let .string(path)? = pin {
-                        rows.append((.repositories, path, "pinned repository"))
-                    }
+            if let value = repos.value.objectValue?["pinned"], case let .array(pinned) = value {
+                for case let .string(path) in pinned {
+                    rows.append((.repositories, path, "pinned repository"))
                 }
             }
         }

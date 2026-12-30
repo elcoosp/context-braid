@@ -24,7 +24,11 @@ final class SettingsStateTests: XCTestCase {
                 favorite_editor: "zed",
                 min_working_ms: 2_000,
                 notify_when_focused: true,
-                paused: false
+                paused: false,
+                sound_default: nil,
+                sound_per_kind: nil,
+                sound_rate_limit_ms: nil,
+                spotlight_indexing: nil
             ),
             problems: ["unknown key `notifcations` (line 12)"],
             schema_version: 2,
@@ -134,7 +138,7 @@ final class SettingsStateTests: XCTestCase {
             ],
             terminals: [
                 TerminalCatalogEntry(
-                    focusDriver: "applescript-tty",
+                    focus_driver: "applescript-tty",
                     id: "terminal-app",
                     installed: true,
                     kind: "emulator",
@@ -167,15 +171,15 @@ final class SettingsStateTests: XCTestCase {
             policies: policies
         )
         XCTAssertEqual(state.catalogue?.agents.count, 2)
-        XCTAssertNil(state.catalogue?.agents.first?.adapter, "the adapter id rides when present")
+        XCTAssertEqual(state.catalogue?.agents.first?.adapter, "zai", "the adapter id rides when present")
         XCTAssertNotNil(state.catalogue?.agents.last?.raycast_only)
         XCTAssertEqual(state.catalogue?.browsers.first?.installed, false)
-        XCTAssertEqual(state.catalogue?.terminals.first?.focusDriver, "applescript-tty")
+        XCTAssertEqual(state.catalogue?.terminals.first?.focus_driver, "applescript-tty")
         XCTAssertEqual(state.policies?.policies.count, 1)
         XCTAssertEqual(state.policies?.policies.first?.id, "legacy-global")
         XCTAssertEqual(state.policies?.policies.first?.scope, "global")
         XCTAssertEqual(state.policies?.policies.first?.actions, ["banner", "sound"])
-        XCTAssertEqual(state.policies?.policies.first?.focusedHold, true)
+        XCTAssertEqual(state.policies?.policies.first?.focused_hold, true)
         let absent = SettingsStateDerivation.derive(
             pane: .browsers,
             describe: describe(),
@@ -200,7 +204,7 @@ final class SettingsStateTests: XCTestCase {
     /// pane.)
     func testPaneCatalogueIsTheSliceMap() {
         XCTAssertEqual(SettingsPane.allCases.map(\.rawValue), [
-            "general", "repositories", "agentsSites", "browsers", "editorsTerminals",
+            "general", "storage", "repositories", "agentsSites", "browsers", "editorsTerminals",
             "notifications", "shortcuts", "privacy", "advanced", "feedback",
         ])
     }

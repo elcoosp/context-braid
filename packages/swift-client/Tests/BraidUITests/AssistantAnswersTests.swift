@@ -30,10 +30,10 @@ final class AssistantAnswersTests: XCTestCase {
         ProjectWorkspace(
             repo_name: name,
             repo_path: "/Users/dev/Repos/\(name)",
-            git_branch: branch,
-            dirty_files: dirtyFiles,
             tabs: tabs,
             has_alert: hasAlert,
+            git_branch: branch,
+            dirty_files: dirtyFiles,
             muted_until_ms: mutedUntilMs
         )
     }

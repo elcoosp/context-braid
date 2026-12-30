@@ -13,7 +13,7 @@ final class PermissionsStateTests: XCTestCase {
     private func describe(
         axState: PermissionState = .granted,
         axStale: Bool = false,
-        screenState: PermissionState = .unknown
+        screenState: PermissionState = .granted
     ) -> PermissionsDescribeResult {
         PermissionsDescribeResult(
             checked_at_ms: 5_000,

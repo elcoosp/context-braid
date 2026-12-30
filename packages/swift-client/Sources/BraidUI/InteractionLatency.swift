@@ -19,6 +19,7 @@
 // never nest (a second `begin` replaces the open span), and the monotonic
 // clock is injected so tests script spans exactly.
 
+import BraidDesign
 import Foundation
 
 /// The interaction classes the cockpit measures (M124 T3/A1).

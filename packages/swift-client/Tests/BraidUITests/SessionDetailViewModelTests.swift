@@ -70,13 +70,13 @@ final class SessionDetailViewModelTests: XCTestCase {
 
     private func timeline() -> SessionTimelineResult {
         SessionTimelineResult(
+            open_turn: nil,
+            ring_cap: 32,
             turns: [
                 TimelineTurnDto(
                     at_ms: 3_000, duration_ms: 74_000, status: "completed", turn_id: "t-2"
                 )
-            ],
-            open_turn: nil,
-            ring_cap: 32
+            ]
         )
     }
 
@@ -218,7 +218,9 @@ final class SessionDetailViewModelTests: XCTestCase {
         let fake = BraidClientFake()
         let model = await startedModel(fake)
         await model.run(action: .mute)
-        XCTAssertEqual(fake.mutes["context-braid"], 1_766_000_000_000 + 8 * 60 * 60 * 1000)
+        let now = UInt64(Date().timeIntervalSince1970 * 1000)
+        XCTAssertGreaterThanOrEqual(fake.mutes["context-braid"] ?? 0, now + 8 * 60 * 60 * 1000 - 5_000)
+        XCTAssertLessThanOrEqual(fake.mutes["context-braid"] ?? 0, now + 8 * 60 * 60 * 1000 + 5_000)
         XCTAssertEqual(model.lastOutcomeNote, "muted context-braid for 8 hours")
     }
 
@@ -242,21 +244,21 @@ final class SessionDetailViewModelTests: XCTestCase {
         let fake = BraidClientFake()
         fake.seed(
             applyResult: ArtifactApplyResult(
-                applied: false, branch: nil, worktree_path: nil, base_sha: nil,
-                head_sha: nil, diff_stat: nil,
-                plan: [ArtifactApplyPlanEntry(path: "src/core.ts")]
+                applied: false, base_sha: nil, branch: nil, diff_stat: nil,
+                head_sha: nil, plan: [ArtifactApplyPlanEntry(path: "src/core.ts")],
+                worktree_path: nil
             )
         )
         let model = await startedModel(fake)
         await model.run(action: .applyArtifact)
         let plan = try XCTUnwrap(fake.applyCalls.first)
-        XCTAssertTrue(plan.dry_run, "INV-12: the first pass is the dry run")
+        XCTAssertEqual(plan.dry_run, true, "INV-12: the first pass is the dry run")
         XCTAssertEqual(plan.id, "art-1")
         XCTAssertEqual(model.pendingApplyPlan, ["src/core.ts"])
 
         await model.confirmApply()
         let confirm = try XCTUnwrap(fake.applyCalls.last)
-        XCTAssertFalse(confirm.dry_run, "the confirm applies for real")
+        XCTAssertEqual(confirm.dry_run, false, "the confirm applies for real")
         XCTAssertEqual(confirm.id, "art-1")
         XCTAssertTrue(model.pendingApplyPlan.isEmpty)
     }
@@ -266,9 +268,9 @@ final class SessionDetailViewModelTests: XCTestCase {
         let fake = BraidClientFake()
         fake.seed(
             applyResult: ArtifactApplyResult(
-                applied: false, branch: nil, worktree_path: nil, base_sha: nil,
-                head_sha: nil, diff_stat: nil,
-                plan: [ArtifactApplyPlanEntry(path: "src/core.ts")]
+                applied: false, base_sha: nil, branch: nil, diff_stat: nil,
+                head_sha: nil, plan: [ArtifactApplyPlanEntry(path: "src/core.ts")],
+                worktree_path: nil
             )
         )
         let model = await startedModel(fake)

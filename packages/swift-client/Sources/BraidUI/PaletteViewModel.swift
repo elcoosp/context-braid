@@ -122,8 +122,12 @@ public final class PaletteViewModel: ObservableObject {
             let config = try? await client.getConfiguration()
             paused = config?.paused ?? false
             let updates = try await client.subscribeDashboard(includeSnapshot: true)
+            var iterator = updates.makeAsyncIterator()
+            if let first = await iterator.next() {
+                apply(update: first)
+            }
             feedTask = Task { [weak self] in
-                for await update in updates {
+                while let update = await iterator.next() {
                     self?.apply(update: update)
                 }
             }

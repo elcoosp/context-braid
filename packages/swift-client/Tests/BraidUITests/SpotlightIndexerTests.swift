@@ -26,9 +26,12 @@ private final class RecordingIndex: SpotlightIndexing, @unchecked Sendable {
     private(set) var deleteAllCount = 0
     private(set) var callOrder: [String] = []
 
+    private var stored: [String: SpotlightDonation] = [:]
+
     func index(_ items: [SpotlightDonation]) async throws {
         lock.lock()
         indexed.append(items)
+        for item in items { stored[item.id] = item }
         callOrder.append("index:\(items.count)")
         lock.unlock()
     }
@@ -36,12 +39,14 @@ private final class RecordingIndex: SpotlightIndexing, @unchecked Sendable {
     func delete(ids: [String]) async throws {
         lock.lock()
         deletedIds.append(ids)
+        for id in ids { stored.removeValue(forKey: id) }
         callOrder.append("delete:\(ids.count)")
         lock.unlock()
     }
 
     func deleteAll() async throws {
         lock.lock()
+        stored.removeAll()
         deleteAllCount += 1
         callOrder.append("deleteAll")
         lock.unlock()
@@ -52,18 +57,7 @@ private final class RecordingIndex: SpotlightIndexing, @unchecked Sendable {
     var live: [String: SpotlightDonation] {
         lock.lock()
         defer { lock.unlock() }
-        var map: [String: SpotlightDonation] = [:]
-        for batch in indexed {
-            for donation in batch {
-                map[donation.id] = donation
-            }
-        }
-        for batch in deletedIds {
-            for id in batch {
-                map.removeValue(forKey: id)
-            }
-        }
-        return map
+        return stored
     }
 }
 

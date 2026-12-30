@@ -315,7 +315,7 @@ export function renderSwiftMap(doc) {
         "        ShortcutMapEntry(" +
           `context: ${swiftString(context.id)}, id: ${swiftString(entry.id)}, ` +
           `title: ${swiftString(entry.title)}, glyph: ${swiftString(entry.glyph)}, ` +
-          `accelerator: ${acceleratorSwift}, aligns: ${aligns}, note: ${note})`
+          `accelerator: ${acceleratorSwift}, aligns: ${aligns}, note: ${note}),`
       );
     }
   }

@@ -102,13 +102,23 @@ enum Inflate {
     /// zlib header) — exactly the ZIP payload shape.
     static func deflate(_ payload: Data, cap: Int) -> Data? {
         guard !payload.isEmpty, cap > 0 else { return nil }
+        // Some producers zlib-wrap the entry payload (0x78 header + a
+        // 4-byte Adler-32 trailer); COMPRESSION_ZLIB decodes the raw
+        // deflate stream inside, so strip the wrapper when present.
+        let bytes = [UInt8](payload.prefix(2))
+        let isZlib = payload.count > 6 && bytes.count == 2 && bytes[0] == 0x78
+            && ((Int(bytes[0]) << 8 | Int(bytes[1])) % 31 == 0)
+        let payload = isZlib
+            ? payload.subdata(in: 2..<(payload.count - 4))
+            : payload
         let chunkSize = 64 * 1_024
         let input = [UInt8](payload)
         let output = UnsafeMutablePointer<UInt8>.allocate(capacity: chunkSize)
         defer { output.deallocate() }
         var produced = Data()
         var stream = compression_stream(
-            dst_size: 0, dst_ptr: nil, src_size: 0, src_ptr: nil, state: nil
+            dst_ptr: output, dst_size: chunkSize, src_ptr: UnsafePointer(output), src_size: 0,
+            state: nil
         )
         guard compression_stream_init(&stream, COMPRESSION_STREAM_DECODE, COMPRESSION_ZLIB)
             != COMPRESSION_STATUS_ERROR
@@ -273,6 +283,7 @@ public struct ZipOutline: Equatable, Sendable {
         guard let eocd = findEOCD(data) else { return nil }
         var reader = ByteReader(data)
         guard reader.seek(toOffset: Int(eocd.centralDirectoryOffset)) else { return nil }
+        let eocdOffset = eocd.eocdOffset
         var names = NameLedger()
         var entries: [ZipEntryOutline] = []
         var findings: [ArtifactPreviewFinding] = []
@@ -280,7 +291,15 @@ public struct ZipOutline: Equatable, Sendable {
         var totalUncompressed: UInt64 = 0
         let count = Int(eocd.totalEntries)
         while entries.count < count {
+            guard reader.offset + 46 <= eocdOffset else {
+                truncated = true
+                break
+            }
             guard let header = parseCentralHeader(&reader) else {
+                truncated = true
+                break
+            }
+            guard reader.offset <= eocdOffset else {
                 truncated = true
                 break
             }
@@ -315,7 +334,9 @@ public struct ZipOutline: Equatable, Sendable {
     }
 
     /// Locates the EOCD record in the bounded file tail.
-    static func findEOCD(_ data: Data) -> (centralDirectoryOffset: UInt32, totalEntries: UInt16)? {
+    static func findEOCD(_ data: Data) -> (
+        centralDirectoryOffset: UInt32, totalEntries: UInt16, eocdOffset: Int
+    )? {
         let start = max(0, data.count - Self.maxEOCDScanBytes)
         var cursor = data.count - 22
         while cursor >= start {
@@ -327,7 +348,7 @@ public struct ZipOutline: Equatable, Sendable {
                 reader.seek(toOffset: cursor + 16),
                 let offset = reader.uint32()
             {
-                return (offset, total)
+                return (offset, total, cursor)
             }
             cursor -= 1
         }
@@ -446,7 +467,7 @@ public struct ZipOutline: Equatable, Sendable {
         let expanded = header.uncompressedSize
         let base = header.compressedSize
         let ratioOverflow = base > UInt64.max / Self.maxRatio
-        let ratio = ratioOverflow ? UInt64.max : base.multipliedBy(Self.maxRatio)
+        let ratio = ratioOverflow ? UInt64.max : base * Self.maxRatio
         if base > Self.maxRatioFloor && expanded > ratio {
             push("zip_bomb_ratio", "block", "expansion ratio exceeds \(Self.maxRatio)")
         }
