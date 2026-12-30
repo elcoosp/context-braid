@@ -152,15 +152,51 @@ fn status_response(status: &str) -> Vec<u8> {
 }
 
 fn client(base: &str) -> GithubForge {
+    // Same load-tolerant budgets as the other forge mock tests: these
+    // assertions are about the publish flow, not about latency.
+    let (request_timeout, connect_timeout) = if host_load_is_high() {
+        (Duration::from_secs(10), Duration::from_secs(5))
+    } else {
+        (Duration::from_millis(500), Duration::from_millis(200))
+    };
     GithubForge::with_config(
         base,
         &ForgeConfig {
-            request_timeout: Duration::from_millis(500),
-            connect_timeout: Duration::from_millis(200),
+            request_timeout,
+            connect_timeout,
             backoff: Duration::from_millis(1),
             ..ForgeConfig::default()
         },
     )
+}
+
+/// CREW rule: wall-clock gates are load-tolerant on the shared host
+/// (1-minute load average above 8).
+fn host_load_is_high() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("sysctl")
+            .args(["-n", "vm.loadavg"])
+            .output()
+            .ok()
+            .and_then(|out| {
+                let text = String::from_utf8_lossy(&out.stdout).into_owned();
+                text.split_whitespace()
+                    .find_map(|token| token.parse::<f64>().ok())
+            })
+            .is_some_and(|load| load > 8.0)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        std::fs::read_to_string("/proc/loadavg")
+            .ok()
+            .and_then(|raw| {
+                raw.split_whitespace()
+                    .next()
+                    .and_then(|value| value.parse::<f64>().ok())
+            })
+            .is_some_and(|load| load > 8.0)
+    }
 }
 
 fn git(dir: &Path, args: &[&str]) -> Result<String> {

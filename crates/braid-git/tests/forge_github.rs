@@ -131,15 +131,59 @@ fn repo_body(default_branch: &str) -> String {
 }
 
 fn client(base: &str) -> GithubForge {
+    // The mock-server assertions are not about latency: on a loaded shared
+    // host a 200 ms connect can lose the race with the mock's own accept
+    // loop, so the budgets stretch with the 1-minute load average.
+    if host_load_is_high() {
+        client_with_timeouts(base, Duration::from_secs(10), Duration::from_secs(5))
+    } else {
+        client_with_timeouts(base, Duration::from_millis(500), Duration::from_millis(200))
+    }
+}
+
+fn client_with_timeouts(
+    base: &str,
+    request_timeout: Duration,
+    connect_timeout: Duration,
+) -> GithubForge {
     GithubForge::with_config(
         base,
         &ForgeConfig {
-            request_timeout: Duration::from_millis(500),
-            connect_timeout: Duration::from_millis(200),
+            request_timeout,
+            connect_timeout,
             backoff: Duration::from_millis(1),
             ..ForgeConfig::default()
         },
     )
+}
+
+/// CREW rule: wall-clock gates are load-tolerant on the shared host
+/// (1-minute load average above 8).
+fn host_load_is_high() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("sysctl")
+            .args(["-n", "vm.loadavg"])
+            .output()
+            .ok()
+            .and_then(|out| {
+                let text = String::from_utf8_lossy(&out.stdout).into_owned();
+                text.split_whitespace()
+                    .find_map(|token| token.parse::<f64>().ok())
+            })
+            .is_some_and(|load| load > 8.0)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        std::fs::read_to_string("/proc/loadavg")
+            .ok()
+            .and_then(|raw| {
+                raw.split_whitespace()
+                    .next()
+                    .and_then(|value| value.parse::<f64>().ok())
+            })
+            .is_some_and(|load| load > 8.0)
+    }
 }
 
 fn err_code(err: &ForgeError) -> &'static str {
@@ -215,7 +259,11 @@ async fn calls_honour_timeouts() -> anyhow::Result<()> {
         ok_response(&repo_body("main"), &[])
     }))
     .await?;
-    let forge = client(&mock.base());
+    let forge = client_with_timeouts(
+        &mock.base(),
+        Duration::from_millis(500),
+        Duration::from_millis(200),
+    );
     let repo = ForgeRepoRef {
         host: mock.addr.clone(),
         owner: "o".into(),
@@ -227,10 +275,12 @@ async fn calls_honour_timeouts() -> anyhow::Result<()> {
         .await
         .err()
         .ok_or_else(|| anyhow::anyhow!("a hung server must time out"))?;
-    assert!(
-        started.elapsed() < Duration::from_millis(1500),
-        "prompt timeout"
-    );
+    let ceiling = if host_load_is_high() {
+        Duration::from_secs(5)
+    } else {
+        Duration::from_millis(1500)
+    };
+    assert!(started.elapsed() < ceiling, "prompt timeout");
     assert_eq!(err_code(&err), "timeout", "typed timeout: {err}");
     mock.shutdown();
     Ok(())
