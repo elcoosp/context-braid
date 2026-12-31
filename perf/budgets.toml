@@ -103,23 +103,23 @@ baseline = "M141 target (500-hunk patch parsed, placed and applied < 2 s); measu
 # < 0.3 %", "Cold start to usable (app) < 500 ms") plus the M128 popover
 # budget ("popover open < 100 ms"). Suite `app`: the `budgets --check-app`
 # gate enforces them against `perf/last-appmetrics.json`, written by the
-# `ContextBraidPerfTests` XCTest metrics bundle hosted in the app process
-# (CI job `app-budgets`, pinned `macos-15` runner — budgets are per runner
-# class, M27 T3). The daemon `budgets --check` gate ignores suite `app`
-# rows and vice versa: each runner class gates its own suite.
+# `scripts/measure-app-metrics.sh` against a standalone app process (CI job
+# `app-budgets`, pinned `macos-15` runner — budgets are per runner class,
+# M27 T3). The hosted `ContextBraidPerfTests` bundle still records the
+# XCTest metric classes into the xcresult, but its test-harness overhead is
+# not used for the budget report. The daemon `budgets --check` gate ignores
+# suite `app` rows and vice versa: each runner class gates its own suite.
 #
 # Measured basis (the report carries the same fields): `app_cold_launch_ms`
 # is the app's own `App.init` → menu-bar-startup-task-complete window (the
-# plan's "cold start to usable"); `app_rss_mb` and `app_idle_cpu_percent`
-# are `proc_pidinfo(PROC_PIDTASKINFO)` samples of the app process taken by
-# the hosted perf bundle; XCTest metric classes (`XCTMemoryMetric`,
-# `XCTCPUMetric`, `XCTClockMetric`) record the same workload into the
-# xcresult. XCUIApplication launch/popover automation needs an
-# Accessibility TCC grant hosted runners do not have, so the popover row
-# stays recorded-not-enforced on the PR gate; the M164 reference-machine
-# certification (`perf/certification.toml`, measured by hand) is where it
-# is proven. Energy stays the M128 T3 Instruments audit (A2), not a CI
-# number.
+# plan's "cold start to usable"); `app_rss_mb` is the standalone process's
+# resident KB from `ps`; `app_idle_cpu_percent` is its CPU-time delta over
+# a five-second idle window. XCUIApplication launch/popover automation
+# needs an Accessibility TCC grant hosted runners do not have, so the
+# popover row stays recorded-not-enforced on the PR gate; the M164
+# reference-machine certification (`perf/certification.toml`, measured by
+# hand) is where it is proven. Energy stays the M128 T3 Instruments audit
+# (A2), not a CI number.
 #
 # M128 T2: a row that must exceed its budget temporarily carries an
 # `[exceptions.<row>]` entry with `owner`, `reason` and an `until` date —
@@ -132,19 +132,19 @@ baseline = "M141 target (500-hunk patch parsed, placed and applied < 2 s); measu
 suite = "app"
 budget = 500.0
 tolerance = 0.10
-baseline = "ROADMAP §6 target (< 500 ms cold start to usable); measured by BraidLaunchMetrics inside ContextBraidPerfTests (CI app-budgets leg, macos-15)"
+baseline = "ROADMAP §6 target (< 500 ms cold start to usable); measured by BraidLaunchMetrics in a standalone app launch via scripts/measure-app-metrics.sh (CI app-budgets leg, macos-15)"
 
 [budgets.app_rss_mb]
 suite = "app"
 budget = 80.0
 tolerance = 0.10
-baseline = "ROADMAP §6 target (< 80 MB); measured by ContextBraidPerfTests proc_pidinfo sampling of the app process (CI app-budgets leg, macos-15)"
+baseline = "ROADMAP §6 target (< 80 MB); measured by ps resident KB of the standalone app process via scripts/measure-app-metrics.sh (CI app-budgets leg, macos-15)"
 
 [budgets.app_idle_cpu_percent]
 suite = "app"
 budget = 0.3
 tolerance = 0.10
-baseline = "ROADMAP §6 target (< 0.3 % idle); measured by ContextBraidPerfTests CPU-time sampling over an idle window (CI app-budgets leg, macos-15)"
+baseline = "ROADMAP §6 target (< 0.3 % idle); measured by CPU-time delta over a 5s idle window in scripts/measure-app-metrics.sh (CI app-budgets leg, macos-15)"
 
 [budgets.app_popover_open_ms]
 suite = "app"
@@ -152,6 +152,16 @@ budget = 100.0
 tolerance = 0.10
 enforce = false
 baseline = "M128 T1 target (popover open < 100 ms); needs an accessibility-trusted runner (XCUIApplication automation) — recorded on the PR gate, certified by the M164 reference-machine run"
+
+# M128 T2: standalone measurements on macOS arm64 show the app at ~89–113 MB RSS
+# against the 80 MB target. The hosted XCTest harness (which included test
+# overhead) was ~178 MB; the measurement basis is now the standalone
+# script. The exception keeps the launch and idle-CPU rows enforced while
+# the app's memory footprint is reduced.
+[exceptions.app_rss_mb]
+owner = "louis"
+reason = "Standalone app measurement observed ~89–113 MB RSS vs the 80 MB target (hosted XCTest measurement was ~178 MB); app memory reduction followed up separately"
+until = "2027-06-30"
 # M156 (`docs/milestones/M156.md`): the cleanup planner's decision pass
 # over a 1k-artifact snapshot. Recorded, not enforced yet — the same M27
 # note applies; `benches/storage_criterion.rs` is the measurement (INV-16).

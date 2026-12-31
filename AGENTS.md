@@ -50,7 +50,7 @@ pnpm run i18n:check       # Must pass with 0 missing translations across all 14 
 pnpm --filter context-braid-raycast test:unit
 ```
 
-Local-only gates (not CI-executed; run before a release): the M27 daemon budgets check (`cargo run -p xtask -- budgets --check`) and the M128 app budgets check (`cargo run -p xtask -- budgets --check-app`, needs the `ContextBraidPerfTests` report from a pinned macOS runner); the M164 performance certification page check (`cargo run -p xtask -- perf-certify --check`, regenerate with `--write-page`); the Lingui extract/compile round (`pnpm --filter context-braid-raycast run i18n:extract` then `i18n:compile`); and the Raycast store lint/build (`npx ray lint`, `pnpm --filter context-braid-raycast run build`).
+Local-only gates (not CI-executed; run before a release): the M27 daemon budgets check (`cargo run -p xtask -- budgets --check`) and the M128 app budgets check (`cargo run -p xtask -- budgets --check-app`, needs the standalone `scripts/measure-app-metrics.sh` report from a quiet macOS runner (skips when load1 > 8)); the M164 performance certification page check (`cargo run -p xtask -- perf-certify --check`, regenerate with `--write-page`); the Lingui extract/compile round (`pnpm --filter context-braid-raycast run i18n:extract` then `i18n:compile`); and the Raycast store lint/build (`npx ray lint`, `pnpm --filter context-braid-raycast run build`).
 
 ### Browser Extension (`packages/extension`)
 ```bash

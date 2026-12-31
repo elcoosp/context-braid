@@ -14,9 +14,10 @@
 //
 // XCUIApplication launch automation would need an Accessibility TCC grant
 // the pinned CI runners do not carry, so the app records its own window
-// and the hosted `ContextBraidPerfTests` bundle reads it back for
-// `perf/last-appmetrics.json` — the report the `budgets --check-app` gate
-// (M128 A1) enforces on the pinned `macos-15` runner.
+// and `scripts/measure-app-metrics.sh` reads it back from a standalone
+// app launch for `perf/last-appmetrics.json` — the report the
+// `budgets --check-app` gate (M128 A1) enforces on the pinned `macos-15`
+// runner.
 
 import Foundation
 

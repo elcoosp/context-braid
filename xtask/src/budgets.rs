@@ -12,11 +12,10 @@
 //!   `perf/budgets.toml` and enforced in CI on a pinned runner." The file
 //!   gained the `app` suite (the native app's launch/RSS/idle-CPU/popover
 //!   rows); `cargo run -p xtask -- budgets --check-app` enforces it against
-//!   `perf/last-appmetrics.json`, the report the `ContextBraidPerfTests`
-//!   `XCTest` metrics bundle writes from inside the app process on the pinned
-//!   `macos-15` CI runner. Each suite gates on its own runner class: the
-//!   daemon gate never sees app rows and the app gate never sees daemon
-//!   rows.
+//!   `perf/last-appmetrics.json`, the report `scripts/measure-app-metrics.sh`
+//!   writes from a standalone app launch on the pinned `macos-15` CI
+//!   runner. Each suite gates on its own runner class: the daemon gate
+//!   never sees app rows and the app gate never sees daemon rows.
 //! - **M128 T2** — "document budget exceptions with owners": a row that
 //!   must exceed its budget temporarily carries an `[exceptions.<row>]`
 //!   entry (`owner`, `reason`, `until` date). The gate reports the
@@ -41,7 +40,7 @@ pub enum Suite {
     /// the daemon gate unchanged.
     #[default]
     Daemon,
-    /// Native app metrics from the `ContextBraidPerfTests` `XCTest` bundle
+    /// Native app metrics from the standalone measurement script
     /// (`perf/last-appmetrics.json`, pinned `macos-15` runner class).
     App,
 }
@@ -338,7 +337,7 @@ pub fn run_gate(budgets: &Budgets, metrics: &Metrics) -> Result<Vec<(String, Ver
 /// gates the daemon suite against the loadtest report (default
 /// `perf/last-loadtest.json`), and `cargo run -p xtask -- budgets
 /// --check-app [--metrics <path>]` gates the app suite against the
-/// `ContextBraidPerfTests` report (default `perf/last-appmetrics.json` —
+/// standalone measurement report (default `perf/last-appmetrics.json` —
 /// M128 T1/A1).
 ///
 /// # Errors

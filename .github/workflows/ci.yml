@@ -57,6 +57,43 @@ jobs:
       - name: xcodebuild Safari extension tests
         run: xcodebuild -project safari-app/ContextBraid.xcodeproj -scheme ContextBraidExtension -configuration Debug -destination 'platform=macOS' -derivedDataPath .xcode-safari CODE_SIGNING_ALLOWED=NO test
 
+  app-budgets:
+    name: app-budgets (standalone app metrics)
+    runs-on: macos-15
+    env:
+      BRAID_METRICS_RUNNER: macos-15-github-hosted
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build ContextBraid app
+        run: xcodebuild -project apps/ContextBraid/ContextBraid.xcodeproj -scheme ContextBraid -configuration Debug -destination 'platform=macOS' -derivedDataPath .xcode-app CODE_SIGNING_ALLOWED=NO build
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@df2a88e9fe4098bad09cb42c3dec7187f15861fc # master, 2026-11
+        with:
+          toolchain: stable
+      - name: Measure standalone app metrics
+        id: measure
+        run: |
+          set +e
+          scripts/measure-app-metrics.sh .xcode-app/Build/Products/Debug/ContextBraid.app perf/last-appmetrics.json
+          status=$?
+          set -e
+          if [ "$status" -eq 75 ]; then
+            echo "::warning::app-budgets skipped: host 1m load is above 8"
+            echo "skipped=true" >> "$GITHUB_OUTPUT"
+          elif [ "$status" -ne 0 ]; then
+            exit "$status"
+          fi
+      - name: Check app budgets
+        if: steps.measure.outputs.skipped != 'true'
+        run: cargo run -q -p xtask -- budgets --check-app --metrics perf/last-appmetrics.json
+      - name: Upload app metrics report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: app-budgets-report
+          path: perf/last-appmetrics.json
+          if-no-files-found: ignore
+
   js:
     name: js (client, extension, raycast, design:check, sync)
     runs-on: ubuntu-latest

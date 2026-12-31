@@ -45,6 +45,10 @@ swift test --package-path packages/swift-client
 xcodebuild -project apps/ContextBraid/ContextBraid.xcodeproj -scheme ContextBraid -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/contextbraid-derived CODE_SIGNING_ALLOWED=NO test
 xcodebuild -project safari-app/ContextBraid.xcodeproj -scheme ContextBraidExtension -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/safari-derived CODE_SIGNING_ALLOWED=NO test
 xcodebuild -project safari-app/ContextBraid.xcodeproj -scheme ContextBraid -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/safari-derived CODE_SIGNING_ALLOWED=NO build
+
+# Standalone app budget report + gate (M128)
+scripts/measure-app-metrics.sh /tmp/contextbraid-derived/Build/Products/Debug/ContextBraid.app perf/last-appmetrics.json
+cargo run -q -p xtask -- budgets --check-app --metrics perf/last-appmetrics.json
 ```
 
 `just check` runs the Rust + xtask subset; `just test` adds the browser/unit
