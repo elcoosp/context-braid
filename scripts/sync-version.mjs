@@ -78,6 +78,33 @@ const targets = [
   },
 ];
 
+// M31 A2 addendum: the native app plists and Xcode project settings are
+// version-bearing release artifacts too — the app reported 0.5.0-beta.1
+// long after the workspace moved to 0.95.0-beta.1.
+for (const file of [
+    "apps/ContextBraid/ContextBraid/Info.plist",
+    "apps/ContextBraid/Widgets/Info.plist",
+    "apps/ContextBraid/ArtifactQL/Info.plist",
+    "safari-app/ContextBraid/Info.plist",
+    "safari-app/ContextBraidExtension/Info.plist",
+]) {
+  targets.push({
+    file,
+    regex: /(<key>CFBundleShortVersionString<\/key>\s*<string>)[^<]+(<\/string>)/,
+    replacement: `$1${targetVersion}$2`,
+  });
+}
+for (const file of [
+  "apps/ContextBraid/ContextBraid.xcodeproj/project.pbxproj",
+  "safari-app/ContextBraid.xcodeproj/project.pbxproj",
+]) {
+  targets.push({
+    file,
+    regex: /MARKETING_VERSION = [^;]+;/g,
+    replacement: `MARKETING_VERSION = ${targetVersion};`,
+  });
+}
+
 let drifted = [];
 for (const t of targets) {
   const full = path.join(ROOT, t.file);

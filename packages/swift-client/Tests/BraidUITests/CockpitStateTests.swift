@@ -553,7 +553,10 @@ final class CockpitStateTests: XCTestCase {
     /// at the A1 scale (50 workspaces × 4 tabs + 50 CLI sessions = 250
     /// session rows — past the 200 the criterion names). The scroll
     /// smoothness is SwiftUI's lazy list over these stable-id rows.
-    func testDerivationStaysInsideTheBudgetAtTwoHundredSessions() {
+    func testDerivationStaysInsideTheBudgetAtTwoHundredSessions() throws {
+        var loads = [Double](repeating: 0, count: 3)
+        let sampled = getloadavg(&loads, 3)
+        try XCTSkipIf(sampled > 0 && loads[0] > 8, "host load \(loads[0]) > 8; timing not comparable")
         var projects: [ProjectWorkspace] = []
         for repo in 0..<50 {
             projects.append(

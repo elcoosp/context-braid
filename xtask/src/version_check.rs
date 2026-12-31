@@ -144,6 +144,80 @@ impl VersionSource for StoreListingSource {
     }
 }
 
+/// The `CFBundleShortVersionString` entry in an Xcode `Info.plist`. Built
+/// with the repo-relative path so the app, widgets, quick-look extension and
+/// Safari containers each contribute one source.
+pub struct XcodePlistSource {
+    /// Repo-relative path to the `Info.plist`.
+    pub rel: &'static str,
+}
+
+impl VersionSource for XcodePlistSource {
+    fn name(&self) -> &'static str {
+        "xcode-plist"
+    }
+    fn file(&self) -> &'static str {
+        self.rel
+    }
+    fn version(&self, root: &Path) -> Result<String> {
+        let raw = std::fs::read_to_string(root.join(self.rel))
+            .with_context(|| format!("reading {}", self.rel))?;
+        let key = "<key>CFBundleShortVersionString</key>";
+        let key_at = raw
+            .find(key)
+            .with_context(|| format!("{} has no CFBundleShortVersionString key", self.rel))?;
+        let rest = &raw[key_at + key.len()..];
+        let open = rest
+            .find("<string>")
+            .with_context(|| format!("{} has no CFBundleShortVersionString string", self.rel))?
+            + "<string>".len();
+        let close = rest[open..]
+            .find("</string>")
+            .with_context(|| format!("{} has an unterminated version string", self.rel))?;
+        Ok(rest[open..open + close].trim().to_string())
+    }
+}
+
+/// Every `MARKETING_VERSION` in an Xcode project file. All targets must agree
+/// (the app, widgets, quick-look extension and test bundles share the release
+/// version); a split target fails as a malformed source rather than returning
+/// whichever value was listed first.
+pub struct XcodeMarketingSource {
+    /// Repo-relative path to the `.pbxproj`.
+    pub rel: &'static str,
+}
+
+impl VersionSource for XcodeMarketingSource {
+    fn name(&self) -> &'static str {
+        "xcode-marketing"
+    }
+    fn file(&self) -> &'static str {
+        self.rel
+    }
+    fn version(&self, root: &Path) -> Result<String> {
+        let raw = std::fs::read_to_string(root.join(self.rel))
+            .with_context(|| format!("reading {}", self.rel))?;
+        let marker = "MARKETING_VERSION = ";
+        let mut versions = Vec::new();
+        let mut rest = raw.as_str();
+        while let Some(at) = rest.find(marker) {
+            let after = &rest[at + marker.len()..];
+            let end = after
+                .find(';')
+                .with_context(|| format!("{} has an unterminated MARKETING_VERSION", self.rel))?;
+            versions.push(after[..end].trim().to_string());
+            rest = &after[end + 1..];
+        }
+        let first = versions
+            .first()
+            .with_context(|| format!("{} has no MARKETING_VERSION", self.rel))?;
+        if versions.iter().any(|version| version != first) {
+            bail!("{} has divergent MARKETING_VERSION entries: {versions:?}", self.rel);
+        }
+        Ok(first.clone())
+    }
+}
+
 /// One reading, used by [`divergences`] so the consensus rule is a pure
 /// function a fixture can exercise without touching the filesystem.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -197,6 +271,21 @@ impl VersionChecker {
                 let mut sources: Vec<Box<dyn VersionSource>> = vec![Box::new(CargoWorkspaceSource)];
                 sources.extend(package_jsons);
                 sources.push(Box::new(StoreListingSource));
+                for rel in [
+                    "apps/ContextBraid/ContextBraid/Info.plist",
+                    "apps/ContextBraid/Widgets/Info.plist",
+                    "apps/ContextBraid/ArtifactQL/Info.plist",
+                    "safari-app/ContextBraid/Info.plist",
+                    "safari-app/ContextBraidExtension/Info.plist",
+                ] {
+                    sources.push(Box::new(XcodePlistSource { rel }));
+                }
+                for rel in [
+                    "apps/ContextBraid/ContextBraid.xcodeproj/project.pbxproj",
+                    "safari-app/ContextBraid.xcodeproj/project.pbxproj",
+                ] {
+                    sources.push(Box::new(XcodeMarketingSource { rel }));
+                }
                 sources
             },
         }
@@ -284,7 +373,10 @@ fn repo_root() -> PathBuf {
 
 #[cfg(test)]
 mod tests {
-    use super::{Reading, StoreListingSource, VersionChecker, VersionSource, divergences};
+    use super::{
+        Reading, StoreListingSource, VersionChecker, VersionSource, XcodeMarketingSource,
+        XcodePlistSource, divergences,
+    };
     use std::path::PathBuf;
 
     /// M31 A2 — "CI fails if component versions diverge from the release
@@ -377,6 +469,42 @@ mod tests {
             version, "0.5.0-beta.1",
             "the pre-release suffix survives the parse"
         );
+        Ok(())
+    }
+
+    /// The Xcode plist parser reads the `CFBundleShortVersionString` value
+    /// without requiring XML/plist dependencies.
+    #[test]
+    fn xcode_plist_reads_cfbundle_short_version() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        std::fs::write(
+            dir.path().join("Info.plist"),
+            "<plist>\n<key>CFBundleShortVersionString</key>\n<string>0.95.0-beta.1</string>\n</plist>\n",
+        )?;
+        let version = XcodePlistSource { rel: "Info.plist" }.version(dir.path())?;
+        assert_eq!(version, "0.95.0-beta.1");
+        Ok(())
+    }
+
+    /// Xcode projects must agree on one `MARKETING_VERSION`; a split target
+    /// is a hard error instead of a silent first-value pass.
+    #[test]
+    fn xcode_marketing_version_reads_one_agreed_value_and_rejects_split() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let project = dir.path().join("project.pbxproj");
+        std::fs::write(
+            &project,
+            "buildSettings = { MARKETING_VERSION = 0.95.0-beta.1; };\nbuildSettings = { MARKETING_VERSION = 0.95.0-beta.1; };\n",
+        )?;
+        let source = XcodeMarketingSource {
+            rel: "project.pbxproj",
+        };
+        assert_eq!(source.version(dir.path())?, "0.95.0-beta.1");
+        std::fs::write(
+            &project,
+            "buildSettings = { MARKETING_VERSION = 0.95.0-beta.1; };\nbuildSettings = { MARKETING_VERSION = 1.0; };\n",
+        )?;
+        assert!(source.version(dir.path()).is_err());
         Ok(())
     }
 }

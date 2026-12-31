@@ -12,12 +12,10 @@
 import BraidClient
 import Foundation
 
-/// The client identity the intents present (the same version string the
-/// menu bar's `MenuBarViewModel.defaultClientVersion` carries — the
-/// hand-mirror the release train updates; sync-version.mjs owns the
-/// package.json/Cargo.toml sources this mirrors).
+/// The client identity the intents present (the same bundle version the
+/// menu bar's `MenuBarViewModel.defaultClientVersion` carries).
 public enum BraidIntentDefaults {
-    public static let clientVersion = "0.5.0-beta.1"
+    public static let clientVersion = BraidAppIdentity.version
 }
 
 /// Runs `body` against a fresh app-role client session, closing it on

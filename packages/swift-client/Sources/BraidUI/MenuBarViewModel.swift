@@ -203,7 +203,7 @@ public final class MenuBarViewModel: ObservableObject {
     }
 
     /// The version the app hands `start` (mirrors `ContextBraidApp`).
-    public static let defaultClientVersion = "0.5.0-beta.1"
+    public static let defaultClientVersion = BraidAppIdentity.version
 
     /// One folded update: keep the payload, re-derive synchronously (T3).
     private func apply(update: DashboardUpdate) {

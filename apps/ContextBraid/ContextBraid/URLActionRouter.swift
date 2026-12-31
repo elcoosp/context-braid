@@ -88,7 +88,7 @@ final class URLActionRouter {
 
     /// The version the app hands `openSession` (the M23 handshake
     /// identity, mirrored from `ContextBraidApp.clientVersion`).
-    static let defaultClientVersion = "0.5.0-beta.1"
+    static let defaultClientVersion = BraidAppIdentity.version
 
     /// The M132 catalogue page the artifact route scans (the same bound
     /// the cockpit's read uses).

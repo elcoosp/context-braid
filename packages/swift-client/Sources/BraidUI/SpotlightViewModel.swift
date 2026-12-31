@@ -173,7 +173,7 @@ public final class SpotlightViewModel: ObservableObject {
     }
 
     /// The version the app hands `start` (mirrors `ContextBraidApp`).
-    public static let defaultClientVersion = "0.5.0-beta.1"
+    public static let defaultClientVersion = BraidAppIdentity.version
 
     /// The bounded error description (the ViewModel idiom).
     static func describe(_ error: Error) -> String {

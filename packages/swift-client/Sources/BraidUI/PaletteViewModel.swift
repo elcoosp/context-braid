@@ -427,7 +427,7 @@ public final class PaletteViewModel: ObservableObject {
     }
 
     /// The version the app hands `start` (mirrors `ContextBraidApp`).
-    public static let defaultClientVersion = "0.5.0-beta.1"
+    public static let defaultClientVersion = BraidAppIdentity.version
 
     /// One-line error description for the honest failure surfaces.
     private static func describe(_ error: Error) -> String {

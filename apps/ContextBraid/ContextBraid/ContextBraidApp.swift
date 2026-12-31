@@ -519,7 +519,7 @@ struct ContextBraidApp: App {
     private static let confirmCancelTitle = String(localized: "Cancel")
 
     /// The version the app hands `start` (M23 handshake identity).
-    static let clientVersion = "0.5.0-beta.1"
+    static let clientVersion = BraidAppIdentity.version
 
     // MARK: - Global hotkeys (M98 T1, `docs/milestones/M98.md`)
 
