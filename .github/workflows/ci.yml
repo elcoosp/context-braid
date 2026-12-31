@@ -122,6 +122,8 @@ jobs:
         run: pnpm run design:check
       - name: locale + version sync
         run: pnpm run check:sync
+      - name: Homebrew cask renderer tests
+        run: pnpm run homebrew:test
 
   audit:
     name: cargo audit

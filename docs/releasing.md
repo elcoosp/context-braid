@@ -83,3 +83,23 @@ git-cliff --tag v0.3.0 -o CHANGELOG.md
 > `git-cliff` is a release-time tool, not a per-PR gate. Install it on the
 > release machine with `cargo install git-cliff` (or use the release workflow's
 > pinned version).
+
+## 5. Homebrew cask (after the DMG is published)
+
+`scripts/homebrew/render-cask.mjs` turns the published `ContextBraid.dmg`
+release asset into a checksum-pinned cask; it does not automate the Homebrew
+submission (M167).
+
+```bash
+# after the signed/notarized GitHub Release exists
+node scripts/homebrew/render-cask.mjs --version 0.95.0-beta.1 \
+  --dmg dist/ContextBraid.dmg --out packaging/homebrew/context-braid.rb
+brew style packaging/homebrew/context-braid.rb
+# after copying the cask into a tap: brew audit --cask --new context-braid
+```
+
+The cask points at
+`https://github.com/elcoosp/context-braid/releases/download/v#{version}/ContextBraid.dmg`
+and uses the same version string as the release tag. The renderer tests run
+with `pnpm run homebrew:test`. The cask is not published yet; README's install
+claim stays accurate until it lands.

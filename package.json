@@ -26,7 +26,8 @@
     "design:check": "node scripts/design/sync.mjs --check && node scripts/design/check.mjs",
     "design:test": "node --test scripts/design/check.test.mjs",
     "shortcuts:sync": "node scripts/shortcuts/sync.mjs",
-    "shortcuts:check": "node scripts/shortcuts/sync.mjs --check && node scripts/shortcuts/check.mjs && node --test scripts/shortcuts/check.test.mjs"
+    "shortcuts:check": "node scripts/shortcuts/sync.mjs --check && node scripts/shortcuts/check.mjs && node --test scripts/shortcuts/check.test.mjs",
+    "homebrew:test": "node --test scripts/homebrew/render-cask.test.mjs"
   },
   "devDependencies": {
     "@typescript/native-preview": "^7.0.0-dev",
