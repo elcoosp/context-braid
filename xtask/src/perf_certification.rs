@@ -44,13 +44,13 @@ pub const PAGE: &str = "docs/performance.md";
 pub const METHOD: &str = "## Methodology";
 
 /// The budget rows T1's target list names, in the row's order: "daemon
-/// idle CPU < 0.3 %, daemon RSS < 60 MB, app RSS < 80 MB, `dashboard.get`
+/// idle CPU < 0.3 %, daemon RSS < 60 MB, app footprint < 80 MB, `dashboard.get`
 /// p99 < 1 ms, `sync_tabs` p99 < 5 ms, notification latency p95 < 300 ms
 /// from page state change, cold start to usable < 500 ms".
 pub const T1_BUDGETS: [&str; 7] = [
     "daemon_idle_cpu_percent",
     "daemon_rss_mb",
-    "app_rss_mb",
+    "app_footprint_mb",
     "dashboard_get_p99_ms",
     "sync_tabs_ack_p99_ms",
     "notification_visible_tab_p95_ms",
@@ -309,11 +309,11 @@ the CI gate (`perf-certify --check`) fails when a hand-edited number ships.
    200`, on an idle machine with the production configuration. p99 is
    taken over all client samples; RSS is the daemon's resident size after
    the run.
-3. **App cold start and RSS** (`app_cold_launch_ms`, `app_rss_mb`,
-   `app_idle_cpu_percent`): the `ContextBraidPerfTests` XCTest metrics
-   bundle hosted in the app process, median of five launches
-   (`app_cold_launch_ms` is the `App.init` → menu-bar-startup-complete
-   window; the RSS and idle-CPU rows are `proc_pidinfo` samples).
+3. **App cold start and footprint** (`app_cold_launch_ms`, `app_footprint_mb`,
+   `app_idle_cpu_percent`): the standalone app measured by
+   `scripts/measure-app-metrics.sh` (`app_cold_launch_ms` is the
+   `App.init` → menu-bar-startup-complete window; the footprint row is
+   `vmmap` Physical footprint; idle CPU is a 20 s `ps` CPU-time delta).
 4. **Long-run rows** (`daemon_idle_cpu_percent`, `wakeups_per_second`):
    the M28 soak rig's idle sampling over a 72 h run with the production
    repository and tab load (50 repos, 20 tabs).

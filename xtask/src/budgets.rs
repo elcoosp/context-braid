@@ -10,7 +10,7 @@
 //!   plus the recorded v0.5 baselines.
 //! - **M128 T1/A1** (`docs/milestones/M128.md`) — "Budgets are recorded in
 //!   `perf/budgets.toml` and enforced in CI on a pinned runner." The file
-//!   gained the `app` suite (the native app's launch/RSS/idle-CPU/popover
+//!   gained the `app` suite (the native app's launch/footprint/idle-CPU/popover
 //!   rows); `cargo run -p xtask -- budgets --check-app` enforces it against
 //!   `perf/last-appmetrics.json`, the report `scripts/measure-app-metrics.sh`
 //!   writes from a standalone app launch on the pinned `macos-15` CI
@@ -171,7 +171,7 @@ pub struct Budgets {
 pub struct Metrics {
     /// One measured metric per budget row: `dashboard_get_p99_ms`,
     /// `sync_tabs_ack_p99_ms`, `daemon_rss_mb` (daemon suite);
-    /// `app_cold_launch_ms`, `app_rss_mb`, `app_idle_cpu_percent` (app suite).
+    /// `app_cold_launch_ms`, `app_footprint_mb`, `app_idle_cpu_percent` (app suite).
     pub metrics: std::collections::BTreeMap<String, f64>,
     /// Runner class the numbers were captured on (budgets are per class).
     #[serde(default)]
@@ -563,7 +563,7 @@ mod tests {
     /// `perf/budgets.toml` and enforced in CI on a pinned runner." The
     /// four app rows exist with the `app` suite and carry exactly the
     /// budgets the plan pins — M128 T1: "CI gates against budgets (idle
-    /// CPU < 0.3 %, app RSS < 80 MB, cold launch < 500 ms, popover open
+    /// CPU < 0.3 %, app footprint < 80 MB, cold launch < 500 ms, popover open
     /// < 100 ms)" (the ROADMAP §6 app rows) — and the popover row is
     /// recorded-only until an accessibility-trusted runner measures it.
     #[test]
@@ -574,7 +574,7 @@ mod tests {
         let budgets = load_budgets(root)?;
         let expected: &[(&str, f64)] = &[
             ("app_cold_launch_ms", 500.0),
-            ("app_rss_mb", 80.0),
+            ("app_footprint_mb", 80.0),
             ("app_idle_cpu_percent", 0.3),
             ("app_popover_open_ms", 100.0),
         ];
@@ -596,7 +596,7 @@ mod tests {
             !budgets.rows["app_popover_open_ms"].enforce,
             "popover stays recorded-not-enforced until a trusted runner measures it"
         );
-        for name in ["app_cold_launch_ms", "app_rss_mb", "app_idle_cpu_percent"] {
+        for name in ["app_cold_launch_ms", "app_footprint_mb", "app_idle_cpu_percent"] {
             assert!(
                 budgets.rows[name].enforce,
                 "{name} is enforced in CI on the pinned runner (M128 A1)"
@@ -614,12 +614,12 @@ mod tests {
     fn app_gate_enforces_app_rows_and_each_suite_ignores_the_other() -> Result<()> {
         let parsed: Budgets = toml::from_str(
             "frozen = true\n\
-             [budgets.app_rss_mb]\nsuite = \"app\"\nbudget = 80.0\nbaseline = \"ROADMAP §6 target\"\n\
+             [budgets.app_footprint_mb]\nsuite = \"app\"\nbudget = 80.0\nbaseline = \"ROADMAP §6 target\"\n\
              [budgets.dashboard_get_p99_ms]\nbudget = 1.0\nbaseline = \"v0.5 recorded\"\n",
         )?;
         let report = |rss: f64, dashboard: f64| Metrics {
             metrics: [
-                ("app_rss_mb".to_string(), rss),
+                ("app_footprint_mb".to_string(), rss),
                 ("dashboard_get_p99_ms".to_string(), dashboard),
             ]
             .into_iter()
@@ -630,11 +630,11 @@ mod tests {
         assert!(run_suite_gate(&parsed, &report(72.0, 0.9), Suite::App).is_ok());
         let exceeded = run_suite_gate(&parsed, &report(96.0, 0.9), Suite::App)
             .expect_err("96 MB > 80 MB (+10 %) must fail the app gate");
-        assert!(exceeded.to_string().contains("app_rss_mb"), "{exceeded:#}");
+        assert!(exceeded.to_string().contains("app_footprint_mb"), "{exceeded:#}");
         // The app gate ignores daemon rows: no dashboard measurement at all
         // still passes it (the suite filter, not the absence, decides).
         let app_only = Metrics {
-            metrics: [("app_rss_mb".to_string(), 72.0)].into_iter().collect(),
+            metrics: [("app_footprint_mb".to_string(), 72.0)].into_iter().collect(),
             runner: None,
         };
         assert!(run_suite_gate(&parsed, &app_only, Suite::App).is_ok());
@@ -652,11 +652,11 @@ mod tests {
     #[test]
     fn exception_excuses_a_row_only_while_documented_and_unexpired() -> Result<()> {
         let parsed: Budgets = toml::from_str(
-            "[budgets.app_rss_mb]\nsuite = \"app\"\nbudget = 80.0\n\
-             [exceptions.app_rss_mb]\nowner = \"@perf-owner\"\nreason = \"M140 overlay regression, fix in flight\"\nuntil = \"2999-12-31\"\n",
+            "[budgets.app_footprint_mb]\nsuite = \"app\"\nbudget = 80.0\n\
+             [exceptions.app_footprint_mb]\nowner = \"@perf-owner\"\nreason = \"M140 overlay regression, fix in flight\"\nuntil = \"2999-12-31\"\n",
         )?;
         let exceeded = Metrics {
-            metrics: [("app_rss_mb".to_string(), 96.0)].into_iter().collect(),
+            metrics: [("app_footprint_mb".to_string(), 96.0)].into_iter().collect(),
             runner: None,
         };
         assert!(
@@ -664,8 +664,8 @@ mod tests {
             "a valid exception is honored while `until` is in the future"
         );
         let expired: Budgets = toml::from_str(
-            "[budgets.app_rss_mb]\nsuite = \"app\"\nbudget = 80.0\n\
-             [exceptions.app_rss_mb]\nowner = \"@perf-owner\"\nreason = \"M140 overlay regression, fix in flight\"\nuntil = \"2020-01-01\"\n",
+            "[budgets.app_footprint_mb]\nsuite = \"app\"\nbudget = 80.0\n\
+             [exceptions.app_footprint_mb]\nowner = \"@perf-owner\"\nreason = \"M140 overlay regression, fix in flight\"\nuntil = \"2020-01-01\"\n",
         )?;
         let err = run_suite_gate(&expired, &exceeded, Suite::App)
             .expect_err("an expired exception fails the gate");
@@ -674,8 +674,8 @@ mod tests {
             "the failure names the owner (M128 T2): {err:#}"
         );
         let undocumented: Budgets = toml::from_str(
-            "[budgets.app_rss_mb]\nsuite = \"app\"\nbudget = 80.0\n\
-             [exceptions.app_rss_mb]\nowner = \"\"\nreason = \"\"\nuntil = \"2999-12-31\"\n",
+            "[budgets.app_footprint_mb]\nsuite = \"app\"\nbudget = 80.0\n\
+             [exceptions.app_footprint_mb]\nowner = \"\"\nreason = \"\"\nuntil = \"2999-12-31\"\n",
         )?;
         assert!(
             run_suite_gate(&undocumented, &exceeded, Suite::App).is_err(),
@@ -689,8 +689,8 @@ mod tests {
     #[test]
     fn exception_does_not_cover_a_missing_measurement() -> Result<()> {
         let parsed: Budgets = toml::from_str(
-            "[budgets.app_rss_mb]\nsuite = \"app\"\nbudget = 80.0\n\
-             [exceptions.app_rss_mb]\nowner = \"@perf-owner\"\nreason = \"fix in flight\"\nuntil = \"2999-12-31\"\n",
+            "[budgets.app_footprint_mb]\nsuite = \"app\"\nbudget = 80.0\n\
+             [exceptions.app_footprint_mb]\nowner = \"@perf-owner\"\nreason = \"fix in flight\"\nuntil = \"2999-12-31\"\n",
         )?;
         let empty = Metrics {
             metrics: std::collections::BTreeMap::new(),

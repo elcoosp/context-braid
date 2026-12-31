@@ -10,9 +10,9 @@ is unmeasured. Targets are the ROADMAP §6 numbers.
 | Budget row | Target | M-series base (`mba-m-base`) | M-series Pro (`mbp-m-pro`) | Intel (`mbp-intel`) |
 |---|---|---|---|---|
 | `app_cold_launch_ms` | 500.000 | — | — | — |
+| `app_footprint_mb` | 80.000 | — | — | — |
 | `app_idle_cpu_percent` | 0.300 | — | — | — |
 | `app_popover_open_ms` | 100.000 | — | — | — |
-| `app_rss_mb` | 80.000 | — | — | — |
 | `apply_10k_files_ms` | 10000.000 | — | — | — |
 | `content_script_ms_per_mutation` | 1.000 | — | — | — |
 | `daemon_idle_cpu_percent` | 0.300 | — | — | — |
@@ -44,11 +44,11 @@ the CI gate (`perf-certify --check`) fails when a hand-edited number ships.
    200`, on an idle machine with the production configuration. p99 is
    taken over all client samples; RSS is the daemon's resident size after
    the run.
-3. **App cold start and RSS** (`app_cold_launch_ms`, `app_rss_mb`,
-   `app_idle_cpu_percent`): the `ContextBraidPerfTests` XCTest metrics
-   bundle hosted in the app process, median of five launches
-   (`app_cold_launch_ms` is the `App.init` → menu-bar-startup-complete
-   window; the RSS and idle-CPU rows are `proc_pidinfo` samples).
+3. **App cold start and footprint** (`app_cold_launch_ms`, `app_footprint_mb`,
+   `app_idle_cpu_percent`): the standalone app measured by
+   `scripts/measure-app-metrics.sh` (`app_cold_launch_ms` is the
+   `App.init` → menu-bar-startup-complete window; the footprint row is
+   `vmmap` Physical footprint; idle CPU is a 20 s `ps` CPU-time delta).
 4. **Long-run rows** (`daemon_idle_cpu_percent`, `wakeups_per_second`):
    the M28 soak rig's idle sampling over a 72 h run with the production
    repository and tab load (50 repos, 20 tabs).

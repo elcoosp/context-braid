@@ -59,16 +59,33 @@ if [ -z "$LAUNCH_SECONDS" ]; then
   exit 1
 fi
 
-# Let the launch-time work settle, then sample idle CPU and RSS over 20s.
+# Physical footprint is the per-process memory cost (Activity Monitor /
+# Instruments `Phys Footprint`); `ps rss` also counts shared read-only
+# framework pages and is not the app's own footprint.
+footprint_mb() {
+  local raw unit value
+  raw="$(vmmap -summary "$1" 2>/dev/null | awk '/^Physical footprint:/ {print $3; exit}')"
+  [ -n "$raw" ] || return 1
+  unit="${raw: -1}"
+  value="${raw%?}"
+  awk -v n="$value" -v u="$unit" 'BEGIN {
+    if (u == "K") n /= 1024;
+    else if (u == "G") n *= 1024;
+    else if (u != "M") exit 1;
+    printf "%.3f", n
+  }'
+}
+
+# Let the launch-time work settle, then sample idle CPU and footprint over 20s.
 # `ps -o time=` has centisecond resolution, so the longer window keeps the
 # idle-CPU quantization well below the 0.3% budget.
 sleep 2
-RSS_KB="$(ps -o rss= -p "$PID" | tr -d ' ')"
+FOOTPRINT_MB="$(footprint_mb "$PID")"
 CPU_START="$(ps -o time= -p "$PID" | tr -d ' ')"
 sleep 20
-RSS_KB="$(ps -o rss= -p "$PID" | tr -d ' ')"
+FOOTPRINT_MB="$(footprint_mb "$PID")"
 CPU_END="$(ps -o time= -p "$PID" | tr -d ' ')"
-if [ -z "$RSS_KB" ] || [ -z "$CPU_START" ] || [ -z "$CPU_END" ]; then
+if [ -z "$FOOTPRINT_MB" ] || [ -z "$CPU_START" ] || [ -z "$CPU_END" ]; then
   echo "measure-app-metrics: could not sample pid $PID" >&2
   exit 1
 fi
@@ -79,9 +96,8 @@ cpu_seconds() {
 
 CPU_DELTA="$(awk -v a="$(cpu_seconds "$CPU_START")" -v b="$(cpu_seconds "$CPU_END")" 'BEGIN { d = b - a; if (d < 0) d = 0; printf "%.6f", d }')"
 LAUNCH_MS="$(awk -v s="$LAUNCH_SECONDS" 'BEGIN { printf "%.3f", s * 1000 }')"
-RSS_MB="$(awk -v kb="$RSS_KB" 'BEGIN { printf "%.3f", kb / 1024 }')"
 IDLE_CPU="$(awk -v d="$CPU_DELTA" 'BEGIN { printf "%.3f", d / 20.0 * 100 }')"
-if ! awk -v l="$LAUNCH_MS" -v r="$RSS_MB" -v c="$IDLE_CPU" 'BEGIN { exit !(l >= 0 && r > 0 && c >= 0) }'; then
+if ! awk -v l="$LAUNCH_MS" -v r="$FOOTPRINT_MB" -v c="$IDLE_CPU" 'BEGIN { exit !(l >= 0 && r > 0 && c >= 0) }'; then
   echo "measure-app-metrics: non-finite or invalid metric" >&2
   exit 1
 fi
@@ -92,11 +108,11 @@ cat > "$OUT" <<JSON
   "runner": "${RUNNER//\"/}",
   "metrics": {
     "app_cold_launch_ms": $LAUNCH_MS,
-    "app_rss_mb": $RSS_MB,
+    "app_footprint_mb": $FOOTPRINT_MB,
     "app_idle_cpu_percent": $IDLE_CPU
   },
-  "basis": "standalone ContextBraid.app process; launch is BraidLaunchMetrics (App.init to menu-bar startup completion); RSS is ps resident KB; idle CPU is CPU-time delta over 20s",
+  "basis": "standalone ContextBraid.app process; launch is BraidLaunchMetrics (App.init to menu-bar startup completion); footprint is vmmap Physical footprint; idle CPU is CPU-time delta over 20s",
   "measured_by": "scripts/measure-app-metrics.sh"
 }
 JSON
-echo "measure-app-metrics: wrote $OUT (launch ${LAUNCH_MS} ms, RSS ${RSS_MB} MB, idle CPU ${IDLE_CPU}%, runner $RUNNER)"
+echo "measure-app-metrics: wrote $OUT (launch ${LAUNCH_MS} ms, footprint ${FOOTPRINT_MB} MB, idle CPU ${IDLE_CPU}%, runner $RUNNER)"

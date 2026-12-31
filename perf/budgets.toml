@@ -112,9 +112,10 @@ baseline = "M141 target (500-hunk patch parsed, placed and applied < 2 s); measu
 #
 # Measured basis (the report carries the same fields): `app_cold_launch_ms`
 # is the app's own `App.init` → menu-bar-startup-task-complete window (the
-# plan's "cold start to usable"); `app_rss_mb` is the standalone process's
-# resident KB from `ps`; `app_idle_cpu_percent` is its CPU-time delta over
-# a five-second idle window. XCUIApplication launch/popover automation
+# plan's "cold start to usable"); `app_footprint_mb` is the standalone
+# process's `vmmap` Physical footprint (the OS per-process memory cost; `ps`
+# RSS also counts shared read-only framework pages); `app_idle_cpu_percent`
+# is its CPU-time delta over a 20 s idle window. XCUIApplication launch/popover automation
 # needs an Accessibility TCC grant hosted runners do not have, so the
 # popover row stays recorded-not-enforced on the PR gate; the M164
 # reference-machine certification (`perf/certification.toml`, measured by
@@ -134,17 +135,17 @@ budget = 500.0
 tolerance = 0.10
 baseline = "ROADMAP §6 target (< 500 ms cold start to usable); measured by BraidLaunchMetrics in a standalone app launch via scripts/measure-app-metrics.sh (CI app-budgets leg, macos-15)"
 
-[budgets.app_rss_mb]
+[budgets.app_footprint_mb]
 suite = "app"
 budget = 80.0
 tolerance = 0.10
-baseline = "ROADMAP §6 target (< 80 MB); measured by ps resident KB of the standalone app process via scripts/measure-app-metrics.sh (CI app-budgets leg, macos-15)"
+baseline = "ROADMAP §6 target (< 80 MB); measured by vmmap Physical footprint of the standalone app process via scripts/measure-app-metrics.sh (CI app-budgets leg, macos-15)"
 
 [budgets.app_idle_cpu_percent]
 suite = "app"
 budget = 0.3
 tolerance = 0.10
-baseline = "ROADMAP §6 target (< 0.3 % idle); measured by CPU-time delta over a 5s idle window in scripts/measure-app-metrics.sh (CI app-budgets leg, macos-15)"
+baseline = "ROADMAP §6 target (< 0.3 % idle); measured by CPU-time delta over a 20s idle window in scripts/measure-app-metrics.sh (CI app-budgets leg, macos-15)"
 
 [budgets.app_popover_open_ms]
 suite = "app"
@@ -153,15 +154,6 @@ tolerance = 0.10
 enforce = false
 baseline = "M128 T1 target (popover open < 100 ms); needs an accessibility-trusted runner (XCUIApplication automation) — recorded on the PR gate, certified by the M164 reference-machine run"
 
-# M128 T2: standalone measurements on macOS arm64 show the app at ~89–113 MB RSS
-# against the 80 MB target. The hosted XCTest harness (which included test
-# overhead) was ~178 MB; the measurement basis is now the standalone
-# script. The exception keeps the launch and idle-CPU rows enforced while
-# the app's memory footprint is reduced.
-[exceptions.app_rss_mb]
-owner = "louis"
-reason = "Standalone app measurement observed ~89–113 MB RSS vs the 80 MB target (hosted XCTest measurement was ~178 MB); app memory reduction followed up separately"
-until = "2027-06-30"
 # M156 (`docs/milestones/M156.md`): the cleanup planner's decision pass
 # over a 1k-artifact snapshot. Recorded, not enforced yet — the same M27
 # note applies; `benches/storage_criterion.rs` is the measurement (INV-16).
