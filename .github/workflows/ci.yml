@@ -40,6 +40,16 @@ jobs:
         run: cargo build --workspace --all-features
       - name: cargo test --workspace --all-features
         run: cargo test --workspace --all-features
+      - name: xtask drift gates
+        run: |
+          cargo run -q -p xtask -- docs-lint
+          cargo run -q -p xtask -- version-check
+          cargo run -q -p xtask -- codegen --check
+          cargo run -q -p xtask -- registry --check
+          cargo run -q -p xtask -- error-lint
+          cargo run -q -p xtask -- divergent-defaults
+          cargo run -q -p xtask -- ci-pin --check
+          cargo run -q -p xtask -- man-pages --check
 
   swift:
     name: swift (package build + tests)

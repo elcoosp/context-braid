@@ -60,8 +60,9 @@ The compatibility promise (M31 T2):
 
 `cargo run -p xtask -- version-check` runs in `.github/workflows/ci.yml` on
 every PR, alongside `docs-lint`, `error-lint`, `codegen --check`,
-`registry --check`, `divergent-defaults` and `ci-pin`. A component manifest
-that forgot the bump fails the PR before it reaches the release train.
+`registry --check`, `divergent-defaults`, `ci-pin` and `man-pages --check`.
+A component manifest that forgot the bump fails the PR before it reaches
+the release train.
 
 `pnpm run check:sync` (which calls `scripts/sync-version.mjs --check`) is the
 writer-side parity check; the Rust `version-check` is the typed, extensible

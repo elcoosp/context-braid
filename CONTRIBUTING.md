@@ -38,6 +38,7 @@ cargo run -p xtask -- error-lint              # M29 T2: error-handling hygiene
 cargo run -p xtask -- divergent-defaults      # M108 A2: settings drift
 cargo run -p xtask -- docs-lint               # M30 A2/A3: docs accuracy
 cargo run -p xtask -- ci-pin                  # M3 A4: SHA-pinned actions
+cargo run -p xtask -- version-check           # M31 A2: component version parity
 cargo run -p xtask -- man-pages --check       # M19 T3: generated man pages fresh
 pnpm run check:sync                           # locale + version sync
 
@@ -68,14 +69,15 @@ runs on Linux:
 - ✅ `cargo fmt` / `cargo clippy` / `cargo test --workspace` (the `FakePlatform`
   impl covers the deterministic subset; macOS-specific tests are `cfg`-gated).
 - ✅ every `xtask` drift gate (`codegen --check`, `docs-lint`, `error-lint`,
-  `divergent-defaults`, `registry --check`, `ci-pin`, `budgets --check`).
+  `divergent-defaults`, `registry --check`, `ci-pin`, `version-check`,
+  `man-pages --check`, `budgets --check`).
 - ✅ `cargo run -p xtask -- docs-lint` (this is why the docs-accuracy gate reads
   code constants live, not the macOS runtime).
 - ⛔ `pnpm` browser/Raycast suites, `just deploy-local`, codesign, notarization,
   and the macOS E2E (`packages/extension` Playwright) need macOS.
 
-On Ubuntu CI the workspace `cargo test` subset plus the xtask gates are the
-enforced signal; the macOS-only suites run on the macOS runners.
+CI runs the workspace tests plus the xtask gates on the macOS runner; the
+JS suites run on Ubuntu and the native Swift/Xcode suites run on macOS.
 
 ## 4. Picking the next milestone
 
