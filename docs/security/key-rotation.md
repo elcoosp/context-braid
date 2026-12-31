@@ -70,7 +70,7 @@ re-signed build.
 ## Verification gates (M21 T4)
 
 After signing, the release pipeline runs
-`cargo xtask release-verify <artifact>` for every signed target: it parses
+`cargo run -p xtask -- release-verify <artifact>` for every signed target: it parses
 the `codesign -dv --verbose=4` report and fails the build on unsigned or
 ad-hoc output or a missing hardened-runtime flag. Gate verdicts live in
 `braid_cli::installer::signing::{parse_codesign_display,

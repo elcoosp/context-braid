@@ -71,5 +71,5 @@ name; adding an entitlement without a row here breaks
 `codesign --options runtime --entitlements <this plist> --sign "$IDENTITY"`
 (the argument construction lives in
 `braid_cli::installer::signing::release_sign_args`) and then runs
-`cargo xtask release-verify` — the post-build step that **fails on
+`cargo run -p xtask -- release-verify` — the post-build step that **fails on
 unsigned or ad-hoc output** (M21 T4) — before notarization and stapling.

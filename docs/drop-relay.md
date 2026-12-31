@@ -8,7 +8,7 @@ for sandboxed agents that can reach arbitrary HTTPS endpoints but not
 GitHub. ContextBraid itself stays zero-cloud: the relay is **user-owned,
 optional and deployed by the user** (INV-08).
 
-Plan source: [`docs/milestones/M138.md`](../milestones/M138.md).
+Plan source: [`docs/milestones/M138.md`](milestones/M138.md).
 
 ## How it fits
 

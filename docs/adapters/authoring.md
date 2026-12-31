@@ -45,7 +45,7 @@ execute anything.
 | `ownership` | ✅¹ | M205 T2 — `{ maintainer, since }`: who maintains the adapter and the shipped version it landed in. |
 | `deprecated` | — | M205 T2 — `{ since, reason, successor? }`: the deprecation record for a retired adapter. |
 
-¹ Required by the M205 contribution gate (`cargo xtask adapter-conformance`); the structural
+¹ Required by the M205 contribution gate (`cargo run -p xtask -- adapter-conformance`); the structural
 validator (M33) checks its shape.
 
 ## Signals and the condition expression

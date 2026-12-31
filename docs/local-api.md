@@ -11,7 +11,7 @@ check against `schema/local-api.v1.json`).
 ## Running
 
 ```sh
-braid local-api --uds-http ~/.local/share/ContextBraid/run/local-api.sock \
+braid local-api --uds-http "$HOME/Library/Application Support/ContextBraid/run/local-api.sock" \
                 --token $LOCAL_API_TOKEN          # optional bearer auth
                 --scope read --scope focus        # scopes (read is default)
 ```
@@ -85,7 +85,7 @@ turn.completed,ci.failed` (`--json` for NDJSON).
 ```sh
 #!/bin/bash
 # Needs-attention events, one notification line each
-SOCK="$HOME/.local/share/ContextBraid/run/local-api.sock"
+SOCK="$HOME/Library/Application Support/ContextBraid/run/local-api.sock"
 curl --unix-socket "$SOCK" --no-buffer --max-time 4 \
   "http://braid/v1/events?follow=1&filter=needs_attention" \
   | while IFS= read -r line; do echo "$line"; done
@@ -116,8 +116,13 @@ for (const workspace of workspaces) console.log(workspace.repo_name, workspace.g
 **Python script** (uses the generated SDK, `schema/generated/local_api.py`):
 
 ```python
+import os
+
 from local_api import ContextBraidLocalApi
-api = ContextBraidLocalApi(socket_path="/run/user/1000/ContextBraid/local-api.sock")
+
+api = ContextBraidLocalApi(
+    socket_path=os.path.expanduser("~/Library/Application Support/ContextBraid/run/local-api.sock")
+)
 status = api.get_sessions_item("context-braid")
 print(status["repo_name"], status["status"])
 ```
@@ -125,7 +130,7 @@ print(status["repo_name"], status["status"])
 Raw HTTP-over-UDS works identically (the SDKs are thin wrappers):
 
 ```sh
-curl --unix-socket ~/.local/share/ContextBraid/run/local-api.sock http://braid/v1/workspaces
+curl --unix-socket "$HOME/Library/Application Support/ContextBraid/run/local-api.sock" http://braid/v1/workspaces
 ```
 
 ## Contract guarantees (T3)

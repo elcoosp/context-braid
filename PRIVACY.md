@@ -40,7 +40,7 @@ CLI agents and scripts can report their state to the local daemon through the Ag
 The complete, code-cited inventory of every stored field — purpose,
 location, retention and user control — lives in
 [`docs/privacy/data-inventory.md`](docs/privacy/data-inventory.md) and is
-drift-gated in CI (`cargo xtask egress-audit --inventory`).
+drift-gated in CI (`cargo run -p xtask -- egress-audit --inventory`).
 
 **Delete-all:** the Privacy pane's "What's stored" section (and
 `braid storage --wipe --confirm`) removes every content category in one

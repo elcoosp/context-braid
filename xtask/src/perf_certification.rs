@@ -298,7 +298,8 @@ Every number on this page is a measurement recorded in
 row) and compared against the budget it names in `perf/budgets.toml`
 (ROADMAP §6 targets) with the row's tolerance. The page is rendered from
 those two files by `cargo run -p xtask -- perf-certify --write-page`, and
-the CI gate (`perf-certify --check`) fails when a hand-edited number ships.
+the local page gate (`cargo run -p xtask -- perf-certify --check`, run
+before a release) fails when a hand-edited number ships.
 
 1. **Reference machines.** One machine of each T1 class: M-series base
    (base Apple silicon, base RAM), M-series Pro, and Intel. The `model`

@@ -57,4 +57,4 @@ must restart to re-bind it (launchd's `KeepAlive` does this on macOS), and the
 doctor's `daemon.alive` check names that remedy.
 
 The chaos rig (`cargo run -p xtask -- chaos`) exercises the run-directory
-repair alongside the M28 fault scenarios and runs as a CI gate.
+repair alongside the M28 fault scenarios and runs nightly in the `nightly-soak` workflow.

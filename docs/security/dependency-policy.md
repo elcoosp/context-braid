@@ -9,12 +9,14 @@
 ContextBraid executes downloaded binaries, handles GitHub PATs and ships a
 browser extension with broad host access (INV-08, INV-10, INV-11 in
 `ROADMAP.md` §12). Every dependency and every secret is therefore a
-supply-chain surface, and each gate below fails CI rather than warning.
+supply-chain surface: CI runs the `cargo audit` gate, and the full local
+release/audit gate below fails rather than warning.
 
-## Gates in CI
+## Gates and where they run
 
-`.github/workflows/ci.yml` runs a `supply-chain` job on every pull request
-and on `main`:
+`.github/workflows/ci.yml` runs the `audit` job (`cargo audit`) on every
+pull request and on `main`; the full supply-chain set below is the local
+release/audit gate:
 
 | Gate | Tool | Command | Fails when |
 | --- | --- | --- | --- |

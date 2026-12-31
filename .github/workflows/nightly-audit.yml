@@ -8,8 +8,8 @@
 # trains (generated clients and schema projections are triaged first);
 # tightening to a gate is the recorded follow-up once the baseline is
 # clean. The Rust supply-chain legs (cargo-deny, cargo-audit, pnpm audit,
-# gitleaks) stay in the `ci.yml` `supply-chain` job (M4) and are not
-# duplicated here.
+# gitleaks) run locally as the M4 release/audit gate; `ci.yml`'s `audit`
+# job carries the cargo-audit subset and the rest is not duplicated here.
 
 name: nightly-audit
 
