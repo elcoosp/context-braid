@@ -17,8 +17,8 @@ MAX_LOAD="${BRAID_METRICS_MAX_LOAD:-8}"
 LOAD1="$(sysctl -n vm.loadavg | awk '{print $2}')"
 PID=""
 
-if awk -v load="$LOAD1" -v limit="$MAX_LOAD" 'BEGIN { exit !(load > limit) }'; then
-  echo "measure-app-metrics: skipped — 1m load $LOAD1 > $MAX_LOAD (wall-clock budget gate is load-sensitive; rerun on a quiet host)" >&2
+if awk -v load="$LOAD1" -v limit="$MAX_LOAD" 'BEGIN { exit !(load >= limit) }'; then
+  echo "measure-app-metrics: skipped — 1m load $LOAD1 >= $MAX_LOAD (wall-clock budget gate is load-sensitive; rerun on a quiet host)" >&2
   exit 75
 fi
 
@@ -56,6 +56,10 @@ for _ in $(seq 1 150); do
 done
 if [ -z "$LAUNCH_SECONDS" ]; then
   echo "measure-app-metrics: app did not record $KEY within 15s" >&2
+  exit 1
+fi
+if ! awk -v s="$LAUNCH_SECONDS" 'BEGIN { exit !(s ~ /^[0-9]+([.][0-9]+)?$/ && s + 0 > 0) }'; then
+  echo "measure-app-metrics: invalid launch readback: $LAUNCH_SECONDS" >&2
   exit 1
 fi
 

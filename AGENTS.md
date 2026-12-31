@@ -129,14 +129,14 @@ test disappears or the citation drifts, so neither side can rot silently.
 
 - Supported locales (M122 wave 1): `en`, `fr`, `zh-CN`, `zh-TW`, `pt-BR`, `ja`, `de`, `es`, `it`, `nl`, `pl`, `ru`, `tr`, `ko`.
 - Wrap all user-facing strings in Raycast with Lingui macros (`t` or `plural` from `@lingui/core/macro`).
-- Browser extension store metadata lives in `packages/extension/public/_locales/{en,fr,zh_CN,ja,de,es,ko}/messages.json` (note `zh_CN` with underscore for WebExtensions vs `zh-CN` with hyphen for Lingui).
+- Browser extension store metadata lives in `packages/extension/public/_locales/<locale>/messages.json` for all 14 supported locales (`zh_CN`, `zh_TW` and `pt_BR` use underscores for WebExtensions vs `zh-CN`, `zh-TW`, `pt-BR` for Lingui).
 - After adding or modifying any `t` string, run `pnpm run i18n:extract --clean`, translate all 14 `.po` files, and verify `pnpm run i18n:check` outputs `0 missing`.
 
 ---
 
 ## 6. Debugging & Telemetry
 
-- **Daemon logs:** `~/Library/Logs/ContextBraid/braidd.log` and `braidd.err.log` (private, 0700 dir; M0 H-005 — no longer in `/tmp`; or `./scripts/live-logs.sh`).
+- **Daemon logs:** `~/Library/Logs/ContextBraid/braidd.log` with timestamped rolls (`braidd.log.<YYYYMMDD>-<HHMMSS>`; private 0700 dir, M0 H-005 — no longer in `/tmp`; or `./scripts/live-logs.sh`).
 - **Extension auto-download logs:** Open the ContextBraid Service Worker DevTools console in `brave://extensions` / `chrome://extensions` and run:
   ```js
   chrome.storage.local.get('cb_autodownload_logs', (d) => console.table(d.cb_autodownload_logs));

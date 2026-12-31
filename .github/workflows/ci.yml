@@ -96,7 +96,7 @@ jobs:
           status=$?
           set -e
           if [ "$status" -eq 75 ]; then
-            echo "::warning::app-budgets skipped: host 1m load is above 8"
+            echo "::warning::app-budgets skipped: host 1m load is at or above 8"
             echo "skipped=true" >> "$GITHUB_OUTPUT"
           elif [ "$status" -ne 0 ]; then
             exit "$status"
