@@ -48,8 +48,11 @@ The compatibility promise (M31 T2):
    "dry-run on a fork passes", validated against the pinned 2.14.2).
 5. **Tag.** `git tag vX.Y.Z && git push origin vX.Y.Z` triggers
    `.github/workflows/release.yml` (gates → universal macOS binary → SBOMs →
-   signed/notarized app → GitHub Release). The workflow is idempotent and
-   re-runnable; `SIGNING_DISABLED=1` is the only fork escape (M21 fail-closed).
+   signed/notarized app → GitHub Release). The signed release also publishes
+   `context-braid.rb`, rendered from the notarized DMG by the tested
+   `scripts/homebrew/render-cask.mjs` (see §5); a `SIGNING_DISABLED` fork
+   build skips it. The workflow is idempotent and re-runnable;
+   `SIGNING_DISABLED=1` is the only fork escape (M21 fail-closed).
 6. **Banner (optional, scripted).** `just banner vX.Y.Z` is an optional, non-
    blocking step (M31 T3); it never gates the release.
 
@@ -87,8 +90,9 @@ git-cliff --tag v0.3.0 -o CHANGELOG.md
 ## 5. Homebrew cask (after the DMG is published)
 
 `scripts/homebrew/render-cask.mjs` turns the published `ContextBraid.dmg`
-release asset into a checksum-pinned cask; it does not automate the Homebrew
-submission (M167).
+release asset into a checksum-pinned cask; the release workflow uploads the
+rendered `context-braid.rb` asset, and this script does not automate the
+Homebrew submission (M167).
 
 ```bash
 # after the signed/notarized GitHub Release exists

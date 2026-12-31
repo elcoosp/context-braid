@@ -185,6 +185,17 @@ jobs:
             echo "SIGNING_DISABLED=1 — ad-hoc dev build, artifacts are NOT distributable"
           fi
 
+      - name: Render Homebrew cask
+        run: |
+          if [ -f dist/ContextBraid.dmg ]; then
+            node scripts/homebrew/render-cask.mjs \
+              --version "${GITHUB_REF_NAME#v}" \
+              --dmg dist/ContextBraid.dmg \
+              --out dist/context-braid.rb
+          else
+            echo "dist/ContextBraid.dmg missing (SIGNING_DISABLED fork build) — no cask rendered"
+          fi
+
       # M31 T1/A1 (`docs/milestones/M31.md`): release notes are generated from
       # Conventional Commits by git-cliff (`cliff.toml`, M31 T1) — tagging
       # produces the complete notes without manual editing. The checkout above
