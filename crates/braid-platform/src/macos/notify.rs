@@ -1,5 +1,5 @@
 //! macOS notification delivery (M111, `docs/milestones/M111.md`): the
-//! one-shot headless helper — launch, post via UNUserNotificationCenter,
+//! one-shot headless helper — launch, post via `UNUserNotificationCenter`,
 //! exit — plus the localized copy shared with the portable
 //! [`crate::notify`] module. The pre-M111 transport (a long-lived accessory
 //! helper behind a run-dir socket and flock lock, polling ~2×/s and an
@@ -9,7 +9,6 @@
 //! process wakes periodically for notifications (A1).
 
 use crate::notify::{NotificationPayload, agent_alert_plan, render_notification_copy};
-use std::path::PathBuf;
 use std::sync::OnceLock;
 
 /// Delivers an agent alert through the one-shot helper launch (T1's
@@ -102,7 +101,7 @@ fn handle_notification_click(
                 open_guarded_url(url);
                 return;
             }
-            crate::NotificationAction::ApplyArtifact { artifact_id } => {
+            crate::NotificationAction::ApplyArtifact { artifact_id: _ } => {
                 // The risky action stays a user-visible confirmation: the
                 // app deep-links into its confirmed apply flow, the helper
                 // degrades to opening the alert URL (INV-12: never a
@@ -149,8 +148,7 @@ fn open_guarded_url(url: &str) {
 fn actions_url(actions: &[crate::NotificationActionView]) -> String {
     actions
         .iter()
-        .filter_map(|view| view.action.carried_url())
-        .next()
+        .find_map(|view| view.action.carried_url())
         .unwrap_or_default()
         .to_string()
 }
@@ -336,7 +334,7 @@ objc2::define_class!(
             // routing table for the click, with resolved durations/ids.
             let actions: Vec<crate::NotificationActionView> = get_str("actions_json")
                 .lines()
-                .flat_map(|json| serde_json::from_str::<Vec<_>>(json))
+                .flat_map(serde_json::from_str::<Vec<_>>)
                 .next()
                 .unwrap_or_default();
             let default_act = unsafe { UNNotificationDefaultActionIdentifier.to_string() };
@@ -434,13 +432,16 @@ fn build_notification_content(
         crate::sound::NotificationSound::Silent => {
             // No sound resource: the banner lands without sound.
         }
-        crate::sound::NotificationSound::Named(name) => match named_notification_sound(&name) {
-            Some(sound) => content.setSound(Some(&sound)),
-            None => tracing::warn!(
-                "custom notification sound '{name}' not installed in ~/Library/Sounds; \
-                 banner posts without sound (INV-15)"
-            ),
-        },
+        crate::sound::NotificationSound::Named(name) => {
+            if let Some(sound) = named_notification_sound(&name) {
+                content.setSound(Some(&sound));
+            } else {
+                tracing::warn!(
+                    "custom notification sound '{name}' not installed in ~/Library/Sounds; \
+                     banner posts without sound (INV-15)"
+                );
+            }
+        }
     }
     content.setSubtitle(&NSString::from_str(subtitle));
     content.setBody(&NSString::from_str(body));
@@ -450,15 +451,10 @@ fn build_notification_content(
     content.setThreadIdentifier(&NSString::from_str(&crate::notify::thread_identifier(
         payload,
     )));
-    // M115 T2 (`docs/milestones/M115.md`): the stamped summary argument —
-    // the localized kind label the Notification Center's grouped stack
-    // renders under the session thread (one grouping rule, both
-    // transports, like the thread identity above).
-    if let Some(summary) = &payload.summary_argument
-        && !summary.trim().is_empty()
-    {
-        content.setSummaryArgument(&NSString::from_str(summary));
-    }
+    // M115 T2 (`docs/milestones/M115.md`): the payload still carries the
+    // stamped summary argument; `UNMutableNotificationContent`'s
+    // `summaryArgument` setter is deprecated and ignored by current macOS,
+    // so it is not called here.
     // M112 T3: the interruption level by kind (time-sensitive may break
     // through Focus; passive lands in the history silently).
     content.setInterruptionLevel(match payload.interruption {
@@ -585,12 +581,12 @@ fn post_notification(
     center.addNotificationRequest_withCompletionHandler(&request, None);
 }
 
-/// Runs the headless one-shot helper (M111 T2): AppKit setup, notification
+/// Runs the headless one-shot helper (M111 T2): `AppKit` setup, notification
 /// categories and delegate, the authorization round trip, one post, exit.
 /// The socket, flock and poll loop of the pre-M111 helper are removed —
 /// this function never blocks after the post, so no process wakes
 /// periodically for notifications (A1). A click on a posted banner
-/// relaunches the app through LaunchServices and the delegate answers the
+/// relaunches the app through `LaunchServices` and the delegate answers the
 /// response there (A3: click-to-focus survives the helper removal).
 pub fn run_notification_agent_app(initial_payload_json: Option<&str>) {
     use objc2::MainThreadMarker;

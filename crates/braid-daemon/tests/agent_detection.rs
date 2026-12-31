@@ -14,12 +14,14 @@
 //! real spawned process, which is the platform-independent verification
 //! subset the milestone's verification plan expects on Linux.
 
+#[cfg(target_os = "linux")]
 use anyhow::Context as _;
 use braid_daemon::agents::{
     AGENT_DETECTOR_MAX_KNOWN, AgentDetectorState, detect_agent_changes, next_poll_interval,
 };
 use braid_model::agent_registry::{AgentProcessEvent, AgentSignatureRegistry};
 use braid_platform::ProcessSample;
+#[cfg(target_os = "linux")]
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};

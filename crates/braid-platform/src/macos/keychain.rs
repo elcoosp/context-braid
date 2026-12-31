@@ -56,7 +56,7 @@ unsafe extern "C" {
     fn CFDictionarySetValue(dict: *const c_void, key: *const c_void, value: *const c_void);
 }
 
-/// A mutable CFDictionary with the default type callbacks.
+/// A mutable `CFDictionary` with the default type callbacks.
 unsafe fn new_dictionary() -> *const c_void {
     unsafe {
         CFDictionaryCreateMutable(
@@ -76,11 +76,11 @@ unsafe fn set_string_value(
     value: &str,
 ) -> Result<(), String> {
     let c_value = CString::new(value).map_err(|_| "NUL byte in secret-store key")?;
-    let cf_value = unsafe {
+    let cf_string = unsafe {
         CFStringCreateWithCString(std::ptr::null(), c_value.as_ptr(), K_CF_ENCODING_UTF8)
     };
-    unsafe { CFDictionarySetValue(dict, key, cf_value) };
-    unsafe { CFRelease(cf_value) };
+    unsafe { CFDictionarySetValue(dict, key, cf_string) };
+    unsafe { CFRelease(cf_string) };
     Ok(())
 }
 
@@ -124,7 +124,7 @@ impl SecretStore for KeychainStore {
                 let payload = if len <= 0 || bytes.is_null() {
                     Vec::new()
                 } else {
-                    std::slice::from_raw_parts(bytes, len as usize).to_vec()
+                    std::slice::from_raw_parts(bytes, len.cast_unsigned()).to_vec()
                 };
                 Ok(Some(payload))
             };
@@ -140,7 +140,7 @@ impl SecretStore for KeychainStore {
         unsafe {
             let query = Self::query(service, account)?;
             let attributes = new_dictionary();
-            let data = CFDataCreate(std::ptr::null(), value.as_ptr(), value.len() as isize);
+            let data = CFDataCreate(std::ptr::null(), value.as_ptr(), value.len().cast_signed());
             CFDictionarySetValue(attributes, kSecValueData, data);
             CFDictionarySetValue(
                 attributes,

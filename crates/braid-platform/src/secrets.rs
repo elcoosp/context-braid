@@ -113,7 +113,7 @@ impl SecretStore for MemorySecretStore {
 pub fn default_secret_store() -> Arc<dyn SecretStore> {
     #[cfg(target_os = "macos")]
     {
-        Arc::new(crate::macos::keychain::KeychainStore::default())
+        Arc::new(crate::macos::keychain::KeychainStore)
     }
     #[cfg(not(target_os = "macos"))]
     {

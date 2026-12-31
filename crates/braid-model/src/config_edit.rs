@@ -277,14 +277,14 @@ pub fn set_shortcut_binding(
 ///
 /// Returns an error when the parent directory or the file cannot be written.
 pub fn write_atomic(path: &Path, body: &str) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent)
-            .with_context(|| format!("creating config directory {}", parent.display()))?;
-    }
     // Unique temp name: the CLI and the daemon can persist the config at
     // the same moment, and a shared `config.toml.tmp` let one rename win and
     // the other fail with ENOENT.
     static TMP_SEQ: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    if let Some(parent) = path.parent() {
+        fs::create_dir_all(parent)
+            .with_context(|| format!("creating config directory {}", parent.display()))?;
+    }
     let seq = TMP_SEQ.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let file_name = path.file_name().map_or_else(
         || "config.toml".to_string(),

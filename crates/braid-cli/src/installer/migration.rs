@@ -136,8 +136,10 @@ fn uid() -> String {
     std::process::Command::new("id")
         .arg("-u")
         .output()
-        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
-        .unwrap_or_else(|_| "501".to_string())
+        .map_or_else(
+            |_| "501".to_string(),
+            |out| String::from_utf8_lossy(&out.stdout).trim().to_string(),
+        )
 }
 
 #[cfg(test)]

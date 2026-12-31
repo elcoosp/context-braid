@@ -161,7 +161,7 @@ pub fn peer_invoked_path(pid: Option<u32>) -> Option<String> {
         }
         // Layout: i32 argc, NUL-terminated exec path, NUL padding, argv[0].
         let mut index = 4_usize;
-        let end = usize::try_from(size).ok()?;
+        let end = size;
         while index < end && buf[index] != 0 {
             index += 1;
         }
@@ -269,25 +269,6 @@ pub fn apply_review_rlimits_public() {
     let _ = apply_review_rlimits();
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn singleton_lock_is_exclusive_while_held() -> anyhow::Result<()> {
-        let dir = tempfile::tempdir()?;
-        let path = dir.path().join("daemon.lock");
-        let first = try_singleton_lock(&path)?;
-        assert!(first.is_some(), "first lock must succeed");
-        let second = try_singleton_lock(&path)?;
-        assert!(second.is_none(), "second lock must be refused while held");
-        drop(first);
-        let third = try_singleton_lock(&path)?;
-        assert!(third.is_some(), "lock is free again after release");
-        Ok(())
-    }
-}
-
 /// Binds a Unix listener owner-only from creation: the process umask is
 /// narrowed to `0o177` around the bind (process-global, serialized by a
 /// mutex) and the socket is then chmod'd `0600` as a belt-and-braces check.
@@ -324,10 +305,10 @@ pub fn set_quarantine_xattr(path: &std::path::Path) {
     #[cfg(target_os = "macos")]
     {
         use std::ffi::CString;
+        const QUARANTINE: &[u8] = b"0083;67000000;ContextBraid;|134678";
         let Ok(c_path) = CString::new(path.to_string_lossy().into_owned()) else {
             return;
         };
-        const QUARANTINE: &[u8] = b"0083;67000000;ContextBraid;|134678";
         // SAFETY: valid NUL-terminated path, static attribute name and
         // buffer; the return code is intentionally ignored (best effort).
         let _ = unsafe {
@@ -345,5 +326,24 @@ pub fn set_quarantine_xattr(path: &std::path::Path) {
     {
         // non-macOS stub: the path is unused on this platform
         let _ = path;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn singleton_lock_is_exclusive_while_held() -> anyhow::Result<()> {
+        let dir = tempfile::tempdir()?;
+        let path = dir.path().join("daemon.lock");
+        let first = try_singleton_lock(&path)?;
+        assert!(first.is_some(), "first lock must succeed");
+        let second = try_singleton_lock(&path)?;
+        assert!(second.is_none(), "second lock must be refused while held");
+        drop(first);
+        let third = try_singleton_lock(&path)?;
+        assert!(third.is_some(), "lock is free again after release");
+        Ok(())
     }
 }

@@ -13,9 +13,6 @@ use std::path::PathBuf;
 /// `libproc.h` `PROC_ALL_PIDS` — enumerate every pid.
 const PROC_ALL_PIDS: u32 = 1;
 
-/// `MAXPATHLEN` (sys/syslimits.h): the cwd/path buffer size.
-const MAXPATHLEN: usize = 1024;
-
 unsafe extern "C" {
     /// `libproc.h`: `char *devname(dev_t dev, mode_t type)` — translates a
     /// device number to `/dev/…` (static buffer; copied out immediately).
@@ -25,12 +22,12 @@ unsafe extern "C" {
 /// Converts a controlling-terminal device number to its `/dev/…` path.
 /// `0` means "no controlling tty" and maps to `None`.
 fn tty_path_from_dev(tty_dev: u32) -> Option<String> {
+    // S_IFCHR (character device) is the only device class a tty can be.
+    const S_IFCHR: libc::mode_t = 0o020_000;
     if tty_dev == 0 {
         return None;
     }
     let dev = libc::dev_t::try_from(tty_dev).ok()?;
-    // S_IFCHR (character device) is the only device class a tty can be.
-    const S_IFCHR: libc::mode_t = 0o020000;
     let ptr = unsafe { devname(dev, S_IFCHR) };
     if ptr.is_null() {
         return None;
@@ -153,9 +150,8 @@ pub fn snapshot_processes() -> std::io::Result<Vec<ProcessSample>> {
 
     let mut samples = Vec::with_capacity(pids.len());
     for pid in pids {
-        let pid_u32 = match u32::try_from(pid) {
-            Ok(pid) => pid,
-            Err(_) => continue,
+        let Ok(pid_u32) = u32::try_from(pid) else {
+            continue;
         };
         let Some((found_pid, ppid, uid, tty_dev)) = bsd_info_for_pid(pid_u32) else {
             continue;

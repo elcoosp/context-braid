@@ -19,12 +19,11 @@
 
 #![forbid(unsafe_code)]
 
-use braid_git::ForgePrDraft;
 use braid_git::apply::{ApplyLimits, ApplyMode, ApplyOptions, PlannedFile, apply_artifact};
 use braid_git::forge::{ForgeError, ForgeRepoRef};
 use braid_git::forge_github::{ForgeConfig, GithubForge};
 use braid_git::health::ScanOptions;
-use braid_git::publish::{PublishOptions, provenance_footer, publish_artifact};
+use braid_git::publish::{PublishOptions, publish_artifact};
 use std::path::{Path, PathBuf};
 use std::process::Command;
 use std::sync::Arc;

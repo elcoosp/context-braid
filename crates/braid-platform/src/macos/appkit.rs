@@ -1,4 +1,4 @@
-//! NSRunningApplication helpers over the raw ObjC runtime: bundle-id
+//! `NSRunningApplication` helpers over the raw `ObjC` runtime: bundle-id
 //! activation and PID enumeration/lookup.
 
 use anyhow::Result;
@@ -18,9 +18,6 @@ unsafe extern "C" {
     fn sel_registerName(name: *const i8) -> *const c_void;
     fn objc_msgSend();
 }
-
-/// Detached spawn-and-reap helper, re-exported for the editor open path.
-pub(crate) use super::spawn_and_reap;
 
 /// Opens `repo_path` in the favorite editor: probe the editor CLI on `PATH`
 /// first (M0 H-042), passing the path after `--` so option-injection is
@@ -52,7 +49,8 @@ pub fn open_in_favorite_editor(favorite: &str, repo_path: impl AsRef<Path>) -> R
         }
     }
     Err(anyhow::anyhow!(
-        "could not open {path:?} in {} (no CLI or app response)",
+        "could not open {} in {} (no CLI or app response)",
+        path.display(),
         spec.label
     ))
 }
@@ -77,8 +75,8 @@ pub fn open_editor_command(argv: &[String], repo_path: &Path) -> Result<()> {
         return Ok(());
     }
     Err(anyhow::anyhow!(
-        "could not open {repo_path:?} via custom editor command {:?}",
-        argv
+        "could not open {} via custom editor command {argv:?}",
+        repo_path.display()
     ))
 }
 
@@ -89,9 +87,10 @@ pub fn open_editor_command(argv: &[String], repo_path: &Path) -> Result<()> {
 /// macOS, and the deprecated `NSApplicationActivateIgnoringOtherApps` mask
 /// (2) is retried only as the same-call fallback for stubborn
 /// full-screen/other-Space apps. When both typed activations come back
-/// falsy, `open -b` is the last-resort fallback: LaunchServices resolves
+/// falsy, `open -b` is the last-resort fallback: `LaunchServices` resolves
 /// the running app and raises it reliably where the deprecated option is
 /// ignored.
+#[must_use]
 pub fn activate_bundle_id(bundle_id: &str) -> bool {
     let cls_ns_running = unsafe { objc_getClass(c"NSRunningApplication".as_ptr()) };
     let cls_ns_str = unsafe { objc_getClass(c"NSString".as_ptr()) };
@@ -198,7 +197,7 @@ pub fn find_running_app_pid(bundle_id: &str) -> Option<i32> {
 }
 
 /// Whether an application with `bundle_id` is installed (M47 T1:
-/// LaunchServices through `NSWorkspace`'s
+/// `LaunchServices` through `NSWorkspace`'s
 /// `URLForApplicationWithBundleIdentifier`). Absent frameworks answer
 /// `false` (the caller treats the target as not installed).
 #[must_use]

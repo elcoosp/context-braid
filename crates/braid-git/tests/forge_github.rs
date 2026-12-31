@@ -13,7 +13,6 @@
 //! Harness conventions: `tokio::test` runtimes own the client; the mock is
 //! a plain TCP listener speaking HTTP/1.1.
 
-use braid_git::ForgePrCreate;
 use braid_git::forge::{Forge, ForgeError, ForgeRepoRef, parse_remote};
 use braid_git::forge_github::{ForgeConfig, GithubForge};
 use std::sync::Arc;

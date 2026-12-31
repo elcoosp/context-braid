@@ -3,7 +3,6 @@
 #![forbid(unsafe_code)]
 
 use braid_git::ForgePrDraft;
-use braid_git::forge::{ForgeError, ForgeRepoRef};
 use braid_git::publish::provenance_footer;
 
 /// **T1** — the provenance footer is a visible, structured block with

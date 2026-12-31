@@ -9,7 +9,7 @@ use crate::cli::{
 };
 use crate::completions;
 use crate::query::{self, Output};
-use anyhow::{Result, anyhow};
+use anyhow::Result;
 use std::path::PathBuf;
 
 /// The `braid agent` arm (M54/M55): the reporter and the hook entry.

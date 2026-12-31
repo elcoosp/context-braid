@@ -69,7 +69,7 @@ impl crate::traits::Notifier for MacNotifier {
     }
 }
 
-/// AX probing against the ApplicationServices framework.
+/// AX probing against the `ApplicationServices` framework.
 pub struct MacAxProbe;
 
 impl AxProbe for MacAxProbe {
@@ -86,7 +86,7 @@ impl AxProbe for MacAxProbe {
     }
 }
 
-/// Bundle-id process lookup over NSRunningApplication, plus the M53 T1
+/// Bundle-id process lookup over `NSRunningApplication`, plus the M53 T1
 /// full-table sweep over libproc (`docs/milestones/M53.md`).
 pub struct MacProcessTable;
 
@@ -140,7 +140,7 @@ impl WindowSystem for MacWindowSystem {
     }
 }
 
-/// Activation and opening via LaunchServices (`open`) and AX raising.
+/// Activation and opening via `LaunchServices` (`open`) and AX raising.
 pub struct MacAppActivator;
 
 impl AppActivator for MacAppActivator {
@@ -173,7 +173,7 @@ impl AppActivator for MacAppActivator {
     }
 }
 
-/// Installed-application lookup through LaunchServices (`NSWorkspace`,
+/// Installed-application lookup through `LaunchServices` (`NSWorkspace`,
 /// M47 T1 `docs/milestones/M47.md`).
 pub struct MacAppInstallation;
 

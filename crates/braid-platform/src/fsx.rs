@@ -5,7 +5,9 @@
 //! with self-heal). Platform-specific syscalls belong behind the platform
 //! seam (D-01), not in feature crates.
 
-use anyhow::{Context, Result};
+#[cfg(target_os = "linux")]
+use anyhow::Context as _;
+use anyhow::Result;
 use std::path::Path;
 
 /// Atomically exchanges two directory entries via

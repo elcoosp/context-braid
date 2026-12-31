@@ -348,10 +348,12 @@ fn peer_admission_is_fail_closed_with_e2001() {
 /// best-effort `None` elsewhere).
 #[test]
 fn peer_executable_path_resolves_for_self() {
-    let exe = braid_platform::unix::peer_executable_path(Some(std::process::id()));
     #[cfg(target_os = "linux")]
-    assert!(
-        exe.as_ref().is_some_and(|p| p.exists()),
-        "the running test binary has an /proc exe path: {exe:?}"
-    );
+    {
+        let exe = braid_platform::unix::peer_executable_path(Some(std::process::id()));
+        assert!(
+            exe.as_ref().is_some_and(|p| p.exists()),
+            "the running test binary has an /proc exe path: {exe:?}"
+        );
+    }
 }

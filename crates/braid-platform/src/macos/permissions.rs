@@ -9,7 +9,7 @@ use crate::macos::{ax, cg, notify};
 use crate::permissions::{PermissionKind, PermissionState};
 use crate::traits::PermissionProbe;
 
-/// The ApplicationServices + CoreGraphics preflight-backed probe, plus the
+/// The `ApplicationServices` + CoreGraphics preflight-backed probe, plus the
 /// M111 T3 notification-authorization round trip
 /// (`UNUserNotificationCenter.getNotificationSettings`).
 pub struct MacPermissionProbe;

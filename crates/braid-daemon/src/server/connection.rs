@@ -20,7 +20,6 @@ use crate::codec::{
     send_error_reply,
 };
 use crate::dispatch::dispatch_ipc_message;
-use crate::protocol_v2::PushIdentity;
 use crate::protocol_v2::{self, RouteOutcome, SessionConfig, V2Conn, V2Session};
 use crate::state::PeerAudit;
 use anyhow::Result;
@@ -44,7 +43,6 @@ fn next_request_span() -> tracing::Span {
 use tokio::io::{AsyncRead, AsyncWriteExt, BufReader};
 use tokio::net::UnixStream;
 use tokio::sync::{broadcast, mpsc};
-use tokio::task::JoinHandle;
 use tracing::Instrument as _;
 use tracing::{debug, error, warn};
 

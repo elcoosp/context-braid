@@ -226,7 +226,7 @@ pub fn focus_terminal_session(argv: &[String]) -> Result<()> {
     if cmd.status().is_ok_and(|st| st.success()) {
         return Ok(());
     }
-    anyhow::bail!("terminal focus {:?} failed", argv);
+    anyhow::bail!("terminal focus {argv:?} failed");
 }
 
 /// Activates the browser application by its registry bundle id (M46 T3,
@@ -238,11 +238,12 @@ pub fn activate_browser_app(browser: &str) {
     let Some(bundle) = crate::platform_registry::browser_bundle_id(browser) else {
         return;
     };
-    super::appkit::activate_bundle_id(bundle);
+    // Best-effort focus: the caller has no recovery action if activation fails.
+    let _ = super::appkit::activate_bundle_id(bundle);
 }
 
 /// The subset of `bundle_ids` resolving to an installed application
-/// (LaunchServices, M47 T1 `docs/milestones/M47.md`), in candidate order.
+/// (`LaunchServices`, M47 T1 `docs/milestones/M47.md`), in candidate order.
 #[must_use]
 pub fn installed_apps(bundle_ids: &[&str]) -> Vec<String> {
     bundle_ids

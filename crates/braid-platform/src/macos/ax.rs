@@ -1,4 +1,4 @@
-//! Accessibility (AX) probing and window raising via the ApplicationServices
+//! Accessibility (AX) probing and window raising via the `ApplicationServices`
 //! framework. Every AX element gets a 0.25 s messaging timeout
 //! (`AXUIElementSetMessagingTimeout`, M60 A3: "No unbounded AX call can
 //! block longer than 250 ms"); the M60 discovery engine additionally bounds
@@ -184,5 +184,6 @@ pub fn focus_specific_editor_window(favorite: &str, repo_name: &str) {
 /// Activates the favorite editor application (no specific window).
 pub fn focus_editor_app(favorite: &str) {
     let spec = crate::editor::resolve_editor_spec(favorite);
-    super::appkit::activate_bundle_id(spec.bundle_id);
+    // Best-effort focus: the caller has no recovery action if activation fails.
+    let _ = super::appkit::activate_bundle_id(spec.bundle_id);
 }
