@@ -39,6 +39,12 @@ cargo run -p xtask -- divergent-defaults      # M108 A2: settings drift
 cargo run -p xtask -- docs-lint               # M30 A2/A3: docs accuracy
 cargo run -p xtask -- ci-pin                  # M3 A4: SHA-pinned actions
 pnpm run check:sync                           # locale + version sync
+
+# macOS native suites (run on the macOS CI runners)
+swift test --package-path packages/swift-client
+xcodebuild -project apps/ContextBraid/ContextBraid.xcodeproj -scheme ContextBraid -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/contextbraid-derived CODE_SIGNING_ALLOWED=NO test
+xcodebuild -project safari-app/ContextBraid.xcodeproj -scheme ContextBraidExtension -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/safari-derived CODE_SIGNING_ALLOWED=NO test
+xcodebuild -project safari-app/ContextBraid.xcodeproj -scheme ContextBraid -configuration Debug -destination 'platform=macOS' -derivedDataPath /tmp/safari-derived CODE_SIGNING_ALLOWED=NO build
 ```
 
 `just check` runs the Rust + xtask subset; `just test` adds the browser/unit

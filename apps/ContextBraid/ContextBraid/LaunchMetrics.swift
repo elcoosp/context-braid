@@ -27,38 +27,67 @@ enum BraidLaunchMetrics {
     /// under (seconds; the report converts to the budget's milliseconds).
     static let launchToUsableKey = "braid.perf.launchToUsableSeconds"
 
-    /// The launch anchor captured by `markLaunchStart()`; `nil` until the
-    /// app's `init` runs (static storage keeps it independent of the scene
-    /// lifecycle, exactly one anchor per process).
-    private static var launchStart: CFAbsoluteTime?
+    /// One launch's anchor and record. Injectable defaults and clock keep
+    /// logic tests off the app's real `UserDefaults.standard` record — the
+    /// perf suite must only ever read the real app launch.
+    final class Recorder {
+        private let defaults: UserDefaults
+        private let key: String
+        private let now: () -> Double
+        private var launchStart: Double?
+
+        init(
+            defaults: UserDefaults = .standard,
+            key: String = BraidLaunchMetrics.launchToUsableKey,
+            now: @escaping () -> Double = { CFAbsoluteTimeGetCurrent() }
+        ) {
+            self.defaults = defaults
+            self.key = key
+            self.now = now
+        }
+
+        /// Captures the launch anchor and invalidates any previous record:
+        /// a stale value must never satisfy the hosted perf test or the
+        /// budget gate.
+        func markLaunchStart() {
+            launchStart = now()
+            defaults.removeObject(forKey: key)
+        }
+
+        /// Records the launch-to-usable duration. The latest launch wins:
+        /// the recorded number is always this process's own cold start,
+        /// never a stale value from a previous run.
+        func markUsable() {
+            guard let start = launchStart else { return }
+            defaults.set(now() - start, forKey: key)
+        }
+
+        /// The recorded launch-to-usable duration in seconds, or `nil` while
+        /// the app has not completed its launch sequence yet (the perf suite
+        /// surfaces `nil` as a missing measurement instead of a zero).
+        var recordedLaunchToUsableSeconds: Double? {
+            guard defaults.object(forKey: key) != nil else { return nil }
+            return defaults.double(forKey: key)
+        }
+    }
+
+    private static let appRecorder = Recorder()
 
     /// Captures the launch anchor. Called first in the app's `init` —
     /// every later call re-anchors (one process, one launch), so a
     /// re-created `App` struct never widens the window.
     static func markLaunchStart() {
-        launchStart = CFAbsoluteTimeGetCurrent()
-        // A new launch invalidates the previous run's record: a stale
-        // value must never satisfy the hosted perf test or the budget gate.
-        UserDefaults.standard.removeObject(forKey: launchToUsableKey)
+        appRecorder.markLaunchStart()
     }
 
     /// Records the launch-to-usable duration under `launchToUsableKey`.
-    /// The latest launch wins: the recorded number is always this
-    /// process's own cold start, never a stale value from a previous run.
     static func markUsable() {
-        guard let start = launchStart else { return }
-        UserDefaults.standard.set(
-            CFAbsoluteTimeGetCurrent() - start,
-            forKey: launchToUsableKey
-        )
+        appRecorder.markUsable()
     }
 
     /// The recorded launch-to-usable duration in seconds, or `nil` while
-    /// the app has not completed its launch sequence yet (the perf suite
-    /// surfaces `nil` as a missing measurement instead of a zero).
+    /// the app has not completed its launch sequence yet.
     static var recordedLaunchToUsableSeconds: Double? {
-        let defaults = UserDefaults.standard
-        guard defaults.object(forKey: launchToUsableKey) != nil else { return nil }
-        return defaults.double(forKey: launchToUsableKey)
+        appRecorder.recordedLaunchToUsableSeconds
     }
 }
