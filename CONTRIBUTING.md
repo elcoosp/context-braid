@@ -38,6 +38,7 @@ cargo run -p xtask -- error-lint              # M29 T2: error-handling hygiene
 cargo run -p xtask -- divergent-defaults      # M108 A2: settings drift
 cargo run -p xtask -- docs-lint               # M30 A2/A3: docs accuracy
 cargo run -p xtask -- ci-pin                  # M3 A4: SHA-pinned actions
+cargo run -p xtask -- man-pages --check       # M19 T3: generated man pages fresh
 pnpm run check:sync                           # locale + version sync
 
 # macOS native suites (run on the macOS CI runners)

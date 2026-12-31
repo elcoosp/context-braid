@@ -810,24 +810,63 @@ fn main() -> Result<()> {
 /// # Errors
 ///
 /// Returns an error when a page cannot be rendered or written.
-fn man_pages(_args: &[String]) -> Result<()> {
+fn man_pages(args: &[String]) -> Result<()> {
+    let check = args.iter().any(|a| a == "--check");
     let out_dir = repo_root().join("docs/man");
     std::fs::create_dir_all(&out_dir).with_context(|| format!("creating {}", out_dir.display()))?;
     let command = braid_cli::build_cli();
     let root_page = clap_mangen::Man::new(command.clone());
     let mut buffer = Vec::new();
     root_page.render(&mut buffer)?;
-    std::fs::write(out_dir.join("braid.1"), buffer)?;
     let mut written = 1_usize;
+    let mut stale = Vec::new();
+    write_man_page(&out_dir, "braid.1", &buffer, check, &mut stale)?;
     for sub in command.get_subcommands() {
         let page = clap_mangen::Man::new(sub.clone());
         let mut buffer = Vec::new();
         page.render(&mut buffer)?;
         let name = sub.get_name().replace('-', "_");
-        std::fs::write(out_dir.join(format!("braid-{name}.1")), buffer)?;
+        write_man_page(
+            &out_dir,
+            &format!("braid-{name}.1"),
+            &buffer,
+            check,
+            &mut stale,
+        )?;
         written += 1;
     }
-    println!("wrote {written} man pages to {}", out_dir.display());
+    if check {
+        if !stale.is_empty() {
+            bail!(
+                "{} man page(s) out of date: {} (regenerate with `cargo run -p xtask -- man-pages`)",
+                stale.len(),
+                stale.join(", ")
+            );
+        }
+        println!("man-pages ok: {written} pages match the CLI definition");
+    } else {
+        println!("wrote {written} man pages to {}", out_dir.display());
+    }
+    Ok(())
+}
+
+/// Writes one generated man page, or records it as stale under `--check`.
+fn write_man_page(
+    out_dir: &std::path::Path,
+    name: &str,
+    buffer: &[u8],
+    check: bool,
+    stale: &mut Vec<String>,
+) -> Result<()> {
+    let path = out_dir.join(name);
+    if check {
+        match std::fs::read(&path) {
+            Ok(actual) if actual == buffer => {}
+            _ => stale.push(name.to_string()),
+        }
+        return Ok(());
+    }
+    std::fs::write(&path, buffer).with_context(|| format!("writing {}", path.display()))?;
     Ok(())
 }
 

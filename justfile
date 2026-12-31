@@ -49,6 +49,7 @@ check: docs-lint version-check
     cargo run -p xtask -- error-lint
     cargo run -p xtask -- divergent-defaults
     cargo run -p xtask -- ci-pin
+    cargo run -p xtask -- man-pages --check
 
 # M30 T2: rebuild + swap the launchd-managed daemon binary (macOS only).
 deploy-local:

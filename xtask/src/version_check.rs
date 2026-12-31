@@ -212,7 +212,10 @@ impl VersionSource for XcodeMarketingSource {
             .first()
             .with_context(|| format!("{} has no MARKETING_VERSION", self.rel))?;
         if versions.iter().any(|version| version != first) {
-            bail!("{} has divergent MARKETING_VERSION entries: {versions:?}", self.rel);
+            bail!(
+                "{} has divergent MARKETING_VERSION entries: {versions:?}",
+                self.rel
+            );
         }
         Ok(first.clone())
     }

@@ -596,7 +596,11 @@ mod tests {
             !budgets.rows["app_popover_open_ms"].enforce,
             "popover stays recorded-not-enforced until a trusted runner measures it"
         );
-        for name in ["app_cold_launch_ms", "app_footprint_mb", "app_idle_cpu_percent"] {
+        for name in [
+            "app_cold_launch_ms",
+            "app_footprint_mb",
+            "app_idle_cpu_percent",
+        ] {
             assert!(
                 budgets.rows[name].enforce,
                 "{name} is enforced in CI on the pinned runner (M128 A1)"
@@ -630,11 +634,16 @@ mod tests {
         assert!(run_suite_gate(&parsed, &report(72.0, 0.9), Suite::App).is_ok());
         let exceeded = run_suite_gate(&parsed, &report(96.0, 0.9), Suite::App)
             .expect_err("96 MB > 80 MB (+10 %) must fail the app gate");
-        assert!(exceeded.to_string().contains("app_footprint_mb"), "{exceeded:#}");
+        assert!(
+            exceeded.to_string().contains("app_footprint_mb"),
+            "{exceeded:#}"
+        );
         // The app gate ignores daemon rows: no dashboard measurement at all
         // still passes it (the suite filter, not the absence, decides).
         let app_only = Metrics {
-            metrics: [("app_footprint_mb".to_string(), 72.0)].into_iter().collect(),
+            metrics: [("app_footprint_mb".to_string(), 72.0)]
+                .into_iter()
+                .collect(),
             runner: None,
         };
         assert!(run_suite_gate(&parsed, &app_only, Suite::App).is_ok());
@@ -656,7 +665,9 @@ mod tests {
              [exceptions.app_footprint_mb]\nowner = \"@perf-owner\"\nreason = \"M140 overlay regression, fix in flight\"\nuntil = \"2999-12-31\"\n",
         )?;
         let exceeded = Metrics {
-            metrics: [("app_footprint_mb".to_string(), 96.0)].into_iter().collect(),
+            metrics: [("app_footprint_mb".to_string(), 96.0)]
+                .into_iter()
+                .collect(),
             runner: None,
         };
         assert!(
